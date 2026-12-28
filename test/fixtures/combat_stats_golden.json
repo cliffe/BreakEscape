@@ -6941,6 +6941,11 @@
     "porter"
    ]
   },
+  "test_eldritch_credits": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": []
+  },
   "test_ending_check_early": {
    "fightDifficulty": "standard",
    "hostile": {

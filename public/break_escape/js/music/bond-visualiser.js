@@ -171,7 +171,14 @@ let _mcState   = {};
 let _theme        = DEFAULT_CREDITS_THEME;
 let _themeDef     = getCreditsTheme(_theme);
 let _themeApplied = null;  // theme the DOM currently shows
+let _loopsScene   = null;  // the picture the running loops draw: 'vis' (the visualiser) or a theme's scene
+let _seaView      = null;  // the eldritch theme's night sea (eldritch-sea-view.js, loaded when first wanted)
+let _seaToken     = 0;
 let _lastCredits  = null;
+let _creditsHere  = false; // this opening carries end credits: the view's own keys stay off until it closes
+let _viewKeys     = false; // Esc and Tab belong to the open view (_syncViewKeys)
+let _returnFocus  = null;  // what had focus before the view took the keys
+let _view         = null;  // the music HUD's choice for this opening only: 'sea', 'vis', or null (the mission's theme)
 
 // ── Per-mode reset state ──────────────────────────────────────────────────
 let _currentMode = 'cybermap';
@@ -2006,7 +2013,8 @@ function _logCreditItem(item) {
  * Returns how long it stays up. Used by the roll and by a skip, so both draw it the same.
  */
 function _drawCreditItem(label, overlay, item, log) {
-    const baseStyle = STYLE_MAP[item.style] || STYLE_MAP['entry'];
+    const styles = _themeDef.creditStyles || STYLE_MAP;
+    const baseStyle = styles[item.style] || styles['entry'];
     label.className = 'bv-cr-label';
     label.style.cssText = `text-align:center;transition:opacity 0.4s ease;${baseStyle}`;
     _fitCreditsBand(overlay);
@@ -2097,7 +2105,7 @@ function _startCredits(lines, isReplay = false) {
         'z-index:200000',
         'background:transparent',
         'pointer-events:none',
-        'align-items:center',
+        `align-items:${_themeDef.creditsAlign || 'center'}`,
         'justify-content:center',
         'opacity:1',
         'transition:opacity 0.6s ease',
@@ -2184,7 +2192,7 @@ function _showCreditsHold(text) {
     if (!overlay) return;
     clearTimeout(_creditsHideTimer); _creditsHideTimer = null;
     overlay.style.cssText = 'display:flex;position:fixed;inset:0;z-index:200000;background:transparent;' +
-        'pointer-events:none;align-items:center;justify-content:center;opacity:1;transition:opacity 0.6s ease;';
+        `pointer-events:none;align-items:${_themeDef.creditsAlign || 'center'};justify-content:center;opacity:1;transition:opacity 0.6s ease;`;
     let label = overlay.querySelector('#bv-cr-label');
     if (!label) {
         label = document.createElement('div');
@@ -2192,7 +2200,7 @@ function _showCreditsHold(text) {
         overlay.appendChild(label);
     }
     label.className = 'bv-cr-label';
-    label.style.cssText = `text-align:center;transition:opacity 0.4s ease;${STYLE_MAP['entry']}`;
+    label.style.cssText = `text-align:center;transition:opacity 0.4s ease;${(_themeDef.creditStyles || STYLE_MAP)['entry']}`;
     _fitCreditsBand(overlay);
     label.textContent = text;
     label.style.opacity = '1';
@@ -2338,6 +2346,8 @@ function _setMode(mode) {
 
 function _startAutoProgress() {
     clearInterval(_autoIv);
+    _autoIv = null;
+    if (_pictureScene() === 'sea') return; // the sea has no modes to step through
     _autoIv = setInterval(() => {
         _setMode(_nextMode());
     }, AUTO_INTERVAL);
@@ -2351,12 +2361,14 @@ function _updateTrackInfo(state) {
     _mcState = state || {};
     const info = document.getElementById('bv-track-info');
     if (!info) return;
-    const { label, detail } = trackInfoLabel(_theme, state);
+    // the HUD's Night Sea names the track and nothing else
+    const { label, detail } = _view === 'sea'
+        ? { label: state?.trackTitle || '', detail: '' } : trackInfoLabel(_theme, state);
     info.innerHTML = '';
     const span = document.createElement('span');
     span.textContent = label;
     info.setAttribute('title', detail ? label + ' ' + detail : label);
-    info.appendChild(span);
+    if (label) info.appendChild(span);
     if (detail) info.appendChild(document.createTextNode(' ' + detail));
     _syncPauseLabel();
 }
@@ -2395,10 +2407,22 @@ function _applyTheme(opts) {
     _threatTone = nextCreditsText(_threatTone, opts, 'threatTone');
     _outcome = nextCreditsText(_outcome, opts, 'outcome');
     if (opts.credits?.length) _lastCredits = opts.credits;
+    // Any open without a view (credits, the victory playlist) goes back to the mission's own picture. The
+    // HUD's view never applies to the ending, nor over credits already on screen.
+    _view = !opts.credits?.length && !opts.missionOver && !_missionOver && !_creditsOnScreen
+        && (opts.view === 'sea' || opts.view === 'vis') ? opts.view : null;
     _theme    = resolveCreditsTheme(window.gameScenario);
+    // "Visualiser" in a mission whose own theme is a scene (eldritch) is the normal one
+    if (_view === 'vis' && getCreditsTheme(_theme).scene) _theme = DEFAULT_CREDITS_THEME;
     _themeDef = getCreditsTheme(_theme);
     cctvCells = []; // CCTV rebuilds its wall from this scenario's rooms
     if (!_overlay) return;
+    const sea = _pictureScene() === 'sea';
+    _overlay.classList.toggle('bv-eldritch', sea);
+    _overlay.classList.toggle('bv-sea-only', _view === 'sea'); // the HUD's Night Sea: the sea, the track, close
+    document.getElementById('bv-credits-overlay')?.classList.toggle('bv-eldritch', _themeDef.scene === 'sea');
+    // Open, and the scenario's theme changed the picture: swap the loops
+    if (_open && _loopsScene && _loopsScene !== _pictureScene()) { _stopPictureLoops(); _startPictureLoops(); }
     if (_themeApplied !== _theme) _drawLogoSprite();
     if (!_themeDef.modes.includes(_currentMode)) _setMode(_themeDef.modes[0]);
     _overlay.querySelectorAll('[data-mode]').forEach(b => {
@@ -2412,7 +2436,8 @@ function _applyTheme(opts) {
         missionName,
         credits:     _lastCredits,
     });
-    if (t) _applyOverlayText(t);
+    // A scene theme hides all of this, so it rewrites none of it (the normal visualiser can still be opened)
+    if (t && !_themeDef.scene) _applyOverlayText(t);
     const h1 = _overlay.querySelector('.bv-title-block h1');
     if (h1) h1.textContent = creditsHeader(_headerText, t?.heading);
     const status = _statusValEl();
@@ -2422,6 +2447,7 @@ function _applyTheme(opts) {
     if (status && (opts.credits?.length || opts.missionOver)) status.classList.remove('bv-blink');
     _applyScenarioOverlay(scenarioCreditsOverlay(window.gameScenario, missionName));
     _themeApplied = _theme;
+    if (_open) _updateTrackInfo(MusicController.getState());
 }
 
 // The scenario's own operation name and ticker (creditsOverlay), over the theme's
@@ -2504,18 +2530,12 @@ function _open_overlay(opts = {}) {
         // Take over audio leadership so this tab's analyser gets real data
         if (!MusicController.isLeader) MusicController.requestLeadership();
 
-        _matrixIv  = _startMatrixRain();
-        _logTickIv = _startLogTick();
+        _startPictureLoops();
         _clockIv   = setInterval(_updateClock, 1000); _updateClock();
         _resizeHandler = () => { _resizeVisCanvas(); mapGlobe = null; };
         window.addEventListener('resize', _resizeHandler);
 
         _updateTrackInfo(MusicController.getState());
-
-        cancelAnimationFrame(_animId);
-        _animId = requestAnimationFrame(_draw);
-
-        if (_autoEnabled) _startAutoProgress();
 
         // Pause the Phaser game so it doesn't draw over us
         if (window.game?.scene?.scenes?.[0]) {
@@ -2582,6 +2602,61 @@ function _open_overlay(opts = {}) {
     const skipBtn = document.getElementById('bv-skip-btn');
     if (skipBtn) skipBtn.style.display = opts.autoStop ? 'none' : '';
     if (opts.autoStop) MusicController.stopAfterCurrentTrack();
+
+    if (opts.credits?.length) _creditsHere = true;
+    _syncViewKeys();
+}
+
+/** What the open overlay draws: the theme's own scene (eldritch: 'sea'), else the visualiser. */
+function _pictureScene() {
+    return _view === 'sea' ? 'sea' : _themeDef.scene || 'vis';
+}
+
+/**
+ * The picture's loops. The visualiser: its draw loop, matrix rain, log filler and mode
+ * auto-progression. A theme scene runs instead of all four, so none of them draws underneath.
+ */
+function _startPictureLoops() {
+    _loopsScene = _pictureScene();
+    if (_loopsScene === 'sea') { _startSea(); return; }
+    _resizeVisCanvas(); // its box is 0x0 while the sea hides it, so size it again when taking over
+    _matrixIv  = _startMatrixRain();
+    _logTickIv = _startLogTick();
+    cancelAnimationFrame(_animId);
+    _animId = requestAnimationFrame(_draw);
+    if (_autoEnabled) _startAutoProgress();
+}
+
+function _stopPictureLoops() {
+    cancelAnimationFrame(_animId);
+    clearInterval(_matrixIv);
+    clearInterval(_logTickIv);
+    clearInterval(_autoIv); _autoIv = null;
+    _stopSea();
+    _loopsScene = null;
+}
+
+function _startSea() {
+    const token = ++_seaToken;
+    import('./eldritch-sea-view.js').then(({ createSeaView }) => {
+        if (!_open || token !== _seaToken) return;
+        if (!_seaView) {
+            _seaView = createSeaView({
+                host:       _overlay,
+                analyser:   () => MusicController.analyser,
+                state:      () => MusicController.getState(),
+                win:        window,
+                // things in the water belong to the mission whose own theme is eldritch
+                creatures:  () => resolveCreditsTheme(window.gameScenario) === 'eldritch',
+            });
+        }
+        _seaView.start();
+    }).catch((e) => console.warn('[bond-visualiser] the night sea did not load:', e));
+}
+
+function _stopSea() {
+    _seaToken++;
+    _seaView?.stop();
 }
 
 /** The header control: ✕ CLOSE, or EXIT MISSION once the mission is over. */
@@ -2603,10 +2678,63 @@ function _exitMission() {
         .catch(() => returnToMissions());
 }
 
+// ── Esc and Tab while the view is open ──────────────────────────────────────
+// Window capture, so it is ahead of the game menu's Paused opener (window, bubble:
+// ui/game-menu.js) and of anything listening on document underneath. Off for end
+// credits, which keep the document handler in _init.
+function _viewControls() {
+    return [..._overlay.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')].filter((el) => {
+        if (el.disabled || el.tabIndex < 0) return false;
+        for (let n = el; n && n !== _overlay; n = n.parentElement) {
+            const style = window.getComputedStyle(n);
+            if (n.hidden || style.display === 'none' || style.visibility === 'hidden') return false;
+        }
+        return true;
+    });
+}
+
+function _onViewKey(e) {
+    if (e.key !== 'Escape' && e.key !== 'Tab') return;
+    if ((window.openModalCount?.() ?? 0) > 0) return; // a dialog over the view keeps its own keys
+    if (e.key === 'Tab' && (e.ctrlKey || e.altKey || e.metaKey)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.key === 'Escape') {
+        if (!e.repeat && Date.now() >= _controlsQuietUntil) BondVisualiser.close();
+        return;
+    }
+    const controls = _viewControls();
+    if (!controls.length) return;
+    const step = e.shiftKey ? -1 : 1;
+    const at = controls.indexOf(document.activeElement);
+    const next = at < 0 ? (e.shiftKey ? controls.length - 1 : 0) : (at + step + controls.length) % controls.length;
+    controls[next].focus();
+}
+
+/** Take the keys while the view is open without credits; give them up otherwise. */
+function _syncViewKeys() {
+    const want = _open && !_creditsHere && !_missionOver && !_disableClose;
+    if (want === _viewKeys) return;
+    _viewKeys = want;
+    if (want) {
+        _returnFocus = document.activeElement;
+        window.addEventListener('keydown', _onViewKey, true);
+        return;
+    }
+    window.removeEventListener('keydown', _onViewKey, true);
+    const back = _returnFocus;
+    _returnFocus = null;
+    if (_open) return; // credits took over: focus stays as it is
+    if (back?.isConnected && back !== document.body) back.focus();
+    else if (_overlay.contains(document.activeElement)) document.activeElement.blur();
+}
+
 function _close_overlay() {
     if (_disableClose || _missionOver) return;
     _endNote = null;
     _open = false;
+    _view = null;
+    _creditsHere = false;
     _autoCloseOnEnd = false;
     _disableClose   = false;
     const skipBtn = document.getElementById('bv-skip-btn');
@@ -2617,11 +2745,8 @@ function _close_overlay() {
         try { window.__objectivesPanelHideWanted = false; window.objectivesPanel?.show?.(); } catch (e) { /* panel not up */ }
     }
 
-    cancelAnimationFrame(_animId);
-    clearInterval(_matrixIv);
-    clearInterval(_logTickIv);
+    _stopPictureLoops();
     clearInterval(_clockIv);
-    clearInterval(_autoIv); _autoIv = null;
     if (_resizeHandler) { window.removeEventListener('resize', _resizeHandler); _resizeHandler = null; }
 
     // Stop any credits immediately (no fade — overlay is closing anyway)
@@ -2643,6 +2768,8 @@ function _close_overlay() {
     if (window.game?.scene?.scenes?.[0]) {
         try { window.game.scene.scenes[0].scene.resume(); } catch(e) {}
     }
+
+    _syncViewKeys(); // last: the overlay is hidden, so focus can go back
 }
 
 function _init() {
@@ -2732,7 +2859,7 @@ function _init() {
             // window and would open unseen behind the credits.
             if (_open && (_disableClose || _missionOver) && !_somethingOnTop()) e.stopPropagation();
         }
-        if (e.key === 'v' || e.key === 'V') _setMode(_nextMode());
+        if ((e.key === 'v' || e.key === 'V') && _loopsScene !== 'sea') _setMode(_nextMode());
     });
 
     // MusicController state changes
@@ -2797,8 +2924,8 @@ export const BondVisualiser = {
     },
     /** Close the fullscreen visualiser. */
     close() { _close_overlay(); },
-    /** Toggle open/closed. */
-    toggle() { _open ? _close_overlay() : _open_overlay({}); },
+    /** Toggle open/closed. view ('sea' or 'vis'): the music HUD's picture, for this opening only. */
+    toggle(view) { _open ? _close_overlay() : _open_overlay(view ? { view } : {}); },
     /** Returns true if the overlay is currently visible. */
     isOpen() { return _open; },
     /** True once it has been opened with missionOver: it can no longer be closed. */
