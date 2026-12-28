@@ -15,6 +15,11 @@ BASE = 'e86e15354c'
 BASIN = f'{ART}/eh04g/room_eh04g_basin.png'
 DECK = f'{ART}/eh04c/room_eh04g_open_deck.png'
 HUT = f'{ART}/eh04/rooms/room_eh04_lab_hut.png'
+BRIDGE = f'{ART}/eh04j/room_eh04j_bridge.png'
+CABIN = f'{ART}/eh04g/room_eh04g_captain_cabin.png'
+MESS = f'{ART}/eh04d/room_eh04g_mess.png'
+BRIG = f'{ART}/eh04/rooms/room_eh04_brig.png'
+ENGINE = f'{ART}/eh04g/room_eh04g_engine.png'
 STEPS = f'{ART}/eh04e/rooms/room_eh04g_door_steps.png'
 SQUARE = f'{ART}/eh04j/room_eh04j_square.png'
 
@@ -210,8 +215,67 @@ def square_hut():
     return {HUT: inside}
 
 
+def bulkhead(rng, img):
+    """The bright blank frame round a ship room becomes one weathered steel bulkhead, the same in every room."""
+    out = img.copy()
+    w, h = img.size
+    steel = (108, 116, 110)
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = img.getpixel((x, y))
+            side, end = x < 12 or x >= w - 12, y < 12 or y >= h - 12
+            if min(r, g, b) > 232 and (side or end):
+                joint = (end and x % 64 == 0) or (side and y % 64 == 0)
+                rivet = (end and x % 16 == 8 and y in (4, 5, h - 5, h - 6)) or (side and y % 16 == 8 and x in (4, 5, w - 5, w - 6))
+                k = 0.6 if joint else 1.25 if rivet else rng.choice((0.95, 1.0, 1.0, 1.03))
+                out.putpixel((x, y), tuple(min(255, int(c * k)) for c in steel) + (a,))
+    for _ in range((w + h) // 6):                               # rust runs and a little weed
+        if rng.random() < 0.5:
+            x, y = rng.choice((rng.randrange(1, 9), rng.randrange(w - 9, w - 1))), rng.randrange(12, h - 12)
+        else:
+            x, y = rng.randrange(12, w - 12), rng.choice((rng.randrange(1, 7), rng.randrange(h - 10, h - 5)))
+        colour = rng.choice(((110, 76, 58), (110, 76, 58), (58, 80, 56)))
+        for k in range(rng.randint(2, 5)):
+            if y + k < h and abs(out.getpixel((x, y + k))[1] - steel[1]) < 10:
+                out.putpixel((x, y + k), colour + (255,))
+    return out
+
+
+def companionway(img, x0=33, x1=63, y0=12, y1=60):
+    """The black block in a back wall becomes a stair going up through a steel coaming."""
+    def fill(a, b, c, d, colour):
+        img.paste(colour + (255,), (a, b, c, d))
+    fill(x0 - 3, y0 - 3, x1 + 3, y1 + 2, (38, 42, 40))          # outline, frame, inner shadow
+    fill(x0 - 2, y0 - 2, x1 + 2, y1 + 1, (112, 120, 114))
+    fill(x0, y0, x1, y1, (14, 18, 18))
+    y, step = y1, 0
+    while y - 7 >= y0 + 4:                                      # treads climbing into the dark
+        k = max(0.25, 1.0 - step * 0.14)
+        inset = 3 + step // 2
+        fill(x0 + inset, y - 7, x1 - inset, y - 5, tuple(int(c * k) for c in (134, 136, 122)))
+        fill(x0 + inset, y - 5, x1 - inset, y - 1, tuple(int(c * k) for c in (70, 74, 68)))
+        y, step = y - 7, step + 1
+    for a in (x0 + 1, x1 - 3):                                  # hand rails
+        fill(a, y0 + 8, a + 2, y1, (120, 100, 70))
+    fill(x0 - 2, y1, x1 + 2, y1 + 3, (146, 150, 138))           # sill
+
+
+def ship_walls():
+    """Ship rooms share one bulkhead colour, their hatches lead somewhere, and the pale mess wall is toned down."""
+    rng = random.Random(1111)
+    out = {path: bulkhead(rng, sheet(path)) for path in (BRIDGE, CABIN, MESS, BRIG, ENGINE)}
+    mess = out[MESS]
+    for y in range(12, 64):
+        for x in range(12, mess.width - 12):
+            r, g, b, a = mess.getpixel((x, y))
+            mess.putpixel((x, y), (int(r * 0.78), int(g * 0.8), int(b * 0.8), a))
+    companionway(mess)
+    companionway(out[BRIG])
+    return out
+
+
 # (name, function); a later join paints on top of what earlier ones left
-JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut}
+JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls}
 
 
 def main():
