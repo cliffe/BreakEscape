@@ -725,7 +725,7 @@ v_objs = {
                [v_paper.call('engine_mail', 'The 08:40 email', v_engine_mail, 'The 08:40 email in the link mail.'),
                 v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
                 v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
-               v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 8 },
+               v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 },
     # CR3C: the camera recorder, on the middle console. No keyboard: it is reached over the ship's Wi-Fi.
     v_box.call('pc', 'camera_recorder', 'Camera recorder', 'aes_dvr1', 4.5, 2.2,
                'The camera recorder. It keeps stills from the ship\'s cameras. It has no screen or keyboard.',
@@ -891,7 +891,9 @@ end
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 2.81, "y": 1.25, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 5.0, "y": 1.25, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 7.81, "y": 1.25, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 3.0, "y": 5.25, "color": "#ffc880", "radius": 60, "intensity": 0.55}]},
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
-        <%= v_ko.call(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.5, 3.5)) %>,
+<%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
+        <%= v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.5, 3.5))
+                 .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)) %>,
         <%= v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 8.25, 3.75,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' }])) %>,
@@ -926,9 +928,6 @@ end
                   { 'eventPattern' => 'network_technique_refused:bell_laptop.remote.old_remote', 'condition' => cond, 'onceOnly' => true,
                     'setGlobal' => { flag => true },
                     'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>,
-<%# CR3C: a wrong technique on the camera recorder only warns. Nothing closes, so the stills stay reachable. %>
-            { "eventPattern": "network_technique_refused:camera_recorder.admin.maker_login", "condition": "data.reason && data.reason.includes('wrong_')", "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "That technique doesn't fit the camera recorder. It has logged the attempt, nothing more. Try another.", "overMinigame": true, "urgent": true } },
 <%# Kits: a reload lifts the hold when the opening (handler_here) has started and the last bell has not rung. Two rows: mapping conditions take no ||. They stay on this record because it always registers. %>
             { "eventPattern": "game_loaded", "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true", "setGlobal": { "r_fight_hold": false } },
@@ -955,7 +954,19 @@ end
                      'sendTimedMessage' => { 'delay' => 1000, 'message' => "#{n} wasn't one of them. Go back over the casebook before you go for anyone else." } }]
                 }.concat(%w[solheim brooks bell ito].map { |s|
                   { 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true, 'setGlobal' => { "r_down_#{s}" => true } }
-                }).map(&:to_json).join(",\n            ") %>
+                }).map(&:to_json).join(",\n            ") %>,
+<%# CR3C (new rows go last: saved onceOnly rows are keyed by their place in the list). A wrong technique on the camera
+    recorder only warns. Nothing closes, so the stills stay reachable. %>
+            { "eventPattern": "network_technique_refused:camera_recorder.admin.maker_login", "condition": "data.reason && data.reason.includes('wrong_')", "onceOnly": true,
+              "sendTimedMessage": { "delay": 500, "message": "That technique doesn't fit the camera recorder. It has logged the attempt, nothing more. Try another.", "overMinigame": true, "urgent": true } },
+<%# CR3C: a wrong technique on the bridge PC's real weakness warns once, then closes that way in (fixedIf). Shut row
+    first. The keyboard sign-in stays open. These two rows stay last. %>
+<% v_bpc_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bridge_pc_warned" %>
+            <%= [["#{v_bpc_base} === true", 'lap_bridge_pc_shut', "That technique doesn't fit either. The bridge PC now limits password tries from the Wi-Fi. You can still sign in at its keyboard."],
+                 ["#{v_bpc_base} !== true", 'lap_bridge_pc_warned', "That technique doesn't fit. The bridge PC has logged a failed attempt. One more and it will close this way in."]].map { |cond, flag, msg|
+                  { 'eventPattern' => 'network_technique_refused:bridge_pc.remote.shared_login', 'condition' => cond, 'onceOnly' => true,
+                    'setGlobal' => { flag => true },
+                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.

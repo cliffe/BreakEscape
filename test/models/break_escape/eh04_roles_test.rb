@@ -336,9 +336,13 @@ module BreakEscape
         down = maps_on("npc_ko:#{witness}")
         assert_equal [[true, { flag => true }]], down.map { |m| [m['onceOnly'], m['setGlobal']] }, witness
       end
-      # New handler rows go last: saved onceOnly rows are keyed by their place in the list.
+      # New handler rows go last: saved onceOnly rows are keyed by their place in the list. CR3C added three rows
+      # (the camera recorder's warning, then the bridge PC's two) after the knock-out rows.
+      cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +
+             %w[network_technique_refused:bridge_pc.remote.shared_login] * 2
+      assert_equal cr3c, handler_maps.last(cr3c.size).map { |m| m['eventPattern'] }
       assert_equal WITNESSES.keys.map { |id| "npc_ko:#{id}" }.sort,
-                   handler_maps.last(WITNESSES.size).map { |m| m['eventPattern'] }.sort
+                   handler_maps[0...-cr3c.size].last(WITNESSES.size).map { |m| m['eventPattern'] }.sort
     end
 
     test 'the handler texts the verdict on every knock-out, the later-wrong row before the first-wrong row' do
