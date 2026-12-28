@@ -302,10 +302,11 @@ module BreakEscape
 
     # True when the lock is authored in a room the player has not reached, locked or not (tighter
     # than object_room_unreached?, which lets through an unlocked room behind a locked one), and
-    # neither it nor a container above it has been carried out of there.
+    # neither it nor a container above it has been carried out of there. Anything inside a sign-in
+    # PC is left to the session check, as in object_room_unreached?.
     def captured_lock_room_unreached?(target)
       info = login_scope_of(target)
-      return false unless info && info[:room_id].present?
+      return false unless info && info[:scope].nil? && info[:room_id].present?
       return false if room_reached_durably?(info[:room_id])
 
       (Array(info[:path]) + [info[:object]]).none? { |o| object_held_or_dropped_in_reach?(o) }

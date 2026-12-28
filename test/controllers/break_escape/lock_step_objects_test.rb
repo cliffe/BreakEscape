@@ -387,6 +387,61 @@ module BreakEscape
       assert_equal ['hall'], game_state['unlockedRooms']
     end
 
+    def ask_badge(target, type, screen: 'pin')
+      get "/break_escape/games/#{@game.id}/captured_passwords",
+          params: { screen: screen, target: target, type: type, hints: 1 }
+      assert_response :success
+      response.parsed_body['available']
+    end
+
+    # A sign-in PC in the never-entered 'far' room, with a locked file on it
+    def remote_badge_scenario
+      data = badge_scenario
+      data['networks'] = { 'lan' => { 'name' => 'Test LAN' } }
+      data['rooms']['hall']['npcs'] = [{ 'id' => 'amy', 'creds' => { 'username' => 'amy', 'password' => 'Test-Amy-41' } }]
+      file = { 'type' => 'text_file', 'id' => 'far_file', 'name' => 'far_file', 'locked' => true,
+               'lockType' => 'password', 'requires' => '8264', 'takeable' => false, 'text' => 'inside' }
+      data['rooms']['far']['objects'] = [{ 'type' => 'pc', 'id' => 'far_pc', 'name' => 'far_pc', 'locked' => true,
+                                           'lockType' => 'login', 'network' => 'lan', 'access' => { 'people' => ['amy'] },
+                                           'contents' => [file] }]
+      data
+    end
+
+    test 'the captured passwords badge says available for a locked file on a PC signed into remotely, only then' do
+      build_step_game(remote_badge_scenario, 'wifiCardsSeen' => ['card'],
+                                             'footholds' => { 'fh' => { 'via' => 'jack', 'network' => 'lan', 'seq' => 1 } })
+      assert_equal false, ask_badge('far_file', 'object', screen: 'password'), 'no session'
+      post game_path('login'), params: { pc_id: 'far_pc', username: 'amy', password: 'Test-Amy-41', foothold: 'fh' },
+                               as: :json
+      assert_response :success, response.body
+      assert_equal true, ask_badge('far_file', 'object', screen: 'password'), 'signed in remotely'
+      assert_equal ['hall'], game_state['unlockedRooms']
+      game = BreakEscape::Game.find(@game.id)
+      game.update!(player_state: game.player_state.merge('footholds' => {}))
+      assert_equal false, ask_badge('far_file', 'object', screen: 'password'), 'route down'
+    end
+
+    test 'the captured passwords badge says available for a lock in a reached room past the start room' do
+      build_step_game(badge_scenario, 'wifiCardsSeen' => ['card'], 'unlockedRooms' => %w[hall mid open_back])
+      assert_equal true, ask_badge('mid_safe', 'object')
+      assert_equal true, ask_badge('back_safe', 'object')
+    end
+
+    test 'the captured passwords badge says available for a container carried or dropped in reach' do
+      data = badge_scenario
+      box = { 'type' => 'safe', 'id' => 'box', 'name' => 'box', 'locked' => true, 'lockType' => 'pin',
+              'requires' => '8264', 'takeable' => true, 'contents' => [] }
+      data['rooms']['far']['objects'] = [box]
+      build_step_game(data, 'wifiCardsSeen' => ['card'])
+      assert_equal false, ask_badge('box', 'object'), 'still in the unreached room'
+      { 'carried' => { 'inventory' => [box] },
+        'dropped' => { 'inventory' => [], 'room_states' => { 'hall' => { 'objects_added' => [box] } } } }.each do |how, state|
+        game = BreakEscape::Game.find(@game.id)
+        game.update!(player_state: game.player_state.merge(state))
+        assert_equal true, ask_badge('box', 'object'), how
+      end
+    end
+
     test 'a child of the closed PC is refused by id, by name and by every generated id, and no answer holds its contents' do
       build_real
       same = unlock('object', 'no_such_thing_x', ZIP_PASSWORD, 'password')
