@@ -1825,7 +1825,12 @@ export function installDeductionRuntime({
             const roomHeld = typeof room === 'string' && room !== '' && window.stateSync?.confirmed?.currentRoom === room;
             if (!synced && !roomHeld) return { ok: false, reason: 'sync' };
         }
-        const answer = await request('shot', body);
+        let answer;
+        try { answer = await request('shot', body); } catch (e) {
+            // A failed topic deal: refused before anything was spent, with the line a refused accusation gives
+            if (serverCode(e) === 'not_dealt') { warn(S.fightRefused); return { ok: false, reason: 'not_dealt' }; }
+            throw e;
+        }
         if (!answer || answer.ok !== true) return answer;
         const g = isObj(deduction.shot) ? deduction.shot.roundsGlobal : null;
         if (typeof g === 'string' && g && !isObj(answer.serverGlobals) && Number.isInteger(answer.rounds)) {

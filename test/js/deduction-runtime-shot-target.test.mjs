@@ -173,3 +173,22 @@ for (const reason of ['not_here', 'bad_target']) {
         });
     }
 }
+
+// Gun fault A: a failed topic deal. The server refuses the shot before any write; the browser opens nothing and says
+// the line a refused accusation gives, with or without the setting.
+for (const accuses of [undefined, 'target']) {
+    test(`not_dealt, setting ${accuses || 'absent'}: nothing opened, the refused-accusation line said once`, async () => {
+        const error = Object.assign(new Error('not_dealt'), { status: 422, body: { ok: false, reason: 'not_dealt' } });
+        const t = setup({ accuses, reply: error });
+        const alerts = [];
+        window.gameAlert = (text) => alerts.push(text);
+        assert.deepEqual(await t.rt.shot(BODY), { ok: false, reason: 'not_dealt' });
+        assert.deepEqual(alerts, ["You can't start that now."]);
+        assert.deepEqual(t.serverWrites, []);
+        assert.equal(t.globals.rounds_left, undefined);
+        assert.deepEqual(warned(t), []);
+        assert.deepEqual(t.hostile, []);
+        assert.deepEqual(await opened(t), []);
+        t.rt.uninstall();
+    });
+}

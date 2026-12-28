@@ -81,6 +81,47 @@ module BreakEscape
       assert_equal [true, left], body.values_at('ok', 'rounds')
     end
 
+    # A clues-by-topic case: `dealt` false leaves it as a failed deal (deduction_topic_undealt?), true gives it a deal.
+    def topic_case!(game, dealt:, early_catch: false)
+      g = game.reload
+      tc = {}
+      tc['dealt'] = { 'tiles' => {} } if dealt
+      tc['earlyCatch'] = { 'doomSource' => 'shot' } if early_catch
+      g.scenario_data['social']['deduction']['topicClues'] = tc
+      g.save!
+      game
+    end
+
+    # ---- a failed topic deal (not_dealt): the shot is refused like the accusation, before anything is spent ------
+
+    { 'absent' => 'test_body_search', 'on' => 'test_shot_target' }.each do |setting, name|
+      test "#{setting}: a failed topic deal refuses a shot at a member with nothing spent, as an accusation is" do
+        game = topic_case!(game_for(name), dealt: false)
+        post deduction_accuse_game_url(game), params: { suspect: VALE }, as: :json
+        assert_equal({ 'ok' => false, 'reason' => 'not_dealt' }, response.parsed_body)
+        assert_refused(game, 'not_dealt', VALE)
+        assert_refused(game, 'not_dealt', VALE, members: [])
+        assert_equal [{}, 6, 0], [accusations(game), rounds(game), noise(game)]
+        assert_nil state(game).dig('deduction', 'shots'), 'no shot recorded, so a retry is a new shot'
+      end
+
+      test "#{setting}: a failed topic deal still lets a shot at a fighter or the creature through, accusing nobody" do
+        data = scenario(name)
+        creature = JSON.parse(data['rooms']['pq_hall']['npcs'].find { |n| n['id'] == 'bs_bruiser' }.to_json)
+        data['rooms']['pq_hall']['npcs'] << creature.merge('id' => 'bs_tide', 'tideCreature' => true)
+        game = topic_case!(game_for(data: data), dealt: false)
+        assert_fired(shoot(game, 'bs_bruiser'), 5)
+        assert_fired(shoot(game, 'bs_tide', members: [VALE]), 4)
+        assert_equal [{}, 2], [accusations(game), noise(game)]
+      end
+    end
+
+    test 'absent: a failed topic deal refuses a fighter shot that would accuse the members in the room' do
+      game = topic_case!(game_for('test_body_search'), dealt: false)
+      assert_refused(game, 'not_dealt', 'bs_bruiser', members: [ROSS])
+      assert_equal [{}, 6, 0], [accusations(game), rounds(game), noise(game)]
+    end
+
     # ---- the setting absent: the lodge's path, full results -------------------------------------------------------
 
     test 'absent: target plus named members, an ineligible one, staff and junk give exactly main\'s record' do

@@ -2509,7 +2509,7 @@ module BreakEscape
 
     # POST /games/:id/deduction/shot { target, members, shotId } (EH1, T4 4.4): one revolver round, under the game lock.
     # Accepted: `{ ok: true, rounds: n }` for every deal, with no server writes added (nothing role-dependent rides it).
-    # Refused: `{ ok: false, reason }` with empty, bad_target, finale_calm or busy, and nothing spent. A scenario without
+    # Refused: `{ ok: false, reason }` with empty, bad_target, finale_calm, busy, not_here or not_dealt, and nothing spent. A scenario without
     # social.deduction.shot answers 404 with no body, as if the route did not exist.
     def deduction_shot
       authorize @game, :show? if defined?(Pundit)

@@ -558,7 +558,8 @@ export function installPlayerGun(scene, deps = {}) {
         const result = await gate.fire(npc.npcId, {
             body: shotBody(npc, targetOnly ? null : members),
             onEmpty: () => { playSound('lockpick_click'); say(MSG.empty, 'info'); },
-            onRefused: (reason) => say(MSG.refused[reason] || MSG.refused.bad_target),
+            // not_dealt: the case file has already said the accusation's own refusal line (deduction-runtime.js shot())
+            onRefused: (reason) => { if (reason !== 'not_dealt') say(MSG.refused[reason] || MSG.refused.bad_target); },
             onLost: () => say(MSG.lost),
             onHit: () => {
                 lastShotAt = now();
