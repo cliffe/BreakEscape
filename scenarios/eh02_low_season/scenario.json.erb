@@ -22,10 +22,17 @@ v_rhys_phone   = v_code.call
 v_grace_laptop = v_word.call
 v_desk_pc      = v_word.call
 v_stills_pc    = v_word.call
-v_key_safe     = v_code.call
 v_master_pins  = v_pins.call
 v_tackle_pins  = v_pins.call
 v_hatch_pins   = v_pins.call
+# Part two: break-ins and the store cabinet.
+v_bag_pins     = v_pins.call
+v_locker_pins  = v_pins.call
+v_grace_chest  = v_code.call
+v_store_code   = v_code.call
+# Account words for the two computer break-ins; no note shows them (the laptop routes go round them).
+v_rhys_cam     = v_word.call
+v_colin_finder = v_word.call
 # The promenade is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
 v_promenade    = SecureRandom.hex(8)
 
@@ -45,9 +52,12 @@ v_voices = {
   'colin'  => ['Umbriel', 'An angler of about seventy. Easy-going and matter-of-fact, in no hurry.']
 }
 v_voice = ->(g) { name, style = v_voices.fetch(g); { 'name' => name, 'style' => style, 'language' => 'en-GB' }.to_json }
-# Laptop slice: the two guests whose errand clue is on a sign-in PC have an account there. The password is the one
-# their note already gives; no habits.writesDown, so no sticky note is served. staff false: no implicit staff role.
-v_logins = { 'samira' => v_samira_mail, 'grace' => v_grace_laptop }
+# Laptop slice: each guest with a machine the laptop can reach has an account there. Samira's and Grace's password is
+# the one their note gives; Rhys's and Colin's is shown nowhere (their machines open by a laptop weakness, which grants
+# a session to an account holder). No habits.writesDown, so no sticky note is served. staff false: no implicit staff role.
+v_logins = { 'samira' => v_samira_mail, 'grace' => v_grace_laptop, 'rhys' => v_rhys_cam, 'colin' => v_colin_finder }
+# Each guest's machine the laptop can reach: two mark PCs, and the two computer break-ins (part two).
+v_lap_pc = { 'samira' => 'samira_mail', 'grace' => 'grace_laptop', 'rhys' => 'rhys_camera', 'colin' => 'colin_finder' }
 v_creds = ->(g) { v_logins.key?(g) ? %("creds": #{{ 'username' => g, 'password' => v_logins[g] }.to_json}, "staff": false,) : '' }
 # Kits: when a lounge guest is shot, the guest named here (still standing) says this line. Lorna's shot has a handler text.
 v_shot_barks = {
@@ -65,10 +75,10 @@ v_shot_bark = lambda do |g|
   ",\n        " + { 'eventPattern' => "npc_shot:v_#{shot}", 'onceOnly' => true, 'condition' => "globalVars.v_down_#{g} !== true",
                      'bark' => line, 'barkInRoomOnly' => true }.to_json
 end
-v_guest = lambda do |g, name, sprite, x, y|
+v_guest = lambda do |g, name, sprite, x, y, held = []|
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
-      "voice": #{v_voice.call(g)}, #{v_creds.call(g)}
+      "voice": #{v_voice.call(g)}, #{v_creds.call(g)} "itemsHeld": #{held.to_json},
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
       "behavior": #{v_fight},
       "eventMappings": [
@@ -86,7 +96,7 @@ v_door = lambda do |sign, south_of|
 end
 %>
 {
-  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and at least one of them is a cultist who worships something in the sea. Look for any two of these four: roof door after midnight, out to the harbour at night, odd business that does not add up, high water ringed. Knock out the cultists. Leave the rest alone. When you are done, go to bed.",
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and at least one of them is a cultist who worships something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold pendant. Anyone down at the slipway and into the drowned bells, unless they have a lifeboat medal. Anyone with any three of: the slipway, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Leave the rest alone. When you are done, go to bed.",
   "endGoal": "Find out which of the five are cultists, then get through the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "lobby",
@@ -148,8 +158,20 @@ v_roles = [
   ['private_eye', 'Private eye', 'A six-shot revolver that drops someone from across a room, and a print kit.',
    [v_gun.merge('id' => 'v_role_revolver'), v_prints.merge('id' => 'v_role_prints_pe')]]
 ]
+# Tool rewards (decisions 3 and 11): each guest holds one, handed over by their ink's #give_item only once the server
+# has set pq_v_<g>_handed (the relic hand-in). The revolver stays in lost property.
+v_gate = ->(g, item) { item.merge('giveRequires' => { 'serverGlobal' => "pq_v_#{g}_handed" }) }
+v_rewards = {
+  'colin' => [v_gate.call('colin', v_pick.merge('id' => 'v_reward_pick', 'onePerType' => true))],
+  'grace' => [v_gate.call('grace', v_prints.merge('id' => 'v_reward_prints', 'onePerType' => true))],
+  'samira' => [v_gate.call('samira', v_logger.merge('id' => 'v_reward_logger'))],
+  'lorna' => [v_gate.call('lorna', { 'type' => 'key', 'id' => 'v_reward_master_key', 'opens_lock' => 'master_key', 'name' => 'Copy of the master key',
+                                     'takeable' => true, 'keyPins' => v_master_pins, 'observations' => 'A copy of the master key for the guest rooms and the staff room.' })],
+  'rhys' => [v_gate.call('rhys', { 'type' => 'key', 'id' => 'v_reward_locker_key', 'opens_lock' => 'locker_key', 'name' => 'Staff locker key',
+                                    'takeable' => true, 'keyPins' => v_locker_pins, 'observations' => 'A small key, tagged STAFF LOCKER.' })]
+}
 %>
-  "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
+  "playerRoles":<%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "v_role_#{id}" => true }
     start['v_has_copier'] = true if id == 'con_artist'
     { 'id' => id, 'name' => name, 'summary' => summary, 'items' => items, 'startGlobals' => start } }) %>,
@@ -163,7 +185,10 @@ v_roles = [
       "laptopDesktop": true, "observations": "Your laptop. It only finds a Wi-Fi network in the same room as that network's box.",
       "contents": [
         { "type": "notes", "id": "app_networks", "name": "Networks", "takeable": false, "observations": "Networks.",
-          "laptopApp": { "kind": "networks" } }
+          "laptopApp": { "kind": "networks" } },
+        { "id": "app_osint", "type": "notes", "name": "Case pack", "takeable": false,
+          "laptopApp": { "kind": "osint-browser" },
+          "minigameData": { "siteIds": ["v_case_pack"], "start": "~tools" } }
       ] },
     <%= [['no_password', 'No password set', 'technique_icon_visible', 'A remote screen nobody set a password on.'],
          ['default_logins', 'Default logins', 'technique_icon_password', 'An account the maker set up and nobody changed.'],
@@ -196,11 +221,10 @@ v_roles = [
     "lap_grace_laptop_shut": false,
     "lap_samira_mail_warned": false,
     "lap_samira_mail_shut": false,
-    "v_read_desk_samira": false,
-    "v_read_desk_rhys": false,
-    "v_read_desk_grace": false,
-    "v_read_desk_colin": false,
-    "v_read_desk_lorna": false,
+    "lap_rhys_camera_warned": false,
+    "lap_rhys_camera_shut": false,
+    "lap_colin_finder_warned": false,
+    "lap_colin_finder_shut": false,    "se_osint_state": {},
     "v_on_promenade": false,
     "v_down_colin": false,
     "v_down_grace": false,
@@ -218,12 +242,8 @@ v_roles = [
     "deduction_verdict_v_<%= g %>": "",
     "deduction_outcome_v_<%= g %>": "",
     "deduction_decidable_v_<%= g %>": false,
-<% %w[k c p r].each do |s| %>    "se_intel_<%= g %>_<%= s %>": false,
-<% end %><% %w[p r].each do |s| %>    "se_intel_hs_<%= g %>_<%= s %>": false,
+<% (%w[location_0 interests_0 interests_1 belongings_0 belongings_1].map { |c| "tc_v_#{g}_#{c}" } + ["v_mark_#{g}"]).each do |f| %>    "se_intel_<%= f %>": false,
 <% end %><% end %>
-    "v_seen_door_log": false,
-    "v_seen_stills": false,
-    "v_seen_shoe_rack": false,
     "v_lorna_bolt_told": false,
     "lore_z_1": false,
     "lore_z_2": false,
@@ -240,9 +260,8 @@ v_roles = [
     "pq_v_<%= g %>_beaten": false,
     "pq_v_<%= g %>_wronged": false,
     "pq_v_<%= g %>_lost": false,
-    "pq_v_<%= g %>_taken": false,
+<%# _ready: the engine sets it while the player holds the relic this guest asked for (no mission row sets it). %>
     "pq_v_<%= g %>_ready": false,
-    "pq_v_<%= g %>_early": false,
     "pq_v_<%= g %>_refused": "",
     "v_seen_<%= g %>_p": false,
 <% end %>
@@ -252,6 +271,18 @@ v_roles = [
     "v_standing_n": 0
   },
   "exportGlobals": ["village_grade", "village_lost_ids", "lore_f_deep_ones"],
+<%# Readers for the topic clues: the dealer appends one row per guest to each at creation. The camera sources use
+    badge_swipe as the README does, since the ops log has no camera event yet. The rows are last night (Mon); the
+    game is the next evening, and the knock at the door is at 2 a.m. %>
+  "gameClock": {
+    "start": "Tue 20:30",
+    "anchors": [ { "condition": "globalVars.pq_finale === true", "time": "Wed 02:00" } ]
+  },
+  "logSources": {
+    "door_log":      { "title": "Door log", "events": ["badge_swipe"], "noteLabel": "Door", "seedRows": [] },
+    "back_camera":   { "title": "Back-door camera", "events": ["badge_swipe"], "noteLabel": "Seen", "seedRows": [] },
+    "camera_stills": { "title": "Camera stills", "events": ["badge_swipe"], "noteLabel": "On show", "seedRows": [] }
+  },
 
 <%# ===== A2b: the case (social: people, intelFacts, deduction with roleSets, quests, accusation). Texts follow VILLAGE_CLUE_MATRIX section 3. ===== %>
 <%
@@ -259,98 +290,11 @@ v_g = %w[samira rhys grace colin lorna]
 v_first = { 'samira' => 'Samira', 'rhys' => 'Rhys', 'grace' => 'Grace', 'colin' => 'Colin', 'lorna' => 'Lorna' }
 v_full = { 'samira' => 'Samira Haddad', 'rhys' => 'Rhys Morgan', 'grace' => 'Grace Adeyemi', 'colin' => 'Colin Thwaite', 'lorna' => 'Lorna Petrie' }
 v_role = { 'samira' => 'Tour leader', 'rhys' => 'Photographer', 'grace' => 'Water scientist', 'colin' => 'Angler, a regular', 'lorna' => 'Hotel manager' }
-v_slot_names = { 'K' => 'key-card log', 'C' => 'staff door', 'P' => 'errand', 'R' => 'room' }
-# Where each cell is found (route place) and the client global that A3's object sets to earn it.
-v_p_place = { 'samira' => 'Samira\'s tour inbox, lounge guest PC', 'rhys' => 'Rhys\'s phone, lounge',
-              'grace' => 'Grace\'s lab account, lounge laptop','colin' => 'Colin\'s tackle box, laundry', 'lorna' => 'The delivery book, kitchen hatch' }
-v_r_place = { 'samira' => 'Room 15, the desk', 'rhys' => 'Room 16, the desk', 'grace' => 'Room 17, the desk',
-              'colin' => 'Room 18, the desk', 'lorna' => 'Lorna\'s room, the desk' }
-v_routes = lambda do |g, s|
-  if s == 'K'
-    [["t_v_door_log_#{g}", 'Door log, back office PC', 'back_office']]
-  else
-    [["t_v_stills_#{g}", 'Corridor camera stills, back office recorder', 'back_office'],
-     ["t_v_shoe_#{g}", 'Shoe rack, laundry', 'laundry']]
-  end
-end
-v_p_room = { 'samira' => 'lounge', 'rhys' => 'lounge', 'grace' => 'lounge', 'colin' => 'laundry', 'lorna' => 'kitchen' }
-# Laptop slice: the sign-in PCs the laptop can reach over the hotel Wi-Fi (DL30 wants the PC in the route's room).
-v_p_pc = { 'samira' => 'samira_mail', 'grace' => 'grace_laptop' }
-v_r_room = { 'samira' => 'room_15', 'rhys' => 'room_16', 'grace' => 'room_17', 'colin' => 'room_18', 'lorna' => 'staff_room' }
-v_cell_routes = lambda do |g, s|
-  case s
-  when 'K', 'C' then v_routes.call(g, s).map { |id, place, room| { 'via' => 'trigger', 'id' => id, 'place' => place, 'room' => room } }
-  when 'P'
-    route = { 'via' => 'trigger', 'id' => "t_v_#{g}_p", 'place' => v_p_place[g], 'room' => v_p_room[g] }
-    # Laptop slice: the same trigger also fires from a remote sign-in on the guest's PC, so the fact is granted once.
-    route['remotePc'] = v_p_pc[g] if v_p_pc.key?(g)
-    [route]
-  else [{ 'via' => 'trigger', 'id' => "t_v_#{g}_r", 'place' => v_r_place[g], 'room' => v_r_room[g] }]
-  end
-end
-
-# The static clues are one example deal (Samira the cultist, marked on P and R; Rhys a herring on K); the server
-# replaces them per game from roleSets.
-v_example_clue = lambda do |g, s|
-  next "#{s.downcase}_mark" if [%w[samira P], %w[samira R], %w[rhys K]].include?([g, s])
-  next 'k_rounds' if g == 'lorna' && s == 'K'
-  "#{s.downcase}_clean"
-end
+# The topic-clue cells are added to v_facts beside v_case below; the story marks are added here.
 v_facts = {}
-v_g.each do |g|
-  %w[K C P R].each do |s|
-    v_facts["#{g}_#{s.downcase}"] = {
-      'text' => "#{v_first[g]}: #{v_slot_names[s]}.", 'label' => "#{v_first[g]}, #{v_slot_names[s]}",
-      'subject' => "v_#{g}", 'source' => "v_#{g}",
-      'deduction' => { 'suspect' => "v_#{g}", 'clue' => v_example_clue.call(g, s), 'routes' => v_cell_routes.call(g, s) }
-    }
-  end
-end
 
-# Ten rumours. Each guest tells two, about two other guests: teller i tells (i+1)'s errand and (i+2)'s room.
-v_cards = [
-  ['rhys', 'P', 'samira',
-   "I saw Rhys photographing the fire exits and the guest register on the desk. Not once the ballroom.",
-   "Rhys spent the afternoon photographing the ballroom. He kept on about the light."],
-  ['grace', 'R', 'samira',
-   "I passed Grace's open door. A page of jar labels on her desk, with high water ringed on it.",
-   "I passed Grace's open door. Sample bags on the desk, that's all."],
-  ['grace', 'P', 'rhys',
-   "I saw Grace's laptop screen. No results on it, just a list of room numbers.",
-   "I saw Grace's laptop screen. Rows of sample results, nothing else."],
-  ['colin', 'R', 'rhys',
-   "Colin's door was open. He had the tide table out, high water ringed, times pencilled in.",
-   "Colin's door was open. A fishing permit on the desk, nothing else."],
-  ['colin', 'P', 'grace',
-   "Colin opened his tackle box at breakfast. Brass keys under the tray, on a hotel ring.",
-   "Colin opened his tackle box at breakfast. Hooks and a reel. Nothing odd."],
-  ['lorna', 'R', 'grace',
-   "I knocked for Lorna in her room off the laundry. Her tide table had high water ringed.",
-   "I knocked for Lorna in her room off the laundry. Just the staff rota on her desk."],
-  ['lorna', 'P', 'colin',
-   "The water man asked Lorna for cash, no order number. She signed anyway.",
-   "The water man had an order number from head office. Lorna checked it."],
-  ['samira', 'R', 'colin',
-   "The housekeeper had Samira's room open. I saw her tour itinerary on the desk, tonight's high water ringed.",
-   "The housekeeper had Samira's room open. Her tour itinerary on the desk, nothing else."],
-  ['samira', 'P', 'lorna',
-   "Samira got an email from this hotel offering her party free rooms. She said yes that hour.",
-   "Samira's emails are bookings and menus. She showed me the driver's rota."],
-  ['rhys', 'R', 'lorna',
-   "I did Rhys's room this morning. A checklist on the desk, and high water ringed on the back of it.",
-   "I did Rhys's room this morning. A checklist on the desk, nothing else."]
-]
-v_cards.each do |subj, s, teller, _m, _c|
-  id = "hs_#{subj}_#{s.downcase}"
-  v_facts[id] = {
-    'text' => "#{v_first[teller]} told you something about #{v_first[subj]}.", 'label' => "#{v_full[teller]} says something about #{v_first[subj]}'s #{v_slot_names[s]}.",
-    'subject' => "v_#{subj}", 'source' => "v_#{teller}",
-    'hearsay' => { 'suspect' => "v_#{subj}", 'clue' => "#{s.downcase}_mark", 'slot' => s, 'source' => "v_#{teller}" }
-  }
-end
-
-v_pairs = %w[k_mark c_mark p_mark r_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
-
+# Story marks (CLUE_PLAN_eh02 section 6): one fixed text per guest, the first string of each pair below. They
+# are plain facts, never cells and never in a profile; holding one opens that guest's "About ... you found" talk.
 v_p_text = {
   'samira' => ["Samira's tour inbox: one email, from the hotel, offering fifteen free rooms. She said yes within the hour.",
                "Samira's tour inbox: ordinary tour business. Bookings, menus, a driver's rota."],
@@ -363,72 +307,11 @@ v_p_text = {
   'lorna' => ["The delivery book: the water is signed for by Lorna. Cash, no order number.",
               "The delivery book: every water delivery has a head office order number beside Lorna's signature."]
 }
-# Each guest's own evidence, [mark, clean]. The paper slips and the dealt casebook lines share these words.
-v_log_text = {
-  'samira' => ["Samira: card opened the roof door at 00:10, and her own room at 00:55.",
-               "Samira: card opened her own room at 22:35, nothing after that."],
-  'rhys' => ["Rhys: card opened the roof door at 23:52, and again at 00:40.",
-             "Rhys: card opened the lounge at 22:50 and his own room at 22:58, nothing after eleven."],
-  'grace' => ["Grace: card opened the roof door at 00:25, no other door until 01:30.",
-              "Grace: card opened the lift and her own room at 22:40, nothing after eleven."],
-  'colin' => ["Colin: card opened the roof door at 01:05, and his own room ten minutes later.",
-              "Colin: card opened his own room at 22:45, nothing after that."],
-  'lorna' => ["Lorna: card opened the roof door at 00:18, which isn't on her rounds.",
-              "Lorna: desk, office and her own room only; not the roof door since the fire check on the 2nd."]
-}
-v_still_text = {
-  'samira' => ["Samira: 22:14, going out towards the harbour steps, no coat.",
-               "Samira: 15:30, showing her party the fire exit; no still of her after dark."],
-  'rhys' => ["Rhys: 22:31, going out towards the harbour steps, without his camera.",
-             "Rhys: 15:45, coming in with his camera; no still of him after dark."],
-  'grace' => ["Grace: 21:58, going out towards the harbour steps with two empty jars.",
-              "Grace: 14:10, bringing in a crate of bottles; no still of her after dark."],
-  'colin' => ["Colin: 22:05, going out towards the harbour steps, without his rods.",
-              "Colin: 15:50, coming in with his rods; no still of him after dark."],
-  'lorna' => ["Lorna: 22:47, going out towards the harbour steps, still in uniform.",
-              "Lorna: 15:05, taking the bins out and coming straight back; no still of her after dark."]
-}
-v_shoe_text = {
-  'samira' => ["Samira's court shoes: wet through, slipway grit in the stitching.",
-               "Samira's court shoes: dry, with the hotel's dust on the toes."],
-  'rhys' => ["Rhys's walking boots: wet to the laces, slipway grit in the treads.",
-             "Rhys's walking boots: dry, the mud on them old and cracked."],
-  'grace' => ["Grace's trainers: soaked, green weed from the slipway in the treads.",
-              "Grace's trainers: dry, with carpet fluff on the soles."],
-  'colin' => ["Colin's brogues: still wet, a line of salt above the laces.",
-              "Colin's brogues: dry, and polished since yesterday."],
-  'lorna' => ["Lorna's work shoes: wet, slipway grit under the heels.",
-              "Lorna's work shoes: dry, with flour from the kitchen on the toes."]
-}
-v_desk_text = {
-  'samira' => ["Samira's desk: the party's itinerary; tonight's high water ringed, \"whole party to the slipway, 12 minutes\".",
-               "Samira's desk: the party's itinerary, tonight's tide table folded inside, unmarked."],
-  'rhys' => ["Rhys's desk: venue checklist; on the back, high water ringed and the walk to the slipway timed.",
-             "Rhys's desk: venue checklist, half ticked; the tide table under it unmarked."],
-  'grace' => ["Grace's desk: a page of jar labels; the last has high water ringed and the walk to the slipway timed.",
-              "Grace's desk: sample bags sorted by date; the tide table underneath unmarked."],
-  'colin' => ["Colin's desk: tide table, high water ringed; in pencil \"slipway, 6 minutes, leave the rods\".",
-              "Colin's desk: fishing permit, with an unmarked tide table tucked underneath."],
-  'lorna' => ["Lorna's desk: tide table, high water ringed, the walk to the slipway timed in pencil.",
-              "Lorna's desk: the staff rota, the tide table pinned behind it unmarked."]
-}
-
-# A3: the written evidence. One slip per guest per record, because a dealt text covers one guest.
-# id => [guest, slot, mark text, { clean value => text }]; the initial text is the example deal's.
-v_slips = {}
-v_g.each do |g|
-  v_slips["door_log_#{g}"] = [g, 'K', v_log_text[g][0], { (g == 'lorna' ? 'rounds' : 'own_room') => v_log_text[g][1] }]
-  v_slips["still_#{g}"] = [g, 'C', v_still_text[g][0], { 'stayed_in' => v_still_text[g][1] }]
-  v_slips["shoe_#{g}"] = [g, 'C', v_shoe_text[g][0], { 'stayed_in' => v_shoe_text[g][1] }]
-  v_slips["p_#{g}"] = [g, 'P', v_p_text[g][0], { 'own' => v_p_text[g][1] }]
-  v_slips["r_#{g}"] = [g, 'R', v_desk_text[g][0], { 'own' => v_desk_text[g][1] }]
-end
-v_slip = lambda do |id, name, flag, takeable = false|
-  # The authored text stays blank: the deal writes each slip's words (roleSets.texts, DL51).
-  v_slips.fetch(id)
-  text = 'Nothing entered.'
-  { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => takeable, 'readable' => true, 'addToNotes' => true,
-    'noticeStyle' => 'paper', 'text' => text, 'onRead' => { 'setVariable' => { flag => true } } }
+v_g.each { |g| v_facts["v_mark_#{g}"] = { 'subject' => "v_#{g}", 'text' => v_p_text[g][0] } }
+# The mark note p_<g>: fixed text. Reading it fires t_v_<g>_p (item_picked_up with onRead), which grants v_mark_<g>.
+v_mark_note = lambda do |g, name|
+  { 'type' => 'notes', 'id' => "p_#{g}", 'name' => name, 'takeable' => false, 'readable' => true, 'addToNotes' => true,
+    'noticeStyle' => 'paper', 'text' => v_p_text[g][0], 'onRead' => { 'setVariable' => { "v_seen_#{g}_p" => true } } }
 end
 
 v_credit = {
@@ -439,34 +322,34 @@ v_credit = {
     'helped_innocent' => 'Samira Haddad got her coach through before the road flooded, every seat full.',
     'standing' => 'Samira Haddad led her party onto the pier at high water. They did not come back up.',
     'untouched' => 'Samira Haddad slept through it and caught the morning coach.',
-    'errand_open' => 'Samira Haddad never did get her room list.'
+    'errand_open' => 'Samira Haddad went home without the keepsake she asked you about.'
   },
   'rhys' => {
     'beaten' => 'Rhys Morgan was stopped before he could open the fire door to the things from the reef.',
-    'wronged' => 'Rhys Morgan was a hotel inspector. His report has a whole page about you, and none of it is kind.',
-    'handed_cultist' => 'Rhys Morgan took his memory card down to the harbour the same night.',
-    'helped_innocent' => "Rhys Morgan's report closed the hotel before the next season.",
+    'wronged' => 'Rhys Morgan left before breakfast. His review of the hotel has a whole page about you, and none of it is kind.',
+    'handed_cultist' => 'Rhys Morgan took his keepsake down to the harbour the same night.',
+    'helped_innocent' => "Rhys Morgan's photos of the hotel's fire doors reached the papers. It did not open next season.",
     'standing' => 'Rhys Morgan held the fire door open at two in the morning.',
     'untouched' => 'Rhys Morgan checked out at seven and was not seen on this coast again.',
-    'errand_open' => "Rhys Morgan left without the memory card and a whole day's pictures."
+    'errand_open' => 'Rhys Morgan checked out still asking after his keepsake.'
   },
   'grace' => {
     'beaten' => 'Grace Adeyemi never got down to the slipway that night.',
     'wronged' => "Grace Adeyemi's study was never finished. The water was never tested again.",
-    'handed_cultist' => 'Grace Adeyemi poured the bottle away, so nobody ever tested the water.',
+    'handed_cultist' => 'Grace Adeyemi took her keepsake down to the slipway and tipped her samples into the sea.',
     'helped_innocent' => "Grace Adeyemi's results got the bottled water pulled from every shop in town.",
     'standing' => 'Grace Adeyemi stood on the slipway at high water and waited for the things from the reef to come up.',
     'untouched' => 'Grace Adeyemi drove off with her samples before the tide turned.',
-    'errand_open' => 'Grace Adeyemi left without a sealed bottle to test.'
+    'errand_open' => 'Grace Adeyemi drove off without the keepsake she had asked you to find.'
   },
   'colin' => {
     'beaten' => 'Colin Thwaite never took his boat out that night.',
     'wronged' => 'Colin Thwaite did not come back next year, after twenty years of coming.',
     'handed_cultist' => 'Colin Thwaite took his boat out at high water and did not come back alone.',
-    'helped_innocent' => 'Colin Thwaite got his keys back and was out on the water for the morning tide.',
+    'helped_innocent' => 'Colin Thwaite took his keepsake home and was out on the water for the morning tide.',
     'standing' => 'Colin Thwaite was heard singing the second verse on the landing at two.',
     'untouched' => 'Colin Thwaite was on the harbour wall at six, fishing the turn of the tide.',
-    'errand_open' => 'Colin Thwaite missed the morning tide, still looking for his keys.'
+    'errand_open' => 'Colin Thwaite missed the morning tide, still looking for his keepsake.'
   },
   'lorna' => {
     'beaten' => 'Lorna Petrie no longer runs the hotel. The water deliveries stopped.',
@@ -475,124 +358,279 @@ v_credit = {
     'helped_innocent' => 'Lorna Petrie rang head office about the water firm. The deliveries stopped.',
     'standing' => 'Lorna Petrie signed for one more delivery of the bottled water.',
     'untouched' => 'Lorna Petrie had the breakfasts out on time, as always.',
-    'errand_open' => 'Lorna Petrie never did get the switchboard number.'
+    'errand_open' => 'Lorna Petrie never did get back the keepsake she asked about.'
+  }
+}
+
+# ===== Clues by topic (README "Topic clues"). Words: CLUE_PLAN_eh02 section 4 and 4b, with review R1's 1b, m2, m3 and C4. =====
+# The case pack on the attack laptop: one page per guest, one post each. The post's text is empty: the server shows
+# the guest's dealt interests_0 clue as that guest's own line below (decision 16, topicClues.postTexts; words from
+# POST_LINES_eh02.md). Order of each row: Samira, Rhys, Grace, Colin, Lorna. No line names a guest.
+v_post_lines = {
+  'key_bells' => ["Found another old story about bells under the sea, and it's lovely.",
+                  'Read another old tale about bells under the sea the other day.',
+                  "I've now collected fourteen tales of bells under the sea.",
+                  'Heard another old tale of bells under the sea.',
+                  'Wrote down another old tale of bells under the sea.'],
+  'key_towns' => ['Still reading about villages lost to the sea, and loving it.',
+                  'Spent the evening reading about villages the sea took, as you do.',
+                  "I've started a third book on villages lost to the sea.",
+                  'Read up on another village the sea took.',
+                  'Finished another book on villages lost to the sea.'],
+  'int_diving' => ["Booked another wreck dive for the spring, and I can't wait.",
+                   'Did a wreck dive on Saturday, which was pretty good, actually.',
+                   'I logged two wreck dives this month, both in good visibility.',
+                   'Got a wreck dive in before the weather turned.',
+                   'Managed one wreck dive this month, between everything else.'],
+  'int_songs' => ['Learned the last verse of the Homecoming, so I know them all now.',
+                  'Pretty sure I know every verse of the Homecoming by now.',
+                  'I checked, and I know every verse of the Homecoming.',
+                  'Know every verse of the Homecoming now.',
+                  'Learned every verse of the Homecoming, and it took all winter.'],
+  'int_finds' => ["Added another pot off the seabed to my list, and it's a beauty.",
+                  'Sort of got into cataloguing old pots off the seabed.',
+                  "I've catalogued six more pots raised from the seabed.",
+                  'Catalogued another pot off the seabed.',
+                  'Catalogued two more pots off the seabed before breakfast.'],
+  'int_bottles' => ['Finished another ship in a bottle, and my poor eyes know it.',
+                    "Started another ship in a bottle, and it's going all right so far.",
+                    'I finished a ship in a bottle today, after eleven evenings.',
+                    'Built another ship in a bottle this week.',
+                    'Finished another ship in a bottle on my day off.'],
+  'int_lighthouses' => ["Painted my latest lighthouse model, and it's my best one yet.",
+                        "Made another little lighthouse model, and it's nearly straight.",
+                        "I've built a second lighthouse model, to the same scale.",
+                        'Built another lighthouse model over the weekend.',
+                        'Finished another lighthouse model on my day off.'],
+  'int_charts' => ["Bought another old sea chart, and I'm running out of wall.",
+                   "Picked up another old sea chart, so that's most of the shelf gone.",
+                   'I bought two old sea charts today, both in good condition.',
+                   'Bought another old sea chart for the box.',
+                   "Bought another old sea chart, and that's the last this year."]
+}
+v_cp_title = { 'samira' => 'Samira Haddad, tour leader', 'rhys' => 'Rhys Morgan, photographer',
+               'grace' => 'Grace Adeyemi, water scientist', 'colin' => 'Colin Thwaite, angler',
+               'lorna' => 'Lorna Petrie, hotel manager' }
+v_osint = {
+  'sites' => [
+    { 'id' => 'v_case_pack', 'name' => 'Case pack', 'url' => 'https://casepack.example/', 'type' => 'company-site',
+      'pages' => v_g.map do |g|
+        block = { 'id' => "v_cp_#{g}", 'kind' => 'post', 'text' => '', 'fact' => "tc_v_#{g}_interests_0" }
+        block['claimOnOpen'] = true if g == 'samira'
+        { 'id' => g, 'title' => v_cp_title[g], 'blocks' => [block] }
+      end }
+  ]
+}
+# Location index 0 is read by the door log and the back camera; belongings index 0 by the camera stills.
+# Belongings index 1 has no route of its own: the break-in (part two), the KO search or an answer finds it.
+v_g.each do |g|
+  s = "v_#{g}"
+  v_facts["tc_#{s}_location_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'location', 'routes' => [
+    { 'via' => 'ops', 'id' => 'door_log', 'place' => 'The door log' },
+    { 'via' => 'ops', 'id' => 'back_camera', 'place' => 'The back-door camera' }] } }
+  v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'source' => "v_cp_#{g}", 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
+    { 'via' => 'osint', 'id' => "v_cp_#{g}", 'place' => v_cp_title[g], 'room' => 'lobby' }] } }
+  v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
+    { 'via' => 'favour', 'id' => s, 'place' => "A favour for #{v_first[g]}" }] } }
+  v_facts["tc_#{s}_belongings_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [
+    { 'via' => 'ops', 'id' => 'camera_stills', 'place' => 'The camera stills' }] } }
+  v_facts["tc_#{s}_belongings_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [] } }
+end
+v_tc_text = {
+  # id => [text, said, saidSelf, x]
+  'key_tide' => ['Was down at the slipway.', 'Down on the slipway, late on.', 'Down on the slipway; I needed the air.', 'down on the slipway'],
+  'loc_below' => ['Was down in the hotel cellar.', 'Down in the cellar for a while.', 'Down in the cellar, after a torch.', 'down in the cellar'],
+  'loc_high' => ['Was up on the roof.', 'Up on the roof, of all places.', "Up on the roof, where there's a signal.", 'up on the roof'],
+  'loc_hall' => ['Was in the lounge with everyone.', 'In the lounge with the others.', 'In the lounge, with everyone else.', 'in the lounge'],
+  'loc_quarters' => ['Stayed in their own room.', 'In bed early, door shut.', 'In my room, and to bed early.', 'in bed early'],
+  'key_bells' => ['Collects tales of bells ringing under the sea.', 'The drowned bells. Those old tales of bells under the sea.', 'The drowned bells. You hear them at high tide.', 'the drowned-bell tales'],
+  'key_towns' => ['Reads up on villages the sea has taken.', 'Villages the sea took. Reads all about them.', 'Villages the sea took. I read all I can.', 'drowned villages'],
+  'int_diving' => ['Dives on old wrecks.', "Wreck diving. Can't keep out of the water.", 'Wreck diving. Have done since school.', 'wreck diving'],
+  'int_songs' => ['Knows every verse of the Homecoming.', 'Knows every verse of the Homecoming.', 'I know every verse of the Homecoming.', 'the Homecoming verses'],
+  'int_finds' => ['Catalogues pots raised from the seabed.', 'Old pots off the seabed. Catalogues them.', 'Pots off the seabed. I catalogue them.', 'pots off the seabed'],
+  'int_bottles' => ['Builds ships in bottles.', 'Ships in bottles; tweezers and patience.', 'I build ships in bottles.', 'ships in bottles'],
+  'int_lighthouses' => ['Builds models of old lighthouses.', 'Builds little models of old lighthouses.', 'I build models of old lighthouses.', 'lighthouse models'],
+  'int_charts' => ['Collects old sea charts.', 'Old sea charts. Boxes of them.', "Old sea charts. I've boxes of them.", 'old sea charts'],
+  'key_pendant' => ['Keeps a pale-gold pendant out of sight.', 'A pendant of pale gold, kept under the collar.', 'A pendant, a family thing.', 'a pale-gold pendant'],
+  'key_medal' => ['Has a lifeboat medal.', 'A lifeboat medal, from years back.', 'My lifeboat medal, from years back.', 'a lifeboat medal'],
+  'key_tattoo' => ['Has a wave tattooed on one wrist.', 'A wave, tattooed on one wrist.', 'Had this wave done years back.', 'a wave tattoo'],
+  'bel_coin' => ['Carries an old coin from a wreck.', 'An old coin from a wreck. For luck.', 'An old wreck coin, for luck.', 'an old wreck coin'],
+  'bel_badge' => ["Has a museum volunteer's pass.", "Has a museum volunteer's pass.", 'My museum pass; I volunteer there.', 'a museum pass'],
+  'bel_compass' => ['Carries a brass pocket compass.', 'A brass pocket compass.', 'A pocket compass, from an old habit.', 'a brass compass'],
+  'bel_spyglass' => ['Carries a folding spyglass.', 'A little folding spyglass.', 'A folding spyglass, for the birds.', 'a folding spyglass'],
+  'bel_souwester' => ["Keeps a yellow sou'wester.", "Keeps a yellow sou'wester to hand.", "My sou'wester; it's always raining here.", "a yellow sou'wester"],
+  'bel_whistle' => ["Has a bosun's whistle on a cord.", "Has a bosun's whistle on a cord.", "A bosun's whistle; it was my dad's.", "a bosun's whistle"]
+}
+v_tc_clues = v_tc_text.to_h do |id, (text, said, said_self, x)|
+  h = { 'text' => text, 'said' => said, 'saidSelf' => said_self, 'x' => x }
+  # Hidden: never in a reader's cell or the opening cell, so the camera stills never show it.
+  h['hidden'] = true if id == 'key_pendant'
+  [id, h]
+end
+v_loc_ids = %w[key_tide loc_below loc_high loc_hall loc_quarters]
+v_tc = {
+  'cultists' => { 'min' => 1, 'max' => 3 },
+  'tiles' => { 'location' => 1, 'interests' => 2, 'belongings' => 2 },
+  'clues' => v_tc_clues,
+  'readers' => {
+    # The way down to the slipway is a push-bar fire door with no card reader: the door log never shows it.
+    'door_log' => { 'topic' => 'location', 'index' => 0, 'place' => 'The door log',
+                    'row' => { 'at' => 'Mon {time}', 'event' => 'badge_swipe', 'as' => '{suspect}', 'result' => 'ok', 'note' => '{words}' },
+                    'rowVars' => { 'v_samira' => { 'time' => '22:10' }, 'v_rhys' => { 'time' => '22:25' }, 'v_grace' => { 'time' => '22:40' },
+                                   'v_colin' => { 'time' => '23:05' }, 'v_lorna' => { 'time' => '23:30' } },
+                    'words' => { 'key_tide' => nil, 'loc_below' => 'Cellar door', 'loc_high' => 'Roof door',
+                                 'loc_hall' => 'Lounge door', 'loc_quarters' => 'Own room door' },
+                    'notSeen' => 'No card used' },
+    # A second way to the slipway, not new information: a careful door-log reader can work it out.
+    'back_camera' => { 'topic' => 'location', 'index' => 0, 'place' => 'The back-door camera',
+                       'row' => { 'at' => 'Mon {time}', 'event' => 'badge_swipe', 'as' => '{suspect}', 'result' => 'ok', 'note' => '{words}' },
+                       'rowVars' => { 'v_samira' => { 'time' => '22:15' }, 'v_rhys' => { 'time' => '22:30' }, 'v_grace' => { 'time' => '22:45' },
+                                      'v_colin' => { 'time' => '23:10' }, 'v_lorna' => { 'time' => '23:35' } },
+                       'words' => v_loc_ids.to_h { |id| [id, id == 'key_tide' ? 'Out the back, down to the slipway' : nil] },
+                       'notSeen' => 'Not seen going out' },
+    'camera_stills' => { 'topic' => 'belongings', 'index' => 0, 'place' => 'The camera stills',
+                         'row' => { 'at' => 'Mon 21:00', 'event' => 'badge_swipe', 'as' => '{suspect}', 'result' => 'ok', 'note' => '{words}' },
+                         'words' => { 'key_pendant' => nil, 'key_medal' => 'Lifeboat medal in hand', 'key_tattoo' => 'Wave tattoo on the wrist',
+                                      'bel_coin' => 'Old wreck coin in hand', 'bel_badge' => "Museum volunteer's pass",
+                                      'bel_compass' => 'Brass compass in hand', 'bel_spyglass' => 'Folding spyglass in hand',
+                                      'bel_souwester' => "Yellow sou'wester in hand", 'bel_whistle' => "Bosun's whistle on a cord" },
+                         'notSeen' => 'Nothing on show' }
+  },
+  'opening' => { 'cell' => 'tc_v_samira_interests_0', 'place' => v_cp_title['samira'] },
+  'openers' => v_g.to_h { |g| ["v_#{g}", ["tc_v_#{g}_interests_0"]] },
+  'storyMarks' => v_g.to_h { |g| ["v_#{g}", "v_mark_#{g}"] },
+  # Case pack posts (decision 16): each guest's post shows their own line for the dealt clue. Interests has no hidden clue.
+  'postTexts' => v_g.each_with_index.to_h { |g, i| ["v_cp_#{g}", { 'texts' => v_post_lines.transform_values { |row| row[i] } }] },
+  # Relic quests: one relic per interests clue, placed in every game (review C1 table; README ids and shape).
+  # One tap to hand a relic over: the engine's popup is the only warning.
+  'questConfirm' => 'vouch',
+  'relicIndex' => 1,
+  'relics' => {
+    'key_bells' => { 'name' => 'the chapel bell from the bay', 'items' => ['relic_bell'] },
+    'key_towns' => { 'name' => 'the map of the drowned village', 'items' => ['relic_village'] },
+    'int_diving' => { 'name' => 'the old brass diving helmet', 'items' => ['relic_helmet'] },
+    'int_songs' => { 'name' => 'the old concertina', 'items' => ['relic_concertina'] },
+    'int_finds' => { 'name' => 'the clay pot from the seabed', 'items' => ['relic_amphora'] },
+    'int_bottles' => { 'name' => 'the ship in a bottle', 'items' => ['relic_bottle_ship'] },
+    'int_lighthouses' => { 'name' => 'the old lighthouse model', 'items' => ['relic_lighthouse'] },
+    'int_charts' => { 'name' => 'the old chart of the bay', 'items' => ['relic_chart'] }
+  },
+  # One break-in per guest (plan section 5, review B2): two bag-type, two computer-type, one locker.
+  'breakIns' => {
+    'v_samira' => { 'object' => 'samira_bag', 'name' => "Samira's bag" },
+    'v_rhys' => { 'object' => 'rhys_camera', 'name' => "Rhys's camera" },
+    'v_grace' => { 'object' => 'grace_chest', 'name' => "Grace's sample chest" },
+    'v_colin' => { 'object' => 'colin_finder', 'name' => "Colin's fish-finder" },
+    'v_lorna' => { 'object' => 'lorna_locker', 'name' => "Lorna's locker" }
+  },
+  'places' => { 'lobby' => 'the lobby', 'lounge' => 'the lounge', 'kitchen' => 'the kitchen', 'laundry' => 'the laundry',
+                'back_office' => 'the back office', 'staff_room' => 'the staff room' },
+  'askCap' => { 'perSpeaker' => 3 },
+  'chat' => {
+    'questions' => {
+      'location' => { 'other' => 'Where was {name} last night?', 'self' => 'Where were you last night?' },
+      'interests' => { 'other' => "What's {name} into?", 'self' => 'What do you do with your time?' },
+      'belongings' => { 'other' => "What's {name} got on them?", 'self' => "What's that you've got on you?" }
+    },
+    # Frames fit every clue of their topic and never hint at whether the answer is true.
+    'frames' => {
+      'v_samira' => {
+        'location' => { 'other' => ['Oh, {name} was {x} last night, love.'], 'self' => ['Me? I was {x}, love.'] },
+        'interests' => { 'other' => ["{name}'s mad on {x}, bless {her}."], 'self' => ["I'm mad on {x}, me."] },
+        'belongings' => { 'other' => ["{name}'s got {x}, love. Had it ages."], 'self' => ["I've got {x}, love. Had it ages."] }
+      },
+      'v_rhys' => {
+        'location' => { 'other' => ['{name} was {x}, I think.'], 'self' => ['Oh, I was {x}.'] },
+        'interests' => { 'other' => ["{name}'s into {x}, I reckon."], 'self' => ["I'm into {x}, if I'm honest."] },
+        'belongings' => { 'other' => ["{name}'s got {x}, I think?"], 'self' => ["Oh, I've got {x}, yeah."] }
+      },
+      'v_grace' => {
+        'location' => { 'other' => ['{name} was {x}, as far as I saw.'], 'self' => ["I was {x}. That's all."] },
+        'interests' => { 'other' => ['{name} is keen on {x}.'], 'self' => ["I'm keen on {x}, actually."] },
+        'belongings' => { 'other' => ["{name} has {x}; I've seen it."], 'self' => ['I have {x}. Is that a problem?'] }
+      },
+      'v_colin' => {
+        'location' => { 'other' => ['{name}? Was {x}, far as I know.'], 'self' => ['Was {x}. Leave it there.'] },
+        'interests' => { 'other' => ["{name}'s daft about {x}."], 'self' => ["Into {x}. That's my lot."] },
+        'belongings' => { 'other' => ['Seen {name} with {x}.'], 'self' => ['Got {x}. So what?'] }
+      },
+      'v_lorna' => {
+        'location' => { 'other' => ["{name} was {x}, for what it's worth."], 'self' => ['I was {x}. Is that all?'] },
+        'interests' => { 'other' => ['{name} goes in for {x}, I gather.'], 'self' => ["I'm into {x}. Next question."] },
+        'belongings' => { 'other' => ['{name} has {x}, I believe.'], 'self' => ['I have {x}. Nothing odd in that.'] }
+      }
+    }
   }
 }
 
 v_case = {
   'people' => v_g.map { |g| { 'id' => "v_#{g}", 'name' => v_full[g], 'role' => v_role[g] } },
   'intelFacts' => v_facts,
+  'osint' => v_osint,
   'deduction' => {
     'title' => 'Who is a cultist?',
     'verdictNoun' => { 'guilty' => 'Cultist', 'clear' => 'Clear' },
     'suspects' => v_g.map { |g| "v_#{g}" },
+    # Clues by topic (README "Topic clues"): the server deals every cell at creation; author the solution empty.
+    'solution' => {},
     'slots' => [
-      { 'id' => 'K', 'icon' => 'slot-access', 'label' => 'Key card', 'perSuspect' => 'exactlyOne' },
-      { 'id' => 'C', 'icon' => 'slot-where', 'label' => 'Staff door', 'perSuspect' => 'exactlyOne' },
-      { 'id' => 'P', 'icon' => 'slot-has', 'label' => 'Errand', 'perSuspect' => 'exactlyOne' },
-      { 'id' => 'R', 'icon' => 'slot-when', 'label' => 'Room', 'perSuspect' => 'exactlyOne' }
+      { 'id' => 'location', 'label' => 'Last night', 'perSuspect' => 'exactlyOne', 'icon' => 'relic-where' },
+      { 'id' => 'interests', 'label' => 'Interests', 'perSuspect' => 'oneOrMore', 'icon' => 'relic-want' },
+      { 'id' => 'belongings', 'label' => 'Belongings', 'perSuspect' => 'oneOrMore', 'icon' => 'slot-carry' }
     ],
+    # Key clues carry count; ordinary clues do not. Ids, counts and icons as the README example.
     'clues' => {
-      'k_mark' => { 'icon' => 'stairs', 'slot' => 'K', 'label' => 'Roof door after midnight', 'clause' => 'used the roof door after midnight' },
-      'k_clean' => { 'icon' => 'stairs/none', 'slot' => 'K', 'label' => 'Nothing after eleven' },
-      'k_rounds' => { 'icon' => 'keyring', 'slot' => 'K', 'label' => 'Only her own rounds' },
-      'c_mark' => { 'icon' => 'moon', 'slot' => 'C', 'label' => 'Out to the harbour at night', 'clause' => 'went down to the harbour after dark' },
-      'c_clean' => { 'icon' => 'moon/none', 'slot' => 'C', 'label' => 'Stayed in' },
-      'p_mark' => { 'icon' => 'briefcase', 'slot' => 'P', 'label' => 'Odd business', 'clause' => 'has business that does not add up' },
-      'p_clean' => { 'icon' => 'briefcase/none', 'slot' => 'P', 'label' => 'Business checks out' },
-      'r_mark' => { 'icon' => 'tide', 'slot' => 'R', 'label' => 'High water ringed', 'clause' => 'has the high tide ringed and the walk timed' },
-      'r_clean' => { 'icon' => 'tide/none', 'slot' => 'R', 'label' => 'Tide table unmarked' }
+      'key_tide' => { 'slot' => 'location', 'label' => 'The slipway', 'icon' => 'relic-tide', 'count' => 2 },
+      'loc_below' => { 'slot' => 'location', 'label' => 'The cellar', 'icon' => 'relic-stairs' },
+      'loc_high' => { 'slot' => 'location', 'label' => 'The roof', 'icon' => 'ladder' },
+      'loc_hall' => { 'slot' => 'location', 'label' => 'The lounge', 'icon' => 'relic-hall' },
+      'loc_quarters' => { 'slot' => 'location', 'label' => 'Own room', 'icon' => 'relic-desk' },
+      'key_bells' => { 'slot' => 'interests', 'label' => 'Drowned bells', 'icon' => 'drowned-bell', 'count' => 2 },
+      'key_towns' => { 'slot' => 'interests', 'label' => 'Drowned villages', 'icon' => 'drowned-town', 'count' => 3 },
+      'int_diving' => { 'slot' => 'interests', 'label' => 'Wreck diving', 'icon' => 'diving-helmet' },
+      'int_songs' => { 'slot' => 'interests', 'label' => 'Homecoming verses', 'icon' => 'concertina' },
+      'int_finds' => { 'slot' => 'interests', 'label' => 'Seabed pots', 'icon' => 'amphora' },
+      'int_bottles' => { 'slot' => 'interests', 'label' => 'Ships in bottles', 'icon' => 'bottle-ship' },
+      'int_lighthouses' => { 'slot' => 'interests', 'label' => 'Lighthouse models', 'icon' => 'lighthouse' },
+      'int_charts' => { 'slot' => 'interests', 'label' => 'Old sea charts', 'icon' => 'sea-chart' },
+      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Pale-gold pendant', 'icon' => 'gold-pendant', 'count' => 1 },
+      'key_medal' => { 'slot' => 'belongings', 'label' => 'Lifeboat medal', 'icon' => 'lifeboat-medal', 'count' => 3 },
+      'key_tattoo' => { 'slot' => 'belongings', 'label' => 'Wave tattoo', 'icon' => 'relic-wave-tattoo', 'count' => 1 },
+      'bel_coin' => { 'slot' => 'belongings', 'label' => 'Wreck coin', 'icon' => 'relic-coin' },
+      'bel_badge' => { 'slot' => 'belongings', 'label' => 'Museum pass', 'icon' => 'relic-name-tag' },
+      'bel_compass' => { 'slot' => 'belongings', 'label' => 'Pocket compass', 'icon' => 'compass' },
+      'bel_spyglass' => { 'slot' => 'belongings', 'label' => 'Spyglass', 'icon' => 'spyglass' },
+      'bel_souwester' => { 'slot' => 'belongings', 'label' => "Sou'wester", 'icon' => 'souwester' },
+      'bel_whistle' => { 'slot' => 'belongings', 'label' => "Bosun's whistle", 'icon' => 'bosun-whistle' }
     },
     'profiles' => [
-      { 'id' => 'cultist', 'label' => 'Cultist',
-        'text' => 'Any two of these four: roof door after midnight, out to the harbour at night, odd business that does not add up, high water ringed.',
-        'rule' => { 'any' => v_pairs } }
+      { 'id' => 'line1', 'label' => 'The gold', 'text' => 'Anyone with a pale-gold pendant.',
+        'rule' => { 'has' => 'key_pendant' } },
+      { 'id' => 'line2', 'label' => 'The bells', 'text' => 'Anyone down at the slipway and into the drowned bells, unless they have a lifeboat medal.',
+        'rule' => { 'all' => [{ 'has' => 'key_tide' }, { 'has' => 'key_bells' }, { 'not' => { 'has' => 'key_medal' } }] } },
+      { 'id' => 'line3', 'label' => 'Three signs', 'text' => 'Anyone with any three of: the slipway, the drowned bells, drowned villages, a wave tattoo.',
+        'rule' => { 'atLeast' => { 'n' => 3, 'of' => %w[key_tide key_bells key_towns key_tattoo] } } }
     ],
+    'topicClues' => v_tc,
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
     # Kits: six rounds in all; a found gun adds none. A shot accuses every calm guest in the room.
     'shot' => { 'roundsGlobal' => 'v_rounds', 'rounds' => 6, 'warnGlobal' => 'v_gun_warned' },
-    'solution' => v_g.to_h { |g| ["v_#{g}", g == 'samira' ? 'cultist' : nil] },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure of, then go to bed in room 12 and go below from your phone.',
     'closeRoute' => 'Go to bed in room 12 when you are ready, then go below from your phone. Anyone you have not knocked out is left alone.',
     'boardView' => 'icons',
     'nudge' => true,
-    'cultists' => { 'min' => 1, 'max' => 3 },
     'gate' => 0,
     'tiers' => [
       { 'at' => 0, 'label' => 'Low water' }, { 'at' => 50, 'label' => 'Turning' },
       { 'at' => 70, 'label' => 'Flood' }, { 'at' => 100, 'label' => 'High water' }
     ],
-    'roleSets' => {
-      'cells' => v_g.to_h { |g| ["v_#{g}", %w[K C P R].to_h { |s| [s, "#{g}_#{s.downcase}"] }] },
-      'questOnly' => v_g.to_h { |g| ["v_#{g}", %w[P R]] },
-      'rules' => { 'marksPerCultist' => 2, 'maxGeneralMarks' => 1, 'herrings' => [1, 2], 'herringMarks' => 1,
-                   'hearsayTrue' => 0.9, 'maxRangeProven' => [1, 3], 'circleAt' => 2, 'clearAt' => 3 },
-      'tide' => { 'reveal' => 20, 'help' => -8, 'staff' => -4, 'beatCultist' => -12, 'wrongKo' => 25, 'lostFight' => 5 },
-      'templates' => {
-        'K' => {
-          'mark' => { 'clue' => 'k_mark', 'lines' => ["Last night's door log: {K_MARK}"] },
-          'clean' => {
-            'own_room' => { 'clue' => 'k_clean', 'lines' => ["Last night's door log: {K_CLEAN}"] },
-            'rounds' => { 'clue' => 'k_rounds', 'lines' => ["Last night's door log: {K_CLEAN}"] }
-          }
-        },
-        'C' => {
-          'mark' => { 'clue' => 'c_mark', 'lines' => ['Staff door, last night. {C_MARK}', '{S_MARK}'] },
-          'clean' => {
-            'stayed_in' => { 'clue' => 'c_clean', 'lines' => ['Staff door, last night. {C_CLEAN}', '{S_CLEAN}'] }
-          }
-        },
-        'P' => {
-          'mark' => { 'clue' => 'p_mark', 'lines' => ['{P_MARK}'] },
-          'clean' => { 'own' => { 'clue' => 'p_clean', 'lines' => ['{P_CLEAN}'] } }
-        },
-        'R' => {
-          'mark' => { 'clue' => 'r_mark', 'lines' => ['{R_MARK}'] },
-          'clean' => { 'own' => { 'clue' => 'r_clean', 'lines' => ['{R_CLEAN}'] } }
-        }
-      },
-      'texts' => v_slips.map { |id, (g, sl, mark, clean)| { 'id' => id, 'member' => "v_#{g}", 'slot' => sl, 'field' => 'text', 'mark' => mark, 'clean' => clean } },
-      'cleanFor' => v_g.to_h { |g| ["v_#{g}", { 'K' => [g == 'lorna' ? 'rounds' : 'own_room'], 'C' => ['stayed_in'], 'P' => ['own'], 'R' => ['own'] }] },
-      'dealVars' => v_g.to_h do |g|
-        ["v_#{g}", { 'NAME' => v_first[g],
-                     'K_MARK' => v_log_text[g][0], 'K_CLEAN' => v_log_text[g][1],
-                     'C_MARK' => v_still_text[g][0], 'C_CLEAN' => v_still_text[g][1],
-                     'S_MARK' => v_shoe_text[g][0], 'S_CLEAN' => v_shoe_text[g][1],
-                     'P_MARK' => v_p_text[g][0], 'P_CLEAN' => v_p_text[g][1],
-                     'R_MARK' => v_desk_text[g][0], 'R_CLEAN' => v_desk_text[g][1] }]
-      end,
-      'documents' => {
-        'door_log' => { 'slot' => 'K', 'members' => v_g.map { |g| "v_#{g}" } },
-        'corridor_stills' => { 'slot' => 'C', 'members' => v_g.map { |g| "v_#{g}" } },
-        'shoe_rack' => { 'slot' => 'C', 'members' => v_g.map { |g| "v_#{g}" } }
-      },
-      'hearsay' => v_cards.map do |subj, s, teller, mark, clean|
-        { 'id' => "hs_#{subj}_#{s.downcase}", 'dealFrom' => { 'subject' => "v_#{subj}", 'slot' => s },
-          'saysGlobal' => "v_hs_mark_#{subj}_#{s.downcase}",
-          'text' => { 'mark' => mark, 'clean' => clean },
-          'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
-      end,
-      'requiredLocks' => {
-        # Kits: rooms 15-18 are left out. They take only the housekeeper's master key (pickable false), and a lock
-        # whose only route is an NPC's key is not a required lock (DL50 R12); every player can get that key.
-        'staff_room' => %w[lockpick master_key],
-        'tackle_box' => %w[lockpick tackle_key], 'kitchen_hatch' => %w[lockpick hatch_key]
-      }
-    },
+    # Relic quests (README "Relic quests"): each guest asks for the relic of their dealt interests_1. No item, no reward
+    # block: the tool each one hands over sits in their itemsHeld behind pq_v_<g>_handed (decision 11).
     'quests' => v_g.to_h do |g|
-      item, title, want, room, look_p, look_r = {
-        'samira' => ['party_rooms', 'The party rooms', 'Samira wants the room list for the tour party. It is on the booking computer in the back office.', 'lounge', 'Look at her mail', 'Look inside her room'],
-        'rhys' => ['memory_card', 'The memory card', 'Rhys has lost a memory card from the camera. Try lost property in the lobby.', 'lounge', 'Look at his phone', 'Look inside his room'],
-        'grace' => ['sealed_bottle', 'A sealed bottle', 'Grace wants an unopened bottle of the water to test. There are crates in the kitchen.', 'lounge', 'Look at her laptop', 'Look inside her room'],
-        'colin' => ['brass_key_ring', 'The van and boat shed keys', 'Colin wants the van and boat shed keys back. They are in the kitchen key safe.', 'lounge', 'Look at his tackle box', 'Look inside his room'],
-        'lorna' => ['ho_letter', 'The head office letter', 'Lorna wants the letter from head office, in the back office tray.', 'lobby', 'Look at the kitchen hatch', 'Look inside her room']
-      }.fetch(g)
-      ["v_#{g}", { 'title' => title, 'want' => want, 'room' => room, 'item' => item,
-                   'steps' => [{ 'kind' => 'cell', 'id' => "#{g}_p", 'label' => look_p },
-                               { 'kind' => 'cell', 'id' => "#{g}_r", 'label' => look_r }],
-                   'cells' => { '0' => ['P'], '1' => ['R'] }, 'reward' => [], 'onReveal' => [] }]
+      ["v_#{g}", { 'title' => "#{v_first[g]}'s keepsake", 'want' => "#{v_first[g]} is after something old from the bay. Ask what.",
+                   'room' => g == 'lorna' ? 'lobby' : 'lounge', 'relic' => true, 'onReveal' => [] }]
     end,
     'accusation' => {
       'fedAt' => 5,
@@ -626,25 +664,31 @@ v_target = lambda do |g, host, services|
 end
 v_weak = lambda do |g, id, klass, family, summary|
   { 'id' => id, 'class' => klass, 'family' => family, 'severity' => 'medium', 'summary' => summary,
-    'grants' => { 'session' => { 'account' => "v_#{g}", 'access' => 'user' } }, 'fixedIf' => "lap_#{v_p_pc[g]}_shut" }
+    'grants' => { 'session' => { 'account' => "v_#{g}", 'access' => 'user' } },
+    'fixedIf' => "lap_#{v_lap_pc.fetch(g)}_shut" }
 end
 v_decoy = ->(id, summary, why) { { 'id' => id, 'class' => 'cleartext', 'severity' => 'medium', 'summary' => summary, 'falseBecause' => why } }
 v_note = lambda do |id, name, text, obs, x, y|
   v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true,
               'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }, x, y)
 end
-v_quest_item = lambda do |id, name, sprite, text, obs|
-  { 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => true, 'readable' => true, 'addToNotes' => false,
-    'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }
-end
 v_small_key = lambda do |id, name, pins, obs, x, y|
   v_at.call({ 'type' => 'key', 'id' => id, 'opens_lock' => id, 'name' => name, 'takeable' => true,
               'keyPins' => pins, 'observations' => obs }, x, y)
 end
-v_desk = lambda do |g, x, y, name = nil|
-  v_box.call('safe', "desk_#{g}", name || "#{v_first[g]}'s desk", 'exec_desk_drawer1', x, y,
-             "#{v_first[g]}'s desk drawer. It is not locked.",
-             [v_slip.call("r_#{g}", "Paper from #{v_first[g]}'s desk", "v_read_desk_#{g}")])
+# Samira's and Grace's desks hold the no-tool way into their break-ins (review B2): her bag's key, her chest's PIN.
+v_desk = lambda do |g, x, y, contents|
+  v_box.call('safe', "desk_#{g}", "#{v_first[g]}'s desk", 'exec_desk_drawer1', x, y,
+             "#{v_first[g]}'s desk drawer. It is not locked.", contents)
+end
+# A relic (README "Relic quests"): one id, one picture for the room and the bag. Never notes, never used up.
+v_relic = lambda do |id, name, obs|
+  { 'type' => 'relic', 'id' => id, 'name' => name, 'sprite' => id, 'takeable' => true, 'observations' => obs }
+end
+# A break-in object: the player opens it and picks which of the guest's topics to look into (topicClues.breakIns).
+# Only the _closed art is used: no object field swaps in the _open picture yet.
+v_break_in = lambda do |id, name, art, x, y, obs, lock|
+  v_box.call('safe', id, name, "#{art}_closed", x, y, obs, [], lock)
 end
 
 v_objs = {
@@ -652,35 +696,56 @@ v_objs = {
     # Kits: the print kit and the one revolver in the hotel, for roles that don't bring them.
     v_box.call('safe', 'lost_property', 'Lost property', 'lodge_lost_box1', 7.05, 3.95,
                "A box of things guests left behind. A lot of guests here never come back for their things.",
-               [v_quest_item.call('memory_card', 'Camera memory card', 'usb1', 'A small memory card in a paper sleeve, marked R.M.', "Rhys's memory card."),
-                v_prints.merge('id' => 'v_found_prints', 'onePerType' => true),
-                v_gun.merge('id' => 'v_found_revolver', 'onePerType' => true)])
+               [v_gun.merge('id' => 'v_found_revolver', 'onePerType' => true)]),
+    # Relics (review C1): the hotel history case, open to anyone.
+    v_box.call('safe', 'history_case', 'Hotel history case', 'hce_display_case1', 2.2, 2.0,
+               'A glass case of old things from the bay, with a card: "Innsmouth\'s past, kindly lent." It is not locked.',
+               [v_relic.call('relic_bell', 'Chapel bell from the bay', 'A small green bronze bell, brought up from the bay.'),
+                v_relic.call('relic_village', 'Map of the drowned village', 'A hand-drawn map of a village that is under the sea now.')]),
+    # Break-in (Samira): her tour bag, left behind the desk. Her key is in her room-desk drawer; a pick opens it too.
+    v_break_in.call('samira_bag', "Samira's bag", 'eh_satchel', 3.2, 4.2,
+                    "A tour leader's leather bag, left behind the desk. It has a small lock on the flap.",
+                    v_key_lock.call('samira_bag_key', v_bag_pins))
   ],
   'back_office' => [
     v_box.call('pc', 'desk_pc', 'Office PC', 'pc6', 6.6, 2.1, 'The office PC. The door lock software is on it, behind a password.',
-               v_g.map { |g| v_slip.call("door_log_#{g}", "Door log: #{v_first[g]}", 'v_seen_door_log') }, v_password.call(v_desk_pc)),
-    v_box.call('pc', 'booking_pc', 'Booking computer', 'laptop6', 2.6, 2.6, 'The bookings laptop. Nobody has logged it out.',
-               [v_quest_item.call('party_rooms', 'Tour party room list', 'notes_clip1', 'Room list for the Haddad tour party. Fifteen guests, fifteen rooms.', 'Printed from the booking computer.')])
-      .merge('emptyText' => 'Nothing else on here is any use to you.'),
+               [{ 'type' => 'ops_log_terminal', 'id' => 'v_door_log_view', 'name' => 'Door log', 'takeable' => false,
+                  'minigameData' => { 'logSource' => 'door_log' } },
+                { 'type' => 'notes', 'id' => 'maintenance_file', 'name' => 'Maintenance file', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A file of building jobs on the office PC.',
+                  'text' => "MAINTENANCE\nBoiler serviced in March.\nStore cabinet keypad: #{v_store_code}\nRoof door hinge to oil." }],
+               v_password.call(v_desk_pc)),
+    v_box.call('pc', 'booking_pc', 'Booking computer', 'laptop6', 2.6, 2.6, 'The bookings laptop. Nobody has logged it out.', [])
+      .merge('emptyText' => 'Bookings for the spring. Nothing on here is any use to you.'),
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
-               v_g.map { |g| v_slip.call("still_#{g}", "Camera still: #{v_first[g]}", 'v_seen_stills') }, v_password.call(v_stills_pc)),
+               [{ 'type' => 'ops_log_terminal', 'id' => 'v_back_camera_view', 'name' => 'Back-door camera', 'takeable' => false,
+                  'minigameData' => { 'logSource' => 'back_camera' } },
+                { 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
+                  'minigameData' => { 'logSource' => 'camera_stills' } }], v_password.call(v_stills_pc)),
     v_box.call('safe', 'desk_drawer', 'Desk drawer', 'exec_desk_drawer1', 8.2, 4, 'A drawer beside the office PC. It is not locked.',
                [{ 'type' => 'notes', 'id' => 'camera_manual', 'name' => 'Door system manual', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Someone never changed the password it came with.',
-                  'text' => "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is #{v_desk_pc}. Change it on first use." },
-                v_logger.merge('id' => 'v_found_logger', 'observations' => 'A keylogger, still in its packet.')]),
+                  'text' => "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is #{v_desk_pc}. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account." }]),
     v_box.call('safe', 'cabinet_drawer', 'Filing cabinet drawer', 'filing_cabinet', 4.4, 0.4, 'An unlocked filing cabinet drawer.',
                [{ 'type' => 'notes', 'id' => 'recorder_sticky', 'name' => 'Sticky note', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Stuck inside the drawer.', 'text' => "Camera recorder: #{v_stills_pc}" }]),
-    v_box.call('safe', 'filing_tray', 'Filing tray', 'm01_paper_tray1', 4.8, 4.2, 'Post waiting to be filed.',
-               [v_quest_item.call('ho_letter', 'Head office letter', 'found_note_paper', 'From head office to L. Petrie. The switchboard number is printed under the crest.', 'Head office post, still sealed.')]),
+    v_box.call('safe', 'filing_tray', 'Filing tray', 'm01_paper_tray1', 4.8, 4.2, 'Post waiting to be filed.', [])
+      .merge('emptyText' => 'Bills and brochures. Nothing here is any use to you.'),
+    # The spare for Lorna's locker, on the office key board (the no-tool way into her break-in).
+    v_small_key.call('locker_key', 'Key on the office board', v_locker_pins, 'A small key on the office key board, tagged STAFF LOCKER.', 1.2, 0.8),
     # The padlocked cabinet painted in the room map: "as-type:" claims that map slot, so it can be tapped where it is drawn.
-    { 'type' => 'notes', 'id' => 'locked_cabinet', 'name' => 'Grey filing cabinet', 'takeable' => false, 'sprite' => 'filing_cabinet_locked1',
-      'position' => 'as-type:filing_cabinet_locked', 'observations' => 'A grey steel cabinet, padlocked. Old staff files, nothing recent.' }
+    # Relics (review C1): it is now the store cabinet, with a keypad. Its code is only in the office PC's maintenance file.
+    v_box.call('safe', 'locked_cabinet', 'Store cabinet', 'filing_cabinet_locked1', 0, 0,
+               'A grey steel store cabinet with a four-digit keypad.',
+               [v_relic.call('relic_bottle_ship', 'Ship in a bottle', 'A three-masted ship inside a green glass bottle.'),
+                v_relic.call('relic_concertina', 'Old concertina', 'A small concertina, the bellows patched with tape.')],
+               { 'lockType' => 'pin', 'requires' => v_store_code,
+                 'lockedHint' => 'A four-digit keypad. Whoever looks after the building will have the code.' })
+      .merge('position' => 'as-type:filing_cabinet_locked')
   ],
   'lounge' => [
     v_box.call('pc', 'samira_mail', 'Guest PC', 'pc6', 4.2, 3.1, "The guest PC. Samira's tour inbox is on it, behind her password.",
-               [v_slip.call('p_samira', "Samira's tour inbox", 'v_seen_samira_p')],
+               [v_mark_note.call('samira', "Samira's tour inbox")],
                v_target.call('samira', 'lounge-guest-pc', [
                  { 'name' => 'remote_support', 'label' => 'Remote support', 'port' => 5900, 'product' => 'Tidewater Assist', 'version' => '2.0',
                    'weaknesses' => [v_weak.call('samira', 'support_login', 'default_creds', 'maker_account',
@@ -690,7 +755,7 @@ v_objs = {
                                              'Its mail page uses an encrypted connection, so nothing typed crosses the Wi-Fi in plain text.')] }
                ])),
     v_box.call('safe', 'rhys_phone', "Rhys's phone", 'phone4', 9.2, 4.8, "Rhys's phone, left charging on the side. It wants a four-digit PIN.",
-               [v_slip.call('p_rhys', "Rhys's phone photos", 'v_seen_rhys_p')], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true,
+               [v_mark_note.call('rhys', "Rhys's phone photos")], { 'lockType' => 'pin', 'requires' => v_rhys_phone, 'dustable' => true,
                  'lockedHint' => 'A four-digit PIN. People write their codes down near where they sleep.' }),
     # Kits: the technician's use. Clip a keylogger on the guest PC's keyboard lead; once Samira signs in for you (her
     # ink), the keylogger shows what she typed.
@@ -709,24 +774,40 @@ v_objs = {
                 'observations' => 'Your keylogger, with what Samira typed.',
                 'text' => "Typed on the guest PC:\nUser name: samira\nPassword: #{v_samira_mail}" }, 6.4, 3.6),
     v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left open in the lounge. It wants her password.",
-               [v_slip.call('p_grace', "Grace's lab account", 'v_seen_grace_p')],
+               [v_mark_note.call('grace', "Grace's lab account")],
                v_target.call('grace', 'lounge-laptop-2', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Kelpwork Screen', 'version' => '4.2',
                    'weaknesses' => [v_weak.call('grace', 'screen_open', 'misconfig', 'open_screens',
                                                 'The scan found a remote screen left switched on. It never asked who was calling.')],
                    'decoys' => [v_decoy.call('screen_watch', "Anyone on the Wi-Fi may be able to watch this laptop's screen as it is sent.",
                                              'Nobody was connected to its remote screen, so no picture was crossing the Wi-Fi.')] }
-               ]))
+               ])),
+    # Relics (review C1): the glass-fronted bookcase, open to anyone.
+    v_box.call('safe', 'lounge_bookcase', 'Glass-fronted bookcase', 'bookcase2', 17.2, 2.0,
+               'A bookcase with glass doors. More sea things than books. The doors are not locked.',
+               [v_relic.call('relic_chart', 'Old chart of the bay', 'A sea chart of the bay, the paper brown at the edges.'),
+                v_relic.call('relic_amphora', 'Clay pot from the seabed', 'A clay pot with barnacles still on it, raised from the seabed.')]),
+    # Break-in (Rhys): his camera on its tripod, still on the hotel Wi-Fi. Reached from the laptop only.
+    v_box.call('pc', 'rhys_camera', "Rhys's camera", 'hq_camera_tripod1', 10.4, 6.4,
+               "Rhys's camera on its tripod, pointed at the sea. It is on the hotel Wi-Fi.", [],
+               v_target.call('rhys', 'lounge-camera', [
+                 { 'name' => 'camera_web', 'label' => 'Camera web page', 'port' => 80, 'product' => 'Shoreline CamLink', 'version' => '1.4',
+                   'weaknesses' => [v_weak.call('rhys', 'cam_login', 'default_creds', 'maker_account',
+                                                "The scan found the camera's web page still taking the account it shipped with.")],
+                   'decoys' => [v_decoy.call('cam_stream', 'The camera may send its pictures over the Wi-Fi where anyone can watch them.',
+                                             'It was not sending anything, so no picture was crossing the Wi-Fi.')] }
+               ])),
+    # Break-in (Grace): her sample chest under her table. The PIN is on a note in her room-desk drawer; print powder shows the keys.
+    v_break_in.call('grace_chest', "Grace's sample chest", 'eh_sea_chest', 14.4, 4.4,
+                    "A heavy chest of sample kit under Grace's table, shut with a four-digit lock.",
+                    { 'lockType' => 'pin', 'requires' => v_grace_chest, 'dustable' => true,
+                      'lockedHint' => 'A four-digit lock. People write their codes down near where they sleep.' })
   ],
   'kitchen' => [
-    v_box.call('safe', 'key_safe', 'Key safe', 'key_cabinet1', 8, 2, 'A small wall safe for keys. Housekeeping use it. It wants a four-digit PIN.',
-               [v_quest_item.call('brass_key_ring', 'Van and boat shed keys', 'key-ring', 'A key ring with a card tag: C.T., van and boat shed. The big key is for the boat shed.', "Colin Thwaite's van and boat shed keys.")],
-               { 'lockType' => 'pin', 'requires' => v_key_safe,
-                 'lockedHint' => 'Housekeeping use this safe. Staff who open it every day usually write the code down somewhere.' }),
     v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch, with a small lock on the door.',
-               [v_slip.call('p_lorna', 'The delivery book', 'v_seen_lorna_p')], v_key_lock.call('hatch_key', v_hatch_pins)),
-    v_box.call('safe', 'water_crates', 'Water crates', 'eh_lodge_crate', 6.8, 7.4, 'Crates of bottled water, delivered this week.',
-               [v_quest_item.call('sealed_bottle', 'Sealed water bottle', 'sanitiser_bottle1', 'A full bottle. The label says Harbour Spring.', 'The cap is still sealed.')]),
+               [v_mark_note.call('lorna', 'The delivery book')], v_key_lock.call('hatch_key', v_hatch_pins)),
+    v_box.call('safe', 'water_crates', 'Water crates', 'eh_lodge_crate', 6.8, 7.4, 'Crates of bottled water, delivered this week.', [])
+      .merge('emptyText' => 'Bottles of Harbour Spring water, the caps all sealed.'),
     # Zadok's seat. After the last bell he has gone home (Z8, unvoiced text).
     v_at.call({ 'type' => 'notes', 'id' => 'zadok_seat', 'name' => "Zadok's stool", 'takeable' => false, 'sprite' => 'eh_lodge_stool',
                 'observations' => "Old and wobbly. Nobody else sits on it.",
@@ -735,28 +816,45 @@ v_objs = {
   ],
   'laundry' => [
     v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 2, 4.2, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
-               [v_slip.call('p_colin', "Under the tray of Colin's tackle box", 'v_seen_colin_p')], v_key_lock.call('tackle_key', v_tackle_pins)),
-    v_box.call('safe', 'shoe_rack', 'Shoe rack', 'eh_lodge_boot_rack', 7.2, 4.2, 'Shoes put out for cleaning, each pair tagged with a name.',
-               v_g.map { |g| v_slip.call("shoe_#{g}", "#{v_first[g]}'s shoes", 'v_seen_shoe_rack') })
+               [v_mark_note.call('colin', "Under the tray of Colin's tackle box")], v_key_lock.call('tackle_key', v_tackle_pins)),
+    # Relics (review C1): the old gear cupboard, open to anyone.
+    v_box.call('safe', 'gear_cupboard', 'Old gear cupboard', 'eh_lodge_low_cupboard', 2.0, 1.6,
+               'A cupboard of old hotel things nobody throws out. It is not locked.',
+               [v_relic.call('relic_lighthouse', 'Old lighthouse model', 'A wooden model of a lighthouse, the paint flaking.'),
+                v_relic.call('relic_helmet', 'Old brass diving helmet', 'A brass diving helmet with a dented faceplate.')]),
+    # Break-in (Colin): his fish-finder on charge on the shelf, still on the hotel Wi-Fi. Reached from the laptop only.
+    v_box.call('pc', 'colin_finder', "Colin's fish-finder", 'tablet', 5.4, 2.2,
+               "Colin's fish-finder, on charge on the shelf. It is on the hotel Wi-Fi.", [],
+               v_target.call('colin', 'laundry-fishfinder', [
+                 { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Shoal Mirror', 'version' => '3.0',
+                   'weaknesses' => [v_weak.call('colin', 'finder_screen', 'misconfig', 'open_screens',
+                                                'The scan found the fish-finder sharing its screen with anyone on the Wi-Fi. It never set a password.')],
+                   'decoys' => [v_decoy.call('finder_update', 'The fish-finder may fetch its updates over the Wi-Fi without checking them.',
+                                             'It fetches nothing while it charges, so no update was crossing the Wi-Fi.')] }
+               ])),
+    # Break-in (Lorna): her staff locker. The spare key hangs on the back-office board; a pick opens it too.
+    v_break_in.call('lorna_locker', "Lorna's locker", 'eh_locker', 7.6, 2.2,
+                    "A staff locker with Lorna's name on a strip of tape. It takes a small key.",
+                    v_key_lock.call('locker_key', v_locker_pins))
   ],
   'staff_room' => [
-    v_desk.call('lorna', 4, 7.2),
     v_small_key.call('hatch_key', 'Small key on a nail', v_hatch_pins, 'A small key on a nail, with a paper tag: HATCH.', 6.2, 7)
   ],
   'room_15' => [
-    v_desk.call('samira', 2.4, 2.4),
+    v_desk.call('samira', 2.4, 2.4, [v_small_key.call('samira_bag_key', 'Small key with a luggage tag', v_bag_pins,
+                                                      'A small key on a luggage tag: "Bag. S.H."', 0, 0).tap { |k| k.delete('position') }]),
     v_note.call('luggage_tag', "Samira's spare luggage tag", "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: #{v_samira_mail}", "A spare luggage tag with Samira's name on it.", 6.6, 3)
   ],
   'room_16' => [
-    v_desk.call('rhys', 2.4, 2.4),
     v_note.call('bag_lid', 'Camera bag lid', "Written inside the lid in marker:\nRHYS'S PHONE PIN #{v_rhys_phone}", 'The lid of an empty camera bag.', 6.6, 3)
   ],
   'room_17' => [
-    v_desk.call('grace', 2.4, 2.4),
+    v_desk.call('grace', 2.4, 2.4, [{ 'type' => 'notes', 'id' => 'grace_chest_note', 'name' => 'Note in the drawer', 'takeable' => true,
+                                      'readable' => true, 'noticeStyle' => 'paper', 'observations' => 'A folded note in Grace\'s hand.',
+                                      'text' => "Sample chest: #{v_grace_chest}" }]),
     v_note.call('case_label', 'Label on a sample case', "G. ADEYEMI\nLaptop password (I keep forgetting): #{v_grace_laptop}", 'A sticky label on an empty sample case.', 6.6, 3)
   ],
   'room_18' => [
-    v_desk.call('colin', 2.4, 2.4),
     v_small_key.call('tackle_key', 'Little padlock key', v_tackle_pins, 'A tiny key on a fishing swivel, the sort that fits a tackle box.', 6.6, 3)
   ]
 }
@@ -766,7 +864,7 @@ v_objs = {
       "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit.call %>,
       "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
       "npcs": [
-        <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4) %>,
+        <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4, v_rewards['lorna']) %>,
         { "id": "v_handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
@@ -790,15 +888,19 @@ v_objs = {
             <%# The revolver warning also comes early: on picking up the one in lost property (the Private Eye: trigger t_v_pe_gun_warn). %>
             { "eventPattern": "item_picked_up:revolver", "condition": "data.itemId === 'v_found_revolver' && globalVars.v_gun_warned !== true", "setGlobal": { "v_gun_warned": true } },
             { "eventPattern": "npc_shot:v_lorna", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "You've shot the receptionist. I hope you were sure." } },
+              "sendTimedMessage": { "delay": 1500, "message": "You've shot the manager. I hope you were sure." } },
             { "eventPattern": "global_variable_changed:v_samira_mail_captured", "condition": "value === true", "onceOnly": true,
               "actions": [ { "type": "hint", "title": "Keylogger", "message": "Your keylogger by the guest PC caught Samira's sign-in." } ] },
             <%# Laptop slice: two wrong techniques on a guest PC's weakness make it close that weakness, so its finding truly reads "Fixed", even once the keyboard sign-in lets a remote session open. Same words for every owner. %>
             <%# The shut row must come before the warned row, which sets the _warned global. %>
-            <%= [['grace_laptop', 'screen.screen_open', 'The lounge laptop', "The lounge laptop's remote screen now asks for a password."], ['samira_mail', 'remote_support.support_login', 'The guest PC', 'The guest PC now refuses the account it shipped with.']].flat_map { |pc, finding, machine, now_shut|
+            <%# The two break-in machines (Rhys's camera, Colin's fish-finder) have no keyboard sign-in, so their shut line says nothing of one. %>
+            <%= [['grace_laptop', 'screen.screen_open', 'The lounge laptop', "The lounge laptop's remote screen now asks for a password. You can still sign in at its keyboard."],
+                 ['samira_mail', 'remote_support.support_login', 'The guest PC', 'The guest PC now refuses the account it shipped with. You can still sign in at its keyboard.'],
+                 ['rhys_camera', 'camera_web.cam_login', "Rhys's camera", "Rhys's camera now refuses the account it shipped with."],
+                 ['colin_finder', 'screen.finder_screen', "Colin's fish-finder", "Colin's fish-finder now asks for a password on its remote screen."]].flat_map { |pc, finding, machine, now_shut|
               wrong = "data.reason && data.reason.includes('wrong_')"
               [["#{wrong} && globalVars.lap_#{pc}_warned === true", "lap_#{pc}_shut",
-                "That technique doesn't fit either. #{now_shut} You can still sign in at its keyboard."],
+                "That technique doesn't fit either. #{now_shut}"],
                ["#{wrong} && globalVars.lap_#{pc}_warned !== true", "lap_#{pc}_warned",
                 "That technique doesn't fit. #{machine} has logged a failed attempt. One more and it will close this way in."]].map { |condition, flag, text|
                 { 'eventPattern' => "network_technique_refused:#{pc}.#{finding}", 'condition' => condition, 'onceOnly' => true,
@@ -843,10 +945,10 @@ v_objs = {
       "type": "room_uni_staff", "door_sign": "Guest Lounge", "lighting": <%= v_lit.call %>,
       "connections": { "east": "lobby", "west": "kitchen" },
       "npcs": [
-        <%= v_guest.call('samira', 'Samira Haddad', 'samira_haddad', 4, 4) %>,
-        <%= v_guest.call('rhys', 'Rhys Morgan', 'rhys_morgan', 8, 6) %>,
-        <%= v_guest.call('grace', 'Grace Adeyemi', 'grace_adeyemi', 12, 4) %>,
-        <%= v_guest.call('colin', 'Colin Thwaite', 'colin_thwaite', 16, 6) %>
+        <%= v_guest.call('samira', 'Samira Haddad', 'samira_haddad', 4, 4, v_rewards['samira']) %>,
+        <%= v_guest.call('rhys', 'Rhys Morgan', 'rhys_morgan', 8, 6, v_rewards['rhys']) %>,
+        <%= v_guest.call('grace', 'Grace Adeyemi', 'grace_adeyemi', 12, 4, v_rewards['grace']) %>,
+        <%= v_guest.call('colin', 'Colin Thwaite', 'colin_thwaite', 16, 6, v_rewards['colin']) %>
       ],
       "objects": <%= v_objs['lounge'].to_json %>
     },
@@ -884,10 +986,8 @@ v_objs = {
         { "type": "safe", "id": "hk_trolley", "name": "Housekeeping trolley", "takeable": false, "sprite": "cleaning_trolley1", "position": { "x": 6, "y": 3 }, "locked": false,
           "observations": "The housekeeper's trolley. The drawer is not locked.",
           "contents": [
-            { "type": "lockpick", "id": "hk_lockpick", "name": "Pick set", "takeable": true, "onePerType": true,
-              "observations": "A pick set in a cloth roll, tucked behind the spare soaps." },
             { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
-              "text": <%= "Rooms to do today: 12, 15, 16, 17, 18.\nKey safe in the kitchen: #{v_key_safe}".to_json %> }
+              "text": "Rooms to do today: 12, 15, 16, 17, 18." }
           ] },
         <%# Laptop slice: the open hotel Wi-Fi, on the back wall between the notice board and the right-hand door. %>
         { "type": "pc", "id": "hotel_ap", "name": "Hotel Wi-Fi box", "sprite": "lw_guest_ap", "position": { "x": 7.0, "y": 1.0 }, "wallMounted": true,
@@ -1029,14 +1129,11 @@ v_objs = {
     { "id": "t_v_promenade", "on": "room_entered:promenade", "once": true,
       "actions": [ { "type": "set_global", "key": "v_on_promenade", "value": true }, { "type": "complete_task", "taskId": "v_go_to_bed" }, { "type": "complete_task", "taskId": "v_go_below" } ] }
 
-<%# ===== Route triggers: each fires when the slip is read (non-takeable slips send item_picked_up with onRead). ===== %>
+<%# ===== Story-mark triggers: each fires when a guest's mark note is read (non-takeable notes send item_picked_up with onRead). ===== %>
 <%
-v_trigs = v_g.flat_map do |g|
-  [["t_v_door_log_#{g}", "door_log_#{g}", "#{g}_k"], ["t_v_stills_#{g}", "still_#{g}", "#{g}_c"],
-   ["t_v_shoe_#{g}", "shoe_#{g}", "#{g}_c"], ["t_v_#{g}_p", "p_#{g}", "#{g}_p"], ["t_v_#{g}_r", "r_#{g}", "#{g}_r"]].map do |id, item, fact|
-    { 'id' => id, 'on' => 'item_picked_up:notes', 'where' => { 'itemId' => item }, 'once' => true,
-      'actions' => [{ 'type' => 'grant_fact', 'fact' => fact }] }
-  end
+v_trigs = v_g.map do |g|
+  { 'id' => "t_v_#{g}_p", 'on' => 'item_picked_up:notes', 'where' => { 'itemId' => "p_#{g}" }, 'once' => true,
+    'actions' => [{ 'type' => 'grant_fact', 'fact' => "v_mark_#{g}" }] }
 end
 %>
 <% v_trigs.each do |t| %>    ,<%= JSON.generate(t) %>

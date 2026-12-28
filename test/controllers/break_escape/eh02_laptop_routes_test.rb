@@ -9,10 +9,12 @@ module BreakEscape
   class Eh02LaptopRoutesTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
-    # [scenario folder, finding id (pc.service.weakness)]
+    # [scenario folder, finding id (pc.service.weakness)]. A service given as * is looked up by the weakness id.
     TARGETS = [
       %w[eh02_low_season grace_laptop.screen.screen_open],
-      %w[eh02_low_season samira_mail.remote_support.support_login]
+      %w[eh02_low_season samira_mail.remote_support.support_login],
+      %w[eh02_low_season rhys_camera.*.cam_login],
+      %w[eh02_low_season colin_finder.*.finder_screen]
     ].freeze
 
     Target = Struct.new(:folder, :finding, :data) do
@@ -86,7 +88,15 @@ module BreakEscape
     end
 
     def self.targets
-      TARGETS.map { |folder, finding| Target.new(folder, finding, data(folder)) }
+      TARGETS.map do |folder, finding|
+        pc, service, weakness = finding.split('.')
+        if service == '*'
+          host = NetworkModel.hosts_on_all(data(folder)).find { |h| h[:id] == pc }
+          found = host && host[:services].find { |s| Array(s['weaknesses']).any? { |w| w['id'] == weakness } }
+          service = found ? found['name'] : raise("#{folder}: no service on #{pc} has #{weakness}")
+        end
+        Target.new(folder, [pc, service, weakness].join('.'), data(folder))
+      end
     end
 
     setup do
@@ -248,14 +258,26 @@ module BreakEscape
 
     # ---- cases ----------------------------------------------------------------------------------------------------
 
-    test 'the targets have a cell to claim, an owner with creds, an access point, a fitting card and a decoy' do
+    # Innsmouth's cells are dealt per game, so no target lists a cell of its own: the claims below are for any that do.
+    test 'the targets have an owner with creds, an access point, a fitting card and a decoy' do
       self.class.targets.each do |target|
-        assert_not_empty target.rows, "#{target.finding}: no remote route"
         assert target.owner&.dig('creds', 'password').present?, "#{target.finding}: owner creds"
         assert_not_nil target.access_point, "#{target.finding}: access point"
         assert target.cards.any? { |c| target.fitting?(c) }, "#{target.finding}: fitting card"
         assert target.cards.any? { |c| !target.fitting?(c) }, "#{target.finding}: wrong card"
         assert_not_empty target.decoys, "#{target.finding}: decoy"
+      end
+    end
+
+    test '0 a session on a break-in PC lets the player search it from where they stand' do
+      skip 'needs the clue engine'
+      self.class.targets.select { |t| %w[rhys_camera colin_finder].include?(t.pc_id) }.each do |target|
+        game = new_game(target)
+        open_session!(target, game)
+        post deduction_breakin_game_url(game), params: { suspect: target.owner_id, topic: 'belongings' }, as: :json
+        assert_response :success
+        assert_equal true, response.parsed_body['found'], "#{target.finding}: search"
+        assert_not game.reload.send(:player_reached_room?, target.pc_room), "#{target.finding}: the walk entered the room"
       end
     end
 

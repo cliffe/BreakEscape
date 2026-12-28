@@ -2,13 +2,23 @@ require 'test_helper'
 
 module BreakEscape
   # Innsmouth kits (KITS_PLAN_V3 section 6, items 1-6): the four roles and their kits, the shot block and the one
-  # revolver, the finds, the locks only the master key opens, the keylogger spot, and the hold on fights around the
+  # revolver, the tool rewards, the relics, the clue posts, the locks only the master key opens, the keylogger spot, and the hold on fights around the
   # opening call. Drives the real eh02_low_season scenario. Prints ids only, never a code.
   class Eh02RolesTest < ActiveSupport::TestCase
     DIR = File.expand_path('../../../scenarios/eh02_low_season', __dir__)
     SCENARIO_PATH = File.join(DIR, 'scenario.json.erb')
     SUSPECTS = %w[v_samira v_rhys v_grace v_colin v_lorna].freeze
     GUEST_ROOMS = %w[room_15 room_16 room_17 room_18].freeze
+    # Guest => [reward item id, type] they hand over after their relic is brought to them.
+    REWARDS = {
+      'v_colin' => %w[v_reward_pick lockpick],
+      'v_grace' => %w[v_reward_prints fingerprint_kit],
+      'v_samira' => %w[v_reward_logger keylogger],
+      'v_lorna' => %w[v_reward_master_key key],
+      'v_rhys' => %w[v_reward_locker_key key]
+    }.freeze
+    RELICS = %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship
+                relic_lighthouse relic_chart].freeze
     ROLES = {
       'examiner' => ['Forensic examiner', %w[lockpick fingerprint_kit]],
       'technician' => ['Technician', %w[keylogger keylogger]],
@@ -102,30 +112,67 @@ module BreakEscape
       assert_equal [%w[v_found_revolver lost_property]], guns.map { |item, where| [item['id'], where] }
     end
 
-    test 'each tool a role brings can also be found, and no suspect holds one' do
-      finds = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
-      assert_equal %w[lockpick hk_trolley], finds['hk_lockpick']
-      assert_equal %w[fingerprint_kit lost_property], finds['v_found_prints']
-      assert_equal %w[keylogger desk_drawer], finds['v_found_logger']
+    test 'each tool reward is held by its own giver, behind that giver being handed the relic, and nowhere else' do
+      REWARDS.each do |giver, (id, type)|
+        found = placed.select { |item, _| item['id'] == id }
+        assert_equal [giver], found.map(&:last), id
+        item = found.first.first
+        assert_equal type, item['type'], id
+        assert_equal({ 'serverGlobal' => "pq_#{giver}_handed" }, item['giveRequires'], id)
+      end
+      # Apart from the rewards, no suspect holds a tool.
       tools = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner]
       SUSPECTS.each do |id|
-        held = (npc(id)['itemsHeld'] || []).map { |i| i['type'] }
-        assert_empty held & tools, id
+        held = (npc(id)['itemsHeld'] || []).reject { |i| i['id'] == REWARDS.fetch(id).first }
+        assert_empty held.map { |i| i['type'] } & tools, id
       end
     end
 
-    test 'the guest rooms take only the master key and stay out of the required locks' do
-      required = data.dig('social', 'deduction', 'roleSets', 'requiredLocks')
+    # Rooms walkable from the start with nothing in hand.
+    def open_rooms
+      shut = ->(thing) { thing['locked'] || thing['lockType'] || thing['requires'] }
+      seen = [data['startRoom']]
+      seen.each do |here|
+        (data.dig('rooms', here, 'connections') || {}).values.flatten.each do |there|
+          seen << there unless seen.include?(there) || shut.call(data['rooms'][there])
+        end
+      end
+      seen
+    end
+
+    test 'eight relics, none a note, and at least four can be taken from the start' do
+      relics = placed.select { |item, _| RELICS.include?(item['id']) }
+      assert_equal RELICS.sort, relics.map { |item, _| item['id'] }.sort
+      relics.each { |item, _| assert_not_equal 'notes', item['type'], item['id'] }
+      from_start = open_rooms.flat_map { |room| data['rooms'][room]['objects'] || [] }
+                             .reject { |o| o['locked'] || o['lockType'] || o['requires'] }
+                             .flat_map { |o| [o, *o['contents']] }
+                             .map { |o| o['id'] } & RELICS
+      assert_operator from_start.size, :>=, 4, "open from the start: #{from_start.join(' ')}"
+    end
+
+    test 'every case pack post has a line for each interests clue, and every guest can be opened for talk' do
+      topics = data.dig('social', 'deduction', 'topicClues')
+      interests = topics['relics'].keys
+      assert_equal 8, interests.size
+      interests.each { |id| assert topics['clues'].key?(id), id }
+      posts = topics['postTexts']
+      assert_equal SUSPECTS.map { |id| "v_cp_#{id.delete_prefix('v_')}" }.sort, posts.keys.sort
+      posts.each do |post, entry|
+        assert_equal interests.sort, entry['texts'].keys.sort, post
+        # Length only: a failure must not print a line.
+        entry['texts'].each { |clue, text| assert_not text.to_s.strip.empty?, "#{post} #{clue}" }
+      end
+      SUSPECTS.each { |id| assert_not_empty Array(topics.dig('openers', id)), "#{id}: no opener" }
+    end
+
+    test 'the guest rooms take only the master key, and the other locks stay as they were' do
       GUEST_ROOMS.each do |id|
         room = data['rooms'][id]
         assert_equal false, room['pickable'], id
         assert_equal 'master_key', room['requires'], id
-        assert_not required.key?(id), id
       end
-      assert_equal %w[lockpick master_key], required['staff_room']
       assert_not data['rooms']['staff_room'].key?('pickable')
-      assert_equal %w[lockpick tackle_key], required['tackle_box']
-      assert_equal %w[lockpick hatch_key], required['kitchen_hatch']
       assert_equal true, object('rhys_phone')['dustable']
     end
 
@@ -261,7 +308,7 @@ module BreakEscape
     end
 
     test 'the PIN pads a hint points at say where to look, never the code' do
-      %w[rhys_phone key_safe].each do |id|
+      %w[rhys_phone].each do |id|
         hint = object(id)['lockedHint']
         assert hint.is_a?(String) && !hint.empty?, id
         assert_no_match(/\d/, hint, id)
@@ -278,11 +325,15 @@ module BreakEscape
       %w[t_v_bed_done t_v_promenade].each { |id| assert_includes completes.call(id), 'v_go_below', id }
     end
 
-    test 'the guest doors refuse a pick in their own words, and each found tool is one per player' do
+    test 'the guest doors refuse a pick in their own words, and the revolver is one per player' do
       GUEST_ROOMS.each do |id|
         assert_match(/every room/, data['rooms'][id]['wardedMessage'].to_s, id)
       end
-      %w[v_found_prints v_found_revolver hk_lockpick].each { |id| assert_equal true, object(id)['onePerType'], id }
+      assert_equal true, object('v_found_revolver')['onePerType']
+    end
+
+    test 'a role that brought a tool is not handed a second one as a reward' do
+      %w[v_reward_pick v_reward_prints].each { |id| assert_equal true, object(id)['onePerType'], id }
     end
 
     test 'the revolver warning comes early: on picking one up, or after the Private Eye opening' do

@@ -43,7 +43,7 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 }
 + [I've a question about one of the rooms. #kind:ask] -> rooms
 + {not hk_key_lent} [Could I borrow your master key? #kind:ask] -> key_ask
-* {hk_key_lent} [About your key... #kind:say] -> key_again
+* {hk_key_lent} [Thanks for the key. #kind:say] -> key_again
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -124,9 +124,9 @@ Housekeeper: Twelve? It sticks, I know. Lorna's had the locksmith booked a fortn
 === key_give ===
 ~ hk_key_lent = true
 #give_item:key:master_key
-Housekeeper: Here, you can keep it for tonight. Don't lose it, it's the only one.
+Housekeeper: Here, you can keep it for tonight. Don't lose it.
 -> hub
 
 === key_again ===
-Housekeeper: You've got it, love. I'll have it back in the morning.
+Housekeeper: You're welcome, love. I'll have it back in the morning.
 -> hub

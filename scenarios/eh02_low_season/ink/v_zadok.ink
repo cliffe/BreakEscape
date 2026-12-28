@@ -74,7 +74,6 @@ Zadok Allen: Everyone knew. Everyone ate the fish.
 
 === z_now ===
 Zadok Allen: The Esoteric Order of Sunken Stars. That's the families that signed, and anyone who's joined them since.
-Zadok Allen: They meet under the Athenaeum, on the quay. Most of its members have no idea.
 Zadok Allen: There aren't enough locals left to pay. So they bring strangers in and give them the water.
 Zadok Allen: At the Homecoming they sing them down to the reef, to Father Dagon and the Mother.
 ~ lore_z_3 = true

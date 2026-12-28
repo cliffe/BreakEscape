@@ -4,7 +4,7 @@
   {"expect":{"v_call_answered":true}},
   {"expect":{"v_briefing_done":false}},
   {"talk":"handler_here","knot":"opening","reload":"wipe","picks":["Understood"]},
-  {"lines":{"Handler":6,"*":12}},
+  {"lines":{"Handler":8,"*":14}},
   {"visits":{"opening":2}},
   {"expect":{"v_briefing_done":true}}
 ] }

@@ -19,12 +19,13 @@ Narrator[none]: That night was the Homecoming, when the whole town went down to 
 Background[assets/backgrounds/rooms/eh_lodge_foyer.png]
 Narrator[none]: I met you in the hotel lobby.
 Handler: You made it. Good. Nobody else wanted this one.
-Handler: Five people are staying or working here. At least one of them is a cultist.
+Handler: Five people are staying or working here. At least one is a cultist, and tonight they mean to give the guests to the sea.
 Handler: Work out who before the town goes down to the harbour. Tonight, you're the visitor.
-// THE KEY (K1, K2): these two lines stay together so a richer key can replace them. The phone Handler repeats them
-// word for word (v_handler.ink, key_again): change both places together.
-Handler: Our research turned up four signs. The roof door after midnight. Out to the harbour at night. Business that doesn't add up. High water ringed.
-Handler: Any two of those four, and they're a cultist.
+// THE KEY: the three profile texts from the brief, said once, here only. The phone Handler sends the player to the
+// casebook instead of repeating them. If the profiles change, change these three lines.
+Handler: Anyone with a pale-gold pendant is a cultist.
+Handler: So is anyone down at the slipway and into the drowned bells, unless they have a lifeboat medal.
+Handler: Or anyone with three of these: the slipway, the drowned bells, drowned villages, a wave tattoo. It's all in your casebook.
 + [And if I get it wrong? #kind:ask]
     Handler: Then someone innocent gets hurt, or a cultist walks free. Be sure before you swing.
     -> last
@@ -35,6 +36,7 @@ Handler: Any two of those four, and they're a cultist.
 // The tags go on their own line after the last spoken one (on the spoken line they close the chat before it shows).
 // v_briefing_done is set only here, once the last line has been reached; the chat then closes, and v_handler_here's
 // conversation_closed mapping opens the casebook with its key showing. No trigger tag: one reopened the chat on close.
-Handler: Knock out the cultists before you go to bed in room twelve. Everything you find goes in your casebook.
+Handler: Knock out the cultists before you go to bed in room twelve.
+Handler: Start with the case pack on your laptop. What you find goes in your casebook.
 # set_global:v_briefing_done:true # exit_conversation
 -> DONE
