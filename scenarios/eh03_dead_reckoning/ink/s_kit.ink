@@ -33,7 +33,7 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
 + {s_has_copier and not kit_card_copied} [Can I see your key card a second? #kind:tech] -> copy_card
 * {not kit_picks_told} [Have you got any lock picks? #kind:ask]
     ~ kit_picks_told = true
-    Kit: My pick set lives in the bosun's locker, over there. Half the deck padlocks are seized with salt, so borrow it if you like. Just put it back after.
+    Kit: Not any more. I lent my set out last trip and never saw it again.
     -> hub
 * [The captain says you'll keep anyone I put down. #kind:say]
     Kit: That's right. You put them down, I'll lock them in and sit on the door.
