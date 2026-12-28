@@ -14,6 +14,7 @@ ART = 'public/break_escape/assets/art_holding'
 BASE = 'e86e15354c'
 BASIN = f'{ART}/eh04g/room_eh04g_basin.png'
 DECK = f'{ART}/eh04c/room_eh04g_open_deck.png'
+HUT = f'{ART}/eh04/rooms/room_eh04_lab_hut.png'
 STEPS = f'{ART}/eh04e/rooms/room_eh04g_door_steps.png'
 SQUARE = f'{ART}/eh04j/room_eh04j_square.png'
 
@@ -174,8 +175,43 @@ def basin_deck():
     return {BASIN: west, DECK: east}
 
 
+def square_hut():
+    """The hut gets weathered sheet walls like its door front outside, and the step's planks run on indoors."""
+    rng = random.Random(1010)
+    square, hut = sheet(SQUARE), sheet(HUT)
+    inside = hut.copy()
+    w, h = hut.size
+    panel = (126, 138, 122)                                     # the pale panel round the LAB door
+    for y in range(h):
+        for x in range(w):
+            r, g, b, a = hut.getpixel((x, y))
+            if min(r, g, b) > 232 and (x < 12 or x >= w - 12 or y < 12 or y >= h - 12):
+                seam = (x % 32 == 0 and (y < 12 or y >= h - 12)) or (y % 32 == 0 and (x < 12 or x >= w - 12))
+                k = 0.62 if seam else rng.choice((0.94, 1.0, 1.0, 1.04))
+                inside.putpixel((x, y), tuple(int(c * k) for c in panel) + (a,))
+    for _ in range(70):                                         # rust runs and weed on the sheets
+        x, y = rng.choice(((rng.randrange(1, 9), rng.randrange(12, h - 12)), (rng.randrange(w - 9, w - 1), rng.randrange(12, h - 12)),
+                           (rng.randrange(12, w - 12), rng.randrange(h - 10, h - 1)), (rng.randrange(12, w - 12), rng.randrange(1, 9))))
+        colour = rng.choice(((112, 82, 62), (112, 82, 62), (62, 84, 58)))
+        for k in range(rng.randint(2, 5)):
+            if y + k < h and min(inside.getpixel((x, y + k))[:3]) > 100:
+                inside.putpixel((x, y + k), colour + (255,))
+    boards = square.crop((488, 66, 504, 94))                    # the step's planks carry on through the doorway
+    for x0 in (0, 16):
+        inside.paste(boards, (x0, 66))
+    end = ragged(rng, 66, 94, 30, 34, 4)
+    for i, y in enumerate(range(66, 94)):
+        for x in range(end[i], 32):
+            inside.putpixel((x, y), hut.getpixel((x, y)))
+    for y in range(92, 100):                                    # a stray bright sill under the doorway
+        for x in range(8, 32):
+            if min(inside.getpixel((x, y))[:3]) > 225:
+                inside.putpixel((x, y), (48, 36, 28, 255))
+    return {HUT: inside}
+
+
 # (name, function); a later join paints on top of what earlier ones left
-JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck}
+JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut}
 
 
 def main():
