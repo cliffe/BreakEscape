@@ -3379,6 +3379,7 @@
             "originEmail": {"type": "string", "minLength": 1, "description": "Origin line: the email part"},
             "searchKnown": {"type": "string", "minLength": 1, "description": "accusation.searchBody: a tapped search of a cultist whose clues were all held already; <name>"},
             "askNoOpener": {"type": "string", "minLength": 1, "description": "Topic clues: greyed Ask about entry for a suspect with no opener held"},
+            "askHeardOnly": {"type": "string", "minLength": 1, "description": "Topic clues: the same greyed entry when only hearsay is held about them"},
             "askCap": {"type": "string", "minLength": 1, "description": "Topic clues: the speaker has given their limit of new answers; <name>"},
             "askKnown": {"type": "string", "minLength": 1, "description": "Topic clues: the refusal of a question about something the player already has for certain"},
             "needsClue": {"type": "string", "minLength": 1, "description": "Topic clues: a greyed choice that needs a clue of the suspect's first"},
