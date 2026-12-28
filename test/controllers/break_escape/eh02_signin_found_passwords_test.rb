@@ -4,10 +4,8 @@ require 'test_helper'
 
 # Innsmouth's two keyboard sign-ins (FX1): Samira's guest PC and Grace's lounge laptop. Each owner's password is written
 # on a note in their room (the luggage tag, the sample-case label). The Captured passwords button should list that
-# password at the sign-in once the note is read, and not before. Failures name objects only, never a value.
-#
-# Listing after reading awaits a shared-code fix: FoundCodes reads codeFoundIn only on pin and password locks, and
-# these are login locks whose password is the owner's account password. Until then that half is skipped.
+# password at the sign-in once the note is read (codeFoundIn on the PC names the note), and not before. Failures name
+# objects only, never a value.
 module BreakEscape
   class Eh02SigninFoundPasswordsTest < ActiveSupport::TestCase
     SCENARIO_PATH = File.expand_path('../../../scenarios/eh02_low_season/scenario.json.erb', __dir__)
@@ -61,7 +59,6 @@ module BreakEscape
       end
 
       test "reading #{note_id} lists its password at #{pc_id}" do
-        skip 'awaits the shared FoundCodes fix for login locks (FX1)'
         value = owner_password(pc_id)
         read_note!(note(room, note_id))
         assert listed_at?(pc_id, value), "the #{pc_id} password is not listed after #{note_id} is read"

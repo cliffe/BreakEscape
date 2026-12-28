@@ -406,8 +406,25 @@ module BreakEscape
         assert_equal({ flag => true }, row['setGlobal'], id)
       end
       # The storm's texts come after these rows (new mappings go last: check_mapping_index_drift), so find them by pattern.
+      # v_lorna has no line about a shooting: her flag is for the storm remark (the next test).
       ko_rows = handler_maps.map { |m| m['eventPattern'] }.grep(/\Anpc_ko:/)
-      assert_equal barks.map { |id, _| "npc_ko:#{id}" }.sort, ko_rows.sort
+      assert_equal (barks.map { |id, _| "npc_ko:#{id}" } + ['npc_ko:v_lorna']).sort, ko_rows.sort
+    end
+
+    # The engine lets an applyOnShow bark through even from someone knocked out, so the row itself must check.
+    test 'a remark that sets its flag when shown is never made by someone knocked out' do
+      npcs = data['rooms'].values.flat_map { |r| Array(r['npcs']) }
+      rows = npcs.flat_map { |n| Array(n['eventMappings']).select { |m| m['bark'] && m['applyOnShow'] }.map { |m| [n, m] } }
+      speakers = rows.reject { |n, _| n['nonCombatant'] }
+      assert_equal %w[v_colin v_lorna v_samira], speakers.map { |n, _| n['id'] }.uniq.sort
+      handler = npcs.find { |n| n['id'] == 'v_handler' }['eventMappings']
+      speakers.each do |n, m|
+        flag = "v_down_#{n['id'].delete_prefix('v_')}"
+        assert_includes m['condition'], "globalVars.#{flag} !== true", "#{n['id']} can speak while down"
+        assert_equal false, data['globalVariables'][flag], "#{flag} is not declared"
+        assert(handler.any? { |h| h['eventPattern'] == "npc_ko:#{n['id']}" && h.dig('setGlobal', flag) == true },
+               "nothing sets #{flag}")
+      end
     end
   end
 end
