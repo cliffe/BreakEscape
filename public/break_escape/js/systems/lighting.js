@@ -1936,14 +1936,39 @@ export class LightingSystem {
   }
 
   /**
-   * A room's lit extension, used only by the Cthulhu fight's view (systems/cthulhu-view.js): `rects` (world px) are
-   * filled in the room's ambient wherever no room's own rect is, and `open` sides lose their wall bands. null clears it.
-   * Never set, lighting is exactly as without it.
+   * A room's lit extension: `rects` (world px) are filled in the room's ambient wherever no room's own rect is, and
+   * `open` sides lose their wall bands. null clears it. Never set, lighting is exactly as without it.
+   * `source` keeps callers apart: the Cthulhu fight's view (systems/cthulhu-view.js) uses the default 'view', the
+   * outdoor surround scenery 'surround'. The readers see one merged entry per room (rects joined, open sides joined).
+   * An ext with `cull: true` also widens the room's on-screen test to its rects, so scenery reaching past the room
+   * keeps the room's ambient after the room itself has scrolled off ('view' never sets it, so the fight is unchanged).
    */
-  setRoomExtension(roomId, ext) {
+  setRoomExtension(roomId, ext, source = 'view') {
     if (!this.roomExt) this.roomExt = new Map();
-    if (ext) this.roomExt.set(roomId, { rects: (ext.rects || []).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })), open: new Set(ext.open || []) });
-    else if (!this.roomExt.delete(roomId)) return;
+    if (!this.roomExtSrc) this.roomExtSrc = new Map();
+    let bySrc = this.roomExtSrc.get(roomId);
+    if (ext) {
+      if (!bySrc) this.roomExtSrc.set(roomId, bySrc = new Map());
+      bySrc.set(source, { rects: (ext.rects || []).map(r => ({ x: r.x, y: r.y, w: r.w, h: r.h })), open: new Set(ext.open || []), cull: ext.cull === true });
+    } else {
+      if (!bySrc || !bySrc.delete(source)) return;
+      if (!bySrc.size) this.roomExtSrc.delete(roomId);
+    }
+    if (!bySrc?.size) this.roomExt.delete(roomId);
+    else {
+      const merged = { rects: [], open: new Set(), cull: null };
+      for (const e of bySrc.values()) {
+        for (const r of e.rects) merged.rects.push(r);
+        for (const o of e.open) merged.open.add(o);
+        if (!e.cull) continue;
+        for (const r of e.rects) {
+          const c = merged.cull || (merged.cull = { x0: r.x, y0: r.y, x1: r.x + r.w, y1: r.y + r.h });
+          c.x0 = Math.min(c.x0, r.x); c.y0 = Math.min(c.y0, r.y);
+          c.x1 = Math.max(c.x1, r.x + r.w); c.y1 = Math.max(c.y1, r.y + r.h);
+        }
+      }
+      this.roomExt.set(roomId, merged);
+    }
     this.surfCacheOf = null;
     this.lastDraw = undefined;
   }
@@ -2578,7 +2603,11 @@ export class LightingSystem {
       this.refreshEmitters(state, time);
       state.level = this.roomLevel(state);
       // Out to the map's MARGIN, not just the view: a dark room that scrolls in before the next redraw must not show lit.
-      if (rx > view.right + MARGIN || ry > view.bottom + MARGIN || rx + rw < view.x - MARGIN || ry + rh < view.y - MARGIN ||
+      // A culling extension (outdoor surround scenery) widens the test to the union of the room and its scenery.
+      const cull = this.roomExt?.get(state.roomId)?.cull;
+      const cx0 = cull ? Math.min(rx, cull.x0) : rx, cy0 = cull ? Math.min(ry, cull.y0) : ry;
+      const cx1 = cull ? Math.max(rx + rw, cull.x1) : rx + rw, cy1 = cull ? Math.max(ry + rh, cull.y1) : ry + rh;
+      if (cx0 > view.right + MARGIN || cy0 > view.bottom + MARGIN || cx1 < view.x - MARGIN || cy1 < view.y - MARGIN ||
           window.roomDormancy?.isDormant?.(state.roomId)) {
         state.emitters.forEach(e => { e.glow.setVisible(false); e.leds.forEach(l => l.img.setVisible(false)); e.flames.forEach(f => f.img.setVisible(false)); });
         continue;
@@ -2708,13 +2737,16 @@ export class LightingSystem {
     const joinMate = (st) => this.openJoinMate(st.roomId, visible);
     // Rooms' lit extensions (setRoomExtension) first, outside every room's rect, so no room's fill or light is wiped.
     if (this.roomExt?.size) {
-      const own = Object.values(window.rooms || {}).filter(r => r?.position && r?.map?.widthInPixels > 0)
-        .map(r => ({ x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels || 0 }));
+      const own = Object.entries(window.rooms || {}).filter(([, r]) => r?.position && r?.map?.widthInPixels > 0)
+        .map(([id, r]) => ({ id, x: r.position.x, y: r.position.y, w: r.map.widthInPixels, h: r.map.heightInPixels || 0 }));
+      // Surround scenery (a culling extension) also fills a sleeping room's rect: that room is hidden and gets no
+      // fill of its own, so the scenery behind it would otherwise stay white and show the room's place and size
+      const awake = own.filter(o => !isSleeping(o.id));
       for (const st of visible) {
         const ext = this.roomExt.get(st.roomId);
         if (!ext) continue;
         let pieces = ext.rects;
-        for (const o of own) pieces = pieces.flatMap(p => subtractRect(p, o));
+        for (const o of (ext.cull ? awake : own)) pieces = pieces.flatMap(p => subtractRect(p, o));
         for (const r of pieces) fillRect(Math.round(r.x - ox), Math.round(r.y - oy), r.w, r.h, ambientOf(st));
       }
     }
