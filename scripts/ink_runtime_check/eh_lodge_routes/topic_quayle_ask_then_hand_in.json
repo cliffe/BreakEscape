@@ -1,0 +1,15 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"quayle, topic mode: ask what she wants, find it, hand it in; innocent, thanks and the tip, no reveal"},
+ {"set":{"pq_ded_l_quayle_wants":"int_bottles"}},
+ {"talk":"quayle","knot":"quayle_relic_ask","picks":[]},
+ {"said":["ship in a green bottle"],"notSaid":["[choice] I've found what you asked for."]},
+ {"set":{"pq_ded_l_quayle_ready":true}},
+ {"answer":{"quest":{"pq_ded_l_quayle_handed":true}}},
+ {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","Look at that rigging","vestry reader keeps a door log"],"notSaid":["Now we can begin","Father Dagon"]},
+ {"expect":{"pq_ded_l_quayle_handed":true,"pq_ded_l_quayle_seen":false}},
+ {"talk":"quayle","knot":"hub","picks":[]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"maxRun":9}
+]}

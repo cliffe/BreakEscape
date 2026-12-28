@@ -83,7 +83,7 @@ const SKIP = [
   ["m04_critical_failure","agent_0x99","He's out through the dock. Let him go; t","attack_prevented",3,3],
   ["m07_architects_gambit","agent_0x99","If you're moving them, now's the time.","redirect_window_closed",1,1],
   // eh_lodge errand and seal texts: no longer urgent (2b11a7556a: every live handler text waits until idle); dropped at the finale
-  ["eh_lodge","ded_l_handler","They've gone to put it away. Their thing","pq_finale",1,1],
+  ["eh_lodge","ded_l_handler","They're off to put it away. Their thing","pq_finale",1,1],
   ["eh_lodge","ded_l_handler","One honest member trusts you now. The ri","pq_finale",1,1]
 ];
 

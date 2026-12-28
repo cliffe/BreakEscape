@@ -1,7 +1,6 @@
-// Gate exit hold when the click loaded the far room: the hold waits for the player to reach the doorway
-// (EXIT_ARRIVAL_MAX_MS cap), then runs holdMs from his arrival. A click on an already loaded gate keeps
-// the plain holdMs-from-click hold; back-out from the outside is still refused; the anti-tailgate rule,
-// the guard turn-back and the clone-as-entry (playerOpen) hold are as before.
+// Gate exit hold: the click that loaded the far room holds the gate as long as any other exit click (nothing
+// walks him to it, so there is no arrival to wait for); back-out from the outside is still refused; the
+// anti-tailgate rule, the guard turn-back and the clone-as-entry (playerOpen) hold are as before.
 // Run with: node test/js/door-gates-exit-arrival.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -14,7 +13,7 @@ const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_esc
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
 globalThis.window = {};
 console.log = () => {};
-const { DoorGates, GUARD_TURN_BACK_MS, EXIT_ARRIVAL_MAX_MS } =
+const { DoorGates, GUARD_TURN_BACK_MS } =
     await import(dataUrl(readFileSync(join(js, 'systems/door-gates.js'), 'utf8')));
 
 const FAR = { x: 400, y: 400 };
@@ -52,52 +51,24 @@ function setup({ player = FAR, room = 'vault', guardAt = { x: 300, y: 300 } } = 
 }
 const names = (events) => events.map((e) => e[0]);
 
-test('click that loaded the room, player takes 4 s to arrive: the gate is still open, then holds holdMs from arrival', () => {
+test('an exit click holds the gate the player hold from the click, to the millisecond', () => {
     const s = setup();
-    assert.equal(s.gates.clickOutcome(s.g, { connectedRoom: 'lobby', now: 0, untilArrival: true }), 'exit');
+    assert.equal(s.gates.clickOutcome(s.g, { connectedRoom: 'lobby', now: 0 }), 'exit');
     assert.ok(names(s.events).includes('door_gate_exit_opened'));
-    s.gates.update(2600);
-    assert.equal(s.g.open, true, 'past holdMs, not yet arrived');
-    s.gates.update(4000);
+    s.gates.update(5999);
     assert.equal(s.g.open, true);
-    s.move(ON_STRIP);
-    s.gates.update(4100);
-    assert.equal(s.g.open, true, 'in the doorway');
-    s.move(FAR);
-    s.gates.update(4200);
-    s.gates.update(4100 + 2400);
-    assert.equal(s.g.open, true, 'holdMs from arrival');
-    s.gates.update(4100 + 2600);
+    s.gates.update(6000);
     assert.equal(s.g.open, false);
     assert.ok(names(s.events).includes('door_gate_closed'));
 });
 
-test('click that loaded the room, player never arrives: shut after EXIT_ARRIVAL_MAX_MS', () => {
-    const s = setup();
-    s.gates.clickOutcome(s.g, { connectedRoom: 'lobby', now: 0, untilArrival: true });
-    s.gates.update(EXIT_ARRIVAL_MAX_MS - 100);
-    assert.equal(s.g.open, true);
-    s.gates.update(EXIT_ARRIVAL_MAX_MS + 100);
-    assert.equal(s.g.open, false);
-});
-
-test('a gate whose room was already loaded keeps the holdMs-from-click hold', () => {
-    const s = setup();
-    assert.equal(s.gates.clickOutcome(s.g, { connectedRoom: 'lobby', now: 0 }), 'exit');
-    s.gates.update(2400);
-    assert.equal(s.g.open, true);
-    s.gates.update(2600);
-    assert.equal(s.g.open, false);
-    assert.ok(!s.g.exitArrivalUntil);
-});
-
-test('back-out from the outside is still refused, whatever the flag says', () => {
+test('back-out from the outside is still refused', () => {
     const s = setup({ player: NEAR, room: 'lobby' });
-    assert.equal(s.gates.clickOutcome(s.g, { connectedRoom: 'vault', now: 0, untilArrival: true }), 'denied');
+    assert.equal(s.gates.clickOutcome(s.g, { connectedRoom: 'vault', now: 0 }), 'denied');
     assert.equal(s.g.open, false);
     s.gates.update(60000);
     assert.equal(s.g.open, false);
-    assert.equal(s.gates.clickOutcome(s.g, { connectedRoom: 'vault', now: 60000, untilArrival: true }), 'denied');
+    assert.equal(s.gates.clickOutcome(s.g, { connectedRoom: 'vault', now: 60000 }), 'denied');
 });
 
 test('anti-tailgate unchanged: an undisguised player beside a guard at the gate keeps it shut', () => {
@@ -116,13 +87,12 @@ test('guard turn-back unchanged: a held-up guard turns back after GUARD_TURN_BAC
     assert.ok(s.behaviour.turnBacks.length >= 1);
 });
 
-test('clone-as-entry unchanged: playerOpen holds holdMs from the click, no arrival wait', () => {
+test('clone-as-entry unchanged: playerOpen holds the player hold from the click', () => {
     const s = setup({ player: NEAR, room: 'lobby' });
     assert.equal(s.gates.playerOpen('vault', { now: 1000 }), true);
     assert.ok(names(s.events).includes('door_gate_player_opened'));
-    s.gates.update(3000);
+    s.gates.update(6900);
     assert.equal(s.g.open, true);
-    s.gates.update(3600);
+    s.gates.update(7100);
     assert.equal(s.g.open, false);
-    assert.ok(!s.g.exitArrivalUntil);
 });

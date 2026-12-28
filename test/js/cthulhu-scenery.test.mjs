@@ -2,7 +2,7 @@
 // particle helpers' bounds. Run: node test/js/cthulhu-scenery.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, drawMist, replayMist, ichorAt, halfAt, halfCrop, cutX, stillK, dustAt } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
+import { SCENERY, framingLine, framingOffset, framingRows, recoilLift, hash, mistAt, drawMist, replayMist, ichorAt, halfAt, halfCrop, cutX, stillK, dustAt, drawPillar } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 import { FIGHT_DEFAULTS } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 
 const H = FIGHT_DEFAULTS.heights;
@@ -105,4 +105,21 @@ test('the fog bank: few rects, three tones, repeatable, and its grid clears betw
     }
     assert.ok(most < 3000, `fog rects a frame ${most}`);
     const e = rec(); assert.equal(drawMist(e.g, 480, 300, []), 0, 'nothing left in the grid');
+});
+
+test('pillar: fadeW left out draws exactly as before; a wider pillar keeps the gate-width part and runs dark to its outer edge', () => {
+    const rec = () => { const out = []; let c = 0; return { out, fillStyle(col) { c = col; }, fillRect(x, y, w, h) { out.push([c, x, y, w, h]); } }; };
+    const Wp = SCENERY.pillar.width;
+    for (const side of [-1, 1]) {
+        const a = rec(), b = rec();
+        drawPillar(a, { innerX: 400, baseY: 200, side, seed: 3 });
+        drawPillar(b, { innerX: 400, baseY: 200, side, seed: 3, fadeW: Wp });
+        assert.deepEqual(b.out, a.out, 'fadeW = width changes nothing');
+        const wide = rec();
+        drawPillar(wide, { innerX: 400, baseY: 200, side, seed: 3, width: Wp + 600, fadeW: Wp });
+        const reach = side < 0 ? Math.min(...wide.out.map(r => r[1])) : Math.max(...wide.out.map(r => r[1] + r[3]));
+        assert.ok(side < 0 ? reach <= 400 - Wp - 500 : reach >= 400 + Wp + 500, `stone reaches out (${reach})`);
+        const far = wide.out.filter(r => (side < 0 ? r[1] + r[3] < 400 - Wp - 60 : r[1] > 400 + Wp + 60));
+        assert.ok(far.length > 0 && far.every(r => [SCENERY.stone.shade, SCENERY.stone.mortar, SCENERY.stone.dark, SCENERY.stone.wet].includes(r[0])), 'past the gate width: shade, mortar and the wet foot only');
+    }
 });

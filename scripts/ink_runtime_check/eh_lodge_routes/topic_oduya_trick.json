@@ -1,0 +1,13 @@
+{"globals":{"lodge_topic_mode": true},
+ "steps":[
+ {"note": "oduya, topic mode: her trick needs only the trade talk, opens the right to ask her, grants no clue, and closes"},
+ {"set": {"ded_l_oduya_influence": 10}},
+ {"talk": "oduya", "knot": "hub", "picks": ["book trade", "name I can message"]},
+ {"said": ["Always glad to hear from a collector", "Ask me about the others"], "notSaid": ["opens the forum on her phone"]},
+ {"facts": ["lodge_ask_ded_l_oduya"]},
+ {"noFacts": ["tc_ded_l_oduya_belongings_1", "lodge_oduya_o"]},
+ {"expect": {"oduya_trick_won": true, "oduya_trick_done": false}},
+ {"talk": "oduya", "knot": "hub", "picks": []},
+ {"notSaid": ["[choice] I collect sea charts"]},
+ {"maxRun": 9}
+]}

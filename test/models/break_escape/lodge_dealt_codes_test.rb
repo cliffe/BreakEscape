@@ -3,7 +3,7 @@
 require 'test_helper'
 
 # Dealt codes S1 (tmp/handover/eh/codes/PLAN.md): the inventory of where every typed answer in eh_lodge is written
-# down, taken on the undealt lodge. It pins, by id and field name only, which fields hold each answer, so a holder
+# down, taken on the lodge with its topic clues dealt. It pins, by id and field name only, which fields hold each answer, so a holder
 # that is added or lost fails here.
 #
 # Rule for this file: no answer and no text field is ever printed, logged, written to disk or put in a failure
@@ -29,10 +29,12 @@ module BreakEscape
         'account:ded_l_secretary.password',
         'account:ded_l_steward.password',
         'account:ded_l_wrona.password',
+        'lock:lodge_av_cupboard',
         'lock:lodge_av_laptop',
         'lock:lodge_hargreaves_phone',
         'lock:lodge_key_safe',
         'lock:lodge_oduya_phone',
+        'lock:lodge_robing_chest',
         'lock:lodge_siobhan_pc',
         'lock:lodge_till',
         'lock:wrona_tablet'
@@ -48,9 +50,17 @@ module BreakEscape
           'rooms.lodge_office.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
           'rooms.lodge_office.objects[lodge_siobhan_postit].text'
         ],
+        'lock:lodge_av_cupboard' => [
+          'rooms.lodge_foyer.npcs[ded_l_steward].itemsHeld[lodge_note_store_code].text',
+          'rooms.lodge_foyer.objects[lodge_raffle_printer].contents[lodge_printer_jobs].text'
+        ],
         'lock:lodge_av_laptop' => [
           'rooms.lodge_hall.objects[lodge_menon_bag].contents[lodge_item_19].text',
           'rooms.lodge_office.objects[lodge_booking_sheet].text'
+        ],
+        'lock:lodge_robing_chest' => [
+          'rooms.lodge_foyer.npcs[ded_l_steward].itemsHeld[lodge_note_chest_code].text',
+          'rooms.lodge_foyer.objects[front_desk_pc].contents[lodge_robing_chest_memo].text'
         ],
         'lock:lodge_siobhan_pc' => [
           'rooms.lodge_office.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
@@ -95,7 +105,15 @@ module BreakEscape
           'room/lodge_office:room.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
           'room/lodge_office:room.objects[lodge_siobhan_postit].text'
         ],
+        'lock:lodge_av_cupboard' => [
+          'room/lodge_foyer:room.npcs[ded_l_steward].itemsHeld[lodge_note_store_code].text',
+          'room/lodge_foyer:room.objects[lodge_raffle_printer].contents[lodge_printer_jobs].text'
+        ],
         'lock:lodge_av_laptop' => ['room/lodge_office:room.objects[lodge_booking_sheet].text'],
+        'lock:lodge_robing_chest' => [
+          'room/lodge_foyer:room.npcs[ded_l_steward].itemsHeld[lodge_note_chest_code].text',
+          'room/lodge_foyer:room.objects[front_desk_pc].contents[lodge_robing_chest_memo].text'
+        ],
         'lock:lodge_siobhan_pc' => [
           'room/lodge_office:room.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
           'room/lodge_office:room.objects[lodge_siobhan_postit].text'
@@ -117,7 +135,9 @@ module BreakEscape
       },
       'container_status' => {
         'lectern_laptop' => 403,
+        'lodge_av_cupboard' => 403,
         'lodge_av_laptop' => 403,
+        'lodge_display_case' => 403,
         'lodge_door_log' => 404,
         'lodge_doorctl_pc' => 403,
         'lodge_forum_pc' => 403,
@@ -133,6 +153,7 @@ module BreakEscape
         'lodge_quayle_handbag' => 403,
         'lodge_relay_cabinet' => 403,
         'lodge_revolver_case' => 403,
+        'lodge_robing_chest' => 403,
         'lodge_siobhan_pc' => 403,
         'lodge_till' => 403,
         'lodge_wrona_duffel' => 403,
@@ -401,7 +422,7 @@ module BreakEscape
       start = data.fetch('startRoom')
       game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
                                 scenario: data, player_state: { 'currentRoom' => start, 'unlockedRooms' => [start] })
-      game.deal_deduction_case!(seed: seed)
+      assert game.deal_topic_clues!(seed: seed), 'eh_lodge is dealt'
       game.save!(validate: false)
       game.reload
     end

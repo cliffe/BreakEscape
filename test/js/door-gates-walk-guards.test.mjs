@@ -1,6 +1,6 @@
-// A tap or E on a gate door that lets the player by walks him through it (gate-walk-through.js), under
-// guards, for every outcome that opens or allows the gate: 'exit' / 'leave', 'inert_enter', 'granted' (a
-// cloned badge) and 'pass'. A refused or barred side is never walked. The walk can run late (the far room
+// A tap or E on an OPEN gate door that lets the player by walks him through it (gate-walk-through.js),
+// under guards: 'leave' and 'pass'. An outcome that only opens a shut gate ('exit', 'inert_enter',
+// 'granted', a cloned badge) leaves him where he stands. A refused or barred side is never walked. The walk can run late (the far room
 // loads, the server answers), so a minigame, a knock-out, a frozen player, a newer move request or a player
 // who has left reach of the door all stop it (opus55 R1 review of 731b596a9f: m1, m3, m4; m2 is the no-op
 // when the same walk is already under way). doors.js and gate-walk-through.js are loaded by data URL.
@@ -126,8 +126,17 @@ test('glue: a side gate walks him a tile and a half past the doorway, on its cen
     assert.equal(s.moves[0][1], g.cy);
 });
 
-test('a tap on a side gate from inside its secured room walks him through it', async () => {
+test('a tap on a shut side gate from inside its secured room opens it and he stays', async () => {
     const s = world({ side: true, player: { x: 130, y: 100 } });
+    await handleDoorInteraction(s.porchSide);
+    await tick();
+    assert.equal(s.gates.groupsFor('porch')[0].open, true);
+    assert.deepEqual(s.moves, []);
+});
+
+test('a tap on an open side gate from inside its secured room walks him through it', async () => {
+    const s = world({ side: true, player: { x: 130, y: 100 } });
+    s.gates.exitOpen(s.gates.groupsFor('porch')[0], Date.now());
     await handleDoorInteraction(s.porchSide);
     assert.equal(s.moves.length, 1);
     assert.equal(s.moves[0][0], 100 - 48);
@@ -177,7 +186,8 @@ test('game.js builds the glue from the engine\'s own pieces', () => {
 // ---- m1: the far room loads first, and the walk is re-checked afterwards ----------------------------
 
 // The porch door's sprite does not know the doorway is a gate until the foyer has loaded and adopted it
-function farRoomWorld(opts = {}) {
+// The gate is already open once adopted (an NPC had it open), so the click is a 'leave'
+function farRoomWorld({ open = true, ...opts } = {}) {
     const s = world({ ...opts, register: false });
     delete window.rooms.foyer;
     s.loading = deferred();
@@ -185,6 +195,7 @@ function farRoomWorld(opts = {}) {
         await s.loading.p;
         window.rooms[id] = {};
         s.join();
+        if (open) s.gates.open(s.gates.groupsFor('porch')[0], Date.now());
     };
     return s;
 }
@@ -230,15 +241,25 @@ test('m1: he walked out of reach while the far room loaded: no walk', async () =
     assert.deepEqual(s.moves, []);
 });
 
-// ---- m4: the other outcomes that open or allow the gate walk him through too ------------------------
+test('m1: the far room loads first and the gate is shut: the tap opens it and he stays', async () => {
+    const s = farRoomWorld({ open: false });
+    const run = handleDoorInteraction(s.porchSide);
+    await tick();
+    s.loading.go();
+    await run;
+    assert.equal(s.gates.groupsFor('porch')[0].open, true);
+    assert.deepEqual(s.moves, []);
+});
 
-test('m4: inert_enter (a gate outside its live window) opens for him and walks him through', async () => {
+// ---- m4: the other outcomes: opening a shut gate leaves him, an open one walks him ------------------
+
+test('m4: inert_enter (a gate outside its live window) opens for him and he stays', async () => {
     const s = world({ room: 'foyer', player: { x: 100, y: 70 }, gate: { activeIf: 'globalVars.win' }, globals: { win: false } });
     assert.equal(s.gates.isInert(s.gates.groupsFor('porch')[0]), true);
     await handleDoorInteraction(s.foyerSide);
     await tick();
-    assert.equal(s.moves.length, 1, 'walked on into the porch');
-    assert.ok(s.moves[0][1] > 100, 'south, into the porch');
+    assert.equal(s.gates.groupsFor('porch')[0].open, true);
+    assert.deepEqual(s.moves, []);
 });
 
 test('m4: an inert entry that is refused (room never loads) is not walked', async () => {
@@ -252,14 +273,14 @@ test('m4: an inert entry that is refused (room never loads) is not walked', asyn
     assert.deepEqual(s.moves, []);
 });
 
-test('m4: a cloned badge (granted) opens the gate and walks him through', async () => {
+test('m4: a cloned badge (granted) opens the gate and he stays', async () => {
     globalThis.__hooks.badge = true;
     try {
         const s = world({ room: 'foyer', player: { x: 100, y: 70 }, extra: { foyer: { requires: 'badge' }, porch: { requires: 'badge' } } });
         await handleDoorInteraction(s.foyerSide);
         await tick();
-        assert.equal(s.moves.length, 1);
-        assert.ok(s.moves[0][1] > 100, 'into the porch');
+        assert.equal(s.gates.groupsFor('porch')[0].open, true);
+        assert.deepEqual(s.moves, []);
     } finally { globalThis.__hooks.badge = false; }
 });
 

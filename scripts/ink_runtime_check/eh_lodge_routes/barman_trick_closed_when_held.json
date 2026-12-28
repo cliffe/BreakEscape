@@ -1,13 +1,13 @@
 {
  "steps": [
   {
-   "note": "barman: with Menon's B cell already held the option is absent, so the trick never costs influence to pay nothing"
+   "note": "barman: with Ravi already taking questions the option is absent, so the trick never costs influence to pay nothing"
   },
   {
    "set": {
     "lodge_bar_tabs_read": true,
     "ded_l_barman_influence": 10,
-    "se_intel_lodge_menon_b": true,
+    "tc_open_ded_l_menon": true,
     "pq_ded_l_menon_taken": true
    }
   },
@@ -20,7 +20,7 @@
   },
   {
    "notSaid": [
-    "Ravi carries nothing"
+    "I owe Ravi a whisky"
    ]
   },
   {

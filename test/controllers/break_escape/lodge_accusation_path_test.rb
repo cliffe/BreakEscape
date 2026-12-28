@@ -20,7 +20,7 @@ module BreakEscape
     def scenario
       @scenario ||= begin
         game = Game.new(scenario_data: JSON.parse(ScenarioBinding.render(File.read(PATH))))
-        game.deal_deduction_case!(seed: 1)
+        assert game.deal_topic_clues!(seed: 1)
         game.scenario_data
       end
     end
@@ -45,17 +45,9 @@ module BreakEscape
     test 'the hand-over warning is the same author text in every deal, and no tide event opt-ins' do
       game = game_for
       assert game.deduction_quests_case?
-      qc = game.deduction_public_view(game.deduction_config)['questConfirm']
-      assert_equal %w[body cancel confirm heading], qc.keys.sort
-      assert_equal ['', 'Hand it over', 'Keep it'], qc.values_at('heading', 'confirm', 'cancel')
-      assert_includes qc['body'], '<give>'
-      quests = game.deduction_public_view(game.deduction_config)['quests']
-      quests.each_value do |q|
-        next unless q['item'].present?
-
-        assert_match(/\AGive [A-Z][^<>]* (?:the|her|his) [^<>]+\?\z/, q['handOver'], "#{q['item']}: a natural hand-over question")
-      end
-      assert_equal qc, game_for.deduction_public_view(game_for.deduction_config)['questConfirm']
+      # The popup is the engine's standard words ("vouch"), the same in every deal; relic quests hand over no named item
+      assert_equal 'vouch', game.deduction_public_view(game.deduction_config)['questConfirm']
+      assert_equal 'vouch', game_for.deduction_public_view(game_for.deduction_config)['questConfirm']
       cfg = TideEventModel.config_in(scenario) || {}
       assert_empty cfg.keys & %w[bringForward holdSeconds fromGlobal graceCapSeconds]
       assert(Array(cfg['pool']).none? { |event| event.key?('graceNpc') })

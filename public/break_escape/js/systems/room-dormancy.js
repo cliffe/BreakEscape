@@ -136,6 +136,9 @@ export function createRoomDormancy({ win = (typeof window !== 'undefined' ? wind
         // Drawn over every room, whatever its x, y (the light map's is its top-left corner on screen): hiding it
         // with the room under that corner took the darkness off the whole game until that room woke
         if (obj.sceneWide === true) return false;
+        // An object that names its room (outdoor surround scenery) goes with that room only: scenery often starts
+        // over a neighbour's rect, and must not sleep with that neighbour
+        if (obj.dormancyRoom) return dormant.has(obj.dormancyRoom) ? hide(obj, obj.dormancyRoom) : false;
         // doorPart: a sloped doorway's wall pieces (doors.js), which belong to both rooms like the door itself
         const p = obj.doorProperties || obj.doorPart;
         if (p) {

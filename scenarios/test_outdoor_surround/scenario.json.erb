@@ -1,0 +1,77 @@
+{
+  "scenario_id": "test_outdoor_surround",
+  "scenario_name": "Test: outdoor surround scenery",
+  "scenario_brief": "TEST: outdoor.surround (systems/outdoor-surround.js). The quay (start) is open to the south and east. Beyond those sides three placeholder layers are drawn behind every room: a far sea (parallax 0.3, yellow frame 48 px in), an island block (parallax 0.15, pink frame) and a quay edge along the south side (parallax 0, fixed). Walk around the quay: the framed layers drift a little with the camera, by whole pixels and never past their frame; the quay edge stays put. Nothing in the scenery collides or can be tapped. The office to the west is an ordinary walled room with no surround: it must look exactly as before.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "quay",
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "globalVariables": {},
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Look at the scenery",
+      "description": "Walk the quay, then visit the office.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "reach_office",
+          "title": "Reach the office",
+          "type": "enter_room",
+          "targetRoom": "office",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "quay": {
+      "type": "room_reception",
+      "door_sign": "Quay",
+      "connections": {
+        "west": "office"
+      },
+      "outdoor": {
+        "openSides": ["south", "east"],
+        "surround": [
+          { "image": "test_surround_far", "x": -1.5, "y": -1.5, "parallax": 0.3 },
+          { "image": "test_surround_mid", "x": 13, "y": 12, "parallax": 0.15 },
+          { "image": "test_surround_near", "x": 0, "y": 10 }
+        ]
+      },
+      "lighting": { "mode": "on" },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "surround_note",
+          "name": "Test note",
+          "position": { "x": 4, "y": 6 },
+          "takeable": false,
+          "interactable": true,
+          "readable": true,
+          "text": "The sea, the island and the quay edge beyond this room are placeholder scenery (outdoor.surround).",
+          "observations": "A note on a post."
+        }
+      ]
+    },
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "locked": false,
+      "connections": {
+        "east": "quay"
+      },
+      "objects": []
+    }
+  }
+}
