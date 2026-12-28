@@ -29,7 +29,10 @@ VAR grace_met = false
 VAR grace_speech_done = false
 VAR grace_caught_done = false
 VAR grace_found_done = false
-VAR grace_lost_seen = false
+VAR grace_reward_got = false
+// The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
+VAR grace_reward_told = false
+VAR grace_lost_seen =false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -92,6 +95,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
 {pq_v_grace_lost and not grace_lost_seen: -> after_lost}
+{pq_v_grace_handed and not grace_reward_got and not grace_reward_told: -> reward_again}
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once she has beaten the player.
 {
@@ -116,6 +120,10 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 = topics
 + [Ask about... #kind:ask #ask_about]
     -> hub
+// A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
++ {pq_v_grace_handed and not grace_reward_got} [Thank you. What is it? #kind:ask]
+    -> grace_gift ->
+    -> hub.topics
 + {pq_v_grace_wants == "" and not pq_v_grace_handed} [Anything I can find for you? #kind:help]
     -> relic_ask
 + {pq_v_grace_wants != "" and not pq_v_grace_handed and pq_v_grace_ready} [I found your {relic_name()}. #kind:show]
@@ -163,6 +171,7 @@ Grace Adeyemi: There is one thing. #quest_ask:v_grace
 - pq_v_grace_wants == "int_songs": Grace Adeyemi: If there's an old concertina here, I'd like it.
 - else: Grace Adeyemi: Not just now; ask me later.
 }
+-> relic_where ->
 -> hub
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
@@ -196,9 +205,33 @@ Grace Adeyemi: Not now; I'll take it in a little while.
 - pq_v_grace_wants == "int_songs": Grace Adeyemi: The concertina; thank you very much.
 - else: Grace Adeyemi: Thank you.
 }
+-> grace_gift ->
+->->
+
+// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+=== grace_gift ===
+~ grace_reward_got = true
 {
 - v_role_examiner or v_role_private_eye: Grace Adeyemi: Have this keylogger. Someone tried to use it on my laptop. #give_item:keylogger:v_reward_logger_grace
 - else: Grace Adeyemi: Have this dusting kit; the lab sent two. It lifts prints off anything. #give_item:fingerprint_kit:v_reward_prints
+}
+->->
+
+// The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
+// The gift itself is the choice in topics, which stays until it is taken.
+=== reward_again ===
+~ back = 0
+~ grace_reward_told = true
+Grace Adeyemi: I didn't thank you properly for finding it. I've something for you.
+-> hub.topics
+
+// Where the thing she asked for was last seen (the relics never move).
+=== relic_where ===
+{
+- pq_v_grace_wants == "key_bells" or pq_v_grace_wants == "key_towns": Grace Adeyemi: It's in the glass case in the lobby.
+- pq_v_grace_wants == "int_charts" or pq_v_grace_wants == "int_finds": Grace Adeyemi: It's in this room, in the bookcase with glass doors.
+- pq_v_grace_wants == "int_lighthouses" or pq_v_grace_wants == "int_diving": Grace Adeyemi: I'm told it's in the old cupboard in the laundry.
+- pq_v_grace_wants == "int_bottles" or pq_v_grace_wants == "int_songs": Grace Adeyemi: I'm told it's in a locked cabinet in the back office.
 }
 ->->
 

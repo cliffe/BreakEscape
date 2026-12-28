@@ -25,7 +25,10 @@ VAR rhys_met = false
 VAR rhys_speech_done = false
 VAR rhys_caught_done = false
 VAR rhys_found_done = false
-VAR rhys_lost_seen = false
+VAR rhys_reward_got = false
+// The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
+VAR rhys_reward_told = false
+VAR rhys_lost_seen =false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -88,6 +91,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> after_lost}
+{pq_v_rhys_handed and not rhys_reward_got and not rhys_reward_told: -> reward_again}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once he has beaten the player.
 {
@@ -112,6 +116,10 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 = topics
 + [Ask about... #kind:ask #ask_about]
     -> hub
+// A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
++ {pq_v_rhys_handed and not rhys_reward_got} [Go on, then. #kind:ask]
+    -> rhys_gift ->
+    -> hub.topics
 + {pq_v_rhys_wants == "" and not pq_v_rhys_handed} [Anything I can find for you? #kind:help]
     -> relic_ask
 + {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready} [I found your {relic_name()}. #kind:show]
@@ -158,6 +166,7 @@ Rhys Morgan: Now you mention it. #quest_ask:v_rhys
 - pq_v_rhys_wants == "int_songs": Rhys Morgan: Weird one, but if you see an old concertina, I'd take it off your hands.
 - else: Rhys Morgan: Can't think of anything just now; ask me later.
 }
+-> relic_where ->
 -> hub
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
@@ -191,7 +200,31 @@ Rhys Morgan: Actually, keep it a minute; my hands are full.
 - pq_v_rhys_wants == "int_songs": Rhys Morgan: Ha, the concertina, brilliant, cheers.
 - else: Rhys Morgan: Cheers, that's brilliant.
 }
+-> rhys_gift ->
+->->
+
+// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+=== rhys_gift ===
+~ rhys_reward_got = true
 Rhys Morgan: This locker key was left in my room, and it's no use to me. #give_item:key:v_reward_locker_key
+->->
+
+// The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
+// The key itself is the choice in topics, which stays until it is taken.
+=== reward_again ===
+~ back = 0
+~ rhys_reward_told = true
+Rhys Morgan: Oh, I meant to give you something for finding it.
+-> hub.topics
+
+// Where the thing he asked for was last seen (the relics never move).
+=== relic_where ===
+{
+- pq_v_rhys_wants == "key_bells" or pq_v_rhys_wants == "key_towns": Rhys Morgan: Last I saw, it was in the glass case in the lobby.
+- pq_v_rhys_wants == "int_charts" or pq_v_rhys_wants == "int_finds": Rhys Morgan: It's in that bookcase over there, the one with glass doors.
+- pq_v_rhys_wants == "int_lighthouses" or pq_v_rhys_wants == "int_diving": Rhys Morgan: Lorna keeps old stuff like that in a cupboard in the laundry.
+- pq_v_rhys_wants == "int_bottles" or pq_v_rhys_wants == "int_songs": Rhys Morgan: Lorna's got it locked away in the back office, I think.
+}
 ->->
 
 === quest_revealed ===

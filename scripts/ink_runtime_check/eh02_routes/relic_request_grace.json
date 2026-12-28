@@ -13,7 +13,7 @@
   {"note":"int_finds"},
   {"set":{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":false}},
   {"talk":"grace","knot":"relic_ask"},
-  {"lines":{"*":2}},
+  {"lines":{"*":3}},
   {"notOffered":["Anything I can find","I found your"]},
   {"set":{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true}},
   {"talk":"grace"},

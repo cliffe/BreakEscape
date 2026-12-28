@@ -932,7 +932,7 @@ v_objs = {
     # "as-type:" claims the map's staff-room sign, so a seascape hangs there instead.
     { 'type' => 'eh_lodge_painting_sea', 'id' => 'lounge_seascape', 'name' => 'Painting of the sea', 'sprite' => 'eh_lodge_painting_sea',
       'takeable' => false, 'observations' => 'A grey sea and a low reef, in a heavy frame.', 'position' => 'as-type:uni_sign_staff' },
-    v_box.call('pc', 'samira_mail', 'Guest PC', 'pc6', 4.2, 3.1, "The guest PC. Samira's tour inbox is on it, behind her password.",
+    v_box.call('pc', 'samira_mail', 'Guest PC', 'pc6', 4.2, 3.1, "The guest PC. Samira's tour inbox is on it, behind her password. Your laptop can reach it once you join the hotel Wi-Fi at the box on the landing.",
                [v_mark_note.call('samira', "Samira's tour inbox")],
                v_target.call('samira', 'lounge-guest-pc', [
                  { 'name' => 'remote_support', 'label' => 'Remote support', 'port' => 5900, 'product' => 'Tidewater Assist', 'version' => '2.0',
@@ -980,7 +980,7 @@ v_objs = {
                   { 'type' => 'hint', 'condition' => 'globalVars.v_samira_mail_log_taken === true', 'title' => 'Keylogger',
                     'message' => 'You already have a copy of what it caught.' }
                 ] }, 6.4, 3.6),
-    v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left open in the lounge. It wants her password.",
+    v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left open in the lounge. It wants her password. Your laptop can reach it once you join the hotel Wi-Fi at the box on the landing.",
                [v_mark_note.call('grace', "Grace's lab account")],
                v_target.call('grace', 'lounge-laptop-2', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Kelpwork Screen', 'version' => '4.2',

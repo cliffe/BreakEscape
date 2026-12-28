@@ -25,6 +25,9 @@ VAR lorna_wronged_seen = false
 VAR lorna_found_seen = false
 VAR lorna_cleared_seen = false
 VAR lorna_lost_seen = false
+VAR lorna_reward_got = false
+// The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
+VAR lorna_reward_told = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 // The storm (scenario globals): rain at 35, squall at 55. One line per mark, once per game (=== weather ===).
@@ -96,7 +99,8 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
 { pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen: -> after_found_out }
 -> weather ->
-{ pq_v_lorna_handed and not lorna_done() and not lorna_cleared_seen: -> after_cleared }
+{ pq_v_lorna_handed and not lorna_done() and not lorna_reward_got and not lorna_reward_told: -> reward_again }
+{ pq_v_lorna_handed and not lorna_done() and lorna_reward_got and not lorna_cleared_seen: -> after_cleared }
 { pq_v_lorna_lost and not lorna_lost_seen and not lorna_done(): -> after_lost -> }
 { not v_lorna_saw_ko and others_down() and not lorna_done(): -> saw_ko }
 // Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once she has been
@@ -133,6 +137,10 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 * {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
 // Ask about, the relic slot, the story mark, her one guest choice, the exit.
 + {not lorna_done()} [Ask about... #kind:ask #ask_about] -> hub
+// A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
++ {pq_v_lorna_handed and not lorna_done() and not lorna_reward_got} [Oh? #kind:ask]
+    -> lorna_gift ->
+    -> hub.topics
 + {not lorna_done() and pq_v_lorna_wants == "" and not pq_v_lorna_handed} [Anything I can find for you? #kind:help] -> relic_ask
 + {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and pq_v_lorna_ready} [I found your {relic_name()}. #kind:show] -> give
 * {not lorna_done()} [{tc_mark_v_lorna: About the cash water deliveries|About something you found} #kind:show #needs:tc_mark_v_lorna] -> mark_talk
@@ -191,7 +199,18 @@ Lorna Petrie: Since you ask. #quest_ask:v_lorna
 - pq_v_lorna_wants == "int_songs": Lorna Petrie: I'm after an old concertina, and I'm told there's one here.
 - else: Lorna Petrie: Nothing comes to mind; ask me again later.
 }
+-> relic_where ->
 -> hub.topics
+
+// Where the thing she asked for was last seen (the relics never move).
+=== relic_where ===
+{
+- pq_v_lorna_wants == "key_bells" or pq_v_lorna_wants == "key_towns": Lorna Petrie: It's in the glass case here in the lobby.
+- pq_v_lorna_wants == "int_charts" or pq_v_lorna_wants == "int_finds": Lorna Petrie: It's in the bookcase in the lounge.
+- pq_v_lorna_wants == "int_lighthouses" or pq_v_lorna_wants == "int_diving": Lorna Petrie: It went in the old cupboard in the laundry.
+- pq_v_lorna_wants == "int_bottles" or pq_v_lorna_wants == "int_songs": Lorna Petrie: It's locked in the cabinet in my back office.
+}
+->->
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
 // The thanks and the tool are the same whatever her role; a reveal follows. "kept" means she wasn't handed it.
@@ -224,8 +243,22 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 - pq_v_lorna_wants == "int_songs": Lorna Petrie: The concertina, good, that's one thing sorted.
 - else: Lorna Petrie: Thank you.
 }
+-> lorna_gift ->
+->->
+
+// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+=== lorna_gift ===
+~ lorna_reward_got = true
 Lorna Petrie: Take a copy of the master key; it saves me the stairs. #give_item:key:v_reward_master_key
 ->->
+
+// The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
+// The key itself is the choice in topics, which stays until it is taken.
+=== reward_again ===
+~ back = 0
+~ lorna_reward_told = true
+Lorna Petrie: I owe you something for finding that.
+-> hub.topics
 
 === refused ===
 Lorna Petrie: Hold on to it a minute; the phone's ringing.

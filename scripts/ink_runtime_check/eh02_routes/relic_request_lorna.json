@@ -13,7 +13,7 @@
   {"note":"key_towns"},
   {"set":{"pq_v_lorna_wants":"key_towns","pq_v_lorna_ready":false}},
   {"talk":"lorna","knot":"relic_ask"},
-  {"lines":{"*":2}},
+  {"lines":{"*":3}},
   {"notOffered":["Anything I can find","I found your"]},
   {"set":{"pq_v_lorna_wants":"key_towns","pq_v_lorna_ready":true}},
   {"talk":"lorna"},

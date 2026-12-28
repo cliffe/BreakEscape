@@ -29,6 +29,9 @@ VAR colin_wronged_seen = false
 VAR colin_found_seen = false
 VAR colin_cleared_seen = false
 VAR colin_lost_seen = false
+VAR colin_reward_got = false
+// The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
+VAR colin_reward_told = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -74,7 +77,8 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
 { pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen: -> after_found_out }
-{ pq_v_colin_handed and not colin_done() and not colin_cleared_seen: -> after_cleared }
+{ pq_v_colin_handed and not colin_done() and not colin_reward_got and not colin_reward_told: -> reward_again }
+{ pq_v_colin_handed and not colin_done() and colin_reward_got and not colin_cleared_seen: -> after_cleared }
 { pq_v_colin_lost and not colin_lost_seen and not colin_done(): -> after_lost }
 { not v_colin_saw_ko and others_down() and not colin_done(): -> saw_ko }
 // Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once he has been
@@ -106,6 +110,10 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 * {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
 // Ask about, then the relic slot (ask, then hand-in once held, then gone), the story mark, his once-only choice, the exit.
 + {not colin_done()} [Ask about... #kind:ask #ask_about] -> hub
+// A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
++ {pq_v_colin_handed and not colin_done() and not colin_reward_got} [Go on, then. #kind:ask]
+    -> colin_gift ->
+    -> hub.topics
 + {not colin_done() and pq_v_colin_wants == "" and not pq_v_colin_handed} [Anything I can find for you? #kind:help] -> relic_ask
 + {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and pq_v_colin_ready} [I found your {relic_name()}. #kind:show] -> give
 * {not colin_done()} [{tc_mark_v_colin: About the key tag in your tackle box|About something you found} #kind:show #needs:tc_mark_v_colin] -> mark_talk
@@ -152,7 +160,18 @@ Colin Thwaite: Might be. #quest_ask:v_colin
 - pq_v_colin_wants == "int_songs": Colin Thwaite: Old concertina in this place somewhere; I'll have it.
 - else: Colin Thwaite: Nothing comes to mind; ask me later.
 }
+-> relic_where ->
 -> hub.topics
+
+// Where the thing he asked for was last seen (the relics never move).
+=== relic_where ===
+{
+- pq_v_colin_wants == "key_bells" or pq_v_colin_wants == "key_towns": Colin Thwaite: It's in the glass case in the lobby.
+- pq_v_colin_wants == "int_charts" or pq_v_colin_wants == "int_finds": Colin Thwaite: Bookcase in here, behind the glass.
+- pq_v_colin_wants == "int_lighthouses" or pq_v_colin_wants == "int_diving": Colin Thwaite: Laundry cupboard, last I heard.
+- pq_v_colin_wants == "int_bottles" or pq_v_colin_wants == "int_songs": Colin Thwaite: Lorna keeps it locked in her back office.
+}
+->->
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
 // The thanks and the tool are the same whatever his role; a reveal follows. "kept" means he wasn't handed it.
@@ -185,11 +204,25 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 - pq_v_colin_wants == "int_songs": Colin Thwaite: Concertina; right, I'm obliged.
 - else: Colin Thwaite: Ta.
 }
+-> colin_gift ->
+->->
+
+// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+=== colin_gift ===
+~ colin_reward_got = true
 {
 - v_role_examiner: Colin Thwaite: Have this. Somebody left it plugged in down here, and it's not mine. #give_item:keylogger:v_reward_logger_colin
 - else: Colin Thwaite: Take these picks; I'm forever locking the keys in the van. #give_item:lockpick:v_reward_pick
 }
 ->->
+
+// The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
+// The gift itself is the choice in topics, which stays until it is taken.
+=== reward_again ===
+~ back = 0
+~ colin_reward_told = true
+Colin Thwaite: Here, I never gave you anything for finding that.
+-> hub.topics
 
 === refused ===
 Narrator: That didn't go through. Try again in a moment.
