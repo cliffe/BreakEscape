@@ -8,13 +8,14 @@
  * #combat-buttons: the same offsets and zoom), and is never under 72 px on screen.
  */
 import { glimpseVisibleBand, glimpseOnScreen } from './glimpse.js';
+import { COMPACT_MAX_HEIGHT } from '../ui/hud-lanes.js';
 
 /**
  * A short PAGE (a phone held sideways), by the window in CSS px: the tray, the bar, Full ahead and the call-out lay
  * out by this. Not the game height: a large window draws a scaled canvas with a short game view (2560x1440 is 480).
  * How he is framed in the picture stays on the game height (cthulhu-scenery.js isShortView).
  */
-export const SHORT_PAGE_QUERY = '(orientation: landscape) and (max-height: 500px)';
+export const SHORT_PAGE_QUERY = `(orientation: landscape) and (max-height: ${COMPACT_MAX_HEIGHT}px)`;
 /** The top row of the HUD (and the phone button): the call-out at the top goes below whichever would cover it. */
 const TOP_ROW = ['.objectives-panel:not(.objectives-sheet)', '#toggle-buttons-container', '#hud-menu-button',
     '#music-widget-btn-anchor', '#scenario-timer-display', '#doom-bar:not(.doom-bar--rail)', '.phone-access-button'];
@@ -249,7 +250,7 @@ export function createFightUi({ onFullAhead, onSkip, doc = (typeof document !== 
         const win = doc?.defaultView;
         if (!scene || !win) return false;
         try { if (win.matchMedia) return !!win.matchMedia(SHORT_PAGE_QUERY).matches; } catch (e) { /* by size */ }
-        return win.innerHeight <= 500 && win.innerWidth > win.innerHeight;
+        return win.innerHeight <= COMPACT_MAX_HEIGHT && win.innerWidth > win.innerHeight;
     };
     /** The canvas on screen and CSS px per game px, or null. */
     const canvasBox = () => {
