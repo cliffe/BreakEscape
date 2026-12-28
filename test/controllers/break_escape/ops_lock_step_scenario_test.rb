@@ -35,6 +35,7 @@ module BreakEscape
   # expectations and starts from idempotent prerequisites, so a single beat can be played alone and
   # the whole run is the beats in order.
   module OpsLockStepRun
+    include MfaWrongCode
     SCENARIO_PATH = File.expand_path('../../../scenarios/test_ops_lock_step/scenario.json.erb', __dir__)
     T0 = Time.zone.at(1_800_000_000)
     LOG = 'step_audit'.freeze
@@ -729,7 +730,6 @@ module BreakEscape
   # routes, one test per PLAYTEST.md beat, time frozen, judged by the server record (the game's
   # state and the ops log rows). The browser half (panes, buttons, sounds, toasts) is PLAYTEST.md's.
   class OpsLockStepScenarioTest < ActionDispatch::IntegrationTest
-    include MfaWrongCode
     include Engine.routes.url_helpers
     include OpsLogAssertions
     include OpsLockStepRun
