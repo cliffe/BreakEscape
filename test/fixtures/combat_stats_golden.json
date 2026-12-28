@@ -9990,6 +9990,13 @@
     "slice_host"
    ]
   },
+  "test_story_lock": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "captain"
+   ]
+  },
   "test_table_items": {
    "fightDifficulty": "story",
    "hostile": {},
