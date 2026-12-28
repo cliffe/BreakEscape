@@ -51,7 +51,7 @@ module BreakEscape
       cfg.is_a?(Hash) && cfg['accusation'].is_a?(Hash) ? cfg['accusation'] : {}
     end
 
-    # accusation.reportIn false: the mission has no "Report in", so nothing is said about whether anyone is left.
+    # accusation.reportIn false: the mission has no "Report in", so the call is refused and says nothing about whether anyone is left.
     def deduction_report_in?
       deduction_accusation_config['reportIn'] != false
     end
@@ -396,11 +396,12 @@ module BreakEscape
     # POST deduction/report_in (PQ S7a): the player's own opt-in. The answer is `{ ok: true }` and nothing else, in every
     # deal and at every moment; the one write (`pq_all_revealed`) happens only when every cultist is already public, and
     # the same work (a read, a save) runs either way, so neither the body nor the timing tells a deal apart.
+    # With accusation.reportIn false it refuses before it looks at anything, the same way at every moment.
     def do_deduction_report_in!(_params = {})
-      return deduction_no_case unless deduction_quests_case?
+      return deduction_no_case unless deduction_quests_case? && deduction_report_in?
 
       deduction_record!
-      write_server_globals!('pq_all_revealed' => true) if deduction_all_cultists_revealed? && deduction_report_in?
+      write_server_globals!('pq_all_revealed' => true) if deduction_all_cultists_revealed?
       save!
       { status: :ok, body: { ok: true } }
     end

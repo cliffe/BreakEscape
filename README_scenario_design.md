@@ -5002,7 +5002,7 @@ A device can be the verdict: a seal lever, a network isolation map, a door locke
 
 ### Report in
 
-`social.deduction.accusation.reportIn` (boolean, default `true`): the player can report in once every cultist is revealed, which opens the `all_revealed` finale. Set it to `false` in a mission with no "Report in": a `report_in` call still answers `{ ok: true }` but writes nothing about whether anyone is left, and `all_revealed` is never the finale trigger.
+`social.deduction.accusation.reportIn` (boolean, default `true`): the player can report in once every cultist is revealed, which opens the `all_revealed` finale. Set it to `false` in a mission with no "Report in": a `report_in` call is refused the same way at every moment and writes nothing, so it can't tell anyone whether a cultist is left, and `all_revealed` is never the finale trigger.
 
 ### The ending's line per person
 

@@ -77,7 +77,7 @@ module BreakEscape
       assert_not_equal true, globals(b)['pq_all_revealed']
     end
 
-    test 'with accusation.reportIn false nothing tells whether anyone is left' do
+    test 'with accusation.reportIn false report in is refused the same way whether or not anyone is left' do
       off = ->(d, _s) { d['accusation']['reportIn'] = false }
       revealed = "pq_#{VALE}_revealed"
       seen = lambda do |extra|
@@ -98,7 +98,7 @@ module BreakEscape
       end
       one_left = seen.call({})
       none_left = seen.call('globalVariables' => { revealed => true })
-      assert_equal [200, '{"ok":true}'], none_left.first
+      assert_equal [404, '{"error":"no case"}'], none_left.first
       assert_equal 'no_trigger', none_left[3]
       one_left.zip(none_left).each { |a, b| assert_equal a, b }
     end
