@@ -340,6 +340,18 @@ v_tc = {
   'clues' => v_tc_clues,
   'readers' => v_readers,
   'opening' => { 'cell' => 'tc_beatrix_interests_0', 'place' => "Beatrix's passenger booking" },
+  # Beatrix's post on her booking page shows the dealt opening clue, one sentence per interests clue (plan section 3).
+  # The server sends only the dealt sentence, once the player opens the browser.
+  'postTexts' => { 'beatrix_booking_post' => { 'texts' => {
+    'key_bells' => 'Read another old tale of bells under the sea over breakfast.',
+    'key_towns' => 'Finished another chapter on villages the sea has taken.',
+    'int_diving' => "Planned another wreck dive for when I'm back on land.",
+    'int_songs' => 'Learned another of the old coast songs, badly at first.',
+    'int_finds' => 'Added two more seabed pots to my little catalogue.',
+    'int_bottles' => 'Finished another ship in a bottle, with only mild swearing.',
+    'int_lighthouses' => 'Sorted through my old lighthouse photographs all over again.',
+    'int_charts' => 'Bought another old sea chart I have nowhere to put.'
+  } } },
   # Openers (TC22: never a location cell): the post orders and Beatrix's booking (interests 0), the favour
   # (interests 1) and the camera stills (belongings 0).
   'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
@@ -411,8 +423,8 @@ v_case = {
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
                { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' }],
   'intelFacts' => v_facts,
-  # Clue slice 1: the laptop's web search opens on Beatrix's booking (the only passenger). The fixed copy names no clue;
-  # slice 2 adds the post's fact, claimOnOpen and the dealt post text (topicClues.postTexts).
+  # The laptop's web search opens on Beatrix's booking (the only passenger). The fixed copy names no clue; her post
+  # claims the opening cell when the page opens and shows the dealt clue (topicClues.postTexts).
   'osint' => {
     'sites' => [
       { 'id' => 's_booking', 'name' => 'Orme Line bookings', 'url' => 'ormeline.example', 'type' => 'company-site',
@@ -423,7 +435,9 @@ v_case = {
             { 'id' => 'booking_cabin', 'text' => 'Cabin: the passenger cabin, off the crew corridor.' },
             { 'id' => 'booking_reason', 'text' => 'Reason for travel: A holiday. I have always wanted a night at sea.' },
             { 'id' => 'booking_note', 'text' => 'Only passenger on this sailing. Meals in the mess with the crew.' },
-            { 'id' => 'beatrix_booking_post', 'kind' => 'post', 'author' => 'beatrix', 'text' => 'Packed at last. Off to sea tonight.' }
+            # The shown words come from topicClues.postTexts; this text is never shown.
+            { 'id' => 'beatrix_booking_post', 'kind' => 'post', 'author' => 'beatrix', 'text' => 'Latest post.',
+              'fact' => 'tc_beatrix_interests_0', 'claimOnOpen' => true }
           ] }
         ] }
     ]
