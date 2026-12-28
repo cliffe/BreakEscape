@@ -916,7 +916,8 @@
    "defaultNpcs": [
     "v_deep_1",
     "v_deep_2",
-    "v_hax",
+    "v_handler",
+    "v_handler_here",
     "v_housekeeper",
     "v_zadok"
    ]

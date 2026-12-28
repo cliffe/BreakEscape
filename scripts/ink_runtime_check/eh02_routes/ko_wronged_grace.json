@@ -1,0 +1,1 @@
+{"steps": [{"note": "A30 item 1: an innocent knocked out gives the wronged lines once, then the chat closes"}, {"set": {"pq_v_grace_wronged": true}}, {"talk": "grace", "knot": "ko_scene"}, {"visits": {"caught_speech": 0}}, {"lines": {"*": 2}}, {"choiceCount": 0}]}

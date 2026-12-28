@@ -1,0 +1,10 @@
+{ "steps": [
+  {"note":"kits: Lorna knocked out before anyone met her never mentions the bolt; the player can still name their own room"},
+  {"set":{"pq_v_lorna_wronged":true}},
+  {"talk":"housekeeper","picks":["borrow your master key"]},
+  {"offered":["I'm in twelve"]},
+  {"notOffered":["Lorna sent me","Lorna said"]},
+  {"talk":"housekeeper","picks":["I'm in twelve"]},
+  {"expect":{"hk_key_lent":true}},
+  {"tags":{"give_item:key:master_key":1}}
+] }
