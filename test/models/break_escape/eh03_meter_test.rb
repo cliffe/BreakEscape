@@ -89,11 +89,17 @@ module BreakEscape
       end
     end
 
-    test 'the quay close starts the evening, last on the handler' do
+    # The row was the handler's last only because it was the newest when this test was written; later rows are appended
+    # after it (CS19A). Position does not reach saved games (each game keeps the scenario it was created with;
+    # tools/check_mapping_index_drift.rb watches for shifted rows). The other quay-close row is the conditional water text.
+    test 'the quay close starts the evening, one unconditional row on the handler' do
       assert_equal 's_evening_started', doom['showWhen']
       assert_equal false, data['globalVariables']['s_evening_started']
-      last = npc('handler')['eventMappings'].last
-      assert_equal 'conversation_closed:handler_quay', last['eventPattern']
+      rows = npc('handler')['eventMappings'].select do |m|
+        m['eventPattern'] == 'conversation_closed:handler_quay' && m['setGlobal']&.key?('s_evening_started')
+      end
+      assert_equal 1, rows.size, 'handler rows that start the evening on the quay close'
+      last = rows.first
       assert last['onceOnly'], 'the start mapping is once only'
       assert_nil last['condition'], 'the start mapping fires on any close, the X included'
       assert_equal({ 's_evening_started' => true }, last['setGlobal'])

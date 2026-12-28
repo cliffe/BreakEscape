@@ -78,10 +78,56 @@
   "map:v_handler:24": c
 
 "eh03_dead_reckoning":
-  "map:handler:46": c
-  "map:handler:47": c
+  "map:handler:1": a
+  "map:handler:2": a
+  "map:handler:3": a
+  "map:handler:4": a
+  "map:handler:5": a
+  "map:handler:6": a
+  "map:handler:7": a
+  "map:handler:8": a
+  "map:handler:9": a
+  "map:handler:10": a
+  "map:handler:11": a
+  "map:handler:12": a
+  "map:handler:13": a
+  "map:handler:14": a
+  "map:handler:15": a
+  "map:handler:16": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:17": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:18": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:19": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:20": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:21": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:22": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:23": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:24": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:25": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:26": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:27": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:28": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:29": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:30": { class: a, reason: "reports a knock-out that has already happened" }
+  "map:handler:33": a
+  "map:handler:34": a
+  "map:handler:35": a
+  "map:handler:36": a
+  "map:handler:37": a
+  "map:handler:38": a
+  "map:handler:39": { class: a, reason: "reports a shot already fired; no clock" }
+  "map:handler:41": c
+  "map:handler:42": c
+  "map:handler:43": c
+  "map:handler:44": c
   "map:handler:48": c
   "map:handler:49": c
+  "map:handler:50": { class: c, reason: "warns over the laptop screen that the technique failed; shown while the player still has it open" }
+  "map:handler:51": a
+  "map:handler:52": a
+  "map:handler:53": a
+  "map:handler:54": { class: a, reason: "Off Course mark; waits until idle by design (CS16), the bar on screen already shows it" }
+  "map:handler:55": { class: a, reason: "Off Course mark; waits until idle by design (CS16), the bar on screen already shows it" }
+  "map:handler:56": { class: a, reason: "Off Course mark; waits until idle by design (CS16), the bar on screen already shows it" }
 
 "eh_lodge":
   "map:ded_l_handler:0": a
