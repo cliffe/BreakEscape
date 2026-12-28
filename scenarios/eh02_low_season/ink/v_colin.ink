@@ -127,7 +127,7 @@ Colin Thwaite: You want to pick on someone slower next time.
 
 // The fishing-gear answer is folded in here.
 === job ===
-Colin Thwaite: Best bass fishing in November and nobody else wants it; my tackle box lives padlocked in the laundry.
+Colin Thwaite: Best bass fishing in November and nobody else wants it; my tackle box lives padlocked in the lounge.
 -> hub.topics
 
 // The story mark (key control). True whatever his role.
