@@ -291,7 +291,7 @@ Ravi Menon: Who are you thinking of?
 - pq_ded_l_menon_wants == "int_finds":
     Ravi Menon: Have a look for a clay jar handle with a museum tag. The website says we own one, and I've never seen it.
 - pq_ded_l_menon_wants == "int_bottles":
-    Ravi Menon: There's a ship in a bottle somewhere in here, a proper old one. I said I'd put a photo of it on the website.
+    Ravi Menon: There's a ship in a bottle somewhere in here, a proper old one, maybe among the unclaimed stuff. I said I'd put a photo of it on the website.
 - pq_ded_l_menon_wants == "int_lighthouses":
     Ravi Menon: There's an album of lighthouse photographs somewhere in this building. I want it scanned before someone loses it.
 - pq_ded_l_menon_wants == "int_charts":

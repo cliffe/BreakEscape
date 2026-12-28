@@ -604,7 +604,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "They've gone to put it away. Their things are on their own until they're back.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
+                "message": "They're off to put it away. Their things are on their own until they're back.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
             {
@@ -6108,7 +6108,8 @@ CREDITS
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           <%# Task lodge_case_solved completes only at go-below with no mistakes, which is exactly grade clean %>
-          { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
+          { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" },
+          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" }
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
@@ -6153,7 +6154,8 @@ CREDITS
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_refused === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
-          { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" }
+          { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" },
+          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" }
         ]
       }<% end %>
     ]
@@ -9729,7 +9731,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Oduya and Wrona have both left the bar. Their bags are on their own. I wouldn't take long."
+          "message": "Oduya and Wrona are both up from their places. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -9747,7 +9749,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Oduya and Wrona have both left the bar. Their bags are on their own. I wouldn't take long."
+          "message": "Oduya and Wrona are both up from their places. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -9837,7 +9839,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Quayle and Hargreaves have both left the library. Their bags are on their own. I wouldn't take long."
+          "message": "Quayle and Hargreaves are both up from their places. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -9855,7 +9857,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Quayle and Hargreaves have both left the library. Their bags are on their own. I wouldn't take long."
+          "message": "Quayle and Hargreaves are both up from their places. Their bags are on their own. I wouldn't take long."
         }
       ]
     },
@@ -9945,7 +9947,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Menon's left the AV desk, and Siobhan's left her office. Neither's watching their things. I wouldn't take long."
+          "message": "Menon's away from the AV desk, and Siobhan's away from hers. Neither's watching their things. I wouldn't take long."
         }
       ]
     },
@@ -9963,7 +9965,7 @@ CREDITS
         {
           "type": "hint",
           "title": "Handler",
-          "message": "Menon's left the AV desk, and Siobhan's left her office. Neither's watching their things. I wouldn't take long."
+          "message": "Menon's away from the AV desk, and Siobhan's away from hers. Neither's watching their things. I wouldn't take long."
         }
       ]
     },

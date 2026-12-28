@@ -167,7 +167,7 @@ test('cutscene ink: over every wronged / handed-in / beaten / missed combination
             if (st[id] === 'handed') want.push(`Narrator[none]: ${NAMES[s]}, whose errand you ran.`);
             if (st[id] === 'missed') want.push(`Narrator[none]: ${NAMES[s]}, one of the circle, never caught.`);
         }
-        const head = want.length ? 'Narrator[none]: By then Dagon had fed on every mistake of the night:' : 'Narrator[none]: The tide came in while the board was still open.';
+        const head = want.length ? 'Narrator[none]: Four mistakes are enough to finish the rite. These were yours:' : 'Narrator[none]: The tide came in while the board was still open.';
         assert.deepEqual(lines, ['Father Dagon in full flood: ...every one of you... mine...', head, ...want, "Handler: It's fed. That's it, then. Get out before the sea comes up those stairs."], JSON.stringify(st));
         // the first line opens the chat (the 45 s fallback stands down); lodge_lost and the exit come on the tags-only step after the last line
         assert.ok(tags.includes('0:set_global:lodge_fed_chat_open:true'), tags.join(' | '));

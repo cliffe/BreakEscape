@@ -286,7 +286,7 @@ Mei Lin Hargreaves: Ooh. Who are you curious about?
 - pq_ded_l_hargreaves_wants == "int_finds":
     Mei Lin Hargreaves: There's a clay jar handle in the collection with a museum tag. I want to read that tag.
 - pq_ded_l_hargreaves_wants == "int_bottles":
-    Mei Lin Hargreaves: Have you seen a ship in a green bottle? I think it's the one on an old postcard of mine.
+    Mei Lin Hargreaves: Have you seen a ship in a green bottle? It might be with the unclaimed bits. I think it's the one on an old postcard of mine.
 - pq_ded_l_hargreaves_wants == "int_lighthouses":
     Mei Lin Hargreaves: Somewhere here there's an album of lighthouse photos. The keepers wrote on the backs, and I'd love to read them.
 - pq_ded_l_hargreaves_wants == "int_charts":

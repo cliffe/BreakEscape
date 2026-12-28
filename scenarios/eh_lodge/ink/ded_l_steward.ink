@@ -365,7 +365,10 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
 // other useful lines are up, e.g. the hand-in with the claim ticket and the opening help; it is back once the hand-in or keys go.
 // Keep in step with = topics: this counts every choice there but the visitors chat (the night chat included).
 === function gwen_core() ===
-~ temp n = 4 // raffle card (unless burned, below), lost property, food, exit
+~ temp n = 3 // raffle card (unless burned, below), lost property, exit
+{ not gwen_food: // asked once only
+    ~ n = n + 1
+}
 { ded_l_steward_burned:
     ~ n = n - 1
 }

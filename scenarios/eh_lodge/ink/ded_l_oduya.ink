@@ -398,7 +398,7 @@ Delphine Oduya: Who's caught your eye?
 - pq_ded_l_oduya_wants == "int_finds":
     Delphine Oduya: Look out for a clay jar handle with barnacles on it. I've a customer who'd give his eye teeth for one.
 - pq_ded_l_oduya_wants == "int_bottles":
-    Delphine Oduya: If you see a ship in a green bottle, bring it here. They always break in the post, so I never get to hold one.
+    Delphine Oduya: If you see a ship in a green bottle, maybe with the unclaimed things, bring it here. They always break in the post, so I never get to hold one.
 - pq_ded_l_oduya_wants == "int_lighthouses":
     Delphine Oduya: There's an album of lighthouse photographs in the collection. I'd like it out of here before the damp gets it.
 - pq_ded_l_oduya_wants == "int_charts":
