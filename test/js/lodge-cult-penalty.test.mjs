@@ -300,7 +300,7 @@ function world({ chatOpens = true, chatEndsAt = 30000, saved = null, globals = {
 const timer = (id) => sc.timers.find((t) => t.id === id);
 
 test('fed clocks, the timers: the rise is held 6 s; the 45 s fallback waits for a chat that never opened; the long backstop is cancelled by lodge_lost', () => {
-    assert.deepEqual(timer('lodge_fed_rise_t'), { id: 'lodge_fed_rise_t', startOnGlobal: 'lodge_fed_below', delayMs: 6000, setGlobal: { lodge_fed_speaks: true } });
+    assert.deepEqual(timer('lodge_fed_rise_t'), { id: 'lodge_fed_rise_t', startOnGlobal: 'lodge_fed_below', delayMs: 6000, condition: 'globalVars.lodge_fed_resumed !== true', setGlobal: { lodge_fed_speaks: true } });
     // LODGE_REDRESS_PLAN section 5 (T0): the fallback is cancelled by the chat-open marker; the backstop runs from it (120 s is the placeholder until S0e sizes it) and is cancelled by lodge_lost
     assert.deepEqual(timer('lodge_fed_end_t'), { id: 'lodge_fed_end_t', startOnGlobal: 'lodge_fed_below', delayMs: 45000, cancelOnGlobal: 'lodge_fed_chat_open', condition: 'globalVars.lodge_fed_chat_open !== true && globalVars.lodge_fed_resumed !== true', setGlobal: { lodge_lost: true } });
     assert.deepEqual(timer('lodge_fed_backstop_t'), { id: 'lodge_fed_backstop_t', startOnGlobal: 'lodge_fed_chat_open', delayMs: 120000, cancelOnGlobal: 'lodge_lost', condition: 'globalVars.lodge_lost !== true && globalVars.lodge_fed_resumed !== true', setGlobal: { lodge_lost: true } });
@@ -364,6 +364,28 @@ test('fed clocks: after a reload the replayed chat ends LOST by its own last lin
     w.set('lodge_lost', true);
     w.run(400000);
     assert.deepEqual([w.log.lostSeen, w.log.task, w.log.music], [1, 1, 1]);
+});
+
+test('fed clocks: a reload before the rise leaves the scene for the walk back in, not for the vestry', () => {
+    const w = world({ chatOpens: false, saved: { elapsedMs: 3000, fired: [], cancelled: [], started: { lodge_fed_rise_t: 0, lodge_fed_end_t: 0 } }, globals: { lodge_fed_below: true } });
+    w.set('lodge_fed_resumed', true);
+    w.run(60000);
+    assert.equal(w.g.lodge_fed_speaks, false, 'the spent timer does not speak in the vestry');
+    assert.equal(w.log.lostSeen, 0);
+    const handler = Object.values(sc.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'ded_l_handler');
+    const row = handler.eventMappings.at(-1);
+    assert.deepEqual([row.eventPattern, row.delayMs, row.cooldown, row.setGlobal], ['room_entered:lodge_undercroft', 6000, 0, { lodge_fed_speaks: true }]);
+    assert.ok(!row.onceOnly, 'a second reload in those 6 s gets the same walk back in');
+    const on = (g) => evaluateActionCondition(row.condition, { lodge_fed_resumed: true, lodge_fed_speaks: false, lodge_lost: false, ...g });
+    assert.ok(on({}));
+    assert.ok(!on({ lodge_fed_resumed: false }), 'an unbroken evening keeps its own timer');
+    assert.ok(!on({ lodge_fed_speaks: true }), 'later reloads use the replay row');
+    assert.ok(!on({ lodge_lost: true }));
+});
+
+test('fed scene: the Handler has a talking portrait for the last line', () => {
+    const handler = Object.values(sc.rooms).flatMap((r) => r.npcs || []).find((n) => n.id === 'ded_l_handler');
+    for (const k of ['spriteTalk', 'spriteVisemes']) assert.ok(readFileSync(join(root, 'public/break_escape', handler[k])).length > 0, k);
 });
 
 test('fed scene: the handler brief call stops ringing once lodge_fed is true, and the Mission Brief popup is off once lodge_fed_below is', () => {
