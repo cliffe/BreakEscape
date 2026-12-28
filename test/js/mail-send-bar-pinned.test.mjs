@@ -55,25 +55,16 @@ test('B1: wider than that the footer is pinned and the bar sits still inside it'
     assert.equal(position(bar, size), 'static');
 });
 
-test('M2: at desktop size Contacts stays the panel it was; below that it takes the reader\'s place', () => {
-    const panel = document.createElement('div');
-    panel.className = 'mail-contacts-panel';
-    document.querySelector('.mail-client').appendChild(panel);
-    assert.equal(position(panel, { width: 1920, height: 1080 }), 'absolute');
-    for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }]) {
-        assert.equal(position(panel, size), 'static', `${size.width}x${size.height}`);
+test('at every size Contacts, Create account and the send result are in the flow under the header', () => {
+    for (const name of ['mail-contacts-panel', 'mail-create-panel', 'mail-checklist']) {
+        const panel = document.createElement('div');
+        panel.className = name;
+        document.querySelector('.mail-client').appendChild(panel);
+        for (const size of [{ width: 390, height: 844 }, { width: 844, height: 390 }, { width: 667, height: 375 }, { width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
+            assert.equal(position(panel, size), 'static', `${name} ${size.width}x${size.height}`);
+        }
+        panel.remove();
     }
-});
-
-test('on a short screen Create account starts below the header row, clear of the X', () => {
-    const panel = document.createElement('div');
-    panel.className = 'mail-create-panel';
-    document.querySelector('.mail-client').appendChild(panel);
-    const top = (size) => position(panel, size, ['top', 'inset'], 'auto').split(' ')[0];
-    for (const size of [{ width: 667, height: 375 }, { width: 844, height: 390 }]) {
-        assert.equal(top(size), '56px', `${size.width}x${size.height}`);
-    }
-    assert.equal(top({ width: 1920, height: 1080 }), '16px');
 });
 
 test('the where-to-look line takes its own row under the blanks', () => {

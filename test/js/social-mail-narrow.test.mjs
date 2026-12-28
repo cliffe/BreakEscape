@@ -227,7 +227,7 @@ test('a panel over the reader makes the toolbar and reader inert, and Tab-order 
     const inert = () => [controls().every((n) => n.hasAttribute('inert')), host.querySelector('.mail-reader').hasAttribute('inert')];
     assert.deepEqual(inert(), [false, false]);
     scene.openContacts();
-    assert.deepEqual(inert(), [true, true]);
+    assert.deepEqual(inert(), [false, true]); // Contacts sits below the toolbar
     scene.closeContacts();
     assert.deepEqual(inert(), [false, false]);
     // The window's X shows above the composer, so it alone stays live
@@ -283,9 +283,9 @@ for (const small of [false, true]) {
     });
 }
 
-test('on a phone the toolbar works beside Contacts and Create account, and choosing from it leaves them', () => {
+for (const small of [false, true]) test(`the toolbar works beside Contacts and Create account, and choosing from it leaves them (${small ? 'phone' : 'large window'})`, () => {
     clock = 0;
-    windowSize(true);
+    windowSize(small);
     const data = social();
     data.mailClient.accounts.push({ id: 'burner', kind: 'created', person: null, mailbox: 'burner', spoofsFrom: false,
         createMenu: [{ id: 'b1', address: 'a@freemail.example', displayName: 'A' }] });
@@ -310,10 +310,6 @@ test('on a phone the toolbar works beside Contacts and Create account, and choos
     scene.openCreateAccount('burner');
     host.querySelector('.mail-contacts-btn').click();
     assert.deepEqual([!!scene.createOpen, scene.contactsOpen], [false, true]);
-    // turned to a large window, the panel covers the toolbar again
-    windowSize(false);
-    window.dispatchEvent(new window.Event('resize'));
-    assert.ok(host.querySelector('.mail-contacts-btn').closest('[inert]'));
     delete window.matchMedia;
 });
 

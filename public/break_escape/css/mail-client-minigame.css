@@ -713,7 +713,7 @@
 .mail-client--phone * { max-width: 100%; }
 .mail-client--phone .mail-toolbar > * { min-width: 0; }
 .mail-client--phone .mail-account { flex: 1 1 100%; margin-right: 0; }
-.mail-client--phone .mail-toolbar:not(.tri-toolbar) .mail-account { flex: 1 1 calc(100% - 40px); }
+.mail-client--phone .mail-toolbar:not(.tri-toolbar) .mail-account { flex: 1 1 calc(100% - 48px); }
 .mail-client--phone .mail-toolbar:not(.tri-toolbar) .se-overlay-close { order: 1; margin-left: auto; }
 .mail-client--phone .mail-toolbar:not(.tri-toolbar) > .mail-folders,
 .mail-client--phone .mail-toolbar:not(.tri-toolbar) > .mail-contacts-btn,
@@ -942,11 +942,6 @@
         box-shadow: inset 0 0 0 3px #10152a;
     }
     .mail-create-option input[type="radio"]:checked { border-color: var(--ui-accent, #ffcc44); background: var(--ui-accent, #ffcc44); }
-
-    /* 58: Contacts take the reader's place under the toolbar, not a window over the tabs and X. */
-    .mail-client .mail-contacts-panel { position: static; inset: auto; flex: 1; min-height: 0; }
-    .mail-client:has(> .mail-contacts-panel) > .mail-reader { display: none; }
-    .mail-client .mail-contacts-close { align-self: flex-start; width: auto; }
 }
 
 /* 53/61/63/65: short screens (a phone on its side, 844x390 and 667x375). The window takes the
@@ -993,18 +988,33 @@
 }
 .mail-client--phone .mail-composer .mail-ink-message-row { flex-wrap: wrap; }
 
-@media (max-width: 1000px), (max-height: 500px) {
-    /* 58: the Contacts list scrolls between its title and Back; the strip sits flush in the list. */
-    .mail-client .mail-contacts-panel { overflow: hidden; }
-    .mail-client .mail-contacts-list { overflow-y: auto; min-height: 0; }
-    .mail-client .mail-contacts-list > .mail-more { bottom: 0; margin: 4px 0 0; }
-}
-
-@media (max-width: 1000px), (max-height: 500px) {
-    /* Create account and the send result start below the header row, so the window's X stays clear;
-       each scrolls itself. */
-    .mail-client .mail-create-panel,
-    .mail-client .mail-checklist { inset: 56px 4px 4px; }
-    /* A control that can't be used (under the send result) does not look as if it can. */
-    .mail-client .mail-toolbar > [inert] { opacity: 0.4; }
+/* 58: at every size Contacts, Create account and the send result take the reader's place under the
+   header, so the X and toolbar are never under them. */
+.mail-client .mail-contacts-panel,
+.mail-client .mail-create-panel,
+.mail-client .mail-checklist { position: static; inset: auto; flex: 1; min-height: 0; }
+.mail-client:has(> .mail-contacts-panel, > .mail-create-panel, > .mail-checklist) > .mail-reader { display: none; }
+/* The sent form stays mounted (Edit & resend) but none of it shows round the result. */
+.mail-client:has(> .mail-checklist) > .mail-composer { visibility: hidden; }
+/* A control that can't be used under the send result does not look as if it can. */
+.mail-client:has(> .mail-checklist) > .mail-toolbar > [inert] { opacity: 0.4; }
+/* The Contacts list scrolls between its title and Back; the "More below" strip sits flush in it. */
+.mail-client .mail-contacts-panel { overflow: hidden; }
+.mail-client .mail-contacts-list { overflow-y: auto; min-height: 0; }
+.mail-client .mail-contacts-list > .mail-more { bottom: 0; margin: 4px 0 0; }
+.mail-client .mail-contacts-close { align-self: flex-start; width: auto; }
+/* Short screens: the header leaves less height, so the result is set tighter and each panel's
+   button stays at its foot. Focus on the button then never scrolls the top of the result away. */
+@media (max-height: 500px) {
+    .mail-client .mail-checklist { gap: 2px; padding: 6px 12px; }
+    .mail-client .mail-checklist > * { flex-shrink: 0; }
+    .mail-client .mail-checklist-rows { gap: 2px; }
+    .mail-client .mail-check-row { line-height: 20px; }
+    .mail-client .mail-checklist-edit,
+    .mail-client .mail-checklist-done { position: sticky; bottom: 0; margin-top: 4px; }
+    .mail-client .mail-create-bar { position: sticky; bottom: -8px; padding: 4px 0; background-color: #10152a;
+        background-image: linear-gradient(var(--ui-surface, rgba(24, 30, 48, 1)), var(--ui-surface, rgba(24, 30, 48, 1))); }
+    /* The addresses sit side by side, so none starts out hidden under the buttons. */
+    .mail-client .mail-create-menu { flex-direction: row; flex-wrap: wrap; align-content: flex-start; }
+    .mail-client .mail-create-option { flex: 1 1 240px; }
 }

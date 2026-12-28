@@ -29,7 +29,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { MailReader, attachMoreBelow } from './mail-reader.js';
-import { MailComposer, smallWindow } from './mail-composer.js';
+import { MailComposer } from './mail-composer.js';
 import { registerOpenClient, notifyAccountCreated } from './mail-notification.js';
 import { performSend, renderChecklist, rejudgeForChecklist, resolveTarget, applyFactorBias, sentTemplateIdOf, sentHostIdWithFallback } from './mail-bridge.js';
 import { evaluateMessage } from '../../systems/phish-rules.js';
@@ -394,8 +394,6 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.mountCloseControl(bar, 'Close');
         root.appendChild(bar);
         this.toolbar = bar;
-        // Turning the phone changes whether Contacts covers the toolbar.
-        this.addEventListener(window, 'resize', () => { this._syncCovered(); this._syncTabs(); });
     }
 
     _folderButton(folder, label, iconName) {
@@ -418,7 +416,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         const unread = acct ? recountUnread(this.mailState, acct.mailbox) : 0;
         this._renderSwitcher();
         for (const [btn, folder] of [[this.inboxTab, 'inbox'], [this.sentTab, 'sent']]) {
-            const active = this.folder === folder && !this._contactsInPlace();
+            const active = this.folder === folder && !this.contactsOpen;
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
         }
@@ -1253,26 +1251,21 @@ export class MailClientMinigame extends SocialOverlayScene {
         this._syncCovered();
     }
 
-    /** On a small screen Contacts takes the reader's place under the toolbar (css, 58). */
-    _contactsInPlace() {
-        return this.contactsOpen && smallWindow();
-    }
-
-    /** No folder is drawn as open while Contacts is shown in the reader's place. */
+    /** No folder is drawn as open while Contacts is shown in the reader's place (css, 58). */
     _syncTabs() {
         for (const [btn, folder] of [[this.inboxTab, 'inbox'], [this.sentTab, 'sent']]) {
-            btn?.classList.toggle('active', this.folder === folder && !this._contactsInPlace());
+            btn?.classList.toggle('active', this.folder === folder && !this.contactsOpen);
         }
     }
 
     /**
-     * The composer, the checklist and (in a large window) the contacts panel are opaque panels over
-     * the toolbar and reader. While one is up, what is under it is inert so Tab never lands on a
+     * The composer is an opaque panel over the toolbar and reader, and the checklist covers the
+     * composer. While one is up, what is under it is inert so Tab never lands on a
      * control the player cannot see (01 "Narrow screens": every control reachable in order). The
      * window's X is never inert: it shuts the mail whatever is open.
      */
     _syncCovered() {
-        const covered = !!((this.contactsOpen && !this._contactsInPlace()) || this.composeOpen || this.checklistPanel);
+        const covered = !!(this.composeOpen || this.checklistPanel);
         const bar = [...(this.toolbar?.children || [])].filter((n) => !n.classList.contains('se-overlay-close'));
         for (const [node, off] of [[this.reader?.root, covered || this.contactsOpen],
             ...bar.map((n) => [n, covered])]) {

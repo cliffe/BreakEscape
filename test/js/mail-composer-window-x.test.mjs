@@ -23,16 +23,12 @@ test('the X is above the composer and the title clears it', () => {
     assert.match(title, /box-sizing: border-box/);
 });
 
-test('the contacts, create-account and checklist panels still cover the X', () => {
-    for (const panel of ['.mail-contacts-panel', '.mail-create-panel', '.mail-checklist']) {
-        const m = new RegExp(`\\${panel}[^{}]*\\{[^}]*z-index:\\s*(\\d+)`).exec(css);
-        assert.ok(m && Number(m[1]) > 4, panel);
-    }
-});
-
-test('on small screens Create account and the send result start below the header row, and dead controls look it', () => {
-    const at = css.lastIndexOf('@media (max-width: 1000px), (max-height: 500px)');
-    const small = css.slice(at);
-    assert.match(small, /\.mail-client \.mail-create-panel,\s*\.mail-client \.mail-checklist \{ inset: 56px 4px 4px; \}/);
-    assert.match(small, /\.mail-client \.mail-toolbar > \[inert\] \{ opacity: 0\.4; \}/);
+test('at every size Contacts, Create account and the send result sit below the header, clear of the X', () => {
+    // Rules outside any @media block apply to large windows and to the phone frame inside one.
+    const everywhere = css.replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
+    assert.match(everywhere, /\.mail-client \.mail-contacts-panel,\s*\.mail-client \.mail-create-panel,\s*\.mail-client \.mail-checklist \{ position: static; inset: auto; flex: 1; min-height: 0; \}/);
+    assert.match(everywhere, /\.mail-client:has\(> \.mail-contacts-panel, > \.mail-create-panel, > \.mail-checklist\) > \.mail-reader \{ display: none; \}/);
+    assert.match(everywhere, /\.mail-client:has\(> \.mail-checklist\) > \.mail-composer \{ visibility: hidden; \}/);
+    // Dead controls under the send result look dead.
+    assert.match(everywhere, /\.mail-client:has\(> \.mail-checklist\) > \.mail-toolbar > \[inert\] \{ opacity: 0\.4; \}/);
 });
