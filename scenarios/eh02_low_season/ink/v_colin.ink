@@ -211,7 +211,7 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 === colin_gift ===
 ~ colin_reward_got = true
 {
-- v_role_examiner: Colin Thwaite: Have this. Somebody left it plugged in to the guest PC. It's not mine. #give_item:keylogger:v_reward_logger_colin
+- v_role_examiner: Colin Thwaite: Have this. Somebody left it down here, and it's not mine. #give_item:keylogger:v_reward_logger_colin
 - else: Colin Thwaite: Take these picks; I'm forever locking the keys in the van. #give_item:lockpick:v_reward_pick
 }
 ->->
