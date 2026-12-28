@@ -206,9 +206,10 @@ Handler: The run deck. Out onto the open deck and go north.
 Handler: The ship's Wi-Fi box is on the bridge wall. Your laptop picks it up when you're close.
 -> hub
 
-// THE KEY (K1, K2): word for word from r_handler_here.ink opening; change them together.
+// THE KEY (K1, K2, K3): word for word from r_handler_here.ink opening and scenario_brief; change all three together.
 === key_again ===
 ~ hx_key_told = true
-Handler: Four signs give them away. In the engine room off watch. A name on the hut's contact sheet. An errand that doesn't add up. Something wrong in the kit bag.
-Handler: Any two of those four, and they're a cultist. Find them before the muster.
+Handler: Here's how you know a cultist. Anyone with a pale-gold pendant.
+Handler: Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.
+Handler: Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Find them before the muster.
 -> hub
