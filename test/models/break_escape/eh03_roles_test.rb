@@ -382,6 +382,8 @@ module BreakEscape
     # can swipe, so a card swipe stays out of them while their dealt rows are still served.
     test 'a card swipe lands in the door log and not in the post orders' do
       game = new_game
+      game.deal_topic_clues!(seed: 1, strict: true) # the post orders' rows are written by the deal
+      game.save!
       door_logs = game.scenario_data['logSources'].keys.select do |id|
         id != 'crew_orders' && Array(game.scenario_data['logSources'][id]['events']).include?('badge_swipe')
       end
@@ -390,7 +392,7 @@ module BreakEscape
       assert orders_before.any?, 'the post orders serve no authored rows'
       counts = door_logs.to_h { |id| [id, game.log_rows_for_client(id)[:rows].size] }
 
-      game.write_log_row!('badge_swipe', as: { npc: 'kit' }, where: { 'kind' => 'door', 'id' => 'engine_room' },
+      game.write_log_row!('badge_swipe', as: { npc: 'kit' }, where: { 'kind' => 'door', 'id' => game.scenario_data['rooms'].keys.first },
                                          result: 'ok')
 
       assert_equal orders_before, game.log_rows_for_client('crew_orders')[:rows]
