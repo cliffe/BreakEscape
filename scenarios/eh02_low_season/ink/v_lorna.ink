@@ -178,7 +178,7 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
     { pq_v_lorna_revealed:
         -> quest_speech ->
         Lorna Petrie: The town has owed the reef for years. Tonight this hotel pays.
-        Narrator: It's too late to stop them now. They have what they came for.
+        Narrator: Lorna has what she came for. It's too late to stop her now.
     }
 - pq_v_lorna_refused == "kept":
     Lorna Petrie: Fine, I'll wait.

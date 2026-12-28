@@ -590,7 +590,7 @@ v_tc = {
       },
       'v_colin' => {
         'location' => { 'other' => ['{name}? Was {x}, far as I know.'], 'self' => ['Was {x}. Leave it there.'] },
-        'interests' => { 'other' => ["{name}'s daft about {x}."], 'self' => ["Into {x}. That's my lot."] },
+        'interests' => { 'other' => ["{name}'s daft about {x}."], 'self' => ['Into {x}, if you must know.'] },
         'belongings' => { 'other' => ['Seen {name} with {x}.'], 'self' => ['Got {x}. So what?'] }
       },
       'v_lorna' => {
@@ -868,7 +868,7 @@ v_objs = {
                 v_relic.call('relic_amphora', 'Clay pot from the seabed', 'A clay pot with barnacles still on it, raised from the seabed.')]),
     # Break-in (Rhys): his camera on its tripod, still on the hotel Wi-Fi. Reached from the laptop only.
     v_box.call('pc', 'rhys_camera', "Rhys's camera", 'hq_camera_tripod1', 10.4, 6.4,
-               "Rhys's camera on its tripod, pointed at the sea. It is on the hotel Wi-Fi.", [],
+               "Rhys's camera on its tripod. It is on the hotel Wi-Fi.", [],
                v_target.call('rhys', 'lounge-camera', [
                  { 'name' => 'camera_web', 'label' => 'Camera web page', 'port' => 80, 'product' => 'Shoreline CamLink', 'version' => '1.4',
                    'weaknesses' => [v_weak.call('rhys', 'cam_login', 'default_creds', 'maker_account',

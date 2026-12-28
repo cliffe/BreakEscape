@@ -226,7 +226,7 @@ Samira Haddad: A coach passenger left this gadget behind; it logs typing, appare
 ~ samira_found_done = true
 Samira Haddad: At two o'clock I knock on every door, and they follow me down to the water.
 Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fourteen.#delivery: calm, pleasant
-Narrator: It's too late to stop them now. They have what they came for. #exit_conversation
+Narrator: Samira has what she came for. It's too late to stop her now. #exit_conversation
 -> END
 
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).

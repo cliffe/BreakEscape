@@ -212,7 +212,7 @@ Rhys Morgan: This locker key was left in my room, and it's no use to me. #give_i
 ~ rhys_found_done = true
 Rhys Morgan: Tonight they come up out of the water, and the fire doors will be open for them.
 Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact
-Narrator: It's too late to stop them now. They have what they came for. #exit_conversation
+Narrator: Rhys has what he came for. It's too late to stop him now. #exit_conversation
 -> END
 
 // Opened by his own npc_ko mapping, 5 s after he goes down (once the server has settled the fight).

@@ -220,7 +220,7 @@ Grace Adeyemi: Not now; I'll take it in a little while.
 ~ grace_found_done = true
 Grace Adeyemi: The samples are for show. I came to make sure everyone in this hotel drinks the water.
 Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind
-Narrator: It's too late to stop them now. They have what they came for. #exit_conversation
+Narrator: Grace has what she came for. It's too late to stop her now. #exit_conversation
 -> END
 
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
