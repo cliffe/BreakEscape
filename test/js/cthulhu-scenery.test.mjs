@@ -2,7 +2,7 @@
 // particle helpers' bounds. Run: node test/js/cthulhu-scenery.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SCENERY, framingLine, framingOffset, framingRows, heldFramingY, recoilLift, hash, mistAt, drawMist, replayMist, ichorAt, halfAt, halfCrop, cutX, stillK, dustAt, drawPillar, drawWorld } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
+import { SCENERY, framingLine, framingOffset, framingRows, heldFramingY, recoilLift, hash, mistAt, drawMist, replayMist, ichorAt, halfAt, halfCrop, cutX, stillK, dustAt, drawPillar, drawWorld, seaRects, seaFoamRects, seaTones, SEA_TONES, SEA_RUN, DECK } from '../../public/break_escape/js/systems/cthulhu-scenery.js';
 import { FIGHT_DEFAULTS } from '../../public/break_escape/js/systems/cthulhu-fight.js';
 
 const H = FIGHT_DEFAULTS.heights;
@@ -191,4 +191,35 @@ test('drawWorld: with wakeG the wake streaks go there and nothing else changes; 
     const key = (a) => a.map((x) => x.join(',')).sort();
     assert.deepEqual(key([...w.r, ...wake.r]), key(all.r), 'the same rects between the two');
     assert.deepEqual(key(rec().r), []);
+});
+
+// SEA11: no hull sheet on this branch: main's room picture shows its own sea, bow spray and wake.
+test('no hull sheet: the drawn sea meets the picture\'s own sea in its tone, and the marks keep off its painted spray and wake', () => {
+    const rec = () => { const r = []; let c = null; return { r, fillStyle(col, a) { c = [col, a]; return this; }, fillRect(x, y, w, h) { r.push([...c, x, y, w, h]); return this; } }; };
+    const o = { cx: 256, lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW: 844, viewH: 390, rooms: [] };
+    // The picture's own open sea is #1e2e2d at both edges, rows 24-190 (measured): the band beside it is that tone.
+    assert.equal(seaTones(false).bands[0], 0x1e2e2d);
+    assert.equal(seaTones(false).bands[1], 0x1e2e2d);
+    assert.equal(seaTones(true), SEA_TONES, 'the hull sheet keeps its ladder');
+    const g = rec(); drawWorld(g, { ...o, hull: false });
+    const beside = g.r.filter(([, , x, y, w, h]) => x + w === 0 && y <= 100 && y + h > 100);
+    assert.ok(beside.length && beside.every(([c]) => c === 0x1e2e2d), 'the sea left of the picture, at row 100, is the picture\'s tone');
+    assert.ok(!g.r.some(([, , x, y, w, h]) => x >= 2 && x + w <= 510 && y >= 26 && y < o.rh && h > 2), 'nothing painted over the picture but its edge columns and first rows');
+    // Marks: never inside the painted wake (SCENERY.wake, port; starboard mirrored), nor over the deck.
+    const at = (y) => { const P = SCENERY.wake; if (y <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (y <= P[i][0]) { const [y0, x0] = P[i - 1], [y1, x1] = P[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); } return P.at(-1)[1]; };
+    const rects = seaRects({ ...o, wake: true });
+    for (const [x, y, w, h] of rects) {
+        if (y >= o.rh || x + w <= 0 || x >= o.rw) continue;   // outside the picture
+        for (let yy = y; yy < y + h; yy++) {
+            const e = at(yy);
+            assert.ok(x + w <= e || x >= o.rw - e, `rect ${[x, y, w, h]} reaches into the painted wake at row ${yy} (edge ${e})`);
+        }
+    }
+    const area = (rs) => rs.reduce((a, r) => a + r[2] * r[3], 0);
+    assert.ok(area(rects) < area(seaRects(o)), 'less sea for marks than with the sheet\'s outline');
+    // The foam by the hull may still show over the painted wake: two strips hugging the straight hull, in the picture.
+    const F = seaFoamRects({ rx: 0, ry: 0, rh: 320 });
+    assert.deepEqual(F.map((r) => [r[1], r[1] + r[3]]), [[SEA_RUN.foam.from, 320], [SEA_RUN.foam.from, 320]]);
+    assert.equal(F[0][0] + F[0][2], DECK.x0 - SEA_RUN.hullMargin);
+    assert.equal(F[1][0], DECK.x1 + SEA_RUN.hullMargin);
 });

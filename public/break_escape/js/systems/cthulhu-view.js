@@ -18,7 +18,7 @@
  */
 import { glimpseDepth } from './glimpse.js';
 import { BEAT3, SCENERY, framingLine, framingOffset, heldFramingY, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky,
-    drawSeaMarks, seaRects, seaAdvance, SEA_TONES, SEA_RUN, stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView, FLOW } from './cthulhu-scenery.js';
+    drawSeaMarks, seaRects, seaFoamRects, seaAdvance, seaTones, SEA_RUN, stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView, FLOW } from './cthulhu-scenery.js';
 
 // The rise: picture x runs of his wings' flat top edge, and the two claws hanging from it (x 140-184, 496-542, rows
 // 0-27), masked whole so nothing floats once the edge is torn.
@@ -401,7 +401,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     // drawn: the area last drawn [x0, y0, x1, y1]; args: drawSeaMarks' one argument object, reused.
     let hullImg = null, cityImg = null, seaG = null, seaShape = null, seaMask = null, seaR = [], seaMargin = 0;
     const sea = { st: { n: 0, off: 0, acc: 0, d: 0, k: 0 }, next: -1, last: -1, drawn: [0, 0, 0, 0], dirty: true, draws: 0, rects: 0 };
-    const seaArgs = { n: 0, off: 0, d: 0, k: 0, x0: 0, y0: 0, x1: 0, y1: 0, rx: 0, ry: 0, rects: seaR, margin: 0 };
+    const seaArgs = { n: 0, off: 0, d: 0, k: 0, x0: 0, y0: 0, x1: 0, y1: 0, rx: 0, ry: 0, rects: seaR, margin: 0, tones: seaTones(false) };
     const SEA_MARGIN = 16;   // px drawn past the view's edges, so a small camera move needs no redraw
     const seaFrame = (t, o, lineY) => {
         if (!seaG) return;
@@ -428,7 +428,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         D[0] = Math.floor(x0) - SEA_MARGIN; D[1] = Math.floor(y0) - SEA_MARGIN; D[2] = Math.ceil(x1) + SEA_MARGIN; D[3] = Math.ceil(y1) + SEA_MARGIN;
         const A = seaArgs, S = sea.st;
         A.n = S.n; A.off = S.off; A.d = S.d; A.k = S.k; A.x0 = D[0]; A.y0 = D[1]; A.x1 = D[2]; A.y1 = D[3];
-        A.rx = o.x; A.ry = o.y; A.rects = seaR; A.margin = seaMargin;
+        A.rx = o.x; A.ry = o.y; A.rects = seaR; A.margin = seaMargin; A.tones = seaTones(!!hullImg);
         seaG.clear();
         sea.rects = drawSeaMarks(seaG, A);
         sea.draws++;
@@ -495,8 +495,14 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, wakeG, hull: !!hullImg });
             // Where the sea's marks may show (also their mask): up to the hull under the sheet, else clear of it.
             seaMargin = hullImg ? 0 : SEA_RUN.hullMargin;
-            seaR = seaRects({ lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, margin: seaMargin });
-            if (seaShape) { seaShape.clear(); seaShape.fillStyle(0xffffff, 1); for (const r of seaR) seaShape.fillRect(r[0], r[1], r[2], r[3]); }
+            // With no sheet the marks also keep off the picture's own painted spray and wake (SCENERY.wake); the foam
+            // by the hull may still show over that painted wake (seaFoamRects, in the mask only).
+            seaR = seaRects({ lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, margin: seaMargin, wake: !hullImg });
+            if (seaShape) {
+                seaShape.clear(); seaShape.fillStyle(0xffffff, 1);
+                for (const r of seaR) seaShape.fillRect(r[0], r[1], r[2], r[3]);
+                if (!hullImg) for (const r of seaFoamRects({ rx: o.x, ry: o.y, rh, margin: seaMargin })) seaShape.fillRect(r[0], r[1], r[2], r[3]);
+            }
             sea.dirty = true;
             // The painted sea and deck take the room's light (from the waterline down), and the room's south, east
             // and west lose their wall bands, so the picture meets the painted world with no seam or band.
@@ -1095,11 +1101,12 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                 const bg = scene.add.graphics();
                 drawSky(bg, 0, vw, 0, line, sc);
                 // The fight's sea at rest: its side-water band and the lodge's marks, at his scale, wholly below the line.
-                bg.fillStyle(SEA_TONES.bands[1], 1); bg.fillRect(0, line, vw, vh - line);
+                const tones = seaTones(!!hullImg);
+                bg.fillStyle(tones.bands[1], 1); bg.fillRect(0, line, vw, vh - line);
                 riseLayer.add(bg);
                 const marks = scene.add.graphics().setScale(sc), top = Math.ceil(line / sc) + 2;
                 drawSeaMarks(marks, { n: 0, off: 0, x0: 0, y0: top, x1: Math.ceil(vw / sc), y1: Math.ceil(vh / sc), rx: 0, ry: 0,
-                    rects: [[0, top, Math.ceil(vw / sc), Math.ceil(vh / sc) - top]], whole: true });
+                    rects: [[0, top, Math.ceil(vw / sc), Math.ceil(vh / sc) - top]], whole: true, tones });
                 riseLayer.add(marks);
                 for (const k of PICTURE.layers) {
                     if (!layers[k]) continue;

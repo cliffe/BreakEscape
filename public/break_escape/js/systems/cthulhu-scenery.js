@@ -15,6 +15,11 @@ export const SCENERY = Object.freeze({
     // The run deck's port rail, room-local [y, x] (measured off the room picture: the rail is 8 px outside the yellow
     // line); starboard mirrors it. A slam's limb comes over the rail here.
     rail: Object.freeze([[48, 238], [64, 179], [80, 140], [96, 108], [112, 90], [128, 74], [144, 67], [160, 60]]),
+    // The outer edge of the room picture's own painted bow spray and wake, port side, room-local [y, x] (measured off
+    // main's room_eh04k_run_deck.png, a few px loose); starboard mirrors it. With no hull sheet the sea's marks stay
+    // outside it, so the painted foam down the ship's sides shows whole. From row 196 down the wake fills to the edge.
+    wake: Object.freeze([[24, 216], [36, 132], [56, 106], [72, 88], [92, 66], [100, 52], [120, 46], [140, 40], [160, 30],
+        [176, 18], [188, 6], [196, 0]]),
     // Camera framing (game px). At 844x390 with the player at the wheel, the waterline sits at lineY. Desktop views
     // show as much of him as fits, clamped so the player stays hudClearPx above the bottom HUD.
     framing: Object.freeze({
@@ -349,7 +354,7 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = 
     drawSky(g, L, R, T, lineY);
     // Sea outside the picture in flat bands (SEA_TONES): left, right (to its bottom), then everything below it, column
     // span by column span. Its marks and foam are on their own layer (drawSeaMarks), stepping with the water.
-    const fill = (x, y, w, h) => drawSeaBands(g, x, y, w, h, ry);
+    const tones = seaTones(hull), fill = (x, y, w, h) => drawSeaBands(g, x, y, w, h, ry, tones);
     fill(L, lineY, rx - L, bot - lineY);
     fill(rx + rw, lineY, R - rx - rw, bot - lineY);
     for (const [a, b, y1] of spans) if (y1 > bot) fill(a, bot, b - a, y1 - bot);
@@ -408,10 +413,18 @@ export const SEA_LADDERS = Object.freeze({
         foam: Object.freeze([0x305858, 0x6a9594, 0x88b3b1, 0xb2d5cf]) }),
     slate: Object.freeze({ bands: Object.freeze([0x13202a, 0x111c26, 0x0e1821, 0x0c141d, 0x091018]),
         marks: Object.freeze([0x091018, 0x152633, 0x213e4d, 0x2d4a5a, 0x3e6274]),
-        foam: Object.freeze([0x35565f, 0x6f939c, 0x8cb0ba, 0xb6d2d8]) })
+        foam: Object.freeze([0x35565f, 0x6f939c, 0x8cb0ba, 0xb6d2d8]) }),
+    // 'picture': the green ladder moved down (13, 15, 18) so its base is main's room picture's own sea (#1e2e2d), for a
+    // deck with no hull sheet: the picture's sea shows, and the drawn sea round it meets it with no tone step. The
+    // horizon band is the base too (the picture's sea is flat up to the line). Foam as green.
+    picture: Object.freeze({ bands: Object.freeze([0x1e2e2d, 0x1e2e2d, 0x1b2928, 0x182523, 0x15201e]),
+        marks: Object.freeze([0x15201e, 0x23393b, 0x305357, 0x3d6064, 0x4f7a7f]),
+        foam: Object.freeze([0x305858, 0x6a9594, 0x88b3b1, 0xb2d5cf]) })
 });
 export const SEA_PICK = 'green';
 export const SEA_TONES = SEA_LADDERS[SEA_PICK];
+/** The tones for a deck with (hull) or without the ship's cut-out sheet over the sea. */
+export function seaTones(hull) { return hull ? SEA_TONES : SEA_LADDERS.picture; }
 
 /**
  * How the sea moves. Steps: the water holds still, then moves; rest steps a second at rest, rising with the ship's
@@ -425,7 +438,7 @@ export const SEA_TONES = SEA_LADDERS[SEA_PICK];
  */
 export const SEA_RUN = Object.freeze({ rest: 8, run: 16, drift: 8, cellW: 24, cellH: 14, life: 16,
     thin2: Object.freeze([8, 2]), thin1: Object.freeze([3.5, 1.5]),
-    foam: Object.freeze({ lanes: 6, lane: 5, period: 72, len: Object.freeze([20, 40]), from: 150 }),
+    foam: Object.freeze({ lanes: 6, lane: 5, period: 72, len: Object.freeze([20, 40]), from: 150, zone: 34 }),
     hullMargin: 4, lineMargin: 2, strip: 8 });
 
 /** The band (index into tones.bands) for room-local row yl: lighter towards the horizon, darker below the picture. */
@@ -447,9 +460,8 @@ export function drawSeaBands(g, x, y, w, h, ry, tones = SEA_TONES) {
     }
 }
 
-/** The port rail's x (picture px) at picture row y. */
-function railAt(y) {
-    const P = SCENERY.rail;
+/** The port rail's x (picture px) at picture row y; P: another [y, x] outline (SCENERY.wake). */
+function railAt(y, P = SCENERY.rail) {
     if (y <= P[0][0]) return P[0][1];
     for (let i = 1; i < P.length; i++) if (y <= P[i][0]) { const [y0, x0] = P[i - 1], [y1, x1] = P[i]; return x0 + (x1 - x0) * (y - y0) / (y1 - y0); }
     return P[P.length - 1][1];
@@ -461,16 +473,18 @@ function railAt(y) {
  * ship's cut-out sheet, which hides the overlap), and below the picture outside the deck, down to the world's edge or
  * a real room below.
  */
-export function seaRects({ lineY, rx, ry, rw, rh, viewW = 0, viewH = 0, rooms = [], margin = SEA_RUN.hullMargin }) {
+export function seaRects({ lineY, rx, ry, rw, rh, viewW = 0, viewH = 0, rooms = [], margin = SEA_RUN.hullMargin, wake = false }) {
     const F = SEA_RUN, m = margin, out = [];
     const { L, R, B } = worldEdges({ lineY, rx, ry, rw, rh, viewW, viewH });
     const bot = ry + rh, railEnd = SCENERY.rail[SCENERY.rail.length - 1][0];
     const below = rooms.filter((o) => o.y >= bot - 2 && o.x < R && o.x + o.w > L && o.w > 0 && o.h > 0);
     const push = (x0, y, x1, h) => { x0 = Math.max(L, Math.floor(x0)); x1 = Math.min(R, Math.ceil(x1)); if (x1 > x0 && h > 0) out.push([x0, y, x1 - x0, h]); };
     // Beside the bow and the rail: strips each clear of the hull at its widest (the strip's bottom row).
-    const top = lineY + F.lineMargin, turn = Math.min(bot, ry + railEnd);
+    // wake (no hull sheet): clear of the picture's own painted spray and wake too (SCENERY.wake), down to its last row.
+    const top = lineY + F.lineMargin, turn = Math.min(bot, wake ? bot : ry + railEnd);
     for (let y = top; y < turn; y += F.strip) {
-        const h = Math.min(F.strip, turn - y), x = Math.floor(railAt(y + h - ry)) - m;
+        const h = Math.min(F.strip, turn - y), yl = y + h - ry;
+        const x = Math.floor(wake ? Math.min(railAt(yl), railAt(yl, SCENERY.wake)) : railAt(yl)) - m;
         push(L, y, rx + x, h); push(rx + rw - x, y, R, h);
     }
     const y0 = Math.max(top, turn);   // beside the deck, down to the picture's last row
@@ -486,6 +500,15 @@ export function seaRects({ lineY, rx, ry, rw, rh, viewW = 0, viewH = 0, rooms = 
         if (y1 > bot) push(a, bot, b, y1 - bot);
     }
     return out.sort((a, b) => a[1] - b[1]);
+}
+
+/**
+ * With no hull sheet: the strips beside the straight hull where the foam may show over the picture's own painted wake
+ * (seaRects keeps the marks off it), picture row foam.from down to the picture's last row, foam.zone px out from margin.
+ */
+export function seaFoamRects({ rx, ry, rh, margin = SEA_RUN.hullMargin }) {
+    const F = SEA_RUN.foam, y = ry + F.from, h = rh - F.from;
+    return h > 0 ? [[rx + DECK.x0 - margin - F.zone, y, F.zone, h], [rx + DECK.x1 + margin, y, F.zone, h]] : [];
 }
 
 /** Steps a second at ship's speed v (px/s), and the px the water moves aft in one such step. */
