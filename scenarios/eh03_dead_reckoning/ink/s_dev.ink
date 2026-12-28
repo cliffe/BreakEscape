@@ -1,10 +1,13 @@
 // Dev Raman: second officer, on the bridge. Dry, exact, trusts the stars over the screens.
 // Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
-// Quest: his star-sight workbook from his footlocker in the crew cabins (item dev_workbook; steps dev_p, dev_r).
+// Quest: a relic from the deal (pq_dev_wants, set by #quest_ask:dev). His thank-you is a spare key, the same for every role.
 // Mark answers (SHIP_CLUE_MATRIX 3): the player says what they found; both readings are offered, so the ink reads no deal.
 
+// Relic quest: the clue id he asks for. The engine sets pq_dev_ready while the player holds it.
+VAR pq_dev_wants = ""
+VAR pq_dev_ready = false
+
 // Server and engine globals
-VAR pq_dev_taken = false
 VAR pq_dev_handed = false
 VAR pq_dev_revealed = false
 VAR pq_dev_helped = false
@@ -12,8 +15,6 @@ VAR pq_dev_lost = false
 VAR pq_finale = false
 VAR pq_dev_beaten = false
 VAR pq_dev_wronged = false
-VAR pq_dev_ready = false
-VAR pq_dev_early = false
 VAR pq_dev_refused = ""
 // Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
 VAR s_dev_fought = false
@@ -57,6 +58,10 @@ VAR dev_lost_seen = false
 === function dev_cold() ===
 ~ return dev_fought() or pq_dev_refused == "accused"
 
+// The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
+=== function dev_relic_open() ===
+~ return not dev_done() and not dev_fought() and not pq_finale and not pq_dev_handed
+
 // What the two grouped choices open onto (hub.marks, hub.rumours).
 === function dev_marks_open() ===
 ~ return (se_intel_dev_n and not dev_asked_n) or (se_intel_dev_v and not dev_asked_v) or (se_intel_dev_p and not dev_asked_p) or (se_intel_dev_r and not dev_asked_r)
@@ -75,14 +80,6 @@ VAR dev_lost_seen = false
 ~ dev_met = true
 { dev_fought(): -> hub }
 Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said you'd be up.
-{ pq_dev_early or pq_dev_ready:
-    Dev Raman: Is that my star-sight workbook? I've been after that all evening. #set_global:pq_dev_taken:true
-    ~ pq_dev_taken = true
-    -> hub
-}
-Dev Raman: While you're about. My star-sight workbook is in my footlocker in the crew cabins, and I can't leave the bridge on watch. #set_global:pq_dev_taken:true
-~ pq_dev_taken = true
-Dev Raman: I'd like it back before the dawn sight.
 -> hub
 
 === hub ===
@@ -117,11 +114,120 @@ Dev Raman: I'd like it back before the dawn sight.
 }
 -> topics
 
-// Short menu (LISTS_RULE): the errand slot first, then the job, then one choice each for the marks and the rumours.
+// Short menu (LISTS_RULE): the relic slot first (ask, then one hand-in per relic), then the job, then one choice each
+// for the marks and the rumours. #quest_ask and #quest wait for the server, so each sits at the end of a spoken line.
+// Hand-in is one tap: the engine's popup is the only warning. Thanks and tool are the same whatever his role.
 = topics
-+ {not dev_done() and not dev_fought() and not pq_finale and pq_dev_taken and pq_dev_ready and not pq_dev_handed} [Here's your workbook. #kind:show] -> give
-+ {not dev_done() and not dev_fought() and pq_dev_taken and pq_dev_early and not pq_dev_handed} [I've got your workbook. #kind:show] -> early
-+ {not dev_done() and not dev_fought() and pq_dev_taken and not pq_dev_handed and not pq_dev_ready and not pq_dev_early} [What was it you needed? #kind:help] -> reminder
++ {dev_relic_open() and pq_dev_wants == ""} [Anything I can find for you? #kind:help]
+    Dev Raman: There is something, as it happens. #quest_ask:dev
+    {
+    - pq_dev_wants == "key_bells": Dev Raman: If you come across the bell from a drowned chapel, I'd be grateful to have it.
+    - pq_dev_wants == "key_towns": Dev Raman: I'd very much like the map of the drowned villages, if it turns up.
+    - pq_dev_wants == "int_diving": Dev Raman: There's an old brass diving helmet aboard that I'd dearly like.
+    - pq_dev_wants == "int_finds": Dev Raman: I'd be glad of the clay pot off the seabed, if you find it.
+    - pq_dev_wants == "int_songs": Dev Raman: Should you find an old concertina, I'd like it very much.
+    - pq_dev_wants == "int_bottles": Dev Raman: I've always wanted the ship in a bottle that's aboard somewhere.
+    - pq_dev_wants == "int_lighthouses": Dev Raman: If you see the brass lamp from an old lighthouse, I'd be grateful for it.
+    - pq_dev_wants == "int_charts": Dev Raman: I'd like the old chart of the approaches, if you happen on it.
+    - else: Dev Raman: Nothing comes to mind. Ask me again later.
+    }
+    -> topics
++ {pq_dev_ready && pq_dev_wants == "key_bells" && dev_relic_open()} [Here's the bell from a drowned chapel. #kind:show]
+    Dev Raman: May I see? #quest:dev
+    { pq_dev_handed:
+        Dev Raman: I'm very grateful for the chapel bell.
+        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        { pq_dev_revealed:
+            -> errand_done
+        }
+    - else:
+        Dev Raman: Of course, hold on to it if you'd rather.
+    }
+    -> topics
++ {pq_dev_ready && pq_dev_wants == "key_towns" && dev_relic_open()} [Here's the map of the drowned villages. #kind:show]
+    Dev Raman: May I see? #quest:dev
+    { pq_dev_handed:
+        Dev Raman: Thank you, that's the village map I was after.
+        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        { pq_dev_revealed:
+            -> errand_done
+        }
+    - else:
+        Dev Raman: Of course, hold on to it if you'd rather.
+    }
+    -> topics
++ {pq_dev_ready && pq_dev_wants == "int_diving" && dev_relic_open()} [Here's the old brass diving helmet. #kind:show]
+    Dev Raman: May I see? #quest:dev
+    { pq_dev_handed:
+        Dev Raman: I'm very grateful for the diving helmet.
+        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        { pq_dev_revealed:
+            -> errand_done
+        }
+    - else:
+        Dev Raman: Of course, hold on to it if you'd rather.
+    }
+    -> topics
++ {pq_dev_ready && pq_dev_wants == "int_finds" && dev_relic_open()} [Here's the clay pot off the seabed. #kind:show]
+    Dev Raman: May I see? #quest:dev
+    { pq_dev_handed:
+        Dev Raman: Thank you, that's the seabed pot I was after.
+        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        { pq_dev_revealed:
+            -> errand_done
+        }
+    - else:
+        Dev Raman: Of course, hold on to it if you'd rather.
+    }
+    -> topics
++ {pq_dev_ready && pq_dev_wants == "int_songs" && dev_relic_open()} [Here's the old concertina. #kind:show]
+    Dev Raman: May I see? #quest:dev
+    { pq_dev_handed:
+        Dev Raman: I'm very grateful for the concertina.
+        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        { pq_dev_revealed:
+            -> errand_done
+        }
+    - else:
+        Dev Raman: Of course, hold on to it if you'd rather.
+    }
+    -> topics
++ {pq_dev_ready && pq_dev_wants == "int_bottles" && dev_relic_open()} [Here's the ship in a bottle. #kind:show]
+    Dev Raman: May I see? #quest:dev
+    { pq_dev_handed:
+        Dev Raman: Thank you, that's the ship in a bottle I was after.
+        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        { pq_dev_revealed:
+            -> errand_done
+        }
+    - else:
+        Dev Raman: Of course, hold on to it if you'd rather.
+    }
+    -> topics
++ {pq_dev_ready && pq_dev_wants == "int_lighthouses" && dev_relic_open()} [Here's the brass lamp from an old lighthouse. #kind:show]
+    Dev Raman: May I see? #quest:dev
+    { pq_dev_handed:
+        Dev Raman: I'm very grateful for the lighthouse lamp.
+        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        { pq_dev_revealed:
+            -> errand_done
+        }
+    - else:
+        Dev Raman: Of course, hold on to it if you'd rather.
+    }
+    -> topics
++ {pq_dev_ready && pq_dev_wants == "int_charts" && dev_relic_open()} [Here's the old chart of the approaches. #kind:show]
+    Dev Raman: May I see? #quest:dev
+    { pq_dev_handed:
+        Dev Raman: Thank you, that's the old chart I was after.
+        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        { pq_dev_revealed:
+            -> errand_done
+        }
+    - else:
+        Dev Raman: Of course, hold on to it if you'd rather.
+    }
+    -> topics
 * {not dev_done() and not dev_job_heard} [What does a second officer do? #kind:ask] -> job
 + {not dev_done() and dev_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
 + {not dev_done() and dev_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
@@ -222,51 +328,12 @@ Dev Raman: Our passenger. She asks better questions about the stars than the cad
 }
 -> hub.rumours
 
-=== reminder ===
-Dev Raman: My star-sight workbook. Footlocker, crew cabins.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You keep hold of it for now. You haven't finished checking up on Dev.
--> hub
-
-=== give ===
-Narrator: You hold out the workbook. #quest:dev
-{ pq_dev_refused == "kept":
-    Dev Raman: Then I'll work it out by hand. I usually do.
-    -> hub.topics
-}
-{ pq_dev_refused == "accused":
-    ~ dev_lost_seen = true
-    Dev Raman: After that, I'll manage without your help.
-    -> hub.topics
-}
-{ pq_dev_refused != "":
-    -> refused
-}
-{ pq_dev_beaten:
-    -> after_beaten
-}
-{ pq_dev_helped:
-    -> errand_done
-}
-{ pq_dev_handed:
-    Dev Raman: Thanks. I check the screens against my sextant every night, because I don't trust the screens.
-    -> hub.topics
-}
--> refused
-
+// His reveal, after the thanks and the key when he is one of them (or on the next talk, from hub).
 === errand_done ===
 ~ dev_found_seen = true
-Dev Raman: Thanks. That's what I steer by, and nobody else on this bridge checks my sums.
-Dev Raman: A degree or two every watch, all the way to the spot.
+Dev Raman: Nobody else on this bridge checks my sums.
+Dev Raman: I've moved her a degree or two every watch, all the way to the spot.
 Dev Raman: Whatever's down there is coming up to meet us, and I'm the one who brought her.
--> hub.topics
-
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
 -> hub.topics
 
 === after_beaten ===
@@ -324,7 +391,7 @@ Dev Raman: I wanted to be on the bridge when it wakes. Now I'll feel it from in 
 // Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
 === helped_bow ===
 ~ back = 0
-Dev Raman: Thanks for the workbook. I'll have our true position by first light.
+Dev Raman: Thanks again for finding that for me. I'll have our true position by first light.
 + [Leave him. #kind:leave]
     #exit_conversation
     -> helped_bow
