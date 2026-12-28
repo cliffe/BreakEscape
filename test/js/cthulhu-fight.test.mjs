@@ -367,6 +367,23 @@ test('a reload after the third ram but before the ending finished plays the endi
     assert.equal(r.calls.emit.length, 1);
 });
 
+test('a knock-out during the ending: on revival the ending plays, never a new cycle', () => {
+    const w = onDeck();
+    for (let i = 0; i < 3; i++) { w.until(S.SINKING); w.fight.onFullAhead(); w.run(2050); }
+    assert.equal(w.fight.state(), S.ENDING);
+    w.setHP(0);
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.KO);
+    w.revive();
+    w.fight.tick();
+    assert.equal(w.fight.state(), S.ENDING, 'no new cycle after the third ram');
+    assert.equal(w.fight.rams(), 3);
+    w.run(11500);
+    assert.equal(w.fight.state(), S.DOWN);
+    assert.equal(w.g.v_cthulhu_down, true);
+    assert.deepEqual(w.calls.emit.map(([e]) => e), ['cthulhu_down']);
+});
+
 test('ending callouts: fog at beat 2, re-forming at beat 3, shut at BEAT3.shut; each once; silent when absent', () => {
     const lines = { ending_mist: 'Fog back.', ending_reform: 'Coming together.', ending_shut: 'Shut.' };
     const w = world({ globals: { v_rise_seen: true, v_rams: 3 }, raw: { callouts: lines } });
