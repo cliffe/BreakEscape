@@ -1131,9 +1131,12 @@ export function applyActions(actions, options = {}) {
                 const confirmArgs = [text, label(action.confirmLabel, 'Confirm'), label(action.cancelLabel, 'Cancel')];
                 if (action.closeX === true) confirmArgs.push({ closeX: true });
                 window.gameConfirm(...confirmArgs).then(confirmed => {
-                    if (confirmed && Array.isArray(onConfirm)) {
-                        applyActions(onConfirm, options);
-                    }
+                    if (!confirmed || !Array.isArray(onConfirm)) return;
+                    // affordance.busyBlocksFitting: somebody may have sat down while the dialog was open
+                    const fit = options.fitting || (objectData ? { objectId, data: objectData } : null);
+                    const busy = fit && window.npcNeedsSystem?.refuseFitting?.(fit.objectId, fit.data);
+                    if (busy) { window.gameAlert?.(busy, 'info', '', 5000, { whole: true }); return; }
+                    applyActions(onConfirm, options);
                 });
                 break;
             }

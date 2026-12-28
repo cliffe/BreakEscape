@@ -73,6 +73,25 @@ function isCarried(sprite) {
     return !!(typeof window !== 'undefined' && window.inventory?.items?.includes(sprite));
 }
 
+/** True when an action list takes an item from the player, a confirm's onConfirm included. */
+function removesItem(list) {
+    return Array.isArray(list) && list.some(a => a?.type === 'remove_item' || removesItem(a?.onConfirm));
+}
+
+/** An author's menu entry. One that fits something obeys affordance.busyBlocksFitting, now and on confirm. */
+function runMenuList(sprite, data, list) {
+    try {
+        const options = { source: 'action_menu' };
+        if (removesItem(list)) {
+            const fitting = { objectId: data.id || sprite.objectId, data };
+            const busy = window.npcNeedsSystem?.refuseFitting?.(fitting.objectId, data);
+            if (busy) { window.gameAlert?.(busy, 'info', '', 5000, { whole: true }); return; }
+            options.fitting = fitting;
+        }
+        window.applyActions?.(list, options);
+    } catch (e) { console.error('[ActionMenu] action failed:', e); }
+}
+
 /**
  * Build the list of actions this object offers right now. Returns
  * [{ label, detail?, onSelect }]. An empty or single-entry list means "no menu":
@@ -97,7 +116,7 @@ export function objectActions(sprite) {
                 detail: a.detail,
                 // ca20 E2: `default: true` runs the object's normal interaction (the take)
                 onSelect: a.default === true ? () => runDefaultInteraction(sprite)
-                    : () => { try { window.applyActions?.(list, { source: 'action_menu' }); } catch (e) { console.error('[ActionMenu] action failed:', e); } }
+                    : () => runMenuList(sprite, data, list)
             });
         }
     }
