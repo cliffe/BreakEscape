@@ -3846,6 +3846,11 @@ module BreakEscape
             styled = room_data['doors'].select { |d| d.is_a?(Hash) && !d['doorStyle'].nil? }
                                        .map { |d| d.slice('connectedRoom', 'direction').merge('doorStyle' => self.class.slice_door_style(d['doorStyle'])) }
             kept_fields['doorStyles'] = styled unless styled.empty?
+            # doorTiles: the doors[] entries that pin a north or south door to a wall tile (doors.js pinnedDoorX),
+            # cut to these three keys. Both rooms must know the tile before either room loads.
+            pinned = room_data['doors'].select { |d| d.is_a?(Hash) && d['tile'].is_a?(Integer) && d['connectedRoom'].is_a?(String) && %w[north south].include?(d['direction']) }
+                                       .map { |d| d.slice('connectedRoom', 'direction', 'tile') }
+            kept_fields['doorTiles'] = pinned unless pinned.empty?
           end
           # Only the three documented keys (an authoring `_comment` or anything else stays server-side)
           kept_fields['outdoor'] = room_data['outdoor'].slice('openSides', 'backdrop', 'joinFeatherPx') if room_data['outdoor'].is_a?(Hash)
@@ -8530,7 +8535,7 @@ module BreakEscape
       npc_story_text?(id) && id.match?(NPC_STORY_ID)
     end
 
-    # The bytes an entry counts against the caps: the whole entry (s, h, k, c, x, w, d, at) as
+    # The bytes an entry counts against the caps: the whole entry (s, h, k, c, x, d, at) as
     # ActiveSupport encodes it for storage and the sync answer, so <, > and & count as the six
     # bytes they become.
     def npc_story_weight(entry)
@@ -8539,7 +8544,7 @@ module BreakEscape
       ActiveSupport::JSON.encode(entry).bytesize
     end
 
-    # The stored form of one entry, or nil to refuse it. Keys other than s, h, k, c, x, w, d, at are
+    # The stored form of one entry, or nil to refuse it. Keys other than s, h, k, c, x, d, at are
     # dropped; k / c only on a knot match; x only when it is exactly true; d only when it has names;
     # at (the client's settle time, the cap order) only when it is a safe number, and a bad at drops
     # just that key. A NUL in s refuses the entry (Postgres jsonb cannot store it).
@@ -8560,7 +8565,6 @@ module BreakEscape
         clean[key] = value[key] if npc_story_text?(value[key]) && value[key].match?(NPC_STORY_KNOT)
       end
       clean['x'] = true if value['x'] == true
-      clean['w'] = true if clean['x'] && value['w'] == true
       clean['d'] = delta unless delta.empty?
       clean['at'] = value['at'] if npc_story_number?(value['at'])
       npc_story_weight(clean) > MAX_NPC_STORY_STATE_BYTES ? nil : clean

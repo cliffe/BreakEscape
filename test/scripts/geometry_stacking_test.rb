@@ -73,6 +73,25 @@ class GeometryStackingTest < Minitest::Test
     end
   end
 
+  # A doors[] `tile` pins a north or south door; one outside the wall both rooms share strands the player.
+  def test_a_pinned_door_must_stand_inside_both_rooms
+    type = FIXTURE['test_hstack_rooms']['scenario']['rooms']['plain_d']['type']
+    bad_for = lambda do |tile|
+      rooms = { 'low' => { 'type' => type, 'connections' => { 'north' => 'high' },
+                           'doors' => [{ 'connectedRoom' => 'high', 'direction' => 'north', 'tile' => tile }] },
+                'high' => { 'type' => type, 'connections' => { 'south' => 'low' } } }
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, 'scenario.json.erb')
+        File.write(path, JSON.generate('startRoom' => 'low', 'rooms' => rooms))
+        out, = Open3.capture2e({ 'PYTHONDONTWRITEBYTECODE' => '1' }, 'python3',
+                               File.join(ROOT, 'scripts/check_door_alignment.py'), '--json', path)
+        JSON.parse(out.lines.last)['bad']
+      end
+    end
+    [1, 5, 8].each { |t| assert_empty bad_for.call(t), "tile #{t} is inside the wall" }
+    [0, 9, 40, -3].each { |t| assert_match(/not inside the wall/, bad_for.call(t).first&.fetch('detail'), "tile #{t}") }
+  end
+
   def test_hstack_scenario_models_every_single_door_pair
     doors = python_run['test_hstack_rooms']['doors']
     assert_equal %w[east west], doors['mix_c'].map(&:first).sort

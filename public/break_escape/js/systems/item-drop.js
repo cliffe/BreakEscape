@@ -246,7 +246,10 @@ export function dropRingOffsets(facing = null) {
  * is in reach only from the other room, where the pick-up is refused. The final fallback
  * (the feet cell) is not checked: the player stands there.
  *
- * `opts`: { size: {w, h}, roomRect, bodies, props, avoid, items, facing, reachable } (dropClearance
+ * A candidate whose box touches a rectangle in `opts.refuse` (a shared side wall column of a "sideWallDoorway":
+ * "through" scenario, dropClearance) is never taken: the wall draws over anything lying there.
+ *
+ * `opts`: { size: {w, h}, roomRect, bodies, props, avoid, items, facing, reachable, refuse } (dropClearance
  * gathers roomRect to items; `facing` is the player's direction, e.g. 'left', 'down-right').
  * With no pathfinder, candidates count as walkable.
  */
@@ -257,6 +260,7 @@ export function dropPoint(playerFeet, pathfindingManager, opts = {}) {
     const avoid = Array.isArray(opts.avoid) ? opts.avoid : [];
     const items = Array.isArray(opts.items) ? opts.items : [];
     const reachable = typeof opts.reachable === 'function' ? opts.reachable : () => true;
+    const refuse = Array.isArray(opts.refuse) ? opts.refuse : [];
     const step = pm?.worldGridBounds?.step || DROP_AHEAD_PX;
     const feet = { x: playerFeet.x, y: playerFeet.y };
     const candidates = [
@@ -276,6 +280,7 @@ export function dropPoint(playerFeet, pathfindingManager, opts = {}) {
         const ok = !!cell && insideRect(cell, roomRect) && dropSpotClear(cell, size, { ...opts, roomRect }) && reachable(cell);
         if (!ok) continue;
         const box = dropBox(cell, size);
+        if (refuse.some(r => overlapArea(box, r) > 0)) continue;
         const covered = items.reduce((sum, r) => sum + overlapArea(box, r), 0);
         const found = { x: cell.x, y: cell.y, covered };
         if (avoid.some(r => overlapArea(box, r) > 0)) {
@@ -395,6 +400,9 @@ export function dropClearance(scene, room, except = null, player = null, rooms =
         if (sp.scenarioData?.takeable === true || sp.takeable === true) continue;
         if (Number.isFinite(sp.depth)) out.props.push({ ...r, depth: sp.depth });
     }
+    // "through" side walls (doors.js): the shared wall column draws over anything lying on it. Absent otherwise.
+    const refuse = typeof window !== 'undefined' ? window.sharedSideWallColumns?.() : null;
+    if (Array.isArray(refuse) && refuse.length) out.refuse = refuse;
     // A person standing there hides a small item completely, and a tap on it talks to them
     for (const sp of room?.npcSprites || []) {
         const b = sp?.body;

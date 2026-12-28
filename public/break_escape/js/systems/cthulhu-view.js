@@ -318,6 +318,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     /** The gate pillars' inner edges (world px): they cover his picture's cut edges. */
     const gate = (cx) => { const left = cx - PICTURE.w / 2; return [left + SCENERY.pillar.inner, left + PICTURE.w - SCENERY.pillar.inner]; };
     let worldKey = '', stoneKey = '';
+    /** The room's lit extension in the lighting system (none in a room without lighting); null clears it. */
+    const lightExt = (ext) => { try { window.lightingSystem?.setRoomExtension?.(cfg.room, ext); } catch (e) { /* none */ } };
     /** The camera's view in game px (all of it has to be painted). */
     const viewSize = () => {
         const c = cam(), zoom = c?.zoom > 0 ? c.zoom : 1;
@@ -361,6 +363,9 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (wk !== worldKey) {
             worldKey = wk; world.clear();
             drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms });
+            // The painted sea and deck take the room's light (from the waterline down), and the room's south, east
+            // and west lose their wall bands, so the picture meets the painted world with no seam or band.
+            lightExt({ rects: [{ x: edges.L, y: lineY, w: edges.R - edges.L, h: edges.B - lineY }], open: ['south', 'east', 'west'] });
         }
         if (gone) return;
         const sk = `${cx},${lineY}`;
@@ -894,7 +899,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         },
         setVisible(v) {
             visible = !!v;
-            if (visible) frameOn(); else { frameOff(); slams.clear(); impacts = []; limb.clear(); closeRise(); }
+            if (visible) frameOn(); else { frameOff(); slams.clear(); impacts = []; limb.clear(); closeRise(); lightExt(null); worldKey = ''; }
             draw();
         },
         setState(s) { state = s; },
@@ -962,6 +967,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         },
         destroy() {
             frameOff();
+            lightExt(null);
             destroyed = true;
             scene.events?.off?.('update', onUpdate);
             closeRise();

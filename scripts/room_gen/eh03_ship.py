@@ -112,7 +112,7 @@ def room_doors(sc, rid, P, D):
             if doors.open_join(rooms, rid, side):
                 found.append((side, other, None, None))
                 continue
-            x, y = doors.door(rid, side, P, D)
+            x, y = doors.door(rid, side, P, D, rooms)
             back = rooms[other]['connections'].get(doors.OPP[side])
             if len(group) > 1:
                 x = row_door_x(P[rid], D[rid], i, len(group))

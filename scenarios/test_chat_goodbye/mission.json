@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Chat goodbye in ink",
+  "description": "Ink pattern trial: after a goodbye, reopening a face-to-face chat shows a return line in place of the old goodbye.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 4,
+  "test_type": "chat_goodbye",
+  "test_objective": "Ines greets a return visit with a new line after either goodbye, keeps used-up choices and offers the parcel choice once Sam has set it up; Sam is the control and shows the goodbye again"
+}

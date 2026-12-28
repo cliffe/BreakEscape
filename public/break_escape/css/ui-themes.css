@@ -1410,8 +1410,8 @@
   color: var(--ui-accent);
 }
 
-[data-ui-theme] .person-chat-choice-button:hover,
-[data-ui-theme] .person-chat-choice-button:focus,
+[data-ui-theme] .person-chat-choice-button:hover:where(:not([data-greyed="true"])),
+[data-ui-theme] .person-chat-choice-button:focus:where(:not([data-greyed="true"])),
 [data-ui-theme] .person-chat-continue-button:hover,
 [data-ui-theme] .person-chat-continue-button:focus,
 [data-ui-theme] .person-chat-skipall-button:hover,
@@ -1450,7 +1450,7 @@
   border-radius: 0;
 }
 
-[data-ui-theme] .person-chat-choice-button:active,
+[data-ui-theme] .person-chat-choice-button:active:where(:not([data-greyed="true"])),
 [data-ui-theme] .person-chat-continue-button:active,
 [data-ui-theme] .person-chat-skipall-button:active {
   background: none;

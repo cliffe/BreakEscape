@@ -268,7 +268,7 @@ class NPCConversationStateManager {
                     }
                     state.settledFromServer = false;
                     const settled = state.settled;
-                    state.seededRestore = { k: settled?.k, c: settled?.c, x: settled?.x === true, w: settled?.w === true };
+                    state.seededRestore = { k: settled?.k, c: settled?.c, x: settled?.x === true };
                     // Undo the globals a click before the reload changed, so the replayed
                     // click counts once (PLAN section 2 (a), "When to apply")
                     this._applyDelta(settled?.d);
@@ -559,7 +559,6 @@ class NPCConversationStateManager {
      * @param {string} [meta.k] - npc.lastEnteredKnot
      * @param {string} [meta.c] - npc.currentKnot (the export reads the live value anyway)
      * @param {boolean} [meta.x] - closed by exit
-     * @param {boolean} [meta.w] - with x: the goodbye had words
      * @param {number} [meta.rest] - the rest id (nextRestId) that produced it
      * @param {boolean} [meta.sync] - request a sync (choice rests, exit, end, cleanup)
      * @returns {Object|null} the settled snapshot, or null if the story could not be read
@@ -581,7 +580,6 @@ class NPCConversationStateManager {
             k: typeof meta.k === 'string' ? meta.k : undefined,
             c: typeof meta.c === 'string' ? meta.c : undefined,
             x: meta.x === true ? true : undefined,
-            w: meta.x === true && meta.w === true ? true : undefined,
             at: Date.now(),
             rest: Number.isInteger(meta.rest) ? meta.rest : null
         };
@@ -634,7 +632,7 @@ class NPCConversationStateManager {
      * server's entry, set by the first restore of a seeded position (restoreNPCState
      * returned true). Null otherwise. Reading it clears it.
      * @param {string} npcId
-     * @returns {{k?: string, c?: string, x: boolean, w: boolean}|null}
+     * @returns {{k?: string, c?: string, x: boolean}|null}
      */
     consumeSeededRestore(npcId) {
         const entry = this.conversationStates.get(npcId);
@@ -645,7 +643,7 @@ class NPCConversationStateManager {
 
     /**
      * Per-NPC settled story states for the server (state-sync.js npcStoryStates):
-     * { npcId: { s, h, k?, c?, x?, w?, d?, at } }. Only NPCs with a settled snapshot,
+     * { npcId: { s, h, k?, c?, x?, d?, at } }. Only NPCs with a settled snapshot,
      * and only entries that pass the server's checks. `c` is read from
      * window.npcManager.npcs at export time (read-only), so a mapping that moved the
      * knot after the last settle still reaches the server. Over the count or total
@@ -667,7 +665,6 @@ class NPCConversationStateManager {
             const c = typeof liveKnot === 'string' ? liveKnot : settled.c;
             if (typeof c === 'string' && NPC_STORY_KNOT.test(c)) out.c = c;
             if (settled.x === true) out.x = true;
-            if (settled.w === true) out.w = true;
             const d = this._exportableDelta(settled.d);
             if (d) out.d = d;
             out.at = Number.isFinite(settled.at) ? settled.at : 0;
@@ -702,7 +699,7 @@ class NPCConversationStateManager {
      * merges into the variables-only seed (keeping variables and seededFromSave), sets
      * settled and storyState, and marks settledFromServer, so the first restore is
      * validated and probed. In-session state wins, as importNpcInkVariables.
-     * @param {Object} saved - { npcId: { s, h, k?, c?, x?, w?, d? } }
+     * @param {Object} saved - { npcId: { s, h, k?, c?, x?, d? } }
      * @returns {number} how many entries were seeded
      */
     importNpcStoryStates(saved) {
@@ -728,7 +725,6 @@ class NPCConversationStateManager {
                 k: typeof raw.k === 'string' && NPC_STORY_KNOT.test(raw.k) ? raw.k : undefined,
                 c: typeof raw.c === 'string' && NPC_STORY_KNOT.test(raw.c) ? raw.c : undefined,
                 x: raw.x === true ? true : undefined,
-                w: raw.x === true && raw.w === true ? true : undefined,
                 at: typeof raw.at === 'number' && Number.isFinite(raw.at) && Math.abs(raw.at) <= Number.MAX_SAFE_INTEGER ? raw.at : 0,
                 rest: null
             };

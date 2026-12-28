@@ -9,6 +9,7 @@
 
 import { ASSETS_PATH } from '../../config.js';
 import TTSManager from '../../systems/tts-manager.js';
+import voiceDuck from '../../music/voice-duck.js';
 import MusicController from '../../music/music-controller.js';
 import { displayPhoneLine, otherSpeaker } from './phone-chat-speaker.js';
 import { displayDashes } from '../../utils/display-dashes.js';
@@ -783,6 +784,7 @@ export default class PhoneChatUI {
         }
 
         this.speechSynthesis.cancel();
+        this._releaseSpeechDuck?.();
 
         this.currentUtterance = new SpeechSynthesisUtterance(text);
         this.currentUtterance.rate = this.voiceSettings.rate;
@@ -797,19 +799,25 @@ export default class PhoneChatUI {
             this.currentUtterance.voice = this.selectedVoice;
         }
 
+        // The music drops while the browser voice speaks (voice-duck.js)
+        const duckToken = this._newSpeechDuck?.();
+
         this.currentUtterance.onstart = () => {
+            this._holdSpeechDuck?.(duckToken);
             this.isPlaying = true;
             this.currentPlayButton = playButton;
             this.updatePlayButton(playButton, true);
         };
 
         this.currentUtterance.onend = () => {
+            this._releaseSpeechDuck?.(duckToken);
             this.isPlaying = false;
             this.currentPlayButton = null;
             this.updatePlayButton(playButton, false);
         };
 
         this.currentUtterance.onerror = (event) => {
+            this._releaseSpeechDuck?.(duckToken);
             console.error('🎤 Speech synthesis error:', event);
             this.isPlaying = false;
             this.currentPlayButton = null;
@@ -821,12 +829,32 @@ export default class PhoneChatUI {
             console.log('🎤 Playing voice message via speech synthesis (fallback)');
         } catch (error) {
             console.error('🎤 Failed to start speech synthesis:', error);
+            this._releaseSpeechDuck?.(duckToken);
             this.isPlaying = false;
             this.currentPlayButton = null;
             this.updatePlayButton(playButton, false);
         }
     }
     
+    /** A ducking token for one utterance; it reads as ended once the browser stops speaking. */
+    _newSpeechDuck() {
+        const synth = this.speechSynthesis;
+        this._speechDuck = { get audio() { return { paused: !synth.speaking || synth.paused }; } };
+        return this._speechDuck;
+    }
+
+    /** Ignored for an utterance that has since been cancelled or replaced. */
+    _holdSpeechDuck(token) {
+        if (token && token === this._speechDuck) voiceDuck.hold(token);
+    }
+
+    /** With no token, whichever utterance is current. */
+    _releaseSpeechDuck(token = this._speechDuck) {
+        if (!token) return;
+        if (token === this._speechDuck) this._speechDuck = null;
+        voiceDuck.release(token);
+    }
+
     /**
      * Stop current voice message playback (TTS or speech synthesis)
      * @param {HTMLElement} playButton - Play button element to update
@@ -837,6 +865,7 @@ export default class PhoneChatUI {
         if (this.speechSynthesis && this.isPlaying) {
             this.speechSynthesis.cancel();
         }
+        this._releaseSpeechDuck?.();
 
         this.isPlaying = false;
         const btn = playButton || this.currentPlayButton;
@@ -2540,6 +2569,7 @@ export default class PhoneChatUI {
         if (this.speechSynthesis && this.isPlaying) {
             this.speechSynthesis.cancel();
         }
+        this._releaseSpeechDuck?.();
 
         this.isPlaying = false;
         this.currentPlayButton = null;

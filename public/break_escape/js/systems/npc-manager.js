@@ -4108,6 +4108,43 @@ export default class NPCManager {
   }
 
   /**
+   * KB1: would this mapping's bark be spoken by a person who is knocked out? Their own npc_ko line
+   * still plays, a phone speaker is not a body, and an applyOnShow row is left alone (as in
+   * _speakerGoneCard): its global is written only when the line shows.
+   */
+  _speakerDown(npcId, npc, eventPattern, eventData, config) {
+    if (config?.applyOnShow === true || npc?.npcType !== 'person') return false;
+    if (typeof eventPattern === 'string' && eventPattern.startsWith('npc_ko') &&
+      (eventPattern === `npc_ko:${npcId}` || eventData?.npcId === npcId)) return false;
+    try { return !!window.npcHostileSystem?.isNPCKO?.(npcId); } catch (e) { return false; }
+  }
+
+  /**
+   * KB1: a person who is knocked out says nothing. Their mapping's bark is dropped as a delayed bark's
+   * is when its speaker is down (_delayBark): the due-reaction token settles and life.onDropped gives
+   * the line back (bark-only) or owes it (mixed). The rest of the mapping has already run. True when
+   * dropped.
+   */
+  _barkSpeakerKO(npcId, npc, eventPattern, eventData, config, reaction, life) {
+    if (!this._speakerDown(npcId, npc, eventPattern, eventData, config)) return false;
+    console.log(`⏭️ Bark of ${eventPattern} for ${npcId} dropped: NPC knocked out`);
+    reaction?.settle('lapse');
+    life?.onDropped?.();
+    this._clearEarshotWait(life);
+    return true;
+  }
+
+  /**
+   * KB1: an undelayed bark held behind a chat or minigame is asked on release whether its speaker has
+   * gone down since (a delayed one is already asked, by _delayBark). Wraps the condition check.
+   */
+  _validUnlessDown(npcId, npc, eventPattern, eventData, config, stillValid) {
+    if (Number(config.barkDelay) > 0 || npc?.npcType !== 'person') return stillValid;
+    return () => !this._speakerDown(npcId, npc, eventPattern, eventData, config) &&
+      (typeof stillValid !== 'function' || stillValid() !== false);
+  }
+
+  /**
    * A presence bark (see presenceRoom) whose player has left the room by the time it is about to show is
    * dropped unheard, not sent to an off-room toast: the line is given back (bark-only, applyOnShow) or
    * owed (mixed), so it plays when the player is back. A player in a room joined by an open door can
@@ -4386,9 +4423,11 @@ export default class NPCManager {
       // A delayed bark is not an answer in view: the sender keeps its own notification
       const delayed = Number(config.barkDelay) > 0;
       const hasText = typeof barkText === 'string' && barkText.trim() !== '';
-      const answered = (!delayed && hasText) ? this._markAnsweredInView(npcId, eventData) : null;
+      const answered = (!delayed && hasText && !this._speakerDown(npcId, npc, eventPattern, eventData, config))
+        ? this._markAnsweredInView(npcId, eventData) : null;
 
       const fireBark = (stillValid) => {
+        if (this._barkSpeakerKO(npcId, npc, eventPattern, eventData, config, reaction, life)) return;
         if (this._barkOutOfRoom(npcId, npc, config, eventPattern, reaction, life)) return;
         if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
         if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life, presenceRoom)) return;
@@ -4422,7 +4461,7 @@ export default class NPCManager {
           startKnot: config.knot || null,   // none: a click reopens the thread (npc-barks.js)
           phoneId: npc.phoneId,
           useTTS: npc.npcType === 'person' && !!npc.voice,
-          stillValid,
+          stillValid: this._validUnlessDown(npcId, npc, eventPattern, eventData, config, stillValid),
           eventPattern,
           followUp: answered?.followUp || null,
           dueReaction: reaction || undefined,
@@ -4453,9 +4492,11 @@ export default class NPCManager {
         : () => (inTime ? this._markAnsweredInView(npcId, eventData) : null);
       this._delayBark(npcId, config.barkDelay,
         (valid) => {
+          if (this._barkSpeakerKO(npcId, npc, eventPattern, eventData, config, reaction, life)) return;
           if (this._presenceLapsed(npcId, presenceRoom, eventPattern, reaction, life)) return;
           if (this._presenceSpeakerGone(npcId, npc, eventPattern, config, reaction, life, presenceRoom)) return;
-          const go = () => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern, valid, onText, reaction, life,
+          const go = () => this._showBarkFromKnot(npcId, npc, config.knot, eventPattern,
+            this._validUnlessDown(npcId, npc, eventPattern, eventData, config, valid), onText, reaction, life,
             { ...this._earshotHooks(npcId, presenceRoom, eventPattern, life), ...(paced || {}) });
           // Same earshot wait as the text path; the knot's ink runs only when the line can be heard
           if (this._earshotHolds(npcId, presenceRoom, eventPattern, life)) {

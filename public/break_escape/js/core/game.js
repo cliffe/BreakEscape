@@ -57,6 +57,7 @@ import { getTutorialManager, openingScreenUp } from '../systems/tutorial-manager
 import tutorialCasebook from '../systems/tutorial-casebook.js';  // the scenario's casebook steps (sets window.tutorialCasebook)
 import { TILE_SIZE, SPRITE_PADDING_BOTTOM_ATLAS, SPRITE_PADDING_BOTTOM_LEGACY, DOOR_INTERACTION_RANGE, INTERACTION_RANGE, ARRIVAL_THRESHOLD } from '../utils/constants.js';
 import { initScenarioMusicEvents } from '../music/scenario-music-events.js';
+import { setScenarioVoiceDuck } from '../music/voice-duck.js';
 import { ScenarioTimerUI } from '../ui/scenario-timer.js';  // [Phase 5] Countdown timer HUD widget
 import { installObjectTints } from '../systems/object-tints.js';  // tint_objects colours, kept per room
 import { ScenarioTimerDispatcher } from '../ui/scenario-timer-dispatcher.js';  // [Phase 5] Timer event dispatcher
@@ -389,17 +390,7 @@ export function preload() {
     this.load.image('room_zds_hall', 'tiles/rooms/room_zds_hall.png'); // m03: the lobby stone without decals, for the corridors
     this.load.image('room_zds_office_floor', 'tiles/rooms/room_zds_office_floor.png'); // m03: carpet with a small worn kilim (Danny's office)
     this.load.image('room_zds_hall_exec', 'tiles/rooms/room_zds_hall_exec.png'); // m03: carpet with a burgundy runner (executive corridor)
-    this.load.image('room_aes_lobby', 'tiles/rooms/room_aes_lobby.png'); // m04 Albion Energy Storage: terrazzo, bolt inlay
     this.load.image('room_aes_carpet', 'tiles/rooms/room_aes_carpet.png'); // m04 Albion Energy Storage: blue-grey carpet, kitchenette vinyl
-    this.load.image('room_aes_security', 'tiles/rooms/room_aes_security.png'); // m04 Albion Energy Storage: charcoal carpet
-    this.load.image('room_aes_control', 'tiles/rooms/room_aes_control.png'); // m04 Albion Energy Storage: anti-static vinyl
-    this.load.image('room_aes_workshop', 'tiles/rooms/room_aes_workshop.png'); // m04 Albion Energy Storage: concrete, hazard line
-    this.load.image('room_aes_plant', 'tiles/rooms/room_aes_plant.png'); // m04 Albion Energy Storage: green epoxy, ESD keep-clear
-    this.load.image('room_aes_dock', 'tiles/rooms/room_aes_dock.png'); // m04 Albion Energy Storage: concrete, bay lines
-    this.load.image('room_aes_hall1_w', 'tiles/rooms/room_aes_hall1_w.png'); // m04 Albion Energy Storage: Hall 1 epoxy, west half
-    this.load.image('room_aes_hall1_e', 'tiles/rooms/room_aes_hall1_e.png'); // m04 Albion Energy Storage: Hall 1 epoxy, east half
-    this.load.image('room_aes_hall2_w', 'tiles/rooms/room_aes_hall2_w.png'); // m04 Albion Energy Storage: Hall 2 epoxy, west half
-    this.load.image('room_aes_hall2_e', 'tiles/rooms/room_aes_hall2_e.png'); // m04 Albion Energy Storage: Hall 2 epoxy, east half
     this.load.image('room_hce_lobby', 'tiles/rooms/room_hce_lobby.png'); // m06 HashChain Exchange: marble, hex-chain inlay
     this.load.image('room_hce_hall', 'tiles/rooms/room_hce_hall.png'); // m06 HashChain Exchange: marble (checkpoint)
     this.load.image('room_hce_trading', 'tiles/rooms/room_hce_trading.png'); // m06 HashChain Exchange: blue-grey carpet, aisle
@@ -3405,6 +3396,8 @@ export async function create() {
 
     // Wire scenario-defined music events before emitting game_loaded so that
     // e.g. the 'game_loaded' → 'cutscene' playlist trigger is already registered.
+    // Set for every scenario, with or without `music`, so one never keeps another's choice
+    setScenarioVoiceDuck(gameScenario);
     if (gameScenario?.music) {
         initScenarioMusicEvents(gameScenario);
     }
@@ -3574,6 +3567,8 @@ export function update(time, delta) {
     // Behind-the-wall fade: after every writer of room-object alpha, before lighting reads its factors.
     // this.time.delta does not exist (Clock has no delta), so pass only this.time.now.
     window.behindWallFade?.update(this.time.now);
+    // "through" side walls: the cap and cut over a sloped doorway go see-through while someone crosses (doors.js)
+    window.updateSideWallThrough?.(this.time.now, allNpcSprites);
 
     if (window.lightingSystem) {
         window.lightingSystem.update(this.time.now);
