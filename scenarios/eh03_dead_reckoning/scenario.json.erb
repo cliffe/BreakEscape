@@ -988,7 +988,14 @@ v_fore << v_cap
   "creditsOverlay": { "name": "Eldritch Hacker: Cthulhu Below", "operation": "DEAD RECKONING", "ticker": ["NIGHT CROSSING", "OFF COURSE", "NO BOTTOM FOUND"] },
   "music": {
     "events": [
-      { "trigger": "game_loaded", "playlist": "eh" },
+<%# The sea, dread in a fight, the chant for the walk once the player has gone below, silence on the foredeck:
+    the scene there is voiced, and the chant is sung and nearly as loud as the voices. A reload after it plays the sea. %>
+      { "trigger": "game_loaded", "condition": "globalVars.pq_finale !== true || globalVars.s_on_foredeck === true", "playlist": "eh_sea" },
+      { "trigger": "game_loaded", "condition": "globalVars.pq_finale === true && globalVars.s_on_foredeck !== true", "playlist": "eh_rite" },
+      { "trigger": "npc_hostile_state_changed", "condition": "isHostile === true && globalVars.pq_finale !== true", "playlist": "eh_threat" },
+      { "trigger": "all_hostiles_ko", "condition": "globalVars.pq_finale !== true", "playlist": "eh_sea" },
+      { "trigger": "global_variable_changed:pq_finale", "condition": "value === true", "playlist": "eh_rite" },
+      { "trigger": "room_entered:foredeck", "condition": "globalVars.pq_finale === true && globalVars.s_debrief_go !== true", "playlist": "silence" },
       { "trigger": "global_variable_changed:s_debrief_go", "condition": "value === true", "playlist": "end", "autoStop": true,
         "disableClose": true, "fade": true, "headerText": "DEAD RECKONING // DEBRIEF", "statusText": "CASE CLOSED",
         "closingCard": {
