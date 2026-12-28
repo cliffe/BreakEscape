@@ -134,7 +134,7 @@ module BreakEscape
       # actions or toast, or any drift number.
       def doom_public_view(cfg)
         view = cfg.slice('label', 'description', 'style', 'icon', 'max', 'start', 'showWhen', 'hideLabelsUntilNear',
-                         'display', 'strings').deep_dup
+                         'display', 'strings', 'riteStrings').deep_dup
         drift = cfg['drift']
         if drift.is_a?(Hash)
           pause = drift['pauseIn'].is_a?(Array) ? drift['pauseIn'].grep(String) : ['vm']
