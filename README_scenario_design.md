@@ -5330,6 +5330,13 @@ It is opt-in. The mode is on when `topicClues` is an object; without it nothing 
 
 **Talking.** The ink hub offers one `#ask_about` choice; the engine builds the Who, then Topic menu (at most six choices, with Back). A suspect can be asked once the player holds one of their `openers`. List as openers every cell of theirs the player can find without talking (a reader row, a profile or post, a break-in, an errand), so the first clue found by any of those routes opens the questions; a cell earned only by asking cannot be an opener (TC9, an error). Asked questions disappear. Each new answer costs `askCost` threat, counts towards `askCap`, or both; a replayed answer is free. The answer is the clue's `said` line, or, when the speaker has `chat.frames` for that topic, a frame with the clue's `x` filled in. The server stores the first answer, so asking again on a reload reads the same. A frame must not hint at whether the answer is true, so give each speaker frames that suit every clue, and read each one with every `x`. No portrait shows the dealt belongings, so write them as things a person has or keeps, never wears.
 
+An opener or story mark can also be an ordinary fact such as "she trusts you". The server must see it earned, so grant it from an NPC's ink, a flag reward, an item's `revealsFacts` or a server-run `grant_fact` list; a browser trigger (eventMappings, timers, minigame results) is a TC9 error.
+
+```ink
+* [You look worn out. Long night? #kind:help]
+    Nobody else asks. Go on, ask me what you need to. #grant_fact:she_trusts_you
+```
+
 Only suspects answer clue questions: there are no staff speakers in this first version (TC19).
 
 Give each person's errand (`social.deduction.quests`) its own item. Showing an item earns the clue and the player keeps it, but a hand-in takes it, so a second errand that wants the same item can never be shown it again: the validator errors (TC20). Two relic errands never clash, because the deal has each person want a different relic and each relic id belongs to one clue (RQ1); a plain `item` that is also a relic id does clash.
