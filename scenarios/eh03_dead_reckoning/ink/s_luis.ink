@@ -1,7 +1,6 @@
 // Luis Ferreira: cook, in the mess. Warm, and thinks in meals.
-// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
+// Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 // Quest: a relic from the deal (pq_luis_wants, set by #quest_ask:luis). His thank-you is his pass card, for every role.
-// Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
 
 // Relic quest: the clue id he asks for. The engine sets pq_luis_ready while the player holds it.
 VAR pq_luis_wants = ""
@@ -18,27 +17,10 @@ VAR pq_luis_wronged = false
 VAR pq_luis_refused = ""
 // Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
 VAR s_luis_fought = false
-VAR se_intel_luis_n = false
-VAR se_intel_luis_v = false
-VAR se_intel_luis_p = false
-VAR se_intel_luis_r = false
-VAR hearsay_dealt = false
-VAR s_hs_mark_beatrix_p = false
-VAR s_hs_mark_conor_r = false
-VAR se_intel_hs_beatrix_p = false
-VAR se_intel_hs_conor_r = false
-VAR pq_beatrix_beaten = false
-VAR pq_beatrix_wronged = false
-VAR pq_conor_beaten = false
-VAR pq_conor_wronged = false
 
 // Story state
 VAR luis_met = false
 VAR luis_job_heard = false
-VAR luis_asked_n = false
-VAR luis_asked_v = false
-VAR luis_asked_p = false
-VAR luis_asked_r = false
 VAR luis_beaten_seen = false
 VAR luis_wronged_seen = false
 VAR luis_found_seen = false
@@ -57,19 +39,6 @@ VAR luis_lost_seen = false
 // Fought, or turned the errand down after being accused: no friendly goodbye or return line.
 === function luis_cold() ===
 ~ return luis_fought() or pq_luis_refused == "accused"
-
-// What the two grouped choices open onto (hub.marks, hub.rumours).
-=== function luis_marks_open() ===
-~ return (se_intel_luis_n and not luis_asked_n) or (se_intel_luis_v and not luis_asked_v) or (se_intel_luis_p and not luis_asked_p) or (se_intel_luis_r and not luis_asked_r)
-
-=== function luis_rumour_beatrix_open() ===
-~ return hearsay_dealt and not se_intel_hs_beatrix_p and not pq_beatrix_beaten and not pq_beatrix_wronged
-
-=== function luis_rumour_conor_open() ===
-~ return hearsay_dealt and not se_intel_hs_conor_r and not pq_conor_beaten and not pq_conor_wronged
-
-=== function luis_rumours_open() ===
-~ return luis_rumour_beatrix_open() or luis_rumour_conor_open()
 
 === start ===
 { luis_met or luis_done(): -> hub }
@@ -110,11 +79,11 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 }
 -> topics
 
-// Short menu (LISTS_RULE): the relic slot first (ask, then one hand-in per relic once held), then the job,
-// then one choice each for the marks and the rumours.
+// Short menu: Ask about, the relic slot (ask, then one hand-in per relic once held), the job, goodbye.
 // Hand-in: one tap. The engine's popup is the only warning; #quest:luis sits on the spoken look line.
 // The thanks and the tool are the same whatever his role; then the reveal, or his own small confession.
 = topics
++ {not luis_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {not luis_done() and not luis_fought() and not pq_finale and pq_luis_wants == "" and not pq_luis_handed} [Anything I can find for you? #kind:help]
     Luis Ferreira: Since you ask, my friend. #quest_ask:luis
     {
@@ -241,9 +210,7 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
         Luis Ferreira: No matter, my friend, it stays with you.
     }
     -> topics
-* {not luis_done() and not luis_job_heard} [What's it like cooking at sea? #kind:ask] -> job
-+ {not luis_done() and luis_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
-+ {not luis_done() and luis_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
+* {not luis_done() and not luis_job_heard} [What's cooking tonight? #kind:ask] -> job
 + [I'll leave you to cook. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { luis_cold() and not luis_done():
@@ -260,20 +227,6 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
     }
     -> hub
 
-= marks
-{ not luis_marks_open(): -> topics }
-+ {se_intel_luis_n and not luis_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
-+ {se_intel_luis_v and not luis_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
-+ {se_intel_luis_p and not luis_asked_p} [About the hold. #kind:ask] -> ask_p
-+ {se_intel_luis_r and not luis_asked_r} [About your cabin. #kind:ask] -> ask_r
-+ [That's all I wanted to ask. #kind:say] -> topics
-
-= rumours
-{ not luis_rumours_open(): -> topics }
-* {luis_rumour_beatrix_open()} [What do you make of Beatrix? #kind:ask] -> rumour_beatrix
-* {luis_rumour_conor_open()} [What's Conor like? #kind:ask] -> rumour_conor
-+ [That's all I wanted to ask. #kind:say] -> topics
-
 // The reveal after a hand-in that gives him away (a tunnel; no choices).
 = reveal
 ~ luis_found_seen = true
@@ -289,70 +242,9 @@ Luis Ferreira: There's a stowaway lad in the paint locker. Nobody goes hungry on
 
 === job ===
 ~ luis_job_heard = true
-Luis Ferreira: Three meals a day for a crew that never says thank you. Soup holds in a swell, so they get soup.
-Luis Ferreira: Bread every morning, though. The crew sulk without it.
+Luis Ferreira: Fish stew, if the sea lets it sit in the pot. Bread in the morning, or the crew sulk.
+Luis Ferreira: My stores are in the cold store behind the galley. Take an apple on your way out.
 -> hub.topics
-
-// A mark question stays on offer until the player states the finding: his answer is not in the casebook.
-=== ask_n ===
-Luis Ferreira: Last night? What about it?
-* [You were down in the steering gear room last night. #kind:show]
-    ~ luis_asked_n = true
-    Luis Ferreira: The stores are down that ladder.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Luis Ferreira: Check with a bowl of soup, then. It's better warm.
-    -> hub.topics
-
-=== ask_v ===
-Luis Ferreira: The radio-room machine? What does it say about me?
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
-    ~ luis_asked_v = true
-    Luis Ferreira: My cousin's. I keep it charged for him.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Luis Ferreira: Good. I only have the one phone, and I lose that.
-    -> hub.topics
-
-=== ask_p ===
-Luis Ferreira: The hold? That's where I keep my stores.
-* [Your card opened the hold after the galley closed. #kind:show]
-    ~ luis_asked_p = true
-    Luis Ferreira: I opened it. I sealed it again. That's all.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Luis Ferreira: Count the tins if you like. They're all there.
-    -> hub.topics
-
-=== ask_r ===
-Luis Ferreira: You went in my cabin? I hope you didn't touch my knives.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
-    ~ luis_asked_r = true
-    Luis Ferreira: I was on deck for a smoke. The chart was in the mess.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Luis Ferreira: Next time, ask. I'd have made you tea.
-    -> hub.topics
-
-=== rumour_beatrix ===
-~ se_intel_hs_beatrix_p = true
-Luis Ferreira: Beatrix eats everything I give her. I like her very much.
-{ s_hs_mark_beatrix_p:
-    Luis Ferreira: Beatrix posts to her group right after every change of watch. Where we are, I think. #grant_fact:hs_beatrix_p
-- else:
-    Luis Ferreira: Beatrix posts pictures of her dinner. Nothing about the ship. #grant_fact:hs_beatrix_p
-}
--> hub.rumours
-
-=== rumour_conor ===
-~ se_intel_hs_conor_r = true
-Luis Ferreira: Conor eats standing up. It's bad for him.
-{ s_hs_mark_conor_r:
-    Luis Ferreira: Saw Conor come in off deck soaked, chart under his arm. #grant_fact:hs_conor_r
-- else:
-    Luis Ferreira: Conor's been in his bunk every night by ten. #grant_fact:hs_conor_r
-}
--> hub.rumours
 
 === after_beaten ===
 ~ luis_beaten_seen = true
@@ -388,7 +280,7 @@ Luis Ferreira: I fed you. I fed all of you. And this is what I get.
 
 // His speech once he is put down as one of them (LORE_LINES_EH03 4.4).
 === caught_speech ===
-Luis Ferreira: My hold's been open to the ones from the sea every night. They know the way through.
+Luis Ferreira: I've kept a door open to the ones from the sea every night. They know the way through.
 Luis Ferreira: They've eaten well on this ship. They'll be strong when they come aboard.
 ->->
 
