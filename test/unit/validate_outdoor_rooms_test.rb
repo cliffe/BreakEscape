@@ -93,4 +93,94 @@ class ValidateOutdoorRoomsTest < ActiveSupport::TestCase
     rooms['a']['outdoor']['openSides'] = ['up']
     assert_match(/ERROR/, run_validator(rooms))
   end
+
+  # ---- outdoor.surround (systems/outdoor-surround.js) ----
+  def surround_room(surround, open = %w[south])
+    { 'q' => { 'type' => 'room_reception', 'connections' => {}, 'outdoor' => { 'openSides' => open, 'surround' => surround }, 'objects' => [] } }
+  end
+
+  test 'a surround with art-set keys, in range, is clean' do
+    out = run_validator(surround_room([{ 'image' => 'test_surround_far', 'x' => -1.5, 'y' => 12, 'parallax' => 0.3 },
+                                       { 'image' => 'test_surround_near', 'x' => 0, 'y' => 10 }]))
+    assert_no_match(/surround/, out.lines.grep(/ERROR|WARNING/).join)
+  end
+
+  test 'a surround on a room with no open side is an error' do
+    out = run_validator(surround_room([{ 'image' => 'test_surround_far', 'x' => 0, 'y' => 0 }], []))
+    assert_match(/ERROR: Room 'q' has an outdoor.surround but no outdoor.openSides/, out)
+  end
+
+  test 'a surround image the engine cannot load is an error' do
+    out = run_validator(surround_room([{ 'image' => 'no_such_surround_key', 'x' => 0, 'y' => 0 }]))
+    assert_match(/surround\[0\]\.image 'no_such_surround_key' is neither preloaded in core\/game.js nor an image\(\) in an art set/, out)
+  end
+
+  test 'surround parallax out of range and a non-number x are errors (validator and schema)' do
+    out = run_validator(surround_room([{ 'image' => 'test_surround_far', 'x' => 'left', 'y' => 0, 'parallax' => 0.5 }]))
+    assert_match(/surround\[0\]\.x must be a number/, out)
+    assert_match(/surround\[0\]\.parallax must be a number from 0 to 0.3, got 0.5/, out)
+  end
+
+  test 'a surround art-set image whose PNG is missing is an error; more than 8 layers warns' do
+    require_relative '../../scripts/validate_scenario'
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, 'public/break_escape/js/systems'))
+      FileUtils.mkdir_p(File.join(dir, 'public/break_escape/assets/art_holding'))
+      File.write(File.join(dir, 'public/break_escape/js/systems/art-sets.js'),
+                 "files: [ image('here', 'art_holding/here.png'), image('gone', 'art_holding/gone.png') ]\n")
+      File.write(File.join(dir, 'public/break_escape/assets/art_holding/here.png'), 'x')
+      layers = [{ 'image' => 'gone', 'x' => 0, 'y' => 0 }] + Array.new(8) { { 'image' => 'here', 'x' => 0, 'y' => 0 } }
+      issues = check_outdoor_surround('q', { 'surround' => layers }, %w[south], dir, [])
+      assert(issues.any? { |i| i.include?("surround[0].image 'gone' points at art_holding/gone.png, which does not exist") }, issues.inspect)
+      assert(issues.any? { |i| i.include?('WARNING') && i.include?('9 layers') }, issues.inspect)
+      assert_equal(2, issues.size, issues.inspect)
+    end
+  end
+
+  test 'nine surround layers are a warning, not a schema error' do
+    out = run_validator(surround_room(Array.new(9) { { 'image' => 'test_surround_near', 'x' => 0, 'y' => 10 } }))
+    assert_match(/WARNING: Room 'q' outdoor.surround has 9 layers/, out)
+    assert_equal(1, out.lines.grep(/ERROR|WARNING/).grep(/surround/).size, out)
+    assert_no_match(/maxItems|maximum number of items/, out)
+  end
+
+  test 'a moving layer that touches the room edge warns; a fixed one, a covering one and a distant one do not' do
+    out = run_validator(surround_room([{ 'image' => 'test_surround_near', 'x' => 0, 'y' => 10, 'parallax' => 0.1 },
+                                       { 'image' => 'test_surround_near', 'x' => 0, 'y' => 10 },
+                                       { 'image' => 'test_surround_far', 'x' => -1.5, 'y' => -1.5, 'parallax' => 0.3 },
+                                       { 'image' => 'test_surround_mid', 'x' => 13, 'y' => 12, 'parallax' => 0.15 }]))
+    touching = out.lines.grep(/touches the room's edge/)
+    assert_equal(1, touching.size, out)
+    assert_match(/surround\[0\]/, touching.first)
+  end
+
+  test 'a surround image in a set whose triggers never select it is an error' do
+    require_relative '../../scripts/validate_scenario'
+    Dir.mktmpdir do |dir|
+      FileUtils.mkdir_p(File.join(dir, 'public/break_escape/js/systems'))
+      FileUtils.mkdir_p(File.join(dir, 'public/break_escape/assets'))
+      File.write(File.join(dir, 'public/break_escape/assets/a.png'), 'x')
+      File.write(File.join(dir, 'public/break_escape/js/systems/art-sets.js'), <<~JS)
+        export const ART_SETS = {
+            closed: {
+                sprites: [],
+                files: [
+                    tilemapTiledJSON('room_closed', 'rooms/c.json'),
+                    image('stranded', 'a.png'),
+                ],
+            },
+            open: {
+                files: [
+                    image('loads', 'a.png'),
+                ],
+            },
+        };
+      JS
+      layers = [{ 'image' => 'stranded', 'x' => 0, 'y' => 0 }, { 'image' => 'loads', 'x' => 0, 'y' => 0 }]
+      issues = check_outdoor_surround('q', { 'surround' => layers }, %w[south], dir, [])
+      assert_equal(1, issues.size, issues.inspect)
+      assert_match(/surround\[0\]\.image 'stranded' is in art set closed, which this scenario never selects/, issues.first)
+      assert_empty(check_outdoor_surround('q', { 'surround' => layers }, %w[south], dir, [], room_types: %w[room_closed]))
+    end
+  end
 end

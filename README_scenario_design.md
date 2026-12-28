@@ -3067,6 +3067,27 @@ A room opts in with `"outdoor": { "openSides": ["east", "south"], "backdrop": "<
 - Sound, NPC needs, combat and NPC conversation treat an open join as an open doorway across its shared span.
 - Not built yet: lighting feather across joins (`joinFeatherPx` is stored only). Test scenario: `scenarios/test_outdoor_open_rooms`.
 
+### Scenery beyond the open sides (`outdoor.surround`)
+
+An outdoor room can paint more of its place beyond its open sides: water, quay, mud, ruins, roofs, going on out of reach. Opt in per room:
+
+```json
+"outdoor": { "openSides": ["north", "west"],
+  "surround": [
+    { "image": "eh04_far_city", "x": -20, "y": -14, "parallax": 0.15 },
+    { "image": "eh04_orme_side", "x": 14, "y": -6 }
+  ] }
+```
+
+- `x` and `y` are tiles from the room's top-left (negative or fractional is fine). The image is drawn at its native size, never scaled. Listed order is back to front. At most 8 layers.
+- Every layer sits behind every room, wall, prop and person. It has no collision, takes no taps and blocks no sight lines, so the void guards still stop the player: the art must read as out of reach (water, a drop, a rail, mist).
+- `parallax` runs from 0 (the default, fixed to the ground) to 0.3 (furthest). A moving layer follows the camera by that fraction of the camera's distance from the room centre, on whole pixels. In a room too big for that (more than 48 px of shift when the camera is half the room's larger side from the centre), every layer's `parallax` in the room is scaled down by the same factor, so the movement stays even right across the room, the layers keep their order of depth and none shifts more than 48 px. Leave 48 px of spare art on every edge that moves. Anything that touches a room edge (a hull, a quay, a shoreline) takes no parallax. Parallax holds still under the system's reduced-motion setting, and when the player has set room lighting to "steady" or atmosphere effects to "off" in game.
+- The layers are part of the room: they appear when the room is revealed, hide with it, go dormant with it and are discarded with it, so an undiscovered neighbour's place never shows early. Lighting gives them the room's ambient (a lamp in the room can spill onto them), and they go dark with a dark room.
+- `image` is a texture key: register the PNG in an art set in `systems/art-sets.js` (`image('<key>', 'art_holding/...png')`; a room naming the key loads the set when the room loads), or preload it in `core/game.js`. Put surround art in its own small art set: one trigger loads every file in a set, so sharing a mission's room-art set would fetch other rooms' art (undiscovered rooms included) along with this room. If the art arrives after the room is built, it fades in.
+- A soft edge to black is painted into the art (dithered); the engine draws none.
+- The validator (`check_outdoor_surround`) reports a surround on a room with no open side, an image key that nothing loads (including one in an art set whose triggers never select it), a missing PNG, a non-number `x` or `y`, and `parallax` outside 0..0.3 as errors. It warns on more than 8 layers, and on a layer with `parallax` that touches the room's edge (one that covers the whole room is left alone).
+- Engine: `systems/outdoor-surround.js` (maths) and `systems/outdoor-surround-layers.js` (drawing). Test scenario: `scenarios/test_outdoor_surround`, with placeholder art from `tools/make_surround_placeholders.py`.
+
 ## Room Layout System (Grid-Based)
 
 The game uses a **grid unit system** for room positioning that supports variable room sizes and four-direction connections.

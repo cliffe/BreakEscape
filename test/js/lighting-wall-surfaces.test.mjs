@@ -1336,3 +1336,50 @@ test('a room extension lights its rects outside the rooms, opens sides, and once
     assert.deepEqual(new Set(capsOf()), sidesBefore);
     sys.setRoomExtension('a', null);   // clearing twice is harmless
 });
+
+// ---- setRoomExtension sources (outdoor.surround adds 'surround' beside the fight view's default 'view') ----
+test('room extension sources: a second source does not wipe the first, and clearing one keeps the other', () => {
+    const { sys, again } = redraw({ aLevel: 1, bLevel: 1 });
+    const base = again(['a', 'b']);
+    const covers = (log, x, y, tint) => log.some(e => e.tint === tint && x >= e.x && x < e.x + e.w && y >= e.y && y < e.y + e.h);
+    sys.setRoomExtension('a', { rects: [{ x: -200, y: 200, w: 150, h: 100 }] });                       // the fight view
+    sys.setRoomExtension('a', { rects: [{ x: 700, y: 200, w: 150, h: 100 }], cull: true }, 'surround');
+    const both = again(['a', 'b']);
+    assert.ok(covers(both, -100, 250, 0xc4cad8), 'view rect lit');
+    assert.ok(covers(both, 750, 250, 0xc4cad8), 'surround rect lit');
+    assert.equal(sys.roomExt.get('a').rects.length, 2);
+    sys.setRoomExtension('a', null, 'surround');
+    const viewOnly = again(['a', 'b']);
+    assert.ok(covers(viewOnly, -100, 250, 0xc4cad8) && !covers(viewOnly, 750, 250, 0xc4cad8), 'surround cleared, view kept');
+    assert.equal(sys.roomExt.get('a').cull, null, 'view never widens culling');
+    sys.setRoomExtension('a', null);
+    assert.deepEqual(again(['a', 'b']), base, 'both cleared: exactly as before');
+    assert.equal(sys.roomExt.has('a'), false);
+    sys.setRoomExtension('a', null, 'surround');   // clearing an absent source is harmless
+});
+
+test('a culling extension keeps its room lit while the room is off screen; a view extension does not', () => {
+    const far = { x: 2900, y: 0, w: 600, h: 300 };
+    const covers = (log, x, y, tint) => log.some(e => e.tint === tint && x >= e.x && x < e.x + e.w && y >= e.y && y < e.y + e.h);
+    const a = redraw({ aLevel: 1, bLevel: 1, view: [3000, 0] });
+    a.sys.setRoomExtension('a', { rects: [far] });
+    assert.ok(!covers(a.again(['a', 'b']), 3100, 100, 0xc4cad8), 'view source: room off screen, nothing filled (as before)');
+    const b = redraw({ aLevel: 1, bLevel: 1, view: [3000, 0] });
+    b.sys.setRoomExtension('a', { rects: [far], cull: true }, 'surround');
+    assert.ok(covers(b.again(['a', 'b']), 3100, 100, 0xc4cad8), 'surround source: scenery in view keeps the room\'s ambient');
+});
+
+test('scenery fill covers a sleeping room\'s rect (no bright box), and still leaves an awake room to its own fill', () => {
+    const scenery = { x: 320, y: 100, w: 600, h: 200 };   // across b's rect (x 320..672)
+    const covers = (log, x, y, tint) => log.some(e => e.tint === tint && x >= e.x && x < e.x + e.w && y >= e.y && y < e.y + e.h);
+    const { sys, again } = redraw({ aLevel: 1, bLevel: 0, live: ['a'] });
+    sys.setRoomExtension('a', { rects: [scenery], cull: true }, 'surround');
+    assert.ok(covers(again(['a']), 500, 250, 0xc4cad8), 'b asleep: its rect takes a\'s ambient');
+    assert.ok(covers(again(['a']), 800, 250, 0xc4cad8), 'and so does the scenery beyond it');
+    assert.ok(!covers(again(['a', 'b']), 500, 250, 0xc4cad8), 'b awake: a\'s scenery fill stays out of it');
+    assert.ok(covers(again(['a', 'b']), 500, 250, 0x101424), 'b awake and dark: its own fill');
+    // an extension without scenery (the fight view) fills as it did before
+    sys.setRoomExtension('a', null, 'surround');
+    sys.setRoomExtension('a', { rects: [scenery] });
+    assert.ok(!covers(again(['a']), 500, 250, 0xc4cad8));
+});
