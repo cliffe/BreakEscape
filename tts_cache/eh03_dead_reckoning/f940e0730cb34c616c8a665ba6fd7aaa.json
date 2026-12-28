@@ -1,0 +1,13 @@
+{
+  "key": "f940e0730cb34c616c8a665ba6fd7aaa",
+  "npc": "joan",
+  "text": "The engine logbook. In the drawer, key on the hook board.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:18:19Z"
+}

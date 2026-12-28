@@ -1069,6 +1069,30 @@ test('S6c: an open_rite effect holds while a conversation is open, is not marked
     h.uninstall();
 });
 
+// The two-minute limit on a fight lives in openRite (whenRiteMayOpen), so the bar must hand the full meter over during one:
+// waiting here for the fight to end meant the limit was never looked at (LC1: 203 s in one fight, no ending).
+test('a full meter is handed to openRite during a live fight; a confirm_action still waits for the fight', async () => {
+    for (const [eff, trigger] of [[RITE_EFF], [{ token: 'doom:rite', actions: [{ type: 'open_rite', trigger: 'tide' }] }]]) {
+        reset({ playerInFight: () => true, deductionRuntime: { fightBusy: () => true } });
+        const sync = wired();
+        const h = install(DOOM, { opts: FAST_IDLE });
+        sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [eff]), sync.nextClientTs());
+        await sleep(150);
+        assert.equal(applied.length, 1, 'handed over mid-fight');
+        assert.equal(applied[0].actions[0].type, 'open_rite');
+        h.uninstall();
+    }
+    for (const eff of [CONFIRM_EFF, { token: 'doom:rite', actions: [{ type: 'open_rite' }, ...CONFIRM_EFF.actions] }, { token: 'doom:rite', actions: [{ type: 'open_rite', trigger: 'seal' }] }]) {
+        reset({ playerInFight: () => true });
+        const sync = wired();
+        const h = install(DOOM, { opts: FAST_IDLE });
+        sync.applyServerWrites(verdictAnswer(65, ['stirs', 'bells'], [], [eff]), sync.nextClientTs());
+        await sleep(150);
+        assert.equal(applied.length, 0, 'still held by the fight');
+        h.uninstall();
+    }
+});
+
 // ---- the debrief freeze: drift stops while the scenario timers are stopped ---------------------------------------
 test('freeze: no drift tick while the scenario timers are stopped (forced too), and the first tick after a thaw is a resume', async () => {
     reset();
@@ -1143,5 +1167,91 @@ test('chatTicks: the pause-entry tick carries the chat, and the resume tick afte
     ctx.minigame = null;
     await sleep(30);
     assert.deepEqual(bodies, [{ chat: 'npc_a' }, { resume: true }]);
+    h.uninstall();
+});
+
+test('a fall reason on the answer (who was stopped) replaces the source\'s own words; a rise keeps its own', async () => {
+    reset();
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 20, idlePollMs: 5 } });
+    const answer = verdictAnswer(45, [], [{ source: 'a', amount: 3, reason: 'Things were moved.', level: 53 }, { source: 'c', amount: -10, reason: 'A member was stopped on proof.', level: 43 }]);
+    answer.doom.fallReason = 'Dara was stopped on proof.';
+    h.applyAnswer(answer, 2);
+    await sleep(80);
+    assert.deepEqual(alerts.map((a) => a.text).sort(), ['Dara was stopped on proof.', 'Things were moved.']);
+});
+
+test('the fall that says who was stopped waits for the open chat, then shows once and is kept; a rise in the same answer keeps its timing', async () => {
+    reset();
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 20, idlePollMs: 5 } });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    const answer = verdictAnswer(45, [], [{ source: 'a', amount: 3, reason: 'Things were moved.', level: 53 }, { source: 'c', amount: -10, reason: 'A member was stopped on proof.', level: 43 }]);
+    answer.doom.fallReason = 'Dara was stopped on proof.';
+    h.applyAnswer(answer, 2);
+    await sleep(80);
+    assert.deepEqual(alerts.map((a) => a.text), ['Things were moved.'], 'no fall over the chat; the rise as before');
+    window.MinigameFramework.currentMinigame = null;
+    window.playerIsKnockedOut = () => true; // the KNOCKED OUT card
+    await sleep(60);
+    assert.equal(alerts.length, 1, 'not under the card');
+    window.playerIsKnockedOut = () => false;
+    await sleep(80);
+    const falls = alerts.filter((a) => a.text === 'Dara was stopped on proof.');
+    assert.equal(falls.length, 1);
+    assert.equal(falls[0].type, 'info');
+    assert.equal(falls[0].options?.keep, true);
+    assert.equal(alerts.find((a) => a.text === 'Things were moved.').options, undefined);
+    assert.equal(alerts.length, 2);
+    h.uninstall();
+});
+
+// ---- review R4: the held catch message and the rite screen, and its cap -------------------------------------
+const catchAnswer = () => {
+    const answer = verdictAnswer(40, [], [{ source: 'c', amount: -10, reason: 'A member was stopped on proof.', level: 40 }]);
+    answer.doom.fallReason = 'Dara was stopped on proof.';
+    return answer;
+};
+
+test('R4: a rite screen that opens while the catch message waits drops it, then and after', async () => {
+    reset();
+    let riteUp = false;
+    globalThis.document = { hidden: false, querySelector: (sel) => (sel === '.rite-overlay' && riteUp ? {} : null) };
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 30, idlePollMs: 5 } });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    h.applyAnswer(catchAnswer(), 2);
+    await sleep(30);
+    riteUp = true;
+    window.MinigameFramework.currentMinigame = null;
+    await sleep(80);
+    assert.equal(alerts.length, 0, 'never under the rite screen');
+    riteUp = false;
+    await sleep(80);
+    assert.equal(alerts.length, 0, 'and not after it: the rite lists the catch');
+    h.uninstall();
+});
+
+test('R4: the wait is capped, and a chat still open at the cap does not hide the message', async () => {
+    reset();
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 20, idlePollMs: 5, fallCapMs: 60 } });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    h.applyAnswer(catchAnswer(), 2);
+    await sleep(20);
+    assert.equal(alerts.length, 0, 'not before the cap');
+    await sleep(120);
+    assert.deepEqual(alerts.map((a) => [a.text, a.options?.keep]), [['Dara was stopped on proof.', true]]);
+    h.uninstall();
+});
+
+test('R5: a message raised at the cap under an open chat goes stale once the rite screen is up', async () => {
+    reset();
+    let riteUp = false;
+    globalThis.document = { hidden: false, querySelector: (sel) => (sel === '.rite-overlay' && riteUp ? {} : null) };
+    const h = install({ ...DOOM, start: 50 }, { opts: { idleMs: 20, idlePollMs: 5, fallCapMs: 60 } });
+    window.MinigameFramework.currentMinigame = { name: 'person-chat' };
+    h.applyAnswer(catchAnswer(), 2);
+    await sleep(140);
+    assert.equal(alerts.length, 1);
+    assert.equal(alerts[0].options?.staleIf?.(), false, 'still wanted after the chat');
+    riteUp = true;
+    assert.equal(alerts[0].options.staleIf(), true, 'dropped by the queue under the rite screen');
     h.uninstall();
 });

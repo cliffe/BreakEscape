@@ -27,7 +27,7 @@ module BreakEscape
                      cultists gate gates tiers holdDebriefUntil shot].freeze
     PUBLIC_STAKES_KEYS = %w[rigidity disclosure briefText scoreLine retry solvedTask].freeze
     PUBLIC_FAVOUR_KEYS = %w[unlockFact room item].freeze
-    PUBLIC_QUEST_KEYS = %w[title want unlockFact room item stepLabels closedBy closedText handOver].freeze # personal quests (S4): the rest stays on the server
+    PUBLIC_QUEST_KEYS = %w[title want unlockFact room item stepLabels closedBy closedText handOver relic].freeze # personal quests (S4): the rest stays on the server
     PUBLIC_DEBRIEF_KEYS = %w[heading finishGoesOnLine finishEndsLine].freeze
 
     # The authored case, or nil (no case, or scenario_data not loaded on this row).
@@ -77,8 +77,11 @@ module BreakEscape
     # The one earn point (§5.14 "Earning a cell"). Adds each cell id not already earned to the record's
     # `earned`, skipping a faded one when `fade_check` (every server-earned route; the claim judges its
     # route's `closedBy` instead). Does not save: every caller saves. Returns the ids newly earned.
-    # Runs each new cell's `onEarn` (P10-S2).
-    def earn_cells!(ids, fade_check: true)
+    # Runs each new cell's `onEarn` (P10-S2). `origin` (clue rules 4.1): a Hash, or a callable taking the id,
+    # stored for each newly earned cell as its first-found record (DeductionOrigins). `upgraded` (optional Array):
+    # earned ids whose origin record this call replaced (a find over a told record) are pushed onto it; the return
+    # value is still the newly earned ids only.
+    def earn_cells!(ids, fade_check: true, origin: nil, upgraded: nil)
       return [] unless deduction_case?
 
       cells = deduction_cell_ids
@@ -86,13 +89,19 @@ module BreakEscape
       added = []
       Array(ids).grep(String).uniq.each do |id|
         next unless cells.include?(id)
-        next if record['earned'].include?(id)
+        if record['earned'].include?(id)
+          # extras 8: a find replaces a talk, heard or mail record; `upgraded` (an Array) learns which, so the caller saves
+          upgraded&.push(id) if origin && record_deduction_origin!(id, origin)
+          next
+        end
         next if fade_check && deduction_cell_faded?(id)
 
         record['earned'] << id
         added << id
+        record_deduction_origin!(id, origin) if origin
       end
       added.each { |id| run_on_earn!(id) }
+      refresh_topic_clue_globals! if added.any? # clue rules 5.7: the engine-set ink values (no-op without topicClues)
       added
     end
 
@@ -145,6 +154,8 @@ module BreakEscape
         'closed' => rec['closed'] == true, 'retry' => rec['retry'] || 'none', 'disclosed' => disclosed,
         'finished' => rec['finished'] == true, 'favours' => Array(rec['favours']), 'outcomes' => outcomes, 'deduced' => deduced,
         'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }.tap do |view|
+        known = TopicClues.on?(scenario_data) ? topic_known_keys : []
+        view['known'] = known if known.any? # topics with nothing left to ask about (topic_ask.rb)
         # EH1 "gone quiet": cell ids only, left out when empty so a case with nothing closed carries no new key
         reach = deduction_reach_cells
         view['quiet'] = reach[:quiet] if reach[:quiet].any?
@@ -153,9 +164,15 @@ module BreakEscape
         view['quietText'] = reach[:text] if reach[:text].any?
         # `closed` is already the case-closed flag, so the cell list is `closedCells`: every route closed, shown as "Out of reach"
         view['closedCells'] = reach[:closed] if reach[:closed].any?
+        # Clues by topic (plan B 3.1): the osint page holding the opening clue, where the browser first opens
+        opening_page = topic_opening_page
+        view['openingPage'] = opening_page if opening_page
         if deduction_config&.dig('quests').is_a?(Hash) # personal quests (S4): handed ids; S5: accused members and the finale stamp (no role, no state)
           view['quests'] = Array(rec['quests'])
           view['accused'] = deduction_accused_members
+          # topicClues.earlyCatch: members stopped early on proof (each already beaten, so public)
+          caught = Array(rec['earlyCatches']).grep(String)
+          view['earlyCaught'] = caught.sort if caught.any?
           view['finale'] = deduction_finale?
           # lost fights that raised the tide, for the "Harder because" line (the key is left out at 0)
           lost = deduction_lost_fight_tide_count
@@ -166,7 +183,39 @@ module BreakEscape
           # KO rule: the browser lays a search spot on a knocked-out member (the same for either role)
           view['searchBody'] = true if deduction_search_body?
         end
+        # Clues by topic (4.3): everything the player has been told, in order. Never says whether an entry is true.
+        view['heard'] = topic_heard.deep_dup if BreakEscape::TopicClues.on?(scenario_data)
       end
+    end
+
+    # The osint page key ("site.page", "site.person" for a social profile, or the site id for a page-less site) whose
+    # blocks or posts carry `fact` equal to topicClues.opening.cell; nil without topicClues, an opening cell or such a
+    # page. The opening cell is the clue every player holds from the start, so the key gives nothing away.
+    def topic_opening_page
+      cell = BreakEscape::TopicClues.config(scenario_data)&.dig('opening', 'cell')
+      return nil unless cell.is_a?(String) && !cell.empty?
+
+      holds = lambda do |node|
+        case node
+        when Hash then node['fact'] == cell || node.any? { |k, v| k != 'pages' && holds.call(v) }
+        when Array then node.any? { |v| holds.call(v) }
+        else false
+        end
+      end
+      Array(scenario_data.dig('social', 'osint', 'sites')).each do |site|
+        next unless site.is_a?(Hash) && site['id'].is_a?(String)
+
+        page = Array(site['pages']).find { |pg| pg.is_a?(Hash) && pg['id'].is_a?(String) && holds.call(pg) }
+        return "#{site['id']}.#{page['id']}" if page
+
+        # A social site's profile page: the browser keys it by the profile's `person` (osint-model.js visiblePages)
+        profile = Array(site['profiles']).find do |pr|
+          pr.is_a?(Hash) && pr['person'].is_a?(String) && !pr['person'].empty? && holds.call(pr)
+        end
+        return "#{site['id']}.#{profile['person']}" if profile
+        return site['id'] if holds.call(site)
+      end
+      nil
     end
 
     # How many lost fights raised the tide: the doom record's apply count of each source the lost-fight list
@@ -238,15 +287,17 @@ module BreakEscape
       if facts.is_a?(Hash)
         earned = deduction_earned_cells
         (deduction_cell_ids - earned).each { |id| facts.delete(id) }
+        add_deduction_origins!(facts) # clue rules 4.3: each held fact carries its first-found record
       end
       withhold_case_ties!(filtered)
       filtered
     end
 
-    # roleSets.rules.questConfirm: "vouch", or { body, confirm, cancel } strings with an optional heading. Anything
-    # else is nil (no popup, as before). Only these keys reach the browser.
+    # roleSets.rules.questConfirm, or topicClues.questConfirm in a topic-clue case (which may not declare roleSets):
+    # "vouch", or { body, confirm, cancel } strings with an optional heading. Anything else is nil (no popup, as before). Only these keys reach the browser.
     def self.quest_confirm_setting(config)
-      qc = config.is_a?(Hash) ? config.dig('roleSets', 'rules', 'questConfirm') : nil
+      path = config.is_a?(Hash) && config['topicClues'].is_a?(Hash) ? %w[topicClues] : %w[roleSets rules]
+      qc = config.is_a?(Hash) ? config.dig(*path, 'questConfirm') : nil
       return 'vouch' if qc == 'vouch'
       return nil unless qc.is_a?(Hash) && %w[body confirm cancel].all? { |k| qc[k].is_a?(String) && qc[k].strip != '' }
       return nil if qc.key?('heading') && !qc['heading'].is_a?(String)
@@ -283,8 +334,73 @@ module BreakEscape
       # A constant flag, never an id, because an id names the deal: each game holds only its own deal's hearsay card.
       # It follows roleSets being declared, so it reads the same in every deal of a scenario. With it, #grant_fact on a
       # fact the browser does not hold is claimed from the talking NPC and the server decides (claim_hearsay_fact!).
-      view['hearsayClaims'] = true if config['roleSets'].is_a?(Hash)
+      # A topic case listing a plain fact as an opener or story mark sets it too (authored, so the same in every deal).
+      view['hearsayClaims'] = true if config['roleSets'].is_a?(Hash) || topic_talk_fact_ids.any?
+      tc_view = topic_clues_public_view
+      view['topicClues'] = tc_view if tc_view
       view
+    end
+
+    # Clues by topic, the browser's slice (ENGINE_PLAN_A.md 1.4, BE0's additions of 27 Dec), built fresh, never a slice of
+    # the stored Hash. nil without topicClues, and nil when the case was not dealt (plan A 6.3: not_dealt).
+    # Never here: clue texts or said lines, readers, dealt, undealt, the seed, opener fact ids, which clues are hidden,
+    # chat frames, or any answer (contacts carry contact ids only; the record's `asked` and `breakIns` maps hold answers; only their keys come out).
+    def topic_clues_public_view
+      data = scenario_data
+      return nil unless BreakEscape::TopicClues.dealt(data)
+
+      tc = BreakEscape::TopicClues.config(data)
+      suspects = deduction_suspects
+      rec = deduction_record || {}
+      asked = rec['asked'].is_a?(Hash) ? rec['asked'].keys.grep(String) : []
+      used = rec['breakIns'].is_a?(Hash) ? rec['breakIns'].keys : []
+      held = Set.new(earned_fact_ids)
+      out = { 'tiles' => tc['tiles'].is_a?(Hash) ? tc['tiles'].deep_dup : {},
+              'openers' => suspects.to_h { |s| [s, topic_view_opener_held?(tc, s, held)] },
+              'asked' => asked }
+      if tc['breakIns'].is_a?(Hash)
+        out['breakIns'] = tc['breakIns'].each_with_object({}) do |(s, b), acc|
+          next unless suspects.include?(s) && b.is_a?(Hash)
+
+          acc[s] = { 'object' => b['object'], 'name' => b['name'], 'used' => used.include?(s) }
+        end
+      end
+      contacts = topic_view_contacts(tc, suspects)
+      out['contacts'] = contacts unless contacts.empty?
+      if tc['storyMarks'].is_a?(Hash)
+        out['storyMarks'] = tc['storyMarks'].select { |s, id| suspects.include?(s) && id.is_a?(String) }
+      end
+      cap = tc.dig('askCap', 'perSpeaker')
+      if cap.is_a?(Integer)
+        out['askCap'] = cap
+        out['askCount'] = topic_ask_counts
+      end
+      out['askCost'] = true if tc['askCost'].is_a?(Hash)
+      out['chat'] = tc['chat'].except('frames').deep_dup if tc['chat'].is_a?(Hash)
+      out
+    end
+
+    # { suspect => { 'phone' => npc id, 'email' => correspondent id } }: which contact is which suspect, so the menu can
+    # ask by phone or email. Contact ids only (the page already has those NPCs), rebuilt key by key.
+    def topic_view_contacts(tc, suspects)
+      return {} unless tc['contacts'].is_a?(Hash)
+
+      tc['contacts'].each_with_object({}) do |(s, c), acc|
+        next unless suspects.include?(s) && c.is_a?(Hash)
+
+        entry = %w[phone email].each_with_object({}) { |k, e| e[k] = c[k] if c[k].is_a?(String) && !c[k].empty? }
+        acc[s] = entry unless entry.empty?
+      end
+    end
+
+    # Whether the player holds one of the suspect's openers (the opening cell opens its own suspect). A boolean only.
+    def topic_view_opener_held?(tc, suspect, held)
+      ids = tc.dig('openers', suspect)
+      ids = ids.is_a?(Array) ? ids.grep(String) : []
+      opening = tc.dig('opening', 'cell')
+      owner = opening.is_a?(String) ? BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(opening, 'deduction', 'suspect') : nil
+      ids += [opening] if owner == suspect
+      ids.any? { |id| held.include?(id) }
     end
 
     # { fact => { suspect, slot } }, one entry per cell in fact order, nothing else (§4.1). A fact's
@@ -359,6 +475,7 @@ module BreakEscape
       fact = params['fact'].is_a?(String) && !params['fact'].empty? ? params['fact'] : nil
       refused = { status: :ok, body: { granted: false, facts: {} } }
       return claim_hearsay_fact!(fact, via, id, refused) if fact && dealt_hearsay_intel_ids.include?(fact)
+      return claim_topic_talk_fact!(fact, via, id, refused) if fact && topic_talk_fact_ids.include?(fact)
 
       ids = fact ? [fact] : route_claim_ids(via, id, params['n'])
       return refused if ids.empty?
@@ -369,9 +486,16 @@ module BreakEscape
       return refused if passing.empty?
 
       held_before = route_held_object_ids
-      added = earn_cells!(passing - earned, fade_check: false)
-      save! if added.any?
+      added = earn_cells!(passing - earned, fade_check: false, origin: ->(f) { claim_origin(f, via, id) })
+      # extras 8: a held cell claimed again along one of its own open routes may turn a told record into a find. A replay
+      # (an earned id passes without a route check) never does: claim_origin answers 'found' for any object id.
+      upgraded = (passing & earned).select do |f|
+        deduction_claim_ok?(f, via, id) && record_deduction_origin!(f, claim_origin(f, via, id))
+      end
+      save! if added.any? || upgraded.any?
       body = { granted: true, facts: deduction_cell_entries(passing) }
+      object_text = object_text_answer(via, id, passing)
+      body[:objectText] = object_text if object_text
       # MCI J (M1): the route objects this grant just made fully held, in this answer only (never stored, never re-sent)
       became_held = route_held_object_ids - held_before
       body[:routeHeld] = became_held.sort if became_held.any?
@@ -384,7 +508,18 @@ module BreakEscape
       held = Array(player_state['earnedFacts']).include?(fact)
       return refused unless held || hearsay_claim_ok?(fact, via, npc_id)
 
-      save! if !held && stamp_earned_facts!([fact]).any?
+      save! if !held && stamp_earned_facts!([fact], origin: talk_origin(npc_id, how: 'heard')).any?
+      { status: :ok, body: { granted: true, facts: { fact => public_intel_entry(fact) } } }
+    end
+
+    # Clues by topic: a plain fact the case lists as an opener or story mark ("she trusts you"), told by the NPC whose own
+    # story grants it. Earned onto earnedFacts with a talk origin, never a cell; the answer has a hearsay claim's shape,
+    # and the refusal is the same as any other. A repeat replays. The tc_ globals it changes ride the answer.
+    def claim_topic_talk_fact!(fact, via, npc_id, refused)
+      held = Array(player_state['earnedFacts']).include?(fact)
+      return refused unless held || topic_talk_claim_ok?(fact, via, npc_id)
+
+      save! if !held && stamp_earned_facts!([fact], origin: talk_origin(npc_id)).any?
       { status: :ok, body: { granted: true, facts: { fact => public_intel_entry(fact) } } }
     end
 
@@ -543,6 +678,52 @@ module BreakEscape
       closing.flatten.all? { |g| FADE_GLOBAL_PREFIXES.any? { |pre| g.start_with?(pre) } }
     end
 
+    # Joined server review, major 1: an objectTexts object (a room object, a container's item, a carried or dropped
+    # copy) carries its dealt text only once its cell is earned, or when its entry is inSight and the object is open,
+    # reachable and in a room the player has reached (as the claim reads it; a preview never counts). Otherwise the
+    # field holds the author's words, and the claim that earns the cell sends the dealt text (object_text_answer). The
+    # node gains no key either way, so a withheld text looks the same as a shown one.
+    def withhold_object_text!(node)
+      entries = object_text_entries
+      entry = entries.empty? ? nil : entries[node['id']]
+      return unless entry
+      # An earned clue says so, so its reader opens with no wait. Only earned ones: it marks no hidden clue.
+      node['clueEarned'] = true if deduction_earned_cells.include?(entry['cell'])
+
+      field = entry['field'].is_a?(String) ? entry['field'] : BreakEscape::TopicObjectTexts::DEFAULT_FIELD
+      return unless node.key?(field) && !object_text_shown?(node['id'], entry)
+
+      authored = BreakEscape::TopicObjectTexts.authored_text(scenario_data, node['id'])
+      authored ? node[field] = authored : node.delete(field)
+    end
+
+    def object_text_entries
+      return BreakEscape::TopicObjectTexts.entries(scenario_data) unless @route_walk
+
+      @route_walk[:object_texts] ||= BreakEscape::TopicObjectTexts.entries(scenario_data)
+    end
+
+    def object_text_shown?(obj_id, entry)
+      return true if deduction_earned_cells.include?(entry['cell'])
+      return false unless entry['inSight'] == true
+
+      room = BreakEscape::DeductionRoutes.object_room(scenario_data, obj_id)
+      room.is_a?(String) && player_reached_room?(room) && !route_box_shut?(obj_id) && route_item_reachable?(obj_id)
+    end
+
+    # The dealt text of an objectTexts object whose cell this claim granted, for the page's reader: { id, field, text },
+    # sent for every such object (open or shut before, in sight or not), so the answer marks no hidden clue. nil otherwise.
+    def object_text_answer(via, id, granted)
+      return nil unless via == 'object'
+
+      entry = BreakEscape::TopicObjectTexts.entries(scenario_data)[id]
+      return nil unless entry && granted.include?(entry['cell'])
+
+      field = entry['field'].is_a?(String) ? entry['field'] : BreakEscape::TopicObjectTexts::DEFAULT_FIELD
+      text = BreakEscape::DeductionRoutes.find_object(scenario_data, id)&.dig(field)
+      text.is_a?(String) ? { id: id, field: field, text: text } : nil
+    end
+
     # §4.1 for the route list: the ids of the cells an object offers never ship. The shipped copy carries only
     # `routeHeld: true` once every one is held, and nothing otherwise.
     def withhold_route_facts!(node)
@@ -568,6 +749,8 @@ module BreakEscape
         entry = facts[id].deep_dup
         BreakEscape::AuthorNotes.strip_notes!(entry, BreakEscape::ScenarioSchema.at('#/definitions/socialIntelFact'))
         BreakEscape::DeductionRoutes.strip_debrief_text!(entry)
+        origin = deduction_origin(id)
+        entry['origin'] = origin.deep_dup if origin
         out[id] = entry
       end
     end
@@ -645,6 +828,11 @@ module BreakEscape
         # EH1 revolver: the rounds count, written only by the shot route and the run's seed
         rounds = BreakEscape::DeductionAccusation.shot_rounds_global(config['shot'])
         names << rounds if rounds
+        # Clues by topic (plan B 5.7): the engine-set ink values, written only by the server
+        names.concat(BreakEscape::TopicClues.ink_var_names(data))
+        # Relic quests: pq_<s>_wants (the wanted clue id), written only by POST deduction/quest_ask, and pq_<s>_ready
+        # (the asked-for relic is held), written only from the server's inventory. pq_<s>_taken is set with _wants
+        names.concat(BreakEscape::RelicQuests.wants_global_names_in(data))
         names.uniq.sort
       end
 
@@ -677,6 +865,7 @@ module BreakEscape
     # POST deduction/verdict { suspect, value, kind, source } (§5.14 "Verdicts").
     def record_deduction_verdict!(params)
       return deduction_no_case unless deduction_case?
+      return { status: :conflict, body: { error: 'not_dealt' } } if deduction_topic_undealt? # a failed topic deal
       return deduction_not_available if deduction_quests_case? # personal quests S5: the fight settles, not a verdict
 
       prune_deduction_effects!
@@ -732,6 +921,7 @@ module BreakEscape
     def close_deduction_case!(params)
       return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
+      return { status: :conflict, body: { error: 'not_dealt' } } if deduction_topic_undealt? # a failed topic deal
 
       prune_deduction_effects!
       rec = deduction_record!
@@ -772,6 +962,7 @@ module BreakEscape
     def retry_deduction_case!(params)
       return deduction_not_available if deduction_quests_case? # personal quests S5: shut for a quests case
       return deduction_no_case unless deduction_case?
+      return { status: :conflict, body: { error: 'not_dealt' } } if deduction_topic_undealt? # a failed topic deal
 
       prune_deduction_effects!
       rec = deduction_record!
@@ -837,7 +1028,7 @@ module BreakEscape
         return { status: :unprocessable_entity, body: { error: 'item not held', case: deduction_client_case } }
       end
 
-      earn_cells!(cells, fade_check: false)
+      earn_cells!(cells, fade_check: false, origin: { 'how' => 'favour', 'from' => s })
       rec['favours'] << s
       write_server_globals!("deduction_favour_#{s}" => true)
       deduction_mark_ran!(token)
@@ -850,11 +1041,45 @@ module BreakEscape
       { status: :ok, body: { case: deduction_client_case, facts: deduction_cell_entries(cells), effects: effects } }
     end
 
+    # The cells a favour (errand) or quest hand-in pays. With topicClues, only the cells that declare the errand as a
+    # route ({ via: 'favour', id: suspect }), so an errand earns its one clue and not the suspect's whole row (plan B 3.1).
     def deduction_favour_cells(suspect)
       return [] if deduction_config['favourGrants'] == 'reward'
+      return deduction_suspect_cells(suspect) unless BreakEscape::TopicClues.on?(scenario_data)
 
       facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+      deduction_suspect_cells(suspect).select do |c|
+        Array(facts.dig(c, 'deduction', 'routes')).any? { |r| r.is_a?(Hash) && r['via'] == 'favour' && r['id'] == suspect }
+      end
+    end
+
+    # Every cell about one suspect (a knocked-out suspect's search earns them all, BE0's ruling).
+    def deduction_suspect_cells(suspect)
+      facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
       deduction_cell_ids.select { |c| facts.dig(c, 'deduction', 'suspect') == suspect }
+    end
+
+    # Clues by topic (plan A 1.3): a served read of a reader log earns that reader's shown cells, as certain, origin
+    # { how: 'hack', place }. nil when the source is not a reader of a dealt case; otherwise { facts:, place: }, where
+    # facts holds the reader's held cells (a repeat read earns nothing new and answers the same). Saves when it earns.
+    def earn_topic_reader!(source_id)
+      reader = BreakEscape::TopicClues.config(scenario_data)&.dig('readers', source_id)
+      return nil unless reader.is_a?(Hash) && BreakEscape::TopicClues.dealt(scenario_data) && deduction_case?
+
+      # A pick reader (RULES_V63_SPEC.md section 1) earns nothing on a read: the pick earns. Its facts are the picked
+      # cell once held.
+      pick = BreakEscape::TopicClues.pick_reader?(scenario_data, source_id)
+      cells = BreakEscape::TopicClues.reader_earns(scenario_data, source_id, picked: topic_log_picks[source_id])
+      cells &= deduction_earned_cells if pick
+      place = reader['place'].is_a?(String) ? reader['place'] : nil
+      origin = { 'how' => 'hack' }
+      origin['place'] = place if place
+      upgraded = []
+      added = pick ? [] : earn_cells!(cells, fade_check: false, origin: origin, upgraded: upgraded)
+      save! if added.any? || upgraded.any?
+      out = { facts: deduction_cell_entries(cells) }
+      out[:place] = place if place
+      out
     end
 
     def deduction_favour_offered?(suspect, favour)
@@ -953,16 +1178,20 @@ module BreakEscape
           unlock_object!(action['objectId'].to_s) if action['objectId'].present?
         when 'grant_fact'
           if deduction_cell_ids.include?(action['fact'])
-            earn_cells!([action['fact']], fade_check: false)
+            earn_cells!([action['fact']], fade_check: false, origin: { 'how' => 'story' })
             entry = deduction_cell_entries([action['fact']])[action['fact']]
             effect['entry'] = entry if entry
+          elsif (talk = server_grant_talk_facts!([action['fact']])).any?
+            effect['entry'] = talk[action['fact']]
           end
         when 'grant_facts'
           cells = BreakEscape::DeductionRoutes.fact_ids(action['facts']) & deduction_cell_ids
           if cells.any?
-            earn_cells!(cells, fade_check: false)
+            earn_cells!(cells, fade_check: false, origin: { 'how' => 'story' })
             effect['entries'] = deduction_cell_entries(cells)
           end
+          talk = server_grant_talk_facts!(BreakEscape::DeductionRoutes.fact_ids(action['facts']))
+          effect['entries'] = (effect['entries'] || {}).merge(talk) if talk.any?
         end
         client << effect
       end
@@ -971,6 +1200,17 @@ module BreakEscape
       entry = { 'token' => token, 'actions' => client }.merge(extra)
       (record.call['effects'] ||= []) << entry
       [entry.deep_dup]
+    end
+
+    # A server-run grant of a topic case's listed plain facts (openers, story marks): the scenario's own list is the
+    # route, so each is stamped with a story origin. { id => public entry } for the ids held after it; {} for any other id.
+    def server_grant_talk_facts!(ids)
+      listed = Array(ids).grep(String) & topic_talk_fact_ids
+      return {} if listed.empty?
+
+      stamp_earned_facts!(listed, origin: { 'how' => 'story' })
+      held = Array(player_state['earnedFacts'])
+      listed.select { |f| held.include?(f) }.to_h { |f| [f, public_intel_entry(f)] }
     end
 
     def deduction_ran?(token)
@@ -1536,12 +1776,7 @@ module BreakEscape
     def deduction_claim_ok?(fact, via, id)
       return false unless CLAIM_VIAS.include?(via)
 
-      entry = BreakEscape::DeductionRoutes.intel_facts(scenario_data)[fact]
-      return false unless entry.is_a?(Hash) && entry['deduction'].is_a?(Hash)
-
-      route = Array(entry['deduction']['routes']).find do |r|
-        r.is_a?(Hash) && r['via'] == via && (%w[osint mail].include?(via) || r['id'] == id)
-      end
+      route = deduction_claim_route(fact, via, id)
       return false unless route
       return false if Array(route['closedBy']).any? { |g| g.is_a?(String) && global_true?(g) }
 
@@ -1553,9 +1788,21 @@ module BreakEscape
 
         route_source_reachable?(via, id)
       when 'mail' then found_mail_claim_ok?(fact)
-      when 'ops' then technique_finding_used?(route['id'])
+      when 'ops' then deduction_ops_claim_ok?(fact, route['id'])
       else true
       end
+    end
+
+    # An ops route: the technique's finding was used. With topicClues, a route whose id is a reader (a log source) also
+    # counts once that log was served, and only for a cell whose dealt clue the reader shows (a "not seen" row earns
+    # nothing, whatever the evidence).
+    def deduction_ops_claim_ok?(fact, id)
+      readers = BreakEscape::TopicClues.config(scenario_data)&.dig('readers')
+      return technique_finding_used?(id) unless readers.is_a?(Hash) && readers.key?(id)
+      # A pick reader accepts only the picked cell (RULES_V63_SPEC.md section 1).
+      return false unless BreakEscape::TopicClues.reader_earns(scenario_data, id, picked: topic_log_picks[id]).include?(fact)
+
+      technique_finding_used?(id) || logs_read.include?(id)
     end
 
     # A route whose clue is on a PC can also be read over the network. Its `remotePc` names that PC, and a session held
@@ -1572,7 +1819,13 @@ module BreakEscape
     # where.value (claim-reach R1 M2): the server stores such a global before the browser hears of it, so the claim
     # always comes after. A client-written global is not checked: its sync usually lands after the claim.
     def route_source_reachable?(via, id)
-      return route_item_reachable?(id) if via == 'object'
+      if via == 'object'
+        # Extras 2 (review R2 major 3): an objectTexts object that is locked or step-gated gives nothing until it is
+        # open, so a forged claim cannot take its clue first. Other route objects are unchanged.
+        return false if BreakEscape::TopicObjectTexts.entries(scenario_data).key?(id) && route_box_shut?(id)
+
+        return route_item_reachable?(id)
+      end
 
       trigger = BreakEscape::DeductionRoutes.list(scenario_data['triggers']).find { |t| t['id'] == id }
       return true unless trigger
@@ -1748,6 +2001,7 @@ module BreakEscape
       case node
       when Hash
         withhold_route_facts!(node) if node.key?('routeFacts') || node.key?('routeKeepsText')
+        withhold_object_text!(node) if node['id'].is_a?(String)
         if node['revealsFacts'].is_a?(Array)
           kept = node['revealsFacts'].reject { |f| unearned.include?(f) }
           kept.empty? && node['revealsFacts'].any? ? node.delete('revealsFacts') : node['revealsFacts'] = kept

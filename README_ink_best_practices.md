@@ -322,6 +322,20 @@ Tag every choice in a menu or none of them. A gap in a tagged menu keeps an empt
 
 Give each choice one kind. If two fit, pick what the player is mainly doing. The kind describes the move, never the outcome: don't pick one to hint that a choice is right, risky or leads to a clue. A tag after the bracket is not on the choice, and dialoguelint (run by the validator) reports unknown kinds and misplaced tags. Icons don't make a long menu short: keep about six choices or fewer on show at once, retiring spent topics with `*` or conditions. `scenarios/test_choice_kinds` shows every kind.
 
+### Choice gates: `#needs:`
+
+Put `#needs:<global>` **inside the brackets** to show a choice greyed until that global is true. `#needs_reason:<key>` picks the line shown on the greyed choice; without it the player reads "Not yet. Find what this needs first."
+
+```ink
++ [Ask about the locked ledger #needs:found_ledger #needs_reason:needs_ledger]
+```
+
+```json
+"social": { "deduction": { "strings": { "needs_ledger": "You need to have seen the ledger." } } }
+```
+
+The global is an ink `VAR` or a `globalVariables` key. The key is either one of your own, starting `needs_` and defined in `social.deduction.strings` (plain text, cut at 120 characters), or an engine string key from `deduction-strings.js`. The validator errors on an unknown key and warns on an undeclared global.
+
 ### Hub Structure Pattern
 
 ```ink
@@ -1629,6 +1643,31 @@ Done. I'll take it from here. #verdict_close #exit_conversation
 - Reach it only through a choice with a sibling choice whose text begins `Not yet` (DL12 checks the words). The close warning belongs in the speaker's own voice.
 - Make it the last action tag on its line. Put `#unlock_door`, `#set_global` and the rest before it, so they run while the chat still has its NPC. `#exit_conversation` may follow.
 - Do not also end the scene with `#complete_task` in the same knot. The debrief's Finish does that.
+
+### `#quest_ask[:<suspect>]`
+
+Relic quests only (a topic-clue case). The player asks what a suspect wants, and the server picks the relic. With no suspect it names the NPC in the conversation.
+
+```ink
++ [Lost anything?]
+    Let me think. #quest_ask:ash
+    { pq_ash_wants == "key_bells": There's a bell off the old chapel. I'd like it back. }
+```
+
+- The tag waits for the server, so the next line can read `pq_<s>_wants` (the wanted relic's clue id). Declare `VAR pq_<s>_wants = ""`.
+- It also sets `pq_<s>_refused`: `""` when the request landed, else `closed`, `out_of_reach`, `talk_closed`, `request` (the call failed) or `ignored` (no deduction board).
+- Give the branches an `- else:` line for a refusal.
+
+### `#quest[:<suspect>]`
+
+Hands in a suspect's quest. The server picks the item, so the tag names only the suspect.
+
+```ink
+Thanks. That means a lot. #quest:ash
+```
+
+- The tag waits for the server. `pq_<s>_refused` is `""` when the hand-in landed, else the reason: the server's (such as `steps`, `not asked`, `item not held`), `kept` (the player chose to keep it), `busy`, `request` or `ignored`.
+- `pq_<s>_handed` is set by every hand-in, so gate thank-you lines on it.
 
 ### `#deduction_favour[:<suspect>]`
 

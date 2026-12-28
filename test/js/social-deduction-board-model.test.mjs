@@ -201,10 +201,26 @@ test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; ever
     // 89: searchKnown (a search of a cultist whose cells are all held already)
     // 93: the revolver's three (shotConfirm, shotConfirmYes, shotWitnesses)
     // 94: accuseConfirmNoErrand and tileQuietText came in on two branches that both wrote 93
-    // 117: the casebook book's twenty (bookCertain ... bookNoCopies, bookCloseClue ... bookNotes) and the origin line's three (originIn, originPhone, originEmail)
-    // 121: the book's outcome words (bookTruthClear, bookSummaryNamed, bookSummaryWrong, bookSummaryClear)
-    // 124: the book's why line and missing clue in a person's words, and its heading over hearsay (bookWhyNo, bookWhyNoClue, bookHeadingTold)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 124, 'a new overridable row updates this count');
+    // 105: topic clues' eleven (askNoOpener, askCap, needsClue, breakinKnown, askOutOfReach, askTalkClosed, askClosed, askYourself, askBack, breakinHeading, breakinLeave)
+    // 107: the break-in's two refusals (breakinNotOpen, breakinNothingNew); 108: askFailed (a failed or busy ask or break-in)
+    // 131: the casebook book's twenty (bookCertain ... bookNoCopies, bookCloseClue ... bookNotes) and the origin line's three (originIn, originPhone, originEmail), from be0/casebook-book
+    // 135: the book's outcome words (bookTruthClear, bookSummaryNamed, bookSummaryWrong, bookSummaryClear)
+    // 138: the book's why line and missing clue in a person's words, and its heading over hearsay (bookWhyNo, bookWhyNoClue, bookHeadingTold), from be0/casebook-book
+    // 142/143: casebook-book's later rows (bookKeyGuilty, bookNotes, originIn, ...) took it to 143 without this count
+    // 159: the door log that opens one name, sixteen (logPickIntro ... logPickClosed, RULES_V63_SPEC.md section 1)
+    // 165: the clue live fixes' six (hearsayAsked, bookCountsKeyOnly, bookKeyCopies, bookToldSame, questInOrder, questNotInOrder)
+    // 167: a topic case's proved-false line (bookWrongShows, bookWrongShow)
+    // 168: a topic case's gate line (questGateOutside)
+    // 170: the Ask about list's count (askLeftMany, askLeftOne)
+    // 171: an errand whose clue you had (errandKnew)
+    // 174: the break-in's find in its window (breakinFound, breakinFoundLine)
+    // 175: the Ask about list's cost line (askCostLine)
+    // 176: who was stopped on proof (threatStopped)
+    // 179: the Counts page's people line (bookHaveOne, bookHaveMany) and the refusal of a certain topic (askKnown)
+    // 180: a member beaten without proof (stayedNoProof)
+    // 181: the question before a call with no way back (makeCallAsk)
+    // 182: the Ask about list when only hearsay is held about someone (askHeardOnly)
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 182, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);

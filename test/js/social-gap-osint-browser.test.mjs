@@ -224,7 +224,7 @@ test('a withheld deduction cell (grantFact answers pending) reads "Noted" and is
         const r = s.selectBlock(blk);
         assert.deepEqual(claims, ['withheld_cell']);
         assert.equal(r.outcome, 'noted');
-        assert.match(os(s).live, /^Noted: /);
+        assert.match(os(s).live, /^Noted/); // a withheld cell names its clue once the server answers (osint-noted-names-clue.test.mjs)
         assert.deepEqual(os(s).collected, ['withheld_cell']);
         assert.equal(os(s).last.outcome, 'noted');
 

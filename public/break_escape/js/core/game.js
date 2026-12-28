@@ -9,7 +9,7 @@ import { chooseBootRoom, visitedRoomsForBoot } from './ko-respawn.js';
 import { minigameBlocksAttacks, startWakeGrace } from '../systems/npc-attack-guard.js';
 import { setHeldFormatVersion, showBootstrapRefusal } from '../format-guard.js';
 import { initializeInventory, processInitialInventoryItems, registerTrayRule, refreshInventoryTray } from '../systems/inventory.js';
-import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange } from '../systems/interactions.js';
+import { checkObjectInteractions, setGameInstance, isObjectInInteractionRange, restoreWifiCardsSeen } from '../systems/interactions.js';
 import { wallClearFrom, findClearStandPoint, sameRoomFrom, playerFeet, roomIdOfTarget } from '../systems/interaction-walls.js';
 import { openDoorwayWalkThrough, canonicalDoorway, inDoorwayTapZone, personAgainst } from '../systems/path-doorways.js';
 import { sharedTwinYieldsToCurrentRoom, aimX, reachX, reachY, withoutChairsIfOthers, takeablesBeforeChairs, npcGivesWay, objectIdOf, withoutLeavingNpcsIfObjects, walkAwayTracker, occupantUnderTap, npcStandPoint, npcStandPointAllSides, npcTalkMute, freshCardPick } from '../systems/interaction-reach.js';
@@ -1250,6 +1250,7 @@ export function preload() {
     this.load.image('doctors_bag1', 'objects/doctors_bag1.png');
     this.load.image('bp_monitor1', 'objects/bp_monitor1.png');
     this.load.image('sanitiser_bottle1', 'objects/sanitiser_bottle1.png');
+    this.load.image('eh_hip_flask', 'objects/eh_hip_flask.png');
     this.load.image('eye_chart1', 'objects/eye_chart1.png');
     this.load.image('kitchen_counter_sink1', 'objects/kitchen_counter_sink1.png');
     this.load.image('undercounter_fridge1', 'objects/undercounter_fridge1.png');
@@ -2234,6 +2235,8 @@ export async function create() {
         window.gameState.notes = existing;
         console.log(`📝 Restored ${gameScenario.savedNotes.length} note(s) from server`);
     }
+
+    restoreWifiCardsSeen(gameScenario.savedWifiCardsSeen);
 
     // Restore lifted fingerprints (best per owner) so the reader has them after a reload.
     window.restoreBiometricSamples?.(gameScenario.savedBiometricSamples);

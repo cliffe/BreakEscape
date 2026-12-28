@@ -29,7 +29,7 @@ module BreakEscape
     CAPTURE_DEVICE_TYPES = %w[keylogger usb].freeze
 
     # True when this scenario records log reads at all: it declares `social.trackLogReads` (the flag the
-    # browser also reads, so the same in every deal) or a deduction case with `roleSets` or `quests`.
+    # browser also reads, so the same in every deal) or a deduction case with `roleSets`, `quests` or `topicClues`.
     # Any other scenario (one without the flag) never posts and never writes `logsRead`.
     def quest_log_tracking?
       social = scenario_data.is_a?(Hash) ? scenario_data['social'] : nil
@@ -37,7 +37,7 @@ module BreakEscape
       return true if social['trackLogReads'] == true
 
       deduction = social['deduction']
-      deduction.is_a?(Hash) && (deduction.key?('roleSets') || deduction.key?('quests'))
+      deduction.is_a?(Hash) && (deduction.key?('roleSets') || deduction.key?('quests') || deduction['topicClues'].is_a?(Hash))
     end
 
     # Adds a declared source id to logsRead. Returns :added, :known (already held, no save) or nil

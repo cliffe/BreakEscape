@@ -1,0 +1,13 @@
+{
+  "key": "cf75247761d9085287d603e96d3ce59e",
+  "npc": "beatrix",
+  "text": "You've read my posts? I hope you liked the sunsets.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:14:07Z"
+}

@@ -22,7 +22,8 @@ for (const rel of ['minigames/intel-board/intel-board-minigame.js', 'minigames/i
     'systems/social-deduction.js', 'systems/deduction-strings.js', 'systems/doom-model.js', 'utils/global-condition.js', 'utils/parse-literal.js', 'utils/npc-headshot.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
-    'systems/global-writer.js', 'systems/social-influence.js', 'ui/influence-bar.js']) {
+    'systems/global-writer.js', 'systems/social-influence.js',
+    'systems/deduction-runtime.js', 'systems/body-search.js', 'systems/player-idle.js', 'systems/social-intel.js', 'ui/influence-bar.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -137,6 +138,39 @@ test('a row has one box per clue: five tiles, found or not', async () => {
     assert.ok(scene.container.querySelector('.ded-book'));
     assert.equal(boxes(scene, 'okafor').length, 5);
     assert.equal(boxes(scene, 'okafor').filter((b) => b.dataset.state === 'shown').length, 2);
+});
+
+test('an answer asked in chat is pencilled on their page at once, counted, with its clue icon and name', async () => {
+    const { installDeductionRuntime } = await import(pathToFileURL(join(dir, 'systems/deduction-runtime.js')));
+    const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
+    window.gameState = { globalVariables: globals };
+    window.gameScenario = { social };
+    const answer = { asked: true, heard: HEARD, line: 'Okafor wants the Codex, I hear.' };
+    const rt = installDeductionRuntime({ scenario: { social }, api: { post: async () => clone(answer) } });
+    try {
+        assert.equal((await rt.ask({ speaker: `${A}venn`, about: `${A}okafor`, topic: 'want' })).ok, true);
+        current?.cleanup?.();
+        document.body.innerHTML = '';
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        const scene = new IntelBoardMinigame(container, { mode: 'deduction', runtime: rt });
+        scene._sceneType = 'intel-board';
+        window.MinigameFramework.currentMinigame = scene;
+        scene.init();
+        scene.start();
+        await scene.deductionReady;
+        current = scene;
+        assert.equal(boxes(scene, 'okafor').find((b) => b.classList.contains('ded-book-hs'))?.dataset.state, 'pencil');
+        const page = scene.container.querySelector('.ded-book-person');
+        const line = page.querySelector('.ded-book-clue.ded-hs-pencil');
+        const label = social.deduction.clues.wants_codex.label;
+        assert.equal(line.querySelector('.ded-book-cluename').textContent, label);
+        assert.match(line.querySelector('.ded-book-clueart .ded-glyph-img').getAttribute('src'), /ic-wants-codex/);
+        assert.match(page.querySelector('.ded-book-count').textContent, /^2 of 5 clues/);
+        assert.match(scene.container.querySelector('.ded-book-total').textContent, /^2 of /);
+    } finally {
+        rt.uninstall();
+    }
 });
 
 test('hearsay takes the place of an empty tile of its topic, not a sixth box', async () => {
@@ -337,6 +371,17 @@ test('every row\'s topic group is as wide as the widest row\'s, so tiles stay un
     for (const g of groups) assert.equal(g.style.getPropertyValue('--n').trim(), String(heads));
 });
 
+test('a member stopped early on proof says so on their own page, and on no other', async () => {
+    const line = (scene) => scene.container.querySelector('.ded-book-person .ded-book-caught');
+    const { scene } = await openBook(['a_okafor_pass']);
+    assert.equal(line(scene), null);
+    for (const [who, want] of [['okafor', 'Stopped early, on proof.'], ['nobody', null]]) {
+        const { social, globals } = pub(['a_okafor_pass'], null, bookFx());
+        const { scene: s2 } = await open({ social, globals, caseView: { earlyCaught: [`${A}${who}`] } });
+        assert.equal(line(s2)?.textContent ?? null, want);
+    }
+});
+
 test('an empty clue on the person page hints at a search only when the case has one', async () => {
     const { scene } = await openBook(['a_okafor_pass']);
     const hows = [...scene.container.querySelectorAll('.ded-book-person .ded-book-clue.is-empty .ded-book-cluehow')].map((x) => x.textContent);
@@ -483,6 +528,11 @@ test('the line under the book: "Your marks are only notes. You name everyone at 
     const { scene } = await open({ social, globals });
     const note = scene.container.querySelector('.ded-book-foot .ded-notes');
     assert.equal(note.textContent, 'Your marks are only notes. You name everyone at the end.');
+    // personal quests: people are accused as the game goes, and nobody is named at the end
+    f.deduction.quests = { okafor: { title: 'Her book', want: 'She wants a book.' } };
+    const q = pub(['a_okafor_pass'], null, f);
+    const quests = await open({ social: q.social, globals: q.globals });
+    assert.equal(quests.scene.container.querySelector('.ded-book-foot .ded-notes').textContent, 'Accuse people to their faces, before you make the final call.');
     const other = await openBook(['a_okafor_pass']);
     assert.match(other.scene.container.querySelector('.ded-book-foot .ded-notes').textContent, /accuse them to their face/);
 });
@@ -691,4 +741,160 @@ test('at the report form, the footer does not tell the player to go to the repor
     const { scene } = await open({ ...pub(['a_okafor_pass'], null, f), params: { allowSubmit: true } });
     assert.ok(scene.container.querySelector('[data-control="make-call"]'));
     assert.doesNotMatch(scene.container.querySelector('.ded-book-foot').textContent, /report form on the desk/);
+});
+
+test('topic case: a clue only heard takes the place of one "not yet known" card of its topic', async () => {
+    const empties = (scene) => scene.container.querySelectorAll('.ded-book-person .ded-book-clue.is-empty').length;
+    const run = async (topic) => {
+        const f = bookFx();
+        if (topic) f.deduction.topicClues = {};
+        const { social, globals } = pub(['a_okafor_pass'], null, f);
+        return (await open({ social, globals, heard: HEARD })).scene;
+    };
+    assert.equal(empties(await run(false)), 4, 'other cases are as before');
+    const scene = await run(true);
+    assert.equal(empties(scene), 3);
+    assert.equal(scene.container.querySelectorAll('.ded-book-person .ded-book-clue').length, 5);
+    assert.equal(scene.container.querySelectorAll('.ded-book-person .ded-book-clue[data-slot="want"].ded-hs-pencil').length, 1);
+});
+
+test('no room loaded: a met person\'s portrait has a picture from the bootstrap face; an unmet one the silhouette', async () => {
+    const { headshot } = await import(pathToFileURL(join(dir, 'minigames/intel-board/deduction-view.js')));
+    const Old = globalThis.Image;
+    globalThis.Image = class { set src(v) { setTimeout(() => { this.naturalWidth = 32; this.naturalHeight = 32; this.onload(); }, 0); } };
+    try {
+        assert.equal(window.npcManager, undefined, 'no NPC records: nothing is loaded');
+        const social = { people: [{ id: 'ash', name: 'Ash', face: { spriteSheet: 'daniel_seo' } }, { id: 'dara', name: 'Dara' }] };
+        const met = headshot('ash', social);
+        const unmet = headshot('dara', social);
+        await new Promise((r) => setTimeout(r, 10));
+        assert.match(met.style.backgroundImage, /daniel_seo_headshot\.png/);
+        assert.match(unmet.style.backgroundImage, /pc-user-silhouette/);
+    } finally { globalThis.Image = Old; }
+});
+
+// ---------------------------------------------------------------- every source of a clue on hover, focus and tap
+// (the owner: hovering over or clicking on the clue shows the text version including where the player obtained it)
+const heardOf = (who, clue = 'wants_codex', text = 'Okafor wants the Codex, I hear.', extra = {}) => ({ about: `${A}okafor`, topic: 'want', clue, from: `${A}${who}`, text, ...extra });
+const numbered = (list) => list.map((e, i) => ({ n: i + 1, ...e }));
+const tipText = (scene) => tipOf(scene)?.querySelector('.ded-cluetip-text').textContent ?? null;
+const wantBoxes = (scene) => boxes(scene, 'okafor').filter((b) => b.dataset.slot === 'want');
+const count = (s, re) => (s.match(re) || []).length;
+
+test('two people say the same thing: one box, no "+n", and hover, focus and tap list both, the words once', async () => {
+    const heard = numbered([heardOf('venn'), heardOf('marsh', 'wants_codex', 'Okafor wants the Codex, I hear.', { channel: 'phone' })]);
+    const { scene } = await openBook(['a_okafor_pass'], { heard, seen: ['a_okafor_pass'] });
+    const [b] = wantBoxes(scene);
+    assert.ok(b.classList.contains('ded-book-hs'));
+    assert.equal(rowOf(scene, 'okafor').querySelector('.ded-book-moreheard'), null, 'one clue heard twice is not "+1"');
+    hover(b);
+    const words = tipText(scene);
+    assert.equal(count(words, /Okafor wants the Codex, I hear\./g), 1, `said once: ${words}`);
+    assert.match(words, /^Hearsay: /);
+    assert.match(words, /Helen Venn said so\./);
+    assert.match(words, /Imogen Marsh said so, by phone\./);
+    leave(b);
+    b.focus();
+    assert.equal(tipText(scene), words, 'focus shows the same');
+    b.blur();
+    click(b);
+    assert.ok(tipOf(scene).classList.contains('is-pinned'));
+    assert.equal(tipText(scene), words, 'a tap shows the same');
+    assert.match(scene.container.querySelector('.ded-book-total').textContent, /^2 of /, 'one clue, counted once');
+});
+
+test('a found clue and hearsay of the same answer: Certain, its source, and who told you the same', async () => {
+    const heard = numbered([heardOf('venn'), heardOf('marsh')]);
+    const { scene } = await openBook(['a_okafor_pass', 'a_okafor_want'], { heard, seen: ['a_okafor_pass', 'a_okafor_want'] });
+    const [b] = wantBoxes(scene);
+    assert.equal(b.dataset.state, 'shown');
+    hover(b);
+    const words = tipText(scene);
+    assert.match(words, /^Certain: Okafor: wants the Codex\./);
+    assert.match(words, /Helen Venn and Imogen Marsh told you the same\./);
+    assert.doesNotMatch(words, /Hearsay/);
+});
+
+test('a clue someone told you and someone else said too: one pencil box, both sources', async () => {
+    const f = bookFx();
+    f.intelFacts.a_okafor_want.origin = { how: 'talk', from: `${A}venn` };
+    const { social, globals } = pub(['a_okafor_pass', 'a_okafor_want'], null, f);
+    globals['ded_seen:a_okafor_pass'] = true; globals['ded_seen:a_okafor_want'] = true;
+    const { scene } = await open({ social, globals, heard: numbered([heardOf('marsh')]) });
+    const want = wantBoxes(scene);
+    assert.equal(want.length, 1);
+    assert.equal(rowOf(scene, 'okafor').querySelector('.ded-book-moreheard'), null);
+    hover(want[0]);
+    const words = tipText(scene);
+    assert.match(words, /^Hearsay: Okafor: wants the Codex\./);
+    assert.match(words, /Helen Venn/);
+    assert.match(words, /Imogen Marsh said so\./);
+    const page = scene.container.querySelector('.ded-book-person');
+    const rows = [...page.querySelectorAll('.ded-book-clue')].filter((li) => /wants the Codex/.test(li.textContent));
+    assert.equal(rows.length, 1, 'one card on their page, with both people');
+    assert.match(rows[0].textContent, /Helen Venn/);
+    assert.match(rows[0].textContent, /Imogen Marsh/);
+});
+
+test('different answers with one box: "+1" sits on the box, and its words list every answer and every source', async () => {
+    const heard = numbered([heardOf('venn'), heardOf('ishikawa', 'wants_promotion', 'Okafor wants a promotion.'), heardOf('marsh')]);
+    const { scene } = await openBook(['a_okafor_pass'], { heard, seen: ['a_okafor_pass'] });
+    const [b] = wantBoxes(scene);
+    const more = rowOf(scene, 'okafor').querySelectorAll('.ded-book-moreheard');
+    assert.equal(more.length, 1);
+    assert.equal(more[0].textContent, '+1', 'one shown plus one more answer (the Codex heard twice is one)');
+    assert.equal(more[0].closest('button'), b, 'the count is on the box it belongs to');
+    hover(b);
+    const words = tipText(scene);
+    assert.match(words, /^Hearsay: Okafor wants the Codex, I hear\./, 'the answer heard first comes first');
+    assert.match(words, /Helen Venn said so\./);
+    assert.match(words, /Imogen Marsh said so\./);
+    assert.match(words, /Hearsay: Okafor wants a promotion\. Yuki Ishikawa said so\./);
+    assert.doesNotMatch(words, /Certain|Confirmed|Wrong|true|check/i, 'nothing says which is right');
+    assert.match(b.getAttribute('aria-label'), /1 more heard/);
+    click(b);
+    assert.equal(tipText(scene), words);
+});
+
+test('five sources and two answers: the words wrap in lines and the box stays inside a phone screen', async () => {
+    const heard = numbered([heardOf('venn'), heardOf('marsh', 'wants_codex', 'Okafor wants the Codex, I hear.', { channel: 'phone' }),
+        heardOf('ishikawa', 'wants_promotion', 'Okafor wants a promotion.'), heardOf('delacroix'), heardOf('barstaff', 'wants_codex', 'Okafor wants the Codex, I hear.', { place: 'the bar' })]);
+    const { scene } = await openBook(['a_okafor_pass'], { heard, seen: ['a_okafor_pass'] });
+    const [b] = wantBoxes(scene);
+    click(b);
+    const words = tipText(scene);
+    for (const name of ['Helen Venn', 'Imogen Marsh', 'Yuki Ishikawa', 'Luc Delacroix', 'Bar staff']) assert.match(words, new RegExp(name));
+    assert.equal(count(words, /Okafor wants the Codex, I hear\./g), 1);
+    assert.ok(words.split('\n').length >= 5, `a line per source: ${JSON.stringify(words)}`);
+    const tip = tipOf(scene);
+    assert.equal(tip.querySelector('.ded-cluetip-text').innerHTML.includes('<'), false, 'plain text');
+    // placeTip keeps a tall box on the screen
+    const w = window.innerWidth; const ht = window.innerHeight;
+    window.innerWidth = 390; window.innerHeight = 844;
+    try {
+        const fake = { offsetWidth: 360, offsetHeight: 300, style: {}, dataset: {} };
+        const anchor = { getBoundingClientRect: () => ({ left: 300, right: 352, top: 700, bottom: 752, width: 52, height: 52 }), querySelector: () => null };
+        placeTip(fake, anchor);
+        const x = parseInt(fake.style.left, 10); const y = parseInt(fake.style.top, 10);
+        assert.ok(x >= 0 && x + 360 <= 390 && y >= 0 && y + 300 <= 844, `on screen: ${x},${y}`);
+    } finally { window.innerWidth = w; window.innerHeight = ht; }
+});
+
+test('the clue words never hold what the casebook does not: an unheard answer is not named', async () => {
+    const { scene } = await openBook(['a_okafor_pass'], { heard: numbered([heardOf('venn')]), seen: ['a_okafor_pass'] });
+    hover(wantBoxes(scene)[0]);
+    assert.doesNotMatch(tipText(scene), /promotion|funding/);
+});
+
+test('ledgerPlaces: one box per clue, however many told it; a found clue keeps its tellers; "+n" counts other clues', () => {
+    const br = {
+        tiles: [{ slot: 'a', state: 'found', clue: 'x' }, { slot: 'a', state: 'unknown' }, { slot: 'b', state: 'unknown' }],
+        hearsay: [{ slot: 'a', clue: 'y', state: 'pencil' }, { slot: 'a', clue: 'y', state: 'pencil' }, { slot: 'a', clue: 'z', state: 'pencil' },
+            { slot: 'a', clue: 'x', state: 'inked' }, { slot: 'a', clue: 'z', state: 'pencil' }, { slot: 'b', clue: 'w', state: 'struck' }]
+    };
+    const out = ledgerPlaces(br);
+    assert.deepEqual([...out.entries()], [[1, 0]]);
+    assert.deepEqual([...out.also.entries()], [[1, [1]], [0, [3]]]);
+    assert.deepEqual(out.over, { a: [[2, 4]] });
+    assert.deepEqual(out.extra, { a: 1 });
 });

@@ -9,7 +9,11 @@
 module ValidateSocial
   module Doom
     TOP_KEYS = %w[label description style icon max start showWhen hideLabelsUntilNear display drift driftBelowMarks
-                  expectMinutes sources thresholds strings witness].freeze
+                  expectMinutes sources thresholds strings riteStrings witness].freeze
+    # Twin of RITE_OWN_MAX in ui/rite-screen.js and of the schema's doom.riteStrings.
+    RITE_STRING_MAX = { 'title' => 40, 'tide' => 60, 'why' => 60, 'noCauses' => 160, 'go' => 24, 'below' => 200, 'start' => 80,
+                        'early' => 120 }.freeze
+    RITE_TIDE_PLACEHOLDERS = %w[<level> <max> <readout> <reading>].freeze
     STYLES = %w[plain tide doom exposure].freeze
     FORMATS = %w[percent value unit band].freeze
     PAUSES = %w[vm conversation minigame].freeze
@@ -214,7 +218,28 @@ module ValidateSocial
       if d.key?('hideLabelsUntilNear') && ![true, false].include?(d['hideLabelsUntilNear'])
         issues << err('DB1: doom.hideLabelsUntilNear must be a boolean')
       end
+      issues.concat(rite_strings(d['riteStrings'])) if d.key?('riteStrings')
       issues
+    end
+
+    def self.rite_strings(strings)
+      return [err('DB1: doom.riteStrings must be an object')] unless strings.is_a?(Hash)
+
+      strings.filter_map do |key, value|
+        next if key.start_with?('_')
+
+        max = RITE_STRING_MAX[key]
+        next err("DB1: doom.riteStrings has an unknown key '#{key}' (the keys are #{RITE_STRING_MAX.keys.join(', ')})") unless max
+        next err("DB1: doom.riteStrings.#{key} must be a string of 1 to #{max} characters") unless text?(value) && value.length <= max
+        # [[:space:]] takes in the no-break space, which the screen trims too
+        next err("DB1: doom.riteStrings.#{key} must not start or end with spaces") if value.match?(/\A[[:space:]]|[[:space:]]\z/)
+        next unless key == 'tide'
+
+        unknown = value.scan(/<\w+>/) - RITE_TIDE_PLACEHOLDERS
+        next if unknown.empty?
+
+        err("DB1: doom.riteStrings.tide has #{unknown.join(', ')}, which would show as written (use #{RITE_TIDE_PLACEHOLDERS.join(', ')})")
+      end
     end
 
     # ---- DB2 ---------------------------------------------------------------------------------------------
@@ -273,6 +298,12 @@ module ValidateSocial
         shot = deduction.is_a?(Hash) ? deduction['shot'] : nil
         noise = shot.is_a?(Hash) ? shot['noiseSource'] : nil
         out << { source: noise, ded: true, where: 'social.deduction.shot.noiseSource' } if noise.is_a?(String)
+        # Topic clues: the cost and early-catch sources are server-only too (the same list as the noise source)
+        topic = deduction.is_a?(Hash) && deduction['topicClues'].is_a?(Hash) ? deduction['topicClues'] : {}
+        %w[askCost breakInCost earlyCatch].each do |key|
+          id = topic[key].is_a?(Hash) ? topic[key]['doomSource'] : nil
+          out << { source: id, ded: true, where: "social.deduction.topicClues.#{key}.doomSource" } if id.is_a?(String)
+        end
         f.ink.each do |file, text|
           text.scan(/#\s*doom_add\s*:\s*([\w-]*)/).flatten.each do |s|
             out << { source: s, ded: false, ink: true, where: "ink tag in #{File.basename(file)}" }

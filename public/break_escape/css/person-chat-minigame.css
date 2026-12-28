@@ -334,6 +334,14 @@
     pointer-events: none;
 }
 
+/* The engine's Back rows: the 7x4 down chevron at 4x, turned to point left */
+.person-chat-choice-button .choice-kind-icon.choice-kind-back {
+    width: 28px;
+    height: 16px;
+    margin: 8px 2px;
+    transform: rotate(90deg);
+}
+
 .person-chat-choice-button .choice-kind-word {
     display: block;
     font-family: 'Press Start 2P', monospace;
@@ -1153,3 +1161,36 @@
 .minigame-container.pc-await-first-display {
     visibility: hidden;
 }
+
+/* Topic clues (plan B 5.3): a greyed choice keeps its label and its click (aria-disabled), a click puts
+   one nudge line under the menu; a hidden one stays in the DOM so the number labels keep their place. */
+.person-chat-choice-button[hidden] { display: none !important; }
+.person-chat-choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
+.person-chat-choice-button[data-greyed="true"]:hover { color: #fff; border-color: #555; }
+/* A locked "Ask about": greyed at once, its reason on the button under the label */
+.person-chat-choice-button[data-reason] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; opacity: 0.6; filter: grayscale(1); }
+.person-chat-choice-button[data-reason]::after { content: attr(data-reason); flex: 1 0 100%; text-align: left; font-size: 16px; line-height: 18px; }
+.person-chat-choices-container .choice-nudge,
+.person-chat-choices-container .ask-left {
+    margin: 4px 0 0;
+    padding: 6px 10px;
+    border: 2px solid #8a8f9c;
+    border-radius: 0;
+    background-color: rgba(20, 20, 20, 0.9);
+    color: #fff;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.4;
+}
+/* phones and short screens: the cost line takes less, so a full list of names still fits under it */
+@media (max-width: 600px), (max-height: 520px) {
+    .person-chat-choices-container .ask-left { margin: 0; padding: 0 8px; line-height: 18px; }
+}
+
+/* "Noted as hearsay" under an Ask about answer (ask-chat.js): the clue's icon at its own 48px in the pencil frame */
+.person-chat-talk-right .ask-noted { display: flex; flex: none; align-items: center; gap: 8px; margin: 4px 0; min-width: 0; }
+.person-chat-talk-right .ask-noted-art { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: #f1e6cd; }
+.person-chat-talk-right .ask-noted-art::after { content: ''; position: absolute; inset: 0; border: 6px solid transparent; pointer-events: none;
+    border-image: url('../assets/ui/casebook_frame_pencil.png') 6 repeat; image-rendering: pixelated; }
+.person-chat-talk-right .ask-noted-icon { width: 48px; height: 48px; image-rendering: pixelated; filter: saturate(0.35); }
+.person-chat-talk-right .ask-noted-text { min-width: 0; font-size: 16px; line-height: 20px; color: #d8d3c4; overflow-wrap: break-word; }

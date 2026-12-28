@@ -539,7 +539,8 @@
 }
 
 .choice-button[hidden] {
-    display: none;
+    /* !important: .choice-button.choice-kind-row (below, same specificity) sets display:flex */
+    display: none !important;
 }
 
 .choice-button:hover {
@@ -581,6 +582,14 @@
     image-rendering: pixelated;
     image-rendering: crisp-edges;
     pointer-events: none;
+}
+
+/* The engine's Back rows: the 7x4 down chevron at 4x, turned to point left */
+.choice-button .choice-kind-icon.choice-kind-back {
+    width: 28px;
+    height: 16px;
+    margin: 8px 2px;
+    transform: rotate(90deg);
 }
 
 .choice-button .choice-kind-word {
@@ -2879,3 +2888,40 @@
 }
 /* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
 .conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+
+/* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), a click puts one
+   nudge line above the replies; a hidden one stays in the DOM so the number labels keep their place. */
+.choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
+.choice-button[data-greyed="true"]:hover { transform: none; }
+.choice-button[data-reason] { opacity: 0.6; filter: grayscale(1); }
+.choice-button[data-reason]::after { content: attr(data-reason); display: block; font-size: 16px; line-height: 18px; }
+.choices-container .choice-nudge,
+.choices-container .ask-left {
+    margin: 0 0 4px;
+    padding: 6px 10px;
+    border: 2px solid #000;
+    border-radius: 0;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 1.4;
+}
+.phone-terminal-theme .choice-nudge,
+.phone-terminal-theme .ask-left { border-color: #00ff41; color: #00ff41; }
+
+/* "Noted as hearsay" under an Ask about answer (ask-chat.js): the clue's icon at its own 48px in the pencil frame */
+.messages-container .ask-noted { display: flex; flex: none; align-items: center; gap: 8px; margin: 4px 0; min-width: 0; }
+.messages-container .ask-noted-art { position: relative; flex: none; display: flex; align-items: center; justify-content: center; width: 60px; height: 60px; background: #f1e6cd; }
+.messages-container .ask-noted-art::after { content: ''; position: absolute; inset: 0; border: 6px solid transparent; pointer-events: none;
+    border-image: url('../assets/ui/casebook_frame_pencil.png') 6 repeat; image-rendering: pixelated; }
+.messages-container .ask-noted-icon { width: 48px; height: 48px; image-rendering: pixelated; filter: saturate(0.35); }
+.messages-container .ask-noted-text { min-width: 0; font-size: 16px; line-height: 20px; color: #000; overflow-wrap: break-word; }
+.phone-social-theme .messages-container .ask-noted-text { color: var(--dm-ink); }
+.phone-terminal-theme .messages-container .ask-noted-text { color: #d8d3c4; }
+
+/* A phone held sideways: a small row, so the end of the answer stays in view above the replies. */
+@media (max-height: 500px) {
+    .messages-container .ask-noted { margin: 2px 0; }
+    .messages-container .ask-noted-art { width: 36px; height: 36px; }
+    .messages-container .ask-noted-art::after { border-width: 3px; }
+    .messages-container .ask-noted-icon { width: 24px; height: 24px; }
+}

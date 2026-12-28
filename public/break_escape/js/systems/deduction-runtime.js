@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName } from './deduction-strings.js';
+import { riteTriggerNow, RITE_AUTO_ORDER, deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -99,8 +99,17 @@ export function claimFor(options) {
  * a blip, and stops its confirm loop but keeps the unsaved state for a later sync (state-sync.js
  * syncConfirmed and _syncOnce). The entry is kept the same way: it is resent only on the next successful
  * sync or game_loaded, so it never loops while the refusal lasts.
+ * not_dealt is a 409 that never clears (the game has no dealt case), so nothing is kept for it.
  */
+const notDealt = (error) => error?.body?.error === 'not_dealt';
+/** A failed call's reason: the server's not_dealt, else 'request'. */
+const failedReason = (error) => (notDealt(error) ? 'not_dealt' : 'request');
+/** True when the request never got the server's own answer: no status, or a 5xx. */
+const unreached = (error) => { const st = error && error.status; return !st || st >= 500; };
+/** The server's refusal code (`error` or `reason` in the body), or null. */
+const serverCode = (error) => { const b = error && error.body; if (!b || typeof b !== 'object') return null; const c = typeof b.error === 'string' ? b.error : b.reason; return typeof c === 'string' && c ? c : null; };
 function keepsEntry(error) {
+    if (notDealt(error)) return false;
     const status = error && error.status;
     return !status || status >= 500 || status === 409 || status === 403;
 }
@@ -279,6 +288,10 @@ export function installDeductionRuntime({
     async function request(route, body) {
         const clientTs = window.stateSync?.nextClientTs?.();
         const answer = await transport.post(`/deduction/${route}`, body);
+        // topic cases: the early catch's fall says who and why (the source's reason is shared by card and rite screen)
+        if (answer && answer.earlyCatch && body?.suspect && isObj(deduction.topicClues) && isObj(answer.doom)) {
+            answer.doom.fallReason = fillString(S.threatStopped, { name: nameOf(body.suspect) });
+        }
         if (answer && (answer.serverGlobals || answer.serverCompletedTasks || answer.serverMissionConcluded || answer.doom)) { // H-n3: a rise at the wall always rides along
             window.stateSync?.applyServerWrites?.(answer, clientTs);
         }
@@ -501,6 +514,7 @@ export function installDeductionRuntime({
             return await applyVerdictAnswer(s, value, kind, answer, earlyOpen, source);
         } catch (error) {
             if (!keepsEntry(error)) writeState(key, null);
+            if (notDealt(error)) warn(S.caseNotReady);
             return { recorded: false, pending: keepsEntry(error), error };
         }
     }
@@ -571,6 +585,16 @@ export function installDeductionRuntime({
     // Declared before sendClaim, which writes it, so no early settle can reach it in its temporal dead zone.
     const routeFacts = new Map();
 
+    /** Writes `{ id, field, text }` into the tapped object's data and marks it earned; the value used, or null. */
+    function applyObjectText(options, value) {
+        const data = options?.objectData;
+        if (!isObj(data) || !isObj(value) || value.id !== data.id || typeof value.field !== 'string' || typeof value.text !== 'string') return null;
+        data[value.field] = value.text;
+        data.clueEarned = true;
+        return value;
+    }
+    const routeClaims = new Map(); // ded_pr key -> the promise of the claim in flight
+
     async function sendClaim(key, body, options) {
         try {
             if (readG(key) === undefined) return { granted: false, reason: 'settled' };
@@ -590,6 +614,8 @@ export function installDeductionRuntime({
                     if (ids.length) window.dispatchEvent(new CustomEvent('break-escape:route-info', { detail: { ids } }));
                 }
             }
+            // An objectTexts clue: the dealt words arrive with the claim that earns them
+            const objectText = applyObjectText(options, answer.objectText);
             const facts = await grantEntries(answer.facts, options);
             // A route claim (ded_pr:) remembers the cells it earned, so a repeat click on the same source can say
             // they are already held (apply-actions routeHeld). The shipped list has no fact ids to read.
@@ -597,7 +623,7 @@ export function installDeductionRuntime({
             // full list. A multi-cell route whose cells pass different gates can say "already" on the click that
             // earns its last cell. Rare and cosmetic (a hint footer), so it is left.
             if (key.startsWith(PREFIX.pr)) routeFacts.set(key, facts.slice());
-            return { granted: true, facts };
+            return { granted: true, facts, ...(objectText ? { objectText } : {}) };
         } catch (error) {
             if (!keepsEntry(error)) writeState(key, null);
             return { granted: false, pending: keepsEntry(error), error };
@@ -642,9 +668,16 @@ export function installDeductionRuntime({
         }
         const value = { ...claim, n };
         const key = `${PREFIX.pr}${claim.via}:${claim.id ?? ''}:${n}`;
-        if (inFlight.has(key)) return Promise.resolve({ granted: false, pending: true });
+        if (inFlight.has(key)) {
+            // A second tap on a clue still being claimed waits for that claim's answer, on its own copy of the object
+            const first = options.onClaimSettled && routeClaims.get(key);
+            if (first) return first.then((r) => { applyObjectText(options, r?.objectText); return r; });
+            return Promise.resolve({ granted: false, pending: true });
+        }
         writeState(key, value);
-        return claimJob(key, value, options);
+        const sent = claimJob(key, value, options);
+        routeClaims.set(key, sent);
+        return sent.finally(() => { if (routeClaims.get(key) === sent) routeClaims.delete(key); });
     }
 
     /** grantFact for the board and `#grant_fact`: a cell goes through claimCell (social-intel's branch). */
@@ -767,6 +800,13 @@ export function installDeductionRuntime({
                 return out;
             } catch (error) {
                 if (ink && !keepsEntry(error)) writeState(PREFIX.pc, null);
+                if (notDealt(error)) { warn(S.caseNotReady); return { ok: false, reason: 'not_dealt', pending: false }; }
+                // "Couldn't reach the case file" only when it was not reached: no answer, or the server failed. A refusal
+                // (a 4xx with the server's own code) says the case file would not take the call, and passes that code on.
+                if (!unreached(error)) {
+                    if (!ink) warn(S.callRefused);
+                    return { ok: false, reason: serverCode(error) || 'refused', refused: true, pending: ink && keepsEntry(error) };
+                }
                 if (!ink) warn(S.reachFailed);
                 return { ok: false, reason: error && error.status ? 'request' : 'network', pending: ink && keepsEntry(error) };
             } finally {
@@ -928,7 +968,7 @@ export function installDeductionRuntime({
     /** "Try again": the server clears every final verdict and reopens the case; the marks unlock. */
     async function retryCall() {
         const { answer, error } = await queued('retry', { choice: 'retry' });
-        if (error) { warn(S.reachFailed); return { ok: false, reason: 'request' }; }
+        if (error) { warn(notDealt(error) ? S.caseNotReady : S.reachFailed); return { ok: false, reason: failedReason(error) }; }
         applyCloseAnswer(answer);
         showView(kase.closed ? (kase.disclosed ? 'debrief' : 'retry') : 'board');
         return { ok: true };
@@ -937,7 +977,7 @@ export function installDeductionRuntime({
     /** "See the debrief": the server discloses; `show: false` (a concluded mission) shows nothing. */
     async function declineRetry({ show = true } = {}) {
         const { answer, error } = await queued('retry', { choice: 'decline' });
-        if (error) { if (show) warn(S.reachFailed); return { ok: false, reason: 'request', retryable: keepsEntry(error) }; }
+        if (error) { if (show) warn(notDealt(error) ? S.caseNotReady : S.reachFailed); return { ok: false, reason: failedReason(error), retryable: keepsEntry(error) }; }
         applyCloseAnswer(answer);
         if (show) showView('debrief');
         return { ok: true };
@@ -1567,6 +1607,8 @@ export function installDeductionRuntime({
             if (answer && answer.ok === true) {
                 lostUnsearched.delete(s);
                 openAccusations.set(s, Date.now());
+                // An answer so late that the rite is already up: the accusation stands, but no fight starts behind it
+                if (riteHandle && riteHandle.isOpen()) return { started: false, reason: 'rite' };
                 // The accuse text has no strict warning, so a strict case keeps the toast
                 const engineText = !own(question === S.accuseConfirm ? 'accuseConfirm' : 'accuseConfirmNoErrand');
                 if (engineText && deduction.stakes?.rigidity !== 'strict') confirmedPunch.add(s);
@@ -1578,6 +1620,7 @@ export function installDeductionRuntime({
             fightAsking = null;
         }
     }
+    const saidNoProof = new Set(); // members already told "no proof" (a repeat settle answers the same)
     /** Settle a fight at the server: { lost: true } when the player was beaten. Role-blind: the answer's effects play. */
     function doSettle(s, opts = {}) {
         if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
@@ -1597,6 +1640,13 @@ export function installDeductionRuntime({
             if (opts.search && found === 0 && !opts.auto) toast(fillString(S.searchNothing, { name: nameOf(s) }), { ms: 5000 });
             const fresh = grantFavourFacts(s, answer.facts, 'placeFight');
             if (found > 0 && fresh === 0 && !opts.auto) toast(fillString(S.searchKnown, { name: nameOf(s) }), { ms: 5000 });
+            // Where the proof case's tide fall speaks: the server marks a member beaten without proof. Once each.
+            if (answer.noProof === true && isObj(deduction.topicClues) && !saidNoProof.has(s)) {
+                saidNoProof.add(s);
+                const label = String(scenario?.doom?.label || '').trim().replace(/^the\s+/i, '');
+                toast(fillString(S.stayedNoProof, { name: nameOf(s), threat: `the ${label || 'threat'}` }),
+                    { ms: 6000, ...(label ? { title: label } : {}) });
+            }
             // stakes.solvedTaskLost "verdict": the server closed the solved task on a wrong knockout; mirror it here
             for (const id of Array.isArray(answer.skippedTasks) ? answer.skippedTasks : []) {
                 try { await window.objectivesManager?.skipTask?.(id); } catch (e) { console.warn('[deduction] skipTask failed', id, e); }
@@ -1849,8 +1899,11 @@ export function installDeductionRuntime({
     const freeWaiters = [];
     /** Resolves once no minigame but a chat is open (checked again on each `minigame_ended`). */
     const whenFree = () => (minigameBlocks() ? new Promise((resolve) => freeWaiters.push(resolve)) : Promise.resolve());
-    /** `from` names the toast's source string: the favour unless the caller says otherwise (a settled fight). */
-    function grantFavourFacts(s, facts, from = 'placeFavour') {
+    /**
+     * `from` names the toast's source string: the favour unless the caller says otherwise (a settled fight). A
+     * `{ place }` object names the place literally (a break-in's authored object name). `source` tags each grant.
+     */
+    function grantFavourFacts(s, facts, from = 'placeFavour', source = 'deduction_favour', shown = false) {
         const map = isObj(facts) ? facts : {};
         const live = window.gameScenario?.social || social;
         live.intelFacts = live.intelFacts || {};
@@ -1860,11 +1913,36 @@ export function installDeductionRuntime({
         for (const [raw, entry] of Object.entries(map)) {
             const id = bareId(raw);
             if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
-            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_favour', npcId: s });
+            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source, npcId: s });
             if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
         }
         // A case with the clue popup shows each clue as a card: no second batch toast for facts the cards cover
-        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, fillString(S[from], { name: nameOf(s) })), { ms: 4000 });
+        const where = isObj(from) ? (typeof from.place === 'string' ? from.place : '') : fillString(S[from], { name: nameOf(s) });
+        if (!shown && n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, where), { ms: 4000 });
+        return n;
+    }
+    /**
+     * Clues by topic, readers: the facts a served log read earned on the server ({ id: entry } with origin), with one
+     * batch toast naming the reader's place (scenario text). Already-held facts are skipped, but the server's origin
+     * record replaces the page's: a location told first and then picked in a log reads as found there (F6). Returns how
+     * many were new.
+     */
+    function grantReadFacts(facts, place) {
+        if (!installed) return 0;
+        const map = isObj(facts) ? facts : {};
+        const live = window.gameScenario?.social || social;
+        live.intelFacts = live.intelFacts || {};
+        if (live !== social) social.intelFacts = live.intelFacts;
+        let n = 0;
+        let uncovered = 0;
+        for (const [raw, entry] of Object.entries(map)) {
+            const id = bareId(raw);
+            if (isObj(entry) && !Object.prototype.hasOwnProperty.call(live.intelFacts, id)) live.intelFacts[id] = clone(entry);
+            else if (isObj(entry) && isObj(entry.origin) && isObj(live.intelFacts[id])) live.intelFacts[id].origin = clone(entry.origin);
+            const r = grantIntelFact(id, { scenario: window.gameScenario || scenario, source: 'deduction_read' });
+            if (r && r.granted) { n += 1; if (!cluePopupCovers(id)) uncovered += 1; }
+        }
+        if (n > 0 && uncovered > 0) toast(grantNotice(S, uncovered, typeof place === 'string' ? place : ''), { ms: 4000 });
         return n;
     }
     /** One deduction/favour; the facts with one batch toast, then the effects (the server puts remove_item first). */
@@ -1885,6 +1963,125 @@ export function installDeductionRuntime({
         })();
     }
     /**
+     * Clues by topic: POST deduction/ask (ENGINE_PLAN_B.md 3.2). The server answers from its stored deal and replays
+     * a stored answer for ever. The reply's `heard` entries are merged by `n` into the case view; on an answer the
+     * key goes into the view's `asked` list and the speaker's `askCount` follows it, so a spent cap greys the choice
+     * at once. Resolves { ok, line, repeat? } or { ok: false, reason } (a server reason such as 'cap_reached', or
+     * 'request' when the call failed); never throws.
+     */
+    async function ask({ speaker, about, topic, channel } = {}) {
+        if (!installed) return { ok: false, reason: 'request' };
+        const { answer, error } = await queued('ask', { speaker, about, topic, channel });
+        if (error || !isObj(answer)) return { ok: false, reason: failedReason(error) };
+        if (answer.asked !== true) {
+            // a stale menu offered a topic the player has for certain: drop it, whatever view it came from
+            if (answer.reason === 'known') kase.known = [...new Set([...(kase.known || []), `${about}/${topic}`])];
+            return { ok: false, reason: typeof answer.reason === 'string' ? answer.reason : 'request' };
+        }
+        mergeHeard(answer.heard);
+        noteAsked(`${speaker}/${about}/${topic}`);
+        return { ok: true, line: typeof answer.line === 'string' ? answer.line : '', ...(answer.repeat === true ? { repeat: true } : {}) };
+    }
+    /**
+     * Clues by topic: POST deduction/breakin (ENGINE_PLAN_B.md 3.3), the contract breakin-picker.js calls. The server
+     * picks the lowest unheld cell of the topic, earns it and charges the cost once; a second call for the suspect
+     * replays the stored cell. On a find the live view's breakIns[s].used is set and the facts are granted with one
+     * toast naming the object. Resolves { ok: true, facts, repeat? } or { ok: false, reason } (the server's 'closed',
+     * 'not_open' or 'nothing_new', 'busy' while one runs, 'request' when the call failed); never throws.
+     */
+    const breakInRunning = new Set();
+    /** What a break-in turned up, one { text, icon } per fact with a named clue. */
+    function findItems(s, facts) {
+        return Object.values(facts).map((entry) => {
+            const c = isObj(deduction.clues) ? deduction.clues[entry?.deduction?.clue] : null;
+            if (!isObj(c) || typeof c.label !== 'string' || !c.label) return null;
+            const icon = typeof c.icon === 'string' && /^[a-z0-9-]+(\/none)?$/.test(c.icon) ? c.icon.split('/')[0] : null;
+            const text = fillString(S.breakinFoundLine, { name: nameOf(s), clue: c.label });
+            return { text, icon: icon ? `/break_escape/assets/icons/deduction/${icon}.png` : null };
+        }).filter(Boolean);
+    }
+    /** `show(heading, items)` puts the find in the window that asked; true only when it drew it, and then no toast. */
+    async function breakIn(s, topic, { show } = {}) {
+        if (!installed) return { ok: false, reason: 'request' };
+        if (breakInRunning.has(s)) return { ok: false, reason: 'busy' };
+        breakInRunning.add(s);
+        try {
+            const { answer, error } = await queued('breakin', { suspect: s, topic });
+            if (error || !isObj(answer)) return { ok: false, reason: failedReason(error) };
+            if (answer.found !== true) return { ok: false, reason: typeof answer.reason === 'string' ? answer.reason : 'request' };
+            const tc = topicCluesLive();
+            const entry = tc && isObj(tc.breakIns) && isObj(tc.breakIns[s]) ? tc.breakIns[s] : null;
+            if (entry) entry.used = true;
+            const facts = isObj(answer.facts) ? answer.facts : {};
+            let shown = false;
+            const items = typeof show === 'function' ? findItems(s, facts) : [];
+            try { shown = items.length > 0 && show(S.breakinFound, items) === true; } catch (e) { shown = false; }
+            grantFavourFacts(s, facts, { place: entry && typeof entry.name === 'string' ? entry.name : '' }, 'deduction_breakin', shown);
+            return { ok: true, facts, ...(answer.repeat === true ? { repeat: true } : {}) };
+        } finally {
+            breakInRunning.delete(s);
+        }
+    }
+    /**
+     * A location log that opens one name (RULES_V63_SPEC.md section 1): POST deduction/log_pick { reader, suspect } plus
+     * the route the log was reached by. The server records the one pick per log source, earns that person's cell and
+     * replays a stored pick for ever. The reply's case goes through request() like every route, and the facts are
+     * granted here (casebook, Quests page and Ask choices follow the grant), named after `place`. Resolves
+     * { ok: true, log, repeat? } (log: the new log_rows answer) or { ok: false, reason } (the server's 'known',
+     * 'closed', 'not_served', 'nothing_new', 'busy' while one runs, 'request' when the call failed, so nothing was
+     * used up); never throws.
+     */
+    let logPickRunning = false;
+    async function logPick({ reader, suspect, route, place } = {}) {
+        if (!installed) return { ok: false, reason: 'request' };
+        if (logPickRunning) return { ok: false, reason: 'busy' };
+        logPickRunning = true;
+        try {
+            const body = { reader, suspect };
+            if (isObj(route)) {
+                if (route.foothold !== undefined && route.foothold !== null && route.foothold !== '') body.foothold = route.foothold;
+                else if (typeof route.from === 'string' && route.from) body.from = route.from;
+                else if (route.relay === true) body.relay = 1;
+            }
+            const { answer, error } = await queued('log_pick', body);
+            if (error || !isObj(answer)) return { ok: false, reason: failedReason(error) };
+            if (answer.found !== true) return { ok: false, reason: typeof answer.reason === 'string' ? answer.reason : 'request' };
+            if (isObj(answer.facts)) grantReadFacts(answer.facts, typeof place === 'string' ? place : '');
+            return { ok: true, log: isObj(answer.log) ? answer.log : null, ...(answer.repeat === true ? { repeat: true } : {}) };
+        } finally {
+            logPickRunning = false;
+        }
+    }
+    function mergeHeard(list) {
+        if (!Array.isArray(list)) return;
+        const heard = Array.isArray(kase.heard) ? kase.heard : [];
+        for (const e of list) {
+            if (!isObj(e) || !Number.isInteger(e.n)) continue;
+            const i = heard.findIndex((h) => isObj(h) && h.n === e.n);
+            if (i >= 0) heard[i] = clone(e); else heard.push(clone(e));
+        }
+        heard.sort((a, b) => (a?.n || 0) - (b?.n || 0));
+        kase.heard = heard;
+    }
+    /** The live view's asked list and counts, as the server's next view will have them. */
+    function noteAsked(key) {
+        const tc = topicCluesLive();
+        if (!tc) return;
+        const asked = Array.isArray(tc.asked) ? tc.asked : (tc.asked = []);
+        if (asked.includes(key)) return;
+        asked.push(key);
+        if (Number.isFinite(Number(tc.askCap))) {
+            const counts = isObj(tc.askCount) ? tc.askCount : (tc.askCount = {});
+            const s = key.split('/', 1)[0];
+            counts[s] = asked.filter((k) => k.startsWith(`${s}/`)).length;
+        }
+    }
+    function topicCluesLive() {
+        const live = window.gameScenario?.social?.deduction?.topicClues;
+        if (isObj(live)) return live;
+        return isObj(deduction.topicClues) ? deduction.topicClues : null;
+    }
+    /**
      * One deduction/quest (personal quests, S4). Same shape as doFavour but keyed by the quest map: the
      * server checks the steps, earns the cells and, for the guilty only, answers with the reveal effects.
      * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
@@ -1898,27 +2095,47 @@ export function installDeductionRuntime({
     async function knownRefusal(s, q) {
         if (readG(`pq_${s}_handed`) === true) return true;
         const items = window.inventory?.items;
-        if (typeof q.item === 'string' && q.item && Array.isArray(items) && !heldItemIds(items).includes(q.item)) return true;
+        // a relic quest's item is the server's pick among the copies, so only the server can say it is not held
+        if (q.relic !== true && typeof q.item === 'string' && q.item && Array.isArray(items) && !heldItemIds(items).includes(q.item)) return true;
         const met = (steps) => Array.isArray(steps) && steps.every((t) => t === true);
         if (met(questStepsCache?.[s])) return false;
         const { answer } = await queued('quest_steps', {});
         const steps = answer?.steps?.[s];
         return Array.isArray(steps) && !met(steps);
     }
+    /** The relic the suspect asked for, by name, from their request in the case view; '' before the request. */
+    function requestedRelic(s) {
+        const heard = Array.isArray(kase.heard) ? kase.heard : [];
+        const e = heard.find((h) => isObj(h) && h.how === 'request' && h.from === s);
+        return e && typeof e.item === 'string' ? e.item : '';
+    }
     /**
-     * True to go on: no questConfirm setting (or no gameConfirm), a quest with no item (a staff errand handed in by
-     * word, so there is nothing to keep), or the player chose to hand it over.
+     * The hand-over popup for this quest, or null when none is shown: no questConfirm setting (or no gameConfirm), a
+     * quest with no item (a staff errand handed in by word, so there is nothing to keep), or a relic not yet asked for
+     * (the server answers "not asked"). A relic quest names the relic the suspect asked for.
      */
-    async function confirmQuest(s) {
+    function questPrompt(s) {
         const q = isObj(deduction.quests) && isObj(deduction.quests[s]) ? deduction.quests[s] : {};
-        if (typeof q.item !== 'string' || !q.item) return true;
-        const item = typeof q.item === 'string' ? heldItemName(window.inventory?.items, q.item) : '';
+        let item = '';
+        // 'it' when the page has not heard the request (another tab, a lost merge): the warning still comes first
+        if (q.relic === true) item = requestedRelic(s) || 'it';
+        else if (typeof q.item === 'string' && q.item) item = heldItemName(window.inventory?.items, q.item) || 'it';
+        if (!item) return null;
         const give = typeof q.handOver === 'string' ? q.handOver : '';
-        const prompt = questConfirmPrompt(deduction.questConfirm, { item: item || 'it', name: nameOf(s), give });
-        if (!prompt || typeof window.gameConfirm !== 'function') return true;
-        if (await knownRefusal(s, q)) return true; // no warning before a refusal: send, and the refusal path answers
+        const prompt = questConfirmPrompt(deduction.questConfirm, { item, name: nameOf(s), give, named: !!topicCluesLive() });
+        return prompt && typeof window.gameConfirm === 'function' ? { q, prompt } : null;
+    }
+    /** The popup itself: true when the player chose to hand it over. */
+    async function askHandOver(prompt) {
         if (!installed) return false;
         return (await window.gameConfirm(prompt.message, prompt.confirm, prompt.cancel, { safeFirst: true, dismissable: true, armMs: 500 })) === true;
+    }
+    /** A refusal's code from a failed request: the server's own word, else 'request' (with the reach warning). */
+    function refusalCode(error) {
+        const code = error && isObj(error.body) && typeof error.body.error === 'string' ? error.body.error : 'request';
+        if (code === 'request') warn(S.reachFailed);
+        if (code === 'not_dealt') warn(S.caseNotReady);
+        return code;
     }
     function doQuest(s) {
         if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
@@ -1926,21 +2143,27 @@ export function installDeductionRuntime({
         if (questRunning.has(s)) return questRunning.get(s);
         const run = (async () => {
             try {
+                const fresh = readG(`pq_${s}_handed`) !== true;
                 // roleSets.rules.questConfirm (B2): one popup before every hand-over, the same words for every suspect.
                 // Keep it (the safe button, X, Escape or a tap outside) sends nothing; the quest tag then writes
                 // pq_<s>_refused = "kept". questRunning already holds, so a double tap asks once and sends once.
-                if (!(await confirmQuest(s))) return { ok: false, error: 'kept' };
+                const ask = questPrompt(s);
+                if (ask && topicCluesLive()) {
+                    // Clues by topic: show the thing first (POST quest { show: true }), a check only, so a refusal
+                    // comes back before the popup. The errand's clue comes with the hand-in, never with the show
+                    // (LIVEFIX8 G): "Keep it for now" gives and costs nothing, so any facts a show sends are ignored.
+                    const shown = await queued('quest', { suspect: s, show: true });
+                    if (shown.error || !shown.answer) return { ok: false, error: refusalCode(shown.error) };
+                    if (shown.answer.shown !== true) return await finishQuest(s, shown.answer); // already handed: the replay
+                    if (!(await askHandOver(ask.prompt))) return { ok: false, error: 'kept' };
+                } else if (ask && !(await knownRefusal(s, ask.q))) {
+                    // no warning before a known refusal: send, and the refusal path answers
+                    if (!(await askHandOver(ask.prompt))) return { ok: false, error: 'kept' };
+                }
                 if (!installed) return { ok: false, error: 'busy' };
                 const { answer, error } = await queued('quest', { suspect: s });
-                if (error || !answer) {
-                    const code = error && isObj(error.body) && typeof error.body.error === 'string' ? error.body.error : 'request';
-                    if (code === 'request') warn(S.reachFailed);
-                    return { ok: false, error: code };
-                }
-                const granted = grantFavourFacts(s, answer.facts);
-                await whenFree();
-                if (installed) await runEffects(answer.effects);
-                return { ok: true, granted };
+                if (error || !answer) return { ok: false, error: refusalCode(error) };
+                return await finishQuest(s, answer, fresh);
             } finally {
                 questRunning.delete(s);
             }
@@ -1948,6 +2171,34 @@ export function installDeductionRuntime({
         // every path through run awaits first, so its finally cannot run before this set
         questRunning.set(s, run);
         return run;
+    }
+    /** A hand-in's answer: its facts granted, then its effects (reward or reveal) once the chat is free. */
+    async function finishQuest(s, answer, fresh = false) {
+        const granted = grantFavourFacts(s, answer.facts);
+        // a topicClues errand handed in just now whose clue was already held says so (a replay says nothing)
+        if (fresh && !granted && topicCluesLive()) {
+            const names = Object.entries(isObj(answer.facts) ? answer.facts : {})
+                .map(([id, e]) => (e && e.label) || social.intelFacts?.[bareId(id)]?.label || deduction.clues?.[e?.deduction?.clue]?.label)
+                .filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim().replace(/\.$/, ''));
+            if (names.length) toast(fillString(S.errandKnew, { clue: names.join(', ') }), { ms: 4000 });
+        }
+        await whenFree();
+        if (installed) await runEffects(answer.effects);
+        return { ok: true, granted };
+    }
+    /**
+     * Relic quests: POST deduction/quest_ask { suspect } (the #quest_ask tag). The suspect names the relic they want; the
+     * server stores the request, writes pq_<s>_wants (through request()'s applyServerWrites) and replays it for ever.
+     * The reply's heard entry is merged into the case view by `n`. Resolves { ok: true, repeat? } or { ok: false, reason }
+     * (the server's 'closed', 'out_of_reach' or 'talk_closed', or 'request' when the call failed); never throws.
+     */
+    async function questAsk(s) {
+        if (!installed || typeof s !== 'string' || !s) return { ok: false, reason: 'request' };
+        const { answer, error } = await queued('quest_ask', { suspect: s });
+        if (error || !isObj(answer)) return { ok: false, reason: 'request' };
+        if (answer.asked !== true) return { ok: false, reason: typeof answer.reason === 'string' ? answer.reason : 'request' };
+        mergeHeard(answer.heard);
+        return { ok: true, ...(answer.repeat === true ? { repeat: true } : {}) };
     }
     /**
      * Report in (PQ S7a): the player's opt-in call. The server answers { ok: true } in every deal and writes
@@ -2155,6 +2406,11 @@ export function installDeductionRuntime({
             if (staleItem && readG(`pq_${npcId}_early`) === true) writeState(`pq_${npcId}_early`, false);
             return readG(`pq_${npcId}_ready`) === true;
         }
+        // A relic errand's pq_<npc>_ready belongs to the server (RelicQuests#sync_relic_ready_globals!: asked, not handed,
+        // the wanted relic held; it rides the answer of every inventory change). The page cannot know which relic is
+        // wanted, and the server answers its steps as [] when none are authored, so a recount here wrote false over the
+        // server's true each time the chat opened ("I found it." never offered). Read it, never write it.
+        if (deduction.quests[npcId].relic === true) return readG(`pq_${npcId}_ready`) === true;
         const t = steps[npcId];
         const item = typeof deduction.quests[npcId].item === 'string' ? deduction.quests[npcId].item : '';
         const held = heldItemIds(window.inventory?.items).includes(item);
@@ -2206,6 +2462,7 @@ export function installDeductionRuntime({
     const riteNoX = (t) => (typeof riteNoXFn === 'function' ? riteNoXFn(t) === false : false);
     function openRite(opts = {}) {
         if (kase.finale === true) return Promise.resolve(null);
+        if ((opts.trigger || 'tide') === 'tide') noteTideFull();
         if (riteHandle && riteHandle.isOpen()) {
             // A screen already up with an X loses it when a no-X trigger (the tide, all unmasked) arrives
             if (typeof riteHandle.hasX === 'function' && riteHandle.hasX() && riteNoX(opts.trigger || 'tide')) riteHandle.dropX();
@@ -2229,6 +2486,44 @@ export function installDeductionRuntime({
     // Never dropped, cap or no cap: a no-X modal over a brief, an overlay, the game menu or a half-played chat is the failure to avoid
     const riteBlockedForGood = () => !!currentMinigame() || window.missionBriefPending === true
         || window.breakEscapeSessionOverlayShowing === true || window.gameMenuOpen === true;
+    // E4, the full-meter (tide) open only: a live fight (player-damage-interrupt.js playerInFight) holds it, cap or no cap,
+    // and so does a settle of a fight's result that has started and not answered (every doSettle caller is in settleBusy or
+    // searchBusy while it runs), so a win in the fight's last second is counted before the screen. An accusation left open
+    // (the player ran, the member left the room) is not a hold. A settle holds for RITE_SETTLE_CAP_MS at most: the request
+    // has no timeout of its own. An accusation being answered counts as one of those, and an open confirm box holds it
+    // until the player answers it.
+    const RITE_SETTLE_CAP_MS = 20000;
+    // A live fight holds the full meter's screen only until this long after the meter filled (after a reload with it
+    // full, after that load): one total, so no chain of fights puts the finale off. In short, a live fight holds it for two
+    // minutes at most; what follows (a result being saved, an accusation or confirm box, a reveal on screen) is let finish.
+    const RITE_FIGHT_CEILING_MS = 120000;
+    let tideFullAt = null;
+    const noteTideFull = () => { if (tideFullAt === null) tideFullAt = Date.now(); };
+    const fightCeilingOut = () => {
+        const ms = Number.isFinite(riteTimings?.fightCeilingMs) ? riteTimings.fightCeilingMs : RITE_FIGHT_CEILING_MS;
+        return tideFullAt !== null && Date.now() - tideFullAt >= ms;
+    };
+    const confirmOpen = () => { try { return window.gameConfirmOpen?.() === true; } catch (e) { return false; } };
+    const savingInFlight = () => settlesInFlight() > 0 || !!fightAsking || fightPending.size > 0;
+    const speechOnScreen = () => !!document.querySelector?.('#npc-speech-container .npc-bark--speech');
+    /**
+     * The ceiling ran out mid-fight: the hostile suspects and accused, and anyone hostile in the player's room, are calmed;
+     * a hostile elsewhere who is no part of the case is left alone. Nothing is posted, so nobody counts as beaten.
+     */
+    function calmFight() {
+        let recorded = [];
+        try { recorded = Object.keys(window.npcHostileSystem?.exportHostility?.() || {}); } catch (e) { /* the rest still calm */ }
+        const ids = new Set([...suspects, ...openAccusations.keys(), ...(window.npcManager?.npcs?.keys?.() || []), ...recorded]);
+        for (const id of ids) {
+            if (!hostileNow(id) || koNow(id)) continue;
+            if (!suspects.includes(id) && !openAccusations.has(id) && npcRoomNow(id) !== window.currentPlayerRoom) continue;
+            try { window.npcHostileSystem.setNPCHostile(id, false); } catch (e) { /* the scene is paused under the screen */ }
+        }
+        // Saved now, not at the next sync, so a reload straight after does not bring the fight back
+        try { Promise.resolve(window.stateSync?.syncConfirmed?.()).catch(() => {}); } catch (e) { /* the next sync carries it */ }
+    }
+    const inLiveFight = () => playerBusy({ combat: true, ignoreDelayed: true });
+    const settlesInFlight = () => settleBusy.size + searchBusy.size;
     /**
      * Resolves true when the rite may open: the load has settled, the player has been idle, no reveal effects run, no reveal
      * chat is held and nothing else is up (checked twice, RITE_SETTLE_MS apart). The 30 s cap drops only the effects, hold
@@ -2236,7 +2531,10 @@ export function installDeductionRuntime({
      * Start the rite) or the story did (seal, last bell), and an X screen over a held reveal chat can be closed to hear it.
      * `x` is still accepted and ignored. Never over a minigame, brief, overlay, menu, ending check or a knocked-out player.
      * Resolves false when the runtime goes or the mission has concluded.
-     * @param {{ x?: boolean|Function, capMs?: number, settleMs?: number, retryMs?: number, hudWaitMs?: number }} [o]
+     * `fight` (true, or a function read on every check; openRite sets it while a tide is asked for): also wait out a live
+     * fight and a settle in flight (E4), past the cap too. The cap then counts from the last such hold, so what that fight
+     * reveals is heard; a live fight stops holding at RITE_FIGHT_CEILING_MS.
+     * @param {{ x?: boolean|Function, fight?: boolean|Function, capMs?: number, settleMs?: number, retryMs?: number, hudWaitMs?: number, settleCapMs?: number }} [o]
      */
     async function whenRiteMayOpen(o = {}) {
         const T = { ...(isObj(riteTimings) ? riteTimings : {}), ...o };
@@ -2246,11 +2544,26 @@ export function installDeductionRuntime({
         const hudWaitMs = Number.isFinite(T.hudWaitMs) ? T.hudWaitMs : RITE_HUD_WAIT_MS;
         await loadSettledPromise;
         if (!installed) return false;
-        const started = Date.now();
-        const capped = () => Date.now() - started >= capMs;
+        let capFrom = Date.now();
+        const capped = () => Date.now() - capFrom >= capMs;
+        const settleCapMs = Number.isFinite(T.settleCapMs) ? T.settleCapMs : RITE_SETTLE_CAP_MS;
+        const fightWait = () => (typeof T.fight === 'function' ? T.fight() === true : T.fight === true);
+        let settleSince = null;
+        const fightHolds = () => {
+            if (!fightWait()) return false;
+            // the player's own unanswered question: no cap (the request cap below starts once it is answered)
+            if (confirmOpen()) { settleSince = null; return true; }
+            if (!fightCeilingOut() && inLiveFight()) return true;
+            if (!savingInFlight()) { settleSince = null; return false; }
+            if (settleSince === null) settleSince = Date.now();
+            return Date.now() - settleSince < settleCapMs;
+        };
+        const holdForFight = () => { const held = fightHolds(); if (held) capFrom = Date.now(); return held; };
+        // A line a member is still speaking is let finish, before the ceiling and after (the 30 s cap bounds it)
+        const lineUp = () => fightWait() && speechOnScreen();
         const quiet = () => {
-            if (riteBlockedForGood() || pendingCount() !== 0) return false;
-            return capped() || (effectsInFlight === 0 && holdSize() === 0);
+            if (riteBlockedForGood() || pendingCount() !== 0 || holdForFight()) return false;
+            return capped() || (effectsInFlight === 0 && holdSize() === 0 && !lineUp());
         };
         for (;;) {
             // Past the cap, pending delayed NPC mappings stop holding it too (a slow chain of them could hold it for good).
@@ -2292,7 +2605,9 @@ export function installDeductionRuntime({
             // The strongest trigger asked for so far: the first one with no X, else the one that started the open
             const strongest = () => riteWants.find((t) => !xOf(t)) || trigger;
             const giveUp = () => { for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t); };
-            const mayOpen = () => whenRiteMayOpen();
+            // E4: while a tide is asked for (it started this open or joined it), a live fight and its settle hold it too
+            const tideWanted = () => trigger === 'tide' || riteWants.includes('tide') || readG('doom_threshold_rite') === true;
+            const mayOpen = () => whenRiteMayOpen({ fight: tideWanted });
             if (!(await mayOpen())) { giveUp(); return null; }
             if (kase.finale === true) return null; // stamped while it waited
             // open_rite `ask`: a screen with an X can be offered first. "Not yet" opens and writes nothing. A trigger with no X
@@ -2306,13 +2621,18 @@ export function installDeductionRuntime({
                 if (kase.finale === true) return null;
             }
             let { answer } = await queued('rite', {});
-            // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again
-            if (riteBlockedForGood()) {
+            // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again, and so does
+            // a fight begun during it, for a tide (E4), or a result of one still being saved. Each fetch after such a wait
+            // is a round trip too, so it is checked again, a few times at most
+            const heldNow = () => tideWanted() && ((!fightCeilingOut() && inLiveFight()) || confirmOpen() || savingInFlight());
+            for (let i = 0; i < 5; i++) {
+                const held = heldNow();
+                if (!held && !riteBlockedForGood()) break;
                 const waitFrom = Date.now();
                 if (!(await mayOpen())) { giveUp(); return null; }
                 if (kase.finale === true) return null;
                 // A long wait leaves the tide level fetched before it out of date: ask again
-                if (Date.now() - waitFrom > (isObj(riteTimings) && Number.isFinite(riteTimings.refetchMs) ? riteTimings.refetchMs : RITE_REFETCH_MS)) {
+                if (held || Date.now() - waitFrom > (isObj(riteTimings) && Number.isFinite(riteTimings.refetchMs) ? riteTimings.refetchMs : RITE_REFETCH_MS)) {
                     // queued answers {error} rather than throwing: only a good answer replaces the earlier one
                     try { const again = await queued('rite', {}); if (again && again.answer && again.answer.ok === true) answer = again.answer; } catch (e) { /* keep the earlier answer */ }
                     if (kase.finale === true) return null;
@@ -2322,7 +2642,9 @@ export function installDeductionRuntime({
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
             const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
-            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display, atRite, lost: kase.lostFights, ...questActCounts(deduction, g) });
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display ?? scenario?.doom?.display, atRite, everyone: readG('pq_all_revealed') === true, goNote: deduction.strings?.goBelowNote, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
+            // An accused still hostile counts as a fight left running even when none is reported (a capped or distant chaser)
+            if (tideWanted() && fightCeilingOut() && (inLiveFight() || [...openAccusations.keys()].some((s) => hostileNow(s) && !koNow(s)))) calmFight();
             return openRiteScreen({
                 doc: doc || document,
                 view,
@@ -2384,7 +2706,18 @@ export function installDeductionRuntime({
         reconcileKOs,
         tamper,
         doFavour,
+        ask,
+        breakIn,
+        logPick,
+        /** The live topic-clues view (asked keys and counts kept up to date by `ask`), or null. */
+        topicClues: () => {
+            const tc = topicCluesLive();
+            if (tc) tc.known = Array.isArray(kase.known) ? kase.known : [];
+            return tc;
+        },
         doQuest,
+        questAsk,
+        grantReadFacts,
         doSettle,
         searchBody,
         doGoBelow,
@@ -2444,7 +2777,8 @@ export function installDeductionRuntime({
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
     window.deductionRuntime = runtime;
-    try { Promise.resolve(loadSettledPromise).then(() => { if (installed) { seedFightingAccusations(); reopenRiteIfDue(); } }); } catch (e) { /* no reopen */ }
+    if (isObj(deduction.quests)) on('global_variable_changed:doom_threshold_rite', () => { if (readG('doom_threshold_rite') === true) noteTideFull(); });
+    try { Promise.resolve(loadSettledPromise).then(() => { if (installed) { if (readG('doom_threshold_rite') === true) noteTideFull(); seedFightingAccusations(); reopenRiteIfDue(); } }); } catch (e) { /* no reopen */ }
     // The stamp landed (here or from another tab): drop stale copies of unloaded rooms, and close a rite that is not
     // the one a go_below call is closing itself
     on('global_variable_changed:pq_finale', () => {
@@ -2455,6 +2789,19 @@ export function installDeductionRuntime({
     // Wrong KO with the flag on: the server publishes pq_wrong_ko_finale; the screen opens with an X
     if (isObj(deduction.quests) && Object.keys(deduction.quests).length) {
         on('global_variable_changed:pq_wrong_ko_finale', () => { if (installed && readG('pq_wrong_ko_finale') === true) openRite({ trigger: 'wrong_ko' }); });
+    }
+    // topicClues: the first time the final call is open (a finale trigger stands) the player is told. The global keeps
+    // it from being said again after a reload, and the office phone's ink reads it.
+    function announceCallOpen() {
+        if (!installed || !isObj(deduction.quests) || !topicCluesLive()) return;
+        if (readG('case_call_open') === true || readG('pq_finale') === true || kase.finale === true) return;
+        if (!riteTriggerNow(globals(), (window.gameScenario || scenario)?.doom?.max ?? null)) return;
+        writeState('case_call_open', true);
+        toast(S.callOpen, { ms: 6000 });
+    }
+    if (isObj(deduction.quests) && topicCluesLive()) { // other cases add no listeners
+        for (const g of [...RITE_AUTO_ORDER.map(([name]) => name), 'doom_level']) on(`global_variable_changed:${g}`, announceCallOpen);
+        Promise.resolve(loadSettledPromise).then(announceCallOpen).catch(() => {});
     }
     if (isObj(scenario.deductionCase)) clearDeducedSeen(); // the bootstrap adopts a case too (a retry done elsewhere); no case at all adopts nothing, so no mark goes
     syncPoll();

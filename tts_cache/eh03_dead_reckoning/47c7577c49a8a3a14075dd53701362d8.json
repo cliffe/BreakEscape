@@ -1,0 +1,13 @@
+{
+  "key": "47c7577c49a8a3a14075dd53701362d8",
+  "npc": "conor",
+  "text": "Ooh, the scanner. What's it say?",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:08:18Z"
+}

@@ -56,3 +56,25 @@ test('the outcome page scrolls on every screen, wide ones too, so Finish stays i
     assert.match(rule('.ded-body:has(> .ded-debrief)'), /overflow-y: auto/);
     assert.equal(wide.split('{').length, wide.split('}').length, 'the rule sits outside any media query');
 });
+
+test('clue words from many sources wrap and, past the screen height, scroll inside a box that stays on screen', () => {
+    const tip = rule('.ded-cluetip');
+    assert.match(tip, /max-width: min\(360px, calc\(100vw - 8px\)\)/, 'never wider than a 390px phone');
+    assert.match(tip, /border: 2px solid/);
+    assert.doesNotMatch(tip, /border-radius: [1-9]/);
+    const all = book.slice(book.indexOf(`${B} .ded-cluetip {`), book.indexOf(`${B} .ded-cluetip-close {`));
+    assert.match(all, /max-height: calc\(100d?vh - 8px\)/);
+    const text = rule('.ded-cluetip-text');
+    assert.match(text, /white-space: pre-line/, 'one source to a line');
+    assert.match(text, /overflow-y: auto/);
+    assert.match(text, /max-height: calc\(100d?vh - 30px\)/);
+    const alone = rule('button.ded-book-moreheard.is-alone');
+    assert.match(alone, /min-width: 40px; min-height: 40px/, 'a touch target');
+    assert.match(alone, /border-radius: 0/);
+});
+
+test('the open row is marked in ink, never in red: red beside a face reads as guilty', () => {
+    const rule = readFileSync(new URL('../../public/break_escape/css/intel-board-casebook-book.css', import.meta.url), 'utf8').match(/\.ded-book-row\.is-open \{([^}]*)\}/)[1];
+    assert.match(rule, /inset 6px 0 0 var\(--bk-ink\)/);
+    assert.doesNotMatch(rule, /--bk-accent/);
+});

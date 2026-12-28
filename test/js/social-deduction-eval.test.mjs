@@ -119,14 +119,15 @@ test('conformance covers what §11.1 names', () => {
     for (const n of ['C O', 'C O+bag', 'C O+bag+office', 'C O+office', 'C O+bag+office+garage', 'C O+garage']) assert.ok(byName(n).length >= 1, n);
     for (const n of ['B DL6 mutation', 'B DL7 mutation', 'B DL8 mutation', 'D opening (car 1)', 'B opening']) assert.ok(byName(n).length >= 1, n);
     const sat = CASES.filter((c) => c.satisfiable);
-    assert.equal(sat.length, 6);
+    assert.equal(sat.length, 7);
     assert.equal(sat.filter((c) => Object.values(c.satisfiable).every(Boolean)).length, 1);
     assert.ok(CASES.some((c) => c.deduction.skeleton));
     assert.equal(CASES.filter((c) => Number.isInteger(c.deduction.guiltyCount)).length, 4);
     const kinds = new Set();
     const walk = (r) => { const k = Object.keys(r)[0]; kinds.add(k); if (k === 'not') walk(r.not); if (k === 'all' || k === 'any') r[k].forEach(walk); };
     CASES.forEach((c) => c.deduction.profiles.forEach((p) => walk(p.rule)));
-    assert.deepEqual([...kinds].sort(), ['all', 'any', 'has', 'markedAtLeast', 'not']);
+    assert.deepEqual([...kinds].sort(), ['all', 'any', 'atLeast', 'has', 'markedAtLeast', 'not']);
+    for (const n of [1, 2, 3, 4, 5, 7]) assert.equal(byName(`at_least ${n}:`).length, 1, `at_least ${n}`);
     const values = new Set(CASES.flatMap((c) => Object.values(c.expect).flatMap((x) => Object.values(x.profiles))));
     assert.deepEqual([...values].sort(), ['F', 'T', 'U']);
 });
@@ -340,6 +341,24 @@ test('soundness: a T or F never disagrees with the truth (four fixtures, twenty 
         soundOver(withCount, subsetsFor(c, null, r), `generated ${i} with guiltyCount`);
     }
     for (const c of CASES.filter((x) => Number.isInteger(x.deduction.guiltyCount))) soundOver(c, subsetsFor(c, c.held, r), c.name);
+});
+
+test('soundness: the atLeast cases never disagree with the truth over random held sets, with and without guiltyCount', () => {
+    const r = rng(23);
+    const cases = CASES.filter((c) => c.name.startsWith('at_least '));
+    assert.equal(cases.length, 6);
+    for (const c of cases) {
+        const subsets = subsetsFor(c, c.held, r);
+        for (let i = 0; i < 40; i += 1) {
+            const facts = D.cellsOf(c.deduction, c.intelFacts).map((x) => x.fact);
+            const p = r();
+            subsets.push(facts.filter(() => r() < p));
+        }
+        soundOver(c, subsets, c.name);
+        const withCount = clone(c);
+        withCount.deduction.guiltyCount = Object.values(D.truth(c.deduction, c.intelFacts)).filter((e) => e.status === 'guilty').length;
+        soundOver(withCount, subsets, `${c.name} with guiltyCount`);
+    }
 });
 
 test('truth() equals each fixture solution, with no U and no count line', () => {
@@ -679,6 +698,19 @@ test('malformed data: evalRule and truth throw on a bad rule; undeclared cells a
     assert.deepEqual(D.validateRule({ hasnt: 'grievance' }, ['grievance']), ["rule: unknown key 'hasnt'"]);
     assert.deepEqual(D.validateRule({ markedAtLeast: 0 }, []).length, 1);
     assert.deepEqual(D.validateRule({ any: [{ has: 'grievance' }, { not: { markedAtLeast: 2 } }] }, ['grievance']), []);
+    // atLeast (topic clues plan A 2.6 state 6): n of 0, of shorter than n, an unknown clue, a repeated clue, extra keys
+    const known = ['grievance', 'access_out_of_role', 'gadgets'];
+    const atLeastMsg = "rule: atLeast needs n (an integer of at least 1) and of (at least n distinct known clues)";
+    for (const bad of [{ n: 0, of: known }, { n: 3, of: known.slice(0, 2) }, { n: 1, of: ['grievance', 'nope'] },
+        { n: 2, of: ['grievance', 'grievance', 'gadgets'] }, { n: 1.5, of: known }, { n: 1, of: known, extra: 1 }, { n: 1 },
+        [1, known], null]) {
+        assert.deepEqual(D.validateRule({ atLeast: bad }, known), [atLeastMsg], JSON.stringify(bad));
+    }
+    assert.deepEqual(D.validateRule({ not: { atLeast: { n: 2, of: known } } }, known), []);
+    const badAtLeast = clone(caseB.deduction);
+    badAtLeast.profiles[0].rule = { atLeast: { n: 0, of: ['grievance'] } };
+    assert.throws(() => D.evaluateAll([], badAtLeast, caseB.intelFacts));
+    assert.throws(() => D.truth(badAtLeast, caseB.intelFacts));
     const facts = clone(caseB.intelFacts);
     facts.x_stranger = { deduction: { suspect: 'ded_b_nobody', clue: 'grievance' } };
     facts.x_bad_clue = { deduction: { suspect: 'ded_b_okoro', clue: 'unknown' } };

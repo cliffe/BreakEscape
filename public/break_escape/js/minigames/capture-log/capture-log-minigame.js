@@ -28,12 +28,12 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import {
     SEEN_PREFIX, HOLDER_TYPE, allRows, buildSections, filedIn, isHolder, newKeys, readSeen, rowKeys
 } from './capture-log-model.js';
-import { captureBannerText, capturesReveal, loadCaptureSecrets } from './capture-rows.js';
+import { captureBannerText, capturesReveal, loadCaptureSecrets, loadWifiKeys } from './capture-rows.js';
 import { buildSignInRow } from './signin-rows.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import {
-    SIGNINS_HEADING, CAPTURES_HEADING, HASHES_HEADING, HASHES_BANNER_TEXT, SIGNINS_BANNER_TEXT, CAPTURES_ROWS_BANNER_TEXT
+    SIGNINS_HEADING, WIFI_ROWS_HEADING, CAPTURES_HEADING, HASHES_HEADING, HASHES_BANNER_TEXT, SIGNINS_BANNER_TEXT, CAPTURES_ROWS_BANNER_TEXT
 } from '../../utils/remote-host-text.js';
 
 export const SCENE_TYPE = 'capture-log';
@@ -176,6 +176,43 @@ function onInventoryChanged() {
     openScene?.redraw();
 }
 
+// ---- found Wi-Fi keys without opening the log (review R1 M1) -------------------------------
+
+/** The wait after a find before GET /capture_secrets is asked (tests shorten it). */
+export const WIFI_KEYS_WAIT = { ms: 1000 };
+let wifiTimer = null;
+
+/** The gameScenario whose answer had no wifiKeys (no keyed network): it is not asked again. */
+let keylessGame = null;
+
+/**
+ * Ask for the found Wi-Fi keys a moment after a find, so the tray badge counts a new password
+ * without the log or a Join screen being opened. Only with network links, while a capture log is
+ * held, and no more once an answer shows the game has no keyed network. One request per burst: finds while one is waiting
+ * ride on it (the ask waits for the pending sync, so they reach the server first).
+ */
+export function scheduleWifiKeys() {
+    const game = win().gameScenario;
+    if (wifiTimer || (game && keylessGame === game) || !win().networkLinks || !items().some((it) => isHolder(it))) return false;
+    wifiTimer = setTimeout(async () => {
+        wifiTimer = null;
+        const list = await loadWifiKeys({ onKeyless: () => { keylessGame = game; } });
+        if (!list) return;
+        refreshInventoryTray();
+        openScene?.redraw();
+    }, WIFI_KEYS_WAIT.ms);
+    wifiTimer.unref?.();
+    return true;
+}
+
+function onWifiFindMaybe() { scheduleWifiKeys(); }
+function onGlobalChanged(_data, type) {
+    const name = typeof type === 'string' ? type.slice('global_variable_changed:'.length) : '';
+    // The bootstrap leaves wifiKeyed out when no network names a toldWhen global
+    const told = win().gameScenario?.wifiKeyed?.toldWhen;
+    if (Array.isArray(told) && told.includes(name)) scheduleWifiKeys();
+}
+
 /** Listen on the current dispatcher (idempotent; a dispatcher replaced later gets its own). */
 export function ensureListening() {
     const d = win().eventDispatcher;
@@ -185,6 +222,13 @@ export function ensureListening() {
     for (const name of ['pc_signed_in', 'pc_signed_out', 'network_device_unplugged']) d.on(name, onSessionsChanged);
     d.on('inventory_changed', onInventoryChanged);
     d.on('keyring_changed', onKeyringChanged);
+    // Found Wi-Fi keys: a note, a pickup (the start items' load raises it too), a fixed card
+    // read, a toldWhen global, and once now, so a key found before a reload badges too. Never
+    // inventory_changed: the tray refresh after an answer raises it, which would ask again. Each
+    // handler asks nothing once the game is known to have no keyed network.
+    for (const name of ['note_added', 'note_saved', 'item_picked_up:*', 'wifi_card_seen']) d.on(name, onWifiFindMaybe);
+    d.on('global_variable_changed:*', onGlobalChanged);
+    scheduleWifiKeys();
     return true;
 }
 
@@ -329,6 +373,7 @@ export class CaptureLogMinigame extends MinigameScene {
         openScene = this;
         this.loadSecrets();
         this.loadKeyring();
+        this.loadWifiKeys();
         // K5: a live token row's minutes step as the page's own clock moves (no request), as the desktop's bar does; it stops when the log closes
         this.tokenTimer = setInterval(() => this.tickTokens(), TOKEN_ROW_REFRESH_MS);
     }
@@ -343,6 +388,16 @@ export class CaptureLogMinigame extends MinigameScene {
         const top = this.root.scrollTop;
         this.redraw();
         this.root.scrollTop = top;
+    }
+
+    /**
+     * The found Wi-Fi keys (GET /capture_secrets `wifiKeys`) in the background, then a redraw. Only
+     * where the game has network links (Wi-Fi joins go through them); a failure keeps the last list.
+     */
+    async loadWifiKeys() {
+        if (typeof window === 'undefined' || !window.networkLinks) return;
+        const list = await loadWifiKeys();
+        if (list && openScene === this) this.redraw();
     }
 
     /** GET /keyring in the background, then a redraw (keyring_changed redraws too, when the rev moved). */
@@ -437,9 +492,14 @@ export class CaptureLogMinigame extends MinigameScene {
         };
 
         const signInRow = (r) => buildSignInRow(r).row;
-        appendSection('signins', SIGNINS_HEADING, sections.signins, signInRow,
+        // Found Wi-Fi passwords sit under their own heading, with no banner: the Sign-ins one
+        // speaks of captured sign-ins, so it shows only over rows of that list
+        const isWifi = (r) => Array.isArray(r.kinds) && r.kinds.includes('wifi_key');
+        const signins = sections.signins.filter((r) => !isWifi(r));
+        appendSection('signins', SIGNINS_HEADING, signins, signInRow,
             reveal ? SIGNINS_BANNER_TEXT
-                : captureBannerText(false, sections.signins.some((r) => Array.isArray(r.kinds) && r.kinds.includes('cracked'))));
+                : captureBannerText(false, signins.some((r) => Array.isArray(r.kinds) && r.kinds.includes('cracked'))));
+        appendSection('wifi', WIFI_ROWS_HEADING, sections.signins.filter(isWifi), signInRow);
         appendSection('hashes', HASHES_HEADING, sections.hashes, signInRow, HASHES_BANNER_TEXT);
         appendSection('captures', CAPTURES_HEADING, sections.captures, signInRow, CAPTURES_ROWS_BANNER_TEXT);
         appendSection('sessions', 'Sessions', sections.sessions, (row) => this.sessionRow(row));

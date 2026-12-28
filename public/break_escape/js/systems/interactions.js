@@ -957,6 +957,92 @@ if (typeof window !== 'undefined') window.openOpsLogTerminal = openOpsLogTermina
 // The sprite whose click started the scripted call now starting or open, and that call's record
 let callOpenedBy = null;
 
+/**
+ * True for a locked clue object (the server marks topic clues' objectTexts objects `clueText: true`) whose
+ * triggerOnInteract grants one of its own route facts: its lock must run first. Every other route object keeps the
+ * documented rule, its actions fire on the tap (review R2, major 2). Exported for tests.
+ */
+export function lockedRouteGrant(data) {
+    return !!data && data.clueText === true && data.locked === true && grantsOwnRouteFact(data);
+}
+
+/**
+ * True when the object's triggerOnInteract grants one of its own route facts. Two forms: as authored (a grant_fact
+ * whose fact is in routeFacts) and as the page receives it in a deduction case (the server deletes routeFacts, marks
+ * the object `routeObject: true` and ships the grant as { type: grant_fact, route: n }). Exported for tests.
+ */
+export function grantsOwnRouteFact(data) {
+    if (!data || !Array.isArray(data.triggerOnInteract)) return false;
+    const route = Array.isArray(data.routeFacts) ? data.routeFacts : [];
+    return data.triggerOnInteract.some((a) => a && a.type === 'grant_fact'
+        && (route.includes(a.fact) || (data.routeObject === true && !a.fact && typeof a.route === 'number')));
+}
+
+/**
+ * A clue note or text file (`clueText: true`) that grants its own route fact (objectTexts on a readable object): the tap sends
+ * the grant and then opens the object's normal reader, so the player reads the dealt words and gets the clue. Any
+ * other triggerOnInteract object keeps the documented rule (the actions replace the normal tap). Exported for tests.
+ */
+export function readsAfterRouteGrant(data) {
+    if (!data || data.clueText !== true || !grantsOwnRouteFact(data)) return false;
+    if (data.type === 'text_file') return !!resolveObjectField(data, 'text', null);
+    return data.readable === true && !!resolveObjectField(data, 'text', null);
+}
+
+// A lock screen this tap opened that closes without an unlock (the player shuts the PIN pad, another panel takes
+// over) drops the follow-on tap, so a later unlock from elsewhere (an NPC, a remote unlock) cannot run the object's
+// tap with the player far away (review R3, minor 3). A success close leaves it for unlockTarget; a lock screen
+// handing over to a child (key selection to pick) sends no minigame_ended. Returns the listener's remover, which the
+// follow-on calls when unlockTarget runs it: a lock that opens with no screen sends no minigame_ended either.
+function dropAfterUnlockTapOnCancel(sprite, after) {
+    const d = window.eventDispatcher;
+    if (typeof d?.on !== 'function') return;
+    const onEnded = (detail) => {
+        d.off?.('minigame_ended', onEnded);
+        if (detail?.success === true || sprite._afterUnlockTap !== after) return;
+        if (sprite.scenarioData?.locked !== false) sprite._afterUnlockTap = null;
+    };
+    d.on('minigame_ended', onEnded);
+    return () => d.off?.('minigame_ended', onEnded);
+}
+
+/**
+ * The rest of a clue object's tap once its lock has opened: waits for the lock's screen (a PIN pad, a key picker) to
+ * close, then taps again, so the clue is read without a second tap. Gives up after a few seconds or if it is still
+ * locked. Exported for tests.
+ */
+export function tapWhenFree(sprite, tries = 40) {
+    if (sprite?.scenarioData?.locked !== false || sprite.destroyed) return;
+    if (window.MinigameFramework?.currentMinigame) {
+        if (tries > 0) setTimeout(() => tapWhenFree(sprite, tries - 1), 150);
+        return;
+    }
+    handleObjectInteraction(sprite);
+}
+
+// Review R1 M3: the wifiCardsSeen record for a fixed text read in place (see the call site).
+// The server keeps an id only for such an object holding a Wi-Fi key that it has served.
+export function recordWifiCardSeen(data, resolvedText) {
+    if (!data || !resolvedText || data.takeable === true || !window.gameState) return;
+    if (!(data.readable || data.type === 'text_file')) return;
+    if (!(data.addToNotes === false || data.type === 'text_file')) return;
+    if (typeof data.id !== 'string' || !data.id) return;
+    const seen = (window.gameState.wifiCardsSeen ||= {});
+    if (seen[data.id] === true) return;
+    seen[data.id] = true;
+    // The capture log asks for the found keys a moment later (its tray badge)
+    window.eventDispatcher?.emit?.('wifi_card_seen', { id: data.id });
+}
+
+// Review R1 m4: the saved ids come back into gameState on load, so the next card read does not
+// send each saved id as removed (null) beside the new one.
+export function restoreWifiCardsSeen(saved) {
+    if (!Array.isArray(saved) || !window.gameState) return;
+    for (const id of saved) {
+        if (typeof id === 'string' && id) (window.gameState.wifiCardsSeen ||= {})[id] = true;
+    }
+}
+
 export function handleObjectInteraction(sprite) {
     console.log('OBJECT INTERACTION', {
         name: sprite.name,
@@ -1206,6 +1292,16 @@ export function handleObjectInteraction(sprite) {
     // triggerOnInteract: fire scenario-defined actions immediately on interaction,
     // with no minigame or flag entry required. Defined at the object's top level in the scenario.
     if (hasTriggerOnInteract(sprite.scenarioData)) {
+        // A locked object that grants one of its own route facts (topic clues' objectTexts wire exactly this:
+        // a grant_fact on a fact in routeFacts) opens its lock first and gives nothing before (ENGINE_FIX_EXTRAS 2).
+        // Once it opens, the same tap goes on to the grant (review R2, minor 3: unlockTarget calls _afterUnlockTap).
+        if (lockedRouteGrant(sprite.scenarioData)) {
+            const after = () => { stopWatching?.(); tapWhenFree(sprite); };
+            sprite._afterUnlockTap = after;
+            const stopWatching = dropAfterUnlockTapOnCancel(sprite, after);
+            handleUnlock(sprite, 'item');
+            return;
+        }
         // requiresItem: gate the trigger on the player carrying a named piece of kit
         // (a type, id or name, or an array of any of those). Lets a scenario make an
         // interaction a real "deploy the item you carried here" action — e.g. clip a
@@ -1301,11 +1397,77 @@ export function handleObjectInteraction(sprite) {
             return;
         }
         console.log('[Interaction] triggerOnInteract firing for:', sprite.scenarioData.name || sprite.objectId);
+        // A readable note or file that carries a dealt clue (readsAfterRouteGrant): the grant goes first, then the
+        // tap carries on to the normal reader below. Its "Noted" toast waits for the reader and shows once it closes.
+        const d = sprite.scenarioData;
+        const clue = d.clueText === true && grantsOwnRouteFact(d);
+        const nothingNew = clue && (d.clueEarned === true || conditionalText.routeObjectHeld?.(d) === true);
+        const readsOn = readsAfterRouteGrant(d) || (clue && !!resolveObjectField(d, 'observations', ''));
+        const waits = readsOn && waitsForClaimedText(sprite.scenarioData);
+        if (readsOn) window.expectPanelWithin?.(waits ? CLAIM_WAIT_MS + 200 : 1500);
         firePendingRead(sprite);
+        if (nothingNew && readsOn) window.gameAlert?.(window.deductionStrings?.routeHeld || "Nothing here you don't already have.", 'info', '', 4000);
+        if (waits) {
+            readAfterClaim(sprite, callStartedByClick);
+            return;
+        }
         applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: sprite.scenarioData.id || null, objectData: sprite.scenarioData });
-        return;
+        if (!readsOn) return;
     }
 
+    tapAfterTriggers(sprite, callStartedByClick);
+}
+
+/** How long a tap waits for the claim that brings a clue's text before it says the case file was not reached. */
+const CLAIM_WAIT_MS = 3000;
+const claimWaits = new Set(); // the scenarioData of taps still waiting: a second tap meanwhile is the same tap
+
+/** True while a tap waits for its clue's text (container-minigame.js holds its way back until then). */
+export function readerClaimPending() { return claimWaits.size > 0; }
+if (typeof window !== 'undefined') window.readerClaimPending = readerClaimPending;
+
+/**
+ * A deduction case's page holds the author's words for a clue it has not earned (`routeObject`, a numeric route), so the
+ * reader waits for the claim. `clueEarned` (set by the server, or by the claim this session): the text is already here.
+ */
+function waitsForClaimedText(data) {
+    return data.routeObject === true && data.clueEarned !== true
+        && data.triggerOnInteract.some((a) => a && a.type === 'grant_fact' && !a.fact && typeof a.route === 'number');
+}
+
+function readAfterClaim(sprite, callStartedByClick) {
+    const data = sprite.scenarioData;
+    if (claimWaits.has(data)) return;
+    claimWaits.add(data);
+    const room = window.currentPlayerRoom;
+    const openThen = window.MinigameFramework?.currentMinigame || null;
+    const containerBack = window.pendingContainerReturn || null;
+    let done = false;
+    let timer = null;
+    const settle = (result) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        claimWaits.delete(data);
+        const now = window.MinigameFramework?.currentMinigame || null;
+        // never the author's words as if they were the clue: without the claim's text, no reader
+        if (!result?.granted || data.clueEarned !== true) {
+            window.gameAlert?.(window.deductionStrings?.reachFailed || "Couldn't reach the case file. Try again.", 'warning', '', 3500);
+            sprite.onOpenSettled?.();
+            if (containerBack) containerBack.unread = true;
+            if (containerBack && window.pendingContainerReturn === containerBack && !now) window.returnToContainerAfterNotes?.();
+            return;
+        }
+        // The player has moved on: the clue is held now, so the next tap opens at once
+        if (window.currentPlayerRoom !== room || (now && now !== openThen)) return;
+        tapAfterTriggers(sprite, callStartedByClick);
+    };
+    timer = setTimeout(() => settle(null), CLAIM_WAIT_MS);
+    applyActions(data.triggerOnInteract, { source: 'object_interact', objectId: data.id || null, objectData: data, onClaimSettled: settle });
+}
+
+/** The rest of a tap, after its triggerOnInteract: the object's own handling (reader, container, lock...). */
+function tapAfterTriggers(sprite, callStartedByClick) {
     // Consumables (coffee, snacks, a first aid kit) heal the player and are used up (7.1c).
     // A takeable one is picked up first and used from the inventory. This comes before the
     // drop branch so a droppable one (pizza, cake) is eaten; "Drop here" stays a menu entry.
@@ -2125,6 +2287,12 @@ export function handleObjectInteraction(sprite) {
 
     const { observations: resolvedObservations, text: resolvedText } = examineTextFor(sprite);
 
+    // A fixed text read in place that never goes to the Notepad on its own (a card with
+    // addToNotes false, or any fixed text file: the reader adds a note only on request): record
+    // its id for the server (state-sync wifiCardsSeen), which lists a Wi-Fi key on it as found
+    // only once it is read. Before every branch that returns, the text file reader's included.
+    recordWifiCardSeen(data, resolvedText);
+
     // Toast body: the observation, then the text on its own line. The toast title is the name.
     let message = '';
     if (resolvedObservations) {
@@ -2639,10 +2807,13 @@ function handleContainerInteraction(sprite) {
     const data = sprite.scenarioData;
     console.log('Handling container interaction:', data);
     
-    // Check if container has contents
-    if (!data.contents || data.contents.length === 0) {
+    // Check if container has contents. A suspect's unspent break-in (topic clues) opens whatever it
+    // holds: its screen carries the "Look for:" picker. A spent one with nothing left says so.
+    const breakIn = typeof window.breakInStateOf === 'function' ? window.breakInStateOf(data.id) : null;
+    if ((!data.contents || data.contents.length === 0) && breakIn !== 'unspent') {
         // A scenario can say where the contents went (a safe whose notes now sit in the notepad).
-        const emptyText = typeof data.emptyText === 'string' && data.emptyText.trim() ? data.emptyText : `${data.name} is empty.`;
+        const fallback = breakIn === 'spent' ? `Nothing more in ${data.name}.` : `${data.name} is empty.`;
+        const emptyText = typeof data.emptyText === 'string' && data.emptyText.trim() ? data.emptyText : fallback;
         window.gameAlert(emptyText, 'info', 'Empty', 3000);
         return;
     }
@@ -2651,7 +2822,7 @@ function handleContainerInteraction(sprite) {
     if (window.startContainerMinigame) {
         // A folder opened from a PC desktop arrives with that desktop (handed over at the click, not
         // inferred after the verify), so its own close and its last note come back to it
-        window.startContainerMinigame(sprite, data.contents, data.takeable, null, null,
+        window.startContainerMinigame(sprite, data.contents || [], data.takeable, null, null,
             sprite.desktopBackFrom ? { desktopBack: sprite.desktopBackFrom } : null);
     } else {
         console.error('Container minigame not available');

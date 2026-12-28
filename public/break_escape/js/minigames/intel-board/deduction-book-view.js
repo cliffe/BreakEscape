@@ -20,7 +20,7 @@
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
 import { pic, glyph, okIcon, keyLineEl, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
-import { bookRows, clueText, proofLine } from './casebook-entries.js';
+import { bookRows, clueText, cluesText, joinNames, proofLine } from './casebook-entries.js';
 
 const UI = '/break_escape/assets/ui/';
 /** The book's faces are drawn at whole-number scales set by its stylesheet (1x, 2x, 3x). */
@@ -175,7 +175,7 @@ function clueAnchor(el, id, text, ctx) {
 
 const lookedOf = (ctx) => { if (!ctx.st.looked) ctx.st.looked = new Set(); return ctx.st.looked; };
 
-function tileEl(t, i, s, tp, ctx) {
+function tileEl(t, i, s, tp, ctx, groups = null) {
     const state = t.state === 'found' ? 'shown' : t.state === 'destroyed' ? 'destroyed' : 'hidden';
     const b = h('button', { type: 'button', class: `ded-cell ded-tile ded-book-tile ded-cell-${state}`, 'data-state': state, 'data-slot': t.slot,
         'data-control': `tile-${i}`, 'data-suspect': s, 'data-tile': i, 'aria-label': t.aria || t.alt || '' });
@@ -193,7 +193,7 @@ function tileEl(t, i, s, tp, ctx) {
             b.append(h('span', { class: 'ded-book-new', 'aria-hidden': 'true' }), sr('ded-new', ctx.model.labels.cellNew));
         }
         if (t.badges.includes('marked')) b.append(badgeImg('star', BASE), h('span', { class: 'ded-sr ded-marked', text: ctx.model.labels.markedWord }));
-        const words = clueText(t, ctx.S);
+        const words = groups ? cluesText(groups, ctx.S, ctx.topic) : clueText(t, ctx.S, ctx.topic);
         const id = `${s}:t${i}`;
         // seen already, but its pinned card is the one first shown as new: it says so for as long as it stays open
         if (b.dataset.new !== 'true' && ctx.st.clueTip === id && ctx.st.newOpen === id) return clueAnchor(b, id, `${ctx.model.labels.cellNew}. ${words}`, ctx);
@@ -211,12 +211,12 @@ function tileEl(t, i, s, tp, ctx) {
     return b;
 }
 
-function hearsayEl(x, k, s, ctx, inPlace = null) {
+function hearsayEl(x, k, s, ctx, inPlace = null, groups = null) {
     const b = h('button', { type: 'button', class: `ded-hs ded-book-hs ded-hs-${x.state}`, 'data-fact': x.fact, 'data-state': x.state, 'data-suspect': s, 'data-slot': x.slot, 'aria-label': x.aria,
         ...(inPlace === null ? {} : { 'data-tile': inPlace, 'data-control': `tile-${inPlace}` }) },
         okIcon(x.icon) ? pic(x.icon, 'ded-hs-icon') : h('span', { class: 'ded-hs-short', text: x.short || x.label }),
         h('img', { class: 'ded-book-pencil', src: `${UI}casebook_pencil.png`, alt: '', 'aria-hidden': 'true' }));
-    return clueAnchor(b, `${s}:h${k}`, clueText(x, ctx.S), ctx);
+    return clueAnchor(b, `${s}:h${k}`, groups ? cluesText(groups, ctx.S, ctx.topic) : clueText(x, ctx.S, ctx.topic), ctx);
 }
 
 /** The ledger's verdict: read-only, the mark's icon and word (the buttons are on the person page). */
@@ -252,19 +252,38 @@ function verdictEl(model, s, sx, row, handlers, pop, st, msgs, ctx) {
 
 /**
  * Where the ledger draws hearsay: a pencil item takes the place of a not-found tile of its topic (never a lost, out of
- * reach or gone-quiet one, whose marker would be hidden), in the order heard, so a row keeps one box per clue. Inked and
- * struck hearsay show only on the person page (the clue in ink, or the proof, is already in the row). Returns tile
- * index -> hearsay index; its `extra` counts, per topic, the pencil items with no free tile (drawn as "+n").
+ * reach or gone-quiet one, whose marker would be hidden), in the order heard, so a row keeps one box per clue. The same
+ * clue from more people is one clue: it takes one box, and its other tellers go in `also`. Inked and struck hearsay
+ * show only on the person page (the clue in ink, or the proof, is already in the row). Returns tile index -> hearsay
+ * index; `also` maps a box's tile index to the other hearsay of its clue (a found tile's tellers too, inked or pencil);
+ * `over` lists, per topic, the clues with no free box (each a list of hearsay indexes), and `extra` counts them ("+n").
  */
+/** A row's filled boxes: clues found or told, plus hearsay standing in an empty one (the "+n" extras have no box). */
+const boxesFilled = (br) => br.tiles.filter((t) => t.entry).length + ledgerPlaces(br).size;
+
 export function ledgerPlaces(br) {
     const out = new Map();
     out.extra = {};
+    out.over = {};
+    out.also = new Map();
+    const also = (i, k) => { if (!out.also.has(i)) out.also.set(i, []); out.also.get(i).push(k); };
+    const byClue = new Map(); // topic|clue -> its tile index, or its list in `over`
     br.hearsay.forEach((x, k) => {
-        // a pencil item whose clue already has a found tile in the row (told by someone else) adds nothing to the ledger
-        if (x.state !== 'pencil' || br.tiles.some((t) => t.state === 'found' && t.clue === x.clue)) return;
+        if (x.state === 'struck') return;
+        // a clue that already has a found tile in the row (told by someone else) adds no box: its teller joins the tile
+        const found = br.tiles.findIndex((t) => t.state === 'found' && t.clue === x.clue);
+        if (found >= 0) { if (x.state === 'pencil' || x.state === 'inked') also(found, k); return; }
+        if (x.state !== 'pencil') return;
+        const key = x.clue ? `${x.slot}|${x.clue}` : null;
+        const at = key ? byClue.get(key) : undefined;
+        if (typeof at === 'number') { also(at, k); return; }
+        if (at) { at.push(k); return; }
         const i = br.tiles.findIndex((t, j) => t.slot === x.slot && t.state === 'unknown' && !out.has(j));
-        if (i >= 0) out.set(i, k);
-        else out.extra[x.slot] = (out.extra[x.slot] || 0) + 1;
+        if (i >= 0) { out.set(i, k); if (key) byClue.set(key, i); return; }
+        const g = [k];
+        (out.over[x.slot] = out.over[x.slot] || []).push(g);
+        if (key) byClue.set(key, g);
+        out.extra[x.slot] = (out.extra[x.slot] || 0) + 1;
     });
     return out;
 }
@@ -320,16 +339,28 @@ function ledger(book, ctx, msgs) {
         for (const tp of book.topics) {
             // as wide as the widest row's group for the topic, so every row's tiles stay under the heads (m7)
             const box = h('div', { class: 'ded-tilegroup', role: 'group', 'aria-label': tp.label, 'data-slot': tp.id, style: `--n: ${widest[tp.id]}` });
-            br.tiles.forEach((t, i) => {
-                if (t.slot !== tp.id) return;
+            // clues heard with no free box: a "+n" on the topic's last hearsay box (else its last found one), whose words
+            // list them after its own, so one box shown plus n more; all of them are on the person page too
+            const over = (placed.over[tp.id] || []).map((g) => g.map((j) => br.hearsay[j]));
+            const mine = br.tiles.map((t, i) => i).filter((i) => br.tiles[i].slot === tp.id);
+            const host = !over.length ? -1 : [...mine].reverse().find((i) => placed.has(i)) ?? [...mine].reverse().find((i) => br.tiles[i].entry) ?? -1;
+            const moreWords = over.length ? fillString(S.bookMoreHeard, { n: over.length }) : '';
+            for (const i of mine) {
+                const t = br.tiles[i];
                 const k = placed.get(i);
-                box.appendChild(k === undefined ? tileEl(t, i, s, tp, ctx) : hearsayEl(br.hearsay[k], k, s, ctx, i));
-            });
-            // pencil items with no free box: a count, so they are not lost from the ledger (all of them are on the person page)
-            const more = placed.extra[tp.id];
-            if (more) {
-                const words = fillString(S.bookMoreHeard, { n: more });
-                box.appendChild(h('span', { class: 'ded-book-moreheard', title: words }, h('span', { 'aria-hidden': 'true', text: `+${more}` }), sr('ded-moreheard-text', words)));
+                const others = (placed.also.get(i) || []).map((j) => br.hearsay[j]);
+                const groups = [[k === undefined ? t : br.hearsay[k], ...others], ...(i === host ? over : [])];
+                const el = k === undefined ? tileEl(t, i, s, tp, ctx, groups) : hearsayEl(br.hearsay[k], k, s, ctx, i, groups);
+                if (i === host) {
+                    el.appendChild(h('span', { class: 'ded-book-moreheard', 'aria-hidden': 'true', text: `+${over.length}` }));
+                    el.setAttribute('aria-label', `${el.getAttribute('aria-label') || ''}. ${moreWords}`.replace(/^\. /, ''));
+                }
+                box.appendChild(el);
+            }
+            // no box to carry them (every tile of the topic lost or out of reach): the count is a clue of its own
+            if (over.length && host < 0) {
+                const b = h('button', { type: 'button', class: 'ded-book-moreheard is-alone', 'aria-label': moreWords }, h('span', { 'aria-hidden': 'true', text: `+${over.length}` }));
+                box.appendChild(clueAnchor(b, `${s}:m-${tp.id}`, cluesText(over, S, ctx.topic), ctx));
             }
             tiles.appendChild(box);
         }
@@ -358,9 +389,9 @@ const showCount = (copies, n) => n !== 1 || Object.values(copies).some((v) => v 
  * The copies in play beside each clue of a key line. A has / not term holds one icon; an "any 3 of these" term
  * (.ded-term-atleast, be0/clue-engine) holds one .ded-keyframe per listed clue with data-clue-icon, and each gets its own.
  */
-export function addCopies(el, copies, S) {
-    const tag = (n) => h('span', { class: `ded-copies${n ? '' : ' is-none'}`, 'data-copies': String(n), 'aria-label': n ? fillString(S.bookCopies, { n }) : S.bookNoCopies,
-        text: n ? fillString(S.bookCopies, { n }) : '-' });
+export function addCopies(el, copies, S, people = false) {
+    const tag = (n) => (n && people ? peopleTag(n, S) : h('span', { class: `ded-copies${n ? '' : ' is-none'}`, 'data-copies': String(n),
+        'aria-label': n ? copiesWords(n, S) : S.bookNoCopies, text: n ? copiesWords(n, S) : '-' }));
     const baseOfImg = (img) => (img ? (img.getAttribute('src') || '').split('/').pop().replace(/\.png$/, '') : null);
     for (const term of el.querySelectorAll('.ded-term-has, .ded-term-not, .ded-term-atleast')) {
         if (term.classList.contains('ded-term-atleast')) {
@@ -416,21 +447,93 @@ export function keyNames(el, ctx) {
     return el;
 }
 
+/** "1 copy", "2 copies": the key and the counts say copies in words, since "x2" read as a sum. */
+export function copiesWords(n, S) {
+    return fillString(n === 1 ? (S.bookCopyOne || '<n> copy') : (S.bookCopiesMany || '<n> copies'), { n });
+}
+
+const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+
+const NUMBER_WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+/** How many suspects, as a word ("five"). */
+const suspectsWord = (model) => { const n = (model.suspects || []).length; return NUMBER_WORDS[n] || String(n); };
+
+/** "Two people have one of these": the Counts page of a topicClues case, where "2 copies" did not say of what. */
+function haveWords(n, S) {
+    const line = fillString(n === 1 ? S.bookHaveOne : S.bookHaveMany, { n: NUMBER_WORDS[n] || String(n) });
+    return line.charAt(0).toUpperCase() + line.slice(1);
+}
+
+/** The tag beside an icon on the Key and Person pages of a topicClues case: the number, with the Counts page's words. */
+function peopleTag(n, S) {
+    const words = haveWords(n, S);
+    return h('span', { class: 'ded-copies', 'data-copies': String(n), role: 'img', 'aria-label': words, title: words, text: String(n) });
+}
+
+/**
+ * The book key's "any n of these" frames (topicClues cases): the caption in words ("Any three of these", n from the rule),
+ * each frame's clue name as a visible caption under its picture, and the term a labelled group rather than an image,
+ * since role="img" hides the clue buttons inside it from screen readers. Runs before addCopies and keyNames.
+ */
+function bookAtLeast(el, line, S) {
+    const terms = [];
+    for (const alt of line.alts || []) for (const t of alt || []) if (t && (t.kind === 'atLeast' || t.kind === 'notAtLeast')) terms.push(t);
+    el.querySelectorAll('.ded-term-atleast').forEach((box, i) => {
+        const t = terms[i];
+        if (!t) return;
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', t.alt);
+        const n = NUMBER_WORDS[t.n] || String(t.n);
+        const cap = box.querySelector(':scope > .ded-times');
+        const words = fillString(t.kind === 'notAtLeast' ? S.bookNotAtLeastOf : S.bookAtLeastOf, { n });
+        if (cap && words) { cap.textContent = words[0].toUpperCase() + words.slice(1); cap.classList.add('ded-book-anycap'); }
+        box.querySelectorAll(':scope > .ded-keyframe').forEach((fr, k) => {
+            const x = t.of[k];
+            if (x && x.alt && !fr.querySelector('.ded-cap')) fr.appendChild(h('span', { class: 'ded-cap', text: x.alt }));
+        });
+    });
+    return el;
+}
+
+/** A "+" wraps with the term after it, so a row never ends on one. */
+function keepPlus(el) {
+    for (const join of el.querySelectorAll('.ded-alt > .ded-join')) {
+        const pair = h('span', { class: 'ded-joined' });
+        join.replaceWith(pair);
+        pair.append(join, pair.nextElementSibling);
+    }
+}
+
 function keyPage(ctx) {
     const { ib, S } = ctx;
     const copies = copiesOf(ib);
+    // a topicClues case keeps quests and still has a key of lines; only the lodge's quests cases show the rules as text here
+    const topicCase = isObj(ctx.handlers?.social?.deduction?.topicClues);
+    const drawLines = !ib.quests || topicCase;
     const sec = h('section', { class: 'ded-key ded-book-key', 'aria-label': ib.keyHeading }, h('h3', { class: 'ded-h ded-key-title', text: ib.keyHeading }));
+    // a topicClues case says what the numbers count, under the title: never two of one clue to one person, so people
+    if (topicCase && S.bookKeyCopies) sec.appendChild(h('p', { class: 'ded-line ded-book-keycopies', text: fillString(S.bookKeyCopies, { n: suspectsWord(ctx.model) }) }));
     // how to read the key goes above it; the count says "2 to find", since "x2" on a line means copies in play
-    if (!ib.quests && S.bookKeyIntro) sec.appendChild(h('p', { class: 'ded-line ded-book-keyhow', text: S.bookKeyIntro }));
+    if (drawLines && S.bookKeyIntro) sec.appendChild(h('p', { class: 'ded-line ded-book-keyhow', text: S.bookKeyIntro }));
     // a case that words its own keyGuilty keeps it; else the book's shorter default
     const own = ctx.handlers?.social?.deduction?.strings?.keyGuilty;
     const count = (typeof own === 'string' && own.trim() ? ib.labels.keyGuilty : null) || ib.labels.bookKeyGuilty || ib.labels.keyGuilty;
     if (count) sec.appendChild(h('p', { class: 'ded-line ded-book-keyintro', 'data-control': 'guilty-count', text: count }));
     const lines = h('div', { class: 'ded-book-keylines' });
-    for (const l of ib.quests ? [] : ib.keyLines) {
-        lines.appendChild(keyNames(addCopies(keyLineEl(l, S, 'ded-book-keyline'), copies, S), ctx));
+    for (const l of drawLines ? ib.keyLines : []) {
+        const el = keyNames(addCopies(bookAtLeast(keyLineEl(l, S, 'ded-book-keyline'), l, S), copies, S, topicCase), ctx);
+        if (topicCase) keepPlus(el);
+        // each "any n" clue as picture and name (the button), then its copies outside it, where a screen reader reads them
+        for (const b of el.querySelectorAll('.ded-term-atleast > .ded-book-keybtn')) {
+            const item = h('span', { class: 'ded-book-anyitem' });
+            b.replaceWith(item);
+            item.appendChild(b);
+            for (const c of b.querySelectorAll('.ded-copies')) item.appendChild(c);
+        }
+        if (el.querySelector('.ded-term-atleast')) el.classList.add('ded-book-keyline-any');
+        lines.appendChild(el);
     }
-    if (ib.quests) for (const t of ib.quests.keyLines) lines.appendChild(h('p', { class: 'ded-line ded-qkey-line', text: t }));
+    if (ib.quests && !topicCase) for (const t of ib.quests.keyLines) lines.appendChild(h('p', { class: 'ded-line ded-qkey-line', text: t }));
     sec.appendChild(lines);
     return sec;
 }
@@ -450,7 +553,9 @@ function personPage(book, ctx, msgs) {
     const sx = br && model.suspects.find((x) => x.id === s);
     if (!sx) return h('section', { class: 'ded-book-person', 'data-page': 'person' });
     const copies = copiesOf(ib);
-    const found = br.tiles.filter((t) => t.entry).length;
+    // a topicClues case shows the key's number (explained under the key, in words on hover and to a screen reader), not "x2"
+    const topicCase = isObj(handlers.social?.deduction?.topicClues);
+    const found = boxesFilled(br);
     const head = h('header', { class: 'ded-book-phead' }, h('span', { class: 'ded-book-bigface' }, headshot(s, handlers.social, BIG_FACE)),
         h('div', { class: 'ded-card-who' }, h('h3', { class: 'ded-h ded-name', text: sx.name, tabindex: '-1', 'data-control': 'person-head', 'data-suspect': s }), sx.role ? h('p', { class: 'ded-role', text: sx.role }) : null,
             h('p', { class: 'ded-book-count', text: fillString(S.bookCluesOf, { found, total: br.tiles.length }) })));
@@ -462,12 +567,32 @@ function personPage(book, ctx, msgs) {
         head.appendChild(mc);
         if (mc.popoverEl) sec.appendChild(mc.popoverEl);
     } else if (br.row.result) sec.appendChild(stripEl(br.row, br.row.result, ib, S, sx.name));
+    // their errand's result line, as on the Quests page (topicClues cases only have one)
+    const errand = ib.quests?.rows.find((r) => r.id === s);
+    if (errand && errand.outcomeLine) sec.appendChild(h('p', { class: 'ded-line ded-book-errand', text: errand.outcomeLine }));
+    if (ib.earlyCaught.includes(s)) sec.appendChild(h('p', { class: 'ded-book-count ded-book-caught', text: S.stoppedOnProof }));
     const list = h('ul', { class: 'ded-book-clues' });
+    // a topicClues case: a clue only heard takes the place of one "not yet known" card of its topic, as on the ledger row
+    const stoodIn = topicCase ? ledgerPlaces(br) : new Map();
     for (const tp of book.topics) {
         const items = [];
-        br.tiles.forEach((t, i) => { if (t.slot === tp.id) items.push(['t', t, i]); });
-        br.hearsay.forEach((x, k) => { if (x.slot === tp.id) items.push(['h', x, k]); });
-        for (const [kind, x, i] of items) {
+        br.tiles.forEach((t, i) => { if (t.slot === tp.id && !stoodIn.has(i)) items.push(['t', t, i]); });
+        // a topicClues case: hearsay a find backs up is no second card; its teller goes on the certain card as one line (bookToldSame)
+        const toldSame = {};
+        const askedSame = {}; // a backed relic request keeps its own words: they asked for the thing, they told you nothing
+        br.hearsay.forEach((x, k) => {
+            if (x.slot !== tp.id) return;
+            const backer = topicCase && x.state === 'inked' && x.sourceName && br.tiles.find((t) => t.slot === tp.id && t.entry && t.entry.certain && t.clue === x.clue);
+            if (backer && x.asked) askedSame[x.clue] = x.heard;
+            else if (backer && S.bookToldSame) (toldSame[x.clue] = toldSame[x.clue] || []).includes(x.sourceName) || toldSame[x.clue].push(x.sourceName);
+            else {
+                // the same clue heard from someone else is one card: its teller is one more line on the first card
+                const same = x.state === 'pencil' && x.clue ? items.find(([kd, y]) => y.clue === x.clue && (kd === 'h' ? y.state === 'pencil' : !!(y.entry && y.entry.told))) : null;
+                if (same) (same[3] = same[3] || []).push(x);
+                else items.push(['h', x, k]);
+            }
+        });
+        for (const [kind, x, i, more] of items) {
             const known = kind === 'h' || x.state === 'found';
             const told = kind === 't' && !!(x.entry && x.entry.told);
             const li = h('li', { class: `ded-book-clue ${kind === 'h' ? `is-pencil ded-hs-${x.state}` : told ? 'is-pencil ded-book-told' : known ? 'is-ink' : 'is-empty'}`, 'data-slot': tp.id });
@@ -479,18 +604,21 @@ function personPage(book, ctx, msgs) {
                 continue;
             }
             const art = h('span', { class: 'ded-book-clueart' }, glyph(x.icon) || h('span', { class: 'ded-q', text: '?' }), typeIcon(tp, 'ded-book-type ded-book-corner'));
+            const heardLine = (y) => h('p', { class: 'ded-book-cluehow' }, y.source ? headshot(y.source, handlers.social, BIG_FACE) : null, h('span', { text: y.heard ? `${S.bookHearsay}. ${y.heard}` : `${S.bookHearsay}.` }));
             const how = kind === 'h' || told
-                ? h('p', { class: 'ded-book-cluehow' }, x.source ? headshot(x.source, handlers.social, BIG_FACE) : null, h('span', { text: x.heard ? `${S.bookHearsay}. ${x.heard}` : `${S.bookHearsay}.` }))
+                ? heardLine(x)
                 : h('p', { class: 'ded-book-cluehow' }, h('img', { class: 'ded-book-tick', src: `${UI}casebook_tick.png`, alt: '', 'aria-hidden': 'true' }),
                     h('span', { text: x.entry.origin ? `${S.bookCertain}. ${x.entry.origin}` : S.bookCertain }));
             const base = x.icon ? String(x.icon).split('/')[0] : null;
             const n = base && base in copies ? copies[base] : null;
             // no pop-up here: the row says it, so it is plain content and carries the backed or proved-false sentence itself
-            const words = h('div', { class: 'ded-book-cluewords' }, h('p', { class: 'ded-book-cluename', text: x.label || x.alt || '' }), how);
-            if (kind === 'h' && (x.state === 'inked' || x.state === 'struck') && x.by.length) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-proof', text: proofLine(x.state, x.sourceName, x.by) }));
+            const words = h('div', { class: 'ded-book-cluewords' }, h('p', { class: 'ded-book-cluename', text: x.label || x.alt || '' }), how, ...(more || []).map(heardLine));
+            if (kind === 'h' && (x.state === 'inked' || x.state === 'struck') && x.by.length) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-proof', text: proofLine(x.state, x.sourceName, x.by, topicCase ? S : null) }));
+            if (kind === 't' && x.entry.certain && toldSame[x.clue]) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-toldsame', text: fillString(S.bookToldSame, { source: joinNames(toldSame[x.clue]) }) }));
+            if (kind === 't' && x.entry.certain && askedSame[x.clue] && !errand?.outcomeLine) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-asked', text: askedSame[x.clue] }));
             const row = h('div', { class: 'ded-book-cluebtn', 'data-suspect': s },
                 art, words,
-                n === null || !showCount(copies, n) ? null : h('span', { class: 'ded-copies', 'data-copies': String(n), text: n ? fillString(S.bookCopies, { n }) : '-' }));
+                n === null || !showCount(copies, n) || (!n && topicCase) ? null : topicCase ? peopleTag(n, S) : h('span', { class: 'ded-copies', 'data-copies': String(n), text: !n ? '-' : fillString(S.bookCopies, { n }) }));
             li.appendChild(row);
             list.appendChild(li);
         }
@@ -503,12 +631,20 @@ function countsPage(ctx) {
     const { ib, S } = ctx;
     const sec = h('section', { class: 'ded-book-counts', 'data-page': 'counts' }, h('h3', { class: 'ded-h', text: S.bookTabCounts }));
     const copies = copiesOf(ib);
+    // a topicClues case: only key clues carry a count (README "How clues are dealt"), so they come first with their number
+    // and ordinary clues show none, not "none in play": how those were dealt is never on the page
+    const topicCase = isObj(ctx.handlers?.social?.deduction?.topicClues);
+    if (topicCase) {
+        sec.appendChild(h('p', { class: 'ded-line ded-book-countsintro', text: fillString(S.bookCountsKeyOnly, { n: suspectsWord(ctx.model) }) }));
+    }
     for (const hd of ib.heads) {
         if (!hd.supply.length) continue;
         const ul = h('ul', { class: 'ded-book-countlist', 'aria-label': hd.label });
-        for (const x of hd.supply) {
+        const rows = topicCase ? [...hd.supply.filter((x) => x.count > 0), ...hd.supply.filter((x) => !(x.count > 0))] : hd.supply;
+        for (const x of rows) {
+            const num = topicCase ? x.count > 0 : showCount(copies, x.count);
             ul.appendChild(h('li', { class: 'ded-book-countrow' }, glyph(x.icon, ''), h('span', { class: 'ded-book-countname', text: x.alt }),
-                showCount(copies, x.count) ? h('span', { class: `ded-copies${x.count ? '' : ' is-none'}`, text: x.count ? fillString(S.bookCopies, { n: x.count }) : S.bookNoCopies }) : null));
+                !num ? null : topicCase ? peopleTag(x.count, S) : h('span', { class: `ded-copies${x.count ? '' : ' is-none'}`, text: x.count ? copiesWords(x.count, S) : S.bookNoCopies })));
         }
         sec.append(h('h4', { class: 'ded-book-counthead', text: hd.label }), ul);
     }
@@ -535,7 +671,9 @@ function footEl(model, handlers, narrow) {
     const route = handlers.social?.deduction?.closeRoute;
     const atForm = model.canSubmit && typeof route === 'string' && model.footerLine === route;
     if (model.footerLine && !atForm) foot.appendChild(h('p', { class: 'ded-footer-line', text: model.footerLine }));
-    if (model.canSubmit) {
+    // a go-below case shows the mission's line until the way down opens, and no button that could only fail
+    if (model.callWaitingLine) foot.appendChild(h('p', { class: 'ded-footer-line ded-call-waiting', 'data-control': 'call-waiting', text: model.callWaitingLine }));
+    if (model.callButton ?? model.canSubmit) {
         const b = h('button', { type: 'button', class: 'ded-btn ded-make-call', 'data-control': 'make-call', text: model.labels.makeCall });
         b.addEventListener('click', () => handlers.makeCall());
         foot.appendChild(b);
@@ -548,12 +686,13 @@ function footEl(model, handlers, narrow) {
 
 // ---------------------------------------------------------------- the threat (a doom bar: tide or storm), only when the case has one
 
-function threatEl(ib, st, msgs) {
+function threatEl(ib, st, msgs, topic = false) {
     const tc = ib.tideChip;
     if (!tc || !tc.shown) return null;
     const lbl = tc.labels && typeof tc.labels === 'object' ? tc.labels : {};
     const marks = Array.isArray(lbl.marks) ? lbl.marks : [];
-    const next = marks.find((m) => !m.passed);
+    // a topic case with no mark left ahead names the one reached ("The Tide: 100% High water")
+    const next = marks.find((m) => !m.passed) || (topic ? marks[marks.length - 1] : undefined);
     const crossed = st.passed ? marks.filter((m) => m.passed && !st.passed.includes(m.id)) : [];
     if (crossed.length) msgs.push(crossed.map((m) => m.label).join(', '));
     st.passed = marks.filter((m) => m.passed).map((m) => m.id);
@@ -619,18 +758,18 @@ export function renderBookBoard(root, model, handlers, st) {
     if (!bs.person || !book.rows.some((r) => r.suspect === bs.person)) bs.person = book.rows.length ? book.rows[0].suspect : null;
     if (bs.page === 'quests' && !ib.quests) bs.page = 'person';
     const narrow = narrowNow();
-    const ctx = { model, handlers, st, ib, S, bs, root, rerender, pop: popState(root) };
+    const ctx = { model, handlers, st, ib, S, bs, topic: isObj(handlers.social?.deduction?.topicClues), root, rerender, pop: popState(root) };
 
     // which page shows: desktop has the ledger and key always (left) and one right page; a phone has one page
     const phonePage = st.keyOpen ? 'key' : bs.phone;
-    const wrap = h('div', { class: `ded-icons ded-book${narrow ? ' ded-narrow' : ''}`, 'data-view': 'icons', 'data-page': narrow ? phonePage : bs.page });
+    const wrap = h('div', { class: `ded-icons ded-book${narrow ? ' ded-narrow' : ''}${isObj(handlers.social?.deduction?.topicClues) ? ' ded-topic' : ''}`, 'data-view': 'icons', 'data-page': narrow ? phonePage : bs.page });
     const left = h('section', { class: 'ded-book-page ded-book-left' });
-    const foundN = book.rows.reduce((n, r) => n + r.tiles.filter((t) => t.entry).length, 0);
+    const foundN = book.rows.reduce((n, r) => n + boxesFilled(r), 0);
     const totalN = book.rows.reduce((n, r) => n + r.tiles.length, 0);
     const top = h('header', { class: 'ded-book-top' }, h('h2', { class: 'ded-h ded-book-title', text: model.title || ib.keyHeading }),
         h('p', { class: 'ded-book-total', 'data-control': 'book-total', text: fillString(S.bookCluesOf, { found: foundN, total: totalN }) }));
     left.appendChild(top);
-    const threat = threatEl(ib, st, msgs);
+    const threat = threatEl(ib, st, msgs, ctx.topic);
     if (threat) left.appendChild(threat);
     if (!narrow || phonePage === 'all') {
         // the topic heads, one type icon over each tile column (the widest row's count per topic)

@@ -9,7 +9,7 @@
 // Pure: no DOM, no window. Source and proof sentences are in WORDS below, the other words in deduction-strings.js;
 // place words and names are scenario text, used as authored.
 
-import { fillString } from '../../systems/deduction-strings.js';
+import { fillString, relicOriginLine } from '../../systems/deduction-strings.js';
 
 const str = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 
@@ -18,11 +18,12 @@ const nameOf = (people, id) => (people && people[id] && str(people[id].name)) ||
 
 // The source lines and the proof sentences. Each has to read well whatever the source is called.
 const WORDS = {
-    from: 'From <place>.', online: 'In <place>.', room: 'Seen in <place>.', breakin: 'Found in <place>.', said: '<name> said so<where>.',
-    errand: "From <name>'s errand.", favour: 'From a favour <name> did you.', search: 'Found when you searched <name>.',
-    foundAny: 'You found this yourself.', breakinAny: 'Found in their things.', research: 'From your research.', hack: 'From a hack.',
-    mail: 'From your mail.', errandAny: 'From an errand.', favourAny: 'From a favour.', searchAny: 'Found in a search.',
-    flag: 'From a flag you submitted.', someone: 'Someone',
+    from: 'From <place>.', room: 'Seen in <place>.', breakin: 'You found it when you broke into <place>.', said: '<name> said so<where>.',
+    errand: '<name> told you after you did their errand.', favour: 'From a favour <name> did you.', search: 'Found when you searched <name>.',
+    foundAny: 'You found this yourself.', breakinAny: 'You found it when you broke in.', research: 'From your research.',
+    hack: 'You saw it in <place>.', hackAny: 'From a hack.', readOn: 'You read it on <place>.', readIn: 'You read it in <place>.',
+    mail: 'From your mail.', errandAny: 'You were told after an errand.', favourAny: 'From a favour.', searchAny: 'Found in a search.',
+    flag: 'From a flag you submitted.', brief: 'From your briefing.', someone: 'Someone',
     wrongIn: "<who> was wrong: it's in <source>.", wrongTold: '<who> was wrong: <source> told you otherwise.',
     wrongShows: '<who> was wrong: <source> shows otherwise.', backs: '<source> backs <who> up.', back: '<source> back <who> up.',
     that: 'That', it: 'it', found: 'what you found'
@@ -48,8 +49,11 @@ const midSentence = (place) => place.replace(/^(The|An|A)(?= [a-z])/, (a) => a.t
  */
 export function originLine(S, origin, people) {
     if (!origin || typeof origin !== 'object') return null;
-    const place = str(origin.place) ? midSentence(str(origin.place)) : null;
+    // a relic quest's request or hand-in names the item; any other record falls through to the lines below
     const name = nameOf(people, origin.from);
+    const relic = relicOriginLine(S, origin, name || WORDS.someone);
+    if (relic) return relic;
+    const place = str(origin.place) ? midSentence(str(origin.place)) : null;
     const named = (template, without) => (name ? fill(template, { name }) : without);
     const placed = (template, without) => (place ? fill(template, { place }) : without);
     switch (origin.how) {
@@ -57,13 +61,14 @@ export function originLine(S, origin, people) {
     case 'breakin': return placed(WORDS.breakin, WORDS.breakinAny);
     case 'talk':
     case 'heard': return fill(WORDS.said, { name: name || WORDS.someone, where: channelPart(S, origin) });
-    case 'osint': return placed(place && /\bonline$/i.test(place) ? WORDS.online : WORDS.from, WORDS.research);
-    case 'hack': return placed(WORDS.from, WORDS.hack);
+    case 'osint': return placed(place && /\b(?:page|profile|feed|site|website)$/i.test(place) ? WORDS.readOn : WORDS.readIn, WORDS.research);
+    case 'hack': return placed(WORDS.hack, WORDS.hackAny);
     case 'mail': return placed(WORDS.from, WORDS.mail);
     case 'errand': return named(WORDS.errand, WORDS.errandAny);
     case 'favour': return named(WORDS.favour, WORDS.favourAny);
     case 'search': return named(WORDS.search, WORDS.searchAny);
     case 'flag': return WORDS.flag;
+    case 'brief': return WORDS.brief; // topicClues.opening: held from the start, before anything was opened
     default: return null;
     }
 }
@@ -114,14 +119,13 @@ export function factText(fact, label) {
 // What a source line names, read back from the line (a found tile carries only its words). The first match wins.
 const PROOF_SOURCES = [
     [/^(.+?) said so(?:,.*)?\.$/, 'told', (x) => (x === WORDS.someone ? null : x)],
-    [/^From (.+'s errand)\.$/, 'shows', (x) => x],
+    [/^(.+) told you after you did their errand\.$/, 'shows', (x) => `${x}'s errand`],
     [/^From a favour (.+) did you\.$/, 'shows', (x) => `${x}'s favour`],
     [/^Found when you searched (.+)\.$/, 'shows', (x) => `your search of ${x}`],
     [/^From a flag you submitted\.$/, 'shows', () => 'your flag'],
-    [/^From (?:an errand|a favour|a hack|your research|your mail)\.$/, 'shows', () => null],
-    [/^Found in their things\.$/, 'in', () => 'their things'],
-    [/^In (.+?), online\.$/, 'in', (x) => x],
-    [/^(?:From|Seen in|Found in|In) (.+)\.$/, 'in', (x) => x]
+    [/^(?:You were told after an errand|From (?:a favour|a hack|your research|your mail))\.$/, 'shows', () => null],
+    [/^You found it when you broke in\.$/, 'in', () => 'their things'],
+    [/^(?:From|Seen in|You saw it in|You read it (?:on|in)|You found it when you broke into) (.+)\.$/, 'in', (x) => x]
 ];
 
 /** One proof: { kind: 'in' | 'told' | 'shows', name } from a found tile's source line; name null when it has none. */
@@ -135,7 +139,7 @@ function proofOf(t) {
 }
 
 /** "Colin was wrong: it's in the corridor rota." / "The corridor rota backs Colin up." */
-export function proofLine(state, speaker, by) {
+export function proofLine(state, speaker, by, topicS = null) {
     const who = str(speaker);
     // nameless sources, and the speaker as their own proof, are left out
     const named = by.filter((p) => p.name && p.name !== who);
@@ -143,6 +147,12 @@ export function proofLine(state, speaker, by) {
     const source = names.length ? names.join(' and ') : WORDS.found;
     const Source = source.charAt(0).toUpperCase() + source.slice(1);
     if (state === 'inked') return fill(names.length > 1 ? WORDS.back : WORDS.backs, { source: Source, who: who || WORDS.it });
+    // a topicClues case (topicS: its strings) never says "it's in <source>": that reads as if the thing is there
+    if (topicS) {
+        // one place name can be plural ("the camera stills"); a person's errand, favour or search is one thing
+        const many = names.length > 1 || (named[0] && named[0].kind === 'in' && /(?:[^s']s|^their things)$/.test(source));
+        return fill(many ? topicS.bookWrongShow : topicS.bookWrongShows, { who: who || WORDS.that, source: names.length ? source : WORDS.found });
+    }
     const kinds = new Set(named.map((p) => p.kind));
     const kind = kinds.size === 1 ? [...kinds][0] : 'shows';
     const template = { in: WORDS.wrongIn, told: WORDS.wrongTold, shows: WORDS.wrongShows }[kind];
@@ -211,11 +221,13 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
             const label = clueName(clues, e.clue, str(e.text));
             const sourceName = nameOf(people, e.from);
             const stateWord = { inked: S.hearsayInked, struck: S.hearsayStruck, pencil: S.hearsayPencil }[state];
-            const origin = originLine(S, { how: 'heard', from: e.from, channel: e.channel, place: e.place }, people);
-            const heardWord = fillString(S.hearsayHeard, { source: sourceName });
+            // a relic request is something they asked of you, not something you heard from them
+            const asked = e.how === 'request' && str(e.item);
+            const origin = originLine(S, { how: asked ? 'request' : 'heard', from: e.from, channel: e.channel, place: e.place, ...(asked ? { item: asked } : {}) }, people);
+            const heardWord = asked ? fillString(S.hearsayAsked, { item: asked }) : fillString(S.hearsayHeard, { source: sourceName });
             return {
-                fact: `heard-${e.n}`, clue: e.clue, slot: e.topic, source: e.from, sourceName, label, text: str(e.text) || label, state, stateWord, heard: heardWord,
-                icon: def.icon, short: str(def.short) || label, aria: `${heardWord}: ${str(e.text) || label} ${stateWord}.`.replace(/\s+/g, ' '),
+                fact: `heard-${e.n}`, clue: e.clue, slot: e.topic, source: e.from, sourceName, label, text: str(e.text) || label, state, stateWord, heard: heardWord, asked: !!asked,
+                icon: def.icon, short: str(def.short) || label, aria: `${heardWord.replace(/\.$/, '')}: ${str(e.text) || label} ${stateWord}.`.replace(/\s+/g, ' '),
                 by, entry: { certain: false, text: str(e.text) || label, label, origin }
             };
         });
@@ -232,12 +244,43 @@ const endStop = (s) => (/[.!?"')]$/.test(s) ? s : `${s}.`);
  * The hover / tap text of one clue (§4.4): "<Certain|Hearsay>: <text>. <source line>" then, for hearsay, the backed or
  * proved-false sentence. `item` is a tile or a hearsay item from bookRows.
  */
-export function clueText(item, S) {
+export function clueText(item, S, topic = false) {
     const e = item && item.entry;
     if (!e) return '';
     const parts = [`${e.certain ? S.bookCertain : S.bookHearsay}: ${endStop(e.text || e.label || '')}`];
     if (e.origin) parts.push(endStop(e.origin));
     const by = !e.certain && Array.isArray(item.by) ? item.by : [];
-    if (by.length && (item.state === 'inked' || item.state === 'struck')) parts.push(proofLine(item.state, item.sourceName, by));
+    if (by.length && (item.state === 'inked' || item.state === 'struck')) parts.push(proofLine(item.state, item.sourceName, by, topic ? S : null));
     return parts.join(' ');
+}
+
+/** "A", "A and B", "A, B and C". */
+export function joinNames(names) {
+    const n = names.filter(Boolean);
+    return n.length > 1 ? `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}` : (n[0] || '');
+}
+
+/**
+ * The hover / tap text of one clue the player has from several sources (`items`: its tile and hearsay items from bookRows,
+ * in the order they came in). The clue is said once. Found: the Certain line, then who told you the same. Only heard: the
+ * Hearsay line, then each source's own line (one source keeps clueText's one line; more go one to a line).
+ */
+export function sourcesText(items, S, topic = false) {
+    const list = (items || []).filter((x) => x && x.entry);
+    if (list.length <= 1) return clueText(list[0], S, topic);
+    const lead = list.find((x) => x.entry.certain) || list[0];
+    if (lead.entry.certain) {
+        const names = [...new Set(list.filter((x) => x !== lead).map((x) => str(x.sourceName)).filter(Boolean))];
+        const base = clueText(lead, S, topic);
+        return names.length && S.bookToldSame ? `${base} ${fillString(S.bookToldSame, { source: joinNames(names) })}` : base;
+    }
+    const head = `${S.bookHearsay}: ${endStop(lead.entry.text || lead.entry.label || '')}`;
+    const lines = [...new Set(list.map((x) => (str(x.entry.origin) ? endStop(str(x.entry.origin)) : null)).filter(Boolean))];
+    if (lines.length <= 1) return [head, ...lines].join(' ');
+    return [head, ...lines.map((l) => `- ${l}`)].join('\n');
+}
+
+/** The words of every clue under one ledger box (`groups`: one item list per clue, the box's own first), a blank line apart. */
+export function cluesText(groups, S, topic = false) {
+    return (groups || []).map((g) => sourcesText(g, S, topic)).filter(Boolean).join('\n\n');
 }

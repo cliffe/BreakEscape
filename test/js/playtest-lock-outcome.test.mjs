@@ -252,7 +252,7 @@ test('R3 m2: a slow correct sign-in is pending until the pad closes, then left t
 
 test('R3 m2: Wi-Fi join wrong key is read from join.message', () => {
   const base = attemptSnapshot(join(null));
-  assert.equal(attemptStep(base, join('That key was not accepted.'), 700).reply.reason, 'wrong-code');
+  assert.equal(attemptStep(base, join('That password was not accepted.'), 700).reply.reason, 'wrong-code');
 });
 
 // R3 n2: a refunded or time-locked attempt names itself.

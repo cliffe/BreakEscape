@@ -1,0 +1,13 @@
+{
+  "key": "9da38cc7c9cc1d6149e800cdb73d72e5",
+  "npc": "beatrix",
+  "text": "I won't see it come up now. The others will, and that's enough.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:15:37Z"
+}

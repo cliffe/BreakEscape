@@ -366,6 +366,21 @@ test('seed rows: no seedRows key is not checked, an empty list is fine', { skip 
     assert.deepEqual(errors(seedIssues([])), []);
 });
 
+test('seed rows: a note of 1 to 40 characters and a noteLabel of up to 20 are fine; others are errors', { skip }, () => {
+    const ok = seedIssues([seedRow({ note: 'a green cloak' }), seedRow({ id: 's2', at: 'Mon 23:59', note: 'x'.repeat(40) })]);
+    assert.deepEqual(errors(ok).concat(warnings(ok)), []);
+    for (const note of ['', '   ', 'x'.repeat(41), 7, null]) {
+        assertHas(errors(seedIssues([seedRow({ note })])), 'note must be text of 1 to 40 characters');
+    }
+    for (const [noteLabel, bad] of [['Wore', false], ['x'.repeat(20), false], ['', true], ['x'.repeat(21), true], [3, true]]) {
+        const s = withSeeds([seedRow({ note: 'cloak' })]); s.logSources.door_log.noteLabel = noteLabel;
+        const found = errors(issues(s, SEED_EVENTS)).some(e => e.includes('noteLabel must be text'));
+        assert.equal(found, bad, JSON.stringify(noteLabel));
+    }
+    // a note that is a declared password is caught like any other row text
+    assertHas(errors(seedIssues([seedRow({ note: 'Gate-Pass-77' })])), 'holds text equal to a declared password');
+});
+
 test('error: seedRows that is not an array, a row that is not an object, more than 100 rows', { skip }, () => {
     const s = withSeeds([]); s.logSources.door_log.seedRows = 'nope';
     assertHas(errors(issues(s, SEED_EVENTS)), 'seedRows must be an array');

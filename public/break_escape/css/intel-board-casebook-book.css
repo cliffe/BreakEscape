@@ -83,14 +83,17 @@
 :root .ded-root[data-casebook="book"] .ded-book-head:focus-visible,
 :root .ded-root[data-casebook="book"] .ded-book-keybtn:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
 /* the key's clue icons are buttons (keyNames): no button chrome, the frame rules below still draw them */
-.ded-root .ded-book-keybtn { margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.ded-root .ded-book-keybtn { margin: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+/* the "no" chip keeps its drawn edge (its word is paper-coloured, so with no edge the "no" vanished and the line read as "has") */
+.ded-root .ded-book-keybtn:not(.ded-nochip) { border: 0; }
 :root .ded-root[data-casebook="book"] .ded-book-headcell { display: flex; align-items: center; justify-content: center; width: var(--bk-tile); height: var(--bk-tile); }
 :root .ded-root[data-casebook="book"] .ded-book-headcell .ded-book-type { width: 48px; height: 48px; }
 :root .ded-root[data-casebook="book"] .ded-book-head .ded-slot-short { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 :root .ded-root[data-casebook="book"] .ded-book-ledger { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 :root .ded-root[data-casebook="book"] .ded-book-row { position: relative; min-height: 64px; padding: 4px 6px; border: 2px solid #d3c39d; background: rgba(255, 250, 236, 0.45); }
 :root .ded-root[data-casebook="book"] .ded-book-row:hover { border-color: var(--bk-edge); }
-:root .ded-root[data-casebook="book"] .ded-book-row.is-open { border-color: var(--bk-ink); background: var(--bk-paper-hi); box-shadow: inset 6px 0 0 var(--bk-accent); }
+/* the row whose page is open: an ink edge. Not the red accent, which beside a face reads as "guilty" (lodge play, 28 Dec) */
+:root .ded-root[data-casebook="book"] .ded-book-row.is-open { border-color: var(--bk-ink); background: var(--bk-paper-hi); box-shadow: inset 6px 0 0 var(--bk-ink); }
 :root .ded-root[data-casebook="book"] .ded-book-who { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; padding: 0 0 0 4px; background: none; border: 0;
     font: inherit; color: inherit; text-align: left; cursor: pointer; }
 :root .ded-root[data-casebook="book"] .ded-book-who:focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
@@ -105,6 +108,9 @@
 :root .ded-root[data-casebook="book"] .ded-tilegroup { position: relative; display: flex; gap: 6px; min-width: calc(var(--bk-tile) * var(--n, 1) + 6px * (var(--n, 1) - 1)); }
 :root .ded-root[data-casebook="book"] .ded-book-moreheard { position: absolute; right: -4px; top: -6px; z-index: 2; padding: 0 2px; font-size: 16px; line-height: 16px;
     color: var(--bk-pencil); background: var(--bk-paper-hi); border: 2px solid var(--bk-pencil); pointer-events: auto; }
+/* the count with no box to sit on is a button of its own: a 40px target, the clue words on hover, focus and tap */
+:root .ded-root[data-casebook="book"] button.ded-book-moreheard.is-alone { position: static; align-self: center; min-width: 40px; min-height: 40px; margin: 0;
+    font-family: inherit; cursor: pointer; border-radius: 0; }
 :root .ded-root[data-casebook="book"] .ded-book-tile,
 :root .ded-root[data-casebook="book"] .ded-book-hs { position: relative; flex: none; width: var(--bk-tile); height: var(--bk-tile); display: flex; align-items: center; justify-content: center;
     padding: 0; margin: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
@@ -195,6 +201,7 @@
 :root .ded-root[data-casebook="book"] .ded-book-countlist { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px; }
 :root .ded-root[data-casebook="book"] .ded-book-countrow { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 2px 6px; border: 2px solid #d3c39d; background: rgba(255, 250, 236, 0.45); }
 :root .ded-root[data-casebook="book"] .ded-book-countrow .ded-glyph-img { width: 48px; height: 48px; }
+:root .ded-root[data-casebook="book"] .ded-book-countrow .ded-copies[data-copies] { font-size: 32px; line-height: 32px; min-width: 32px; text-align: center; }
 
 /* ---- page-edge tabs ---- */
 :root .ded-root[data-casebook="book"] .ded-book-tabs { position: absolute; top: 56px; right: -56px; display: flex; flex-direction: column; gap: 6px; width: 56px; }
@@ -213,7 +220,10 @@
     padding: 8px 8px 8px 12px; background: var(--bk-paper-hi); color: var(--bk-ink); border: 2px solid var(--bk-ink); box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.45);
     font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; }
 :root .ded-root[data-casebook="book"] .ded-cluetip[hidden] { display: none; }
-:root .ded-root[data-casebook="book"] .ded-cluetip-text { flex: 1 1 auto; min-width: 0; white-space: pre-line; padding-top: 2px; }
+/* many sources: the words wrap and, past the screen's height, scroll inside the box (a tap in it never closes it) */
+:root .ded-root[data-casebook="book"] .ded-cluetip { max-height: calc(100vh - 8px); max-height: calc(100dvh - 8px); box-sizing: border-box; }
+:root .ded-root[data-casebook="book"] .ded-cluetip-text { flex: 1 1 auto; min-width: 0; white-space: pre-line; overflow-wrap: anywhere; padding-top: 2px;
+    max-height: calc(100vh - 30px); max-height: calc(100dvh - 30px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--bk-ink) var(--bk-paper); }
 :root .ded-root[data-casebook="book"] .ded-cluetip-close { display: none; flex: none; width: 40px; height: 40px; min-width: 40px; padding: 0; background: var(--bk-paper); color: var(--bk-ink);
     border: 2px solid var(--bk-ink); font-family: 'Press Start 2P', monospace; font-size: 16px; line-height: 16px; cursor: pointer; }
 :root .ded-root[data-casebook="book"] .ded-cluetip.is-pinned .ded-cluetip-close { display: block; }
@@ -321,6 +331,15 @@
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline .ded-keyname { display: block; min-width: 0; padding: 2px 4px; background: var(--bk-accent); color: var(--bk-paper-hi); font-family: 'Press Start 2P', monospace; font-size: 16px; line-height: 24px; text-align: center; }
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline .ded-eq { display: none; }
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline .ded-alts { justify-content: center; padding: 0 4px; }
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline .ded-joined { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 4px; }
+/* "any n of these" (topicClues): the line is the key's widest; the caption across the top in words, then each clue
+   as its picture (native size), its name and its copies */
+:root .ded-root[data-casebook="book"] .ded-book .ded-book-keyline-any { flex: 2 1 312px; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-term-atleast { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 4px; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-book-anycap { flex: 0 0 100%; color: var(--bk-ink); font-size: 16px; line-height: 16px; text-align: center; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-book-anyitem { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; width: 72px; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-term-atleast .ded-keyframe { width: auto; height: auto; flex-direction: column; gap: 2px; }
+:root .ded-root[data-casebook="book"] .ded-book-key .ded-term-atleast .ded-cap { display: block; max-width: 72px; color: var(--bk-ink); }
 
 /* the "new" mark: a clue in since the player last looked; a small red square in the tile's corner */
 :root .ded-root[data-casebook="book"] .ded-book .ded-book-new { position: absolute; top: 2px; right: 2px; z-index: 2; width: 6px; height: 6px; background: var(--bk-accent); border: 2px solid var(--bk-paper-hi); pointer-events: none; }
@@ -419,4 +438,53 @@
         border: 16px solid transparent; border-image: url('../assets/ui/casebook_leather9.png') 16 fill / 16px repeat; padding: 4px 54px 4px 4px; }
     :root .ded-root[data-casebook="book"] .ded-body > .ded-debrief,
     :root .ded-root[data-casebook="book"] .ded-body > .ded-debrief-end { margin-left: 0; margin-right: 0; }
+}
+
+/* the Quests page's rules (topicClues cases), under its title */
+:root .ded-root[data-casebook="book"] .ded-qrules { list-style: none; margin: 0 0 10px; padding: 0 0 8px; border-bottom: 2px dashed var(--bk-faint); display: flex; flex-direction: column; gap: 4px; }
+:root .ded-root[data-casebook="book"] .ded-qrule { margin: 0; color: var(--bk-ink); }
+
+/* a topic-clue case: on a full screen the cue sits a little higher, off the footer line */
+@media (min-width: 1001px) and (min-height: 561px) {
+    :root .ded-root[data-casebook="book"]:has(.ded-book.ded-topic) .ded-more-cue { bottom: 34px; }
+}
+
+/* a topic-clue case on the fold: the footer's words stay readable. The cue takes the foot's left corner, which the line
+   keeps clear, and on a short screen the tabs are trimmed to end inside the book instead of hanging over the line */
+@media (max-height: 560px), (max-width: 1000px) {
+    :root .ded-root[data-casebook="book"]:has(.ded-book.ded-topic) .ded-more-cue,
+    :root .ded-root[data-casebook="book"]:has(.ded-book.ded-topic) .ded-more-cue[data-page] { left: 2px; margin-left: 0; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic .ded-book-foot { padding-left: 48px; }
+}
+@media (max-height: 560px) {
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tabs { top: 44px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tab { min-height: 72px; }
+}
+
+/* a topic-clue case on a wide screen, short or full height: under the book the footer's words ran over the game's own
+   bar, so they sit on a strip of the cover's leather joined to the book */
+@media (min-width: 600px) {
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic .ded-book-foot { width: min(1560px, 100%); margin: -6px auto 0; box-sizing: border-box;
+        border: 8px solid transparent; border-image: url('../assets/ui/casebook_leather9.png') 16 fill / 8px repeat; }
+}
+
+/* a topic-clue case on a phone: the Quests page is never folded, so its own heading shows */
+:root .ded-root[data-casebook="book"] .ded-icons.ded-narrow .ded-quests.is-plain.is-open .ded-quests-title { display: block; }
+:root .ded-root[data-casebook="book"] .ded-icons.ded-narrow .ded-quests.is-plain.is-open .ded-qcontent { margin-top: 0; }
+
+/* a topic-clue case on a phone held upright: five clues a row at their art's own size (48px), from 360 wide. The verdict
+   or stamp goes on the name's line, so the tiles have the row's whole width, and the book gives up its spare edges */
+@media (max-width: 500px) {
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow { --bk-tile: 48px; padding-left: 0; padding-right: 0; }
+    /* the footer keeps its place clear of the scroll cue */
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-foot { padding-left: 52px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-cover { padding-left: 0; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-left { padding-left: 2px; padding-right: 2px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-row { grid-template-columns: minmax(0, 1fr) auto; padding-left: 1px; padding-right: 1px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-row > .ded-book-who { grid-column: 1; grid-row: 1; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-row > .ded-markcell { grid-column: 2; grid-row: 1; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-row > .ded-book-tiles { grid-column: 1 / -1; grid-row: 2; justify-content: center; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-book-tiles,
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-tilegroup { gap: 2px; }
+    :root .ded-root[data-casebook="book"] .ded-book.ded-topic.ded-narrow .ded-tilegroup { min-width: calc(var(--bk-tile) * var(--n, 1) + 2px * (var(--n, 1) - 1)); }
 }

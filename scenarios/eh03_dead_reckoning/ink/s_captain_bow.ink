@@ -4,7 +4,7 @@
 -> twist
 
 === twist ===
-Captain: That's what they send up first.
-+ [Leave her.]
+Captain: It came over the bow. I can hear more of them in the water.
++ [Leave her. #kind:leave]
     #exit_conversation
     -> twist

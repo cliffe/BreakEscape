@@ -1,0 +1,13 @@
+{
+  "key": "7269d2006cb5a116254ee1cbacf0d78a",
+  "npc": "beatrix",
+  "text": "I want a good view. Don't stand in front of me.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:13:18Z"
+}
