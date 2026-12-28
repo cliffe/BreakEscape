@@ -2889,12 +2889,16 @@
 /* The reply group takes keyboard focus after a keyboard pick (not its first reply) */
 .conversation-view .choices-container:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 
-/* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), a click puts one
-   nudge line above the replies; a hidden one stays in the DOM so the number labels keep their place. */
+/* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), with its reason
+   on the button (VT323, smaller than the label; it wraps, never clipped); a hidden one stays in the DOM so the number labels keep their place. */
 .choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
 .choice-button[data-greyed="true"]:hover { transform: none; }
 .choice-button[data-reason] { opacity: 0.6; filter: grayscale(1); }
-.choice-button[data-reason]::after { content: attr(data-reason); display: block; font-size: 16px; line-height: 18px; }
+.choice-button[data-reason]::after { content: attr(data-reason); display: block; font-family: 'VT323', monospace; font-size: 16px; line-height: 16px; }
+/* a kind row is a flex row: the reason takes a row of its own under the icon and label */
+.choice-button.choice-kind-row[data-reason] { flex-wrap: wrap; row-gap: 2px; }
+.choice-button.choice-kind-row[data-reason]::after { flex: 1 0 100%; }
+.choice-button.choice-kind-row[data-reason] .choice-kind-text { flex-basis: 0; }
 .choices-container .choice-nudge,
 .choices-container .ask-left {
     margin: 0 0 4px;

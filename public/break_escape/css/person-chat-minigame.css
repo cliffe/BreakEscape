@@ -1162,14 +1162,17 @@
     visibility: hidden;
 }
 
-/* Topic clues (plan B 5.3): a greyed choice keeps its label and its click (aria-disabled), a click puts
-   one nudge line under the menu; a hidden one stays in the DOM so the number labels keep their place. */
+/* Topic clues (plan B 5.3): a greyed choice keeps its label and its click (aria-disabled), with its
+   reason on the button; a hidden one stays in the DOM so the number labels keep their place. */
 .person-chat-choice-button[hidden] { display: none !important; }
 .person-chat-choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
 .person-chat-choice-button[data-greyed="true"]:hover { color: #fff; border-color: #555; }
-/* A locked "Ask about": greyed at once, its reason on the button under the label */
+/* A locked choice: greyed at once, its reason on the button under the label, in VT323 so it reads
+   smaller than the label and stays compact. It wraps; it is never clipped. */
 .person-chat-choice-button[data-reason] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; opacity: 0.6; filter: grayscale(1); }
-.person-chat-choice-button[data-reason]::after { content: attr(data-reason); flex: 1 0 100%; text-align: left; font-size: 16px; line-height: 18px; }
+.person-chat-choice-button[data-reason]::after { content: attr(data-reason); flex: 1 0 100%; text-align: left; font-family: 'VT323', monospace; font-size: 16px; line-height: 16px; }
+/* with a kind column the label stays beside it, and only the reason takes the next row */
+.person-chat-choice-button.choice-kind-row[data-reason] .choice-kind-text { flex-basis: 0; }
 .person-chat-choices-container .choice-nudge,
 .person-chat-choices-container .ask-left {
     margin: 4px 0 0;
