@@ -38,8 +38,8 @@ Rows are features; columns say where each one belongs in four kinds of mission. 
 
 | Feature | Good for | Spy thriller (offices, hospital, night) | Lab or tutorial | Serious game | Horror | Keep it out of |
 |---|---|---|---|---|---|---|
-| `dropShadows` | grounding props and people | every mission, about 0.3 | yes | yes | yes | desks on legs and big curved desks: list them in `dropShadows.skip`, or a dark oval floats under them |
-| `vignette` | focus, unease | night scenes, interrogation, 0.2–0.3 | – | sparingly | yes, up to 0.5 | **any room with pale walls or floor**: it shows as a checkerboard there. Dark rooms only; needs lighting on |
+| `dropShadows` | grounding props and people | every mission, about 0.3 | yes | yes | yes | desks on legs and big curved desks: list them in `dropShadows.skip`, or a dark oval floats under them. On a pale floor a wide solid reception desk needs skipping too: look at every room |
+| `vignette` | focus, unease | night scenes, interrogation, 0.2–0.3 | – | sparingly | yes, up to 0.5 | **any room with pale walls or floor**: it shows as a checkerboard there. Dark rooms only (m03's blue-grey server room speckled at 0.2); needs lighting on |
 | `ditherFalloff` | pixel-art light pools | dark rooms, car parks | – | optional | yes | **pale walls and floors**, where the dots read as dirt |
 | `roomGrade` / `colorGrade` | a room's temperature | cold server room, washed-out hospital ward | – | one or two rooms | yes | a room where colour is a clue |
 | `dust` | old, still air | archive, store room, plant room | – | – | yes | clean modern offices, server rooms |
