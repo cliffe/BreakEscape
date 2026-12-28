@@ -65,9 +65,11 @@ test('a portrait phone (390x844) gets the strip too', () => {
     t.skip();
 });
 
-test('desktop (1280x800) keeps the full panel', () => {
+test('desktop (1280x800) gets the strip too, so the panel never covers the player', () => {
     const { t, overlay } = start({ w: 1280, h: 800, ua: DESKTOP_UA });
-    assert.ok(!overlay.classList.contains('tutorial-compact'));
+    assert.ok(overlay.classList.contains('tutorial-compact'));
+    const combat = t.steps.find(s => s.title === 'Combat Mode');
+    assert.doesNotMatch(combat.instruction + combat.short, /touch|tap|button/i);
     t.skip();
 });
 
@@ -95,14 +97,14 @@ test('inventory and combat steps keep the strip at the top, clear of the bottom 
     t.skip();
 });
 
-test('turning the phone or resizing the window switches the strip on and off; skip drops the listener', () => {
+test('turning the phone or resizing the window keeps the strip; skip drops the listener', () => {
     const { t, overlay } = start({ w: 1280, h: 800, ua: DESKTOP_UA });
     setSize(844, 390);
     win.dispatchEvent(new win.Event('resize'));
     assert.ok(overlay.classList.contains('tutorial-compact'));
     setSize(1280, 800);
     win.dispatchEvent(new win.Event('resize'));
-    assert.ok(!overlay.classList.contains('tutorial-compact'));
+    assert.ok(overlay.classList.contains('tutorial-compact'));
     t.skip();
     assert.equal(t.resizeHandler, null);
 });

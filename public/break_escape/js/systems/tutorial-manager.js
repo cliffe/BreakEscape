@@ -543,7 +543,7 @@ export class TutorialManager {
                 },
                 {
                     title: 'Combat Mode',
-                    instruction: 'Clicking always walks or interacts. To fight, right-click or press F to punch (press again quickly for jab, jab, cross) and hold Q to block. Touch players get Punch and Block buttons at the bottom right.',
+                    instruction: 'Clicking always walks or interacts. To fight, right-click or press F to punch (press again quickly for jab, jab, cross) and hold Q to block.',
                     objective: 'Punch with F or right-click, then hold Q to block',
                     short: 'Punch with F or right-click, then hold Q to block.',
                     practiceAttack: true,
@@ -643,7 +643,7 @@ export class TutorialManager {
 
         document.body.appendChild(this.tutorialOverlay);
 
-        // On a phone (hud-lanes' compact layout) the panel is a strip at one edge (BL1)
+        // The panel is a strip at one edge (BL1)
         this.applyCompactLayout();
         if (!this.resizeHandler && typeof window.addEventListener === 'function') {
             this.resizeHandler = () => this.applyCompactLayout();
@@ -805,18 +805,16 @@ export class TutorialManager {
     }
 
     /**
-     * The compact strip (BL1): on a phone the full panel covered most of an 844x390 room, and
-     * the taps step 1 and 3 ask for landed on it. There it is one strip at the top edge (the
-     * bottom for the Objectives step, whose panel is at the top) with the step and one short
-     * line; Continue and Skip stay. The rule for "phone" is hud-lanes' isCompactViewport.
+     * The compact strip (BL1), on every screen: the full panel covered the player and the people
+     * nearby, and on a phone took the taps steps 1 and 3 ask for. It is one strip at the top edge
+     * (the bottom for the Objectives step, whose panel is at the top) with the step and one short
+     * line; Continue and Skip stay.
      */
     applyCompactLayout() {
         const overlay = this.tutorialOverlay;
         if (!overlay?.classList) return false;
-        // Over the casebook, laptop or OSINT the panel is always the strip, whatever the screen
-        const compact = isCompactHud() || this.overMinigame;
-        overlay.classList.toggle('tutorial-compact', compact);
-        return compact;
+        overlay.classList.add('tutorial-compact');
+        return true;
     }
 
     /**
@@ -964,7 +962,7 @@ export class TutorialManager {
         const overlay = this.tutorialOverlay;
         if (!overlay?.style?.setProperty) return;
         let px = 0;
-        if (!this.overMinigame && overlay.classList?.contains('tutorial-compact') && (overlay.dataset?.place || 'top') === 'top') {
+        if (!this.overMinigame && isCompactHud() && (overlay.dataset?.place || 'top') === 'top') {
             try {
                 const z = parseFloat(window.getComputedStyle(overlay).getPropertyValue('--hud-zoom')) || 1;
                 px = Math.max(0, Math.round((measureHud(document, window).topBarBottom || 0) / z));

@@ -494,8 +494,8 @@
     display: none;
 }
 
-/* Compact strip (BL1): on a phone (hud-lanes' isCompactViewport, toggled by the manager) the
-   panel was 736x346 of an 844x390 screen and took the taps it asked for. Here it is a strip at
+/* Compact strip (BL1), on every screen (the manager sets the class): the full panel covered the
+   player and the people nearby, and on a phone took the taps it asked for. Here it is a strip at
    the top edge (the foot for the Objectives step) with the step and one short line, and Continue
    and Skip at 44px. Only the strip takes taps; the room, the player, the inventory, the combat
    buttons and the objectives stay clear for the step that needs them. */
@@ -594,6 +594,20 @@
     font-size: 8px;
 }
 
+/* A computer, in the room: larger text. The foot is the inventory tray's, so a strip sent there sits above it */
+@media (min-width: 1001px) and (min-height: 561px) {
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-short,
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-ready {
+        font-size: 24px;
+    }
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame) .tutorial-next {
+        font-size: 16px;
+    }
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame)[data-place="bottom"] .tutorial-panel {
+        bottom: 112px;
+    }
+}
+
 /* Phone portrait: the line gets the full width, the buttons share the top row with the step */
 @media (max-width: 600px) {
     .tutorial-overlay.tutorial-compact .tutorial-panel {
@@ -631,6 +645,11 @@
 body.tutorial-strip-over-minigame .minigame-container {
     padding-top: var(--tutorial-strip-top, 0px);
     padding-bottom: var(--tutorial-strip-bottom, 0px);
+}
+
+/* The phone casebook's page scrolls on its own: a little more room, or the key's last row stays under the strip */
+body.tutorial-strip-over-minigame .ded-root[data-casebook="book"] .ded-narrow .ded-book-page {
+    padding-bottom: 56px;
 }
 
 /* A toast or clue card moved off a casebook step's target (tutorial-manager.js placeCards). Important:
