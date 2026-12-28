@@ -159,7 +159,7 @@ Gary Whitlock: By the end I was writing them for the archive. So one day somebod
 
 Gary Whitlock: Bit pathetic when you say it out loud.
 
-+ [It's a paper trail. Tonight it's the most useful thing in this building.]
+* [It's a paper trail. Tonight it's the most useful thing in this building.]
     Narrator: Something goes out of his shoulders.
     ~ gary_influence += 12
     # influence_increased
@@ -167,14 +167,14 @@ Gary Whitlock: Bit pathetic when you say it out loud.
     Gary Whitlock: Right. What do you need?
     -> the_ask
 
-+ [Six months ignored, and you're still here at four in the morning fixing it.]
+* [Six months ignored, and you're still here at four in the morning fixing it.]
     ~ gary_influence += 10
     # influence_increased
     Gary Whitlock: Well, where else am I going to be? There's people upstairs on generators.
     Gary Whitlock: Someone has to be here.
     -> the_ask
 
-+ [Then this time somebody actions it. What do you need from me?]
+* [Then this time somebody actions it. What do you need from me?]
     ~ gary_influence += 8
     # influence_increased
     Gary Whitlock: What I need is a time machine and eighty-five grand in May.
@@ -198,7 +198,7 @@ Gary Whitlock: Whoever did this didn't have to be clever. They had to get one de
 
 Gary Whitlock: That box holds every clinical backup we own. That's the whole disaster in one sentence, and I emailed that sentence in May.
 
-+ [Five years past end of support. Somebody chose not to fund the replacement.]
+* [Five years past end of support. Somebody chose not to fund the replacement.]
     ~ gary_influence += 12
     # influence_increased
     ~ topic_warnings = true
@@ -206,7 +206,7 @@ Gary Whitlock: That box holds every clinical backup we own. That's the whole dis
     Gary Whitlock: Say that in front of the board and I'll buy you a pint.
     -> the_ask
 
-+ [Then we go in the same way they did. Show me the route.]
+* [Then we go in the same way they did. Show me the route.]
     ~ gary_influence += 8
     # influence_increased
     Gary Whitlock: Fight fire with fire. Yeah. Yeah, that's clever, actually.
@@ -370,7 +370,7 @@ Gary Whitlock: But that reader logs every swipe. When this is over, somebody wil
 
 Gary Whitlock: So if anybody asks, I gave it you. Don't get clever and say you found it.
 
-+ [You have my word. It goes in my report exactly as it happened.]
+* [You have my word. It goes in my report exactly as it happened.]
     ~ gary_influence += 12
     # influence_increased
     {cost_failed:
@@ -381,7 +381,7 @@ Gary Whitlock: So if anybody asks, I gave it you. Don't get clever and say you f
     Gary Whitlock: Then we're alright.
     -> offer_cabinet
 
-+ [Understood.]
+* [Understood.]
     ~ gary_influence += 3
     # influence_increased
     -> the_ask
@@ -596,7 +596,7 @@ Gary Whitlock: Last reply came on Tuesday. Deferred to next financial year, and 
 
 Gary Whitlock: Eighty-five thousand for a new backup server. Three point two million for the new scanner. Board voted seven to two.
 
-+ [Seven to two. Somebody in that room agreed with you.]
+* [Seven to two. Somebody in that room agreed with you.]
     ~ gary_influence += 10
     # influence_increased
     Gary Whitlock: Huh.
@@ -604,14 +604,14 @@ Gary Whitlock: Eighty-five thousand for a new backup server. Three point two mil
     ~ hub_quiet = true
     -> hub
 
-+ [You did your job. They didn't do theirs.]
+* [You did your job. They didn't do theirs.]
     ~ gary_influence += 12
     # influence_increased
     Gary Whitlock: Tell my daughter that in a week, when it's in the local paper with my name on it.
     ~ hub_quiet = true
     -> hub
 
-+ [Seven emails and no escalation to the regulator. That's a gap.]
+* [Seven emails and no escalation to the regulator. That's a gap.]
     ~ gary_influence -= 8
     # influence_decreased
     Gary Whitlock: Right. Yeah. The whistleblowing I should've done, on my salary, with a seven-year-old at home.
@@ -632,10 +632,10 @@ Gary Whitlock: Our unit runs the vendor's poisoned build, and the vendor ended s
 
 // Playtest loop round 1 (A4/R8): each follow-up offers the other, so the pointer at
 // the module isn't lost by asking "why reachable" first.
-+ [Why is that box even reachable?]
+* [Why is that box even reachable?]
     -> vuln_reachable
 
-+ [Then it works both ways. Their door is my door.]
+* [Then it works both ways. Their door is my door.]
     -> vuln_door
 
 === vuln_reachable ===
@@ -677,14 +677,14 @@ Gary Whitlock: My login on the backup box. The vendor said never change the pass
 
 Gary Whitlock: Go on, say it. It's a disgrace.
 
-+ [It's a disgrace. It's also completely normal, and that's worse.]
+* [It's a disgrace. It's also completely normal, and that's worse.]
     ~ gary_influence += 8
     # influence_increased
     Gary Whitlock: Now you sound like my emails.
     ~ hub_quiet = true
     -> hub
 
-+ [It's a disgrace. Put it in the remediation plan with everything else.]
+* [It's a disgrace. Put it in the remediation plan with everything else.]
     ~ gary_influence += 4
     # influence_increased
     Gary Whitlock: There's a plan. There's been a plan since May.
@@ -700,14 +700,14 @@ Gary Whitlock: Seventeenth of May. Same day as the first warning. I sent it from
 
 Gary Whitlock: Best day of the year, and I spent twenty minutes of it on an email nobody read.
 
-+ [Go home when this is done. Don't bring it with you.]
+* [Go home when this is done. Don't bring it with you.]
     ~ gary_influence += 10
     # influence_increased
     Gary Whitlock: Yeah. Yeah, alright. #delivery: after a moment
     ~ hub_quiet = true
     -> hub
 
-+ [She'll grow up knowing her dad was the one who said it out loud.]
+* [She'll grow up knowing her dad was the one who said it out loud.]
     ~ gary_influence += 12
     # influence_increased
     Gary Whitlock: If anybody ever tells her. That's the bit that gets me.
@@ -924,7 +924,7 @@ Gary Whitlock: You think the person who let them in is the bloke who sent seven 
 
 Gary Whitlock: Have a think about that. Go on. I'll wait.
 
-+ [You're right. It doesn't add up. I'm sorry.]
+* [You're right. It doesn't add up. I'm sorry.]
     ~ gary_influence += 5
     ~ gary_accuse_soft_heard = true
     # influence_increased

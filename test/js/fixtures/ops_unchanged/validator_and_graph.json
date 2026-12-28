@@ -5819,7 +5819,7 @@
       "graphHtmlHash": "82eb6dbb4c4ecef5e3a93d390d124bbb3e823fdd476e6ac84879ae47b9a02686"
     },
     "m02_ransomed_trust": {
-      "sourceHash": "95a1ed3b1debfd49a2d7b87ede1fb05d2b776de29447e6e8a0bd9d551fc06b0f",
+      "sourceHash": "3e60064cbe91037f14dbd09be8c342265aad78f5ba370533863e4e380fb9fc71",
       "validatorExit": 1,
       "validator": [
         "Validating scenario: <scenarios>/m02_ransomed_trust/scenario.json.erb",
@@ -5851,14 +5851,13 @@
         "1. 💡 SUGGESTION: 'scenarios/m02_ransomed_trust/ink/m02_object_press_terminal.ink' lines 491, 493: 'Status:' looks like a speaker prefix but matches no NPC. If it is a label (e.g. 'Command: nmap ...') this is fine and renders as written; if it is meant to be dialogue, use the NPC's exact displayName.",
         "",
         "DIALOGUE LINT (scripts/ink_runtime_check/dialoguelint.mjs; advisory, does not affect the result)",
-        "⚠️ WARNING: 13 dialogue lint finding(s)",
-        "  Totals by rule: sticky-topic=12 you-after-choice=1",
-        "  sticky-topic (12):",
-        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_npc_gary_whitlock.ink:599  knot \"discuss_warnings\" keeps 3 sticky choices (more than 2). Use `*` for a topic asked once; keep `+` for the exit and for things worth repeating (a ...  | Seven to two. Somebody in that room agreed with you.",
-        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_npc_receptionist.ink:548  knot \"observe_stranger\" keeps 3 sticky choices (more than 2). Use `*` for a topic asked once; keep `+` for the exit and for things worth repeating (a ...  | What's his name?",
-        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_npc_sarah_kim.ink:495  knot \"ransom_decision_input\" keeps 3 sticky choices (more than 2). Use `*` for a topic asked once; keep `+` for the exit and for things worth repeatin...  | Pay. Whatever it costs later, the people on those generators...",
+        "⚠️ WARNING: 5 dialogue lint finding(s)",
+        "  Totals by rule: sticky-topic=4 you-after-choice=1",
+        "  sticky-topic (4):",
         "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_object_press_terminal.ink:327  knot \"decision_menu\" keeps 4 sticky choices (more than 2). Use `*` for a topic asked once; keep `+` for the exit and for things worth repeating (a hin...  | Send it. The trusts and the press get everything.",
-        "    ...and 8 more",
+        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_agent0x99.ink:596  knot \"name_the_badge_choices\" keeps 5 sticky choices (more than 2). Use `*` for a topic asked once; keep `+` for the exit and for things worth repeati...  | Val Okonkwo.",
+        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_agent0x99.ink:642  knot \"badge_reason_choices\" keeps 3 sticky choices (more than 2). Use `*` for a topic asked once; keep `+` for the exit and for things worth repeating...  | Her rota number isn't 4471.",
+        "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_agent0x99.ink:832  knot \"hint_pin_safe_choices.ladder\" keeps 3 sticky choices (more than 2). Use `*` for a topic asked once; keep `+` for the exit and for things worth r...  | Just tell me where.",
         "  you-after-choice (1):",
         "    CHECK <scenarios>/m02_ransomed_trust/ink/m02_phone_ghost.ink:120  choice looks non-verbal; allowed  | ...",
         "",
@@ -7997,6 +7996,13 @@
         "lab_social_engineering"
       ],
       "reason": "labs: validator findings fixed",
+      "date": "2026-12-28"
+    },
+    {
+      "scenarios": [
+        "m02_ransomed_trust"
+      ],
+      "reason": "m02 used-up questions leave the menu (merged with the labs' refresh)",
       "date": "2026-12-28"
     }
   ]

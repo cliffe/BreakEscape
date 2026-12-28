@@ -146,11 +146,11 @@ Front desk first. Then Gary in IT.
     Copy. Message me when you need me.
     -> support_hub
 
-+ [What should I know going in?]
+* [What should I know going in?]
     If a door needs a key, ask reception. Anything else, ask whoever's next to it.
     -> support_hub
 
-+ [Anything I should be careful of?]
+* [Anything I should be careful of?]
     The failure in there will make you angry. Gary Whitlock warned them seven times and got told to stop escalating. Feel it later.
     And be careful who you're rude to. You'll need one of them to vouch for you tonight, and you won't know which until too late.
     -> support_hub
@@ -189,7 +189,7 @@ Front desk first. Then Gary in IT.
 + {restore_manifest_obtained and not ransom_decision_made and not hint_ransom_given} [Can you help me think through the ransom decision?]
     -> hint_ransom_decision
 
-+ {ghost_deal_accepted and not ransom_decision_made} [I have Ghost's decryption keys  --  does that change things?]
+* {ghost_deal_accepted and not ransom_decision_made} [I have Ghost's decryption keys  --  does that change things?]
     -> ghost_deal_recovery_advice
 
 + {cover_burned and insider_badge_id_found and not insider_identified} [I know whose badge SC-4471 is.]
@@ -333,7 +333,7 @@ Get a member of staff to vouch for you, or a real hospital lanyard.
 {cover_restored or reached_security_office:
     -> support_hub
 }
-+ [Give me the options.]
+* [Give me the options.]
     Val Okonkwo on the main corridor has the only key to her office, and her office is the only way to the server room.
     Show her a real hospital lanyard.
     Gary has blank contractor passes, the ward keeps agency ones, and there was a spare in the handover room.
@@ -387,7 +387,7 @@ They can see which doors you've opened, and they want you to know it.
 
 Mostly that's pressure. Don't assume it's all they can do.
 
-+ [Ghost seems to think they're justified]
+* [Ghost seems to think they're justified]
     They say so. What Ghost wants is this hospital made an example, so the next one pays the day the note lands.
     Ghost's right about the board.
     Their logic is their problem. Your job is the patients.
@@ -410,7 +410,7 @@ Ghost gets exactly what they wanted, and you do the publishing.
 
 You still make the final choice at that relay.
 
-+ [Is it wrong to have taken it?]
+* [Is it wrong to have taken it?]
     I don't know. You took an extortionist's keys to save lives, and kept the money off them.
     The ethics depend entirely on what you do at the comms relay. Don't let Ghost own that decision.
     -> support_hub
@@ -430,12 +430,12 @@ You still make the final choice at that relay.
 
 That email will matter at the comms relay.
 
-+ [This changes how I see the exposure decision]
+* [This changes how I see the exposure decision]
     It should. Publishing just the budget decisions is one thing. Publishing the cover-up is another.
     The hospital made two distinct failures. You'll decide which gets the full public record.
     -> support_hub
 
-+ [Gary had no idea the board was planning this]
+* [Gary had no idea the board was planning this]
     Probably not. He warned them in good faith.
     If you want his name cleared in public, the comms relay is where you do it.
     -> support_hub
@@ -458,7 +458,7 @@ Front desk, then through the ward to the offices.
 
 Dr Kim's office is north of the handover room if you need her backing.
 
-+ [What about Gary Whitlock?]
+* [What about Gary Whitlock?]
     IT administrator. Off the night handover room, behind that override lock.
     He asked seven times for the money to replace the backup server and got told to stop escalating.
     He's furious, and he holds the only working credential in the building.
@@ -487,13 +487,13 @@ It only takes a card that already exists, and no new card can be issued, because
 Gary has one. That's the entire route.
 Get it from him, or take it off him. There's no other way past that reader.
 
-+ [And the IT department door itself?]
+* [And the IT department door itself?]
     Standard pin tumbler on a mechanical override. Reception has the key, and your picks will do it if she won't.
     The security office is the same kind of lock, and Val Okonkwo walks the corridor in front of it.
     Pick that one with her watching and you will be explaining yourself.
     -> support_hub
 
-+ {not gary_ko} [What if Gary won't play?]
+* {not gary_ko} [What if Gary won't play?]
     Then give him a reason. He has a locked filing cabinet in there full of the warnings nobody read.
     Put one of those in front of him and you stop being another person who wants something from him.
     -> support_hub
@@ -514,7 +514,7 @@ He does not want sympathy, he wants somebody to acknowledge he was right in writ
 
 And whatever you do, don't ask how he let this happen. He'll hand you the card and be no further use.
 
-+ [What am I actually after from him?]
+* [What am I actually after from him?]
     The server room card, and the shared admin login for the backup box. Gary knows where its password is written down.
     -> support_hub
 
@@ -534,7 +534,7 @@ A clean release shipped days later, in 2010. Their backup appliance was built fr
 
 The exploit gets you root on the backup server. Ghost's Deployment Log is in there.
 
-+ [How many flags am I after?]
+* [How many flags am I after?]
     Four flags on that box. One is in its public files, no login needed. Gary's login gets the next.
     The last two are Ghost's own logs, and only root can read them.
     The first three flags go in at the drop-site. The fourth is the code for Ghost's lockbox in the rack.
@@ -781,7 +781,7 @@ Encryption requires a key. Without it, the data is meaningless.
 
 ENTROPY uses encoding for obfuscation and encryption for actual security. When you find something encoded, use CyberChef.
 
-+ [How do I use CyberChef for Base64?]
+* [How do I use CyberChef for Base64?]
     Workstation in the server room. Open CyberChef, drag "From Base64" into the recipe, paste your text. Instant decode.
     For ROT13, same process -- drag the ROT13 operation in.
     -> support_hub
@@ -877,7 +877,7 @@ Paying is faster, and it pays them. Doing it yourself is slower, and it doesn't.
 {ransom_decision_made:
     -> support_hub
 }
-+ [What would you choose?]
+* [What would you choose?]
     I'm not going to answer that.
     What I'll say: don't let Ghost's framing decide it for you. They designed this dilemma. Don't let them own your answer.
     -> support_hub
@@ -934,11 +934,11 @@ And the keys are Ghost's, so whatever they unlock, Ghost can reach again. We'd b
 
 This is what ENTROPY looks like in every cell we've uncovered. They want paying, and they call it a cause.
 
-+ [How do you fight that?]
+* [How do you fight that?]
     Evidence and consequences. We take the money out of it.
     -> support_hub
 
-+ [Ghost is right about the board, though]
+* [Ghost is right about the board, though]
     I know. Institutional negligence is real. The board's decisions were genuinely bad.
     The diagnosis is accurate. The question is whether you can count deaths as acceptable costs, carry on, and still be the good guys.
     Ghost decided they could. That's why we're here.
@@ -998,12 +998,12 @@ That's the last decision tonight.
 {mission_complete:
     -> support_hub
 }
-+ [What's the right choice here?]
+* [What's the right choice here?]
     Publishing clears Gary and warns the other trusts. It's also the headline Ghost wants. Staying quiet denies Ghost that, and the board buries it.
     I'm not going to tell you which is right.
     -> support_hub
 
-+ {ghost_deal_accepted and ghost_keys_used} [I agreed to publish as part of Ghost's deal]
+* {ghost_deal_accepted and ghost_keys_used} [I agreed to publish as part of Ghost's deal]
     Then the only question is whether you honour it.
     -> support_hub
 
