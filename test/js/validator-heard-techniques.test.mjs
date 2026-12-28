@@ -46,3 +46,26 @@ test('#heard: an unknown id is an error naming the file and the id', { skip }, (
     assert.equal(out.length, 1);
     assert.match(out[0], /ERROR.*'a\.ink' line 1.*#heard:nonsense/);
 });
+
+test('a registered id the game would drop is an error, in the scenario and in ink', { skip }, () => {
+    for (const id of ['SMB_relay', 'sql-injection', 'a'.repeat(65)]) {
+        const registry = { [id]: { name: 'X' } };
+        const out = run('check_heard_mentions(data)', { techniques: registry, rooms: [{ mentionsTechniques: [id] }] });
+        assert.equal(out.length, 1, id);
+        assert.match(out[0], /ERROR.*the game drops it/);
+        const ink = run(`check_ink_heard_tags(["Hi. #heard:${id}\\n"], 'a.ink', data)`, { techniques: registry });
+        assert.equal(ink.length, 1, id);
+        assert.match(ink[0], /ERROR.*line 1.*the game drops it/);
+    }
+});
+
+test('a technique card with a click of its own is an error; a plain one with onPickup is clean', { skip }, () => {
+    const card = (extra) => ({ rooms: { hall: { objects: [{ type: 'technique_card', id: 'c', ...extra }] } } });
+    assert.deepEqual(run('check_heard_mentions(data)', card({ onPickup: { setVariable: { a: true } }, locked: false })), []);
+    for (const extra of [{ triggerOnInteract: [] }, { onInteract: { actions: [] } }, { readable: true }]) {
+        const out = run('check_heard_mentions(data)', card(extra));
+        assert.equal(out.length, 1);
+        assert.match(out[0], /ERROR.*rooms\.hall\.objects\[0\].*technique_card with/);
+    }
+    assert.deepEqual(run('check_heard_mentions(data)', { rooms: [{ type: 'notes', triggerOnInteract: [] }] }), []);
+});
