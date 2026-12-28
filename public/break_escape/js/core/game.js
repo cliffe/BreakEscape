@@ -1827,6 +1827,23 @@ export function preload() {
     this.load.image('eh_lodge_long_table', 'objects/eh_lodge_long_table.png'); // A8
     this.load.image('eh_lodge_wide_table', 'objects/eh_lodge_wide_table.png'); // A8
     this.load.image('eh_lodge_coat_rack', 'objects/eh_lodge_coat_rack.png'); // A8
+    // Sea relics for personal quests, and the containers that hold people's belongings (room and inventory)
+    this.load.image('eh_coat_closed', 'objects/eh_coat_closed.png');
+    this.load.image('eh_coat_open', 'objects/eh_coat_open.png');
+    this.load.image('eh_locker_closed', 'objects/eh_locker_closed.png');
+    this.load.image('eh_locker_open', 'objects/eh_locker_open.png');
+    this.load.image('eh_satchel_closed', 'objects/eh_satchel_closed.png');
+    this.load.image('eh_satchel_open', 'objects/eh_satchel_open.png');
+    this.load.image('eh_sea_chest_closed', 'objects/eh_sea_chest_closed.png');
+    this.load.image('eh_sea_chest_open', 'objects/eh_sea_chest_open.png');
+    this.load.image('relic_amphora', 'objects/relic_amphora.png');
+    this.load.image('relic_bell', 'objects/relic_bell.png');
+    this.load.image('relic_bottle_ship', 'objects/relic_bottle_ship.png');
+    this.load.image('relic_chart', 'objects/relic_chart.png');
+    this.load.image('relic_concertina', 'objects/relic_concertina.png');
+    this.load.image('relic_helmet', 'objects/relic_helmet.png');
+    this.load.image('relic_lighthouse', 'objects/relic_lighthouse.png');
+    this.load.image('relic_village', 'objects/relic_village.png');
     this.load.image('eh_lodge_coat_rack_b', 'objects/eh_lodge_coat_rack_b.png'); // A8
     this.load.image('eh_lodge_portrait', 'objects/eh_lodge_portrait.png'); // A8
     this.load.image('eh_lodge_pew', 'objects/eh_lodge_pew.png'); // A6
