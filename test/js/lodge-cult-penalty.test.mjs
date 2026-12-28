@@ -353,12 +353,10 @@ test('fed clocks: a reload before the chat opened (10 s in) ends LOST at the 45 
     assert.deepEqual([w.log.lostSeen, w.log.task, w.log.music], [1, 1, 1]);
 });
 
-test('fed scene: the handler brief call stops ringing once lodge_fed is true, and the Mission Brief popup is off once lodge_fed_below is', () => {
-    const tc = sc.rooms.lodge_foyer.npcs.concat(Object.values(sc.rooms).flatMap((r) => r.npcs || [])).find((n) => n.id === 'ded_l_handler').timedConversation;
-    // Blind R1 5b: also stops once the briefing has been given as texts (opening the thread first), so it never plays twice
-    assert.equal(tc.ring.ringWhile, '!globalVars.eh_briefing_done && !globalVars.lodge_fed');
+test('fed scene: no briefing call rings (the in-person opening replaced it), and the Mission Brief popup is off once lodge_fed_below is', () => {
+    const npcs = Object.values(sc.rooms).flatMap((r) => r.npcs || []);
+    // In-person opening (27 Dec): the handler briefs in person once (skipIfGlobal), so a fed game never hears a brief again
+    assert.equal(npcs.find((n) => n.id === 'ded_l_handler').timedConversation, undefined, 'the phone brief no longer rings');
+    assert.equal(npcs.find((n) => n.id === 'ded_l_opening_handler').timedConversation.skipIfGlobal, 'ded_l_opening_done');
     assert.equal(sc.skip_brief_popup_if_global, 'lodge_fed_below');
-    assert.ok(evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false, eh_briefing_done: false }), 'non-fed: the call still rings');
-    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: true, eh_briefing_done: false }));
-    assert.ok(!evaluateActionCondition(tc.ring.ringWhile, { lodge_fed: false, eh_briefing_done: true }), 'briefed by texts: no second briefing');
 });

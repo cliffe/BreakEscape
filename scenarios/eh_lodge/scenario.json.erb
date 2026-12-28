@@ -163,7 +163,7 @@
   "noticeStyle": "aged",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
-  "scenario_brief": "You are a SAFETYNET field agent posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. SAFETYNET has traced what looks like ENTROPY activity to the Athenaeum. Five members are under suspicion, and one or two of them are dealing with ENTROPY. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Look around, talk to people, and find out who, and what for.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
+  "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang and the handler's sensor saw the vestry door open. Talk to people, look around, and check what you find on each member against the four signs in your casebook.\n\nThe key on your board: a member is in on it with two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link. Two of the four signs is enough. One sign proves nothing, and three clean cells clear them.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
   "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine" },
   "narrator": {
@@ -446,14 +446,8 @@
             "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
             "language": "en-US"
           },
-          "timedConversation": {
-            "delay": 1500,
-            "waitForEvent": "game_loaded",
-            "targetKnot": "brief_call",
-            "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.eh_briefing_done<% if cp_fed %> && !globalVars.lodge_fed<% end %>" },
-            "callLabel": "Field desk, secure",
-            "skipIfGlobal": "eh_briefing_done"
-          },
+          <%# In-person opening (27 Dec): the briefing call no longer rings. ded_l_opening_handler briefs the player in person on the quay and
+              sets eh_briefing_done and lodge_evening_started on its last line. brief_call stays in the ink for games made before this. %>
           "eventMappings": [
             {
               "eventPattern": "global_variable_changed:lodge_taught_bags",
@@ -937,9 +931,9 @@
               "bark": "I mend nets, mate. I'm not one of your lodge lot."
             },
             {
-              "_comment": "Opening step 5: the narrator's one line, a few seconds after the first handler call (the ENTROPY brief) closes. waitUntilIdle: it never closes, jumps or covers what the player has open; dropped past maxWaitMs, or once the player is inside or has heard the turn call. The net-mender only hosts it (Narrator[none], no portrait); his own talk is unchanged. Appended last.",
+              "_comment": "Opening step 5: the narrator's one line, a few seconds after the first handler call (the ENTROPY brief) closes. waitUntilIdle: it never closes, jumps or covers what the player has open; dropped past maxWaitMs, or once the player is inside or has heard the turn call. The net-mender only hosts it (Narrator[none], no portrait); his own talk is unchanged. Appended last. Off where the in-person opening runs (lodge_inperson_on): its narration already covers this.",
               "eventPattern": "global_variable_changed:eh_briefing_done",
-              "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true",
+              "condition": "value === true && globalVars.lodge_turn_on === true && globalVars.lodge_turn_heard !== true && globalVars.lodge_inside !== true && globalVars.lodge_inperson_on !== true",
               "onceOnly": true,
               "fireOnlyWhenLoaded": true,
               "delayMs": 3500,
@@ -962,6 +956,46 @@
               "loop": true
             }
           }
+        },
+        <%# In-person opening (owner, 27 Dec; tmp/handover/eh1/inperson/PLAN.md). The handler, in person: narration over two pictures, then him on
+            the quay. Plays once on load (skipIfGlobal); a reload during it replays it, a reload after it plays nothing (hiddenIf + setVisible).
+            The casebook opens on its key when the chat closes (first row, once); then he is gone and the phone handler takes over. %>
+        {
+          "id": "ded_l_opening_handler",
+          "displayName": "Handler",
+          "npcType": "person",
+          "position": { "x": 5.2, "y": 6.2 },
+          "spriteSheet": "pieter_vos",
+          "spriteTalk": "assets/characters/pieter_vos_talk.png",
+          "spriteVisemes": "assets/characters/pieter_vos_visemes.png",
+          "storyPath": "scenarios/eh_lodge/ink/ded_l_opening.json",
+          "currentKnot": "opening",
+          "koImmune": true,
+          "unlockableAvatar": false,
+          "hiddenIf": "globalVars.ded_l_opening_done === true",
+          "behavior": { "facePlayer": true },
+          "voice": {
+            "name": "Charon",
+            "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent.",
+            "language": "en-US"
+          },
+          "timedConversation": {
+            "delay": 0,
+            "waitForEvent": "game_loaded",
+            "targetKnot": "opening",
+            "skipIfGlobal": "ded_l_opening_done",
+            "disableClose": true
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "conversation_closed:ded_l_opening_handler",
+              "onceOnly": true,
+              "condition": "globalVars.ded_l_opening_done === true && !globalVars.ded_l_opening_key_shown",
+              "setGlobal": { "ded_l_opening_key_shown": true },
+              "setVisible": false,
+              "openMinigame": { "type": "case-file", "minigameData": { "mode": "deduction", "openKey": true } }
+            }
+          ]
         }
       ],
       "objects": [
@@ -9878,6 +9912,9 @@ CREDITS
     "lodge_gone_below": false,
     "lodge_inside": false,
     "lodge_turn_on": true,
+    "lodge_inperson_on": true,
+    "ded_l_opening_done": false,
+    "ded_l_opening_key_shown": false,
     "lodge_turn_heard": false,
     "lodge_turn_rung": false,
     "lodge_porch_never": false,
@@ -10392,7 +10429,7 @@ CREDITS
       "tasks": [
         {
           "taskId": "lodge_answer_handler",
-          "title": "Answer your handler",
+          "title": "Hear your handler out",
           "type": "manual",
           "status": "active"
         },
@@ -11820,6 +11857,14 @@ CREDITS
       "id": "t_lodge_board_read",
       "on": "object_interacted",
       "where": { "objectType": "case-file" },
+      "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
+    },
+    {
+      "id": "t_lodge_board_shown",
+      "_why": "The in-person opening opens the casebook itself (ded_l_opening_handler's conversation_closed mapping), which is no object_interacted: the task ticks here.",
+      "on": "global_variable_changed:ded_l_opening_key_shown",
+      "where": { "value": true },
       "once": true,
       "actions": [ { "type": "complete_task", "taskId": "lodge_read_profiles" } ]
     },
