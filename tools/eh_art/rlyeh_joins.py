@@ -299,13 +299,13 @@ def basin_edges():
 
     # silt lies in uneven tongues over the deck plates, down the whole line
     mud = plain.crop((288, 164, 328, 204))
-    reach = ragged(rng, 60, 300, 3, 44)
+    reach = ragged(rng, 60, 300, 36, 74)      # the game hides the sheet's first 32 px, so start past them
     for i, y in enumerate(range(60, 300)):
         for x in range(reach[i]):
-            if x > reach[i] - 10 and (x + y) % 2:
+            if x > reach[i] - 12 and (x + y) % 2:
                 continue
             deck.putpixel((x, y), mud.getpixel((x % mud.width, y % mud.height)))
-    for xy in ((0, 70), (24, 96), (2, 150), (30, 206), (6, 232), (18, 268)):
+    for xy in ((32, 70), (56, 96), (34, 150), (60, 206), (38, 232), (50, 268)):
         deck.alpha_composite(clump, xy)
 
     # one floor above the wall: lose the light rule along the basin's top edge, and let loose stone lie over the seam
