@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "Go through the side door between the operations office and the control room. The wall top runs unbroken over the doorway. A dropped memo lies on the control room floor.",
+  "scenario_brief": "Go through the side door between the operations office and the control room. The wall top runs unbroken over the doorway. A dropped memo lies on the control room floor. A mug beside you can be picked up and dropped.",
   "startRoom": "ops_office",
   "sideWallDoorway": "through",
   "rooms": {
@@ -15,7 +15,18 @@
           "spriteSheet": "male_nerd"
         }
       ],
-      "objects": []
+      "objects": [
+        {
+          "id": "test_mug",
+          "type": "test_mug",
+          "name": "Test mug",
+          "sprite": "office-misc-cup2",
+          "takeable": true,
+          "droppable": true,
+          "position": { "x": 4, "y": 4 },
+          "observations": "A mug to pick up and drop again."
+        }
+      ]
     },
     "control_room": {
       "type": "room_aes_control",
@@ -37,6 +48,7 @@
           "type": "notes",
           "name": "Dropped memo",
           "takeable": true,
+          "readable": true,
           "position": { "x": 3, "y": 4 },
           "observations": "A memo someone dropped on the floor.",
           "text": "Night shift: the spare badge is back in the drawer."

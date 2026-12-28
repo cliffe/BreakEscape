@@ -2,7 +2,7 @@
 
 # test_side_wall_shared — Scenario Graph Reference
 
-Go through the side door between the operations office and the control room. The wall top runs unbroken over the doorway. A dropped memo lies on the control room floor.
+Go through the side door between the operations office and the control room. The wall top runs unbroken over the doorway. A dropped memo lies on the control room floor. A mug beside you can be picked up and dropped.
 
 ## Scenario Statistics
 
@@ -199,17 +199,19 @@ flowchart TD
 
   ops_office("Ops Office")
   control_room("Control Room")
-  rc_npc_duty_engineer_1("Duty Engineer")
-  rc_dropped_memo_2{"Dropped memo"}
-  rc_npc_control_operator_3("Control Operator")
+  rc_test_mug_1{"Test mug"}
+  rc_npc_duty_engineer_2("Duty Engineer")
+  rc_dropped_memo_3{"Dropped memo"}
+  rc_npc_control_operator_4("Control Operator")
 
   ops_office --> control_room
-  ops_office --> rc_npc_duty_engineer_1
-  control_room --> rc_dropped_memo_2
-  control_room --> rc_npc_control_operator_3
+  ops_office --> rc_test_mug_1
+  ops_office --> rc_npc_duty_engineer_2
+  control_room --> rc_dropped_memo_3
+  control_room --> rc_npc_control_operator_4
 
   class ops_office,control_room room
-  class rc_npc_duty_engineer_1,rc_npc_control_operator_3 npc
-  class rc_dropped_memo_2 item
+  class rc_test_mug_1,rc_dropped_memo_3 item
+  class rc_npc_duty_engineer_2,rc_npc_control_operator_4 npc
   class node_start start
 ```
