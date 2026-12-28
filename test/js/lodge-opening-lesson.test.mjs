@@ -136,8 +136,9 @@ test('mappings: exactly two lesson mappings (who, what), last on the handler but
     const pinned = handler.eventMappings.slice(0, handler.eventMappings.findIndex((m) => m.eventPattern === 'global_variable_changed:tide_deep_warned') + 1);
     // The early Deep One fights' three entries were appended after these twelve
     const early = (m) => /^global_variable_changed:lodge_(ko_deep_a|eddie_badge_read|eddie_notice_read)$/.test(m.eventPattern);
-    // Everything appended after the early-fight entries belongs to the go-below stamp or its reload
-    const below = (m) => /lodge_(gone_below|ready_below|fed_resumed)/.test(JSON.stringify(m));
+    // Everything appended after the early-fight entries belongs to the go-below stamp or its reload,
+    // or to the Wrona case text and the three public-act texts (clue slices); retired rows keep their index only
+    const below = (m) => /_retired$/.test(m.eventPattern) || /lodge_(gone_below|ready_below|fed_resumed|wrona_case_opened|public_(mail|prints|coats))/.test(JSON.stringify(m));
     const at = pinned.findIndex(early);
     assert.ok(pinned.slice(at, at + 3).every(early), 'the three early-fight entries sit together');
     // 1be186da8e: the laptop text's pair (the desktop opened, then the nudge) is appended last, after the go-below entries
@@ -336,7 +337,7 @@ test('stop part-way: "That\'s enough lessons" ends the nudges', () => {
 // the lines heard after a call's first choice, up to its next choice or its end
 function bodyAfter(knot, pick, vars) {
     const story = new Story(compiled);
-    for (const [k, v] of Object.entries({ call_answer_seconds: 3, lodge_topic_mode: true, ...vars })) story.variablesState[k] = v;
+    for (const [k, v] of Object.entries({ call_answer_seconds: 3, ...vars })) story.variablesState[k] = v;
     story.ChoosePathString(knot);
     while (story.canContinue) story.Continue();
     story.ChooseChoiceIndex(story.currentChoices.findIndex((c) => c.text.includes(pick)));
@@ -531,16 +532,13 @@ test('the next step never names a member who has refused, gone cold or been knoc
         g.earn('tc_ded_l_oduya_interests_0');
         return g.talk('hub', ['Not yet.']).text;
     };
-    assert.match(next({}), /Next, Mei Lin Hargreaves/);
-    for (const why of ['ded_l_hargreaves_show_refused', 'ded_l_hargreaves_cold', 'pq_ded_l_hargreaves_beaten']) {
+    // Hargreaves's folder is no longer shown, so Quayle is the only member the step names
+    assert.match(next({}), /Next, Professor Quayle/);
+    for (const why of ['ded_l_quayle_show_refused', 'ded_l_quayle_cold', 'pq_ded_l_quayle_beaten', 'quayle_show_won']) {
         assert.ok(why in sc.globalVariables, why);
-        assert.match(next({ [why]: true }), /Next, Professor Quayle/, why);
-        for (const both of ['ded_l_quayle_show_refused', 'ded_l_quayle_cold', 'pq_ded_l_quayle_beaten']) {
-            assert.ok(both in sc.globalVariables, both);
-            const text = next({ [why]: true, [both]: true });
-            assert.match(text, /Next, get another member/, `${why} ${both}`);
-            assert.doesNotMatch(text, /Next, (Mei|Prof)/);
-        }
+        const text = next({ [why]: true });
+        assert.match(text, /Next, get another member/, why);
+        assert.doesNotMatch(text, /Next, (Mei|Prof)/);
     }
 });
 

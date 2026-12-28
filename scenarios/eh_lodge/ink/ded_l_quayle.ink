@@ -34,7 +34,6 @@ VAR ded_l_quayle_recovered = false // Synced scenario global
 VAR ded_l_quayle_cascade_heard = false // Synced scenario global
 VAR ded_l_quayle_show_refused = false // Synced scenario global (a failed push closes that request for the evening)
 VAR quayle_push_owed = false
-VAR lodge_rapport_quayle = false // Synced scenario global: shown after a friendly question, no push
 VAR quayle_push_new = 0
 VAR lodge_quayle_push_due = false // Synced scenario global (a granted push whose -10 is charged after the clue line; survives a close or reload)
 VAR lodge_push_quayle_show = 0 // Synced scenario global (push roll 1..100, rendered once per game)
@@ -241,9 +240,6 @@ Prof. Harriet Quayle: And this was a seamen's chapel, after all. #delivery: dry
 === quayle_show_open ===
 Narrator: She turns out her cuff pocket: a handkerchief and a stub of pencil. #grant_fact:lodge_ask_ded_l_quayle #set_global:quayle_show_won:true
 ~ quayle_show_won = true
-{ ded_l_quayle_questions > 0 and not quayle_push_owed:
-    ~ lodge_rapport_quayle = true
-}
 Prof. Harriet Quayle: There. Now, what did you want to ask me?
 -> quayle_push_close
 

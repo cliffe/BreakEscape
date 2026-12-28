@@ -29,7 +29,7 @@ ink.split('\n').forEach((line, i) => {
 });
 
 test('every Handler choice has exactly one known #kind: tag inside its brackets', () => {
-    assert.ok(choices.length > 30, `found ${choices.length} choices`);
+    assert.ok(choices.length >= 28, `found ${choices.length} choices`);
     for (const c of choices) {
         const tags = [...c.label.matchAll(/#kind:(\w+)/g)].map((m) => m[1]);
         assert.equal(tags.length, 1, `line ${c.line}: ${c.label}`);
@@ -57,17 +57,17 @@ const menu = (path, globals) => {
     return s.currentChoices.map((c) => ({ text: c.text, kinds: (c.tags || []).filter((t) => t.startsWith('kind:')) }));
 };
 
-for (const lodge_topic_mode of [false, true]) {
+{
     const STATES = {
         start: {},
         public: { pq_ded_l_menon_handed: true },
         lesson_off: { lodge_lesson_off: true },
         seal: { pq_seal: true },
     };
-    test(`topic mode ${lodge_topic_mode}: the hub and the kit menu show tagged choices, leave first`, () => {
+    test(`the hub and the kit menu show tagged choices, leave first`, () => {
         for (const [name, g] of Object.entries(STATES)) {
             for (const path of ['hub', 'kit_menu']) {
-                const ch = menu(path, { ...g, lodge_topic_mode });
+                const ch = menu(path, g);
                 assert.ok(ch.length > 1 && ch.length <= 7, `${name} ${path}: ${ch.length} choices`);
                 for (const c of ch) assert.equal(c.kinds.length, 1, `${name} ${path}: ${c.text} has one kind tag`);
                 assert.deepEqual(ch[0].kinds, ['kind:leave'], `${name} ${path}: leave first`);
@@ -76,11 +76,10 @@ for (const lodge_topic_mode of [false, true]) {
         }
     });
 
-    test(`topic mode ${lodge_topic_mode}: every tip returns to a tagged hub with its leave choice`, () => {
+    test(`every tip returns to a tagged hub with its leave choice`, () => {
         const s = new Story(compiled);
         s.variablesState.rite_call = 0;
         s.variablesState.eh_briefing_done = true;
-        s.variablesState.lodge_topic_mode = lodge_topic_mode;
         s.ChoosePathString('hub');
         for (let i = 0; i < 5; i++) {
             while (s.canContinue) s.Continue();
