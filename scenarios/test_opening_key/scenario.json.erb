@@ -61,6 +61,15 @@
       ]
     }
   ],
+  "triggers": [
+    {
+      "id": "t_ok_casebook_opened",
+      "on": "object_interacted",
+      "where": { "objectType": "case-file" },
+      "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "ok_look" } ]
+    }
+  ],
   "rooms": {
     "desk_office": {
       "type": "room_office",
@@ -163,6 +172,7 @@
               "setGlobal": {
                 "ok_key_shown": true
               },
+              "completeTask": "ok_look",
               "openMinigame": {
                 "type": "case-file",
                 "minigameData": {
