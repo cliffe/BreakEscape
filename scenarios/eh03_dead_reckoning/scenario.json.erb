@@ -524,6 +524,18 @@ v_ot_sets = {
     'bel_spyglass' => 'At the back, wrapped in a cloth: a small folding spyglass.',
     'bel_souwester' => "At the back, wrapped in a cloth: a yellow sou'wester, folded small.",
     'bel_whistle' => "At the back, wrapped in a cloth: a bosun's whistle on a cord."
+  },
+  # SB4: Dev's document case, a second gold-rule route (his break-in, the phone, opens only by dusting).
+  'papers' => {
+    'key_pendant' => 'In with the papers: a photo of them wearing a pale-gold pendant.',
+    'key_medal' => 'In with the papers: a photo of them being given a lifeboat medal.',
+    'key_tattoo' => 'In with the papers: a photo of them with a fresh wave tattoo.',
+    'bel_coin' => 'In with the papers: a photo of them holding an old wreck coin.',
+    'bel_badge' => "In with the papers: a photo of them in a museum volunteer's badge.",
+    'bel_compass' => 'In with the papers: a photo of them with a brass pocket compass.',
+    'bel_spyglass' => 'In with the papers: a photo of them with a folding spyglass.',
+    'bel_souwester' => "In with the papers: a photo of them in a yellow sou'wester.",
+    'bel_whistle' => "In with the papers: a photo of them with a bosun's whistle."
   }
 }
 # The jotted note at each person's work: Joan's log drawer and Luis's galley tablet note already exist.
@@ -541,6 +553,7 @@ v_ot_rows = v_s.flat_map do |s|
    ["snapshot_#{s}", "tc_#{s}_belongings_0", 'snapshot', 'observations', "#{f}'s snapshot", true],
    ["keepsake_#{s}", "tc_#{s}_belongings_1", 'drawer', 'text', "#{f}'s bunk drawer", false]]
 end
+v_ot_rows << ['papers_dev', 'tc_dev_belongings_1', 'papers', 'text', "Dev's document case", false]
 v_tc['objectTexts'] = v_ot_rows.to_h do |id, cell, set, field, place, seen|
   [id, { 'cell' => cell, 'field' => field, 'place' => place, 'texts' => v_ot_sets.fetch(set) }.merge(seen ? { 'inSight' => true } : {})]
 end
@@ -1020,6 +1033,17 @@ v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 
                v_key_lock.call("drawer_key_#{s}", pins))
   ]
 end
+# SB4: Dev's break-in (the phone) has no written code, so his gold rule gets a second small job: a document case
+# whose key sits with the drawer key in his footlocker. One shut key or lock never closes both.
+v_dev_case_pins = v_pins.call
+v_objs['cabin_dev'][0]['contents'] << v_key.call('case_key_dev', 'Small key: Document case', v_dev_case_pins,
+                                                 'A small key with a paper tag: Document case.')
+v_objs['cabin_dev'] << v_box.call('safe', 'case_dev', "Dev's document case", 'briefcase1', 3.4, 3.4,
+                                  "Dev's document case, for his officer's papers. It has a small key lock.",
+                                  [{ 'type' => 'notes', 'id' => 'papers_dev', 'name' => 'Papers', 'takeable' => false,
+                                     'readable' => true, 'noticeStyle' => 'paper',
+                                     'observations' => 'His papers, in a neat stack.', 'text' => 'Officer papers.' }],
+                                  v_key_lock.call('case_key_dev', v_dev_case_pins))
 # Beatrix's camera bag code (a year): her photo by the bunk.
 v_objs['cabin_beatrix'] << v_note.call('first_camera_photo', 'Photo by the bunk', "Me with my first camera, summer of #{v_bag_pin}.",
                                        'An old photo of a girl with a camera, in a frame by the bunk.', 3.6, 3.2, 'hce_phd_frame1')
