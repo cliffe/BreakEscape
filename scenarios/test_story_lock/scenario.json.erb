@@ -1,0 +1,57 @@
+{
+  "scenario_id": "test_story_lock",
+  "scenario_name": "Test: Story lock",
+  "scenario_brief": "Throwaway engine test. A door the story keeps shut. Ask the captain to open it.",
+  "endGoal": "Walk into the east room.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "creditsTheme": "cyber",
+  "startRoom": "west_room",
+  "lighting": { "enabled": true, "defaultMode": "on" },
+  "player": {
+    "id": "player",
+    "displayName": "Tester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png",
+    "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 12 }
+  },
+  "globalVariables": {},
+  "objectives": [
+    { "aimId": "enter", "title": "Reach the east room", "description": "The captain keeps the door shut. Have a word.", "status": "active", "order": 0,
+      "tasks": [ { "taskId": "enter_east", "title": "Enter the east room", "type": "enter_room", "targetRoom": "east_room", "status": "active" } ] }
+  ],
+  "startItemsInInventory": [
+    { "type": "lockpick", "name": "Lock Pick Kit", "takeable": true, "observations": "A set of picks." },
+    { "type": "pin-cracker", "name": "PIN Cracker", "takeable": true, "observations": "Works out keypad codes." }
+  ],
+  "rooms": {
+    "west_room": {
+      "type": "room_lw_records",
+      "door_sign": "West Room",
+      "connections": { "east": "east_room" },
+      "npcs": [
+        { "id": "captain", "displayName": "Captain", "npcType": "person", "position": { "x": 3, "y": 3 },
+          "spriteSheet": "male_security_guard_v2", "spriteTalk": "assets/characters/len_talk.png",
+          "spriteConfig": { "idleFrameRate": 6, "walkFrameRate": 10 },
+          "storyPath": "scenarios/test_story_lock/ink/captain.json", "currentKnot": "start",
+          "unlockable": ["east_room"] }
+      ],
+      "objects": []
+    },
+    "east_room": {
+      "type": "room_lw_ceo",
+      "door_sign": "East Room",
+      "locked": true,
+      "lockType": "story",
+      "lockedHint": "The captain keeps this shut until the log is signed.",
+      "connections": { "west": "west_room" },
+      "npcs": [],
+      "objects": [
+        { "type": "notes", "id": "east_notice", "name": "Notice", "position": { "x": 3, "y": 3 },
+          "takeable": false, "readable": true, "interactable": true, "active": true,
+          "observations": "A notice.", "text": "You made it in." }
+      ]
+    }
+  }
+}

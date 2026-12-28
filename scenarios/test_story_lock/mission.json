@@ -1,0 +1,10 @@
+{
+  "display_name": "Test: Story lock",
+  "description": "Throwaway engine test for the story door lock: a door no key, code or tool opens. Ask the captain to open it.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "playtest": "not_ready",
+  "estimated_duration_minutes": 3,
+  "test_type": "story_lock",
+  "test_objective": "Verify a story door shows only its lockedHint and no lock picture, ignores the lockpick set and PIN cracker, opens from the captain's unlock_door line and stays open after a reload"
+}
