@@ -1,8 +1,7 @@
 // Conor Devlin: electrical officer, in the radio room. Cheeky, quick, says "Cheers".
-// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
+// Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 // Quest: a relic from the deal (pq_conor_wants, set by #quest_ask:conor). His thank-you is the print kit, or a
 // keylogger for the two roles that start with a print kit (examiner, private eye).
-// Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
 
 // Relic quest: the clue id he asks for. The engine sets pq_conor_ready while the player holds it.
 VAR pq_conor_wants = ""
@@ -22,27 +21,10 @@ VAR pq_conor_wronged = false
 VAR pq_conor_refused = ""
 // Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
 VAR s_conor_fought = false
-VAR se_intel_conor_n = false
-VAR se_intel_conor_v = false
-VAR se_intel_conor_p = false
-VAR se_intel_conor_r = false
-VAR hearsay_dealt = false
-VAR s_hs_mark_luis_p = false
-VAR s_hs_mark_joan_r = false
-VAR se_intel_hs_luis_p = false
-VAR se_intel_hs_joan_r = false
-VAR pq_luis_beaten = false
-VAR pq_luis_wronged = false
-VAR pq_joan_beaten = false
-VAR pq_joan_wronged = false
 
 // Story state
 VAR conor_met = false
 VAR conor_job_heard = false
-VAR conor_asked_n = false
-VAR conor_asked_v = false
-VAR conor_asked_p = false
-VAR conor_asked_r = false
 VAR conor_beaten_seen = false
 VAR conor_wronged_seen = false
 VAR conor_found_seen = false
@@ -61,19 +43,6 @@ VAR conor_lost_seen = false
 // Fought, or turned the errand down after being accused: no friendly goodbye or return line.
 === function conor_cold() ===
 ~ return conor_fought() or pq_conor_refused == "accused"
-
-// What the two grouped choices open onto (hub.marks, hub.rumours).
-=== function conor_marks_open() ===
-~ return (se_intel_conor_n and not conor_asked_n) or (se_intel_conor_v and not conor_asked_v) or (se_intel_conor_p and not conor_asked_p) or (se_intel_conor_r and not conor_asked_r)
-
-=== function conor_rumour_luis_open() ===
-~ return hearsay_dealt and not se_intel_hs_luis_p and not pq_luis_beaten and not pq_luis_wronged
-
-=== function conor_rumour_joan_open() ===
-~ return hearsay_dealt and not se_intel_hs_joan_r and not pq_joan_beaten and not pq_joan_wronged
-
-=== function conor_rumours_open() ===
-~ return conor_rumour_luis_open() or conor_rumour_joan_open()
 
 === start ===
 { conor_met or conor_done(): -> hub }
@@ -114,11 +83,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
 }
 -> topics
 
-// Short menu (LISTS_RULE): the relic slot first (ask, then one hand-in per relic once held), then the job,
-// then one choice each for the marks and the rumours.
+// Short menu: Ask about, the relic slot (ask, then one hand-in per relic once held), the job, goodbye.
 // Hand-in: one tap. The engine's popup is the only warning; #quest:conor sits on the spoken look line.
 // The thanks and the tool are the same whatever his role; the reveal follows only if it gave him away.
 = topics
++ {not conor_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {not conor_done() and not conor_fought() and not pq_finale and pq_conor_wants == "" and not pq_conor_handed} [Anything I can find for you? #kind:help]
     Conor Devlin: Funny you should ask. #quest_ask:conor
     {
@@ -277,9 +246,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         Conor Devlin: Ah, hang on to it, no bother.
     }
     -> topics
-* {not conor_done() and not conor_job_heard} [What does the electrical officer do? #kind:ask] -> job
-+ {not conor_done() and conor_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
-+ {not conor_done() and conor_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
+* {not conor_done() and not conor_job_heard} [What does an electrical officer do out here? #kind:ask] -> job
 + [See you later. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { conor_cold() and not conor_done():
@@ -295,20 +262,6 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
         Conor Devlin: Cheers. Mind your head on the way out.
     }
     -> hub
-
-= marks
-{ not conor_marks_open(): -> topics }
-+ {se_intel_conor_n and not conor_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
-+ {se_intel_conor_v and not conor_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
-+ {se_intel_conor_p and not conor_asked_p} [About your toolbox and the stores sheet. #kind:ask] -> ask_p
-+ {se_intel_conor_r and not conor_asked_r} [About your cabin. #kind:ask] -> ask_r
-+ [That's all I wanted to ask. #kind:say] -> topics
-
-= rumours
-{ not conor_rumours_open(): -> topics }
-* {conor_rumour_luis_open()} [What's Luis like? #kind:ask] -> rumour_luis
-* {conor_rumour_joan_open()} [What do you make of Joan? #kind:ask] -> rumour_joan
-+ [That's all I wanted to ask. #kind:say] -> topics
 
 // The reveal after a hand-in that gives him away (a tunnel; no choices).
 = reveal
@@ -326,69 +279,8 @@ Conor Devlin: All right, the Wi-Fi's mine and the prices are a scandal. I'll hal
 === job ===
 ~ conor_job_heard = true
 Conor Devlin: If it's got a wire in it, it's mine. Radios, lights, alarms.
-Conor Devlin: And the crew Wi-Fi, which I run on the side. Don't tell the captain what I charge.
+Conor Devlin: And the crew Wi-Fi, when it behaves.
 -> hub.topics
-
-// A mark question stays on offer until the player states the finding: his answer is not in the casebook.
-=== ask_n ===
-Conor Devlin: Go on, then.
-* [You were down in the steering gear room last night. #kind:show]
-    ~ conor_asked_n = true
-    Conor Devlin: There's a junction box that trips.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Conor Devlin: Checking. Course you are.
-    -> hub.topics
-
-=== ask_v ===
-Conor Devlin: Ooh, the scanner. What's it say?
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
-    ~ conor_asked_v = true
-    Conor Devlin: It's a test phone. For the Wi-Fi.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Conor Devlin: Shame. I was hoping I'd done something interesting.
-    -> hub.topics
-
-=== ask_p ===
-Conor Devlin: You've been in my toolbox? Bold.
-* [Network cable and cable ties the colour of the bridge cabinet's. #kind:show]
-    ~ conor_asked_p = true
-    Conor Devlin: I fix things. Things have cable ties on.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Conor Devlin: Put the screwdrivers back the right way round, yeah?
-    -> hub.topics
-
-=== ask_r ===
-Conor Devlin: My cabin? It's a tip, I know.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
-    ~ conor_asked_r = true
-    Conor Devlin: I got soaked on the aerials. The chart's the captain's.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Conor Devlin: Fair. Find my other sock while you're in there.
-    -> hub.topics
-
-=== rumour_luis ===
-~ se_intel_hs_luis_p = true
-Conor Devlin: Luis? Best cook I've sailed with.
-{ s_hs_mark_luis_p:
-    Conor Devlin: Luis goes down to the hold after the galley shuts. I've heard the hold door. #grant_fact:hs_luis_p
-- else:
-    Conor Devlin: Luis only goes down to the hold in the day, for stores. Never after the galley shuts. #grant_fact:hs_luis_p
-}
--> hub.rumours
-
-=== rumour_joan ===
-~ se_intel_hs_joan_r = true
-Conor Devlin: Joan? She'd marry that engine if it asked.
-{ s_hs_mark_joan_r:
-    Conor Devlin: Joan's oilskin was dripping outside her cabin this morning, and she had a chart in her hand. #grant_fact:hs_joan_r
-- else:
-    Conor Devlin: Joan's oilskin hasn't been wet all trip. Her cabin's all engine manuals. #grant_fact:hs_joan_r
-}
--> hub.rumours
 
 === after_beaten ===
 ~ conor_beaten_seen = true
