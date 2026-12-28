@@ -518,3 +518,15 @@ test('away on reload: a member not away is turned at once, as before', async () 
     assert.deepEqual(t.turned, ['ded_t']);
     t.rt.uninstall();
 });
+
+test('respawn load (CF5, minor 4): a fight just lost does not come back; the accusation stays open, calm', async () => {
+    const t = riteSetup({ fighting: ['ded_t', 'ded_m'] });
+    window.loadIsRespawn = true;
+    await t.load();
+    await settle(20);
+    window.eventDispatcher.emit('room_entered', { roomId: 'hall' });
+    assert.deepEqual(t.turned, []);
+    assert.deepEqual(t.attacked, []);
+    assert.deepEqual(sorted(await opened(t)), ['ded_m', 'ded_t']);
+    t.rt.uninstall();
+});

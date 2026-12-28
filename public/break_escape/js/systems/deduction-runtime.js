@@ -1560,7 +1560,8 @@ export function installDeductionRuntime({
             // so the player plays on as after its X (releaseHeldShots). With the tide standing the screen comes back and
             // a member calmed at the fight ceiling stays calm.
             // A member away (hidden, gone, talk closed by a scene, out of their own room) stays calm until back (turnWhenBack)
-            else if (readG('doom_threshold_rite') !== true && !isLocked(s)) { if (memberAway(s)) awayTurns.add(s); else loadTurn(s); }
+            // A KO Respawn's load turns nobody: the fight was just lost, and its lost settle may not have reached the server
+            else if (window.loadIsRespawn !== true && readG('doom_threshold_rite') !== true && !isLocked(s)) { if (memberAway(s)) awayTurns.add(s); else loadTurn(s); }
         }
     }
     /**
