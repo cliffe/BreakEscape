@@ -22,7 +22,7 @@
 /* The branching page: lines group the cards, they do not chain them */
 .nb-tree { --nb-line: #6b5a3a; --nb-in: 24px; }
 .nb-tree-note { margin: 0 0 10px; padding: 4px 8px; font-size: 16px; color: #5a4a28; border: 2px dotted #c9bc93; }
-.nb-root { display: inline-block; padding: 2px 8px; font-size: 20px; background: #7a2a20; color: #fff; border: 2px solid #241c10; }
+.nb-root { display: inline-block; padding: 2px 8px; font-size: 24px; background: #7a2a20; color: #fff; border: 2px solid #241c10; }
 .nb-stem { width: 2px; height: 16px; margin-left: var(--nb-in); background: var(--nb-line); }
 .nb-branches { position: relative; display: grid; grid-template-columns: repeat(var(--nb-n, 1), minmax(0, 1fr)); column-gap: 16px; }
 /* The fork: across the top, from the first branch's stub to the last one's */
@@ -30,8 +30,8 @@
     width: calc((100% + 16px) * (var(--nb-n, 1) - 1) / var(--nb-n, 1)); }
 .nb-branch { position: relative; padding-top: 14px; min-width: 0; }
 .nb-branch::before { content: ''; position: absolute; top: 0; left: var(--nb-in); width: 2px; height: 14px; background: var(--nb-line); }
-.nb-branch-name { display: inline-block; padding: 2px 8px; font-size: 18px; background: #e6d6a0; border: 2px solid var(--nb-line); }
-.nb-branch-sub { margin: 4px 0 0 2px; font-size: 14px; color: #5a4a28; }
+.nb-branch-name { display: inline-block; padding: 2px 8px; font-size: 16px; background: #e6d6a0; border: 2px solid var(--nb-line); }
+.nb-branch-sub { margin: 4px 0 0 2px; font-size: 16px; color: #5a4a28; }
 .nb-kids { list-style: none; margin: 0 0 0 var(--nb-in); padding: 0; }
 .nb-kids > li { position: relative; padding: 6px 0 0 20px; }
 .nb-kids > li::before { content: ''; position: absolute; left: 0; top: 26px; width: 18px; height: 2px; background: var(--nb-line); }
@@ -39,22 +39,22 @@
 .nb-kids > li:last-child::after { bottom: auto; height: 28px; }
 .nb-kids > li.nb-class::before { top: 18px; }
 .nb-kids > li.nb-class:last-child::after { height: 20px; }
-.nb-class-name { display: inline-block; padding: 0 6px; font-size: 14px; border: 2px dotted var(--nb-line); }
+.nb-class-name { display: inline-block; padding: 0 6px; font-size: 16px; border: 2px dotted var(--nb-line); }
 .nb-tech { display: flex; align-items: center; gap: 10px; max-width: 440px; padding: 4px 10px 4px 6px; background: #fbf6e8; border: 2px solid #c9bc93; }
 /* Heard of, not held: dashed and dim */
 .nb-tech.nb-heard { background: transparent; border: 2px dashed #a8976a; min-height: 32px; }
 .nb-heard .nb-tech-name, .nb-heard .nb-tech-line { color: #6f5f3c; }
 .nb-tech-art { width: 32px; height: 32px; flex: 0 0 auto; object-fit: contain; image-rendering: pixelated; }
 .nb-tech-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.nb-tech-name { font-size: 18px; }
-.nb-tech-line { font-size: 14px; color: #5a4a28; }
-.nb-tech-progress { font-size: 14px; color: #5a4a28; }
+.nb-tech-name { font-size: 16px; }
+.nb-tech-line { font-size: 16px; color: #5a4a28; }
+.nb-tech-progress { font-size: 16px; color: #5a4a28; }
 .nb-pips { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; }
 .nb-pip { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--nb-line, #6b5a3a); background: #fbf6e8; }
 .nb-pip.on { background: #2f6b2f; }
 .nb-star { display: inline-block; width: 32px; height: 32px; flex: 0 0 auto; image-rendering: pixelated;
     background: url('../assets/icons/star.png') no-repeat 0 0 / 32px 32px; }
-.nb-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 14px; font-size: 14px; color: #5a4a28; }
+.nb-key { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 14px; font-size: 16px; color: #5a4a28; }
 /* The star and what it gives stay together; the words wrap beside it */
 .nb-key-knack { display: flex; align-items: center; gap: 6px; margin-left: 8px; min-width: 0; }
 .nb-new { display: inline-block; margin-left: 8px; padding: 0 6px; font-size: 16px; background: #7a2a20; color: #fff; }
@@ -87,15 +87,13 @@
 }
 @media (max-width: 599px), (max-height: 500px) {
     .nb-tree { --nb-in: 14px; }
-    .nb-tree-note, .nb-branch-sub, .nb-key { font-size: 12px; }
-    .nb-root, .nb-branch-name, .nb-tech-name { font-size: 16px; }
-    .nb-tech-line, .nb-class-name { font-size: 12px; }
+    .nb-root { font-size: 16px; }
     .nb-kids > li { padding-left: 12px; }
     .nb-kids > li::before { width: 10px; }
 }
 @media (max-height: 500px) {
     /* A landscape phone: the tree first, and one short line under each branch */
-    .nb-branch-sub { margin-top: 2px; font-size: 12px; white-space: nowrap; }
+    .nb-branch-sub { margin-top: 2px; white-space: nowrap; }
     .nb-sub-more { display: none; }
     .nb-tree-note { margin-bottom: 6px; padding: 2px 6px; }
     .nb-tabs { margin-bottom: 6px; }
