@@ -217,6 +217,18 @@ module BreakEscape
       assert_empty departed.keys & rec['altar'], 'a member at the altar is not sent upstairs'
     end
 
+    test 'after go below a POST doom/add moves nothing' do
+      skip 'E3, open: doom_add! (app/models/break_escape/doom.rb) has no finale check, so the meter still moves. Remove this line with the fix.'
+      add = ->(_cfg, s) { (s['doom']['sources'] ||= {})['e3_probe'] = { 'amount' => 7, 'reason' => 'A late noise' } }
+      g = game_for(extra: revealed_extra, mutate: add)
+      call(g, :report_in)
+      call(g, :go_below)
+      assert finale(g), 'the finale is stamped'
+      before = [level(g), g.reload.player_state['doom'].slice('added', 'crossed', 'recent')]
+      post doom_add_game_url(g), params: { source: 'e3_probe', n: 1 }, as: :json
+      assert_equal before, [level(g), g.reload.player_state['doom'].slice('added', 'crossed', 'recent')], response.body
+    end
+
     test 'a player who does not own the game is refused on report in, go below, accuse and settle, and nothing is written' do
       g = game_for(extra: revealed_extra)
       g.update!(player: break_escape_demo_users(:other_user))
