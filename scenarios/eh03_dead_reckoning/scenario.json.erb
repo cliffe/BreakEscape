@@ -230,9 +230,7 @@ v_gifts = {
     "deduction_verdict_<%= s %>": "",
     "deduction_outcome_<%= s %>": "",
     "deduction_decidable_<%= s %>": false,
-<% %w[n v p r].each do |c| %>    "se_intel_<%= s %>_<%= c %>": false,
-<% end %><% %w[p r].each do |c| %>    "se_intel_hs_<%= s %>_<%= c %>": false,
-<% end %><% %w[location_0 interests_0 interests_1 belongings_0 belongings_1].each do |c| %>    "se_intel_tc_<%= s %>_<%= c %>": false,
+<% %w[location_0 interests_0 interests_1 belongings_0 belongings_1].each do |c| %>    "se_intel_tc_<%= s %>_<%= c %>": false,
 <% end %>
     "pq_<%= s %>_handed": false,
     "pq_<%= s %>_revealed": false,
@@ -265,7 +263,7 @@ v_gifts = {
                      "seedRows": [], "noteLabel": "Asked for" }
   },
 
-<%# ===== The case: people, hearsay facts, deduction with roleSets, quests, accusation. Cells, templates, texts and dealVars are C2's. ===== %>
+<%# ===== The case: people, topic facts, deduction with roleSets, quests, accusation. Cells, templates, texts and dealVars are C2's. ===== %>
 <%
 v_s = %w[dev joan conor luis beatrix]
 v_first = { 'dev' => 'Dev', 'joan' => 'Joan', 'conor' => 'Conor', 'luis' => 'Luis', 'beatrix' => 'Beatrix' }
