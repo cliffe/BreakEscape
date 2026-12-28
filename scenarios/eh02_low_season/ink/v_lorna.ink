@@ -32,6 +32,9 @@ VAR doom_threshold_rain = false
 VAR doom_threshold_squall = false
 VAR v_lorna_rain_said = false
 VAR v_lorna_squall_said = false
+// Set when she has already said it aloud at the desk (the lamp remarks); the chat line is then dropped.
+VAR v_lobby_rain_said = false
+VAR v_lobby_squall_said = false
 
 // The other four, for her one line after anyone is knocked out (v_lorna_saw_ko)
 VAR v_lorna_saw_ko = false
@@ -149,11 +152,11 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 === weather ===
 {
 - lorna_done() or pq_v_lorna_lost:
-- doom_threshold_squall and not v_lorna_squall_said:
+- doom_threshold_squall and not v_lorna_squall_said and not v_lobby_squall_said:
     ~ v_lorna_squall_said = true
     ~ v_lorna_rain_said = true
     Lorna Petrie: Wind's up now. Mind the front door, it slams.
-- doom_threshold_rain and not doom_threshold_squall and not v_lorna_rain_said:
+- doom_threshold_rain and not doom_threshold_squall and not v_lorna_rain_said and not v_lobby_rain_said:
     ~ v_lorna_rain_said = true
     Lorna Petrie: Hear that? Rain's come in.
 }
