@@ -2,6 +2,9 @@
 // Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 // Quest: a relic from the deal (pq_joan_wants, set by #quest_ask:joan). Her thank-you is a keylogger, the same for every role.
 
+// Topic clues: story mark, written by the server
+VAR tc_mark_joan = false
+
 // Relic quest: the clue id she asks for. The engine sets pq_joan_ready while the player holds it.
 VAR pq_joan_wants = ""
 VAR pq_joan_ready = false
@@ -199,6 +202,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
         Joan Kettering: Suit yourself.
     }
     -> topics
+* {not joan_done()} [{tc_mark_joan: About the laptop on the Wi-Fi|About something you found} #kind:show #needs:tc_mark_joan] -> mark_talk
 * {not joan_done() and not joan_job_heard} [What keeps an engine like this going? #kind:ask] -> job
 + [I'll let you get on. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
@@ -215,6 +219,16 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
         Joan Kettering: Shut the door behind you. It keeps the noise in.
     }
     -> hub
+
+// The story mark (shadow IT, missing updates). The same words whatever her role; two replies, each with its own answer.
+= mark_talk
+Joan Kettering: Aye, it's mine, and it's off the books. Their engine program won't run on anything newer.
++ [Anyone on the Wi-Fi can reach it, though. #kind:say]
+    Joan Kettering: Can they. Then it comes off the Wi-Fi tonight, and I'll copy the readings off by hand.
+    -> topics
++ [Does the company know about it? #kind:ask]
+    Joan Kettering: They wanted it on their system, with their updates and their fees. I told them where to go.
+    -> topics
 
 // The job answer: what the engine needs, never where on the ship she goes.
 === job ===
