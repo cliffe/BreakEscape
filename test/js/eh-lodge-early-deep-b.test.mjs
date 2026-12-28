@@ -329,3 +329,9 @@ test('opening the tablet case before meeting Eddie brings one text pointing to h
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true, lodge_eddie_met: true }), false, 'met: the scene comes instead');
     assert.equal(mappingHolds(m, { lodge_wrona_case_opened: true, lodge_gone_below: true }), false, 'too late');
 });
+
+test('every deep one met above ground is marked a creature, so fighting it is never "seen fighting"', () => {
+    const above = roomNpcs(sc).filter((n) => /^deep_one/.test(n.spriteSheet || '') && n.behavior?.hostile && !/undercroft/.test(n.roomId));
+    assert.ok(above.some((n) => n.id === DEEP_B) && above.some((n) => n.id === 'ded_l_early_deep_a'), 'both early ones are covered');
+    for (const n of above) assert.equal(n.tideCreature, true, n.id);
+});
