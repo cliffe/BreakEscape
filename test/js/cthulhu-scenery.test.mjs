@@ -265,20 +265,43 @@ test('SEA12: at full speed at least as much mark and foam as at rest, in streaks
     assert.ok(S.seaStepRate(S.FLOW.vmax) >= 12 && S.seaStepRate(S.FLOW.vmax) <= 16, 'run steps 12-16 a second');
     // A step is at most about two thirds of the gap between the rows that always show (every second row).
     assert.ok(d <= (2 * S.SEA_RUN.cellH) * 2 / 3 + 0.7, `step ${d} px against rows ${2 * S.SEA_RUN.cellH} px apart`);
-    // Streaks: vertical runs of painted pixels (a gap of up to 2 rows is a break in one streak), the ones longer than any mark stamp (10+, a stamp is 1-8 rows): their
-    // median is at least 1.5 steps, so a step is at most two thirds of a streak.
-    const runs = [];
-    const s0 = full[2];
+    // Trails (SEA12B: the tails are broken foam clumps, not lines). G: the widest gap inside a tail. Columns: vertical
+    // runs of painted pixels, each column taking in 2 px either side (a clump jogs and leans) and a gap of up to G rows
+    // as a break in one trail; more than 100 runs of 10+ px (a stamp is 1-8 rows). Lengths: shapes of painted pixels
+    // joined to a neighbour or across a gap of up to G rows straight down; the median height of those 10+ px tall is at
+    // least 1.5 steps, so a step is at most two thirds of a trail. With the tails taken out (tail.share 0) both fail:
+    // 74 runs, median 14 px against 781 and 28 (tmp/sea12b/streaks.mjs).
+    const T = S.SEA_RUN.tail, G = T.gap[1] + T.gapAft;
+    const s0 = full[2], on = (x, y) => s0.px[y * W + x] === 1;
+    let runs = 0;
     for (let x = 0; x < W; x++) {
         let len = 0, gap = 0;
         for (let y = 0; y <= H; y++) {
-            const on = y < H && s0.px[y * W + x];
-            if (on) { len += gap + 1; gap = 0; } else if (len && ++gap > 2) { if (len >= 10) runs.push(len); len = 0; gap = 0; }
+            let hit = false;
+            if (y < H) for (let xx = Math.max(0, x - 2); xx <= Math.min(W - 1, x + 2) && !hit; xx++) hit = on(xx, y);
+            if (hit) { len += gap + 1; gap = 0; } else if (len && ++gap > G) { if (len >= 10) runs++; len = 0; gap = 0; }
         }
     }
-    runs.sort((a, b) => a - b);
-    const med = runs[runs.length >> 1] ?? 0;
-    assert.ok(runs.length > 100 && med >= 1.5 * d, `${runs.length} streaks, median ${med} px against a ${d} px step`);
+    const lab = new Int32Array(W * H).fill(-1), stack = new Int32Array(W * H), tall = [];
+    for (let q0 = 0, id = 0; q0 < W * H; q0++) {
+        if (!s0.px[q0] || lab[q0] >= 0) continue;
+        let top = H, bot = -1, sp = 0; stack[sp++] = q0; lab[q0] = id;
+        while (sp) {
+            const q = stack[--sp], x = q % W, y = (q / W) | 0;
+            top = Math.min(top, y); bot = Math.max(bot, y);
+            for (let dy = -G - 1; dy <= G + 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                if (Math.abs(dy) > 1 && dx) continue;
+                const xx = x + dx, yy = y + dy;
+                if (xx < 0 || xx >= W || yy < 0 || yy >= H) continue;
+                const r = yy * W + xx; if (s0.px[r] && lab[r] < 0) { lab[r] = id; stack[sp++] = r; }
+            }
+        }
+        if (bot - top + 1 >= 10) tall.push(bot - top + 1);
+        id++;
+    }
+    tall.sort((a, b) => a - b);
+    const med = tall[tall.length >> 1] ?? 0;
+    assert.ok(runs > 100 && med >= 1.5 * d, `${runs} runs, trails' median ${med} px against a ${d} px step`);
     // Followable by eye: from one step to the next, a fair share of what is drawn lies where something was drawn before
     // (the streaks overlap where they were); at rest (1 px a step) much more.
     const overlap = (a, b) => { let n = 0, m = 0; for (let q = 0; q < a.px.length; q++) if (b.px[q]) { m++; if (a.px[q]) n++; } return n / Math.max(1, m); };

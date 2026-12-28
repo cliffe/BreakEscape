@@ -385,10 +385,13 @@ export function seaTones(hull) { return hull ? SEA_TONES : SEA_LADDERS.picture; 
  * speed to run at full speed (eased with it), drift px a second aft at rest (1 px a step). Marks: one per cellW x cellH
  * cell (rows staggered by half a cell), each living one of the lodge's chains once every life steps. While running,
  * every second row's marks (28 px apart) always show and the odd rows go once a step passes thin1 px, each cell at
- * its own point in [px, px + span), so a full-speed step (18 px) is about two thirds of the gap. Tails (SEA12): once a
- * step reaches tail.from px each shown mark trails a streak up the screen (the water runs down it) of mul x the step
- * + 0..extra px: a 2 px head piece in the mark's light tone, a gap, then a 1 px piece a px to one side, sometimes broken
- * again, so a step is at most two thirds of a streak and the same streak overlaps where it was.
+ * its own point in [px, px + span), so a full-speed step (18 px) is about two thirds of the gap. Tails (SEA12, restyled
+ * SEA12B): past tail.from px a step, a share of the wide marks (minW px and up) drag broken foam up the screen behind
+ * them (the water runs down it), grown in over fade px of step to mul x the step + 0..extra px: clumps of 1-3 streaks
+ * 1-2 rows deep (patch px wide, narrower, shallower and thinned further back), gap px apart (gapAft more at the far
+ * end), wandering a px or two and leaning towards the ship's middle further back (lean px a row, full at leanAt px
+ * out); top tone on the first and some others. The mark narrows to its middle (by narrow, not below head px each side)
+ * so nothing makes a cross. A step stays at most two thirds of a trail, and trails overlap where they were.
  * Foam: broken pieces along the hull from picture row foam.from down (where the hull runs straight), in lanes lane px
  * apart outward, one streak per period px in a lane (+10 a lane further out), len px long, cut into pieces piece px
  * long with gap px between; zone: the strip beside the hull they stay inside. Lace (SEA12): the painted wake's foam
@@ -397,7 +400,8 @@ export function seaTones(hull) { return hull ? SEA_TONES : SEA_LADDERS.picture; 
  * waterline and the hull.
  */
 export const SEA_RUN = Object.freeze({ rest: 8, run: 16, drift: 8, cellW: 24, cellH: 14, life: 16,
-    thin1: Object.freeze([3.5, 1.5]), tail: Object.freeze({ from: 4, mul: 2.5, extra: 7, gap: 2 }),
+    thin1: Object.freeze([3.5, 1.5]), tail: Object.freeze({ from: 4, fade: 6, mul: 2.5, extra: 7, minW: 6, share: 0.92, head: 5,
+        patch: Object.freeze([3, 9]), gap: Object.freeze([1, 3]), gapAft: 4, thin: 0.7, top: 0.35, narrow: 0.4, lean: 0.2, leanAt: 400 }),
     foam: Object.freeze({ lanes: 3, lane: 3, period: 56, len: Object.freeze([20, 40]), piece: Object.freeze([4, 14]),
         gap: Object.freeze([2, 5]), from: 150, zone: 14 }),
     lace: Object.freeze({ zone: 64, below: 120 }),
@@ -610,26 +614,46 @@ export function drawSeaMarks(g, { n, off, d = 0, k = 0, x0, y0, x1, y1, rx, ry, 
             const x = ix * CW + (iy & 1) * (CW >> 1) + ((hash(cs, iy * 5 + 4) * (CW - 4)) | 0) - (ch.w >> 1) + f[0];
             const y = iy * CH + ((hash(cs, iy * 5 + 6) * 4) | 0) + MARK_FY[c][age] + off;
             const sw = MARK_STAMPS[f[2]][0], sh = MARK_STAMPS[f[2]][1];
-            // The streak the mark trails up the screen while the water runs (its length per cell, so it is followable).
-            const tl = d >= T.from ? Math.ceil(T.mul * d) + ((hash(cs, iy * 5 + 7) * (T.extra + 1)) | 0) : 0;
+            // The foam the mark drags aft while the water runs (wide marks only): its length per cell, so it is
+            // followable, grown in from nothing as the step passes tail.from px.
+            const ts = sw >= T.minW && hash(cs, iy * 5 + 14) < T.share ? clamp01((d - T.from) / T.fade) : 0;
+            const tl = ts > 0 ? Math.round(ts * (T.mul * d + hash(cs, iy * 5 + 7) * T.extra)) : 0;
             if (x + sw <= x0 || x >= x1 || y + sh <= y0 || y - tl >= y1) continue;   // off the area asked for
             if (rects && !inRects(rects, x, y - tl, sw, sh + tl, whole)) continue;
-            for (let j = 0; j < r.length; j += 5) { g.fillStyle(pal[r[j + 4]], 1); g.fillRect(x + r[j], y + r[j + 1], r[j + 2], r[j + 3]); }
-            count += r.length / 5;
-            if (!tl) continue;
-            // Head: 2 px (1 on a small mark) in the light top tone, a third to a half of the streak, on the mark.
-            const h1 = Math.max(2, Math.round(tl * (0.35 + 0.15 * hash(cs, iy * 5 + 8))));
-            const w1 = sw >= 6 && hash(cs, iy * 5 + 9) > 0.3 ? 2 : 1, tx = x + ((sw - w1) >> 1);
-            g.fillStyle(pal[3], 1); g.fillRect(tx, y - h1, w1, h1); count++;
-            // After a gap, the rest 1 px wide in the body light tone, a column to one side, sometimes broken again.
-            const rest = tl - h1 - T.gap, top = y - h1 - T.gap;
-            if (rest < 2) continue;
-            const side = hash(cs, iy * 5 + 10) < 0.5, tx2 = w1 === 2 ? tx + (side ? 0 : 1) : tx + (side ? -1 : 1);
-            g.fillStyle(pal[2], 1);
-            if (rest >= 10 && hash(cs, iy * 5 + 11) > 0.5) {
-                const s = 3 + ((hash(cs, iy * 5 + 12) * (rest - 7)) | 0);
-                g.fillRect(tx2, top - s, 1, s); g.fillRect(tx2, top - rest, 1, rest - s - 2); count += 2;
-            } else { g.fillRect(tx2, top - rest, 1, rest); count++; }
+            // The mark itself narrows to its middle as its tail grows, so the two never make a cross.
+            const cx = x + (sw >> 1), hw = tl ? Math.max(T.head, Math.round((sw >> 1) * (1 - T.narrow * ts))) : sw;
+            const ml = cx - hw, mr = cx + hw + (sw & 1);
+            for (let j = 0; j < r.length; j += 5) {
+                const a = Math.max(ml, x + r[j]), b = Math.min(mr, x + r[j] + r[j + 2]);
+                if (b <= a || (tl && (b - a) * r[j + 3] < 2)) continue;   // no single pixels left by the cut
+                g.fillStyle(pal[r[j + 4]], 1); g.fillRect(a, y + r[j + 1], b - a, r[j + 3]); count++;
+            }
+            if (tl < 4) continue;
+            // The tail: broken foam patches stacked up the screen behind it, narrower, shallower and fewer the further
+            // back, each jogged a px or two and the stack leaning in towards the ship's middle as it goes back (so the
+            // streak opens outward aft, like water thrown off the bow); mostly the body light tone, some the top tone.
+            const lean = T.lean * Math.min(1, Math.abs(cx - (rx + (rw >> 1))) / T.leanAt) * (cx < rx + (rw >> 1) ? 1 : -1);
+            for (let p = y - 1 - ((hash(cs, iy * 5 + 8) * 2) | 0), q = 0, jx = 0; ; q++) {
+                // One clump: 1-3 streaks 1-2 rows deep, stacked touching and staggered, fewer and narrower further back.
+                const back = y - p, f = back / tl, hq = hash(cs * 3 + q, iy * 5 + 9);
+                const k = f < 0.35 ? 2 + ((hq * 3) | 0) : f < 0.7 ? 1 + ((hq * 3) | 0) : 1 + ((hq * 2) | 0);
+                const hd = hash(cs * 3 + q, iy * 5 + 12), wmax = Math.round(T.patch[1] - (T.patch[1] - T.patch[0]) * f);
+                let ch = 0;
+                for (let i = 0; i < k; i++) ch += 1 + ((hd * (5 + i * 3)) & 1);
+                if (back + ch > tl) break;
+                const lit = q === 0 || hash(cs * 3 + q, iy * 5 + 11) < T.top * (1 - f);
+                if (q === 0 || hash(cs * 3 + q, iy * 5 + 15) > f * T.thin) {
+                    for (let i = 0, yy = p - ch; i < k; i++) {   // top streak first: the lit one when lit
+                        const dp = 1 + ((hd * (5 + i * 3)) & 1), hw2 = hash(cs * 3 + q, iy * 5 + 16 + i);
+                        const w = Math.max(T.patch[0], Math.min(wmax, T.patch[0] + ((hw2 * (wmax - T.patch[0] + 2)) | 0)));
+                        jx = Math.max(-2, Math.min(2, jx + ((hash(cs * 3 + q, iy * 5 + 10 + i) * 3) | 0) - 1));   // wanders, never jumps
+                        g.fillStyle(pal[i === 0 && lit ? 3 : 2], 1);
+                        g.fillRect(cx - (w >> 1) + jx + Math.round((y - yy) * lean), yy, w, dp); count++;
+                        yy += dp;
+                    }
+                }
+                p -= ch + T.gap[0] + ((hash(cs * 3 + q, iy * 5 + 13) * (T.gap[1] - T.gap[0] + 1 + T.gapAft * f)) | 0);
+            }
         }
     }
     // Lace: the painted wake carried on past the picture's edges and below its last row, running aft with the water.
