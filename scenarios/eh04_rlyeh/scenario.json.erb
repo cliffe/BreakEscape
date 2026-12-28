@@ -1146,7 +1146,7 @@ end
     a reload), then per mark a dip (and the shake at gaping) and a text. The dips take no condition; the delay parks them
     while a chat or minigame is open. A jump plays only the top mark's text. %>
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 0, "message": "See the new bar? That's the Door up the steps." } },
-            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "It starts part way along. That's where it stood when you arrived." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "It was already part open when you got here." } },
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 10000, "message": "Questions, break-ins, gunshots and fights all open it further." } },
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 15000, "message": "If it opens all the way, the muster starts early, ready or not." } },
             { "eventPattern": "doom_threshold:ajar", "onceOnly": true, "delayMs": 600,
@@ -1155,12 +1155,12 @@ end
               "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Go easy on the noise. It carries up those steps." } },
             { "eventPattern": "doom_threshold:opening", "onceOnly": true, "delayMs": 600,
               "actions": [ { "type": "lighting_dip", "level": 0.7, "ms": 1600 } ] },
-            { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "It's past halfway. Sound the muster when you're ready, before it picks the time for you." } },
+            { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping && !globalVars.pq_last_bell", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "skipIfGlobal": "pq_last_bell", "message": "It's past halfway. Sound the muster once you're ready, and don't leave it long." } },
             { "eventPattern": "doom_threshold:gaping", "onceOnly": true, "delayMs": 600,
               "actions": [ { "type": "lighting_dip", "level": 0.5, "ms": 1600 }, { "type": "screen_shake", "strength": 4, "durationMs": 800 } ] },
-            { "eventPattern": "doom_threshold:gaping", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Keep the noise down, or the muster starts early." } },
+            { "eventPattern": "doom_threshold:gaping", "condition": "!globalVars.pq_last_bell", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "skipIfGlobal": "pq_last_bell", "message": "It's nearly open. Sound the muster now if you want to choose the moment." } },
 <%# The bar shows once the opening chat has closed, by its last line or by the X. Kept last in the list. %>
             { "eventPattern": "conversation_closed:handler_here", "onceOnly": true, "setGlobal": { "s_door_shown": true } }
           ] },
@@ -1269,7 +1269,7 @@ end
             { "eventPattern": "doom_threshold:ajar", "condition": "!globalVars.s_door_opening", "onceOnly": true, "barkInRoomOnly": true,
               "bark": "Sea's gone flat as glass out there. Never seen it do that." },
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
-              "bark": "Tide's rising, and there's no wind behind it. Never seen that." }
+              "bark": "Tide's still coming in. It should have turned an hour ago." }
           ] }
       ],
       "objects": <%= v_objs["mess"].to_json %>
@@ -1489,7 +1489,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "At least two cultists are still free aboard.", "condition": "globalVars.r_standing_n >= 2" },
         { "text": "You fetched one cultist what they asked for.", "condition": "globalVars.r_altar_n === 1" },
         { "text": "You fetched two or more cultists what they asked for.", "condition": "globalVars.r_altar_n >= 2" },
-        { "text": "The noise opened the Door all the way, so the muster came before you were ready. SAFETYNET has filed it as a minor undersea earthquake. Nobody reported any damage.", "condition": "globalVars.s_door_full === true" },
+        { "text": "The noise opened the Door all the way and started the muster early. SAFETYNET has filed it as a minor undersea earthquake. Nobody reported any damage.", "condition": "globalVars.s_door_full === true" },
         { "text": "SAFETYNET has filed it as a minor undersea earthquake. Nobody reported any damage.", "condition": "globalVars.s_door_full !== true" }
       ] },
       "credits": [
