@@ -589,7 +589,7 @@ v_tc = {
         'belongings' => { 'other' => ['Seen {name} with {x}.'], 'self' => ['Got {x}. So what?'] }
       },
       'v_lorna' => {
-        'location' => { 'other' => ["{name} was {x}, for what it's worth."], 'self' => ['I was {x}. Is that all?'] },
+        'location' => { 'other' => ["{name} was {x}, so I'm told."], 'self' => ['I was {x}. Is that all?'] },
         'interests' => { 'other' => ['{name} goes in for {x}, I gather.'], 'self' => ["I'm into {x}. Next question."] },
         'belongings' => { 'other' => ['{name} has {x}, I believe.'], 'self' => ['I have {x}. Nothing odd in that.'] }
       }
@@ -1189,6 +1189,8 @@ v_objs = {
             { "text": "Morning at Innsmouth. A figure from the reef is still standing on the shingle.", "condition": "globalVars.village_grade === 'middle'" },
             { "text": "Morning at Innsmouth. Two figures from the reef are still standing on the shingle.", "condition": "globalVars.village_grade === 'full'" },
             { "text": "Morning at Innsmouth. You are on the first bus out, and you keep your eyes on the road.", "condition": "globalVars.village_grade === 'fed'" },
+            { "text": "The rite was stopped.", "condition": "globalVars.v_rite_stopped === true" },
+            { "text": "The rite went ahead.", "condition": "globalVars.v_rite_stopped === false" },
             { "text": "You hurt one innocent person.", "condition": "globalVars.v_wronged_n === 1" },
             { "text": "You hurt two innocent people.", "condition": "globalVars.v_wronged_n === 2" },
             { "text": "You hurt three or more innocent people.", "condition": "globalVars.v_wronged_n >= 3" },
@@ -1243,6 +1245,9 @@ v_objs = {
         "actions": [ { "type": "open_rite" } ] }
     ]
   },
+
+<%# After go below the pill names the way out, not "Call each guest" (which stays open and is never ticked early). %>
+  "objectivesFocus": [ { "condition": "globalVars.pq_finale === true", "aimId": "v_night" } ],
 
   "objectives": [
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>

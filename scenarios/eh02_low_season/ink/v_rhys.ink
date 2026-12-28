@@ -68,7 +68,7 @@ VAR pq_v_lorna_wronged = false
     - pq_v_rhys_handed:
         Rhys Morgan: There you are; I still owe you one.
     - pq_v_rhys_wants != "" and not pq_v_rhys_lost:
-        Rhys Morgan: Any sign of it?
+        Rhys Morgan: Any joy finding it?
     - else:
         Rhys Morgan: Back again; grab a chair, they're all free.
     }

@@ -98,7 +98,7 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
         - pq_v_lorna_handed:
             Lorna Petrie: It's on the shelf behind the desk, thanks to you.
         - pq_v_lorna_wants != "":
-            Lorna Petrie: Any sign of it?
+            Lorna Petrie: Has it turned up yet?
         - else:
             Lorna Petrie: {&You're back. Need something?|Need anything from the desk?|Yes?}
         }

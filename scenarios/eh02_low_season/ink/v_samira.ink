@@ -98,7 +98,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
         Samira Haddad: That's close enough. What do you want?
     - else:
         {pq_v_samira_wants != "" and not pq_v_samira_handed:
-            Samira Haddad: Any sign of it yet?
+            Samira Haddad: Still looking for it, love?
         - else:
             Samira Haddad: {&Hello again.|Any news?|What can I do for you?}
         }

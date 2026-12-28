@@ -16,6 +16,17 @@ VAR v_debrief_go = false
 // bumps rite_call, which reopens it (trigger t_pq_rite_call).
 VAR pq_last_bell = false
 VAR rite_call = 0
+// Finale facts the server writes at go below (accusation.finaleGlobals and the display globals), plus each guest's
+// knockout as a cultist. promenade_call turns them into words.
+VAR v_standing_n = 0
+VAR v_wronged_n = 0
+VAR v_rite_stopped = false
+VAR pq_altar_waves = 0
+VAR pq_v_samira_beaten = false
+VAR pq_v_rhys_beaten = false
+VAR pq_v_grace_beaten = false
+VAR pq_v_colin_beaten = false
+VAR pq_v_lorna_beaten = false
 // Lore: Zadok's first two turns (the narrator skips what he already told), and whether the Deep Ones were named.
 VAR lore_z_1 = false
 VAR lore_z_2 = false
@@ -157,7 +168,11 @@ Along the landing to the back stairs, then down to the promenade.
     Narrator: Long ago the fish ran out, and this town made a deal with something under the reef. Full nets and odd gold, paid for in people.
     Narrator: The water it sends up changes whoever drinks it for long enough. Nobody here calls what comes next drowning. They call it going home.
 }
-Handler: Wake up. Innsmouth's awake too, and you need to be out of that hotel.
+{ pq_last_bell:
+    Handler: Wake up. Innsmouth's awake too, and you need to be out of that hotel.
+- else:
+    Handler: The storm's come ashore early, and the night has started. You need to be out of that hotel.
+}
 Handler: Along the landing to the back stairs, then down to the promenade.
 #exit_conversation
 -> DONE
@@ -180,12 +195,65 @@ Handler: Along the landing to the back stairs, then down to the promenade.
     ~ lore_f_deep_ones = true
     Narrator: The figures out here with you are Deep Ones. They are a people of the sea, much older than ours, and they live under the reef.
 }
-{ village_grade:
-- "best": Handler: You got every call right. I didn't expect that.
-- "middle": Handler: You got most of them right, but not all of them. That's why you have company.
-- "full": Handler: You got most of them wrong, so two Deep Ones have come ashore.
-- "fed": Handler: You got all five wrong. Get to the bus stop, and don't look at the water.
-- else: Handler: You're out. Keep walking.
+// What the player did, in words (no printed numbers). caught = guests knocked out who were cultists; left = cultists
+// still standing plus any helped onto the altar. Cultists number one to three, so with caught >= 1 the total is exact.
+~ temp caught = 0
+{ pq_v_samira_beaten:
+    ~ caught += 1
+}
+{ pq_v_rhys_beaten:
+    ~ caught += 1
+}
+{ pq_v_grace_beaten:
+    ~ caught += 1
+}
+{ pq_v_colin_beaten:
+    ~ caught += 1
+}
+{ pq_v_lorna_beaten:
+    ~ caught += 1
+}
+~ temp left = v_standing_n + pq_altar_waves
+{
+- village_grade == "":
+    Handler: You're out. Keep walking.
+    -> debrief_warning
+- caught == 0 and v_wronged_n == 0:
+    Handler: You didn't knock anyone out, so every cultist is still free.
+- caught == 0:
+    Handler: You didn't catch any of the cultists.
+- left == 0 and caught == 1:
+    Handler: You caught the only cultist.
+- left == 0 and caught == 2:
+    Handler: You caught both cultists.
+- left == 0:
+    Handler: You caught all three cultists.
+- caught == 1 and left == 1:
+    Handler: You caught one of the two cultists.
+- caught == 1:
+    Handler: You caught one of the three cultists.
+- else:
+    Handler: You caught two of the three cultists.
+}
+{
+- v_wronged_n == 0 and v_rite_stopped:
+    Handler: Nobody innocent was hurt, and you've stopped the rite.
+- v_wronged_n == 0 and caught == 0:
+    Handler: The rite went ahead.
+- v_wronged_n == 0:
+    Handler: Nobody innocent was hurt, but the rite went ahead.
+- v_wronged_n == 1 and v_rite_stopped:
+    Handler: You knocked out one innocent guest, but you've stopped the rite.
+- v_wronged_n == 1:
+    Handler: You knocked out one innocent guest, and the rite went ahead.
+- v_wronged_n == 2 and v_rite_stopped:
+    Handler: You knocked out two innocent guests, but you've stopped the rite.
+- v_wronged_n == 2:
+    Handler: You knocked out two innocent guests, and the rite went ahead.
+- v_rite_stopped:
+    Handler: You knocked out at least three innocent guests, but you've stopped the rite.
+- else:
+    Handler: You knocked out at least three innocent guests, and the rite went ahead.
 }
 -> debrief_warning
 
