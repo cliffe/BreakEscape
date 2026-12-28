@@ -31,6 +31,9 @@ VAR dev_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR dev_lost_seen = false
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+VAR dev_reward_told = false
+VAR dev_gift_taken = false
 
 === function dev_done() ===
 ~ return pq_dev_beaten or pq_dev_wronged or pq_dev_revealed
@@ -92,6 +95,10 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
 // the same whatever his role.
 = topics
 + {not dev_done()} [Ask about... #kind:ask #ask_about] -> hub
+// SB5: the thanks was cut off before the key; the key stays on offer until taken.
++ {dev_reward_told and not dev_gift_taken and not pq_dev_beaten and not pq_dev_wronged} [You were saying? #kind:help]
+    -> dev_gift ->
+    -> topics
 + {dev_relic_open() and pq_dev_wants == ""} [Anything I can find for you? #kind:help]
     Dev Raman: There is something, as it happens. #quest_ask:dev
     {
@@ -110,8 +117,9 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     Dev Raman: May I see? #quest:dev
     {
     - pq_dev_handed:
+        ~ dev_reward_told = true
         Dev Raman: I'm very grateful for the chapel bell.
-        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        -> dev_gift ->
         { pq_dev_revealed:
             -> errand_done
         }
@@ -125,8 +133,9 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     Dev Raman: May I see? #quest:dev
     {
     - pq_dev_handed:
+        ~ dev_reward_told = true
         Dev Raman: Thank you, that's the village map I was after.
-        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        -> dev_gift ->
         { pq_dev_revealed:
             -> errand_done
         }
@@ -140,8 +149,9 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     Dev Raman: May I see? #quest:dev
     {
     - pq_dev_handed:
+        ~ dev_reward_told = true
         Dev Raman: I'm very grateful for the diving helmet.
-        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        -> dev_gift ->
         { pq_dev_revealed:
             -> errand_done
         }
@@ -155,8 +165,9 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     Dev Raman: May I see? #quest:dev
     {
     - pq_dev_handed:
+        ~ dev_reward_told = true
         Dev Raman: Thank you, that's the seabed pot I was after.
-        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        -> dev_gift ->
         { pq_dev_revealed:
             -> errand_done
         }
@@ -170,8 +181,9 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     Dev Raman: May I see? #quest:dev
     {
     - pq_dev_handed:
+        ~ dev_reward_told = true
         Dev Raman: I'm very grateful for the concertina.
-        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        -> dev_gift ->
         { pq_dev_revealed:
             -> errand_done
         }
@@ -185,8 +197,9 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     Dev Raman: May I see? #quest:dev
     {
     - pq_dev_handed:
+        ~ dev_reward_told = true
         Dev Raman: Thank you, that's the ship in a bottle I was after.
-        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        -> dev_gift ->
         { pq_dev_revealed:
             -> errand_done
         }
@@ -200,8 +213,9 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     Dev Raman: May I see? #quest:dev
     {
     - pq_dev_handed:
+        ~ dev_reward_told = true
         Dev Raman: I'm very grateful for the lighthouse lamp.
-        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        -> dev_gift ->
         { pq_dev_revealed:
             -> errand_done
         }
@@ -215,8 +229,9 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     Dev Raman: May I see? #quest:dev
     {
     - pq_dev_handed:
+        ~ dev_reward_told = true
         Dev Raman: Thank you, that's the old chart I was after.
-        Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+        -> dev_gift ->
         { pq_dev_revealed:
             -> errand_done
         }
@@ -268,6 +283,12 @@ Dev Raman: Nobody else on this bridge checks my sums.
 Dev Raman: I've moved her a degree or two every watch, all the way to the spot.
 Dev Raman: Whatever's down there is coming up to meet us, and I'm the one who brought her.
 -> hub.topics
+
+// The thank-you, once: taken is set before the give, so a reopen never gives it twice.
+=== dev_gift ===
+~ dev_gift_taken = true
+Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_cabinet_key
+->->
 
 === after_beaten ===
 ~ dev_beaten_seen = true
