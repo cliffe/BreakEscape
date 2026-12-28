@@ -2071,6 +2071,8 @@ async function handleDoorInteraction(doorSprite) {
                     }
                 }
             }
+            // An own room opened by his card is his from now on
+            window.doorGates?.markEarned?.(connectedRoom);
             // Open the gate for the player and hold it; the gate shuts and relocks later.
             // The door release sounds from playerOpen (door-gates.js), once, for an RFID door
             if (window.doorGates?.playerOpen?.(connectedRoom)) {
@@ -2082,6 +2084,23 @@ async function handleDoorInteraction(doorSprite) {
                     window.walkThroughOpenedGate?.(doorSprite, walkToken);
                 }
             }
+            return;
+        }
+        // An own room (gate.ownRoom): a guest going in never lets him through. Once he has
+        // opened its lock himself it is his to use; until then the click is an ordinary
+        // locked door (key, pick, password, PIN), which earns it in unlockDoor below.
+        if (gateGroup?.cfg?.ownRoom || props.gate?.ownRoom) {
+            if (outcome === 'pass') {
+                window.walkThroughOpenedGate?.(doorSprite, walkToken);
+                return;
+            }
+            const room = props.connectedRoom;
+            if (window.doorGates?.isEarned?.(room)) {
+                if (!window.rooms?.[room]) await loadRoomBehindDoor(doorSprite, room);
+                if (window.rooms?.[room]) window.doorGates?.playerOpen?.(room);
+                return;
+            }
+            handleUnlock(doorSprite, 'door');
             return;
         }
         // The gate is open and the player may pass (staff holding it, hi-vis on): the
@@ -2226,8 +2245,11 @@ function refuseAtGate(props, gateGroup) {
     // The gate's own line (gate.deniedText) in place of the staff-only default; the lockedHint
     // still follows either one
     const own = gateGroup?.cfg?.deniedText ?? props?.gate?.deniedText;
+    const ownRoom = !!(gateGroup?.cfg?.ownRoom || props?.gate?.ownRoom);
+    // An own room (gate.ownRoom) refuses as a plain locked door
     const denied = typeof own === 'string' && own.trim()
         ? own.trim()
+        : ownRoom ? 'Locked.'
         : 'Access denied: this door only opens for authorised staff.';
     const data = { roomId: props.roomId, connectedRoom: props.connectedRoom, direction: props.direction };
     const hint = hintSource.doorProperties.lockedHint;
@@ -2280,6 +2302,19 @@ function unlockDoor(doorSprite, roomData, opts = {}) {
     try { window.ApiClient?.clearRoomRefusal?.(props.connectedRoom); } catch (e) { /* never block the open */ }
 
     // TODO: Implement unlock animation/effect
+
+    // An own room (gate.ownRoom) the player unlocked himself: it is his now. A gate never
+    // opens through openDoor, so load the room and open the gate for him instead
+    const ownGate = window.doorGates?.groupAtPosition?.(props.worldX ?? doorSprite.x, props.worldY ?? doorSprite.y, props.direction);
+    if (!opts?.byNpc && !opts?.byWorkaround && (ownGate?.cfg?.ownRoom || props.gate?.ownRoom)) {
+        const room = props.connectedRoom;
+        window.doorGates?.markEarned?.(room);
+        const open = () => { if (window.rooms?.[room]) window.doorGates?.playerOpen?.(room); };
+        if (!window.rooms?.[room] && typeof window.loadRoom === 'function') {
+            Promise.resolve().then(() => window.loadRoom(room)).then(open, (err) => console.error(`Failed to load room ${room}:`, err));
+        } else open();
+        return;
+    }
 
     // Open the door, unless it is already open (an NPC opened it first: openProppedDoor
     // unlocks every sprite into a room, one of them already gone). Strict tests only.

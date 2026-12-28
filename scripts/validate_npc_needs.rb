@@ -64,9 +64,72 @@ module ValidateNpcNeeds
     check_print_habits(json, npcs, objs, issues)
     check_visit_commands(json, npcs, objs, issues)
     check_magnets(json, npcs, objs, issues)
+    check_breakable(json, npcs, objs, issues)
     check_phones(json, npcs, objs, issues)
     check_room_tone(json, objs, issues)
     issues
+  end
+
+  # Break and mend (NPC_NEEDS_SYSTEM 5.13): affordance.breakable. The object has an id, the engine's
+  # <id>_spoiled global is declared false, there is a spoil label, menders are NPCs the needs loop
+  # runs ("never" alone), seconds is 1 to 60 and each needsItem is some item in the mission.
+  def self.check_breakable(json, npcs, objs, issues)
+    globals = json['globalVariables'].is_a?(Hash) ? json['globalVariables'] : {}
+    by_id = npcs.to_h { |room_id, n| [n['id'], [room_id, n]] }
+    items = objs.flat_map { |o| [o.id, o.data['type']] }.compact.uniq
+    objs.each do |o|
+      aff = o.data['affordance']
+      next unless aff.is_a?(Hash) && aff.key?('breakable')
+
+      b = aff['breakable']
+      where = "breakable object '#{o.id || o.data['name'] || o.data['type']}'"
+      unless b.is_a?(Hash)
+        issues << "❌ ERROR: #{where} affordance.breakable must be an object ({ spoil, triedLine, mend })."
+        next
+      end
+      if o.id.to_s.empty?
+        issues << "❌ ERROR: #{where} has no id; its <id>_spoiled global is keyed on it."
+      elsif globals["#{o.id}_spoiled"] != false
+        issues << "❌ ERROR: #{where} needs '#{o.id}_spoiled' declared false in globalVariables."
+      end
+      spoil = b['spoil'].is_a?(Hash) ? b['spoil'] : {}
+      mend = b['mend'].is_a?(Hash) ? b['mend'] : {}
+      issues << "❌ ERROR: #{where} has no spoil.label; the player is offered no way to spoil it." if spoil['label'].to_s.strip.empty?
+      { 'spoil' => spoil, 'mend' => mend }.each do |part, h|
+        want = h['needsItem']
+        next if want.nil? || items.include?(want)
+
+        issues << "❌ ERROR: #{where} #{part}.needsItem '#{want}' matches no item id or type in this scenario."
+      end
+      if mend.key?('seconds') && !(mend['seconds'].is_a?(Numeric) && mend['seconds'].between?(1, 60))
+        issues << "❌ ERROR: #{where} mend.seconds must be a number from 1 to 60."
+      end
+      check_menders(json, where, o, mend, by_id, objs, issues)
+    end
+  end
+
+  def self.check_menders(json, where, obj, mend, by_id, objs, issues)
+    who = list(mend['by'])
+    if who.include?('never') && who.length > 1
+      issues << "❌ ERROR: #{where} mend.by 'never' cannot be mixed with other menders."
+    end
+    if who.include?('player') && mend['label'].to_s.strip.empty?
+      issues << "⚠️ WARNING: #{where} mend.by includes 'player' but has no mend.label; the player is offered no way to mend it."
+    end
+    (who - %w[player never]).each do |id|
+      npc_room, npc = by_id[id]
+      if npc.nil?
+        issues << "❌ ERROR: #{where} mend.by names unknown NPC '#{id}'."
+      elsif npc['npcType'] == 'phone' || !(npc['needs'].is_a?(Hash) || npc['interests'].is_a?(Hash))
+        issues << "❌ ERROR: #{where} mend.by '#{id}' is not a room NPC with needs or interests, so is never sent."
+      else
+        home = npc['needsHome']
+        home_obj = objs.find { |x| x.id == home }
+        home_room = (home.is_a?(Hash) ? home['room'] : home_obj&.room) || npc_room
+        rule = leash_rule(json, npc, obj.room, home_room)
+        issues << "⚠️ WARNING: #{where} mend.by '#{id}': room '#{obj.room}' is #{rule} for this NPC, so they are never sent there." if rule
+      end
+    end
   end
 
   # ── room tone (slice 20, OFFICE_LIFE_PLAN 12.6) ─────────────────────────────
@@ -1487,10 +1550,24 @@ module ValidateNpcNeeds
     (v.is_a?(Array) ? v : [v]).select { |x| x.is_a?(String) && !x.empty? }
   end
 
+  # needsMinHomeS: a stay at home between a job and the next need pick (seconds of the needs clock).
+  def self.check_min_home(npc, issues)
+    return unless npc.key?('needsMinHomeS')
+
+    v = npc['needsMinHomeS']
+    unless v.is_a?(Numeric) && v.between?(0, 300)
+      issues << "❌ ERROR: NPC '#{npc['id']}' needsMinHomeS must be a number of seconds from 0 to 300."
+    end
+    return if npc['needs'].is_a?(Hash) && !npc['needs'].empty?
+
+    issues << "⚠️ WARNING: NPC '#{npc['id']}' sets needsMinHomeS but has no needs, so it does nothing."
+  end
+
   def self.check_npc(json, npc, npc_room, objs, issues, npcs = [])
     nid = npc['id']
     needs = npc['needs']
     interests = npc['interests']
+    check_min_home(npc, issues)
     return unless needs.is_a?(Hash) || interests.is_a?(Hash)
 
     where = "NPC '#{nid}'"
@@ -1640,7 +1717,11 @@ module ValidateNpcNeeds
       if has_on_use && t1 > T1_WARN_MIN
         issues << "⚠️ WARNING: #{where} need '#{name}' first fires after #{t1.round(1)} min (T1 > #{T1_WARN_MIN.round} min) and the NPC has an onUse hook; lower initial or raise decayPerMin, or a player may never see the beat."
       end
-      targets.each { |t| room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues, known_for?(npc, t.room, name)) }
+      targets.each do |t|
+        next if own_room_of?(json, t.room, nid)   # served offstage by the own-room gate; never walked to
+
+        room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues, known_for?(npc, t.room, name))
+      end
     end
 
     check_known_rooms(json, npc, where, home_room, needs, objs, npcs, issues) if npc.key?('needsKnownRooms')
@@ -1836,6 +1917,16 @@ module ValidateNpcNeeds
     walk.call(json, nil)
   end
 
+  # True when a door into `room` has an ownRoom gate naming the NPC.
+  def self.own_room_of?(json, room, npc_id)
+    json['rooms'].is_a?(Hash) && json['rooms'].values.any? do |r|
+      r.is_a?(Hash) && Array(r['doors']).any? do |d|
+        d.is_a?(Hash) && d['connectedRoom'] == room && d['gate'].is_a?(Hash) && d['gate']['ownRoom'] == true &&
+          list(d['gate']['openFor']).include?(npc_id)
+      end
+    end
+  end
+
   def self.known_for?(npc, room, need)
     k = npc['needsKnownRooms']
     k.is_a?(Hash) && k[room].is_a?(Array) && k[room].include?(need)
@@ -1899,7 +1990,12 @@ module ValidateNpcNeeds
       if npc['eventMappings'].is_a?(Hash) && npc['eventMappings'].values.any? { |m| m.is_a?(Hash) && list(m['unlockDoor']).include?(room) }
         issues << "❌ ERROR: #{tag} relies on an unlockDoor in a hash-shaped eventMappings; the server reads eventMappings as an array only (keyed by index), so it refuses that unlock. Make eventMappings an array."
       end
-      issues << "❌ ERROR: #{tag} is locked; an NPC only opens an unlocked, shut room, unless the NPC has permission (unlockable or an unlockDoor mapping)." if r['locked'] == true && !npc_may_unlock?(npc, room)
+      # An own room (gate.ownRoom naming the NPC): the guest goes in offstage and never asks the
+      # server, so no unlock permission is needed (check_own_rooms errors if one is listed)
+      own_doorway = known_room_doorway_entries(json, room, sources).any? do |d|
+        d['gate'].is_a?(Hash) && d['gate']['ownRoom'] == true && list(d.dig('gate', 'openFor')).include?(npc['id'])
+      end
+      issues << "❌ ERROR: #{tag} is locked; an NPC only opens an unlocked, shut room, unless the NPC has permission (unlockable or an unlockDoor mapping)." if r['locked'] == true && !npc_may_unlock?(npc, room) && !own_doorway
       list.each do |need|
         if !(needs.is_a?(Hash) && needs.key?(need))
           issues << "❌ ERROR: #{tag} lists need '#{need}', which is not one of the NPC's needs."
@@ -1917,6 +2013,10 @@ module ValidateNpcNeeds
       gates = doorway.select { |d| d['gate'].is_a?(Hash) && d['gate']['enabled'] != false }
       if gates.any? { |d| !list(d.dig('gate', 'openFor')).include?(npc['id']) }
         issues << "❌ ERROR: #{tag} has a gated door on the doorway the NPC would use; a gate is the player's to pass, so an NPC not on the gate's openFor may not open it."
+      elsif own_doorway
+        # Own room: check_own_rooms (validate_scenario.rb) holds its rules; the gate always splits
+        # and the client plans the trip from gate.ownRoom alone
+        nil
       elsif !gates.empty? || (r['locked'] == true && npc_may_unlock?(npc, room))
         # The gate/locked-room route takes BOTH halves: the NPC on the gate's openFor and permitted
         # to unlock the room, and a gate that splits the rooms (else her unlock would open the room

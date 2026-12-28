@@ -2546,6 +2546,11 @@ export async function create() {
                     .then(m => m.installNpcWalk(window.npcBehaviorManager))
                     .catch(err => console.error('❌ npc-walk.js failed to load:', err))
                     .finally(() => settleNpcWalkReady());
+                // Own rooms: guests behind an ownRoom gate go offstage (dynamic, like npc-walk.js)
+                try { this.events?.once?.('shutdown', () => window.npcOwnRooms?.reset?.()); } catch (e) { /* no events */ }
+                import('../systems/npc-own-rooms.js')
+                    .then(m => m.installOwnRooms())
+                    .catch(err => console.error('❌ npc-own-rooms.js failed to load:', err));
                 // NOTE: Individual behaviors registered per-room in rooms.js createNPCSpritesForRoom()
                 // That skips NPCs whose sprites were created before this import finished
                 // (the start room can win the race), so register those now.

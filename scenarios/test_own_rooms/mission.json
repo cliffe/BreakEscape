@@ -1,0 +1,9 @@
+{
+  "display_name": "Demo: Own rooms",
+  "description": "Demo and test of own rooms: three guests go into their own locked rooms to rest and drink, and the player earns each room with its own lock.",
+  "difficulty_level": 1,
+  "collection": "feature_demos",
+  "estimated_duration_minutes": 5,
+  "test_type": "own_rooms",
+  "test_objective": "Watch a guest go into their own room and come out; open the rooms with a key and a lock pick while the guest is inside; check that the third lock refuses the pick"
+}

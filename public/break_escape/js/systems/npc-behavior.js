@@ -552,6 +552,8 @@ export class NPCBehaviorManager {
         const wasHidden = wasRecordedHidden
             || npcData?.isVisible === false
             || this.behaviors.get(npcId)?.sprite?.visible === false;
+        // An offstage own-room guest is brought back whole first (npc-own-rooms.js), then shown or hidden here
+        window.npcOwnRooms?.onSetVisible?.(npcId, visible);
         if (npcData) {
             npcData.isVisible = visible;
         }

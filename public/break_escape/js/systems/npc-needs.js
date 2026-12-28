@@ -174,6 +174,20 @@ const PICTURE_DEFAULT = Object.freeze(['social']);
 // the test harness copy lists stay as they are)
 const NEED_ICONS = Object.freeze(['caffeine', 'thirst', 'hunger', 'rest', 'social', 'work']);
 /**
+ * Pure (thought pictures for a scenario's own needs): the picture-chat name for `need`. A built-in
+ * need (NEED_ICONS) keeps its own icon. Any other need uses the scenario's actionIcons[need] when
+ * that is a texture: "icon:<name>" stays as it is (assets/icons/<name>.png) and { "sprite": "x" }
+ * becomes "sprite:x" (assets/objects/x.png). A text glyph or nothing gives null, so the caller
+ * keeps today's picture. npc-world-bubbles.js pictureTexture reads the same three forms.
+ */
+export function needPicture(need, actionIcons = null) {
+    if (NEED_ICONS.includes(need)) return need;
+    const v = actionIcons && typeof actionIcons === 'object' ? actionIcons[need] : null;
+    if (typeof v === 'string' && v.startsWith('icon:') && v.length > 5) return v;
+    if (v && typeof v === 'object' && typeof v.sprite === 'string' && v.sprite) return `sprite:${v.sprite}`;
+    return null;
+}
+/**
  * Turn-back reasons (slice 18a, OFFICE_LIFE_PLAN 12.4). mindChanged: stops a second avoidance
  * turn-back in this need episode (only `avoid`). grumble: says a line or shows a picture.
  * fallback: re-selects for the same need with the target left out. parks: a fallback that finds
@@ -190,8 +204,34 @@ export const TURN_BACK = Object.freeze({
     // cake is still there, so no "Missed it." line, and the NPC goes home
     had_share: Object.freeze({ mindChanged: false, grumble: false, fallback: false, parks: false }),
     // Access slice 9.2 A (plan 5.2): a judged use that ended with a failed verdict; parks itself
-    failed: Object.freeze({ mindChanged: false, grumble: true, fallback: false, parks: true })
+    failed: Object.freeze({ mindChanged: false, grumble: true, fallback: false, parks: true }),
+    // Break and mend: arrived at an object spoiled since the walk began. The tried line (or the
+    // need's picture) is shown by _triedSpoiled before the turn-back, so no grumble here
+    spoiled: Object.freeze({ mindChanged: false, grumble: false, fallback: true, parks: true })
 });
+
+/** Break and mend: the engine-owned global that says an object is spoiled. */
+export const SPOIL_SUFFIX = '_spoiled';
+export const spoilGlobal = id => `${id}${SPOIL_SUFFIX}`;
+/** Needs-clock ms between mender retries while an object stays spoiled (and between reload scans). */
+export const MEND_RETRY_MS = 60000;
+/** Needs-clock wait before the menders' list is tried again, once every mender has failed. */
+export const MEND_FAIL_WAIT_MS = 300000;
+/** Pure: an affordance's breakable block, or null. */
+export function breakableOf(o) {
+    const b = o?.affordance?.breakable;
+    return b && typeof b === 'object' && !Array.isArray(b) ? b : null;
+}
+/**
+ * Pure: who mends a breakable. { npcs: [ids], player: bool }. mend.by is an NPC id, a list of ids,
+ * "player" (alone or in the list) or "never"; absent mend means never.
+ */
+export function mendersOf(b) {
+    const by = b?.mend?.by;
+    const list = Array.isArray(by) ? by : (typeof by === 'string' ? [by] : []);
+    const ids = list.filter(x => typeof x === 'string' && x && x !== 'player' && x !== 'never');
+    return { npcs: ids, player: list.includes('player') };
+}
 /**
  * Access slice 9.2 A (ACCESS_MODEL_SLICE_9_2_PLAN 5): the judged needs, how long getState().failed
  * shows after a counted failure, the park reasons that are failure parks, and how long a visit
@@ -582,6 +622,13 @@ export class NPCNeedsSystem {
         // object-level offWhen seen so far, with the off state last seen. A global change wakes parked
         // needs only when one of them really turns back on.
         this._offSeen = new Map();
+        // Break and mend: objectId -> { since, tryOpen, mendAt } for each object spoiled now (its
+        // <id>_spoiled global true). tryOpen: nobody has found it spoiled since this spoiling, so the
+        // next pick for it may still walk there once. _spoilBy/_mendBy: who wrote the global, read
+        // once by _spoilChanged for the event's `by` (absent: "script", a mapping's setGlobal).
+        this._spoil = new Map();
+        this._spoilBy = new Map();
+        this._mendBy = new Map();
         // Print and forget (slice 17, OFFICE_LIFE_PLAN 12.3): slotId -> the owned print on it
         // ({ ownerId, producerId, at, dueAt, forgotten, ... }). Client only: a reload files every
         // shown slot (stow on sight), and the reservations go with it.
@@ -783,6 +830,12 @@ export class NPCNeedsSystem {
         this._callSeq = 0;
         this.log = [];
         this.clockMs = 0;
+        // Break and mend: entries are on the old clock; what is still spoiled is tracked afresh
+        const spoiledIds = [...this._spoil.keys()].sort();
+        this._spoil.clear();
+        this._spoilBy.clear();
+        this._mendBy.clear();
+        for (const id of spoiledIds) this._spoilChanged(id, { quiet: true });
         this.speakers = [];
         this.tickCount = 0;
         this._acc = 0;
@@ -934,6 +987,7 @@ export class NPCNeedsSystem {
         s.mode = 'idle';
         s.prevMode = null;
         s.scriptSuspended = true;
+        s.homeHold = null;
         s.holdPending = false;   // held by the script now: a later "resume" must free it
         s.atPost = false;
         s.caughtEmitted = true;   // the walk back from a scripted move is not a return to be caught at
@@ -961,6 +1015,7 @@ export class NPCNeedsSystem {
         // would all pass now, retries soon. Before the early return: a scenario whose only outages
         // are resource offWhen conditions has no object-level offWhen at all.
         this._wakeFailedFor(name);
+        if (name.endsWith(SPOIL_SUFFIX) && name.length > SPOIL_SUFFIX.length) this._spoilChanged(name.slice(0, -SPOIL_SUFFIX.length));
         if (!this._offSeen.size) return;
         let woke = false;
         const on = [];
@@ -981,13 +1036,231 @@ export class NPCNeedsSystem {
 
     /** object-level offWhen holds: not a source (slice 18a). Records the state for onGlobalChanged. */
     _isOff(o) {
+        // Break and mend: a spoiled object is off too, except for the one try after a spoiling
+        const spoiled = o?.affordance?.breakable ? this._spoiledOff(o) : false;
         const cond = o?.offWhen;
-        if (cond === undefined || cond === null || cond === false || cond === '') return false;
+        if (cond === undefined || cond === null || cond === false || cond === '') return spoiled;
         // An empty object is "no condition" (matches Ruby off_when_present?), so it never holds.
-        if (typeof cond === 'object' && Object.keys(cond).length === 0) return false;
+        if (typeof cond === 'object' && Object.keys(cond).length === 0) return spoiled;
         const off = this._globalHolds(cond);
         this._offSeen.set(o.id, { cond, off });
-        return off;
+        return off || spoiled;
+    }
+
+    // ── break and mend (affordance.breakable; NPC_NEEDS_SYSTEM 5.13) ──
+
+    /** Is this object's <id>_spoiled global true? False for an object with no breakable block. */
+    _spoiledNow(o) {
+        if (!o || !breakableOf(o)) return false;
+        const g = spoilGlobal(o.id);
+        const v = typeof this.world.getGlobal === 'function' ? this.world.getGlobal(g)
+            : (typeof this.world.globalValue === 'function' ? this.world.globalValue(g) : undefined);
+        return v === true;
+    }
+
+    /** Spoiled and closed to new picks (the one try after a spoiling is still open). */
+    _spoiledOff(o) {
+        if (!this._spoiledNow(o)) return false;
+        // Spoiled before a reload: known from here on, with no try (no per-person saved state)
+        if (!this._spoil.has(o.id)) this._spoilChanged(o.id, { quiet: true });
+        return !this._spoil.get(o.id)?.tryOpen;
+    }
+
+    /**
+     * For the player's spoil and mend entries (action-menu.js): the object's breakable block (with
+     * any preset merged), whether it is spoiled now, and whether the player may mend it. Null for
+     * an object the system does not know or one with no breakable block.
+     */
+    spoilInfo(objectId) {
+        const o = typeof objectId === 'string' ? this.world.getObject?.(objectId) : null;
+        const b = breakableOf(o);
+        if (!b) return null;
+        return { breakable: b, spoiled: this._spoiledNow(o), playerMends: mendersOf(b).player };
+    }
+
+    /**
+     * The player or a script spoils or mends an object: writes <id>_spoiled through the world (a
+     * per-key global delta) and applies it at once. `by` is "player", an NPC id or "script".
+     * Refused (false) for an object with no breakable block.
+     */
+    setSpoiled(objectId, spoiled, by = 'player') {
+        const o = this.world.getObject?.(objectId);
+        if (!breakableOf(o)) return false;
+        if (this._spoiledNow(o) !== !!spoiled) (spoiled ? this._spoilBy : this._mendBy).set(objectId, by);
+        this.world.setGlobal?.(spoilGlobal(objectId), !!spoiled);
+        this._spoilChanged(objectId);
+        // Read or not, a writer's name never outlives its write
+        this._spoilBy.delete(objectId);
+        this._mendBy.delete(objectId);
+        return true;
+    }
+
+    /**
+     * The spoil global of a breakable object changed (or was first seen true after a reload: quiet,
+     * no event and no try). Spoiled: users stop at once, queuers turn back, walkers go on and find
+     * it so; if nobody was on the way the next pick may make the one try. Mended: parked needs wake.
+     */
+    _spoilChanged(objectId, { quiet = false } = {}) {
+        const o = this.world.getObject?.(objectId);
+        const b = breakableOf(o);
+        if (!b) return;
+        const now = this._spoiledNow(o);
+        const had = this._spoil.has(objectId);
+        if (now && !had) {
+            const by = this._spoilBy.get(objectId) || 'script';
+            this._spoilBy.delete(objectId);
+            const after = Number(b.mend?.afterSeconds);
+            const e = { since: this.clockMs, tryOpen: !quiet, mendAt: this.clockMs + (Number.isFinite(after) ? clamp(after, 0, 3600) : 30) * 1000 };
+            this._spoil.set(objectId, e);
+            if (quiet) return;
+            this._log(null, 'object_spoiled', { target: objectId, by });
+            this._emit(`object_spoiled:${objectId}`, { objectId, by });
+            for (const id of [...this.states.keys()].sort()) {
+                const st = this.states.get(id);
+                const job = st.job;
+                if (!job || job.kind !== 'use' || job.targetId !== objectId) continue;
+                // Knocked out, hidden or in a sleeping room: no order, and the try is not used up
+                if (!this.isAvailable(id)) continue;
+                // In a chat: they finish it first (_advanceJob, or the walk's arrival)
+                if (st.mode === 'frozen' || this.world.inChatWith?.(id)) { e.tryOpen = false; continue; }
+                if (job.phase === 'using') {
+                    // Stops cleanly (no restore, no npc_used), shows the reaction and chooses again.
+                    // That reaction is this spoiling's one try
+                    e.tryOpen = false;
+                    this._useSpoiled(st, b);
+                } else if (job.phase === 'queued') {
+                    e.tryOpen = false;
+                    this._triedSpoiled(st, b);
+                } else {
+                    e.tryOpen = false;   // a walker makes the try on arrival
+                }
+            }
+        } else if (!now && had) {
+            const by = this._mendBy.get(objectId) || 'script';
+            this._mendBy.delete(objectId);
+            this._spoil.delete(objectId);
+            this._log(null, 'object_mended', { target: objectId, by });
+            this._emit(`object_mended:${objectId}`, { objectId, by });
+            this._cancelMends(objectId, by);
+            this._clearBackoffs();
+            this._wakeStationFor([objectId]);
+            this._wakeParked();
+        }
+    }
+
+    /** A use stopped because the object is spoiled: logged, then the reaction and a new choice. */
+    _useSpoiled(s, b) {
+        this._log(s.npcId, 'use_spoiled', { need: s.job.need, target: s.job.targetId });
+        this._triedSpoiled(s, b);
+    }
+
+    /** Mended, or passed to another mender: drop every visit to the object but `by`'s. */
+    _cancelMends(objectId, by, reason = 'mended') {
+        const mine = v => v?.kind === 'mend' && v.data?.objectId === objectId;
+        for (const id of [...this.states.keys()].sort()) {
+            if (id === by) continue;   // the mender is finishing their own visit
+            const s = this.states.get(id);
+            for (const v of s.visits.filter(mine)) {
+                this._log(id, 'visit_dropped', { kind: v.kind, target: objectId, reason });
+                this._emit(`npc_visit_dropped:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data, reason });
+            }
+            s.visits = s.visits.filter(v => !mine(v));
+            if (s.job?.kind !== 'visit' || !mine(s.job.visit)) continue;
+            if (s.mode === 'frozen') {   // in a chat: home when it ends (as _endAnswerer)
+                this._abortJob(s, reason, { cancel: false });
+                s.prevMode = 'returning';
+            } else {
+                this._abortJob(s, reason, { cancel: true });
+                if (this.isAvailable(id)) this._goHome(s);
+                else s.mode = 'idle';
+            }
+        }
+    }
+
+    /**
+     * A mend visit dropped while still spoiled: the next mender in the list is tried. One dropped
+     * because its mender became unavailable (knocked out, hidden) is no failure of theirs: they are
+     * sent again at the ordinary retry, or another mender now.
+     */
+    _mendDropped(s, v, reason) {
+        // Passed to another mender is no failure of this one
+        const e = v?.kind === 'mend' && reason !== 'other_mender' ? this._spoil.get(v.data?.objectId) : null;
+        if (!e) return;
+        if (reason !== 'unavailable' && this.isAvailable(s.npcId)) (e.failed || (e.failed = new Map())).set(s.npcId, this.clockMs);
+        e.mendAt = this.clockMs;
+    }
+
+    /** A mender who becomes unavailable gives up a mend not yet started, so it cannot time out on return. */
+    _dropQueuedMends(s) {
+        for (const v of s.visits.filter(v => v.kind === 'mend')) {
+            this._mendDropped(s, v, 'unavailable');
+            this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at.objectId, reason: 'unavailable' });
+            this._emit(`npc_visit_dropped:${s.npcId}`, { npcId: s.npcId, kind: v.kind, at: { ...v.at }, data: v.data, reason: 'unavailable' });
+        }
+        s.visits = s.visits.filter(v => v.kind !== 'mend');
+    }
+
+    /**
+     * Someone found the object spoiled: the scenario's triedLine (heard) or the need's picture,
+     * object_spoil_tried, then the `spoiled` turn-back (fallback to another source, else park).
+     */
+    _triedSpoiled(s, b) {
+        const objectId = s.job.targetId;
+        this._log(s.npcId, 'spoil_tried', { need: s.job.need, target: objectId });
+        this._emit(`object_spoil_tried:${objectId}`, { objectId, npcId: s.npcId });
+        const line = typeof b?.triedLine === 'string' && b.triedLine.trim() ? b.triedLine : null;
+        if (line && !this._unheard(s, 'grumble_spoiled')) this._showSaying(s, { line, idx: 0, picture: null, pool: {} }, 'grumble_spoiled', objectId);
+        else this._grumble(s, objectId, 'spoiled', 'grumble_spoiled', { ignoreCooldown: true });
+        this._turnBack(s, 'spoiled');
+    }
+
+    /** Is this NPC already sent to mend this object (queued or on the visit)? */
+    _mending(s, objectId) {
+        const mine = v => v?.kind === 'mend' && v.data?.objectId === objectId;
+        return s.visits.some(mine) || (s.job?.kind === 'visit' && mine(s.job.visit));
+    }
+
+    /**
+     * An object list was read (_objects): an object spoiled before a reload is tracked quietly from
+     * here, so its mender is sent. No list of its own is read, so a calm office scans nothing.
+     */
+    _noteSpoiled(list) {
+        for (const o of list) {
+            if (o?.affordance?.breakable && !this._spoil.has(o.id) && this._spoiledNow(o)) this._spoilChanged(o.id, { quiet: true });
+        }
+    }
+
+    /**
+     * Each tick with a spoiled object: after afterSeconds, queue a `mend` visit for the first mender
+     * who is registered and available. A mender away, knocked out or gone just leaves it spoiled;
+     * retried every MEND_RETRY_MS. A dropped visit passes to the next mender; when every one of the
+     * list has failed, it starts again after MEND_FAIL_WAIT_MS. One spoiled before a reload is picked up when it is first seen
+     * (a pick reads it, or any object list is read), not by a scan of its own.
+     */
+    _tickSpoiled() {
+        for (const id of [...this._spoil.keys()].sort()) {
+            const e = this._spoil.get(id);
+            if (this.clockMs < e.mendAt) continue;
+            e.mendAt = this.clockMs + MEND_RETRY_MS;
+            const o = this.world.getObject?.(id);
+            if (!this._spoiledNow(o)) { this._spoilChanged(id); continue; }
+            const b = breakableOf(o);
+            const ids = mendersOf(b).npcs;
+            if (!ids.length) { e.mendAt = Infinity; continue; }
+            // One already sent holds the others back only while able to go (a chat only delays them)
+            if (ids.some(n => this.states.has(n) && this.isAvailable(n) && this._mending(this.states.get(n), id))) continue;
+            // A failure is forgotten after the wait, so a list with one long away still retries the rest
+            for (const [n, at] of e.failed || []) if (this.clockMs - at >= MEND_FAIL_WAIT_MS) e.failed.delete(n);
+            const who = ids.find(n => !e.failed?.has(n) && this.states.has(n) && this.isAvailable(n) && this.world.npcPos(n));
+            if (!who) {
+                // The long wait only when every mender has failed; one merely unavailable is retried
+                if (ids.every(n => e.failed?.has(n))) { e.failed.clear(); e.mendAt = this.clockMs + MEND_FAIL_WAIT_MS; }
+                continue;
+            }
+            const secs = Number(b.mend?.seconds);
+            this._cancelMends(id, who, 'other_mender');   // one left with an unavailable mender
+            this.enqueueVisit(who, { kind: 'mend', at: { objectId: id }, useSeconds: Number.isFinite(secs) ? clamp(secs, 0, 600) : 20, data: { objectId: id } });
+        }
     }
 
     // ── magnets (slice 18b-i, OFFICE_LIFE_PLAN 12.4) ───────────────────────
@@ -1081,9 +1354,13 @@ export class NPCNeedsSystem {
         return false;
     }
 
-    /** Find magnets among the loaded objects (a room load, a reload). Not counted as a tick's scan. */
+    /** Find magnets (and objects spoiled before a reload) among the loaded objects (a room load,
+     *  a reload). Not counted as a tick's scan. */
     scanMagnets() {
-        if (typeof this.world.listObjects === 'function') this._noteMagnets(this.world.listObjects() || []);
+        if (typeof this.world.listObjects !== 'function') return;
+        const list = this.world.listObjects() || [];
+        this._noteMagnets(list);
+        this._noteSpoiled(list);
     }
 
     _noteMagnets(list) {
@@ -1212,7 +1489,8 @@ export class NPCNeedsSystem {
             if (!hearers.length) continue;   // nobody would learn: no line, no picture, no TTS request
             const topic = m.cfg.announce || 'news';
             const waited = s.newsWait?.id === id ? this.clockMs - s.newsWait.since : 0;
-            const first = m.satisfies.find(n => NEED_ICONS.includes(n));
+            const icons = this._actionIcons();
+            const first = m.satisfies.map(n => needPicture(n, icons)).find(Boolean);
             // SIMS-5 design R2 m7 (E7 for announces): with the player out of earshot of the teller the
             // telling still happens, as a picture; no line is taken from the bag, so none is voiced unheard
             const radius = chatterPool(topic, this._scenarioChatter(), this._rec(s).chatter, this._thoughtsOn(), this._holds).overhearRadius || OVERHEAR_RADIUS;
@@ -1367,6 +1645,8 @@ export class NPCNeedsSystem {
             if (cmd === 'resume') this._saveHold(npcId, false);
             return false;
         }
+        // needsMinHomeS does not outlast a suspend or a resume
+        if (cmd === 'suspend' || cmd === 'suspend_at_post' || cmd === 'resume') s.homeHold = null;
         if (cmd === 'suspend_at_post') {
             this._saveHold(npcId, !opts.walks);
             if (s.scriptSuspended) {
@@ -1465,6 +1745,8 @@ export class NPCNeedsSystem {
                     if (s.parked[name]) this._unpark(s, name, 'set');
                     s.levels[name] = clamp(Number(v), 0, 100);
                     this._log(npcId, 'level_set', { need: name, level: round2(s.levels[name]) });
+                    // A scripted send: a need set urgent does not wait out needsMinHomeS
+                    if (s.homeHold && s.levels[name] <= s.needs[name].urgentAt) { (s.homeSkip || (s.homeSkip = new Set())).add(name); s.selectRetryAt = 0; }
                     // A tempted walk to a magnet ends quietly when the level is set above its tempt band
                     // (a held NPC does not finish a walk it would no longer start); an urgent walk stands
                     const j = s.job;
@@ -1497,6 +1779,7 @@ export class NPCNeedsSystem {
         if (this._answers?.length) this._applyAnswers();
         if (this._openHandles.size || this._gridWake) this._tickOpenHandles();
         if (this._mutterWaits.length) this._tickMutterWaits();
+        if (this._spoil.size) this._tickSpoiled();
         for (const id of [...this.states.keys()].sort()) {
             if (this._dormantNpc(id)) continue;   // parked until its room wakes (isAvailable also blocks it)
             try {
@@ -1690,6 +1973,7 @@ export class NPCNeedsSystem {
         const list = this.world.listObjects();
         if (this.tickCache) this._tickObjects = list;
         this._noteMagnets(list);
+        this._noteSpoiled(list);
         return list;
     }
 
@@ -1753,6 +2037,16 @@ export class NPCNeedsSystem {
         return [];
     }
 
+    /**
+     * Own rooms (gate.ownRoom): another guest's room, loaded because the player opened it, is never a
+     * candidate at all (no leashed note, no refusal that ends the search): a guest only considers the
+     * furniture of a room private to him.
+     */
+    _othersOwnRoom(s, o) {
+        if (!o?.roomId || typeof this.world.isOwnRoom !== 'function' || !this.world.isOwnRoom(o.roomId)) return false;
+        return this._roomForbidden(s, o.roomId);
+    }
+
     /** Room rules for any object; `private` only for a use (deliveries ignore it, OQ26). */
     _permitted(s, o, use) {
         if (this._roomForbidden(s, o.roomId)) return false;
@@ -1804,6 +2098,7 @@ export class NPCNeedsSystem {
                 s.mode = 'idle';
                 s.blocked = true;
                 this._log(id, 'blocked');
+                this._dropQueuedMends(s);
             }
             return;
         }
@@ -1941,6 +2236,9 @@ export class NPCNeedsSystem {
             return;
         }
 
+        // needsMinHomeS: read before the visits and back-off below, so the time at home is counted from arrival
+        const held = !!s.homeHold && this._heldAtHome(s);
+
         // Access 9.2 A (plan 5.3): a queued visit starts before the selector runs
         if (s.visits.length && this._startVisit(s)) return;
 
@@ -1956,7 +2254,7 @@ export class NPCNeedsSystem {
             return;
         }
         this._selectSearched = false;
-        const pick = this._select(s, pos);
+        const pick = this._select(s, pos, null, held);
         if (pick) {
             s.selectRetryAt = 0;
             s.returnAbandon = null;   // a job moves it on; its walk home is a fresh return
@@ -1976,6 +2274,19 @@ export class NPCNeedsSystem {
             s.selectRetryAt = this.tickCount + SELECT_BACKOFF_TICKS;
             this.stats.backoffs++;
         }
+    }
+
+    /** needsMinHomeS: true until the NPC has reached home after a job and stood there that long. */
+    _heldAtHome(s) {
+        const h = s.homeHold;
+        if (h.since === null) {
+            if (s.mode === 'idle' && (s.atPost || !s.home)) h.since = this.clockMs;
+            return true;
+        }
+        if (this.clockMs - h.since < h.ms) return true;
+        s.homeHold = null;
+        s.selectRetryAt = 0;
+        return false;
     }
 
     _decay(s) {
@@ -2096,7 +2407,7 @@ export class NPCNeedsSystem {
      * this one selection for that need (the fallback chain). A need with no acceptable source is
      * parked here (_useCandidate sets `s.giveUp`).
      */
-    _select(s, pos, exclude = null) {
+    _select(s, pos, exclude = null, held = false) {
         if (s.holdPending) return null;   // "suspend_at_post": walking home, nothing new
         // Nothing urgent or starved and no interests: nothing to choose, so no object scan
         // ... and no due print errand (slice 17: Tom has no interests, so without this he never fetches)
@@ -2128,6 +2439,8 @@ export class NPCNeedsSystem {
             const mags = this._magnets.size ? this._magnetsFor(s, name) : null;
             if (mags?.length) cand = this._useCandidate(s, name, mags, pos, excludeId, true);
             s.giveUp = null;
+            // needsMinHomeS: held at home, only a lure (a magnet), a borrow or a mapping's send gets it up
+            if (!cand && held && s.borrow?.need !== name && !s.homeSkip?.has(name)) continue;
             if (tempted) {
                 if (!cand) { this._selectSearched = true; continue; }   // the quiet look's back-off
             } else if (!cand) {
@@ -2189,7 +2502,7 @@ export class NPCNeedsSystem {
         // hidden object (revealOnGlobal not true), nor a magnet this NPC does not know of or that is
         // gone or empty. quiet: a magnet look that found nothing notes nothing and parks nothing.
         const sat = objects.filter(o => o.affordance && asList(o.affordance.satisfies).includes(name) && o.id !== excludeId && !this._isOff(o)
-            && !this._hidden(o) && !this._magnetBarred(s, o) && !this._otherDesk(s, name, o));
+            && !this._hidden(o) && !this._magnetBarred(s, o) && !this._otherDesk(s, name, o) && !this._othersOwnRoom(s, o));
         const free = sat.filter(o => this._free(s, o));
         // Room leash and private objects, before the home preference (OFFICE_LIFE_PLAN 7.2)
         let opts = free.filter(o => this._permitted(s, o, true));
@@ -2419,7 +2732,9 @@ export class NPCNeedsSystem {
         const dead = need ? this._deadStation(s, need) : null;
         if (dead) return { reason: 'off', targetId: dead };
         const permitted = sat.filter(o => this._permitted(s, o, true));
-        if (sat.length && !permitted.length) return null;
+        // Only forbidden sources: no park, unless a known room lists the need (a refused source never
+        // ends the search: the trip to that room is still on, BRIEF_FIX3 item 2)
+        if (sat.length && !permitted.length) return need && s.knownRooms && Object.values(s.knownRooms).some(l => l.includes(need)) ? { reason: 'no_source' } : null;
         const sorted = [...permitted].sort((a, b) => {
             const da = Math.hypot(a.x - pos.x, a.y - pos.y), db = Math.hypot(b.x - pos.x, b.y - pos.y);
             return da - db || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -2606,6 +2921,9 @@ export class NPCNeedsSystem {
             const seq = typeof this.world.gridSeq === 'function' ? this.world.gridSeq() : Infinity;
             if (seq > h.seqAtOpen || this.clockMs - h.openedAt >= OPEN_ROOM_GRID_WAIT_MS) {
                 this._log(id, 'open_room_done', { room: roomId, need: job.need });
+                // The room was open already, so the trip changed nothing: if its source still cannot be
+                // used (a blocked use cell), do not walk to the same door again at once (the live loop)
+                if (h.why === 'already_open') s.cooldowns[`open_room:${roomId}`] = this.clockMs + FAIL_COOLDOWN_MS;
                 this._emit(`npc_visit_done:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data });
                 // only when this NPC opened the door: already_open and player_opened were someone else's doing
                 if (h.why === 'opened' && !h.announced && !h.repeat) { h.announced = true; this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why }); }
@@ -2751,7 +3069,8 @@ export class NPCNeedsSystem {
         const topic = chosen || this._grumbleTopic(s, reason);
         const need = s.job?.need;
         // Access 9.2: a caller's options ({ ignoreCooldown, icons }) win; icons: null is the topic's own picture
-        const icons = opts && 'icons' in opts ? opts.icons : (reason !== 'avoid' && NEED_ICONS.includes(need) ? [need] : null);
+        const own = reason !== 'avoid' && need ? needPicture(need, this._actionIcons()) : null;
+        const icons = opts && 'icons' in opts ? opts.icons : (own ? [own] : null);
         // SIMS-5 design R3 m1 (E7 for grumbles, as chatter and announces): with the player out of
         // earshot the grumble still shows, as a picture; no line is taken from the bag, so none is
         // voiced unheard. Mutters follow the same rule (a workaround's start line is as ambient as
@@ -2965,7 +3284,7 @@ export class NPCNeedsSystem {
         const obj = id ? this.world.getObject(id) : null;
         const source = need === 'social_media' ? !!obj?.desk : asList(obj?.affordance?.satisfies).includes(need);
         if (!obj?.affordance || !source) return null;
-        return this._isOff(obj) ? id : null;
+        return this._isOff(obj) || this._spoiledNow(obj) ? id : null;
     }
 
     /**
@@ -3240,6 +3559,7 @@ export class NPCNeedsSystem {
         if (cleared || this.clockMs - v.queuedAt >= limit) {
             s.visits.shift();
             if (cleared) s.checked.delete(v.data.resourceId);
+            this._mendDropped(s, v);
             this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at.objectId || v.at.npcId, reason: cleared ? 'cleared' : (v.why || 'timeout') });
             this._emit(`npc_visit_dropped:${s.npcId}`, { npcId: s.npcId, kind: v.kind, at: { ...v.at }, data: v.data, reason: cleared ? 'cleared' : (v.why || 'timeout') });
             return false;
@@ -3272,9 +3592,20 @@ export class NPCNeedsSystem {
         if (v.kind === 'check' && v.at.objectId) this._emit(`npc_checked:${v.at.objectId}`, { npcId: id, objectId: v.at.objectId, data: v.data });
         // q21: the start line can cover a short visit's whole icon, so it stays a moment after
         if (v.kind === 'workaround') this._showWorkaround(s);
+        if (v.kind === 'mend' && v.data?.objectId && this._spoiledNow(this.world.getObject?.(v.data.objectId))) {
+            const objectId = v.data.objectId;
+            if (this.setSpoiled(objectId, false, id)) this._sayMended(s, objectId);
+        }
         const stayPut = s.atPost && this._targetsOwnPost(s);
         s.job = null;
         this._goHome(s, { stayPut });
+    }
+
+    /** The mender's line when the job is done (mend.result), if the player is there to hear it. */
+    _sayMended(s, objectId) {
+        const line = breakableOf(this.world.getObject?.(objectId))?.mend?.result;
+        if (typeof line !== 'string' || !line.trim() || this._unheard(s, 'mend_result')) return;
+        this._showSaying(s, { line, idx: 0, picture: null, pool: {} }, 'mend_result', objectId);
     }
 
     // ── frustration from the server (5.4) ──
@@ -3799,6 +4130,9 @@ export class NPCNeedsSystem {
         // the barrier comes back after it (failCause stays: q17's fade needs it). A phone use too.
         s.workaroundShow = null;
         s.failedShow = null;
+        // needsMinHomeS: after this job, home and a stay there before the next need
+        const minHomeS = Number(this._rec(s).needsMinHomeS);
+        if (minHomeS > 0) { s.homeHold = { ms: Math.min(minHomeS, 300) * 1000, since: null }; s.homeSkip = null; }
         if (pick.kind === 'self') { this._startSelfJob(s, pick); return; }
         s.job = {
             need: pick.need, kind: pick.kind, targetId: pick.targetId,
@@ -3807,6 +4141,8 @@ export class NPCNeedsSystem {
             startedAt: this.clockMs, deadline: 0, useUntil: 0, carrying: false
         };
         if (pick.offWhen !== undefined) s.job.offWhen = pick.offWhen;   // slice 18a: checked on the way
+        // Break and mend: this pick is the one try at an object spoiled since nobody was on the way
+        if (pick.kind === 'use' && this._spoil.get(pick.targetId)?.tryOpen) this._spoil.get(pick.targetId).tryOpen = false;
         if (pick.visit) s.job.visit = pick.visit;   // access 9.2 A: a visit (5.3)
         // Access 9.2 H (6.4): a borrowed use carries its borrow (cleared on completion, dropped if never done).
         // `started` is set when the borrower sits down (q43), not here
@@ -4164,6 +4500,11 @@ export class NPCNeedsSystem {
         const id = s.npcId;
         const job = s.job;
         if (job.kind === 'self') { if (this.clockMs >= job.useUntil) this._completeJob(s); return; }
+        // Break and mend: spoiled while they were in a chat or their room slept, so they stop now
+        if (job.phase === 'using' && job.kind === 'use' && this._spoil.size && this._spoiledNow(this.world.getObject(job.targetId))) {
+            this._useSpoiled(s, breakableOf(this.world.getObject(job.targetId)));
+            return;
+        }
         if (job.phase === 'using' && this._isOpenRoomJob(job)) { this._advanceOpenRoom(s); return; }
         // Slice 17: the print errand's leg back to the desk is the return. _checkCaught has no
         // once-per-return guard of its own, and the errand holds job.errand from its start
@@ -4183,6 +4524,11 @@ export class NPCNeedsSystem {
             const live = !!this._shownMagnets()?.has(job.targetId);
             if (job.phase === 'using' && !live) { this._log(id, 'magnet_left', { target: job.targetId }); this._warnReturn(s); this._completeJob(s); return; }
             if ((job.phase === 'goto_target' || job.phase === 'queued') && (!live || this._servingsLeft(job.targetId) <= 0)) { this._turnBack(s, 'gone'); return; }
+        }
+        // Break and mend: in a queue for an object spoiled meanwhile (a walker finds out on arrival)
+        if (job.phase === 'queued' && job.kind === 'use' && this._spoil.size && this._spoiledNow(this.world.getObject(job.targetId))) {
+            this._triedSpoiled(s, breakableOf(this.world.getObject(job.targetId)));
+            return;
         }
         // Slice 14: someone avoided turned up at the target while on the way or in its queue
         if ((job.phase === 'goto_target' || job.phase === 'queued') && this._recheck(s)) return;
@@ -4212,6 +4558,8 @@ export class NPCNeedsSystem {
             }
             const obj = this.world.getObject(job.targetId);
             if (obj) this.world.faceTo(id, obj.x, obj.y);
+            // Break and mend: the walk is finished and the object is spoiled; a mender's visit goes on
+            if (job.kind === 'use' && this._spoil.size && this._spoiledNow(obj)) { this._triedSpoiled(s, breakableOf(obj)); return; }
             // A need for its own post object turned urgent on the walk home, so the walk became
             // this job; or the job is a delivery to the own post (a printout taken back to the
             // desk). Arriving for it is the return: say so now, or the post's owner sits
@@ -4242,6 +4590,11 @@ export class NPCNeedsSystem {
                 const vs = Number(job.visit?.useSeconds);
                 job.useUntil = this.clockMs + (Number.isFinite(vs) ? clamp(vs, 0, 600) : VISIT_DWELL_S) * 1000;
                 this._log(id, 'visiting', { kind: job.visit?.kind, target: job.targetId });
+                if (job.visit?.kind === 'mend') {
+                    // Mended meanwhile: nothing to do here
+                    if (!this._spoiledNow(obj)) { this._completeVisit(s); return; }
+                    this._emit(`object_mending:${job.targetId}`, { objectId: job.targetId, npcId: id });
+                }
                 // Access 9.2 H (6.5): the runner says a share's line on arrival and listens from then
                 const v = job.visit || {};
                 // world.emit, not _emit: an arrival changes no world state, so it clears no NPC's
@@ -4712,7 +5065,7 @@ export class NPCNeedsSystem {
         const on = [];
         for (const id of list) {
             const o = this.world.getObject(id);
-            if (o ? !this._isOff(o) : list.length === 1) on.push(id);
+            if (o ? !this._isOff(o) && !this._spoiledNow(o) : list.length === 1) on.push(id);
         }
         const withSlot = on.find(id => this._slotAvailable(id));
         const producerId = withSlot || on[0] || null;
@@ -4892,6 +5245,7 @@ export class NPCNeedsSystem {
         if (job.kind === 'visit' && job.visit && reason !== 'reset') {
             const v = job.visit;
             if (v.kind === 'check' && v.data?.resourceId) s.checked.delete(v.data.resourceId);
+            this._mendDropped(s, v, reason);
             this._log(s.npcId, 'visit_dropped', { kind: v.kind, target: v.at?.objectId || v.at?.npcId || v.at?.room, reason });
             this._emit(`npc_visit_dropped:${s.npcId}`, { npcId: s.npcId, kind: v.kind, at: { ...v.at }, data: v.data, reason });
         }
@@ -5261,6 +5615,11 @@ export class NPCNeedsSystem {
 
     _scenarioChatter() {
         return typeof this.world.chatterConfig === 'function' ? this.world.chatterConfig() : undefined;
+    }
+
+    /** The scenario's actionIcons (thought pictures for its own needs); null when the world has none. */
+    _actionIcons() {
+        return typeof this.world.actionIcons === 'function' ? (this.world.actionIcons() || null) : null;
     }
 
     _tickChats() {
@@ -5959,7 +6318,7 @@ export class NPCNeedsSystem {
         return {
             npcId, mode: s.mode, levels, atPost: s.atPost, scriptSuspended: s.scriptSuspended, holdPending: s.holdPending,
             // workaround (q21): a workaround visit, or the use of a PC borrowed by a workaround
-            job: s.job ? { workaround: !!(s.job.borrowed || (s.job.kind === 'visit' && s.job.visit?.kind === 'workaround')), windingUp: !!s.job.windupUntil, need: s.job.need, kind: s.job.kind, phase: s.job.phase, targetId: s.job.targetId, itemId: s.job.itemId, carrying: s.job.carrying, tag: s.job.tag || null, leashed: !!s.job.leashed, privateSkipped: !!s.job.privateSkipped, prints: !!s.job.prints, errand: !!s.job.errand, files: !!(s.job.stowAt && s.job.slot), phone: !!s.job.phone, ...(s.job.kind === 'visit' && s.job.visit?.kind === 'open_room' ? { visitKind: 'open_room' } : {}), queuePlace: s.job.phase === 'queued' ? this._queuers(s.job.targetId).indexOf(s) + 1 : null } : null,
+            job: s.job ? { workaround: !!(s.job.borrowed || (s.job.kind === 'visit' && s.job.visit?.kind === 'workaround')), windingUp: !!s.job.windupUntil, need: s.job.need, kind: s.job.kind, phase: s.job.phase, targetId: s.job.targetId, itemId: s.job.itemId, carrying: s.job.carrying, tag: s.job.tag || null, leashed: !!s.job.leashed, privateSkipped: !!s.job.privateSkipped, prints: !!s.job.prints, errand: !!s.job.errand, files: !!(s.job.stowAt && s.job.slot), phone: !!s.job.phone, ...(s.job.kind === 'visit' && (s.job.visit?.kind === 'open_room' || s.job.visit?.kind === 'mend') ? { visitKind: s.job.visit.kind } : {}), queuePlace: s.job.phase === 'queued' ? this._queuers(s.job.targetId).indexOf(s) + 1 : null } : null,
             pressing: this._pressing(s),
             talking: this._talking(npcId),
             chatPartner: this._chatPartner(npcId),
@@ -6256,6 +6615,7 @@ export function createEngineWorld() {
         roomIds: () => Object.keys(liveRooms()),
         // Room leash: a loaded room's needsPrivateTo (createRoom keeps it; the bootstrap scenario
         // strips room fields it does not list, so the scenario copy is only a fallback)
+        isOwnRoom(roomId) { return !!W().doorGates?.isOwnRoom?.(roomId); },
         roomPrivateTo(roomId) {
             const v = W().rooms?.[roomId]?.needsPrivateTo ?? W().gameScenario?.rooms?.[roomId]?.needsPrivateTo;
             return Array.isArray(v) ? v : null;
@@ -6449,14 +6809,14 @@ export function createEngineWorld() {
                     // would open for the player for good on her first trip (E-Gate R1 M1).
                     const lockedRoom = p.locked !== false;
                     if (gate || lockedRoom) {
-                        if (!(gate && lockedRoom && this.npcMayUnlock(id, roomId) && this.gateSplits(gateCfg))) continue;
+                        if (!(gate && (lockedRoom || gateCfg?.ownRoom) && (gateCfg?.ownRoom || this.npcMayUnlock(id, roomId)) && this.gateSplits(gateCfg))) continue;
                     }
                     const b = back[p.direction] || [0, 0];
                     const cell = pm.findNearestWalkableWorldCell(wx + b[0] * TILE, wy + b[1] * TILE, 1);
                     if (!cell) continue;
                     const len = this.routeLength(pos, cell, { passGatesFor: id, ...(avoidRooms.length ? { avoidRooms } : {}) });
                     if (len == null) continue;
-                    if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y }, gate, lockedRoom } };
+                    if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y }, gate, lockedRoom, ...(gateCfg?.ownRoom ? { ownRoom: true, direction: p.direction } : {}) } };
                 }
             }
             return best ? best.d : null;
@@ -6514,6 +6874,7 @@ export function createEngineWorld() {
         // requires that string on every known-room gate (a cloner alone is an error there), and the
         // server makes the real split call; this only stops the client planning a trip it would refuse.
         gateSplits(cfg) {
+            if (cfg?.ownRoom === true) return true;   // own room: the guest goes offstage (npc-own-rooms.js), the room never loads
             return typeof cfg?.playerMayPassIf === 'string' && cfg.playerMayPassIf !== '';
         },
         // Does the NPC have scenario permission to unlock `roomId`? True when the record's
@@ -6536,6 +6897,15 @@ export function createEngineWorld() {
         // not yet encountered, so the server denies it) settles 'refused' with why 'open_refused',
         // which _advanceOpenRoom fails the job on.
         unlockRoomForNpc(door, id) {
+            // Own room: the guest goes offstage (npc-own-rooms.js). Fail closed: an ownRoom door never
+            // reaches the server unlock below, which would open the room for the player for good.
+            const own = W().npcOwnRooms?.enterFor?.(door, id);
+            if (own) return own;
+            if (door?.ownRoom || W().doorGates?.groupAtPosition?.(door?.x, door?.y)?.cfg?.ownRoom) {
+                const loaded = !!(door?.roomId && W().rooms?.[door.roomId]);
+                return { state: loaded ? 'opened' : 'refused', why: loaded ? 'already_open' : 'own_room_unavailable', npcId: id,
+                    openedAt: loaded ? (W().npcNeedsSystem?.clockMs ?? 0) : null, seqAtOpen: loaded ? this.gridSeq() : null };
+            }
             const h = { state: 'pending', why: null, seqAtOpen: null, openedAt: null, npcId: id };
             const clock = () => W().npcNeedsSystem?.clockMs ?? 0;
             let timer = null;
@@ -6711,6 +7081,8 @@ export function createEngineWorld() {
         },
         // Scenario chatter pools (object, false, or undefined for the built-ins)
         chatterConfig: () => W().gameScenario?.chatter,
+        // Thought pictures for a scenario's own needs (needPicture above)
+        actionIcons: () => W().gameScenario?.actionIcons || null,
         // `"npcThoughts": false` (D77): picture chat is off too (same flag as npcThoughtsOn in npc-action-icons.js)
         npcThoughtsOn: () => W().gameScenario?.npcThoughts !== false,
         // Voiced chatter (slice 15): npc-needs-chatter.js speaks lines and runs exchange knots on
