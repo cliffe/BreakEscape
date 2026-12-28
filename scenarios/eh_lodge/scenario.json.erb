@@ -4846,22 +4846,12 @@
             }
           ],
           "observations": "A small box under the desk that runs the door cards. It takes commands only from a signed-in session on the lodge network.",
-          "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "contents": [
             {
               "type": "ops_log_terminal", "id": "lodge_doorctl_log", "name": "Reader log", "takeable": false,
               "observations": "The door controller's reader log.",
               "_comment": "Payoff audit: the same log as the office panel (lodge_door_log), reached over the network. Same row, same done-global, so whichever is flagged first lands menon_w and oduya_w once (t_lodge_02/03 are once) and the other shows it flagged.",
-              "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
-              "minigameData": {
-                "logSource": "door_controller",
-                "anomaly": { "rowId": "s7" },
-                "flagActionLabel": "Flag it",
-                "instructionText": "Hall, terrace, vestry: members' cards. Sea steps: no cards enrolled. Select the row that does not fit, press Flag it, then press CONFIRM.",
-                "flagCue": true,
-                "flaggedNote": "Flagged. Two clues saved in your casebook.",
-                "flagActions": [ { "type": "set_global", "key": "lodge_door_log_done", "value": true } ]
-              }
+              "minigameData": { "logSource": "lodge_door_log" }
             }
           ]
         },
@@ -5093,22 +5083,7 @@
           "access": { "people": [ "ded_l_secretary" ] },
           "lockedHint": "Your card isn't enrolled on this reader.",
           "accessDeniedLine": "This card isn't on the reader's list.",
-          "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
-          "minigameData": {
-            "logSource": "door_controller",
-            "anomaly": {"rowId": "s7"},
-            "flagActionLabel": "Flag it",
-            "instructionText": "Hall, terrace, vestry: members' cards. Sea steps: no cards enrolled. Select the row that does not fit, press Flag it, then press CONFIRM.",
-            "flagCue": true,
-            "flaggedNote": "Flagged. Two clues saved in your casebook.",
-            "flagActions": [
-              {
-                "type": "set_global",
-                "key": "lodge_door_log_done",
-                "value": true
-              }
-            ]
-          }
+          "minigameData": { "logSource": "lodge_door_log" }
         }
       ]
     },
@@ -5311,23 +5286,8 @@
           "takeable": false,
           "position": "as-type:pc",
           "observations": "The vestry reader's log panel. It logs which prints opened the vestry door, and when.",
-          "routeFacts": ["lodge_menon_w", "lodge_oduya_w"],
           "sprite": "lodge_log_terminal1",
-          "minigameData": {
-            "logSource": "vestry_reader",
-            "anomaly": {"rowId": "s2"},
-            "flagActionLabel": "Flag it",
-            "instructionText": "Select the row that does not fit, press Flag it, then press CONFIRM.",
-            "flaggedNote": "Flagged. Two clues saved in your casebook.",
-            "flagCue": true,
-            "flagActions": [
-              {
-                "type": "set_global",
-                "key": "lodge_vestry_log_done",
-                "value": true
-              }
-            ]
-          }
+          "minigameData": { "logSource": "lodge_door_log" }
         },
         {
           "type": "notes",
@@ -6169,8 +6129,8 @@ CREDITS
         { "id": "s3", "at": "21:12", "event": "signin_ok", "as": "DeepOne", "where": { "kind": "pc", "id": "lodge_portal_pc" }, "result": "ok" }
       ]
     },
-    "door_controller": {
-      "title": "Door controller",
+    "lodge_door_log": {
+      "title": "Door log",
       "events": [
         "badge_swipe"
       ],
@@ -6182,81 +6142,8 @@ CREDITS
           "lodge_sea_steps"
         ]
       },
-      "seedRows": [
-        {
-          "id": "s9",
-          "at": "21:03",
-          "event": "badge_swipe",
-          "where": {
-            "kind": "door",
-            "id": "lodge_hall"
-          },
-          "result": "ok"
-        },
-        {
-          "id": "s10",
-          "at": "21:09",
-          "event": "badge_swipe",
-          "where": {
-            "kind": "door",
-            "id": "lodge_hall"
-          },
-          "result": "ok"
-        },
-        {
-          "id": "s6",
-          "at": "21:21",
-          "event": "badge_swipe",
-          "where": {
-            "kind": "door",
-            "id": "lodge_vestry"
-          },
-          "result": "ok"
-        },
-        {
-          "id": "s7",
-          "at": "21:22",
-          "event": "badge_swipe",
-          "where": {
-            "kind": "door",
-            "id": "lodge_sea_steps"
-          },
-          "result": "ok"
-        }
-      ]
-    },
-    "vestry_reader": {
-      "title": "Vestry reader",
-      "events": [
-        "badge_swipe"
-      ],
-      "where": {
-        "rooms": [
-          "lodge_vestry"
-        ]
-      },
-      "seedRows": [
-        {
-          "id": "s2",
-          "at": "21:14",
-          "event": "badge_swipe",
-          "where": {
-            "kind": "door",
-            "id": "lodge_vestry"
-          },
-          "result": "denied"
-        },
-        {
-          "id": "s3",
-          "at": "21:21",
-          "event": "badge_swipe",
-          "where": {
-            "kind": "door",
-            "id": "lodge_vestry"
-          },
-          "result": "ok"
-        }
-      ]
+      "noteLabel": "Door",
+      "seedRows": []
     },
     "members_proxy": {
       "title": "Mail link log: \"Rite moved to 21:40\"",
@@ -6569,543 +6456,37 @@ CREDITS
       }
     },
     "intelFacts": {
-      "lodge_quayle_w": {
-        "text": "Prof. Harriet Quayle's print was accepted at the vestry door at 21:13, the minute the tide bell rang.",
-        "label": "Quayle: at the vestry door",
-        "subject": "ded_l_quayle",
-        "source": "lodge_door_log",
-        "deduction": {
-          "suspect": "ded_l_quayle",
-          "clue": "w_hall",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_quayle_w",
-              "place": "the calendar on Prof. Quayle's laptop, in the lectern cupboard",
-              "room": "lodge_library"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_quayle",
-              "_why": "a second way to this cell by talk: a fact found in the library opens one hub option, a failed try closes it, and the existing route stays open",
-              "closedBy": [
-                "ded_l_quayle_cold",
-                "quayle_trick_done",
-                "quayle_show_won",
-                "ded_l_quayle_show_refused"
-              ],
-              "closedText": "You can't get this from Prof. Quayle now."
-            }
-          ]
-        }
-      },
-      "lodge_quayle_o": {
-        "text": "Prof. Quayle's forum posts all carry her own name, 'Prof. H. Quayle'. Never a handle.",
-        "label": "Quayle: posts under her own name",
-        "subject": "ded_l_quayle",
-        "source": "lodge_item_60",
-        "deduction": {
-          "suspect": "ded_l_quayle",
-          "clue": "o_own",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_quayle_o",
-              "room": "lodge_library",
-              "place": "the forum printout in the catalogue PC's tray"
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_20",
-              "place": "Prof. Quayle's profile on the members' portal PC, after a raffle card is scanned",
-              "room": "lodge_foyer"
-            }
-          ]
-        }
-      },
-      "lodge_quayle_b": {
-        "text": "Prof. Quayle turned out her cuff pocket for you.",
-        "label": "Quayle: what was in her cuff pocket",
-        "subject": "ded_l_quayle",
-        "source": "ded_l_barman",
-        "deduction": {
-          "suspect": "ded_l_quayle",
-          "clue": "b_glasses",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_31",
-              "place": "the zipped pocket in Prof. Quayle's handbag",
-              "room": "lodge_library"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_quayle",
-              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
-              "closedBy": [
-                "ded_l_quayle_cold",
-                "ded_l_quayle_show_refused",
-                "quayle_trick_done",
-                "quayle_trick_won"
-              ],
-              "closedText": "You can't get this from Prof. Quayle now."
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_coat_quayle",
-              "place": "the coats in the cloakroom",
-              "room": "lodge_cloakroom"
-            }
-          ]
-        }
-      },
-      "lodge_quayle_m": {
-        "text": "Prof. Quayle carries a sigil.",
-        "label": "Quayle: a sigil",
-        "subject": "ded_l_quayle",
-        "source": "lodge_quayle_handbag",
-        "deduction": {
-          "suspect": "ded_l_quayle",
-          "clue": "m_unopened",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_quayle_m",
-              "place": "the mail client on Prof. Quayle's lectern laptop",
-              "room": "lodge_library"
-            }
-          ]
-        }
-      },
-      "lodge_menon_w": {
-        "text": "Ravi Menon was at the AV desk in the Great Hall when the tide bell rang at 21:13.",
-        "label": "Menon: in the Great Hall",
-        "subject": "ded_l_menon",
-        "source": "lodge_door_log",
-        "deduction": {
-          "suspect": "ded_l_menon",
-          "clue": "w_hall",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_02",
-              "place": "the door controller in the secretary's office",
-              "room": "lodge_office",
-              "remotePc": "lodge_doorctl_pc"
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_05",
-              "place": "the vestry reader's panel",
-              "room": "lodge_vestry"
-            }
-          ]
-        }
-      },
-      "lodge_menon_o": {
-        "text": "Ravi Menon posts on the forum as DeepOne, the administrator login.",
-        "label": "Menon: posts as DeepOne",
-        "subject": "ded_l_menon",
-        "source": "lodge_catalogue_pc",
-        "deduction": {
-          "suspect": "ded_l_menon",
-          "clue": "o_own",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_menon_o",
-              "place": "the saved session on Menon's AV laptop",
-              "room": "lodge_hall"
-            }
-          ]
-        }
-      },
-      "lodge_menon_b": {
-        "text": "Ravi Menon holds the lodge's spare keys.",
-        "label": "Menon: the lodge spare keys",
-        "subject": "ded_l_menon",
-        "source": "lodge_menon_bag",
-        "deduction": {
-          "suspect": "ded_l_menon",
-          "clue": "b_glasses",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_menon_b",
-              "place": "the ring of keys in Menon's laptop bag",
-              "room": "lodge_hall"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_menon",
-              "_why": "Quid pro quo (signature slice 2): returning his batteries while he is Friendly earns a look inside his laptop bag on his next greeting. Cold or Burned closes it, the same as his other help, and so does a fight that knocks him out, whichever way it is graded (beaten or wronged: menon_done() hides the greeting). His quest hand-in reveal (pq_ded_l_menon_revealed) also hides it but is left out: it happens for one side only.",
-              "place": "Talk: Ravi Menon",
-              "room": "lodge_hall",
-              "closedBy": [
-                "ded_l_menon_cold",
-                "ded_l_menon_burned",
-                "pq_ded_l_menon_beaten",
-                "pq_ded_l_menon_wronged"
-              ],
-              "closedText": "You can't get this from Menon now."
-            },
-            { "via": "npc", "id": "ded_l_barman", "place": "Bar: Kwame's card on Ravi", "room": "lodge_bar", "closedBy": ["barman_trick_done", "ded_l_barman_reported"], "closedText": "You can't get this from Kwame now." }
-          ]
-        }
-      },
-      "lodge_menon_m": {
-        "text": "Ravi Menon had a message about tonight's rite time.",
-        "label": "Menon: the rite-time message",
-        "subject": "ded_l_menon",
-        "source": "front_desk_pc",
-        "deduction": {
-          "suspect": "ded_l_menon",
-          "clue": "m_unopened",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_proxy_log",
-              "place": "the mail link log on the front-desk PC",
-              "room": "lodge_foyer",
-              "closedBy": ["lodge_proxy_log_burned"],
-              "closedText": "The mail link log is locked after your wrong flag."
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_menon_m_notice",
-              "place": "the printed message in Menon's flight case",
-              "room": "lodge_hall"
-            }
-          ]
-        }
-      },
-      "lodge_oduya_w": {
-        "text": "Delphine Oduya was in the Great Hall when the tide bell rang at 21:13, in the front row for the lecture.",
-        "label": "Oduya: in the Great Hall",
-        "subject": "ded_l_oduya",
-        "source": "lodge_door_log",
-        "deduction": {
-          "suspect": "ded_l_oduya",
-          "clue": "w_hall",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_03",
-              "place": "the door controller in the secretary's office",
-              "room": "lodge_office",
-              "remotePc": "lodge_doorctl_pc"
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_05",
-              "place": "the vestry reader's panel",
-              "room": "lodge_vestry"
-            }
-          ]
-        }
-      },
-      "lodge_oduya_o": {
-        "text": "Delphine Oduya posts her sale notices as DeepOne, on a login Ravi lent her.",
-        "label": "Oduya: posts as DeepOne",
-        "subject": "ded_l_oduya",
-        "source": "lodge_post_meta",
-        "deduction": {
-          "suspect": "ded_l_oduya",
-          "clue": "o_own",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_oduya_o",
-              "place": "the sale-notice trace printout, on the end of the bar",
-              "room": "lodge_bar"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_oduya",
-              "place": "Talk: Delphine Oduya",
-              "room": "lodge_bar",
-              "_why": "a second way to this cell by talk: the collectors mail or her own forum show-me opens one hub option, a failed try closes it, and the trace printout route stays open",
-              "closedBy": [
-                "ded_l_oduya_cold",
-                "oduya_trick_done",
-                "pq_ded_l_oduya_revealed",
-                "pq_ded_l_oduya_wronged"
-              ],
-              "closedText": "You can't get this from Oduya now."
-            },
-            { "via": "npc", "id": "ded_l_steward", "place": "Foyer: Delphine's catalogues at the cloak hatch", "room": "lodge_foyer", "closedBy": ["steward_trick_done", "ded_l_steward_cold", "ded_l_steward_burned"], "closedText": "You can't get this from Gwen now." }
-          ]
-        }
-      },
-      "lodge_oduya_b": {
-        "text": "Delphine Oduya has a leaf of the Codex with her tonight.",
-        "label": "Oduya: a Codex leaf",
-        "subject": "ded_l_oduya",
-        "source": "lodge_oduya_briefcase",
-        "deduction": {
-          "suspect": "ded_l_oduya",
-          "clue": "b_glasses",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_13",
-              "place": "Oduya's briefcase on a bar stool",
-              "room": "lodge_bar"
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_14",
-              "place": "Oduya's phone, charging by her stool",
-              "room": "lodge_bar"
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_coat_oduya",
-              "place": "the coats in the cloakroom",
-              "room": "lodge_cloakroom"
-            }
-          ]
-        }
-      },
-      "lodge_wrona_w": {
-        "text": "Tomasz Wrona was out on the terrace with his pipe when the tide bell rang at 21:13.",
-        "label": "Wrona: out on the terrace",
-        "subject": "ded_l_wrona",
-        "source": "ded_l_barman",
-        "deduction": {
-          "suspect": "ded_l_wrona",
-          "clue": "w_hall",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_wrona_w",
-              "place": "the location history on Wrona's tablet",
-              "room": "lodge_bar"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_wrona",
-              "place": "Talk: Tomasz Wrona",
-              "room": "lodge_bar",
-              "_why": "a second way to this cell by talk: a name found on the foyer notice board opens one hub option, a failed try closes it, and the tablet route stays open",
-              "closedBy": [
-                "ded_l_wrona_cold",
-                "wrona_trick_done",
-                "pq_ded_l_wrona_revealed",
-                "pq_ded_l_wrona_wronged"
-              ],
-              "closedText": "You can't get this from Wrona now."
-            }
-          ]
-        }
-      },
-      "lodge_wrona_o": {
-        "text": "Tomasz Wrona has no account on the forum.",
-        "label": "Wrona: not on the forum",
-        "subject": "ded_l_wrona",
-        "source": "lodge_item_61",
-        "deduction": {
-          "suspect": "ded_l_wrona",
-          "clue": "o_own",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_wrona_o",
-              "room": "lodge_library",
-              "place": "the directory printout in the catalogue PC's tray"
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_23",
-              "place": "Tomasz Wrona's profile on the members' portal PC, after a raffle card is scanned",
-              "room": "lodge_foyer"
-            }
-          ]
-        }
-      },
-      "lodge_wrona_b": {
-        "text": "Tomasz Wrona has a mark on his forearm.",
-        "label": "Wrona: a mark on his forearm",
-        "subject": "ded_l_wrona",
-        "source": "ded_l_wrona",
-        "deduction": {
-          "suspect": "ded_l_wrona",
-          "clue": "b_glasses",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_wrona_b",
-              "place": "the inner pouch of Wrona's tablet case",
-              "room": "lodge_terrace"
-            }
-          ]
-        }
-      },
-      "lodge_wrona_m": {
-        "text": "Tomasz Wrona keeps something small on him.",
-        "label": "Wrona: what he keeps on him",
-        "subject": "ded_l_wrona",
-        "source": "lodge_smokers_bench",
-        "deduction": {
-          "suspect": "ded_l_wrona",
-          "clue": "m_unopened",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_proxy_log",
-              "place": "the mail link log on the front-desk PC",
-              "room": "lodge_foyer",
-              "closedBy": ["lodge_proxy_log_burned"],
-              "closedText": "The mail link log is locked after your wrong flag."
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_wrona_m_thermos",
-              "place": "the spare thermos in Wrona's duffel",
-              "room": "lodge_bar"
-            }
-          ]
-        }
-      },
-      "lodge_hargreaves_w": {
-        "text": "Mei Lin Hargreaves was at the vestry door when the tide bell rang at 21:13: Gwen saw her come back up the corridor, white as a sheet.",
-        "label": "Hargreaves: at the vestry door",
-        "subject": "ded_l_hargreaves",
-        "source": "ded_l_steward",
-        "deduction": {
-          "suspect": "ded_l_hargreaves",
-          "clue": "w_hall",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_hargreaves_w",
-              "place": "the first photo on Hargreaves's phone",
-              "room": "lodge_library"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_hargreaves",
-              "_why": "a second way to this cell by talk: a fact found in the library opens one hub option, a failed try closes it, and the existing route stays open",
-              "closedBy": [
-                "ded_l_hargreaves_cold",
-                "hargreaves_trick_done",
-                "hargreaves_show_won",
-                "ded_l_hargreaves_show_refused"
-              ],
-              "closedText": "You can't get this from Hargreaves now."
-            }
-          ]
-        }
-      },
-      "lodge_hargreaves_o": {
-        "text": "Mei Lin Hargreaves posts on the forum under her own name.",
-        "label": "Hargreaves: posts under her own name",
-        "subject": "ded_l_hargreaves",
-        "source": "lodge_item_46",
-        "deduction": {
-          "suspect": "ded_l_hargreaves",
-          "clue": "o_own",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_hargreaves_o",
-              "place": "the zoomed photo's upload details on Hargreaves's phone",
-              "room": "lodge_library"
-            }
-          ]
-        }
-      },
-      "lodge_hargreaves_b": {
-        "text": "Mei Lin Hargreaves let you look through her folder.",
-        "label": "Hargreaves: what was in her folder",
-        "subject": "ded_l_hargreaves",
-        "source": "ded_l_hargreaves",
-        "deduction": {
-          "suspect": "ded_l_hargreaves",
-          "clue": "b_glasses",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_15",
-              "place": "Hargreaves's tote by the library desk",
-              "room": "lodge_library"
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_33",
-              "place": "the loan slip in Hargreaves's own tote",
-              "room": "lodge_library"
-            },
-            {
-              "via": "npc",
-              "id": "ded_l_hargreaves",
-              "_why": "a 'show me' of something true and visible (n7); what a member says about themselves never grants, what they show you does",
-              "closedBy": [
-                "ded_l_hargreaves_cold",
-                "ded_l_hargreaves_show_refused",
-                "hargreaves_trick_done",
-                "hargreaves_trick_won"
-              ],
-              "closedText": "You can't get this from Hargreaves now."
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_coat_hargreaves",
-              "place": "the coats in the cloakroom",
-              "room": "lodge_cloakroom"
-            }
-          ]
-        }
-      },
+      <%# Topic-clue cells (slice 4): the dealer writes each clue. The coats, the device and cupboard notes and the bag notes add their own object routes at the deal (topicClues.objectTexts). %>
+      "tc_ded_l_quayle_location_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_quayle_interests_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_quayle", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_quayle_interests_1": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_quayle", "place": "A favour for Prof. Quayle" } ] } },
+      "tc_ded_l_quayle_belongings_0": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_quayle_belongings_1": { "subject": "ded_l_quayle", "deduction": { "suspect": "ded_l_quayle", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_menon_location_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_menon_interests_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_menon", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_menon_interests_1": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_menon", "place": "A favour for Ravi Menon" } ] } },
+      "tc_ded_l_menon_belongings_0": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_menon_belongings_1": { "subject": "ded_l_menon", "deduction": { "suspect": "ded_l_menon", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_oduya_location_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_oduya_interests_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_oduya", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_oduya_interests_1": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_oduya", "place": "A favour for Delphine Oduya" } ] } },
+      "tc_ded_l_oduya_belongings_0": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_oduya_belongings_1": { "subject": "ded_l_oduya", "deduction": { "suspect": "ded_l_oduya", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_wrona_location_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_wrona_interests_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_wrona", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_wrona_interests_1": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_wrona", "place": "A favour for Tomasz Wrona" } ] } },
+      "tc_ded_l_wrona_belongings_0": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_wrona_belongings_1": { "subject": "ded_l_wrona", "deduction": { "suspect": "ded_l_wrona", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_hargreaves_location_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "location", "routes": [ { "via": "ops", "id": "lodge_door_log", "place": "The door log" } ] } },
+      "tc_ded_l_hargreaves_interests_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "interests", "routes": [ { "via": "osint", "id": "lodge_portal_hargreaves", "place": "The members' portal", "room": "lodge_foyer" } ] } },
+      "tc_ded_l_hargreaves_interests_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "interests", "routes": [ { "via": "favour", "id": "ded_l_hargreaves", "place": "A favour for Mei Lin Hargreaves" } ] } },
+      "tc_ded_l_hargreaves_belongings_0": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [] } },
+      "tc_ded_l_hargreaves_belongings_1": { "subject": "ded_l_hargreaves", "deduction": { "suspect": "ded_l_hargreaves", "topic": "belongings", "routes": [] } },
       "lodge_quayle_have_3": {
         "text": "Prof. Quayle holds the Tidemark degree.",
         "label": "Quayle: the Tidemark degree",
         "subject": "ded_l_quayle",
         "source": "lodge_siobhan_pc"
-      },
-      "lodge_oduya_m": {
-        "text": "Delphine Oduya has borrowed from the restricted shelf.",
-        "label": "Oduya: a restricted-shelf loan",
-        "subject": "ded_l_oduya",
-        "source": "lodge_loan_register",
-        "deduction": {
-          "suspect": "ded_l_oduya",
-          "clue": "m_unopened",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_oduya_m",
-              "place": "the mail relay panel, by the guest PC in the foyer",
-              "room": "lodge_foyer"
-            }
-          ]
-        }
-      },
-      "lodge_hargreaves_m": {
-        "text": "Mei Lin Hargreaves has borrowed from the restricted shelf.",
-        "label": "Hargreaves: a restricted-shelf loan",
-        "subject": "ded_l_hargreaves",
-        "source": "lodge_loan_register",
-        "deduction": {
-          "suspect": "ded_l_hargreaves",
-          "clue": "m_unopened",
-          "routes": [
-            {
-              "via": "trigger",
-              "id": "t_lodge_16",
-              "place": "Hargreaves's phone, charging on her desk",
-              "room": "lodge_library"
-            },
-            {
-              "via": "trigger",
-              "id": "t_lodge_pq_proxy_log",
-              "place": "the mail link log on the front-desk PC",
-              "room": "lodge_foyer",
-              "closedBy": ["lodge_proxy_log_burned"],
-              "closedText": "The mail link log is locked after your wrong flag."
-            }
-          ]
-        }
       },
       "lodge_oduya_date": {
         "text": "Delphine Oduya posts a special date on Tidings: <%= dc_oduya_day %> June.",
@@ -7164,254 +6545,17 @@ CREDITS
             "kind": "distinctive"
           }
         ]
-      },
-      "lodge_lead_quayle_ring": {
-        "text": "Prof. Quayle took a ring off before the lecture and put it in her handbag.",
-        "label": "Quayle: her ring",
-        "subject": "ded_l_quayle",
-        "source": "ask_about",
-        "leadFor": "lodge_quayle_m"
-      },
-      "lodge_lead_quayle_reader": {
-        "text": "Prof. Quayle is enrolled on the vestry reader, and the reader keeps a log of everyone it lets in.",
-        "label": "Quayle: the vestry reader",
-        "subject": "ded_l_quayle",
-        "source": "ask_about",
-        "leadFor": "lodge_quayle_w"
-      },
-      "lodge_lead_menon_keys": {
-        "text": "Ravi keeps a ring of keys in his laptop bag.",
-        "label": "Menon: his keys",
-        "subject": "ded_l_menon",
-        "source": "ask_about",
-        "leadFor": "lodge_menon_b"
-      },
-      "lodge_lead_menon_laptop": {
-        "text": "Ravi records the lectures on the AV laptop.",
-        "label": "Menon: the AV laptop",
-        "subject": "ded_l_menon",
-        "source": "ask_about",
-        "leadFor": "lodge_menon_w"
-      },
-      "lodge_lead_menon_notice": {
-        "text": "Ravi keeps a printed committee message in his flight case.",
-        "label": "Menon: his flight case",
-        "subject": "ded_l_menon",
-        "source": "ask_about",
-        "leadFor": "lodge_menon_m"
-      },
-      "lodge_lead_oduya_sleeve": {
-        "text": "Delphine has an old sheet of paper in a plastic sleeve in her briefcase.",
-        "label": "Oduya: her briefcase",
-        "subject": "ded_l_oduya",
-        "source": "ask_about",
-        "leadFor": "lodge_oduya_b"
-      },
-      "lodge_lead_oduya_phone": {
-        "text": "Delphine took photos on her phone during the lecture.",
-        "label": "Oduya: her phone",
-        "subject": "ded_l_oduya",
-        "source": "ask_about",
-        "leadFor": "lodge_oduya_w"
-      },
-      "lodge_lead_wrona_duffel": {
-        "text": "Tomasz keeps a spare of something in his duffel.",
-        "label": "Wrona: his duffel",
-        "subject": "ded_l_wrona",
-        "source": "ask_about",
-        "leadFor": "lodge_wrona_m"
-      },
-      "lodge_lead_wrona_bench": {
-        "text": "Tomasz keeps going out to the bench on the terrace.",
-        "label": "Wrona: the terrace bench",
-        "subject": "ded_l_wrona",
-        "source": "ask_about",
-        "leadFor": "lodge_wrona_w"
-      },
-      "lodge_lead_hargreaves_copies": {
-        "text": "Mei Lin has photocopies in her tote.",
-        "label": "Hargreaves: her tote",
-        "subject": "ded_l_hargreaves",
-        "source": "ask_about",
-        "leadFor": "lodge_hargreaves_b"
-      },
-      "lodge_lead_hargreaves_phone": {
-        "text": "Mei Lin has been taking pictures on her phone all evening.",
-        "label": "Hargreaves: her phone",
-        "subject": "ded_l_hargreaves",
-        "source": "ask_about",
-        "leadFor": "lodge_hargreaves_w"
-      },
-      "lodge_hs_gwen_hargreaves_vestry": {
-        "text": "Gwen says Mei Lin was at the vestry door when the tide bell rang.",
-        "label": "Gwen says: Mei Lin was at the vestry",
-        "subject": "ded_l_hargreaves",
-        "source": "ded_l_steward",
-        "hearsay": {
-          "suspect": "ded_l_hargreaves",
-          "clue": "w_mark",
-          "slot": "W",
-          "source": "ded_l_steward"
-        }
-      },
-      "lodge_hs_siobhan_menon_deepone": {
-        "text": "Siobhan says Ravi posts as DeepOne, and that she set the account up herself.",
-        "label": "Siobhan says: Ravi posts as DeepOne",
-        "subject": "ded_l_menon",
-        "source": "ded_l_secretary",
-        "hearsay": {
-          "suspect": "ded_l_menon",
-          "clue": "o_mark",
-          "slot": "O",
-          "source": "ded_l_secretary"
-        }
-      },
-      "lodge_hs_siobhan_oduya_deepone": {
-        "text": "Siobhan says Delphine posts as DeepOne.",
-        "label": "Siobhan says: Delphine posts as DeepOne",
-        "subject": "ded_l_oduya",
-        "source": "ded_l_secretary",
-        "hearsay": {
-          "suspect": "ded_l_oduya",
-          "clue": "o_mark",
-          "slot": "O",
-          "source": "ded_l_secretary"
-        }
-      },
-      "lodge_hs_quayle_oduya_own_name": {
-        "text": "Harriet says Delphine posts under her own name.",
-        "label": "Harriet says: Delphine uses her own name",
-        "debriefText": "Harriet told you Delphine posts under her own name. She doesn't: Delphine posts as DeepOne.",
-        "subject": "ded_l_oduya",
-        "source": "ded_l_quayle",
-        "hearsay": {
-          "suspect": "ded_l_oduya",
-          "clue": "m_mark",
-          "slot": "M",
-          "source": "ded_l_quayle"
-        }
-      },
-      "lodge_hs_menon_wrona_flask": {
-        "text": "Ravi says Tomasz carries something on him, I heard.",
-        "label": "Ravi says: what Tomasz carries",
-        "subject": "ded_l_wrona",
-        "source": "ded_l_menon",
-        "hearsay": {
-          "suspect": "ded_l_wrona",
-          "clue": "b_mark",
-          "slot": "B",
-          "source": "ded_l_menon"
-        }
-      },
-      "lodge_hs_menon_wrona_vestry": {
-        "text": "Ravi says Tomasz was at the vestry door when the tide bell rang.",
-        "label": "Ravi says: Tomasz was at the vestry",
-        "debriefText": "Ravi told you Tomasz was at the vestry door when the tide bell rang. He was out on the terrace. The dark coat Ravi saw go down the vestry corridor was not Tomasz's.",
-        "subject": "ded_l_wrona",
-        "source": "ded_l_menon",
-        "hearsay": {
-          "suspect": "ded_l_wrona",
-          "clue": "w_mark",
-          "slot": "W",
-          "source": "ded_l_menon"
-        }
-      },
-      "lodge_hs_oduya_hargreaves_deepone": {
-        "text": "Delphine says Mei Lin posts as DeepOne.",
-        "label": "Delphine says: Mei Lin posts as DeepOne",
-        "debriefText": "Delphine told you Mei Lin posts as DeepOne. She posts under her own name; Delphine was the one posting as DeepOne, on Ravi's login.",
-        "subject": "ded_l_hargreaves",
-        "source": "ded_l_oduya",
-        "hearsay": {
-          "suspect": "ded_l_hargreaves",
-          "clue": "o_mark",
-          "slot": "O",
-          "source": "ded_l_oduya"
-        }
-      },
-      "lodge_hs_wrona_quayle_own_name": {
-        "text": "Tomasz says Harriet posts under her own name.",
-        "label": "Tomasz says: Harriet uses her own name",
-        "subject": "ded_l_quayle",
-        "source": "ded_l_wrona",
-        "hearsay": {
-          "suspect": "ded_l_quayle",
-          "clue": "m_mark",
-          "slot": "M",
-          "source": "ded_l_wrona"
-        }
-      },
-      "lodge_hs_hargreaves_menon_codex": {
-        "text": "Mei Lin says Ravi has a copy of a leaf of the Codex.",
-        "label": "Mei Lin says: Ravi has a Codex copy",
-        "debriefText": "Mei Lin told you Ravi has a copy of a leaf of the Codex. He doesn't; Mei Lin was mistaken. What she saw at the copier was a page proof of the chapter's officers' page, not a leaf of the Codex.",
-        "subject": "ded_l_menon",
-        "source": "ded_l_hargreaves",
-        "hearsay": {
-          "suspect": "ded_l_menon",
-          "clue": "b_mark",
-          "slot": "B",
-          "source": "ded_l_hargreaves"
-        }
-      },
-      "lodge_hs_kwame_quayle_vestry": {
-        "text": "Kwame says Professor Quayle has been down the vestry corridor twice tonight.",
-        "label": "Kwame says: Harriet went down the vestry corridor",
-        "subject": "ded_l_quayle",
-        "source": "ded_l_barman",
-        "hearsay": {
-          "suspect": "ded_l_quayle",
-          "clue": "w_mark",
-          "slot": "W",
-          "source": "ded_l_barman"
-        }
-      },
-      "lodge_hs_kwame_wrona_terrace": {
-        "text": "Kwame says Tomasz was out on the terrace with his pipe when the tide bell rang.",
-        "label": "Kwame says: Tomasz was on the terrace",
-        "debriefText": "Kwame told you Tomasz was out on the terrace when the tide bell rang. He wasn't: Tomasz was on the vestry reader at the bell.",
-        "subject": "ded_l_wrona",
-        "source": "ded_l_barman",
-        "hearsay": {
-          "suspect": "ded_l_wrona",
-          "clue": "w_mark",
-          "slot": "W",
-          "source": "ded_l_barman",
-          "says": "clean",
-          "markClue": "w_mark",
-          "said": "Out on the terrace at the bell"
-        }
-      },
-      "lodge_hs_oduya_hargreaves_codex": {
-        "text": "Delphine says Mei Lin has been showing people a photocopied leaf of the Codex.",
-        "label": "Delphine says: Mei Lin shows a Codex leaf",
-        "debriefText": "Delphine told you Mei Lin was carrying a photocopied leaf of the Codex. There was no Codex leaf in Mei Lin's bag.",
-        "subject": "ded_l_hargreaves",
-        "source": "ded_l_oduya",
-        "hearsay": {
-          "suspect": "ded_l_hargreaves",
-          "clue": "b_mark",
-          "slot": "B",
-          "source": "ded_l_oduya",
-          "says": "mark",
-          "markClue": "b_mark",
-          "said": "Shows people a photocopied Codex leaf"
-        }
       }
     },
     "deduction": {
       "title": "Members' Night",
+      "casebook": "book",
       "verdictBeat": "ink",
       "verdictNoun": {
         "guilty": "Cultist",
         "clear": "Not a cultist"
       },
       "boardView": "icons",
-       "showMarked": "key",
-      "cultists": {
-        "min": 1,
-        "max": 2
-      },
       "gate": 1,
       "tiers": [
         {
@@ -7431,615 +6575,6 @@ CREDITS
           "label": "Stands", "below": "Below: Dagon stands."
         }
       ],
-      "roleSets": {
-        "_why": "Slice 7b: the lodge's dealt case. requiredLocks is derived from the validator's lock/key graph (R12), not written here.",
-        "cells": {
-          "ded_l_quayle": {
-            "W": "lodge_quayle_w",
-            "O": "lodge_quayle_o",
-            "B": "lodge_quayle_b",
-            "M": "lodge_quayle_m"
-          },
-          "ded_l_menon": {
-            "W": "lodge_menon_w",
-            "O": "lodge_menon_o",
-            "B": "lodge_menon_b",
-            "M": "lodge_menon_m"
-          },
-          "ded_l_oduya": {
-            "W": "lodge_oduya_w",
-            "O": "lodge_oduya_o",
-            "B": "lodge_oduya_b",
-            "M": "lodge_oduya_m"
-          },
-          "ded_l_wrona": {
-            "W": "lodge_wrona_w",
-            "O": "lodge_wrona_o",
-            "B": "lodge_wrona_b",
-            "M": "lodge_wrona_m"
-          },
-          "ded_l_hargreaves": {
-            "W": "lodge_hargreaves_w",
-            "O": "lodge_hargreaves_o",
-            "B": "lodge_hargreaves_b",
-            "M": "lodge_hargreaves_m"
-          }
-        },
-        "questOnly": {
-          "ded_l_quayle": [
-            "M",
-            "W"
-          ],
-          "ded_l_menon": [
-            "O",
-            "B"
-          ],
-          "ded_l_oduya": [
-            "M",
-            "O"
-          ],
-          "ded_l_wrona": [
-            "B",
-            "W"
-          ],
-          "ded_l_hargreaves": [
-            "O",
-            "W"
-          ]
-        },
-        "rules": {
-          "marksPerCultist": 2,
-          "maxGeneralMarks": 1,
-          "herrings": [
-            1,
-            2
-          ],
-          "hearsayTrue": 0.75,
-          "maxRangeProven": [
-            1,
-            2
-          ],
-          "questConfirm": {
-            "heading": "",
-            "body": "<give> You can't take it back. If they're in the circle, this helps the rite.",
-            "confirm": "Hand it over",
-            "cancel": "Keep it"
-          }
-        },
-        "tide": {
-          "reveal": 20,
-          "help": -8,
-          "staff": -4,
-          "beatCultist": -12,
-          "wrongKo": 25,
-          "lostFight": 5
-        },
-        "fixtures": [
-          {
-            "id": "A",
-            "guilty": [
-              "ded_l_quayle",
-              "ded_l_oduya"
-            ],
-            "marks": {
-              "ded_l_quayle": [
-                "W",
-                "B"
-              ],
-              "ded_l_oduya": [
-                "O",
-                "M"
-              ],
-              "ded_l_menon": [
-                "B"
-              ]
-            }
-          },
-          {
-            "id": "B",
-            "guilty": [
-              "ded_l_menon"
-            ],
-            "marks": {
-              "ded_l_menon": [
-                "O",
-                "W"
-              ],
-              "ded_l_wrona": [
-                "B"
-              ],
-              "ded_l_hargreaves": [
-                "M"
-              ]
-            }
-          },
-          {
-            "id": "C",
-            "guilty": [
-              "ded_l_wrona",
-              "ded_l_hargreaves"
-            ],
-            "marks": {
-              "ded_l_wrona": [
-                "B",
-                "M"
-              ],
-              "ded_l_hargreaves": [
-                "W",
-                "O"
-              ],
-              "ded_l_quayle": [
-                "O"
-              ]
-            }
-          },
-          {
-            "id": "D",
-            "guilty": [
-              "ded_l_oduya"
-            ],
-            "marks": {
-              "ded_l_oduya": [
-                "M",
-                "B"
-              ],
-              "ded_l_quayle": [
-                "M"
-              ]
-            }
-          }
-        ],
-        "templates": {
-          "W": {
-            "mark": [
-              {
-                "clue": "w_mark",
-                "lines": [
-                  "VESTRY READER  Fri",
-                  "21:13  {card}  {NAME}  ACCEPTED"
-                ],
-                "row": {
-                  "at": "21:13",
-                  "event": "badge_swipe",
-                  "as": "{member}",
-                  "where": {
-                    "kind": "door",
-                    "id": "lodge_vestry"
-                  },
-                  "result": "ok"
-                }
-              },
-              {
-                "clue": "w_mark",
-                "lines": [
-                  "VESTRY READER  Fri",
-                  "{NAME}  card {card}  21:13  OPEN"
-                ],
-                "row": {
-                  "at": "21:13",
-                  "event": "badge_swipe",
-                  "as": "{member}",
-                  "where": {
-                    "kind": "door",
-                    "id": "lodge_vestry"
-                  },
-                  "result": "ok"
-                }
-              }
-            ],
-            "clean": {
-              "hall_door": {
-                "clue": "w_hall",
-                "lines": [
-                  "HALL DOOR  Fri",
-                  "21:13  {card}  {NAME}  ACCEPTED"
-                ],
-                "row": {
-                  "at": "21:13",
-                  "event": "badge_swipe",
-                  "as": "{member}",
-                  "where": {
-                    "kind": "door",
-                    "id": "lodge_hall"
-                  },
-                  "result": "ok"
-                }
-              },
-              "in_library": {
-                "clue": "w_library",
-                "lines": [
-                  "DESK LOG  Fri",
-                  "{NAME}: in the library at the bell"
-                ]
-              }
-            }
-          },
-          "O": {
-            "mark": {
-              "clue": "o_mark",
-              "lines": [
-                "FORUM RECORD",
-                "{NAME}  on the Below board, 21:20"
-              ]
-            },
-            "clean": {
-              "own_name": {
-                "clue": "o_own",
-                "lines": [
-                  "FORUM RECORD",
-                  "{NAME}  own name only"
-                ]
-              },
-              "not_on_forum": {
-                "clue": "o_none",
-                "lines": [
-                  "FORUM RECORD",
-                  "no account for {NAME}"
-                ]
-              }
-            }
-          },
-          "B": {
-            "mark": {
-              "clue": "b_mark",
-              "lines": [
-                "SEARCH NOTE",
-                "{NAME}: a Codex leaf, folded small"
-              ]
-            },
-            "clean": {
-              "hip_flask": {
-                "clue": "b_flask",
-                "lines": [
-                  "SEARCH NOTE",
-                  "{NAME}: a hip flask"
-                ]
-              },
-              "reading_glasses": {
-                "clue": "b_glasses",
-                "lines": [
-                  "SEARCH NOTE",
-                  "{NAME}: reading glasses"
-                ]
-              }
-            }
-          },
-          "M": {
-            "mark": {
-              "clue": "m_mark",
-              "lines": [
-                "LINK LOG",
-                "{NAME}  opened 'Rite moved to 21:40'"
-              ],
-                "row": {
-                  "at": "20:21",
-                  "event": "link_followed",
-                  "as": "{member}",
-                  "where": {
-                    "kind": "object",
-                    "id": "lodge_proxy_log"
-                  },
-                  "result": "ok"
-                }
-            },
-            "clean": {
-              "not_opened": {
-                "clue": "m_unopened",
-                "lines": [
-                  "LINK LOG",
-                  "{NAME}  never opened the link"
-                ],
-                "row": {
-                  "at": "20:21",
-                  "event": "link_followed",
-                  "as": "{member}",
-                  "where": {
-                    "kind": "object",
-                    "id": "lodge_proxy_log"
-                  },
-                  "result": "ignored"
-                }
-              },
-              "deleted": {
-                "clue": "m_deleted",
-                "lines": [
-                  "LINK LOG",
-                  "{NAME}  deleted the link unread"
-                ],
-                "row": {
-                  "at": "20:21",
-                  "event": "link_followed",
-                  "as": "{member}",
-                  "where": {
-                    "kind": "object",
-                    "id": "lodge_proxy_log"
-                  },
-                  "result": "deleted"
-                }
-              }
-            }
-          }
-        },
-        "cleanFor": {
-          "ded_l_quayle": {
-            "W": [
-              "in_library"
-            ],
-            "O": [
-              "own_name"
-            ],
-            "B": [
-              "reading_glasses"
-            ],
-            "M": [
-              "not_opened",
-              "deleted"
-            ]
-          },
-          "ded_l_menon": {
-            "W": [
-              "hall_door"
-            ],
-            "O": [
-              "own_name"
-            ],
-            "B": [
-              "hip_flask"
-            ],
-            "M": [
-              "not_opened"
-            ]
-          },
-          "ded_l_oduya": {
-            "W": [
-              "hall_door"
-            ],
-            "O": [
-              "own_name"
-            ],
-            "B": [
-              "reading_glasses",
-              "hip_flask"
-            ],
-            "M": [
-              "deleted"
-            ]
-          },
-          "ded_l_wrona": {
-            "W": [
-              "in_library"
-            ],
-            "O": [
-              "not_on_forum"
-            ],
-            "B": [
-              "hip_flask"
-            ],
-            "M": [
-              "not_opened",
-              "deleted"
-            ]
-          },
-          "ded_l_hargreaves": {
-            "W": [
-              "in_library"
-            ],
-            "O": [
-              "own_name",
-              "not_on_forum"
-            ],
-            "B": [
-              "reading_glasses"
-            ],
-            "M": [
-              "not_opened"
-            ]
-          }
-        },
-        "dealVars": {
-          "ded_l_quayle": {
-            "NAME": "H. QUAYLE",
-            "card": "#11"
-          },
-          "ded_l_menon": {
-            "NAME": "R. MENON",
-            "card": "#12"
-          },
-          "ded_l_oduya": {
-            "NAME": "D. ODUYA",
-            "card": "#13"
-          },
-          "ded_l_wrona": {
-            "NAME": "T. WRONA",
-            "card": "#14"
-          },
-          "ded_l_hargreaves": {
-            "NAME": "M. HARGREAVES",
-            "card": "#15"
-          }
-        },
-        "texts": [
-          {"id": "lodge_item_60", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: the Chair of the Tidemark chapter, posting as a handle.", "clean": {"own_name": "FORUM, latest posts, printed at the catalogue PC.\n\nPosted by: Prof. H. Quayle, Chair of the Athenaeum's Tidemark chapter."}},
-          {"id": "lodge_item_61", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: an account, on the Below board.", "clean": {"not_on_forum": "FORUM DIRECTORY, moderator lookup, printed at the catalogue PC.\n\nSign-in record, T. Wrona: no account."}},
-          {"id": "lodge_item_46", "field": "text", "member": "ded_l_hargreaves", "slot": "O", "mark": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app, under a handle.", "clean": {"own_name": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded from the forum app as Mei Lin Hargreaves.", "not_on_forum": "Photo info, zoomed: her one shot of the door, stamped 20:30.\n\nUploaded to Tidings only. No forum account is signed in."}},
-          {"id": "lodge_item_18", "field": "text", "member": "ded_l_hargreaves", "slot": "W", "mark": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the vestry reader.", "clean": {"in_library": "\"creepy door!!\" A dark door with a brass plate, stamped 20:30.\n\nLocation history, 21:13: the library."}},
-          {"id": "lodge_item_50", "field": "text", "member": "ded_l_quayle", "slot": "W", "mark": "Prof. Quayle's calendar for Friday. 21:13, the vestry, for the tide bell.", "clean": {"in_library": "Prof. Quayle's calendar for Friday. 21:13, the library desk, lecture notes."}},
-          {"id": "lodge_item_30", "field": "text", "member": "ded_l_quayle", "slot": "O", "mark": "Members' portal. Profile for H. Quayle.\n\nForum name: a handle.\nSubscription paid to December. Member since 1987.\nDevices on file: a laptop for talks, kept in the lectern cupboard in the library.", "clean": {"own_name": "Members' portal. Profile for H. Quayle.\n\nForum name: Prof. H. Quayle.\nSubscription paid to December. Member since 1987.\nDevices on file: a laptop for talks, kept in the lectern cupboard in the library."}},
-          {"id": "lodge_item_33", "field": "text", "member": "ded_l_wrona", "slot": "O", "mark": "Members' portal. Profile for T. Wrona.\n\nForum name: a handle.\nSubscription paid to June. Member since 1998.\nDevices on file: a tablet, kept in its case on the terrace.", "clean": {"not_on_forum": "Members' portal. Profile for T. Wrona.\n\nForum name: none.\nSubscription paid to June. Member since 1998.\nDevices on file: a tablet, kept in its case on the terrace."}},
-          {"id": "lodge_hatch_printout", "field": "text", "member": "ded_l_oduya", "slot": "O", "mark": "Printed from the forum app: a sale notice by Delphine Oduya, posted under a handle, on the Below board.", "clean": {"own_name": "Printed from the forum app: a sale notice by Delphine Oduya, posted under her own name."}},
-          {"id": "lodge_kwame_menon_card", "field": "text", "member": "ded_l_menon", "slot": "B", "mark": "R. Menon. Coffee, black. Seen when he pays: a Codex leaf, folded small, in his laptop bag.", "clean": {"hip_flask": "R. Menon. Coffee, black. Seen when he pays: a hip flask in his laptop bag."}}
-        ],
-        "documents": {
-          "door_controller": {
-            "slot": "W",
-            "members": [
-              "ded_l_menon",
-              "ded_l_oduya"
-            ]
-          },
-          "vestry_reader": {
-            "slot": "W",
-            "members": [
-              "ded_l_menon",
-              "ded_l_oduya"
-            ]
-          },
-          "members_proxy": {
-            "slot": "M",
-            "members": [
-              "ded_l_menon",
-              "ded_l_wrona",
-              "ded_l_hargreaves"
-            ]
-          },
-          "oduya_mail_relay": {
-            "slot": "M",
-            "member": "ded_l_oduya"
-          }
-        },
-        "hearsay": [
-          {
-            "id": "lodge_hs_kwame_quayle_vestry",
-            "saysGlobal": "lodge_hs_mark_kwame_quayle_vestry",
-            "said": { "mark": "Went down the vestry corridor at the bell", "clean": "Sat at the bar right through the bell" },
-            "dealFrom": {
-              "subject": "ded_l_quayle",
-              "slot": "W"
-            },
-            "text": {
-              "mark": "Quayle was on the vestry reader at the bell, I heard.",
-              "clean": "Quayle was nowhere near the vestry at the bell, I heard."
-            },
-            "debriefText": "The rumour about Quayle was wrong."
-          },
-          {
-            "id": "lodge_hs_wrona_quayle_own_name",
-            "saysGlobal": "lodge_hs_mark_wrona_quayle_own_name",
-            "said": { "mark": "Says she opened the change-of-plan link", "clean": "Says she left the change-of-plan link alone" },
-            "dealFrom": {
-              "subject": "ded_l_quayle",
-              "slot": "M"
-            },
-            "text": {
-              "mark": "Quayle followed the change-of-plan link, I heard.",
-              "clean": "Quayle ignored the change-of-plan link, I heard."
-            },
-            "debriefText": "The rumour about Quayle was wrong."
-          },
-          {
-            "id": "lodge_hs_siobhan_menon_deepone",
-            "saysGlobal": "lodge_hs_mark_siobhan_menon_deepone",
-            "said": { "mark": "Posts on the forum as DeepOne", "clean": "Has never posted as DeepOne" },
-            "dealFrom": {
-              "subject": "ded_l_menon",
-              "slot": "O"
-            },
-            "text": {
-              "mark": "Ravi is on the hidden Below board, I heard.",
-              "clean": "Ravi is not on the Below board, I heard."
-            },
-            "debriefText": "The rumour about Ravi was wrong."
-          },
-          {
-            "id": "lodge_hs_hargreaves_menon_codex",
-            "saysGlobal": "lodge_hs_mark_hargreaves_menon_codex",
-            "said": { "mark": "At the copier with what looked like a Codex page", "clean": "At the copier with his own lecture notes" },
-            "dealFrom": {
-              "subject": "ded_l_menon",
-              "slot": "B"
-            },
-            "text": {
-              "mark": "Ravi carries a Codex leaf, I heard.",
-              "clean": "Ravi carries nothing odd, I heard."
-            },
-            "debriefText": "The rumour about Ravi was wrong."
-          },
-          {
-            "id": "lodge_hs_siobhan_oduya_deepone",
-            "saysGlobal": "lodge_hs_mark_siobhan_oduya_deepone",
-            "said": { "mark": "Signs in to the forum as DeepOne", "clean": "Posts only under her own name" },
-            "dealFrom": {
-              "subject": "ded_l_oduya",
-              "slot": "O"
-            },
-            "text": {
-              "mark": "Delphine is on the hidden Below board, I heard.",
-              "clean": "Delphine is not on the Below board, I heard."
-            },
-            "debriefText": "The rumour about Delphine was wrong."
-          },
-          {
-            "id": "lodge_hs_quayle_oduya_own_name",
-            "saysGlobal": "lodge_hs_mark_quayle_oduya_own_name",
-            "said": { "mark": "Opened the change-of-plan link", "clean": "Left the change-of-plan link alone" },
-            "dealFrom": {
-              "subject": "ded_l_oduya",
-              "slot": "M"
-            },
-            "text": {
-              "mark": "Delphine followed the change-of-plan link, I heard.",
-              "clean": "Delphine ignored the change-of-plan link, I heard."
-            },
-            "debriefText": "The rumour about Delphine was wrong."
-          },
-          {
-            "id": "lodge_hs_menon_wrona_flask",
-            "saysGlobal": "lodge_hs_mark_menon_wrona_flask",
-            "said": { "mark": "Bag in the AV cupboard: a torn Codex page, no flask", "clean": "Bag in the AV cupboard: a hip flask" },
-            "dealFrom": {
-              "subject": "ded_l_wrona",
-              "slot": "B"
-            },
-            "text": {
-              "mark": "Tomasz carries a Codex leaf, I heard.",
-              "clean": "Tomasz carries nothing odd, I heard."
-            },
-            "debriefText": "The rumour about Tomasz was wrong."
-          },
-          {
-            "id": "lodge_hs_menon_wrona_vestry",
-            "saysGlobal": "lodge_hs_mark_menon_wrona_vestry",
-            "said": { "mark": "Someone his height near the vestry corridor at the bell", "clean": "Nowhere near the vestry corridor at the bell" },
-            "dealFrom": {
-              "subject": "ded_l_wrona",
-              "slot": "W"
-            },
-            "text": {
-              "mark": "Tomasz was on the vestry reader at the bell, I heard.",
-              "clean": "Tomasz was nowhere near the vestry at the bell, I heard."
-            },
-            "debriefText": "The rumour about Tomasz was wrong."
-          },
-          {
-            "id": "lodge_hs_oduya_hargreaves_deepone",
-            "saysGlobal": "lodge_hs_mark_oduya_hargreaves_deepone",
-            "said": { "mark": "Said to post as DeepOne", "clean": "Said to post only under her own name" },
-            "dealFrom": {
-              "subject": "ded_l_hargreaves",
-              "slot": "O"
-            },
-            "text": {
-              "mark": "Mei Lin is on the hidden Below board, I heard.",
-              "clean": "Mei Lin is not on the Below board, I heard."
-            },
-            "debriefText": "The rumour about Mei Lin was wrong."
-          },
-          {
-            "id": "lodge_hs_gwen_hargreaves_vestry",
-            "saysGlobal": "lodge_hs_mark_gwen_hargreaves_vestry",
-            "said": { "mark": "Back up the vestry corridor just after the tide bell", "clean": "Off to the loo just after 9:10, back well before the bell" },
-            "dealFrom": {
-              "subject": "ded_l_hargreaves",
-              "slot": "W"
-            },
-            "text": {
-              "mark": "Mei Lin was on the vestry reader at the bell, I heard.",
-              "clean": "Mei Lin was nowhere near the vestry at the bell, I heard."
-            },
-            "debriefText": "The rumour about Mei Lin was wrong."
-          }
-        ]
-      },
       "quests": {
         "ded_l_quayle": {
           "title": "Prof. Quayle's slides",
@@ -8688,202 +7223,43 @@ CREDITS
         "ded_l_hargreaves"
       ],
       "slots": [
-        {
-          "id": "W",
-          "label": "Where they were at the bell (21:13)",
-          "perSuspect": "exactlyOne",
-          "icon": "slot-where",
-          "short": "Where",
-          "emptyHint": "The doors here keep a log, and staff notice who goes where."
-        },
-        {
-          "id": "O",
-          "label": "Who they are online",
-          "perSuspect": "exactlyOne",
-          "icon": "slot-online",
-          "short": "Online"
-        },
-        {
-          "id": "B",
-          "label": "What is in their bag",
-          "perSuspect": "exactlyOne",
-          "icon": "slot-has",
-          "short": "Bag"
-        },
-        {
-          "id": "M",
-          "label": "What they did with the mail",
-          "perSuspect": "exactlyOne",
-          "icon": "slot-sent",
-          "short": "Mail"
-        }
+        { "id": "location",   "label": "Where they were when the bell rang", "perSuspect": "exactlyOne", "icon": "relic-where", "short": "Where" },
+        { "id": "interests",  "label": "What they're into",                  "perSuspect": "oneOrMore",  "icon": "relic-want",  "short": "Into" },
+        { "id": "belongings", "label": "What they carry",                    "perSuspect": "oneOrMore",  "icon": "slot-carry",  "short": "Has" }
       ],
       "clues": {
-        "w_mark": {
-           "marked": true,
-          "slot": "W",
-          "icon": "door-vestry",
-          "label": "Vestry reader at the bell",
-          "short": "Vestry reader",
-          "clause": "was on the vestry reader at the bell"
-        },
-        "w_hall": {
-          "slot": "W",
-          "icon": "hall",
-          "label": "Hall door at the bell",
-          "short": "Hall door"
-        },
-        "w_library": {
-          "slot": "W",
-          "icon": "shelf",
-          "label": "In the library at the bell",
-          "short": "Library"
-        },
-        "o_mark": {
-           "marked": true,
-          "slot": "O",
-          "icon": "forum",
-          "label": "On the hidden Below board",
-          "short": "Below board",
-          "clause": "is on the hidden Below board"
-        },
-        "o_own": {
-          "slot": "O",
-          "icon": "name-tag",
-          "label": "Own name on the public board",
-          "short": "Own name"
-        },
-        "o_none": {
-          "slot": "O",
-          "icon": "forum/none",
-          "label": "Not on the forum",
-          "short": "Not on forum"
-        },
-        "b_mark": {
-           "marked": true,
-          "slot": "B",
-          "icon": "leaf",
-          "label": "A Codex leaf in the bag",
-          "short": "Codex leaf",
-          "clause": "has a Codex leaf in the bag"
-        },
-        "b_flask": {
-          "slot": "B",
-          "icon": "flask",
-          "label": "A hip flask in the bag",
-          "short": "Hip flask"
-        },
-        "b_glasses": {
-          "slot": "B",
-          "icon": "eye",
-          "label": "Reading glasses in the bag",
-          "short": "Glasses"
-        },
-        "m_mark": {
-           "marked": true,
-          "slot": "M",
-          "icon": "envelope-out",
-          "label": "Followed the change-of-plan link",
-          "short": "Followed link",
-          "clause": "followed the change-of-plan link"
-        },
-        "m_unopened": {
-          "slot": "M",
-          "icon": "envelope-out/none",
-          "label": "Did not open the link",
-          "short": "Link unopened"
-        },
-        "m_deleted": {
-          "slot": "M",
-          "icon": "mail-deleted",
-          "label": "Deleted the link",
-          "short": "Link deleted"
-        }
+        "key_tide":        { "slot": "location",   "label": "The quay steps",    "icon": "relic-tide",        "count": 2 },
+        "loc_below":       { "slot": "location",   "label": "The cellars",       "icon": "relic-stairs" },
+        "loc_high":        { "slot": "location",   "label": "The terrace",       "icon": "ladder" },
+        "loc_hall":        { "slot": "location",   "label": "The great hall",    "icon": "relic-hall" },
+        "loc_quarters":    { "slot": "location",   "label": "The library",       "icon": "relic-desk" },
+        "key_bells":       { "slot": "interests",  "label": "Drowned bells",     "icon": "drowned-bell",      "count": 2 },
+        "key_towns":       { "slot": "interests",  "label": "Drowned towns",     "icon": "drowned-town",      "count": 3 },
+        "int_diving":      { "slot": "interests",  "label": "Wreck diving",      "icon": "diving-helmet" },
+        "int_songs":       { "slot": "interests",  "label": "Sea songs",         "icon": "concertina" },
+        "int_finds":       { "slot": "interests",  "label": "Seabed finds",      "icon": "amphora" },
+        "int_bottles":     { "slot": "interests",  "label": "Ships in bottles",  "icon": "bottle-ship" },
+        "int_lighthouses": { "slot": "interests",  "label": "Lighthouses",       "icon": "lighthouse" },
+        "int_charts":      { "slot": "interests",  "label": "Old sea charts",    "icon": "sea-chart" },
+        "key_pendant":     { "slot": "belongings", "label": "Pale-gold pendant", "icon": "gold-pendant",      "count": 1 },
+        "key_medal":       { "slot": "belongings", "label": "Lifeboat medal",    "icon": "lifeboat-medal",    "count": 3 },
+        "key_tattoo":      { "slot": "belongings", "label": "Wave tattoo",       "icon": "relic-wave-tattoo", "count": 1 },
+        "bel_coin":        { "slot": "belongings", "label": "Wreck coin",        "icon": "relic-coin" },
+        "bel_badge":       { "slot": "belongings", "label": "Museum badge",      "icon": "relic-name-tag" },
+        "bel_compass":     { "slot": "belongings", "label": "Pocket compass",    "icon": "compass" },
+        "bel_spyglass":    { "slot": "belongings", "label": "Spyglass",          "icon": "spyglass" },
+        "bel_souwester":   { "slot": "belongings", "label": "Sou'wester",        "icon": "souwester" },
+        "bel_whistle":     { "slot": "belongings", "label": "Bosun's whistle",   "icon": "bosun-whistle" }
       },
       "profiles": [
-        {
-          "id": "cultist",
-          "label": "Cultist",
-          "text": "Two of these four signs: at the vestry reader at the bell, on the hidden Below board, a Codex leaf in the bag, opened the fake change-of-plan link.",
-          "parts": {
-            "join": "all",
-            "items": [
-              "Two of the four signs"
-            ]
-          },
-          "rule": {
-            "any": [
-              {
-                "all": [
-                  {
-                    "has": "w_mark"
-                  },
-                  {
-                    "has": "o_mark"
-                  }
-                ]
-              },
-              {
-                "all": [
-                  {
-                    "has": "w_mark"
-                  },
-                  {
-                    "has": "b_mark"
-                  }
-                ]
-              },
-              {
-                "all": [
-                  {
-                    "has": "w_mark"
-                  },
-                  {
-                    "has": "m_mark"
-                  }
-                ]
-              },
-              {
-                "all": [
-                  {
-                    "has": "o_mark"
-                  },
-                  {
-                    "has": "b_mark"
-                  }
-                ]
-              },
-              {
-                "all": [
-                  {
-                    "has": "o_mark"
-                  },
-                  {
-                    "has": "m_mark"
-                  }
-                ]
-              },
-              {
-                "all": [
-                  {
-                    "has": "b_mark"
-                  },
-                  {
-                    "has": "m_mark"
-                  }
-                ]
-              }
-            ]
-          }
-        }
+        { "id": "line1", "label": "The gold", "text": "Anyone with a pale-gold pendant.",
+          "rule": { "has": "key_pendant" } },
+        { "id": "line2", "label": "The bells", "text": "Anyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.",
+          "rule": { "all": [ { "has": "key_tide" }, { "has": "key_bells" }, { "not": { "has": "key_medal" } } ] } },
+        { "id": "line3", "label": "Three signs", "text": "Anyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.",
+          "rule": { "atLeast": { "n": 3, "of": ["key_tide", "key_bells", "key_towns", "key_tattoo"] } } }
       ],
-      "solution": {
-        "ded_l_quayle": null,
-        "ded_l_menon": null,
-        "ded_l_oduya": null,
-        "ded_l_wrona": null,
-        "ded_l_hargreaves": null
-      },
+      "solution": {},
       "brief": {
         "source": "scenario_brief"
       },
@@ -8907,26 +7283,80 @@ CREDITS
       "closeRoute": "How this case closes: once everyone in on it is unmasked, the way down opens.",
       "closeHint": "Your handler will call you down when the circle is sealed. Finish what you want to finish up here first.",
       "onEarn": {
-        "lodge_quayle_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
-        "lodge_quayle_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
-        "lodge_quayle_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
-        "lodge_quayle_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
-        "lodge_menon_w": [ { "type": "set_global", "key": "acct_lodge_menon", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
-        "lodge_menon_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
-        "lodge_menon_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
-        "lodge_menon_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
-        "lodge_oduya_w": [ { "type": "set_global", "key": "acct_lodge_oduya", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
-        "lodge_oduya_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
-        "lodge_oduya_b": [ { "type": "set_global", "key": "lodge_public_coats", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
-        "lodge_oduya_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
-        "lodge_wrona_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
-        "lodge_wrona_o": [ { "type": "set_global", "key": "lodge_public_prints", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
-        "lodge_wrona_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
-        "lodge_wrona_m": [ { "type": "set_global", "key": "lodge_public_mail", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ],
-        "lodge_hargreaves_w": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
-        "lodge_hargreaves_o": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
-        "lodge_hargreaves_b": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
-        "lodge_hargreaves_m": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Mail" } ]
+        "tc_ded_l_quayle_location_0": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "tc_ded_l_quayle_interests_0": [ { "type": "set_global", "key": "lodge_public_mail", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "tc_ded_l_quayle_belongings_1": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Prof. Harriet Quayle" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "tc_ded_l_menon_location_0": [ { "type": "set_global", "key": "acct_lodge_menon", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "tc_ded_l_menon_interests_0": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "tc_ded_l_menon_belongings_1": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Ravi Menon" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "tc_ded_l_oduya_location_0": [ { "type": "set_global", "key": "acct_lodge_oduya", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "tc_ded_l_oduya_interests_0": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "tc_ded_l_oduya_belongings_0": [ { "type": "set_global", "key": "lodge_public_coats", "value": true } ],
+        "tc_ded_l_oduya_belongings_1": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Delphine Oduya" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "tc_ded_l_wrona_location_0": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "tc_ded_l_wrona_interests_0": [ { "type": "set_global", "key": "lodge_public_prints", "value": true }, { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "tc_ded_l_wrona_belongings_1": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Tomasz Wrona" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ],
+        "tc_ded_l_hargreaves_location_0": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Where" } ],
+        "tc_ded_l_hargreaves_interests_0": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Online" } ],
+        "tc_ded_l_hargreaves_belongings_1": [ { "type": "set_global", "key": "lodge_lesson_who", "value": "Mei Lin Hargreaves" }, { "type": "set_global", "key": "lodge_lesson_what", "value": "Bag" } ]
+      },
+      "topicClues": {
+        "cultists": { "min": 1, "max": 2 },
+        "tiles": { "location": 1, "interests": 2, "belongings": 2 },
+        "clues": {
+          "key_tide": {"text": "Was down at the quay steps.", "said": "Down at the quay steps, late on.", "x": "the quay steps"},
+          "loc_below": {"text": "Was down in the cellars.", "said": "Down in the cellars.", "x": "the cellars"},
+          "loc_high": {"text": "Was up on the terrace.", "said": "Up on the terrace.", "x": "the terrace"},
+          "loc_hall": {"text": "Was in the great hall with everyone.", "said": "In the great hall with the rest.", "x": "the great hall"},
+          "loc_quarters": {"text": "Was in the library.", "said": "In the library, reading.", "x": "the library", "saidSelf": "In the library, reading."},
+          "key_bells": {"text": "Collects tales of bells ringing under the sea.", "said": "Always on about the drowned bells.", "x": "the drowned bells"},
+          "key_towns": {"text": "Reads up on villages the sea has taken.", "said": "Reads about the drowned villages.", "x": "the drowned villages"},
+          "int_diving": {"text": "Dives on old wrecks.", "said": "Dives on the old wrecks.", "x": "wreck diving", "saidSelf": "I dive on the wrecks."},
+          "int_songs": {"text": "Sings the old songs of the coast.", "said": "Sings the old coast songs.", "x": "the old songs"},
+          "int_finds": {"text": "Catalogues pots raised from the seabed.", "said": "Catalogues pots from the seabed.", "x": "seabed pots"},
+          "int_bottles": {"text": "Builds ships in bottles.", "said": "Builds ships in bottles.", "x": "ships in bottles"},
+          "int_lighthouses": {"text": "Photographs old lighthouses.", "said": "Photographs the old lighthouses.", "x": "lighthouses"},
+          "int_charts": {"text": "Collects old sea charts.", "said": "Collects old sea charts.", "x": "old sea charts"},
+          "key_pendant": {"text": "Keeps a pale-gold pendant out of sight.", "said": "Got a gold pendant. Keeps it hidden.", "x": "a pale-gold pendant", "hidden": true},
+          "key_medal": {"text": "Has a lifeboat medal.", "said": "Got a lifeboat medal, years back.", "x": "a lifeboat medal"},
+          "key_tattoo": {"text": "Has a wave tattooed on one wrist.", "said": "Has a wave tattoo on the wrist.", "x": "a wave tattoo"},
+          "bel_coin": {"text": "Carries an old coin from a wreck.", "said": "Carries an old wreck coin.", "x": "a wreck coin"},
+          "bel_badge": {"text": "Has a museum volunteer's badge.", "said": "Got a museum badge.", "x": "a museum badge"},
+          "bel_compass": {"text": "Carries a brass pocket compass.", "said": "Carries a brass compass.", "x": "a brass compass"},
+          "bel_spyglass": {"text": "Carries a folding spyglass.", "said": "Never without a spyglass.", "x": "a spyglass"},
+          "bel_souwester": {"text": "Keeps a yellow sou'wester.", "said": "Keeps a yellow sou'wester.", "x": "a yellow sou'wester"},
+          "bel_whistle": {"text": "Has a bosun's whistle on a cord.", "said": "Got an old bosun's whistle.", "x": "a bosun's whistle"}
+        },
+        <%# One door log, three terminals (vestry reader, door controller, office panel), one pick a game (PLAN 11). Every row names a door. %>
+        "readers": {
+          "lodge_door_log": { "topic": "location", "index": 0, "place": "The door log",
+            "row": { "at": "Fri {time}", "event": "badge_swipe", "as": "{suspect}", "result": "ok", "note": "{words}" },
+            "rowVars": { "ded_l_quayle": { "time": "21:09" }, "ded_l_menon": { "time": "21:10" }, "ded_l_oduya": { "time": "21:11" },
+                         "ded_l_wrona": { "time": "21:12" }, "ded_l_hargreaves": { "time": "21:13" } },
+            "words": { "key_tide": "Sea steps door", "loc_below": "Vestry door", "loc_high": "Terrace door", "loc_hall": "Hall door", "loc_quarters": "Library door" } }
+        },
+        "opening": { "cell": "tc_ded_l_menon_interests_0", "place": "The members' portal" },
+        "breakIns": {
+          "ded_l_quayle": { "object": "lodge_quayle_handbag", "name": "Prof. Quayle's handbag" },
+          "ded_l_menon": { "object": "lodge_av_laptop", "name": "Ravi Menon's AV laptop" },
+          "ded_l_oduya": { "object": "lodge_oduya_briefcase", "name": "Delphine Oduya's briefcase" },
+          "ded_l_wrona": { "object": "lodge_wrona_duffel", "name": "Tomasz Wrona's duffel" },
+          "ded_l_hargreaves": { "object": "lodge_hargreaves_tote", "name": "Mei Lin Hargreaves's tote" }
+        },
+        "places": { "lodge_hall": "the great hall", "lodge_bar": "the bar", "lodge_library": "the library", "lodge_foyer": "the foyer" },
+        <%# The five coats hang on the open rail: inSight, so the pendant is never dealt to one. Notes and portal posts: chunk A2. %>
+        "objectTexts": {
+          "lodge_coat_quayle": { "cell": "tc_ded_l_quayle_belongings_0", "field": "text", "place": "Prof. Quayle's coat on the rail", "inSight": true,
+            "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} },
+          "lodge_coat_menon": { "cell": "tc_ded_l_menon_belongings_0", "field": "text", "place": "Ravi Menon's coat on the rail", "inSight": true,
+            "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} },
+          "lodge_coat_oduya": { "cell": "tc_ded_l_oduya_belongings_0", "field": "text", "place": "Delphine Oduya's coat on the rail", "inSight": true,
+            "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} },
+          "lodge_coat_wrona": { "cell": "tc_ded_l_wrona_belongings_0", "field": "text", "place": "Tomasz Wrona's coat on the rail", "inSight": true,
+            "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} },
+          "lodge_coat_hargreaves": { "cell": "tc_ded_l_hargreaves_belongings_0", "field": "text", "place": "Mei Lin Hargreaves's coat on the rail", "inSight": true,
+            "texts": {"key_medal": "In the pocket: a lifeboat medal on a blue ribbon.", "key_tattoo": "In the pocket: a tattooist's receipt for a wrist wave.", "bel_coin": "In the pocket: an old coin from a wreck, worn thin.", "bel_badge": "In the pocket: a museum volunteer's name badge.", "bel_compass": "In the pocket: a brass pocket compass.", "bel_spyglass": "In the pocket: a folding brass spyglass.", "bel_souwester": "In the pocket: a yellow sou'wester, rolled tight.", "bel_whistle": "In the pocket: a bosun's whistle on a cord."} }
+        }
       },
       "tamperText": "Someone has been at the evidence. Your board shows what was lost.",
       "nudge": false,
@@ -9943,27 +8373,33 @@ CREDITS
     "eh_lodge_missed": 0,
     "eh_lodge_solved": false,
     "eh_lodge_tide": 0,
-    "se_intel_lodge_quayle_w": false,
-    "se_intel_lodge_quayle_o": false,
-    "se_intel_lodge_quayle_b": false,
-    "se_intel_lodge_quayle_m": false,
-    "se_intel_lodge_menon_w": false,
-    "se_intel_lodge_menon_o": false,
-    "se_intel_lodge_menon_b": false,
-    "se_intel_lodge_menon_m": false,
-    "se_intel_lodge_oduya_w": false,
-    "se_intel_lodge_oduya_o": false,
-    "se_intel_lodge_oduya_b": false,
-    "se_intel_lodge_oduya_m": false,
+    "se_intel_tc_ded_l_quayle_location_0": false,
+    "se_intel_tc_ded_l_quayle_interests_0": false,
+    "se_intel_tc_ded_l_quayle_interests_1": false,
+    "se_intel_tc_ded_l_quayle_belongings_0": false,
+    "se_intel_tc_ded_l_quayle_belongings_1": false,
+    "se_intel_tc_ded_l_menon_location_0": false,
+    "se_intel_tc_ded_l_menon_interests_0": false,
+    "se_intel_tc_ded_l_menon_interests_1": false,
+    "se_intel_tc_ded_l_menon_belongings_0": false,
+    "se_intel_tc_ded_l_menon_belongings_1": false,
+    "se_intel_tc_ded_l_oduya_location_0": false,
+    "se_intel_tc_ded_l_oduya_interests_0": false,
+    "se_intel_tc_ded_l_oduya_interests_1": false,
+    "se_intel_tc_ded_l_oduya_belongings_0": false,
+    "se_intel_tc_ded_l_oduya_belongings_1": false,
+    "se_intel_tc_ded_l_wrona_location_0": false,
+    "se_intel_tc_ded_l_wrona_interests_0": false,
+    "se_intel_tc_ded_l_wrona_interests_1": false,
+    "se_intel_tc_ded_l_wrona_belongings_0": false,
+    "se_intel_tc_ded_l_wrona_belongings_1": false,
+    "se_intel_tc_ded_l_hargreaves_location_0": false,
+    "se_intel_tc_ded_l_hargreaves_interests_0": false,
+    "se_intel_tc_ded_l_hargreaves_interests_1": false,
+    "se_intel_tc_ded_l_hargreaves_belongings_0": false,
+    "se_intel_tc_ded_l_hargreaves_belongings_1": false,
+    "lodge_topic_mode": true,
     "se_intel_lodge_quayle_have_3": false,
-    "se_intel_lodge_hargreaves_m": false,
-    "se_intel_lodge_wrona_w": false,
-    "se_intel_lodge_wrona_o": false,
-    "se_intel_lodge_wrona_b": false,
-    "se_intel_lodge_wrona_m": false,
-    "se_intel_lodge_hargreaves_w": false,
-    "se_intel_lodge_hargreaves_o": false,
-    "se_intel_lodge_hargreaves_b": false,
     "se_intel_oduya_address": false,
     "se_intel_oduya_trace": false,
     "se_intel_hargreaves_photo": false,
@@ -9971,29 +8407,6 @@ CREDITS
     "se_intel_lodge_hargreaves_date": false,
     "se_intel_lodge_forum_host": false,
     "se_intel_lodge_oduya_trade": false,
-    "se_intel_lodge_lead_quayle_ring": false,
-    "se_intel_lodge_lead_quayle_reader": false,
-    "se_intel_lodge_lead_menon_keys": false,
-    "se_intel_lodge_lead_menon_laptop": false,
-    "se_intel_lodge_lead_menon_notice": false,
-    "se_intel_lodge_lead_oduya_sleeve": false,
-    "se_intel_lodge_lead_oduya_phone": false,
-    "se_intel_lodge_lead_wrona_duffel": false,
-    "se_intel_lodge_lead_wrona_bench": false,
-    "se_intel_lodge_lead_hargreaves_copies": false,
-    "se_intel_lodge_lead_hargreaves_phone": false,
-    "se_intel_lodge_hs_gwen_hargreaves_vestry": false,
-    "se_intel_lodge_hs_siobhan_menon_deepone": false,
-    "se_intel_lodge_hs_siobhan_oduya_deepone": false,
-    "se_intel_lodge_hs_quayle_oduya_own_name": false,
-    "se_intel_lodge_hs_menon_wrona_flask": false,
-    "se_intel_lodge_hs_menon_wrona_vestry": false,
-    "se_intel_lodge_hs_oduya_hargreaves_deepone": false,
-    "se_intel_lodge_hs_wrona_quayle_own_name": false,
-    "se_intel_lodge_hs_hargreaves_menon_codex": false,
-    "se_intel_lodge_hs_kwame_quayle_vestry": false,
-    "se_intel_lodge_hs_kwame_wrona_terrace": false,
-    "se_intel_lodge_hs_oduya_hargreaves_codex": false,
     "ded_l_quayle_heard": false,
     "ded_l_menon_heard": false,
     "ded_l_oduya_heard": false,
@@ -10566,133 +8979,12 @@ CREDITS
       "actions": [ { "type": "open_rite", "trigger": "auto" } ]
     },
     {
-      "id": "t_lodge_pq_quayle_o",
-      "_why": "PQ 7c R1 B1: the forum printout carries the dealt byline (room objects load lazily, the OSINT site ships whole); a neutral pickup grants the cell.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_60" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_o" } ]
-    },
-    {
-      "id": "t_lodge_pq_wrona_o",
-      "_why": "PQ 7c R1 B1: the directory printout carries the dealt record; see t_lodge_pq_quayle_o.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_61" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_wrona_o" } ]
-    },
-    {
-      "id": "t_lodge_pq_quayle_w",
-      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_50" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_w" } ]
-    },
-    {
-      "id": "t_lodge_pq_quayle_m",
-      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_51" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_m" } ]
-    },
-    {
-      "id": "t_lodge_pq_menon_o",
-      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_52" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_menon_o" } ]
-    },
-    {
-      "id": "t_lodge_pq_menon_b",
-      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_62" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_menon_b" } ]
-    },
-    {
-      "id": "t_lodge_pq_oduya_o",
-      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_54" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_oduya_o" } ]
-    },
-    {
-      "id": "t_lodge_pq_wrona_b",
-      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_55" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_wrona_b" } ]
-    },
-    {
-      "id": "t_lodge_pq_wrona_w",
-      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_56" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_wrona_w" } ]
-    },
-    {
-      "id": "t_lodge_pq_hargreaves_w",
-      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_18" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_w" } ]
-    },
-    {
-      "id": "t_lodge_pq_hargreaves_o",
-      "_why": "PQ 7c: a neutral note in the quest step's object grants the dealt cell; the cell text carries the value.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_46" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_o" } ]
-    },
-    {
-      "id": "t_lodge_pq_oduya_m",
-      "_why": "PQ 7c: flagging the odd row on the relay log grants Oduya's dealt mail cell; the dealt rows carry the value.",
-      "on": "global_variable_changed:lodge_relay_log_done",
-      "where": { "value": true },
-      "once": true,
-      "actions": [ { "type": "grant_facts", "facts": ["lodge_oduya_m"] } ]
-    },
-    {
-      "id": "t_lodge_pq_proxy_log",
-      "_why": "PQ 7c: the members_proxy log is the general M route; its dealt rows carry each member's value.",
-      "on": "global_variable_changed:lodge_proxy_log_done",
-      "where": { "value": true },
-      "condition": "!globalVars.lodge_proxy_log_burned",
-      "once": true,
-      "actions": [ { "type": "grant_facts", "facts": ["lodge_menon_m", "lodge_wrona_m", "lodge_hargreaves_m"] } ]
-    },
-    {
       "id": "t_lodge_pq_proxy_log_burn",
       "_why": "R1 m1: the proxy log's one-try burn (engine global ops_flag_burned:members_proxy, whose colon no trigger condition or DL7 gate can name) is copied to a plain global, so the three proxy-log routes can close on it (closedBy) and the grant above is gated on it.",
       "on": "global_variable_changed:ops_flag_burned:members_proxy",
       "where": { "value": true },
       "once": true,
       "actions": [ { "type": "set_global", "key": "lodge_proxy_log_burned", "value": true } ]
-    },
-    {
-      "id": "t_lodge_pq_wrona_m_thermos",
-      "_why": "Second route to the same M cell as the mail link log (every cell needs two routes): the spare thermos in his duffel, the object the ask-about duffel lead points at. Same fact, no more.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_11" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_wrona_m" } ]
-    },
-    {
-      "id": "t_lodge_pq_menon_m_notice",
-      "_why": "Second route to the same M cell as the mail link log: the printed committee message in his flight case, the object the ask-about flight-case lead points at. Same fact, no more.",
-      "on": "item_picked_up:notes",
-      "where": { "itemId": "lodge_item_66" },
-      "once": true,
-      "actions": [ { "type": "grant_fact", "fact": "lodge_menon_m" } ]
     },
     {
       "id": "t_lodge_lure_quayle_1", "on": "item_dropped:lodge_lv_quayle_1", "where": { "into": { "present": false } }, "once": false,
@@ -11266,34 +9558,6 @@ CREDITS
       ]
     },
     {
-      "id": "t_lodge_02",
-      "on": "global_variable_changed:lodge_door_log_done",
-      "where": {
-        "value": true
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_menon_w"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_03",
-      "on": "global_variable_changed:lodge_door_log_done",
-      "where": {
-        "value": true
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_oduya_w"
-        }
-      ]
-    },
-    {
       "id": "t_lodge_away_ded_l_oduya",
       "on": "npc_left_post:ded_l_oduya",
       "once": false,
@@ -11618,40 +9882,8 @@ CREDITS
       ]
     },
     {
-      "id": "t_lodge_05",
-      "on": "global_variable_changed:lodge_vestry_log_done",
-      "where": {
-        "value": true
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_oduya_w"
-        },
-        {
-          "type": "grant_fact",
-          "fact": "lodge_menon_w"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_13",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_13"
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_oduya_b"
-        }
-      ]
-    },
-    {
       "id": "t_lodge_14",
-      "_why": "The PIN-locked phone route costs more than the free coat (t_lodge_coat_oduya), so it pays more: the insurer note on the stock also gives her trade fact, which the coat does not.",
+      "_why": "The insurer note on the stock in her PIN-locked room phone gives her trade fact (topic mode: no deduction cell here).",
       "on": "item_picked_up:notes",
       "where": {
         "itemId": "lodge_item_14"
@@ -11660,54 +9892,7 @@ CREDITS
       "actions": [
         {
           "type": "grant_fact",
-          "fact": "lodge_oduya_b"
-        },
-        {
-          "type": "grant_fact",
           "fact": "lodge_oduya_trade"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_33",
-      "_why": "Second route for Hargreaves's B cell (DL7, so no fade): the loan slip in her tote. The slip text is role-neutral; the cell text carries the meaning.",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_38"
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_hargreaves_b"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_15",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_15"
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_hargreaves_b"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_16",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_16"
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_hargreaves_m"
         }
       ]
     },
@@ -11727,34 +9912,6 @@ CREDITS
       ]
     },
     {
-      "id": "t_lodge_20",
-      "on": "global_variable_changed:lodge_portal_quayle",
-      "where": {
-        "value": true
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_quayle_o"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_23",
-      "on": "global_variable_changed:lodge_portal_wrona",
-      "where": {
-        "value": true
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_wrona_o"
-        }
-      ]
-    },
-    {
       "id": "t_lodge_27",
       "_why": "Slice D second clue (MISTAKES_COST_INFO_PLAN section 5): Quayle's member file on Siobhan's PC, the record route for the Tidemark degree.",
       "on": "item_picked_up:notes",
@@ -11766,21 +9923,6 @@ CREDITS
         {
           "type": "grant_fact",
           "fact": "lodge_quayle_have_3"
-        }
-      ]
-    },
-    {
-      "id": "t_lodge_31",
-      "_why": "Quayle's handbag inner pocket: the second route (after her NPC show-me) for the general B cell. The pouch only names the object (no contents, so no mark or clean value); the fact text carries the meaning.",
-      "on": "item_picked_up:notes",
-      "where": {
-        "itemId": "lodge_item_20"
-      },
-      "once": true,
-      "actions": [
-        {
-          "type": "grant_fact",
-          "fact": "lodge_quayle_b"
         }
       ]
     },
@@ -12380,10 +10522,7 @@ CREDITS
       "actions": [
         { "type": "influence", "npc": "ded_l_menon", "delta": -10, "reason": "warned", "once": "lodge_menon_warned_kwame", "oneStage": true }
       ]
-    },
-    { "id": "t_lodge_coat_quayle","on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_quayle" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_quayle_b" } ] },
-    { "id": "t_lodge_coat_oduya", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_oduya" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_oduya_b" } ] },
-    { "id": "t_lodge_coat_hargreaves", "on": "item_picked_up:notes", "where": { "itemId": "lodge_coat_hargreaves" }, "once": true, "actions": [ { "type": "grant_fact", "fact": "lodge_hargreaves_b" } ] }<% if cp_fed %>,
+    }<% if cp_fed %>,
     <%# CULT_PENALTY §3, the fed cutscene (route a, owner: "With a cut scene involving Dagon's sprite"). Arrival: the lights drop and the fifth
         stage rises at dagon_post (reveal_hostiles also shows a non-hostile NPC, and asks a sync); lodge_fed_below (syncSoon) starts the timers.
         Once only by its condition, so a reload before lodge_fed_below reached the server replays the scene on the next descent.
