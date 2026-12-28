@@ -1,5 +1,5 @@
 // Hamid Karimi: sculptor working his passage, on lookout on the open deck. Quiet, few words, eyes on the water.
-// Same words whoever is dealt. The only dealt text is the two rumours (r_hs_mark_* stances, set by the engine).
+// Same words whoever is dealt.
 // Quest: the signal lamp from the bridge distress locker (item karimi_lamp; steps karimi_p, karimi_k).
 // Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
 
@@ -19,15 +19,6 @@ VAR se_intel_karimi_e = false
 VAR se_intel_karimi_c = false
 VAR se_intel_karimi_p = false
 VAR se_intel_karimi_k = false
-VAR hearsay_dealt = false
-VAR r_hs_mark_solheim_p = false
-VAR r_hs_mark_ito_k = false
-VAR se_intel_hs_solheim_p = false
-VAR se_intel_hs_ito_k = false
-VAR pq_solheim_beaten = false
-VAR pq_solheim_wronged = false
-VAR pq_ito_beaten = false
-VAR pq_ito_wronged = false
 
 // Story state
 VAR karimi_met = false
@@ -86,7 +77,7 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 -> topics
 
 // At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the locker key, the job, the
-// marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// marks (a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 // The key request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
 + {not pq_karimi_taken and not pq_karimi_lost and not karimi_errand_heard} [Is there anything you need? #kind:help] -> errand
@@ -97,7 +88,6 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 * {pq_karimi_taken and not karimi_key_given} [The locker's shut. Have you got the key? #kind:ask] -> key
 * {not karimi_done() and not karimi_job_heard} [What brought you out here? #kind:ask] -> job
 + {not karimi_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
-+ {not karimi_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
 + [I'll leave you to it. #kind:leave]
     {
     - karimi_done():
@@ -122,18 +112,8 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
 + {se_intel_karimi_k and not karimi_asked_k} [About your kit bag. #kind:ask] -> ask_k
 + [Something else. #kind:say] -> topics
 
-// Rumours go into the casebook (grant_fact), so each is heard once.
-= rumours
-{ not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged} [You were on the Skerry with Ingrid, at the wheel? #kind:ask] -> rumour_solheim
-* {hearsay_dealt and not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer? #kind:ask] -> rumour_ito
-+ [Something else. #kind:say] -> topics
-
 === function marks_open() ===
 ~ return (se_intel_karimi_e and not karimi_asked_e) or (se_intel_karimi_c and not karimi_asked_c) or (se_intel_karimi_p and not karimi_asked_p) or (se_intel_karimi_k and not karimi_asked_k)
-
-=== function rumours_open() ===
-~ return hearsay_dealt and ((not se_intel_hs_solheim_p and not pq_solheim_beaten and not pq_solheim_wronged) or (not se_intel_hs_ito_k and not pq_ito_beaten and not pq_ito_wronged))
 
 // Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the lamp.
 === errand ===
@@ -213,26 +193,6 @@ Hamid Karimi: You've been in my bag.
 + [Nothing. Just checking. #kind:say]
     Hamid Karimi: There's nothing in there worth taking.
     -> hub.topics
-
-=== rumour_solheim ===
-~ se_intel_hs_solheim_p = true
-Hamid Karimi: Ingrid takes the sea seriously. More than the rest of us.
-{ r_hs_mark_solheim_p:
-    Hamid Karimi: Last night I saw Ingrid's hand on the alarm panel. #grant_fact:hs_solheim_p
-- else:
-    Hamid Karimi: Last night Ingrid was shouting that the alarm was dead. #grant_fact:hs_solheim_p
-}
--> hub.rumours
-
-=== rumour_ito ===
-~ se_intel_hs_ito_k = true
-Hamid Karimi: Jun is kind. He shared his food on the mud.
-{ r_hs_mark_ito_k:
-    Hamid Karimi: Jun was marking a map on the walk over. Then he bagged it. #grant_fact:hs_ito_k
-- else:
-    Hamid Karimi: Jun's bag was light. Wet clothes and a torch, he said. #grant_fact:hs_ito_k
-}
--> hub.rumours
 
 === reminder ===
 Hamid Karimi: The signal lamp. Distress locker, on the bridge.

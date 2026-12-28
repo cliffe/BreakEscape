@@ -226,7 +226,6 @@ v_roles = [
     "deduction_outcome_<%= s %>": "",
     "deduction_decidable_<%= s %>": false,
 <% %w[e c p k].each do |c| %>    "se_intel_<%= s %>_<%= c %>": false,
-<% end %><% %w[p k].each do |c| %>    "se_intel_hs_<%= s %>_<%= c %>": false,
 <% end %>
     "pq_<%= s %>_handed": false,
     "pq_<%= s %>_revealed": false,
@@ -243,8 +242,7 @@ v_roles = [
     "r_recorder_docked": false,
     "r_on_run_deck": false,
     "r_in_engine_room": false,
-<% %w[engine_controller contact_sheet bridge_pc bell_laptop chart_locker comms_box feed_viewer kit_bag].each do |c| %>    "r_seen_<%= c %>": false,
-<% end %>    "rlyeh_grade": "",
+    "rlyeh_grade": "",
     "rlyeh_lost_ids": "",
     "r_wronged_n": 0,
     "r_standing_n": 0,
@@ -252,104 +250,12 @@ v_roles = [
   },
   "exportGlobals": ["rlyeh_grade", "rlyeh_lost_ids"],
 
-<%# ===== The case: people, hearsay facts, deduction with roleSets, quests, accusation. Cells, templates, texts, requiredLocks and dealVars are C2's. ===== %>
+<%# ===== The case: people, facts, deduction, quests, accusation. ===== %>
 <%
 v_s = %w[solheim brooks bell ito karimi]
 v_first = { 'solheim' => 'Ingrid', 'brooks' => 'Aaliyah', 'bell' => 'Marcus', 'ito' => 'Jun', 'karimi' => 'Hamid' }
 v_full = { 'solheim' => 'Ingrid Solheim', 'brooks' => 'Aaliyah Brooks', 'bell' => 'Dr Marcus Bell', 'ito' => 'Jun Ito', 'karimi' => 'Hamid Karimi' }
 v_role = { 'solheim' => 'Helm', 'brooks' => 'Engineer', 'bell' => 'Surveyor', 'ito' => 'Radio officer', 'karimi' => 'Lookout' }
-v_slot_names = { 'P' => 'errand', 'K' => 'kit bag' }
-
-# Ten hearsay cards, one per P and K cell. Teller i tells (i+1)'s errand and (i+4)'s kit bag, so nobody tells
-# about themselves or twice about one person. The wording is in roleSets.hearsay below.
-v_cards = v_s.each_with_index.flat_map do |teller, i|
-  [[v_s[(i + 1) % 5], 'P', teller], [v_s[(i + 4) % 5], 'K', teller]]
-end
-v_facts = {}
-v_cards.each do |subj, sl, teller|
-  v_facts["hs_#{subj}_#{sl.downcase}"] = {
-    'text' => "#{v_first[teller]} told you something about #{v_first[subj]}.",
-    'label' => "#{v_full[teller]} says something about #{v_first[subj]}'s #{v_slot_names[sl]}.",
-    'subject' => subj, 'source' => teller,
-    'hearsay' => { 'suspect' => subj, 'clue' => "#{sl.downcase}_mark", 'slot' => sl, 'source' => teller }
-  }
-end
-
-# D2: the 20 cells. Change times are drawn from six without reading roles; no time is used twice (RLYEH_CLUE_MATRIX s4).
-v_times = %w[09:10 09:40 10:10 10:40 11:10 11:40].shuffle(random: v_rng)
-v_e_time = v_s.zip(v_times).to_h
-# Bell's laptop time is the sixth, spare time, so it never matches a member's engine-room time (R13).
-v_b_time = v_times[5]
-# Where each record sits: container => [place, room].
-v_place = {
-  'engine_controller' => ['Engine controller, engine room', 'engine_room'], 'contact_sheet' => ['Contact sheet, lab hut', 'lab_hut'],
-  'recorder_dock' => ['Recorder dock, bridge', 'bridge'], 'bridge_pc' => ['Bridge PC, bridge', 'bridge'],
-  'bell_laptop' => ["Bell's survey laptop, mess", 'mess'], 'chart_locker' => ['Chart-table locker, bridge', 'bridge'],
-  'comms_box' => ['Comms box, square', 'square'], 'feed_viewer' => ['Feed viewer, bridge', 'bridge']
-}
-v_s.each { |s| v_place["kit_bag_#{s}"] = ["#{v_first[s]}'s kit bag, brig", 'brig'] }
-# Mark and clean texts: RLYEH_CLUE_MATRIX section 4, word for word (italics markers dropped).
-# id => [member, slot, mark, clean, name, container]
-v_slips = {}
-v_s.each do |s|
-  n = v_first[s]
-  v_slips["buffer_#{s}"] = [s, 'E', "At #{v_e_time[s]} a setting changed under the shared login. #{n}'s card opened the engine room three minutes before.",
-                            "None of #{n}'s card opens falls near a change.", "Door buffer: #{n}", 'engine_controller']
-  v_slips["sheet_#{s}"] = [s, 'C', "The camp's contact sheet lists #{n}, with notes on what they do aboard.",
-                           "#{n} is not on the camp's contact sheet.", "Contact sheet: #{n}", 'contact_sheet']
-  v_slips["bag_#{s}"] = [s, 'K', "In #{n}'s kit bag: a hand-drawn map of this basin, with the Orme's berth marked.",
-                         "In #{n}'s kit bag: wet clothes, a torch and nothing about this place.", "Inside #{n}'s kit bag", "kit_bag_#{s}"]
-end
-{
-  'recorder_solheim' => ['solheim', 'The depth alarm was muted from the Skerry\'s wheel panel, in Ingrid\'s watch, an hour before the lift.',
-                         "The depth alarm was muted by a command over the charter firm's link. Nobody touched the wheel panel.", 'Voyage recorder', 'recorder_dock'],
-  'mail_brooks' => ['brooks', "The 08:40 email came from a look-alike of the charter firm's address. Brooks's account answered it with the engine's alarm codes.",
-                    "Brooks's account forwarded the email to the captain with one line: 'Who else has this?'", 'Link mail log', 'bridge_pc'],
-  'laptop_bell' => ['bell', "Dr Bell's laptop sent the city chart to an address on the camp's network at #{v_b_time}.",
-                    "The chart came by email from the charter firm. Dr Bell's laptop has sent nothing since.", "Dr Bell's sent items", 'bell_laptop'],
-  'radiolog_ito' => ['ito', "Two of his unlogged messages went to the supply ship's call sign.",
-                     'Every unlogged message went to one number in Osaka.', 'Sent list', 'chart_locker'],
-  'router_ito' => ['ito', "The camp router's list shows Jun's handset joining by itself at first light.",
-                   "Jun's handset is not on the camp router's client list.", 'Camp router clients', 'comms_box'],
-  'posts_karimi' => ['karimi', "His posts thank 'the friends of the Door' for a commission, the week before he joined the Skerry.",
-                     'His posts show the carving and a hundred strangers who dreamed the same skyline.', "Hamid's posts", 'feed_viewer']
-}.each { |id, (s, mark, clean, name, c)| v_slips[id] = [s, 'P', mark, clean, name, c] }
-v_slip = lambda do |id|
-  # The authored text stays blank: the deal writes each slip's words (roleSets.texts).
-  name = v_slips.fetch(id)[4]
-  # onRead is what makes the read count: without it no item_picked_up is sent. One neutral flag per container.
-  box = v_slips.fetch(id)[5].sub(/\Akit_bag_.*/, 'kit_bag')
-  { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true, 'addToNotes' => true,
-    'noticeStyle' => 'paper', 'text' => 'Nothing entered.', 'onRead' => { 'setVariable' => { "r_seen_#{box}" => true } } }
-end
-# The recorder dock has no slip: docking the recorder sets r_recorder_docked, and its trigger grants the cell.
-v_slips_in = ->(c) { v_slips.select { |id, v| v[5] == c && c != 'recorder_dock' }.keys.map { |id| v_slip.call(id) } }
-v_trig = ->(id) { id == 'recorder_solheim' ? 't_r_recorder_dock' : "t_r_#{id}" }
-
-# Example deal (the server deals per game): Solheim marked on P and K, Brooks a herring on E, all else clean.
-v_example_clue = lambda do |s, sl|
-  [%w[solheim P], %w[solheim K], %w[brooks E]].include?([s, sl]) ? "#{sl.downcase}_mark" : "#{sl.downcase}_clean"
-end
-v_slot_word = { 'E' => 'engine room', 'C' => 'contact sheet', 'P' => 'errand', 'K' => 'kit bag' }
-v_s.each do |s|
-  %w[E C P K].each do |sl|
-    routes = v_slips.select { |_, v| v[0] == s && v[1] == sl }.map do |id, v|
-      place, room = v_place.fetch(v[5])
-      # Laptop slice: Bell's sent items can also be read over the ship's Wi-Fi (the laptop holds only that slip).
-      { 'via' => 'trigger', 'id' => v_trig.call(id), 'place' => place, 'room' => room }
-        .merge(id == 'laptop_bell' ? { 'remotePc' => v[5] } : {})
-    end
-    v_facts["#{s}_#{sl.downcase}"] = {
-      'text' => "#{v_first[s]}: #{v_slot_word[sl]}.", 'label' => "#{v_first[s]}, #{v_slot_word[sl]}",
-      'subject' => s, 'source' => s,
-      'deduction' => { 'suspect' => s, 'clue' => v_example_clue.call(s, sl), 'routes' => routes }
-    }
-  end
-end
-# One slot's texts for a member, joined: i = 2 mark, 3 clean.
-v_by = ->(s, sl, i) { v_slips.select { |_, v| v[0] == s && v[1] == sl }.values.map { |v| v[i] }.join(' ') }
-
-v_pairs = %w[e_mark c_mark p_mark k_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
 
 v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
 # D3_CREDITS.md word for word. Each line holds at every grade: none says whether the Door opened.
@@ -407,7 +313,7 @@ v_case = {
                { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' },
                { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => "Skerry's bosun" },
                { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
-  'intelFacts' => v_facts,
+  'intelFacts' => {},
   'deduction' => {
     'title' => 'Who answers to the island?',
     'verdictNoun' => { 'guilty' => 'Answers to the island', 'clear' => 'Clear' },
@@ -428,96 +334,28 @@ v_case = {
       'k_mark' => { 'icon' => 'tide', 'slot' => 'K', 'label' => 'Something wrong in the kit bag', 'clause' => 'has something wrong in their kit bag' },
       'k_clean' => { 'icon' => 'tide/none', 'slot' => 'K', 'label' => 'Nothing in the kit bag' }
     },
-    'profiles' => [
-      { 'id' => 'cultist', 'label' => 'Answers to the island',
-        'text' => "Any two of these four: in the engine room off watch, a name on the hut's contact sheet, an errand that does not add up, something wrong in the kit bag.",
-        'rule' => { 'any' => v_pairs } }
-    ],
+    'profiles' => [],
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
     # Kits: six rounds, none to be had on the island. calmTargets unset.
     'shot' => { 'roundsGlobal' => 'r_rounds', 'rounds' => 6, 'warnGlobal' => 'r_gun_warned' },
-    'solution' => v_s.to_h { |s| [s, s == 'solheim' ? 'cultist' : nil] },
+    'solution' => {},
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
     'closeHint' => 'Knock out anyone you are sure is a cultist. When you are done, sound the muster call on the bridge.',
     'closeRoute' => 'Sound the muster call on the bridge when you are ready. Anyone you have not dealt with stays as they are.',
     'boardView' => 'icons',
-    'nudge' => true,
+    'nudge' => false,
     'cultists' => { 'min' => 1, 'max' => 3 },
     'gate' => 0,
-    # The validator wants a tier list for a quests case; there is no doom in the rough version.
-    'tiers' => [{ 'at' => 0, 'label' => 'Slack water' }],
-    'roleSets' => {
-      'cells' => v_s.to_h { |s| [s, %w[E C P K].to_h { |sl| [sl, "#{s}_#{sl.downcase}"] }] },
-      'questOnly' => v_s.to_h { |s| [s, %w[P K]] },
-      'rules' => { 'marksPerCultist' => 2, 'maxGeneralMarks' => 1, 'herrings' => [1, 2], 'herringMarks' => 1,
-                   'hearsayTrue' => 0.75, 'stepsPerMember' => 2, 'questConfirm' => 'vouch' },
-      # No doom in the rough version.
-      'tide' => {},
-      'templates' => %w[E C P K].to_h do |sl|
-        [sl, { 'mark' => { 'clue' => "#{sl.downcase}_mark", 'lines' => ["{#{sl}_MARK}"] },
-               'clean' => { 'own' => { 'clue' => "#{sl.downcase}_clean", 'lines' => ["{#{sl}_CLEAN}"] } } }]
-      end,
-      'texts' => v_slips.reject { |id, _| id == 'recorder_solheim' }.map { |id, (s, sl, mark, clean)| { 'id' => id, 'member' => s, 'slot' => sl, 'field' => 'text', 'mark' => mark, 'clean' => { 'own' => clean } } },
-      'cleanFor' => v_s.to_h { |s| [s, %w[E C P K].to_h { |sl| [sl, ['own']] }] },
-      'dealVars' => v_s.to_h do |s|
-        [s, %w[E C P K].each_with_object({ 'NAME' => v_first[s], 'time' => v_e_time[s], 'setting' => 'engine alarm' }) do |sl, h|
-          h["#{sl}_MARK"] = v_by.call(s, sl, 2)
-          h["#{sl}_CLEAN"] = v_by.call(s, sl, 3)
-        end]
-      end,
-      'documents' => {
-        'door_buffer' => { 'slot' => 'E', 'members' => v_s },
-        'contact_sheet' => { 'slot' => 'C', 'members' => v_s }
-      },
-      # Written by hand (ROUGH_EH04 s5): each lock and its two routes. hut_key_box (one way in) stays out.
-      'requiredLocks' => {
-        'lifejacket_locker' => %w[captain_key lockpick],
-        'engine_room_door' => %w[master_card spare_engine_card kit_engine_card],
-        'engine_controller' => %w[engine_mail job_note],
-        'captain_safe' => %w[safe_pin_note incident_card],
-        'bridge_pc' => %w[bridge_login_note incident_card bridge_pc_log],
-        'spares_drawer' => %w[spares_drawer_key lockpick],
-        # incident_locker is out: warded, Pilar's key is its only way in (KITS_PATTERN s4).
-        'kit_bag_solheim' => %w[lockpick bag_key_ring], 'kit_bag_brooks' => %w[lockpick bag_key_ring],
-        'kit_bag_bell' => %w[lockpick bag_key_ring], 'kit_bag_ito' => %w[lockpick bag_key_ring],
-        'kit_bag_karimi' => %w[lockpick bag_key_ring],
-        'lab_hut_door' => %w[freeze_spray hut_key],
-        'distress_locker' => %w[distress_key lockpick]
-      },
-      # Rumour lines: D3_RUMOURS.md word for word; the teller's ink speaks the same line.
-      'hearsay' => v_cards.map do |subj, sl, teller|
-        said = {
-          'hs_brooks_p' => ['Aaliyah answered an email at breakfast and hid the screen.', 'Aaliyah took an email straight up to the captain.'],
-          'hs_karimi_k' => ["I saw a map in Hamid's bag. It looked like this basin.",'Hamid packed wet clothes and a torch. Nothing else.'],
-          'hs_bell_p' => ["Bell's laptop was sending all morning. Light never stopped.", "Bell's laptop sat idle all morning. Not one blink."],
-          'hs_solheim_k' => ["Ingrid had a map of this basin on the Skerry's chart table.", "I watched Ingrid pack. Clothes and a torch, that's it."],
-          'hs_ito_p' => ['Jun was on the radio at dawn, reading out our position.', 'Jun was on the radio at dawn, talking to a little girl.'],
-          'hs_brooks_k' => ["Aaliyah's bag fell open on the mud. There was a map in it.", "Aaliyah's bag fell open on the mud. Just spare clothes."],
-          'hs_karimi_p' => ["Somebody paid Hamid for that carving. He won't say who.", 'Hamid showed me his posts. Hundreds dreamed that skyline.'],
-          'hs_bell_k' => ['Bell folded a map into his bag before we left the Skerry.', "I carried Bell's bag over the mud. Only his overalls in it."],
-          'hs_solheim_p' => ["Last night I saw Ingrid's hand on the alarm panel.", 'Last night Ingrid was shouting that the alarm was dead.'],
-          'hs_ito_k' => ['Jun was marking a map on the walk over. Then he bagged it.', "Jun's bag was light. Wet clothes and a torch, he said."]
-        }.fetch("hs_#{subj}_#{sl.downcase}")
-        { 'id' => "hs_#{subj}_#{sl.downcase}", 'dealFrom' => { 'subject' => subj, 'slot' => sl },
-          'saysGlobal' => "r_hs_mark_#{subj}_#{sl.downcase}",
-          'text' => { 'mark' => said[0], 'clean' => said[1] },
-          'said' => { 'mark' => said[0], 'clean' => said[1] },
-          'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
-      end
-    },
     'quests' => v_s.to_h do |s|
-      item, title, want, room, look_p, look_k = {
-        'solheim' => ['solheim_recorder', "Ingrid's recorder", "Ingrid's errand: bring her the recorder from the radio spares drawer.", 'bridge', 'Check her errand', 'Look in her kit bag'],
-        'brooks' => ['brooks_email_print', "Aaliyah's printout", "Aaliyah's errand: bring her the email from the bridge printer.", 'mess', 'Check her errand', 'Look in her kit bag'],
-        'bell' => ['bell_survey_stick', "Marcus's survey USB stick", "Marcus's errand: bring him his survey USB stick.", 'mess', 'Check his errand', 'Look in his kit bag'],
-        'ito' => ['ito_handset', "Jun's handset", "Jun's errand: bring him the handset from the radio spares drawer.", 'bridge', 'Check his errand', 'Look in his kit bag'],
-        'karimi' => ['karimi_lamp', "Hamid's lamp", "Hamid's errand: bring him the lamp from the distress locker.", 'open_deck', 'Check his errand', 'Look in his kit bag']
+      title, want, room = {
+        'solheim' => ["Ingrid's recorder", "Ingrid's errand: bring her the recorder from the radio spares drawer.", 'bridge'],
+        'brooks' => ["Aaliyah's printout", "Aaliyah's errand: bring her the email from the bridge printer.", 'mess'],
+        'bell' => ["Marcus's survey USB stick", "Marcus's errand: bring him his survey USB stick.", 'mess'],
+        'ito' => ["Jun's handset", "Jun's errand: bring him the handset from the radio spares drawer.", 'bridge'],
+        'karimi' => ["Hamid's lamp", "Hamid's errand: bring him the lamp from the distress locker.", 'open_deck']
       }.fetch(s)
-      [s, { 'title' => title, 'want' => want, 'room' => room, 'item' => item,
-            'steps' => [{ 'kind' => 'cell', 'id' => "#{s}_p", 'label' => look_p },
-                        { 'kind' => 'cell', 'id' => "#{s}_k", 'label' => look_k }],
-            'cells' => { '0' => ['P'], '1' => ['K'] }, 'reward' => [],
+      [s, { 'title' => title, 'want' => want, 'room' => room, 'reward' => [],
             'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] }]
     end,
     'accusation' => {
@@ -578,31 +416,28 @@ v_engine_mail = "08:40, from the charter firm: Engine alarm check today. Shared 
 v_items = {
   'solheim_recorder' => v_item.call('solheim_recorder', 'Voyage recorder', 'hq_recorder1',
                                     "A voyage recorder in a padded case. SKERRY on the label.", "The Skerry's voyage recorder."),
-  'brooks_email_print' => v_item.call('brooks_email_print', 'Printed email', 'notes_clip1', v_engine_mail, 'The 08:40 email, printed.'),
   'bell_survey_stick' => v_item.call('bell_survey_stick', 'Survey USB stick', 'usb_storage_swivel',
-                                     "A USB stick holding the Skerry's depth ranges. M. BELL on the label.", "Bell's survey USB stick."),
-  'ito_handset' => v_item.call('ito_handset', 'Radio handset', 'phone4', 'A spare radio handset. J. ITO on tape.', "Jun's spare handset."),
-  'karimi_lamp' => v_item.call('karimi_lamp', 'Signal lamp', 'eh_lodge_storm_lantern', 'A lookout\'s signal lamp. H.K. scratched on the base.', "Hamid's signal lamp.")
+                                     "A USB stick holding the Skerry's depth ranges. M. BELL on the label.", "Bell's survey USB stick.")
+                              .merge('takeable' => false),
+  'ito_handset' => v_item.call('ito_handset', 'Radio handset', 'phone4', 'A spare radio handset. J. ITO on tape.', "Jun's spare handset.")
 }
 v_objs = {
   'bridge' => [
     # The PC and feed viewer sit on their consoles' ledges: the elevation draws each over its console (render-checked).
     v_box.call('pc', 'bridge_pc', 'Bridge PC', 'pc', 5.85, 2.2,'The bridge PC. It runs on the bridge login.',
-               v_slips_in.call('bridge_pc') +
-                 [v_paper.call('engine_mail', 'The 08:40 email', v_engine_mail, 'The 08:40 email in the link mail.'),
-                  v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
-                  v_items['brooks_email_print']],
+               [v_paper.call('engine_mail', 'The 08:40 email', v_engine_mail, 'The 08:40 email in the link mail.'),
+                v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.')],
                v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 8 },
-    v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"The crew's feed viewer. It runs on the bridge login.",
-               v_slips_in.call('feed_viewer'), v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 10 },
+    v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"Feed offline since the storm.",
+               [], v_password.call(v_bridge_login)).tap { |h| h['position']['elevation'] = 10 },
     v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
-               v_slips_in.call('chart_locker'),
+               [],
                v_pin.call(v_chart_locker_code).merge('dustable' => true)),
     # HL1: the Skerry's papers lie open on the chart table, front left, a tile from the recorder dock (no lock), so the
     # clerk's call can be made with nothing in hand. They also say where the camp is and that its hut is locked.
     # Spot worked out from the map's table box, not rendered yet.
     v_at.call(v_paper.call('skerry_card', "Skerry's papers",
-                           "Survey ship SKERRY. Call sign: 2SKR.\nWorking for the island camp, down the steps south of the landing. The camp's lab hut is kept locked, with its contact sheet inside.",
+                           "Survey ship SKERRY. Call sign: 2SKR.\nWorking for the island camp, down the steps south of the landing. The camp's lab hut is kept locked.",
                            "The Skerry's papers, left on the chart table.").merge('sprite' => 'notes1'), 2.95, 5.85)
       .tap { |h| h['position']['elevation'] = 16 },
     v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,'The radio spares drawer.',
@@ -612,8 +447,7 @@ v_objs = {
                                'observations' => 'A keylogger in a bag of radio spares. It records what is typed on a keyboard.')],
                v_key_lock.call('spares_drawer_key', v_drawer_pins)),
     v_box.call('safe', 'distress_locker', 'Distress locker', 'hq_locker_a1', 7.9, 6.19,'The distress locker.',
-               [v_items['karimi_lamp'],
-                { 'type' => 'keycard', 'id' => 'spare_engine_card', 'name' => 'Spare engine card', 'card_id' => v_master_card, 'takeable' => true,
+               [{ 'type' => 'keycard', 'id' => 'spare_engine_card', 'name' => 'Spare engine card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => 'A spare card for the engine room door.' },
                 # Kits: the only revolver besides the private eye's; onePerType, so it adds no second gun and no rounds.
                 v_gun.merge('id' => 'r_found_revolver', 'onePerType' => true,
@@ -622,7 +456,8 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'recorder_dock', 'name' => 'Recorder dock', 'sprite' => 'aes_radio_charger1', 'takeable' => false,
                 'observations' => 'A dock that reads voyage recorders.',
                 'requiresItem' => 'solheim_recorder', 'requiresItemHint' => 'The dock is empty. It reads a voyage recorder.',
-                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true }] }, 3.55, 5.0).tap { |h| h['position']['elevation'] = 38 },
+                'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true },
+                                        { 'type' => 'hint', 'message' => 'Bridge audio from the night: engine noise and radio static.' }] }, 3.55, 5.0).tap { |h| h['position']['elevation'] = 38 },
     # Kits (KITS_PATTERN s5): the keylogger spot is the PC's keyboard lead, beside the PC and never on it. Ingrid signs in
     # on the player's ask (r_solheim.ink, check_log), which reveals the capture.
     v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
@@ -682,12 +517,12 @@ v_objs = {
   ],
   'mess' => [
     v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 4.3, 1.6, "Bell's survey laptop, password protected.",
-               v_slips_in.call('bell_laptop'), v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 20 },
+               [], v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 20 },
     v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 }
   ],
   'engine_room' => [
-    v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9, 'The engine controller. It runs on the engine login.',
-               v_slips_in.call('engine_controller'), v_password.call(v_engine_login)),
+    v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9, 'Fuel pressure fault logged, not yet cleared.',
+               [], v_password.call(v_engine_login)),
     v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 3.37, 7.72, 'The engine room workbench.',
                [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
                   .merge('sprite' => 'energy_cans1')])
@@ -695,7 +530,7 @@ v_objs = {
   'brig' => v_s.each_with_index.map do |s, i|
     v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", *[[2.95, 3.0], [4.95, 3.0], [6.85, 3.3], [7.2, 5.0], [7.2, 7.7]][i],
                "A kit bag with a name tag: #{v_full[s]}. It has a small padlock.",
-               v_slips_in.call("kit_bag_#{s}") +
+               [] +
                  (s == 'bell' ? [v_paper.call('luggage_label', 'Luggage label', "Survey laptop: #{v_bell_password}", 'A luggage label tied to the strap.')] : []),
                v_key_lock.call('bag_key_ring', v_bag_pins))
   end,
@@ -708,14 +543,14 @@ v_objs = {
   'square' => [
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
     v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 10.23, 4.44, "The camp's comms box. The router is inside. It has a small padlock.",
-               v_slips_in.call('comms_box'), v_key_lock.call('comms_box_key', v_comms_box_pins)),
+               [], v_key_lock.call('comms_box_key', v_comms_box_pins)),
     v_box.call('safe', 'hut_key_box', 'Key box', 'qdc_key_cabinet1', 13, 1.2, "A small key box by the hut door, with a four-digit code lock. A tag on it: 'Code held by the supply ship's radio room.'",
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')],
                v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'"))
   ],
   'lab_hut' => [
     v_box.call('safe', 'contact_sheet', 'Contact sheet', 'clipboard1', 6.5, 2.1, "The camp's contact sheet, on a clipboard.",
-               v_slips_in.call('contact_sheet')).tap { |h| h['position']['elevation'] = 18 }
+               []).tap { |h| h['position']['elevation'] = 18 }
   ]
 }
 # K1: nothing else opens a downed suspect's chat, so their own knock-out opens ko_scene 3 s later, once. No condition:
@@ -1163,11 +998,6 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "id": "t_r_in_engine_room", "on": "room_entered:engine_room", "once": true,
       "actions": [{ "type": "set_global", "key": "r_in_engine_room", "value": true }] },
     { "id": "t_r_on_run_deck","on": "room_entered:run_deck", "once": true,
-      "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] },
-    { "id": "t_r_recorder_dock", "on": "global_variable_changed:r_recorder_docked", "where": { "value": true }, "once": true,
-      "actions": [{ "type": "grant_fact", "fact": "solheim_p" }] },
-<%# Route triggers: each fires when the record is read (non-takeable slips send item_picked_up with onRead). %>
-    <%= v_slips.keys.reject { |id| id == 'recorder_solheim' }.map { |id| JSON.generate({ 'id' => "t_r_#{id}", 'on' => 'item_picked_up:notes', 'where' => { 'itemId' => id }, 'once' => true,
-                                            'actions' => [{ 'type' => 'grant_fact', 'fact' => "#{v_slips[id][0]}_#{v_slips[id][1].downcase}" }] }) }.join(",\n    ") %>
+      "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] }
   ]
 }

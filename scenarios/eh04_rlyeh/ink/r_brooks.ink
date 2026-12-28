@@ -1,5 +1,5 @@
 // Aaliyah Brooks: the Skerry's engineer, by the Orme's engine-room door. Quick, practical, dry; says "Ta".
-// Same words whoever is dealt. The only dealt text is the two rumours (r_hs_mark_* stances, set by the engine).
+// Same words whoever is dealt.
 // Quest: the printed 08:40 email from the bridge printer (item brooks_email_print; steps brooks_p, brooks_k).
 // Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
 
@@ -18,15 +18,6 @@ VAR se_intel_brooks_e = false
 VAR se_intel_brooks_c = false
 VAR se_intel_brooks_p = false
 VAR se_intel_brooks_k = false
-VAR hearsay_dealt = false
-VAR r_hs_mark_bell_p = false
-VAR r_hs_mark_solheim_k = false
-VAR se_intel_hs_bell_p = false
-VAR se_intel_hs_solheim_k = false
-VAR pq_bell_beaten = false
-VAR pq_bell_wronged = false
-VAR pq_solheim_beaten = false
-VAR pq_solheim_wronged = false
 
 // Story state
 VAR brooks_met = false
@@ -85,8 +76,8 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 }
 -> topics
 
-// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the job, the marks and the
-// rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the job, the marks
+// (a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 = topics
 + {not pq_brooks_taken and not pq_brooks_lost and not brooks_errand_heard} [Is there anything you need? #kind:help] -> errand
 + {not pq_brooks_taken and not pq_brooks_lost and brooks_errand_heard} [About the printout. #kind:help] -> errand
@@ -95,7 +86,6 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 + {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted? #kind:help] -> reminder
 * {not brooks_done() and not brooks_job_heard} [What's wrong with the engine? #kind:ask] -> job
 + {not brooks_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
-+ {not brooks_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
 + [I'll leave you to it. #kind:leave]
     {
     - brooks_done():
@@ -120,18 +110,8 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 + {se_intel_brooks_k and not brooks_asked_k} [About your kit bag. #kind:ask] -> ask_k
 + [Something else. #kind:say] -> topics
 
-// Rumours go into the casebook (grant_fact), so each is heard once.
-= rumours
-{ not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged} [What's Dr Bell, the surveyor, like? #kind:ask] -> rumour_bell
-* {hearsay_dealt and not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged} [How well do you know Ingrid, at the wheel? #kind:ask] -> rumour_solheim
-+ [Something else. #kind:say] -> topics
-
 === function marks_open() ===
 ~ return (se_intel_brooks_e and not brooks_asked_e) or (se_intel_brooks_c and not brooks_asked_c) or (se_intel_brooks_p and not brooks_asked_p) or (se_intel_brooks_k and not brooks_asked_k)
-
-=== function rumours_open() ===
-~ return hearsay_dealt and ((not se_intel_hs_bell_p and not pq_bell_beaten and not pq_bell_wronged) or (not se_intel_hs_solheim_k and not pq_solheim_beaten and not pq_solheim_wronged))
 
 // Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the printout.
 === errand ===
@@ -201,26 +181,6 @@ Aaliyah Brooks: You've had my bag open.
 + [Nothing. Just checking. #kind:say]
     Aaliyah Brooks: Then zip it back up, please.
     -> hub.topics
-
-=== rumour_bell ===
-~ se_intel_hs_bell_p = true
-Aaliyah Brooks: Bell's all right. Talks to that laptop more than to us.
-{ r_hs_mark_bell_p:
-    Aaliyah Brooks: Bell's laptop was sending all morning. Light never stopped. #grant_fact:hs_bell_p
-- else:
-    Aaliyah Brooks: Bell's laptop sat idle all morning. Not one blink. #grant_fact:hs_bell_p
-}
--> hub.rumours
-
-=== rumour_solheim ===
-~ se_intel_hs_solheim_k = true
-Aaliyah Brooks: Ingrid keeps herself to herself. Good sailor, mind.
-{ r_hs_mark_solheim_k:
-    Aaliyah Brooks: Ingrid had a map of this basin on the Skerry's chart table. #grant_fact:hs_solheim_k
-- else:
-    Aaliyah Brooks: I watched Ingrid pack. Clothes and a torch, that's it. #grant_fact:hs_solheim_k
-}
--> hub.rumours
 
 === reminder ===
 Aaliyah Brooks: The 08:40 email, printed. The bridge PC's got it.

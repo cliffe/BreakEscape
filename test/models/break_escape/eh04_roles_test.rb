@@ -121,9 +121,7 @@ module BreakEscape
     end
 
     test 'picks are refused at the incident locker, and open the other key locks' do
-      required = data.dig('social', 'deduction', 'roleSets', 'requiredLocks')
       assert_equal false, object('incident_locker')['pickable']
-      assert_not_includes required['incident_locker'].to_a, 'lockpick'
       pick = data['playerRoles'].to_a.find { |r| r['id'] == 'examiner' }&.dig('items')&.find { |i| i['type'] == 'lockpick' }
       assert pick, 'the examiner has no pick set'
       assert_not_includes pick['puzzle_graph_unlocks'].to_a, 'incident_locker'

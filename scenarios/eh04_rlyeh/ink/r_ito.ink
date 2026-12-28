@@ -1,5 +1,5 @@
 // Jun Ito: radio officer, at the bridge radio and foghorn. Young, easy, friendly; one ear always on the set; talks about his daughter Hana.
-// Same words whoever is dealt. The only dealt text is the two rumours (r_hs_mark_* stances, set by the engine).
+// Same words whoever is dealt.
 // Quest: the spare radio handset from the radio spares drawer (item ito_handset; steps ito_p, ito_k).
 // Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; P has two readings (sent list A, router B) and a clean pick.
 
@@ -19,15 +19,6 @@ VAR se_intel_ito_e = false
 VAR se_intel_ito_c = false
 VAR se_intel_ito_p = false
 VAR se_intel_ito_k = false
-VAR hearsay_dealt = false
-VAR r_hs_mark_karimi_p = false
-VAR r_hs_mark_bell_k = false
-VAR se_intel_hs_karimi_p = false
-VAR se_intel_hs_bell_k = false
-VAR pq_karimi_beaten = false
-VAR pq_karimi_wronged = false
-VAR pq_bell_beaten = false
-VAR pq_bell_wronged = false
 
 // Story state
 VAR ito_met = false
@@ -89,7 +80,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 -> topics
 
 // At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the drawer, the job, the
-// marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// marks (a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 // The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
 + {not pq_ito_taken and not pq_ito_lost and not ito_errand_heard} [Is there anything you need? #kind:help] -> errand
@@ -100,7 +91,6 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 * {pq_ito_taken and not ito_key_given} [How do I get into that drawer? #kind:ask] -> key
 * {not ito_done() and not ito_job_heard} [Who are you talking to out here? #kind:ask] -> job
 + {not ito_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
-+ {not ito_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
 + [I'll leave you to it. #kind:leave]
     {
     - ito_done():
@@ -126,18 +116,8 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
 + {se_intel_ito_k and not ito_asked_k} [About your kit bag. #kind:ask] -> ask_k
 + [Something else. #kind:say] -> topics
 
-// Rumours go into the casebook (grant_fact), so each is heard once.
-= rumours
-{ not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_karimi_p and not pq_karimi_beaten and not pq_karimi_wronged} [Do you know Hamid, the lookout? #kind:ask] -> rumour_karimi
-* {hearsay_dealt and not se_intel_hs_bell_k and not pq_bell_beaten and not pq_bell_wronged} [How do you get on with Dr Bell, the surveyor? #kind:ask] -> rumour_bell
-+ [Something else. #kind:say] -> topics
-
 === function marks_open() ===
 ~ return (se_intel_ito_e and not ito_asked_e) or (se_intel_ito_c and not ito_asked_c) or (se_intel_ito_p and not ito_asked_p) or (se_intel_ito_k and not ito_asked_k)
-
-=== function rumours_open() ===
-~ return hearsay_dealt and ((not se_intel_hs_karimi_p and not pq_karimi_beaten and not pq_karimi_wronged) or (not se_intel_hs_bell_k and not pq_bell_beaten and not pq_bell_wronged))
 
 // Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the handset.
 === errand ===
@@ -223,26 +203,6 @@ Jun Ito: You opened my bag?
 + [Nothing. Just checking. #kind:say]
     Jun Ito: There's a drawing from Hana in there. Don't crease it.
     -> hub.topics
-
-=== rumour_karimi ===
-~ se_intel_hs_karimi_p = true
-Jun Ito: Hamid doesn't say much. He listens, though.
-{ r_hs_mark_karimi_p:
-    Jun Ito: Somebody paid Hamid for that carving. He won't say who. #grant_fact:hs_karimi_p
-- else:
-    Jun Ito: Hamid showed me his posts. Hundreds dreamed that skyline. #grant_fact:hs_karimi_p
-}
--> hub.rumours
-
-=== rumour_bell ===
-~ se_intel_hs_bell_k = true
-Jun Ito: Dr Bell lent me his gloves on the mud. Nice man.
-{ r_hs_mark_bell_k:
-    Jun Ito: Bell folded a map into his bag before we left the Skerry. #grant_fact:hs_bell_k
-- else:
-    Jun Ito: I carried Bell's bag over the mud. Only his overalls in it. #grant_fact:hs_bell_k
-}
--> hub.rumours
 
 === reminder ===
 Jun Ito: The spare handset. Spares drawer, right there.

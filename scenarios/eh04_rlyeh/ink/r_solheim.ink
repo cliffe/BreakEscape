@@ -1,5 +1,5 @@
 // Ingrid Solheim: the Skerry's mate, at the Orme's wheel. Clipped, a sailor's short orders, no small talk.
-// Same words whoever is dealt. The only dealt text is the two rumours (r_hs_mark_* stances, set by the engine).
+// Same words whoever is dealt.
 // Quest: the Skerry's recorder from the radio spares drawer (item solheim_recorder; steps solheim_p, solheim_k).
 // Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
 
@@ -18,15 +18,6 @@ VAR se_intel_solheim_e = false
 VAR se_intel_solheim_c = false
 VAR se_intel_solheim_p = false
 VAR se_intel_solheim_k = false
-VAR hearsay_dealt = false
-VAR r_hs_mark_brooks_p = false
-VAR r_hs_mark_karimi_k = false
-VAR se_intel_hs_brooks_p = false
-VAR se_intel_hs_karimi_k = false
-VAR pq_brooks_beaten = false
-VAR pq_brooks_wronged = false
-VAR pq_karimi_beaten = false
-VAR pq_karimi_wronged = false
 
 // Story state
 VAR solheim_met = false
@@ -89,7 +80,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 -> topics
 
 // At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the job, the log check,
-// the marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// the marks (a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 = topics
 + {not pq_solheim_taken and not pq_solheim_lost and not solheim_errand_heard} [Is there anything you need? #kind:help] -> errand
 + {not pq_solheim_taken and not pq_solheim_lost and solheim_errand_heard} [About the recorder. #kind:help] -> errand
@@ -99,7 +90,6 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 * {not solheim_done() and not solheim_job_heard} [What happened on the Skerry? #kind:ask] -> job
 * {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
 + {not solheim_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
-+ {not solheim_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
 + [I'll leave you to it. #kind:leave]
     {
     - solheim_done():
@@ -124,18 +114,8 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {se_intel_solheim_k and not solheim_asked_k} [About your kit bag. #kind:ask] -> ask_k
 + [Something else. #kind:say] -> topics
 
-// Rumours go into the casebook (grant_fact), so each is heard once.
-= rumours
-{ not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah, the engineer, getting on? #kind:ask] -> rumour_brooks
-* {hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid, the lookout? #kind:ask] -> rumour_karimi
-+ [Something else. #kind:say] -> topics
-
 === function marks_open() ===
 ~ return (se_intel_solheim_e and not solheim_asked_e) or (se_intel_solheim_c and not solheim_asked_c) or (se_intel_solheim_p and not solheim_asked_p) or (se_intel_solheim_k and not solheim_asked_k)
-
-=== function rumours_open() ===
-~ return hearsay_dealt and ((not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged) or (not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged))
 
 // Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the recorder.
 === errand ===
@@ -213,26 +193,6 @@ Ingrid Solheim: You've been in my bag.
 + [Nothing. Just checking. #kind:say]
     Ingrid Solheim: Fine. Put it back how you found it.
     -> hub.topics
-
-=== rumour_brooks ===
-~ se_intel_hs_brooks_p = true
-Ingrid Solheim: Aaliyah fixes anything, once she's finished complaining about it.
-{ r_hs_mark_brooks_p:
-    Ingrid Solheim: Aaliyah answered an email at breakfast and hid the screen. #grant_fact:hs_brooks_p
-- else:
-    Ingrid Solheim: Aaliyah took an email straight up to the captain. #grant_fact:hs_brooks_p
-}
--> hub.rumours
-
-=== rumour_karimi ===
-~ se_intel_hs_karimi_k = true
-Ingrid Solheim: Hamid has the best eyes on either ship.
-{ r_hs_mark_karimi_k:
-    Ingrid Solheim: I saw a map in Hamid's bag. It looked like this basin. #grant_fact:hs_karimi_k
-- else:
-    Ingrid Solheim: Hamid packed wet clothes and a torch. Nothing else. #grant_fact:hs_karimi_k
-}
--> hub.rumours
 
 === reminder ===
 Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.

@@ -1,5 +1,5 @@
 // Dr Marcus Bell: seabed surveyor, calling the sonar ranges from the mess. Polite, keen, a little fussy; talks in ranges and metres.
-// Same words whoever is dealt. The only dealt text is the two rumours (r_hs_mark_* stances, set by the engine).
+// Same words whoever is dealt.
 // Quest: his survey ranges on a USB stick by the laptop (item bell_survey_stick; steps bell_p, bell_k).
 // Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
 
@@ -19,15 +19,6 @@ VAR se_intel_bell_e = false
 VAR se_intel_bell_c = false
 VAR se_intel_bell_p = false
 VAR se_intel_bell_k = false
-VAR hearsay_dealt = false
-VAR r_hs_mark_ito_p = false
-VAR r_hs_mark_brooks_k = false
-VAR se_intel_hs_ito_p = false
-VAR se_intel_hs_brooks_k = false
-VAR pq_ito_beaten = false
-VAR pq_ito_wronged = false
-VAR pq_brooks_beaten = false
-VAR pq_brooks_wronged = false
 
 // Story state
 VAR bell_met = false
@@ -87,7 +78,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 -> topics
 
 // At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the laptop, the job, the
-// marks and the rumours (each a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// marks (a short sub-menu), and the exit. The errand slot stays sticky while it is open.
 // The laptop request is once-only (*): the password note goes into the inventory and the ask cannot fail.
 = topics
 + {not pq_bell_taken and not pq_bell_lost and not bell_errand_heard} [Is there anything you need? #kind:help] -> errand
@@ -98,7 +89,6 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 * {pq_bell_taken and not bell_pw_given} [Can I check your ranges on the laptop? #kind:ask] -> password
 * {not bell_done() and not bell_job_heard} [What are you surveying? #kind:ask] -> job
 + {not bell_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
-+ {not bell_done() and rumours_open()} [What do you make of the others? #kind:ask] -> rumours
 + [I'll leave you to it. #kind:leave]
     {
     - bell_done():
@@ -123,21 +113,11 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 + {se_intel_bell_k and not bell_asked_k} [About your kit bag. #kind:ask] -> ask_k
 + [Something else. #kind:say] -> topics
 
-// Rumours go into the casebook (grant_fact), so each is heard once.
-= rumours
-{ not rumours_open(): -> topics }
-* {hearsay_dealt and not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged} [What do you make of Jun, the radio officer? #kind:ask] -> rumour_ito
-* {hearsay_dealt and not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged} [What's the engineer, Aaliyah, like? #kind:ask] -> rumour_brooks
-+ [Something else. #kind:say] -> topics
-
 === function marks_open() ===
 ~ return (se_intel_bell_e and not bell_asked_e) or (se_intel_bell_c and not bell_asked_c) or (se_intel_bell_p and not bell_asked_p) or (se_intel_bell_k and not bell_asked_k)
 
 === function bell_accused() ===
 ~ return bell_asked_e or bell_asked_c or bell_asked_p or bell_asked_k
-
-=== function rumours_open() ===
-~ return hearsay_dealt and ((not se_intel_hs_ito_p and not pq_ito_beaten and not pq_ito_wronged) or (not se_intel_hs_brooks_k and not pq_brooks_beaten and not pq_brooks_wronged))
 
 // Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the stick.
 === errand ===
@@ -218,26 +198,6 @@ Dr Marcus Bell: Oh. You've been through my bag.
 + [Nothing. Just checking. #kind:say]
     Dr Marcus Bell: I hope you found my spare glasses. I've been looking for them.
     -> hub.topics
-
-=== rumour_ito ===
-~ se_intel_hs_ito_p = true
-Dr Marcus Bell: Jun is very good. He hears a ship before the radar shows it.
-{ r_hs_mark_ito_p:
-    Dr Marcus Bell: Jun was on the radio at dawn, reading out our position. #grant_fact:hs_ito_p
-- else:
-    Dr Marcus Bell: Jun was on the radio at dawn, talking to a little girl. #grant_fact:hs_ito_p
-}
--> hub.rumours
-
-=== rumour_brooks ===
-~ se_intel_hs_brooks_k = true
-Dr Marcus Bell: Aaliyah is the most practical person I've ever met. I mean that kindly.
-{ r_hs_mark_brooks_k:
-    Dr Marcus Bell: Aaliyah's bag fell open on the mud. There was a map in it. #grant_fact:hs_brooks_k
-- else:
-    Dr Marcus Bell: Aaliyah's bag fell open on the mud. Just spare clothes. #grant_fact:hs_brooks_k
-}
--> hub.rumours
 
 === reminder ===
 Dr Marcus Bell: The USB stick with my ranges. It's by the laptop.
