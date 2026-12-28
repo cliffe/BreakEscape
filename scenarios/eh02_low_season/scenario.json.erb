@@ -38,6 +38,11 @@ v_promenade    = SecureRandom.hex(8)
 
 v_night = [{ 'condition' => 'globalVars.pq_finale === true', 'mode' => 'dark', 'ambient' => '#59627a' }]
 v_lit = ->(mode = 'on') { { 'mode' => mode, 'variants' => v_night }.to_json }
+# A room with side doors: a lit storm lantern stands under each one and glows, lit room or dark.
+v_lit_doors = ->(*ids) do
+  glow = ids.map { |id| { 'id' => id, 'color' => '#ffc46b', 'radius' => 28, 'intensity' => 0.5, 'effect' => 'fire', 'offsetY' => 2 } }
+  { 'mode' => 'on', 'variants' => v_night, 'glow' => glow }.to_json
+end
 # Kits: v_fight_hold keeps every guest calm until the opening chat (v_handler_here) closes, and again from the last bell (KITS_PLAN_V3 5).
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'maxHP' => 100,
                            'wakeHoldGlobal' => 'v_fight_hold' } }.to_json
@@ -718,10 +723,17 @@ v_break_in = lambda do |id, name, art, x, y, obs, lock|
   v_box.call('safe', id, name, "#{art}_closed", x, y, obs, [], lock)
 end
 
+# The lanterns under the side doors (walk-through, like any prop with no physics body).
+v_lantern = ->(id, to, x, y) do
+  v_at.call({ 'type' => 'eh_lodge_storm_lantern', 'id' => id, 'name' => 'Storm lantern', 'takeable' => false,
+              'observations' => "A lit storm lantern by the door #{to}." }, x, y)
+end
 v_objs = {
   'lobby' => [
+    v_lantern.call('lantern_lobby_w', 'to the Guest Lounge', 1.1, 3.05),
+    v_lantern.call('lantern_lobby_e', 'to the Landing', 8.15, 3.05),
     # Kits: the print kit and the one revolver in the hotel, for roles that don't bring them.
-    v_box.call('safe', 'lost_property', 'Lost property', 'lodge_lost_box1', 7.05, 3.95,
+    v_box.call('safe', 'lost_property', 'Lost property', 'lodge_lost_box1', 6.0, 4.3,
                "A box of things guests left behind. A lot of guests here never come back for their things.",
                [v_gun.merge('id' => 'v_found_revolver', 'onePerType' => true)]),
     # Relics (review C1): the hotel history case, open to anyone.
@@ -769,6 +781,8 @@ v_objs = {
       .merge('position' => 'as-type:filing_cabinet_locked')
   ],
   'lounge' => [
+    v_lantern.call('lantern_lounge_w', 'to the Kitchen', 1.1, 3.05),
+    v_lantern.call('lantern_lounge_e', 'to the lobby', 18.15, 3.55),
     v_box.call('pc', 'samira_mail', 'Guest PC', 'pc6', 4.2, 3.1, "The guest PC. Samira's tour inbox is on it, behind her password.",
                [v_mark_note.call('samira', "Samira's tour inbox")],
                v_target.call('samira', 'lounge-guest-pc', [
@@ -829,6 +843,8 @@ v_objs = {
                       'lockedHint' => 'A four-digit lock. People write their codes down near where they sleep.' })
   ],
   'kitchen' => [
+    v_lantern.call('lantern_kitchen_w', 'to the Laundry', 1.1, 3.05),
+    v_lantern.call('lantern_kitchen_e', 'to the Guest Lounge', 8.15, 3.05),
     v_box.call('safe', 'kitchen_hatch', 'Hatch cupboard', 'eh_lodge_low_cupboard', 2, 2, 'The cupboard under the serving hatch, with a small lock on the door.',
                [v_mark_note.call('lorna', 'The delivery book')], v_key_lock.call('hatch_key', v_hatch_pins)),
     v_box.call('safe', 'water_crates', 'Water crates', 'eh_lodge_crate', 6.8, 7.4, 'Crates of bottled water, delivered this week.', [])
@@ -840,6 +856,7 @@ v_objs = {
                                             'value' => "Zadok's seat is empty. He's gone home." }] }, 8, 4.6)
   ],
   'laundry' => [
+    v_lantern.call('lantern_laundry_e', 'to the Kitchen', 8.15, 3.6),
     v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 2, 4.2, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
                [v_mark_note.call('colin', "Under the tray of Colin's tackle box")], v_key_lock.call('tackle_key', v_tackle_pins)),
     # Relics (review C1): the old gear cupboard, open to anyone.
@@ -886,7 +903,7 @@ v_objs = {
 %>
   "rooms": {
     "lobby": {
-      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit.call %>,
+      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit_doors.call('lantern_lobby_w', 'lantern_lobby_e') %>,
       "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
       "npcs": [
         <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4, v_rewards['lorna']) %>,
@@ -978,7 +995,7 @@ v_objs = {
       "objects": <%= v_objs['back_office'].to_json %>
     },
     "lounge": {
-      "type": "room_uni_staff", "door_sign": "Guest Lounge", "lighting": <%= v_lit.call %>,
+      "type": "room_uni_staff", "door_sign": "Guest Lounge", "lighting": <%= v_lit_doors.call('lantern_lounge_w', 'lantern_lounge_e') %>,
       "connections": { "east": "lobby", "west": "kitchen" },
       "npcs": [
         <%= v_guest.call('samira', 'Samira Haddad', 'samira_haddad', 4, 4, v_rewards['samira']) %>,
@@ -989,7 +1006,7 @@ v_objs = {
       "objects": <%= v_objs['lounge'].to_json %>
     },
     "kitchen": {
-      "type": "room_lw_kitchen", "door_sign": "Kitchen", "lighting": <%= v_lit.call %>,
+      "type": "room_lw_kitchen", "door_sign": "Kitchen", "lighting": <%= v_lit_doors.call('lantern_kitchen_w', 'lantern_kitchen_e') %>,
       "connections": { "east": "lounge", "west": "laundry" },
       "npcs": [
         { "id": "v_zadok", "displayName": "Zadok Allen", "npcType": "person", "position": { "x": 7, "y": 4.5 },
@@ -1005,7 +1022,7 @@ v_objs = {
       "objects": <%= v_objs['kitchen'].to_json %>
     },
     "laundry": {
-      "type": "room_control_1x2gu", "door_sign": "Laundry", "lighting": <%= v_lit.call %>,
+      "type": "room_control_1x2gu", "door_sign": "Laundry", "lighting": <%= v_lit_doors.call('lantern_laundry_e') %>,
       "connections": { "east": "kitchen", "north": "staff_room" },
       "objects": <%= v_objs['laundry'].to_json %>
     },
@@ -1016,9 +1033,11 @@ v_objs = {
       "objects": <%= v_objs['staff_room'].to_json %>
     },
     "landing_1": {
-      "type": "room_lw_hall", "door_sign": "Landing", "lighting": <%= v_lit.call %>,
+      "type": "room_lw_hall", "door_sign": "Landing", "lighting": <%= v_lit_doors.call('lantern_landing_1_w', 'lantern_landing_1_e') %>,
       "connections": { "west": "lobby", "east": "landing_2", "north": "room_15", "south": "room_12" },
       "objects": [
+        <%= v_lantern.call('lantern_landing_1_w', 'to the lobby', 1.1, 3.05).to_json %>,
+        <%= v_lantern.call('lantern_landing_1_e', 'further along the Landing', 8.15, 3.05).to_json %>,
         { "type": "safe", "id": "hk_trolley", "name": "Housekeeping trolley", "takeable": false, "sprite": "cleaning_trolley1", "position": { "x": 6, "y": 3 }, "locked": false,
           "observations": "The housekeeper's trolley. The drawer is not locked.",
           "contents": [
@@ -1032,7 +1051,7 @@ v_objs = {
       ]
     },
     "landing_2": {
-      "type": "room_lw_hall", "door_sign": "Landing", "lighting": <%= v_lit.call %>,
+      "type": "room_lw_hall", "door_sign": "Landing", "lighting": <%= v_lit_doors.call('lantern_landing_2_w', 'lantern_landing_2_e') %>,
       "connections": { "west": "landing_1", "east": "landing_3", "north": "room_16", "south": "room_17" },
       "npcs": [
         { "id": "v_housekeeper", "displayName": "Housekeeper", "npcType": "person", "position": { "x": 3, "y": 3 },
@@ -1044,12 +1063,17 @@ v_objs = {
           "behavior": { "patrol": { "enabled": true, "speed": 40, "waypointMode": "sequential",
             "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 }, { "x": 7, "y": 3, "dwellTime": 4000 } ] } } }
       ],
-      "objects": []
+      "objects": [
+        <%= v_lantern.call('lantern_landing_2_w', 'back along the Landing', 1.1, 3.05).to_json %>,
+        <%= v_lantern.call('lantern_landing_2_e', 'to the Back Stairs', 8.15, 3.05).to_json %>
+      ]
     },
     "landing_3": {
-      "type": "room_lw_hall", "door_sign": "Back Stairs", "lighting": <%= v_lit.call %>,
+      "type": "room_lw_hall", "door_sign": "Back Stairs", "lighting": <%= v_lit_doors.call('lantern_landing_3_w') %>,
       "connections": { "west": "landing_2", "north": "promenade", "south": "room_18" },
-      "objects": []
+      "objects": [
+        <%= v_lantern.call('lantern_landing_3_w', 'to the Landing', 1.1, 3.05).to_json %>
+      ]
     },
     "room_12": {
       "type": "hall_1x2gu", "door_sign": "12 (yours)", "lighting": <%= v_lit.call %>,
