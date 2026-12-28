@@ -946,7 +946,7 @@
 @media (max-height: 500px) {
     .mail-client:not(.mail-client--phone) { height: calc(100vh - 16px); max-height: none; padding: 2px; gap: 4px; border-width: 8px; }
     /* one compact header over the message */
-    .mail-client .mail-read-pane .mail-subject { font-size: 16px; line-height: 20px; margin: 0 0 2px; }
+    .mail-client .mail-read-pane .mail-subject { font-size: 16px; line-height: 24px; margin: 0 0 2px; }
     .mail-client .mail-read-pane .mail-headers { gap: 0 8px; margin: 0 0 4px; line-height: 20px; }
     .mail-client .mail-read-pane .mail-body { margin: 6px 0; }
     .mail-client .mail-read-pane .mail-details-toggle,
