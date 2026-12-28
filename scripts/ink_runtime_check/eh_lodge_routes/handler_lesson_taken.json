@@ -12,6 +12,7 @@
    "talk": "handler",
    "knot": "brief_call",
    "picks": [
+    "Go on",
     "Go on"
    ]
   },
@@ -56,22 +57,22 @@
    "talk": "handler",
    "picks": [
     "I'm not sure",
-    "It shows the sign",
+    "It does",
     "Thanks",
     "Nothing for now"
    ]
   },
   {
    "said": [
-    "New on Prof. Harriet Quayle's row in your casebook: the Bag tile",
-    "Look at \"What the icons mean\" in your casebook",
-    "Does it show the sign?",
-    "Find the same picture under \"What the icons mean\"",
-    "add it to any others on their row. One proves nothing",
-    "Next, Mei Lin Hargreaves"
+    "New on Prof. Harriet Quayle's row in your casebook: the Bag card",
+    "Put their row beside the key",
+    "Does their row match a line of the key now?",
+    "A line counts only when their row has everything it asks for",
+    "If you've read it right, they're in on it. One card only does that if it's the pendant",
+    "Next, Professor Quayle"
    ],
    "notSaid": [
-    "Next, Professor Quayle"
+    "Mei Lin Hargreaves"
    ]
   },
   {
@@ -95,19 +96,19 @@
   {
    "talk": "handler",
    "picks": [
-    "something else",
+    "Not yet",
     "Thanks",
     "Nothing for now"
    ]
   },
   {
    "said": [
-    "New on Mei Lin Hargreaves's row in your casebook: the Bag tile",
-    "Three ruled out, and they can't reach two any more",
+    "New on Mei Lin Hargreaves's row in your casebook: the Bag card",
+    "Keep filling their row. A lifeboat medal there cancels line two, but not line three",
     "Next, try a bag or a phone"
    ],
    "notSaid": [
-    "Look at \"What the icons mean\" in your casebook"
+    "Put their row beside the key"
    ]
   },
   {
@@ -126,15 +127,15 @@
   {
    "talk": "handler",
    "picks": [
-    "It shows the sign",
+    "It does",
     "Nothing for now"
    ]
   },
   {
    "said": [
-    "New on Ravi Menon's row in your casebook: the Online tile",
-    "that counts toward two",
-    "Short version: two signs, in the cult. Three ruled out, cleared",
+    "New on Ravi Menon's row in your casebook: the Online card",
+    "If you've read it right, they're in on it",
+    "Short version: match a line of the key and they're in on it",
     "That's the lot"
    ]
   },

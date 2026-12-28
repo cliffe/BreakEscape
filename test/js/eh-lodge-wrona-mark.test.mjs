@@ -29,7 +29,7 @@ function hub(vars) {
     const s = new Story(JSON_TEXT);
     s.allowExternalFunctionFallbacks = true;
     for (const [k, v] of Object.entries(vars)) s.variablesState[k] = v;
-    s.ChoosePathString('wrona_hub_t');
+    s.ChoosePathString('hub.topics');
     run(s);
     return s;
 }

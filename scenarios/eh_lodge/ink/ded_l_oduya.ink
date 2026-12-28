@@ -6,7 +6,7 @@
 // (she picks up a dropped item of hers). ded_l_oduya_wary is the Cool band (set on crossing -20, never by a mapping).
 // Relic quest: the hand-in (#quest:ded_l_oduya) is role-neutral up to the tag; the reveal/refused branch is read
 // only after it lands. Accusing is engine-driven, and the settle writes pq_ded_l_oduya_beaten or _wronged.
-// oduya_reveal_replay is opened by a scenario eventMapping. Resting point: hub.topics, which diverts to oduya_hub_t.
+// oduya_reveal_replay is opened by a scenario eventMapping. Resting point: hub.topics. The choices stay inside hub: a revisit re-enters the knot that owns them.
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR oduya_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
@@ -185,7 +185,19 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 -> topics
 
 = topics
--> oduya_hub_t
+* {not oduya_done() and not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [How's the book trade? #kind:ask] -> oduya_talk_trade
+* {not oduya_done() and not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [Did you catch the lecture? #kind:ask] -> oduya_talk_lecture
+* {not oduya_done() and not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
+* {not oduya_done() and not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase? #kind:ask] -> oduya_bag
++ {not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold} [Ask about... #kind:ask #ask_about] -> oduya_ask_t
++ {not oduya_done() and pq_ded_l_oduya_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> oduya_relic_ask
++ {not oduya_done() and pq_ded_l_oduya_wants != "" and pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed} [I've found what you asked for. #kind:show] -> oduya_relic_give
++ {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya] -> oduya_mark
+// Her trick: the trade small talk is the only setup.
++ {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not tc_open_ded_l_oduya and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
++ [I'll leave you to your drink. #kind:leave]
+    Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Athenaeum. #exit_conversation
+    -> hub.topics
 
 // The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
@@ -348,21 +360,6 @@ Narrator: She finishes her drink and goes. #set_global:pq_ded_l_oduya_seen:true
 
 // The topic hub. Six choices at most: small talk (one at a time), Ask about, the relic (ask, then hand in),
 // the story mark, her trick, leave. Every knot returns -> hub.topics, which diverts back here.
-=== oduya_hub_t ===
-* {not oduya_done() and not oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [How's the book trade? #kind:ask] -> oduya_talk_trade
-* {not oduya_done() and not oduya_lecture_heard and oduya_trade_heard and not ded_l_oduya_cold and not oduya_went_cold} [Did you catch the lecture? #kind:ask] -> oduya_talk_lecture
-* {not oduya_done() and not oduya_society_heard and oduya_trade_heard and oduya_lecture_heard and not ded_l_oduya_cold and not oduya_went_cold} [What brings a dealer to a learned society? #kind:ask] -> oduya_talk_society
-* {not oduya_done() and not oduya_bag_asked and oduya_trade_heard and oduya_lecture_heard and oduya_society_heard and not ded_l_oduya_cold and not oduya_went_cold} [What's in the briefcase? #kind:ask] -> oduya_bag
-+ {not oduya_done() and not ded_l_oduya_cold and not oduya_went_cold} [Ask about... #kind:ask #ask_about] -> oduya_ask_t
-+ {not oduya_done() and pq_ded_l_oduya_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> oduya_relic_ask
-+ {not oduya_done() and pq_ded_l_oduya_wants != "" and pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed} [I've found what you asked for. #kind:show] -> oduya_relic_give
-+ {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya] -> oduya_mark
-// Her trick: the trade small talk is the only setup.
-+ {not oduya_done() and oduya_trade_heard and not oduya_trick_done and not oduya_trick_won and not tc_open_ded_l_oduya and not ded_l_oduya_cold and not oduya_went_cold} [I collect sea charts. Is there a name I can message you under? #kind:trick] -> oduya_trick
-+ [I'll leave you to your drink. #kind:leave]
-    Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Athenaeum. #exit_conversation
-    -> hub.topics
-
 // The engine takes an #ask_about click and builds the Who, then Topic menu, so this body runs only in route tests.
 === oduya_ask_t ===
 Delphine Oduya: Who's caught your eye?
