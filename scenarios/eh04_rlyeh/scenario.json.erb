@@ -156,7 +156,9 @@ v_roles = [
       "trayPinned": true, "laptopDesktop": true,
       "observations": "Your laptop. It only finds a Wi-Fi network in the same room as that network's box.",
       "contents": [ { "type": "notes", "id": "app_networks", "name": "Networks", "takeable": false,
-                      "observations": "Networks.", "laptopApp": { "kind": "networks" } } ] },
+                      "observations": "Networks.", "laptopApp": { "kind": "networks" } },
+                    { "type": "notes", "id": "app_osint", "name": "Web search", "takeable": false,
+                      "observations": "Web search.", "laptopApp": { "kind": "osint-browser" } } ] },
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default logins', 'technique_icon_password'],
     ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette'], ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation']].each_with_index do |(t, n, sp), i| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
@@ -164,6 +166,7 @@ v_roles = [
 <% end %>
   ],
   "globalVariables": {
+    "se_osint_state": {},
     "lap_bell_laptop_warned": false,
     "lap_bell_laptop_shut": false,
     "cap_rules_told": false,
