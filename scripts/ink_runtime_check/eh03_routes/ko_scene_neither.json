@@ -1,0 +1,244 @@
+{
+ "steps": [
+  {
+   "note": "dev: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
+  },
+  {
+   "talk": "dev",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 1
+   }
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 0,
+    "wronged_speech": 0
+   }
+  },
+  {
+   "set": {
+    "pq_dev_beaten": true
+   }
+  },
+  {
+   "talk": "dev",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 2
+   }
+  },
+  {
+   "lines": {
+    "Dev Raman": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "note": "joan: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
+  },
+  {
+   "talk": "joan",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 3
+   }
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 0,
+    "wronged_speech": 0
+   }
+  },
+  {
+   "set": {
+    "pq_joan_beaten": true
+   }
+  },
+  {
+   "talk": "joan",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 4
+   }
+  },
+  {
+   "lines": {
+    "Joan Kettering": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "note": "conor: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
+  },
+  {
+   "talk": "conor",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 5
+   }
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 0,
+    "wronged_speech": 0
+   }
+  },
+  {
+   "set": {
+    "pq_conor_beaten": true
+   }
+  },
+  {
+   "talk": "conor",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 6
+   }
+  },
+  {
+   "lines": {
+    "Conor Devlin": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "note": "luis: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
+  },
+  {
+   "talk": "luis",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 7
+   }
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 0,
+    "wronged_speech": 0
+   }
+  },
+  {
+   "set": {
+    "pq_luis_beaten": true
+   }
+  },
+  {
+   "talk": "luis",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 8
+   }
+  },
+  {
+   "lines": {
+    "Luis Ferreira": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "note": "beatrix: ko_scene before the fight settles gives one Narrator line (out cold) and closes"
+  },
+  {
+   "talk": "beatrix",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 9
+   }
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 0,
+    "wronged_speech": 0
+   }
+  },
+  {
+   "set": {
+    "pq_beatrix_beaten": true
+   }
+  },
+  {
+   "talk": "beatrix",
+   "knot": "ko_scene"
+  },
+  {
+   "tags": {
+    "exit_conversation": 10
+   }
+  },
+  {
+   "lines": {
+    "Beatrix Lund": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  }
+ ]
+}

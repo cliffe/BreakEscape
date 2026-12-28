@@ -1,32 +1,9 @@
 {
  "steps": [
-  {
-   "note": "reload part-way through the opening call"
-  },
-  {
-   "talk": "handler",
-   "knot": "opening_call",
-   "cutAfter": 2
-  },
-  {
-   "expect": {
-    "s_briefing_done": false
-   }
-  },
-  {
-   "talk": "handler",
-   "knot": "opening_call",
-   "reload": "page"
-  },
-  {
-   "lines": {
-    "Narrator": 1
-   }
-  },
-  {
-   "expect": {
-    "s_briefing_done": true
-   }
-  }
+  {"note": "reload part-way through the opening on the quay: it plays again and only the last line sets the global"},
+  {"talk": "handler_quay", "knot": "opening", "picks": [], "cutAfter": 2},
+  {"expect": {"s_briefing_done": false, "s_call_answered": true}},
+  {"talk": "handler_quay", "knot": "opening", "picks": ["Right"], "reload": "page"},
+  {"expect": {"s_briefing_done": true}}
  ]
 }

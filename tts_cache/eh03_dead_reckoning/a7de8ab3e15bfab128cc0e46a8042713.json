@@ -1,0 +1,13 @@
+{
+  "key": "a7de8ab3e15bfab128cc0e46a8042713",
+  "npc": "joan",
+  "text": "I keep the engine turning and the lights on. The bridge asks for revs, and I decide how she gives them.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:17:02Z"
+}

@@ -1,0 +1,239 @@
+{
+ "steps": [
+  {
+   "note": "dev: knocked out as a cultist, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_dev_beaten": true
+   }
+  },
+  {
+   "talk": "dev",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Dev Raman": 2,
+    "*": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "dev",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "dev"
+  },
+  {
+   "visits": {
+    "after_beaten": 0,
+    "caught_speech": 1
+   }
+  },
+  {
+   "note": "joan: knocked out as a cultist, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_joan_beaten": true
+   }
+  },
+  {
+   "talk": "joan",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Joan Kettering": 2,
+    "*": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "joan",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "joan"
+  },
+  {
+   "visits": {
+    "after_beaten": 0,
+    "caught_speech": 1
+   }
+  },
+  {
+   "note": "conor: knocked out as a cultist, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_conor_beaten": true
+   }
+  },
+  {
+   "talk": "conor",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Conor Devlin": 2,
+    "*": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "conor",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "conor"
+  },
+  {
+   "visits": {
+    "after_beaten": 0,
+    "caught_speech": 1
+   }
+  },
+  {
+   "note": "luis: knocked out as a cultist, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_luis_beaten": true
+   }
+  },
+  {
+   "talk": "luis",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Luis Ferreira": 2,
+    "*": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "luis",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "luis"
+  },
+  {
+   "visits": {
+    "after_beaten": 0,
+    "caught_speech": 1
+   }
+  },
+  {
+   "note": "beatrix: knocked out as a cultist, the chat opens on ko_scene"
+  },
+  {
+   "set": {
+    "pq_beatrix_beaten": true
+   }
+  },
+  {
+   "talk": "beatrix",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Beatrix Lund": 2,
+    "*": 2
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "beatrix",
+   "knot": "ko_scene"
+  },
+  {
+   "lines": {
+    "Narrator": 1,
+    "*": 1
+   }
+  },
+  {
+   "visits": {
+    "caught_speech": 1
+   }
+  },
+  {
+   "talk": "beatrix"
+  },
+  {
+   "visits": {
+    "after_beaten": 0,
+    "caught_speech": 1
+   }
+  }
+ ]
+}

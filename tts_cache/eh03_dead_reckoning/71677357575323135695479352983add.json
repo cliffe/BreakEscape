@@ -1,0 +1,13 @@
+{
+  "key": "71677357575323135695479352983add",
+  "npc": "luis",
+  "text": "Beatrix posts pictures of her dinner. Nothing about the ship.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:11:47Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "e486dc139a6e5245534abc86808ae77c",
+  "npc": "conor",
+  "text": "I wired the autopilot into my network. It takes its orders from there now.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:09:47Z"
+}

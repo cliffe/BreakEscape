@@ -1,0 +1,13 @@
+{
+  "key": "0350059da66b3315836e53366ebd2d35",
+  "npc": "captain",
+  "text": "Come back if you need me. I'll be here.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:07:12Z"
+}

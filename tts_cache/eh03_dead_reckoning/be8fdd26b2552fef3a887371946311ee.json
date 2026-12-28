@@ -1,0 +1,13 @@
+{
+  "key": "be8fdd26b2552fef3a887371946311ee",
+  "npc": "beatrix",
+  "text": "I've nothing more to tell you, dear.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:13:10Z"
+}
