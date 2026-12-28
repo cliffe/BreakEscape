@@ -1,6 +1,6 @@
 // Aaliyah Brooks: the Skerry's engineer, by the Orme's engine-room door. Quick, practical, dry; says "Ta".
 // Same words whoever is dealt.
-// Quest: the printed 08:40 email from the bridge printer (item brooks_email_print; steps brooks_p, brooks_k).
+// Quest: a relic. The server picks which one (pq_brooks_wants); the thanks and gift are the same whatever the role.
 // Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
 
 // Server and engine globals
@@ -14,6 +14,8 @@ VAR pq_brooks_wronged = false
 VAR pq_brooks_ready = false
 VAR pq_brooks_early = false
 VAR pq_brooks_refused = ""
+// Relic quest: the clue id they ask for (server). The engine sets pq_brooks_ready while the player holds it.
+VAR pq_brooks_wants = ""
 VAR se_intel_brooks_e = false
 VAR se_intel_brooks_c = false
 VAR se_intel_brooks_p = false
@@ -32,11 +34,14 @@ VAR brooks_found_seen = false
 
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR brooks_lost_seen = false
-VAR brooks_errand_heard = false
 VAR pq_finale = false
 
 === function brooks_done() ===
 ~ return pq_brooks_beaten or pq_brooks_wronged or pq_brooks_revealed
+
+// The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
+=== function relic_open() ===
+~ return not brooks_done() and not pq_brooks_lost and not pq_finale and not pq_brooks_handed
 
 === start ===
 { brooks_met or brooks_done(): -> hub }
@@ -76,14 +81,18 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 }
 -> topics
 
-// At most six on show: the errand slot (ask, reminder or hand-over; one at a time), the job, the marks
-// (a short sub-menu), and the exit. The errand slot stays sticky while it is open.
+// At most six on show: the relic slot (the ask, or the hand-over for the one relic wanted), the job, the marks
+// (a short sub-menu), and the exit.
 = topics
-+ {not pq_brooks_taken and not pq_brooks_lost and not brooks_errand_heard} [Is there anything you need? #kind:help] -> errand
-+ {not pq_brooks_taken and not pq_brooks_lost and brooks_errand_heard} [About the printout. #kind:help] -> errand
-+ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_early and not pq_brooks_handed and not pq_finale} [I've got the printout. #kind:show] -> early
-+ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and pq_brooks_ready and not pq_brooks_handed and not pq_finale} [Here's your email. #kind:show] -> give
-+ {not brooks_done() and not pq_brooks_lost and pq_brooks_taken and not pq_brooks_handed and not pq_brooks_ready and not pq_brooks_early} [What was it you wanted? #kind:help] -> reminder
++ {relic_open() and pq_brooks_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
++ {pq_brooks_ready and pq_brooks_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
++ {pq_brooks_ready and pq_brooks_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
++ {pq_brooks_ready and pq_brooks_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
++ {pq_brooks_ready and pq_brooks_wants == "int_songs" and relic_open()} [Here's the old concertina. #kind:show] -> hand_in
++ {pq_brooks_ready and pq_brooks_wants == "int_finds" and relic_open()} [Here's the clay jar off the seabed. #kind:show] -> hand_in
++ {pq_brooks_ready and pq_brooks_wants == "int_bottles" and relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
++ {pq_brooks_ready and pq_brooks_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
++ {pq_brooks_ready and pq_brooks_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 * {not brooks_done() and not brooks_job_heard} [What's wrong with the engine? #kind:ask] -> job
 + {not brooks_done() and marks_open()} [Can I ask about a few things I've found? #kind:ask] -> marks
 + [I'll leave you to it. #kind:leave]
@@ -112,29 +121,6 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
 
 === function marks_open() ===
 ~ return (se_intel_brooks_e and not brooks_asked_e) or (se_intel_brooks_c and not brooks_asked_c) or (se_intel_brooks_p and not brooks_asked_p) or (se_intel_brooks_k and not brooks_asked_k)
-
-// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the printout.
-=== errand ===
-{ pq_brooks_early or pq_brooks_ready:
-    #set_global:pq_brooks_taken:true
-    ~ pq_brooks_taken = true
-    Aaliyah Brooks: That's the email with the engine login. I want that in front of me.
-    -> hub.topics
-}
-{ brooks_errand_heard:
-    Aaliyah Brooks: The 08:40 email, printed. The bridge PC's got it.
-- else:
-    ~ brooks_errand_heard = true
-    Aaliyah Brooks: The 08:40 email reset the engine login, and I never wrote the new one down.
-    Aaliyah Brooks: It prints from the bridge PC. I'm not leaving this door, so bring it me on paper.
-}
-+ [I'll bring it. #kind:help]
-    #set_global:pq_brooks_taken:true
-    ~ pq_brooks_taken = true
-    Aaliyah Brooks: Ta. You know where I'll be.
-    -> hub.topics
-+ [Maybe later. #kind:say]
-    -> hub.topics
 
 === job ===
 ~ brooks_job_heard = true
@@ -182,62 +168,57 @@ Aaliyah Brooks: You've had my bag open.
     Aaliyah Brooks: Then zip it back up, please.
     -> hub.topics
 
-=== reminder ===
-Aaliyah Brooks: The 08:40 email, printed. The bridge PC's got it.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You keep hold of it for now. You haven't finished checking up on Aaliyah.
+// Relic quest: what they ask for. The server picks it on #quest_ask and writes pq_brooks_wants.
+=== ask_relic ===
+Aaliyah Brooks: Let me think. #quest_ask:brooks
 {
-- not se_intel_brooks_p and not se_intel_brooks_k:
-    Narrator: Still to look at: the link mail on the bridge PC, and Aaliyah's kit bag in the brig.
-- not se_intel_brooks_p:
-    Narrator: Still to look at: the link mail on the bridge PC.
-- else:
-    Narrator: Still to look at: Aaliyah's kit bag in the brig.
+- pq_brooks_wants == "key_bells": Aaliyah Brooks: If you spot the bell from a drowned chapel, grab it for me.
+- pq_brooks_wants == "key_towns": Aaliyah Brooks: Find me the print of a drowned town, would you?
+- pq_brooks_wants == "int_diving": Aaliyah Brooks: There's an old brass diving helmet I'd love to get my hands on.
+- pq_brooks_wants == "int_songs": Aaliyah Brooks: Fetch me the old concertina if you see it, go on.
+- pq_brooks_wants == "int_finds": Aaliyah Brooks: Keep an eye out for the clay jar off the seabed for me.
+- pq_brooks_wants == "int_bottles": Aaliyah Brooks: I'm after the ship in a bottle, if you're passing it.
+- pq_brooks_wants == "int_lighthouses": Aaliyah Brooks: Grab me the little lighthouse model if you see it, would you?
+- pq_brooks_wants == "int_charts": Aaliyah Brooks: Find me the old chart of these waters and I owe you one.
+- else: Aaliyah Brooks: Not just now.
 }
--> hub
-
-=== give ===
-Narrator: You hold out the printout. #quest:brooks
-{ pq_brooks_refused == "kept":
-    Aaliyah Brooks: Fine. It's still in my inbox. I'll live.
-    -> hub.topics
-}
-{ pq_brooks_refused == "finale":
-    Aaliyah Brooks: Too late for that now. The muster's been called.
-    -> hub.topics
-}
-{ pq_brooks_refused == "accused":
-    Narrator: After that fight, Aaliyah won't take anything from you.
-    -> hub.topics
-}
-{ pq_brooks_refused != "":
-    -> refused
-}
-{ pq_brooks_beaten:
-    -> after_beaten
-}
-{ pq_brooks_helped:
-    -> errand_done
-}
-{ pq_brooks_handed:
-    Aaliyah Brooks: Too many people have had this login. I'm changing it tonight, and nobody's getting the new one.
-    -> hub.topics
-}
--> refused
-
-=== errand_done ===
-~ brooks_found_seen = true
-Aaliyah Brooks: Ta. That login's in the controller now, and the engine listens to me.
-Aaliyah Brooks: You'll want full power out there. You won't get it from me.
-Aaliyah Brooks: A dead ship in the basin when the Door opens. That's the job.
 -> hub.topics
 
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
+// The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
+=== hand_in ===
+Aaliyah Brooks: Let's have a look. #quest:brooks
+{
+- pq_brooks_refused == "finale":
+    Aaliyah Brooks: Too late for that now. The muster's been called.
+- pq_brooks_refused == "accused":
+    Narrator: After that fight, Aaliyah won't take anything from you.
+- pq_brooks_handed:
+    {
+    - pq_brooks_wants == "key_bells": Aaliyah Brooks: The chapel bell, brilliant, cheers!
+    - pq_brooks_wants == "key_towns": Aaliyah Brooks: The drowned-town print, you're a star!
+    - pq_brooks_wants == "int_diving": Aaliyah Brooks: The diving helmet, no way, thank you!
+    - pq_brooks_wants == "int_songs": Aaliyah Brooks: The concertina, lovely, ta!
+    - pq_brooks_wants == "int_finds": Aaliyah Brooks: The clay jar, great, thanks a lot!
+    - pq_brooks_wants == "int_bottles": Aaliyah Brooks: The ship in a bottle, perfect, ta!
+    - pq_brooks_wants == "int_lighthouses": Aaliyah Brooks: The lighthouse model, aw, cheers!
+    - pq_brooks_wants == "int_charts": Aaliyah Brooks: The old chart, brilliant, I owe you!
+    }
+    Aaliyah Brooks: Here, have my engine room card. #give_item:keycard:brooks_engine_card
+    -> errand_done
+- else:
+    Aaliyah Brooks: Hang on to it for now.
+}
+-> hub.topics
+
+// After the hand-in (from hand_in, or from hub on the next talk if helped and not yet played).
+=== errand_done ===
+{ pq_brooks_helped:
+    ~ brooks_found_seen = true
+    Aaliyah Brooks: You'll want full power out there. You won't get it from me.
+    Aaliyah Brooks: A dead ship in the basin when the Door opens. That's the job.
+- else:
+    Aaliyah Brooks: Right, back to my door.
+}
 -> hub.topics
 
 === after_beaten ===
