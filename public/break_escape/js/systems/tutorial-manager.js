@@ -48,6 +48,8 @@ const CASEBOOK_AUTO_ADVANCE_MS = 800;
 const TARGET_CLASS = 'tutorial-target';
 // A step's name in the saved count (FLAGS.count in tutorial-casebook.js)
 const stepId = (s) => s.casebookStep || s.title;
+// A step's places in the count: one with a second panel (live().second) has a number for each
+const countKeys = (s) => (s.secondPanel ? [stepId(s), `${stepId(s)}:2`] : [stepId(s)]);
 const OVER_MINIGAME_CLASS = 'tutorial-over-minigame';
 // On the body while the strip lies over a scene: the scene's shell gets room to scroll clear of it
 const STRIP_BODY_CLASS = 'tutorial-strip-over-minigame';
@@ -59,7 +61,8 @@ const casebook = () => (typeof window !== 'undefined' ? window.tutorialCasebook 
 const TARGET_CLEARANCE_PX = 4;
 const CARD_GAP_PX = 4;
 // Dialogs and sheets drawn inside the casebook, laptop or OSINT: the strip is hidden while one is open
-const SCENE_DIALOGS = '.ded-confirm-wrap, [role="dialog"], [aria-modal="true"], .ded-icons.ded-narrow .ded-key.is-open';
+const SCENE_DIALOGS = '.ded-confirm-wrap, [role="dialog"], [aria-modal="true"], .ded-icons.ded-narrow .ded-key.is-open, '
+    + '.ded-cluetip:not([hidden]), .ded-tilepop';   // a clue's card, book or icon board
 const CARD_IDS = ['notification-container', 'clue-popup-layer'];
 const CARD_MOVED_CLASS = 'tutorial-card-moved';
 
@@ -591,7 +594,7 @@ export class TutorialManager {
         // Saved with the progress, so a reload keeps both the number and the total
         this.countIds = null;
         if (this.casebookRun) {
-            try { this.countIds = cb.countIds?.(window, this.counted.map(stepId)) || null; } catch (e) { this.countIds = null; }
+            try { this.countIds = cb.countIds?.(window, this.counted.flatMap(countKeys)) || null; } catch (e) { this.countIds = null; }
         }
 
         // Collapse objectives panel on a compact phone so it doesn't obscure the tutorial.
@@ -846,10 +849,8 @@ export class TutorialManager {
 
         // Update UI
         const overlay = this.tutorialOverlay;
-        const ids = this.countIds;
-        const n = ids ? ids.indexOf(stepId(step)) + 1 : 0;
-        overlay.querySelector('.tutorial-progress').textContent = n > 0
-            ? `Step ${n} of ${ids.length}` : `Step ${counted.indexOf(step) + 1} of ${counted.length}`;
+        this.onSecondPanel = false;
+        this.showProgress(step);
         overlay.querySelector('.tutorial-title').textContent = step.title;
         overlay.querySelector('.tutorial-instruction').textContent = step.instruction;
         overlay.querySelector('.tutorial-objective-text').textContent = step.objective;
@@ -972,12 +973,27 @@ export class TutorialManager {
         if (overlay.style.getPropertyValue('--tutorial-top-clear') !== v) overlay.style.setProperty('--tutorial-top-clear', v);
     }
 
+    /** "Step n of m". A step's second panel has the next number. */
+    showProgress(step) {
+        const el = this.tutorialOverlay?.querySelector('.tutorial-progress');
+        if (!el) return;
+        const counted = this.counted || this.steps;
+        const key = countKeys(step)[this.onSecondPanel ? 1 : 0];
+        const ids = this.countIds?.includes(key) ? this.countIds : counted.flatMap(countKeys);
+        el.textContent = `Step ${ids.indexOf(key) + 1} of ${ids.length}`;
+    }
+
     /** A casebook step's words for what is on screen now (the laptop over the button, the casebook open on the clue). */
     applyLive(step) {
         if (!step?.live || !this.tutorialOverlay) return;
         let now = null;
         try { now = step.live(); } catch (e) { now = null; }
         if (!now) return;
+        // Once on the second panel the number stays there: it never counts backwards
+        if (now.second && step.secondPanel && !this.onSecondPanel) {
+            this.onSecondPanel = true;
+            this.showProgress(step);
+        }
         const set = (sel, text) => {
             const el = this.tutorialOverlay.querySelector(sel);
             if (el && el.textContent !== text) el.textContent = text;

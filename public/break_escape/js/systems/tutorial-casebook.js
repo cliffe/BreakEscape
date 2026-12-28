@@ -405,12 +405,14 @@ export function buildSteps(cfg, { tap = false, compact = false, w = win() } = {}
         // open on the clue (review)
         const live = () => {
             const o = openNow(w);
-            if (id === 'review' && o.casebook && held().length > 0) return { instruction: words.textOpen, objective: words.objectiveOpen };
+            if (id === 'review' && o.casebook && held().length > 0) return { instruction: words.textOpen, objective: words.objectiveOpen, second: true };
             if ((o.laptop || o.osint) && words.objectiveCovered) return { instruction: words.text, objective: words.objectiveCovered };
             return { instruction: words.text, objective };
         };
         return {
             casebookStep: id,
+            // review is two panels, "open your casebook" then "there's your clue": each is counted
+            secondPanel: id === 'review',
             title: words.title,
             instruction: words.text,
             objective,
