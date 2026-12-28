@@ -244,19 +244,19 @@ Handler: Along the landing to the back stairs, then down to the promenade.
 - v_wronged_n == 0 and caught == 0:
     Handler: The rite went ahead.
 - v_wronged_n == 0:
-    Handler: Nobody innocent was hurt, but the rite went ahead.
+    Handler: Nobody innocent was hurt. The rite went ahead.
 - v_wronged_n == 1 and v_rite_stopped:
-    Handler: You knocked out one innocent guest, but you've stopped the rite.
+    Handler: You knocked out one innocent guest. You've stopped the rite.
 - v_wronged_n == 1:
-    Handler: You knocked out one innocent guest, and the rite went ahead.
+    Handler: You knocked out one innocent guest. The rite went ahead.
 - v_wronged_n == 2 and v_rite_stopped:
-    Handler: You knocked out two innocent guests, but you've stopped the rite.
+    Handler: You knocked out two innocent guests. You've stopped the rite.
 - v_wronged_n == 2:
-    Handler: You knocked out two innocent guests, and the rite went ahead.
+    Handler: You knocked out two innocent guests. The rite went ahead.
 - v_rite_stopped:
-    Handler: You knocked out at least three innocent guests, but you've stopped the rite.
+    Handler: You knocked out at least three innocent guests. You've stopped the rite.
 - else:
-    Handler: You knocked out at least three innocent guests, and the rite went ahead.
+    Handler: You knocked out at least three innocent guests. The rite went ahead.
 }
 -> debrief_warning
 

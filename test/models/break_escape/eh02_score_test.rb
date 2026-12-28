@@ -322,6 +322,54 @@ module BreakEscape
       end
     end
 
+    # --- lost nights (MB16) ---------------------------------------------------------------------------------------------
+
+    # A fresh game, the block's play on it, then bed. Returns the game.
+    def play_night(seed)
+      game = create_game(seed)
+      yield game
+      go_to_bed(game)
+      game
+    end
+
+    def rite_stopped?(game)
+      game.player_state.dig('globalVariables', 'v_rite_stopped') == true
+    end
+
+    test 'two innocents hurt and nobody caught: the rite goes ahead and neither aim scores' do
+      seeds_by_count.each_value do |seed|
+        game = play_night(seed) do |g|
+          (suspects(g) - cultists(g)).first(2).each { |s| catch_suspect(g, s) }
+        end
+        assert_not rite_stopped?(game), 'the rite went ahead'
+        assert_equal({ 'allCultists' => 0, 'ending' => 0 }, aim_points(game), 'no aim points')
+        assert_operator total(game), :<=, 42, 'a lost night stays at 42 or under'
+      end
+    end
+
+    test 'a lost night never scores above 42' do
+      nights = {
+        'nobody touched' => ->(_g) { },
+        'two innocents hurt' => ->(g) { (suspects(g) - cultists(g)).first(2).each { |s| catch_suspect(g, s) } },
+        'every innocent hurt' => ->(g) { (suspects(g) - cultists(g)).each { |s| catch_suspect(g, s) } },
+        'one cultist caught, three innocents hurt' => lambda do |g|
+          catch_suspect(g, cultists(g).first)
+          (suspects(g) - cultists(g)).first(3).each { |s| catch_suspect(g, s) }
+        end
+      }
+      lost = 0
+      seeds_by_count.each_value do |seed|
+        nights.each do |name, play|
+          game = play_night(seed) { |g| play.call(g) }
+          next if rite_stopped?(game)
+
+          lost += 1
+          assert_operator total(game), :<=, 42, "#{name}: a lost night above 42"
+        end
+      end
+      assert_operator lost, :>=, 4, 'too few lost nights to check'
+    end
+
     test 'the last cultist gets the same answer keys as an earlier one, and nothing says nobody is left' do
       extra = []
       seeds.each do |seed|
