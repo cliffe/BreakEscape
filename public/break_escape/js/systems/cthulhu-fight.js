@@ -148,15 +148,15 @@ export function resolveFightConfig(raw) {
     };
 }
 
-/** The lost block over LOST_DEFAULTS, or null (absent, or naming one of the fight's own events or globals). */
+/** The lost block over LOST_DEFAULTS, or null (absent, naming one of the fight's own events or globals, or one global for both started and done). */
 function resolveLost(raw, fightNames) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
     const D = LOST_DEFAULTS;
     const s = (k) => (typeof raw[k] === 'string' && raw[k] ? raw[k] : D[k]);
     const L = { startEvent: s('startEvent'), endEvent: s('endEvent'), startedGlobal: s('startedGlobal'), doneGlobal: s('doneGlobal'),
         ms: { standing: Math.max(0, num(obj(raw.ms).standing, D.ms.standing)) }, callouts: { ...obj(raw.callouts) } };
-    if ([L.startEvent, L.endEvent, L.startedGlobal, L.doneGlobal].some((n) => fightNames.includes(n))) {
-        console.warn('[cthulhu-fight] lost names one of the fight\'s own events or globals; the lost ram is off');
+    if (L.startedGlobal === L.doneGlobal || [L.startEvent, L.endEvent, L.startedGlobal, L.doneGlobal].some((n) => fightNames.includes(n))) {
+        console.warn('[cthulhu-fight] lost reuses one of the fight\'s own events or globals, or one global for started and done; the lost ram is off');
         return null;
     }
     return L;
@@ -478,6 +478,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     const fightBegun = () => mode === 'fight' || env.readGlobal(cfg.globals.down) === true || readRams() > 0
         || env.readGlobal(cfg.globals.riseSeen) === true;
 
+    /** The lost ram has this mission's ship (begun or done): there is no wheel to keep a tap for. */
+    const lostHasShip = () => !!L && mode !== 'fight'
+        && (mode === 'lost' || env.readGlobal(L.startedGlobal) === true || env.readGlobal(L.doneGlobal) === true);
+
     const onLostStart = () => {
         if (!L || mode === 'lost' || env.readGlobal(L.doneGlobal) === true) return false;   // a second start event does nothing
         if (fightBegun()) { log.push({ t: now(), what: 'lost_refused' }); return false; }
@@ -558,7 +562,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const p = env.player();
         if (!p) return false;
         // The turn is in but the fight has not started (the grace after the captain's chat): keep the tap.
-        if (state === S.IDLE && env.readGlobal(cfg.globals.turned) === true && env.readGlobal(cfg.globals.down) !== true) {
+        if (state === S.IDLE && env.readGlobal(cfg.globals.turned) === true && env.readGlobal(cfg.globals.down) !== true && !lostHasShip()) {
             pendingWheel = { x: p.x, y: p.y };
             return true;
         }

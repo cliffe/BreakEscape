@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { riteTriggerNow, RITE_AUTO_ORDER, deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName } from './deduction-strings.js';
+import { riteTriggerNow, riteTideFull, RITE_AUTO_ORDER, deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -1556,7 +1556,86 @@ export function installDeductionRuntime({
             if (typeof s !== 'string' || !suspects.includes(s) || openAccusations.has(s)) continue;
             openAccusations.set(s, Date.now());
             if (koNow(s)) { if (bodySearch) bodySearch.restore(s); else settleAfterKo(s); }
+            // Standing and calm with the accusation open: a shot answered behind a rite screen that the reload took away,
+            // so the player plays on as after its X (releaseHeldShots). With the tide standing the screen comes back and
+            // a member calmed at the fight ceiling stays calm.
+            // A member away (hidden, gone, talk closed by a scene, out of their own room) stays calm until back (turnWhenBack),
+            // and so does one calmed at this load for being hidden, even if the story has shown them since
+            // A KO Respawn's load turns nobody: the fight was just lost, and its lost settle may not have reached the server
+            else if (window.loadIsRespawn !== true && !tideStands() && !isLocked(s)) {
+                if (memberAway(s) || calmedHidden.has(s)) { awayTurns.add(s); turnWhenBack(); } else loadTurn(s);
+            }
         }
+    }
+    /**
+     * Saved hostility is back before this runtime seeds anything (game.js restoreHostility). An accused member the story
+     * has hidden is calmed at game_loaded: hidden, nobody is hostile, and the turn waits like any other away one
+     * (seedFightingAccusations, turnWhenBack). Only the case view's `fighting`; nobody else's hostility is touched.
+     */
+    const calmedHidden = new Set();
+    function calmHiddenAccused() {
+        if (!installed || kase.finale === true || !Array.isArray(kase.fighting)) return;
+        const nm = window.npcManager;
+        for (const s of kase.fighting) {
+            if (typeof s !== 'string' || !suspects.includes(s) || !hostileNow(s) || koNow(s)) continue;
+            if (nm?.isHiddenByMapping?.(s) !== true && nm?.getNPC?.(s)?.isVisible !== false) continue;
+            try {
+                window.npcBehaviorManager?.getBehavior?.(s)?.setHostile?.(false);
+                if (hostileNow(s)) window.npcHostileSystem?.setNPCHostile?.(s, false);
+                calmedHidden.add(s);
+            } catch (e) { /* they stay as saved */ }
+        }
+    }
+    /**
+     * Away from the fight, as the engine shows it for anyone: hidden by a mapping or not visible (walked out, fled from
+     * something loose; saved hidden from the moment a walk-out starts), walking out or in, talk closed by a scene (talk-closed.js), or standing in a room other than their own. No record
+     * (room not loaded) is not away. Twin of apply-actions.js quest_reveal memberAway, plus the scene and the room.
+     */
+    function memberAway(s) {
+        try { if (window.talkClosed?.talkClosedByScene?.() === true) return true; } catch (e) { /* not closed */ }
+        const nm = window.npcManager;
+        const npc = nm?.getNPC?.(s);
+        if (nm?.isHiddenByMapping?.(s) === true || npc?.isVisible === false) return true;
+        const bm = window.npcBehaviorManager;
+        // A walk under way, out or in (npc-walk.js): turned mid-walk-in, the walker stops where it stands and never
+        // sends npc_arrived, which a mission may need; the turn waits for the arrival instead
+        try { if (bm?.isWalkingOut?.(s) === true || bm?.walks?.has?.(s) === true) return true; } catch (e) { /* not walking */ }
+        const b = bm?.getBehavior?.(s);
+        const sprite = b?.sprite || npc?._sprite || npc?.sprite;
+        if (sprite && (sprite.visible === false || ('scene' in sprite && !sprite.scene))) return true;
+        return !!(b?.homeRoomId && b?.roomId && b.homeRoomId !== b.roomId);
+    }
+    // The tide stands: the rite's named mark, or the meter full (riteTideFull, the server's deduction_tide_full?)
+    const tideStands = () => riteTideFull(globals(), (window.gameScenario || scenario)?.doom?.max ?? null);
+    // Reload turns put off while the member was away. Each stays open as an accusation whatever happens here: one who
+    // never comes back stays calm with it open, as before the reload turn existed.
+    const awayTurns = new Set();
+    let turnWaiting = false;
+    /** Back, but the player is in a chat or a minigame, or busy: turnWhenBack runs again once they are free. */
+    function turnWhenFree() {
+        if (turnWaiting) return;
+        turnWaiting = true;
+        idleWait().then((why) => { turnWaiting = false; if (why === 'idle') turnWhenBack(); });
+    }
+    function turnWhenBack() {
+        for (const s of [...awayTurns]) {
+            if (!installed || kase.finale === true || !openAccusations.has(s) || isLocked(s) || koNow(s) || hostileNow(s)
+                || tideStands()) { awayTurns.delete(s); continue; }
+            if (riteUp() || memberAway(s)) continue;
+            if (busy()) { turnWhenFree(); continue; } // nobody starts hitting mid-chat
+            awayTurns.delete(s);
+            loadTurn(s);
+        }
+    }
+    /**
+     * The reload turn: hostile again, quietly. npc_attacked:<id> is not announced a second time, so no scene mapped to it
+     * replays; its runtime listeners need nothing here (the walk-out promote is per session, and the first-punch
+     * warning is marked shown below, as shotAccused does).
+     */
+    function loadTurn(s) {
+        const kow = `${PREFIX.kow}${s}`;
+        if (!truthy(kow)) writeState(kow, true);
+        turnOnPlayer(s, { announce: false });
     }
     // ---- searching the body (accusation.searchBody): the search is the settle ---------------------------
     const searchBusy = new Set();
@@ -1815,14 +1894,66 @@ export function installDeductionRuntime({
      * others turn hostile as a late fight does, with the first-punch warning marked shown.
      */
     async function shot(body) {
-        const answer = await request('shot', body);
+        // shot.accuses "target": the server checks the player's room, so it gets the latest first; no sync, no shot
+        const targetOnly = isObj(deduction.shot) && deduction.shot.accuses === 'target';
+        if (targetOnly) {
+            let synced = false;
+            try { synced = (await (window.stateSync?.syncConfirmed?.({ attempts: 2 }) ?? true)) === true; } catch (e) { synced = false; }
+            // an unrelated unsaved section keeps syncConfirmed false: the server holding this room is enough
+            const room = window.currentPlayerRoom;
+            const roomHeld = typeof room === 'string' && room !== '' && window.stateSync?.confirmed?.currentRoom === room;
+            if (!synced && !roomHeld) return { ok: false, reason: 'sync' };
+        }
+        let answer;
+        try { answer = await request('shot', body); } catch (e) {
+            // A failed topic deal: refused before anything was spent, with the line a refused accusation gives
+            if (serverCode(e) === 'not_dealt') { warn(S.fightRefused); return { ok: false, reason: 'not_dealt' }; }
+            throw e;
+        }
         if (!answer || answer.ok !== true) return answer;
         const g = isObj(deduction.shot) ? deduction.shot.roundsGlobal : null;
         if (typeof g === 'string' && g && !isObj(answer.serverGlobals) && Number.isInteger(answer.rounds)) {
             try { window.stateSync?.applyServerWrites?.({ serverGlobals: { [g]: answer.rounds } }); } catch (e) { /* the next sync carries it */ }
         }
-        if (kase.finale !== true && !kase.closed) shotAccused(body && body.target, body && body.members);
+        // members: false: a failed deal, and the server left the members in the line out, so nobody here turns them
+        const members = targetOnly || answer.members === false ? [] : body && body.members;
+        // Gun fault B: answered while the rite screen is drawn (not while it only waits to open). The round is the server's, but nothing
+        // lands behind the screen: the answer is marked so the gun stays silent, and the accusations the server opened
+        // are held. Going below drops them (the finale counts an open accusation only for a member knocked out); the X
+        // and playing on mirrors them then, with the target turned hostile too, as he took no hit (releaseHeldShots).
+        if (riteUp()) {
+            if (kase.finale !== true && !kase.closed) holdShot(body && body.target, members);
+            return { ...answer, dropped: 'rite' };
+        }
+        if (kase.finale !== true && !kase.closed) shotAccused(body && body.target, members);
         return answer;
+    }
+    const heldShots = []; // { target, members } of shots answered behind the rite screen, until it closes
+    // Only while the screen is drawn (riteDrawn, set just before openRiteScreen): a shot during the wait for it to open
+    // (an idle wait, a fight holding the tide, a question) lands as an ordinary shot
+    const riteUp = () => riteDrawn || !!(riteHandle && typeof riteHandle.isOpen === 'function' && riteHandle.isOpen());
+    function holdShot(target, members) {
+        heldShots.push({ target, members: Array.isArray(members) ? [...members] : [] });
+    }
+    /** The rite screen is gone and the player plays on: each held shot's accusations are mirrored, once. */
+    function releaseHeldShots() {
+        if (!heldShots.length || riteUp()) return;
+        const list = heldShots.splice(0);
+        if (!installed || kase.finale === true || kase.closed || readG('pq_finale') === true) return; // went below: dropped
+        for (const { target, members } of list) {
+            shotAccused(target, members);
+            if (typeof target !== 'string' || !openAccusations.has(target)) continue;
+            turnOnPlayer(target);
+        }
+    }
+    /** A calm, standing accused turns hostile as a punched one does (the held shot's target; the reload seed, unannounced). */
+    function turnOnPlayer(s, { announce = true } = {}) {
+        try {
+            if (!hostileNow(s) && !koNow(s)) {
+                window.npcHostileSystem?.setNPCHostile?.(s, true);
+                if (announce) window.eventDispatcher?.emit?.(`npc_attacked:${s}`, { npcId: s, wasFriendly: true });
+            }
+        } catch (e) { /* the accusation stands either way */ }
     }
     function shotAccused(target, members) {
         const named = [target, ...(Array.isArray(members) ? members : [])];
@@ -2303,7 +2434,12 @@ export function installDeductionRuntime({
         else if (data.isHostile === false) { flPending.delete(data.npcId); settleWalkOut(data.npcId); } // a calm or a respawn reset ends the fight
     });
     for (const s of suspects) on(`npc_attacked:${s}`, (data) => { promoteWalkOut(s); onFirstPunch(s, data); });
-    on('game_loaded', () => { if (!installed) return; checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
+    on('game_loaded', () => { if (!installed) return; calmHiddenAccused(); checkHearsayStruck(); reconcileKOs(); showHeldNudges(); standDownHostiles(); settleWalkOuts({ keepWhileHostile: true }); });
+    // A member back from being away (walked in, the scene that closed talk over, the player came to them): the reload turn
+    on('room_entered', () => { if (awayTurns.size) turnWhenBack(); });
+    // npc_arrived is sent before the walk ends and before the mission's own mappings on it have run: the turn comes after
+    on('npc_arrived:*', () => { if (awayTurns.size) setTimeout(() => { if (installed) turnWhenBack(); }, 0); });
+    on('global_variable_changed:*', () => { if (awayTurns.size) turnWhenBack(); });
     on('room_entered', (data) => {
         if (!installed) return;
         reconcileKOs();
@@ -2455,6 +2591,7 @@ export function installDeductionRuntime({
     /** Open the rite screen (personal quests S6c). `trigger` decides whether it has an X (rite-screen.js). Resolves the handle or null. */
     let riteHandle = null;   // the open screen, so a second call returns it instead of stacking another
     let riteOpening = null;  // the open in flight, same reason
+    let riteDrawn = false;   // the screen is being drawn or is up: set just before openRiteScreen, cleared on every close path
     // Every trigger asked for while one open is in flight. A trigger with no X (the tide, all unmasked) outranks one with an X,
     // so a wrong-KO open waiting its turn is upgraded when the tide crosses before it shows, and the player cannot close it
     let riteWants = [];
@@ -2645,6 +2782,7 @@ export function installDeductionRuntime({
             const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display ?? scenario?.doom?.display, atRite, everyone: readG('pq_all_revealed') === true, goNote: deduction.strings?.goBelowNote, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
             // An accused still hostile counts as a fight left running even when none is reported (a capped or distant chaser)
             if (tideWanted() && fightCeilingOut() && (inLiveFight() || [...openAccusations.keys()].some((s) => hostileNow(s) && !koNow(s)))) calmFight();
+            riteDrawn = true;
             return openRiteScreen({
                 doc: doc || document,
                 view,
@@ -2659,10 +2797,17 @@ export function installDeductionRuntime({
                 onRestart: restart,
                 confirm: window.gameConfirm,
                 // The go-below effects wait for the screen to close, so the scene is already running when doors open
-                onClose: () => { const tail = afterRiteClose; afterRiteClose = null; if (tail) tail(); }
+                onClose: () => {
+                    riteDrawn = false;
+                    const tail = afterRiteClose; afterRiteClose = null;
+                    if (tail) tail();
+                    releaseHeldShots(); // a shot held behind the screen: dropped below, a fight on the X
+                    turnWhenBack();
+                }
             });
         } catch (e) {
             console.warn('[deduction] rite screen failed:', e);
+            if (riteDrawn) { riteDrawn = false; Promise.resolve().then(() => releaseHeldShots()); } // nothing is up: a held shot plays on
             for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t);
             return null;
         }
