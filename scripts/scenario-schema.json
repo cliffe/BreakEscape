@@ -149,10 +149,6 @@
       "type": "boolean",
       "description": "When false the map's decor cups cannot be picked up and the decor kettle, coffee machine and the like are plain scenery (no pour). The server enforces the same switch: a decor cup add is refused, and so is a scripted give_item of a decor cup (`decor: true` with a cup type). Default true. For a mystery whose props must not look like leads."
     },
-    "goodbyeSaidOnce": {
-      "type": "boolean",
-      "description": "When true a goodbye (a line said as #exit_conversation closes a chat) is not shown again when that chat is reopened, on the same page or after a reload: the choices open under the name alone. Left out or false: the last line said is shown again above the choices, goodbye or not. Turn it on only once no goodbye holds a code or instruction the player may need to read again."
-    },
     "techniqueHints": {
       "type": "string",
       "enum": ["ask", "show"],
