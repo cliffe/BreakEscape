@@ -1284,13 +1284,13 @@ v_objs = {
             { "text": "Morning at Innsmouth. You are on the first bus out, and you keep your eyes on the road.", "condition": "globalVars.village_grade === 'fed'" },
 <%# MB16: five lines at most (MAX_CARD_LINES), one from each group: the grade line above, why it came out so, the rite, %>
 <%# the water, then SAFETYNET, which is never pushed off. The why rows follow eh03's: one per mix of innocents hurt %>
-<%# (v_wronged_n), cultists left standing (v_standing_n) and cultists handed their find (pq_altar_waves), each 0, 1 or 2+. %>
+<%# (v_wronged_n), cultists left standing (v_standing_n) and cultists handed their keepsake (pq_altar_waves), each 0, 1 or 2+. %>
             { "text": "You caught every cultist and hurt nobody else.", "condition": "globalVars.v_wronged_n === 0 && globalVars.v_standing_n === 0 && globalVars.pq_altar_waves === 0" },
 <% v_why_cond = ->(var, n) { n == 2 ? "globalVars.#{var} >= 2" : "globalVars.#{var} === #{n}" } %>
 <% v_why_words = {
      'v_wronged_n'    => [nil, 'knocked out someone innocent', 'knocked out innocent people'],
      'v_standing_n'   => [nil, 'left a cultist free', 'left more than one cultist free'],
-     'pq_altar_waves' => [nil, 'gave a cultist the thing they asked you to find', 'gave cultists the things they asked you to find']
+     'pq_altar_waves' => [nil, 'gave a cultist the keepsake they were after', 'gave cultists the keepsakes they were after']
    } %>
 <% [0, 1, 2].product([0, 1, 2], [0, 1, 2]).reject { |mix| mix == [0, 0, 0] }.each do |mix| %>
 <%   parts = v_why_words.keys.each_with_index.map { |var, i| v_why_words[var][mix[i]] }.compact %>
@@ -1299,7 +1299,7 @@ v_objs = {
             { "text": <%= "That happened because you #{said}.".to_json %>, "condition": <%= cond.to_json %> },
 <% end %>
 <%# The rite. Stopped with somebody still free means enough were caught to stop it; the rest got away (the rite screen %>
-<%# says any cultist not caught will be down there). Missed = standing plus those handed their find. %>
+<%# says any cultist not caught will be down there). Missed = standing plus those handed their keepsake. %>
 <% v_missed_none = "globalVars.v_standing_n === 0 && globalVars.pq_altar_waves === 0" %>
 <% v_missed_one = "((globalVars.v_standing_n === 1 && globalVars.pq_altar_waves === 0) || (globalVars.v_standing_n === 0 && globalVars.pq_altar_waves === 1))" %>
             { "text": "The rite was stopped.", "condition": <%= "globalVars.v_rite_stopped === true && #{v_missed_none}".to_json %> },
