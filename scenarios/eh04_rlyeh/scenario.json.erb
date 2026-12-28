@@ -902,7 +902,7 @@ v_objs = {
     # every other object's reach range, off Ingrid's spot and clear of the west door's lane. No keyboard: it is
     # reached over the Wi-Fi.
     v_box.call('pc', 'camera_recorder', 'Camera recorder', 'aes_dvr1', 1.6, 3.0,
-               'The camera recorder. It keeps stills from the ship\'s cameras. It has no screen or keyboard.',
+               'The camera recorder. It keeps stills from the ship\'s cameras. It has no screen or keyboard. It\'s on the ship\'s Wi-Fi.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'recorder_stills', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' }, 'observations' => 'Stills from the ship\'s cameras.' },
                 { 'type' => 'notes', 'id' => 'recorder_upload_note', 'name' => 'Upload settings', 'takeable' => true, 'readable' => true,
@@ -985,7 +985,7 @@ v_objs = {
                                               'lockedHint' => 'A four-digit code. The kind people set to a year.')),
     # Jun's tablet: on the wall band under the left window, right of the clock. Reached only over the ship's Wi-Fi.
     v_box.call('pc', 'ito_tablet', "Jun's radio tablet", 'tablet', 2.15, 1.15,
-               "Jun's radio tablet, on charge in its wall bracket. It has no keyboard.", [],
+               "Jun's radio tablet, on charge in its wall bracket. It has no keyboard. It's on the ship's Wi-Fi.", [],
                v_ito_tablet_lock.merge('headless' => true)).merge('wallMounted' => true),
     # RA1: Ingrid's notes on the console ledge between the feed viewer and the PC, her book at the chart table's east
     # end; Jun's sheet and notepad on the deck by his spot. Needs a render check.
