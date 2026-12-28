@@ -182,6 +182,11 @@ test('a single folded toast reads "+1 earlier update (see Objectives)"', () => {
     assert.deepEqual(titles(out), ['b', 'c', 'd', 'W', '+1 earlier update (see Objectives)']);
 });
 
+test('a kept info toast (the early catch\'s fall) is not folded into "earlier updates"', () => {
+    const q = [entry('fall', 'info', { keep: true }), ...['a', 'b', 'c', 'd', 'e'].map((t) => entry(t))];
+    assert.ok(collapseHeldNotifications(q).some((e) => e[2] === 'fall'));
+});
+
 test('warnings and errors are never folded and keep their order', () => {
     const q = [entry('a'), entry('W1', 'warning'), entry('b'), entry('E1', 'error'), entry('c'), entry('d'), entry('e'), entry('f')];
     const out = collapseHeldNotifications(q);

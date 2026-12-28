@@ -219,7 +219,8 @@ test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; ever
     // 179: the Counts page's people line (bookHaveOne, bookHaveMany) and the refusal of a certain topic (askKnown)
     // 180: a member beaten without proof (stayedNoProof)
     // 181: the question before a call with no way back (makeCallAsk)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 181, 'a new overridable row updates this count');
+    // 182: the Ask about list when only hearsay is held about someone (askHeardOnly)
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 182, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);
