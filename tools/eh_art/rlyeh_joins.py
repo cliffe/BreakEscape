@@ -253,6 +253,77 @@ def broken_gangway(rng, img, planks, mud):
         draw.line(line, fill=(104, 96, 78, 255))
 
 
+def weed_clump(deck):
+    weed = deck.crop((10, 190, 26, 212))
+    out = Image.new('RGBA', weed.size)
+    for y in range(weed.height):
+        for x in range(weed.width):
+            r, g, b, a = weed.getpixel((x, y))
+            if g - r > 12:
+                out.putpixel((x, y), (r, g, b, a))
+    return out
+
+
+def basin_edges():
+    """Break the straight edges left round the basin: beside the gangway, along the deck line and above the wall."""
+    rng = random.Random(1228)
+    basin, deck, steps = sheet(BASIN), sheet(DECK), sheet(STEPS)
+    square = sheet(SQUARE)
+
+    # the hull's two square sides become torn plate and broken rock, interlocked
+    for y in range(0, 64):                                  # first lose the hull's ruled right-hand rim
+        for x in range(443, 448):
+            basin.putpixel((x, y), basin.getpixel((885 - x, y)))
+    plain = basin.copy()
+    for edge, reach in ((344, 14), (445, 9)):
+        lean = ragged(rng, 0, 64, -reach, reach, 4)
+        for y in range(0, 64):
+            cut = edge + lean[y]
+            for x in range(min(edge, cut), max(edge, cut)):
+                basin.putpixel((x, y), plain.getpixel((2 * edge - x - 1, y)))
+            shade(basin, cut, y, 0.45)
+            shade(basin, cut - 1, y, 0.7)
+    tip = ragged(rng, 64, 108, 0, 7, 3)                     # and the plate end below the wall is torn too
+    for i, y in enumerate(range(64, 108)):
+        for x in range(447 - tip[i], 448):
+            basin.putpixel((x, y), plain.getpixel((x + 24, y)))
+    clump = weed_clump(deck)
+    for xy in ((334, 40), (340, 8), (440, 30), (437, 4)):
+        basin.alpha_composite(clump, xy)
+
+    # silt lies in uneven tongues over the deck plates, down the whole line
+    mud = plain.crop((288, 164, 328, 204))
+    reach = ragged(rng, 66, 300, 3, 44)
+    for i, y in enumerate(range(66, 300)):
+        for x in range(reach[i]):
+            if x > reach[i] - 10 and (x + y) % 2:
+                continue
+            deck.putpixel((x, y), mud.getpixel((x % mud.width, y % mud.height)))
+    for xy in ((0, 70), (24, 96), (2, 150), (30, 206), (6, 232), (18, 268)):
+        deck.alpha_composite(clump, xy)
+
+    # above the wall the ground breaks off unevenly, with loose stone lying over the line
+    seam = steps.height - OVERLAP
+    spans = ((98, 330), (460, 512))
+    for x0, x1 in spans:
+        depth = ragged(rng, x0, x1, 0, 15, 4)
+        for i, x in enumerate(range(x0, x1)):
+            for y in range(seam - depth[i], seam):
+                shade(steps, x, y, 0.8)
+    stones = quay_blocks(square)
+    for n, x in enumerate((112, 150, 205, 238, 296, 476)):
+        stone = stones[n % 3].crop((2, 2, 2 + rng.choice((9, 12, 15)), 11))
+        for cx, cy in ((0, 0), (1, 0), (0, 1), (stone.width - 1, 0), (stone.width - 2, 0), (stone.width - 1, 1)):
+            stone.putpixel((cx, cy), (0, 0, 0, 0))
+        for y in range(stone.height):
+            for sx in range(stone.width):
+                shade(stone, sx, y, 0.75)
+        top = rng.randrange(3, 7)
+        steps.alpha_composite(stone, (x, seam - top))
+        basin.alpha_composite(stone.crop((0, top, stone.width, stone.height)), (x, 0))
+    return {BASIN: basin, DECK: deck, STEPS: steps}
+
+
 def square_hut():
     """The hut gets weathered sheet walls like its door front outside, and the step's planks run on indoors."""
     rng = random.Random(1010)
@@ -394,7 +465,7 @@ def thick_bulkhead():
 
 # (name, function); a later join paints on top of what earlier ones left
 JOINS = {'basin_square': basin_square, 'steps_basin': steps_basin, 'basin_deck': basin_deck, 'square_hut': square_hut, 'ship_walls': ship_walls,
-         'deck_break': deck_break, 'thick_bulkhead': thick_bulkhead}
+         'deck_break': deck_break, 'thick_bulkhead': thick_bulkhead, 'basin_edges': basin_edges}
 
 
 # The doorless doorways (eh_gap*) are opaque crops of the owner room's sheet, drawn over it: cut them again from the
