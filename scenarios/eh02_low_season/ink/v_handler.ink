@@ -127,7 +127,9 @@ Open your casebook. The three rules are at the top.
 === rooms_hint ===
 ~ hx_rooms_n += 1
 {
-- hx_rooms_n == 1: Housekeeping has a key to every room. Find the housekeeper.
+- hx_rooms_n == 1:
+    Housekeeping has a key to every room. Find the housekeeper.
+    For their computers and gadgets, use your laptop. Join the hotel Wi-Fi first, at the box on the landing by the lobby.
 - tc_breakins > 0: You've opened one. The rest work the same way: a key or a code near where they sleep, or your laptop.
 - else:
     Each guest keeps one thing locked: a bag, a box or a device. Keys and codes end up near where people sleep.

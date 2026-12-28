@@ -928,7 +928,7 @@ v_objs = {
                 v_relic.call('relic_amphora', 'Clay pot from the seabed', 'A clay pot with barnacles still on it, raised from the seabed.')]),
     # Break-in (Rhys): his camera on its tripod, still on the hotel Wi-Fi. Reached from the laptop only.
     v_box.call('pc', 'rhys_camera', "Rhys's camera", 'hq_camera_tripod1', 10.4, 6.4,
-               "Rhys's camera on its tripod. It is on the hotel Wi-Fi.", [],
+               "Rhys's camera on its tripod. Your laptop can reach it once you join the hotel Wi-Fi at the box on the landing.", [],
                v_target.call('rhys', 'lounge-camera', [
                  { 'name' => 'camera_web', 'label' => 'Camera web page', 'port' => 80, 'product' => 'Shoreline CamLink', 'version' => '1.4',
                    'weaknesses' => [v_weak.call('rhys', 'cam_login', 'default_creds', 'maker_account',
@@ -970,7 +970,7 @@ v_objs = {
                 v_relic.call('relic_helmet', 'Old brass diving helmet', 'A brass diving helmet with a dented faceplate.')]),
     # Break-in (Colin): his fish-finder on charge on the shelf, still on the hotel Wi-Fi. Reached from the laptop only.
     v_box.call('pc', 'colin_finder', "Colin's fish-finder", 'tablet', 5.4, 2.2,
-               "Colin's fish-finder, on charge on the shelf. It is on the hotel Wi-Fi.", [],
+               "Colin's fish-finder, on charge on the shelf. It is on the hotel Wi-Fi. Join that from the landing and your laptop can get at it.", [],
                v_target.call('colin', 'laundry-fishfinder', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Shoal Mirror', 'version' => '3.0',
                    'weaknesses' => [v_weak.call('colin', 'finder_screen', 'misconfig', 'open_screens',
