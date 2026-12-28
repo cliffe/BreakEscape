@@ -312,13 +312,39 @@ v_credit = {
   }
 }
 
+# Clues by topic (README "Topic clues"; CLUE_PLAN_eh04_V3). 25 cells, five per person, dealt by the server at creation.
+# Location 0 is read by the door log, belongings 0 by the camera stills, interests 0 by the person's crew page
+# (planned: CR3 builds the pages), interests 1 by a favour. Belongings 1 has no route of its own.
+v_facts = {}
+v_s.each do |s|
+  v_facts["tc_#{s}_location_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'location', 'routes' => [
+    { 'via' => 'ops', 'id' => 'door_log', 'place' => 'The door log' }] } }
+  v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
+    { 'via' => 'osint', 'id' => "post_#{s}", 'place' => "#{v_first[s]}'s crew page", 'room' => 'bridge' }] } }
+  v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
+    { 'via' => 'favour', 'id' => s, 'place' => "A favour for #{v_first[s]}" }] } }
+  v_facts["tc_#{s}_belongings_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [
+    { 'via' => 'ops', 'id' => 'camera_stills', 'place' => 'The camera stills' }] } }
+  v_facts["tc_#{s}_belongings_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [] } }
+end
+# Story marks (plan section 6): one fixed Cyber Security slip per person, the same every game, never a cell or on the
+# key. Award paths come in a later slice. Holding one opens that person's "About ..." talk (tc_mark_<s>).
+v_mark_text = {
+  'solheim' => 'Left the bridge PC signed in when she went off watch.',
+  'brooks' => 'Answered the 08:40 look-alike email.',
+  'bell' => 'His laptop sent his survey plot to the camp.',
+  'ito' => "His handset joined the camp's open network by itself.",
+  'karimi' => "Posted the ship's position on a public forum."
+}
+v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
+
 v_case = {
   'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
                { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' },
                { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => "Skerry's bosun" },
                { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
-  'intelFacts' => {},
+  'intelFacts' => v_facts,
   'deduction' => {
     'title' => 'Who answers to the island?',
     'verdictNoun' => { 'guilty' => 'Answers to the island', 'clear' => 'Clear' },
