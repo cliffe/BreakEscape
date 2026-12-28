@@ -55,6 +55,7 @@ module ValidateNpcNeeds
     check_social(json, npcs, objs, issues)
     check_exchanges(json, npcs, issues)
     check_queues(json, npcs, objs, issues)
+    check_shared(objs, issues)
     npcs.each { |room_id, npc| check_npc(json, npc, room_id, objs, issues, npcs) }
     check_swivel(npcs, issues)
     check_poses(npcs, objs, issues)
@@ -1523,6 +1524,39 @@ module ValidateNpcNeeds
     out << Obj.new(id: item['id'], room: room_id, data: item, x: pos['x'].to_f, y: pos['y'].to_f)
     Array(item['contents']).each { |c| collect(c, room_id, out) }
     Array(item['itemsHeld']).each { |c| collect(c, room_id, out) }
+  end
+
+  # Shared PCs (NPC_NEEDS_SYSTEM 5.14): affordance.shared and affordance.busyBlocksFitting.
+  def self.check_shared(objs, issues)
+    objs.each do |o|
+      aff = o.data['affordance']
+      next unless aff.is_a?(Hash)
+
+      where = "object '#{o.id || o.data['name']}' affordance"
+      if aff.key?('shared')
+        if ![true, false].include?(aff['shared'])
+          issues << "❌ ERROR: #{where}.shared must be true or false."
+        elsif aff['shared'] && o.data.key?('owner')
+          issues << "❌ ERROR: #{where}.shared cannot be combined with owner: an owned PC is one person's. Drop one of them."
+        end
+      end
+      next unless aff.key?('busyBlocksFitting')
+
+      cfg = aff['busyBlocksFitting']
+      next if cfg == false
+
+      unless cfg == true || (cfg.is_a?(Hash) && %w[hint of].all? { |k| !cfg.key?(k) || (cfg[k].is_a?(String) && !cfg[k].empty?) })
+        issues << "❌ ERROR: #{where}.busyBlocksFitting must be true or an object { hint, of } of non-empty strings."
+        next
+      end
+      watched = cfg.is_a?(Hash) && cfg['of'] ? objs.find { |x| x.id == cfg['of'] } : o
+      if watched.nil?
+        issues << "❌ ERROR: #{where}.busyBlocksFitting.of names '#{cfg['of']}', which is no object."
+      elsif list(watched.data['affordance'].is_a?(Hash) ? watched.data['affordance']['satisfies'] : nil).empty?
+        issues << "⚠️ WARNING: #{where}.busyBlocksFitting watches an object that satisfies no need, so nobody uses it and nothing is ever refused."
+      end
+      issues << "⚠️ WARNING: #{where}.busyBlocksFitting does nothing without requiresItem on the same object." unless o.data['requiresItem']
+    end
   end
 
   def self.list(v)
