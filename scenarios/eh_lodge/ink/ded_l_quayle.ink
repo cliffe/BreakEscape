@@ -197,7 +197,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 + {not quayle_done() and not ded_l_quayle_cold and not quayle_went_cold} [Ask about... #kind:ask #ask_about] -> quayle_ask_t
 + {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
 + {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed} [I've found what you asked for. #kind:show] -> quayle_relic_give
-+ {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle] -> quayle_mark
++ {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle #needs_reason:needs_mark] -> quayle_mark
 + {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
 + [I'll let you get back to your book. #kind:leave]
     Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation

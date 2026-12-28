@@ -183,7 +183,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
 + {not menon_done() and not pq_finale and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
 + {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed} [I've found what you asked for. #kind:show] -> menon_relic_give
-+ {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon] -> menon_mark
++ {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon #needs_reason:needs_mark] -> menon_mark
 + [I'll let you get on. #kind:leave]
     Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
     -> hub.topics
