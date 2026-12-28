@@ -44,6 +44,23 @@ export const RITE_STRINGS = Object.freeze({
     close: 'Close'
 });
 
+/**
+ * E1: a mission's own words for the screen (`doom.riteStrings`), each key at most this long (the schema's and the
+ * validator's twins). `below` is the uncaught-cultists line (RITE_STRINGS.unmasked); `tide` may use <readout>, the bar's
+ * own display (a band name, feet, a percentage), as well as <level> and <max>. Anything else, a non-string, an empty or an
+ * over-long value is ignored and today's words stay.
+ */
+export const RITE_OWN_MAX = Object.freeze({ title: 40, tide: 60, why: 60, noCauses: 160, go: 24, below: 200 });
+export function riteOwnStrings(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+    for (const [k, max] of Object.entries(RITE_OWN_MAX)) {
+        const v = Object.prototype.hasOwnProperty.call(raw, k) ? raw[k] : undefined;
+        if (typeof v === 'string' && v.trim() && v.trim().length <= max) out[k] = v.trim();
+    }
+    return out;
+}
+
 /** Triggers where the player chose to go below (an X leaves the screen); the tide standing and all unmasked have no X. */
 const X_TRIGGERS = new Set(['seal', 'last_bell', 'wrong_ko']);
 export const triggerHasX = (trigger) => X_TRIGGERS.has(trigger);
@@ -54,9 +71,12 @@ const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in va
  * The screen's content, pure. `data` is the server's answer ({ level, max, drift, causes: [{ amount, reason, count }] });
  * `display` is the gauge's own readout config: a feet gauge shows the tide in feet here too.
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
+ * `strings` is the mission's `doom.riteStrings` (riteOwnStrings); without it the view is exactly today's.
  */
-export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false, everyone = false, goNote = '' } = {}) {
-    const R = RITE_STRINGS;
+export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false, everyone = false, goNote = '', strings } = {}) {
+    const own = riteOwnStrings(strings);
+    // own.below replaces the uncaught-cultists line (unmasked), not RITE_STRINGS.below (the tier's "Below: <tier>.")
+    const R = { ...RITE_STRINGS, ...(own.title ? { title: own.title } : {}), ...(own.below ? { unmasked: own.below } : {}) };
     const d = data && typeof data === 'object' ? data : {};
     const level = Number.isFinite(d.level) ? d.level : null;
     const max = Number.isFinite(d.max) && d.max > 0 ? d.max : 100;
@@ -87,8 +107,9 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         max,
         fillPercent: level === null ? 0 : Math.max(0, Math.min(100, Math.round((level / max) * 100))),
         tideLine: level === null ? ''
-            : feet ? fill(R.tideFeet, { reading: readout(display, level, max) })
-                : fill(R.tide, { level, max }),
+            : own.tide ? fill(own.tide, { level, max, readout: readout(display, level, max) })
+                : feet ? fill(R.tideFeet, { reading: readout(display, level, max) })
+                    : fill(R.tide, { level, max }),
         tierLabel: tierInfo ? tierInfo.label.toUpperCase() : '',
         belowLine: fed ? R.lostBelow : below ? (tierInfo.below || fill(R.below, { tier: below.tier })) : '',
         because: !below ? '' : fed ? (below.fedParts.length ? fill(R.lostBecause, { parts: below.fedParts.join(', ') }) : '') : below.because,
@@ -98,7 +119,9 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         atRite: (Array.isArray(atRite) ? atRite : []).filter((n) => typeof n === 'string' && n).map((n) => fill(R.atRite, { name: n })),
         sentence: fed ? R.lostNext : trigger === 'all_revealed' ? R.allUnmasked
             : !everyone && (Array.isArray(atRite) ? atRite : []).some((n) => typeof n === 'string' && n) ? R.others : R.unmasked,
-        goNote: typeof goNote === 'string' ? goNote.trim() : ''
+        goNote: typeof goNote === 'string' ? goNote.trim() : '',
+        // The screen's own headings and button, only when the mission gives any (openRiteScreen falls back to RITE_STRINGS)
+        ...(own.why || own.noCauses || own.go ? { words: { ...(own.why ? { why: own.why } : {}), ...(own.noCauses ? { noCauses: own.noCauses } : {}), ...(own.go ? { go: own.go } : {}) } } : {})
     };
 }
 
@@ -136,7 +159,9 @@ export function pauseGameUnderRite(win = typeof window !== 'undefined' ? window 
 export const RITE_ARM_MS = 600;
 
 export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, confirm, onClose, win, armMs = RITE_ARM_MS } = {}) {
-    const R = RITE_STRINGS;
+    // The mission's own heading, empty line and button (view.words, from riteView), over today's words
+    const W = view.words && typeof view.words === 'object' ? view.words : {};
+    const R = { ...RITE_STRINGS, ...riteOwnStrings({ why: W.why, noCauses: W.noCauses, go: W.go }) };
     const flagWin = win || (typeof window !== 'undefined' ? window : null);
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
@@ -148,7 +173,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('data-blocks-ring', '');   // a call waits for the rite (phone-ringer-dom.js isPaused)
-    overlay.setAttribute('aria-label', R.title);
+    overlay.setAttribute('aria-label', view.title || R.title);
     overlay.dataset.trigger = String(view.trigger || '');
     const card = el('div', 'rite-card');
     card.tabIndex = -1;
