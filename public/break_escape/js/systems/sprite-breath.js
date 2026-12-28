@@ -9,6 +9,9 @@
  * an image of the rows above it is drawn 1px lower, so nothing leaves a gap. Each figure
  * gets its own phase. Off under reduced motion and for sprites with a glow (postFX).
  *
+ * While down, sprite.breathCut is the cut row (else null), for anything that draws over the figure
+ * (atmosphere/screen-light.js).
+ *
  * No imports: seating.js and npc-poses.js import this module statically, so a JS test
  * harness that copies either file must copy this one too.
  */
@@ -71,11 +74,13 @@ export function updateBreath(holder, sprite, on, depthStep = 0.001) {
     if (!rows || !breathDown(now, b.phase)) {
         if (b.img) b.img.setVisible(false);
         if (b.crop) { sprite.setCrop(); b.crop = null; }
+        sprite.breathCut = null;
         return;
     }
     const w = sprite.frame.width, h = sprite.frame.height;
     const crop = `${sprite.frame.name}|${rows.cut}`;
     if (b.crop !== crop) { sprite.setCrop(0, rows.cut, w, h - rows.cut); b.crop = crop; }
+    sprite.breathCut = rows.cut;
     if (!b.img) {
         b.img = sprite.scene.add.image(0, 0, sprite.texture.key, sprite.frame.name);
         sprite.once('destroy', () => { b.img?.destroy(); b.img = null; });
@@ -99,5 +104,6 @@ export function endBreath(holder, sprite) {
     if (!b) return;
     b.img?.destroy();
     if (b.crop && sprite?.active) sprite.setCrop();
+    if (sprite) sprite.breathCut = null;
     holder.breath = null;
 }
