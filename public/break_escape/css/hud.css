@@ -1606,6 +1606,7 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
 .rite-causes { list-style: none; margin: 0 0 4px; padding: 0; }
 .rite-cause { margin: 0; }
 .rite-line { margin: 2px 0; }
+.rite-line.rite-early { margin: 0 0 10px; color: #ffd166; }
 .rite-drift, .rite-because { color: #9fb4a0; }
 .rite-below, .rite-here, .rite-why { margin-bottom: 10px; }
 .rite-below-line { color: #ffd166; }

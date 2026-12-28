@@ -179,6 +179,12 @@ module BreakEscape
       assert_not view['thresholds'].first.key?('actions')
     end
 
+    test "a mission's own words for the rite screen reach the page, and only when it has some" do
+      cfg = { 'label' => 'The Storm', 'max' => 100, 'riteStrings' => { 'tide' => 'The storm: <readout>' } }
+      assert_equal({ 'tide' => 'The storm: <readout>' }, BreakEscape::Game.doom_public_view(cfg)['riteStrings'])
+      assert_not BreakEscape::Game.doom_public_view(cfg.except('riteStrings')).key?('riteStrings')
+    end
+
     # Guard: every social.deduction key the schema allows is either sent to the browser (PUBLIC_KEYS, or a
     # nested whitelist) or named here as server-only with its reason. A new key that is neither fails this
     # test, so a client-read key cannot be silently dropped (showMarked, verdictBeat).
