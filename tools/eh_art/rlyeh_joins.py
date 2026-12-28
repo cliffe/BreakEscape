@@ -1082,6 +1082,13 @@ def open_cut():
     med = np.median(rgb, axis=1)
     ship = np.abs(rgb - med[:, None, :]).sum(-1) > 24
     a[:24][~ship] = 0
+    # the fight draws room_eh04k_run_deck_hull.png (tools/eh_art/run_deck_hull.py) in place of this sheet's ship: take
+    # its ship pixels (the rail without mist on it, the bow's top rail) so nothing changes on the deck when it swaps
+    hull_path = os.path.join(ROOT, f'{ART}/eh04k/room_eh04k_run_deck_hull.png')
+    if os.path.exists(hull_path):
+        hull = np.array(Image.open(hull_path).convert('RGBA'))
+        solid = hull[..., 3] == 255
+        a[solid] = hull[solid]
     out[RUN] = Image.fromarray(a, 'RGBA')
     return out
 
