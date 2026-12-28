@@ -1,0 +1,13 @@
+{
+  "key": "c7fca40c88643cb545d7c39732a35338",
+  "npc": "luis",
+  "text": "Three meals a day for a crew that never says thank you. Soup holds in a swell, so they get soup.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:10:46Z"
+}

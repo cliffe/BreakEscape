@@ -1,0 +1,13 @@
+{
+  "key": "a857b29b98865b86b2f3c2377b2dc559",
+  "npc": "luis",
+  "text": "Good. I only have the one phone, and I lose that.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:11:12Z"
+}

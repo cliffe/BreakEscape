@@ -1,0 +1,13 @@
+{
+  "key": "d2414592c522b04418e0409b55d3262a",
+  "npc": "luis",
+  "text": "Beatrix posts to her group right after every change of watch. Where we are, I think.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:11:43Z"
+}

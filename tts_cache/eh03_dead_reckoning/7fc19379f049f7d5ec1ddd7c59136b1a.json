@@ -1,0 +1,13 @@
+{
+  "key": "7fc19379f049f7d5ec1ddd7c59136b1a",
+  "npc": "beatrix",
+  "text": "Dev's phone only connects to his earbuds and the bridge speaker. He showed me.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:14:39Z"
+}

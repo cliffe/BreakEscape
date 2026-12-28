@@ -1,0 +1,13 @@
+{
+  "key": "a19f5eca3dde7acd9e82bbc9ee50aaa9",
+  "npc": "conor",
+  "text": "We'll be over the spot on time, whatever the captain orders.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:09:37Z"
+}

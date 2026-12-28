@@ -1,0 +1,13 @@
+{
+  "key": "26941679d82d2e82e174a6e185cce662",
+  "npc": "beatrix",
+  "text": "I can barely work one phone, dear.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:14:02Z"
+}

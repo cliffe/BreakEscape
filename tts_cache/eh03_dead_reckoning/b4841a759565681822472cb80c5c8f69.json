@@ -1,0 +1,13 @@
+{
+  "key": "b4841a759565681822472cb80c5c8f69",
+  "npc": "dev",
+  "text": "I've nothing to say to you.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:03:03Z"
+}

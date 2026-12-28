@@ -1,0 +1,13 @@
+{
+  "key": "377a10a6611472248554c66e42eddf25",
+  "npc": "beatrix",
+  "text": "There. Do you see it? Right where I told them it would be.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:15:46Z"
+}
