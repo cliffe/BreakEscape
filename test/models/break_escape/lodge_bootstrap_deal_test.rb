@@ -2,9 +2,9 @@
 
 require 'test_helper'
 
-# PQ 7c R1 B1: a dealt value must not reach the browser before it is earned. social.osint ships whole in the bootstrap, so
-# no dealt text may live there; dealt texts sit on room objects and profiles, which are served lazily. Two deals that differ
-# in a member's O cell must give an identical whole bootstrap, and no text any deal can write may appear in the bootstrap.
+# The lodge's topic-clue deal must not reach the browser before it is earned. Two games with different deals must give an
+# identical whole bootstrap, and no dealt clue text, role (cultist or innocent) or solution may appear in it, the free
+# opening clue apart.
 module BreakEscape
   class LodgeBootstrapDealTest < ActiveSupport::TestCase
     PATH = Engine.root.join('scenarios/eh_lodge/scenario.json.erb')
@@ -13,59 +13,55 @@ module BreakEscape
       JSON.parse(ScenarioBinding.render(File.read(PATH)))
     end
 
+    # The bootstrap and the case, with the one free clue taken out: the opening cell is earned at game creation, so its
+    # own sentence rightly ships (checked here), and only that field
     def bootstrap_for(rendered, seed)
       game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user), scenario_data: rendered.deep_dup)
-      game.deal_deduction_case!(seed: seed)
+      assert game.deal_topic_clues!(seed: seed), "seed #{seed}: eh_lodge is dealt"
       game.save(validate: false)
-      [JSON.generate(game.filtered_scenario_for_bootstrap), game.scenario_data.dig('social', 'deduction', 'roleSets', 'dealt')]
+      ded = game.scenario_data.dig('social', 'deduction')
+      tc = ded['topicClues']
+      cell = tc.dig('opening', 'cell')
+      suspect, topic, index = TopicObjectTexts.parse_cell(cell)
+      clue = tc.dig('dealt', 'tiles', suspect, topic, index)
+      boot = JSON.parse(JSON.generate(game.filtered_scenario_for_bootstrap))
+      opened = boot.dig('social', 'intelFacts', cell)
+      assert opened && opened.delete('text') == tc.dig('clues', clue, 'text'), "seed #{seed}: the opening clue is not the dealt one"
+      [boot, ded]
     end
 
-    def o_states(deal)
-      %w[ded_l_quayle ded_l_wrona].map { |m| DeductionDealer.cell_state(deal, m, 'O') }
-    end
-
-    test 'two deals with different O cells give the same whole bootstrap' do
+    test 'two different deals give the same whole bootstrap' do
       rendered = authored
-      first, deal = bootstrap_for(rendered, 1)
+      first, ded = bootstrap_for(rendered, 1)
       other = nil
       (2..200).each do |seed|
-        json, d = bootstrap_for(rendered, seed)
-        next unless o_states(d) != o_states(deal)
+        boot, d = bootstrap_for(rendered, seed)
+        next if d['solution'] == ded['solution'] || d['topicClues']['dealt']['tiles'] == ded['topicClues']['dealt']['tiles']
 
-        other = json
+        other = boot
         break
       end
-      assert other, 'a second deal with different Quayle/Wrona O cells exists'
-      assert_equal JSON.parse(first), JSON.parse(other)
+      assert other, 'a second deal with a different solution and different clues exists'
+      assert first == other, 'the bootstrap differs between deals'
     end
 
-    # Hearsay deal R1 (MAJOR): no card's stance reaches the bootstrap, met NPC or not. GET /ink sends a met NPC's own.
-    test 'the bootstrap names no hearsay stance VAR, and a sync cannot store one' do
+    test 'the bootstrap holds no dealt clue text, role or solution' do
       rendered = authored
-      names = rendered.dig('social', 'deduction', 'roleSets', 'hearsay').filter_map { |c| c['saysGlobal'] }
-      assert_equal 10, names.uniq.size, 'every lodge card names its stance VAR'
-      game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
-                      scenario_data: rendered.deep_dup)
-      game.deal_deduction_case!(seed: 3)
-      game.save(validate: false)
-      game.merge_global_variables!(names.to_h { |n| [n, true] }.merge('hearsay_dealt' => true))
-      stored = game.player_state['globalVariables'] || {}
-      (names + ['hearsay_dealt']).each { |n| refute stored.key?(n), "#{n} is never stored from a sync" }
-      game.player_state['encounteredNPCs'] = NpcRecords.scenario_npc_records(game.scenario_data).map { |n| n['id'] }
-      json = JSON.generate(game.filtered_scenario_for_bootstrap)
-      (names + ['hearsay_dealt']).each { |n| refute_includes json, n, "#{n} is not in the bootstrap" }
-    end
-
-    test 'no dealt text value appears anywhere in the bootstrap' do
-      rendered = authored
-      texts = rendered.dig('social', 'deduction', 'roleSets', 'texts')
-      # hearsay: what either stance of any card says (`said`) is told only by its NPC
-      said = rendered.dig('social', 'deduction', 'roleSets', 'hearsay').flat_map { |c| c.fetch('said').values_at('mark', 'clean') }
-      assert_equal 20, said.size
-      values = (texts.flat_map { |t| [t['mark'], *t['clean'].values] } + said).uniq
+      tc = rendered.dig('social', 'deduction', 'topicClues')
+      texts = tc['clues'].values.map { |c| c['text'] }
+      (tc['objectTexts'].values + tc['postTexts'].values).each { |e| texts.concat((e['texts'] || e['words']).values) }
+      assert_operator texts.size, :>, 100
       (1..40).each do |seed|
-        json, = bootstrap_for(rendered, seed)
-        values.each { |v| assert_not json.include?(JSON.generate(v)[1..-2]), "a dealt text is in the bootstrap: #{v[0, 40]}" }
+        boot, = bootstrap_for(rendered, seed)
+        json = JSON.generate(boot)
+        held = texts.uniq.count { |v| json.include?(JSON.generate(v)[1..-2]) }
+        assert_equal 0, held, "seed #{seed}: dealt clue texts are in the bootstrap (count)"
+        ded = boot.dig('social', 'deduction') || {}
+        assert_empty ded.keys & %w[solution roleSets], "seed #{seed}: a server-only key is in the bootstrap"
+        assert_empty (ded['topicClues'] || {}).keys & %w[dealt clues readers places objectTexts postTexts],
+                     "seed #{seed}: a server-only topicClues key is in the bootstrap"
+        # `tiles` is the authored board layout, never the dealt clues
+        assert ded.dig('topicClues', 'tiles') == tc['tiles'], "seed #{seed}: the public tiles are not the authored ones"
       end
     end
   end
