@@ -180,17 +180,18 @@ test('pillar: fadeW left out draws exactly as before; a wider pillar keeps the g
 
 // ---- SEA2: where the streaming sea may run --------------------------------------------------------------------------
 
-// SEA4: the wake on its own Graphics when the room has a wake picture.
-test('drawWorld: with wakeG the wake streaks go there and nothing else changes; without it, drawn as before', () => {
+// SEA4 put the wake streaks beside the picture on their own Graphics; SEA12 moved them to the stepped sea (they ran
+// still while the water ran past). drawWorld takes no wakeG now: the same world either way, and no wake in it.
+test('drawWorld: the same world with or without a wakeG, and no wake streaks in it (they run on the sea layer)', () => {
     const rec = () => { const r = []; let c = null; return { r, fillStyle(col, a) { c = [col, a]; return this; }, fillRect(x, y, w, h) { r.push([...c, x, y, w, h]); return this; },
         fillPoints() { return this; }, fillTriangle() { return this; }, fillEllipse() { return this; }, lineStyle() { return this; }, strokeRect() { return this; } }; };
     const o = { cx: 256, lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW: 844, viewH: 390, rooms: [] };
     const all = rec(); drawWorld(all, o);
     const w = rec(), wake = rec(); drawWorld(w, { ...o, wakeG: wake });
-    assert.ok(wake.r.length > 20, 'the wake streaks are drawn on their own');
-    const key = (a) => a.map((x) => x.join(',')).sort();
-    assert.deepEqual(key([...w.r, ...wake.r]), key(all.r), 'the same rects between the two');
-    assert.deepEqual(key(rec().r), []);
+    assert.equal(wake.r.length, 0, 'nothing on a wakeG');
+    assert.deepEqual(w.r, all.r);
+    const S = SCENERY.sea, foam = new Set([S.foam, S.foamDim, S.crestLight]);
+    assert.ok(!all.r.some((r) => foam.has(r[0])), 'no wake streaks');
 });
 
 // SEA11: no hull sheet on this branch: main's room picture shows its own sea, bow spray and wake.
@@ -222,4 +223,145 @@ test('no hull sheet: the drawn sea meets the picture\'s own sea in its tone, and
     assert.deepEqual(F.map((r) => [r[1], r[1] + r[3]]), [[SEA_RUN.foam.from, 320], [SEA_RUN.foam.from, 320]]);
     assert.equal(F[0][0] + F[0][2], DECK.x0 - SEA_RUN.hullMargin);
     assert.equal(F[1][0], DECK.x1 + SEA_RUN.hullMargin);
+});
+
+// ---- SEA12: the run rushes past (tmp/SEA12_HANDOVER.md has the numbers) ---------------------------------------------
+
+/** The stepped sea over an 844x390 view framed on the picture (at 0,0, waterline row 24, no hull sheet), `count` steps
+ * at ship's speed v from step 200: each step's rects and its pixels inside the sea's mask (raw: before the mask). */
+async function seaSteps(v, { count = 5, H = 390, lace = 1 } = {}) {
+    const S = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
+    const o = { lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW: 844, viewH: H, rooms: [] }, W = 844;
+    const x0 = 256 - W / 2, y0 = 24 - S.SCENERY.framing.lineY, margin = S.SEA_RUN.hullMargin;
+    const rects = S.seaRects({ ...o, margin, wake: true });
+    const fill = (buf, x, y, w, h) => {
+        for (let yy = Math.max(0, y - y0); yy < Math.min(H, y - y0 + h); yy++) for (let xx = Math.max(0, x - x0); xx < Math.min(W, x - x0 + w); xx++) buf[yy * W + xx] = 1;
+    };
+    const mask = new Uint8Array(W * H);
+    for (const r of [...rects, ...S.seaFoamRects({ rx: 0, ry: 0, rh: 320, margin }), ...(S.seaWakeRects?.(o) ?? [])]) fill(mask, r[0], r[1], r[2], r[3]);
+    const st = { n: 200, off: 0, acc: 0, d: 0, k: 0 }, out = [];
+    for (let i = 0; i < count; i++) {
+        S.seaAdvance(st, v);
+        const drawn = []; let c = 0;
+        const g = { fillStyle(col) { c = col; }, fillRect(x, y, w, h) { drawn.push([x, y, w, h, c]); } };
+        S.drawSeaMarks(g, { n: st.n, off: st.off, d: st.d, k: st.k, x0: x0 - 16, y0: y0 - 16, x1: x0 + W + 16, y1: y0 + H + 16,
+            rx: 0, ry: 0, rw: 512, rh: 320, rects, margin, tones: S.seaTones(false), lace });
+        const raw = new Uint8Array(W * H); for (const r of drawn) fill(raw, r[0], r[1], r[2], r[3]);
+        const px = raw.map((p, q) => p & mask[q]);
+        out.push({ n: st.n, off: st.off, d: st.d, k: st.k, drawn, raw, px, sum: px.reduce((a, b) => a + b, 0) });
+    }
+    return { S, out, W, H, x0, y0 };
+}
+
+test('SEA12: at full speed at least as much mark and foam as at rest, in streaks a step can follow, no lone pixels; still the fastest moment', async () => {
+    const { S, out: rest, W, H } = await seaSteps(0);
+    const { out: full } = await seaSteps(S.FLOW.vmax);
+    const mean = (a) => a.reduce((s, x) => s + x, 0) / a.length;
+    const restPx = mean(rest.map((s) => s.sum)), fullPx = mean(full.map((s) => s.sum));
+    assert.ok(fullPx >= restPx, `full speed ${Math.round(fullPx)} px against ${Math.round(restPx)} at rest`);
+    // The fastest moment: the step and the rate both rise with the speed.
+    const d = S.seaStepPx(S.FLOW.vmax);
+    for (const f of [0, 0.25, 0.5, 0.75]) assert.ok(S.seaStepPx(S.FLOW.vmax * f) < d, `slower at ${f}`);
+    assert.ok(S.seaStepRate(S.FLOW.vmax) >= 12 && S.seaStepRate(S.FLOW.vmax) <= 16, 'run steps 12-16 a second');
+    // A step is at most about two thirds of the gap between the rows that always show (every second row).
+    assert.ok(d <= (2 * S.SEA_RUN.cellH) * 2 / 3 + 0.7, `step ${d} px against rows ${2 * S.SEA_RUN.cellH} px apart`);
+    // Streaks: vertical runs of painted pixels (a gap of up to 2 rows is a break in one streak), the ones longer than any mark stamp (10+, a stamp is 1-8 rows): their
+    // median is at least 1.5 steps, so a step is at most two thirds of a streak.
+    const runs = [];
+    const s0 = full[2];
+    for (let x = 0; x < W; x++) {
+        let len = 0, gap = 0;
+        for (let y = 0; y <= H; y++) {
+            const on = y < H && s0.px[y * W + x];
+            if (on) { len += gap + 1; gap = 0; } else if (len && ++gap > 2) { if (len >= 10) runs.push(len); len = 0; gap = 0; }
+        }
+    }
+    runs.sort((a, b) => a - b);
+    const med = runs[runs.length >> 1] ?? 0;
+    assert.ok(runs.length > 100 && med >= 1.5 * d, `${runs.length} streaks, median ${med} px against a ${d} px step`);
+    // Followable by eye: from one step to the next, a fair share of what is drawn lies where something was drawn before
+    // (the streaks overlap where they were); at rest (1 px a step) much more.
+    const overlap = (a, b) => { let n = 0, m = 0; for (let q = 0; q < a.px.length; q++) if (b.px[q]) { m++; if (a.px[q]) n++; } return n / Math.max(1, m); };
+    const fo = mean([1, 2, 3].map((q) => overlap(full[q], full[q + 1])));
+    assert.ok(fo >= 0.2, `full speed: ${fo.toFixed(2)} of a step's pixels lie on the last step's`);
+    // No lone pixels in what is drawn (before the mask), at rest and at full speed.
+    for (const s of [rest[2], full[2]]) {
+        let lone = 0;
+        for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+            const q = y * W + x;
+            if (s.raw[q] && !s.raw[q - 1] && !s.raw[q + 1] && !s.raw[q - W] && !s.raw[q + W]) lone++;
+        }
+        assert.equal(lone, 0, `lone pixels at k ${s.k}`);
+    }
+});
+
+test('SEA12: the hull foam is solid broken pieces 1-2 px wide hugging the hull, only while the ship moves', async () => {
+    const { S, out: full } = await seaSteps(S_VMAX());
+    const foam = new Set(S.seaTones(false).foam), F = S.SEA_RUN.foam, m = S.SEA_RUN.hullMargin;
+    let pieces = 0;
+    for (const s of full) {
+        for (const [x, y, w, h, c] of s.drawn) {
+            if (!foam.has(c) || y < F.from) continue;
+            pieces++;
+            assert.ok(w >= 1 && w <= 2, `piece ${w} px wide`);
+            assert.ok(h >= 2 && h <= 14, `piece ${h} px long`);
+            const left = x + w <= S.DECK.x0 - m, inner = left ? S.DECK.x0 - m - (x + w) : x - (S.DECK.x1 + m);
+            assert.ok(inner >= 0 && inner + w <= F.zone, `piece ${x} within ${F.zone} px of the hull`);
+        }
+    }
+    assert.ok(pieces > 20, `${pieces} pieces`);
+    const { out: rest } = await seaSteps(0);
+    for (const s of rest) assert.ok(!s.drawn.some((r) => foam.has(r[4])), 'no hull foam at rest');
+});
+function S_VMAX() { return 280; }
+
+test('SEA12: nothing static beside the picture: drawWorld paints no wake; the sea layer\'s lace runs aft past both edges and fades out', async () => {
+    const { S, out: rest } = await seaSteps(0);
+    const lace = new Set([S.SCENERY.sea.foam, S.SCENERY.sea.foamDim, S.SCENERY.sea.crestLight, S.SCENERY.sea.crest]);
+    const w = []; let c = 0;
+    S.drawWorld({ fillStyle(col) { c = col; }, fillRect(x, y, ww, h) { w.push([x, y, ww, h, c]); } },
+        { cx: 256, lineY: 24, rx: 0, ry: 0, rw: 512, rh: 320, viewW: 844, viewH: 900, rooms: [], hull: false });
+    assert.ok(!w.some((r) => lace.has(r[4])), 'no static wake streaks in the world layer');
+    const { out: full } = await seaSteps(S.FLOW.vmax);
+    for (const [name, run] of [['rest', rest], ['full', full]]) {
+        const side = (s, left) => s.drawn.filter((r) => lace.has(r[4]) && r[1] < 320 && (left ? r[0] + r[2] <= 0 : r[0] >= 512));
+        for (const left of [true, false]) {
+            const bands = left ? S.SCENERY.sea.wakeLeft : S.SCENERY.sea.wakeRight;
+            let moved = 0, total = 0;
+            for (let q = 0; q + 1 < run.length; q++) {
+                const a = side(run[q], left), b = side(run[q + 1], left);
+                assert.ok(a.length > 4, `${name}: lace beside the ${left ? 'left' : 'right'} edge`);
+                for (const r of a) {
+                    assert.ok(r[1] >= bands[0][0] - 2, `${name}: lace from the painted wake's rows down (${r[1]})`);
+                    assert.ok(left ? r[0] >= -64 : r[0] + r[2] <= 512 + 64, `${name}: within 64 px of the edge`);
+                    assert.ok(r[2] >= 2 && r[3] >= 2, 'no lone pixels');
+                }
+                // Nothing stays put: no piece of one step is in the same place the next.
+                const key = (r) => r.slice(0, 4).join(',');
+                const before = new Set(a.map(key));
+                total += b.length; moved += b.filter((r) => !before.has(key(r))).length;
+                // Pieces live in the water's rows: most of the next step's water rows were there the step before.
+                const rows = new Set(a.map((r) => r[1] - run[q].off));
+                const kept = b.filter((r) => rows.has(r[1] - run[q + 1].off)).length / Math.max(1, b.length);
+                assert.ok(kept >= 0.4, `${name}: ${kept.toFixed(2)} of the lace runs on in the water`);
+            }
+            // A piece of other water may land where one was a step before (same row, x and width): rare, never most.
+            assert.ok(moved >= total * 0.97, `${name}: ${total - moved} of ${total} lace pieces where one was the step before`);
+            // Fading out: more within 16 px of the edge than 32-64 px out.
+            const dist = (r) => (left ? -(r[0] + r[2]) : r[0] - 512);
+            const all = run.flatMap((s) => side(s, left));
+            assert.ok(all.filter((r) => dist(r) < 16).length > all.filter((r) => dist(r) >= 32).length, `${name}: fades out`);
+        }
+    }
+    // No lace at all with none asked for at rest; at speed the lace shows even under a hull sheet.
+    const { out: none } = await seaSteps(0, { lace: 0 });
+    for (const s of none) assert.ok(!s.drawn.some((r) => lace.has(r[4])), 'no lace');
+    const { out: hullRun } = await seaSteps(S.FLOW.vmax, { lace: 0 });
+    assert.ok(hullRun.some((s) => s.drawn.some((r) => lace.has(r[4]))), 'lace at speed');
+    // A tall view: the wake below the picture runs aft too (nothing static there either).
+    const { out: tall } = await seaSteps(0, { H: 900 });
+    const below = (s) => s.drawn.filter((r) => lace.has(r[4]) && r[1] >= 320);
+    assert.ok(below(tall[0]).length > 10, 'wake below the picture');
+    const keys = new Set(below(tall[0]).map((r) => r.slice(0, 4).join(',')));
+    assert.ok(below(tall[1]).every((r) => !keys.has(r.slice(0, 4).join(','))), 'below the picture: every piece moved');
 });

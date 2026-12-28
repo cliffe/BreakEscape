@@ -971,10 +971,11 @@ test('wake picture: at the room origin, over the room picture and under him; hid
     assert.deepEqual([img.x, img.y], [64, 32]);
     const world = sc.nodes[PICTURE.layers.length + 1], d0 = sc.nodes[0].depth;
     assert.ok(img.depth > world.depth && img.depth < d0, 'over the painted world, under him');
-    const streaks = sc.nodes.find((n) => n.kind === 'graphics' && n !== world && n.fills > 0 && n.depth > world.depth && n.depth < img.depth);
-    assert.ok(streaks, 'the wake streaks on their own Graphics, under the picture');
+    const streaks = sc.nodes.find((n) => n.kind === 'graphics' && n !== world && n.fills > 0 && n.depth > d0 - 0.00393 && n.depth < img.depth);   // above the stepped sea (d0 - 0.00395)
+    // SEA12: the wake past the picture's edges runs with the water on the stepped sea's layer (drawSeaMarks' lace),
+    // so nothing is drawn under the wake picture any more.
+    assert.equal(streaks, undefined, 'no still wake streaks under the picture');
     assert.equal(img.visible, false, 'still: no wake');
-    assert.equal(streaks.visible, false);
     v.runUp(true, { at: clock.t, ms: cfg.ms.runUp });
     let sets = img.alphas, frames = 0, last = 0;
     for (let e = 0; e < cfg.ms.runUp; e += 16) {
@@ -982,18 +983,17 @@ test('wake picture: at the room origin, over the room picture and under him; hid
         const a = img.visible ? img.alpha : 0;
         assert.equal(Math.round(a * 20), a * 20, 'in 1/20 steps');
         assert.ok(a >= last, 'builds up'); last = a;
-        assert.deepEqual([streaks.visible, streaks.visible ? streaks.alpha : 0], [img.visible, a], 'the streaks follow');
     }
     assert.ok(img.alphas - sets <= 21 && img.alphas - sets < frames, `set only on change (${img.alphas - sets} of ${frames})`);
     assert.equal(img.visible, true); assert.equal(img.alpha, 1, 'full at the ram');
     assert.equal(v.seaSpeed(), FLOW.vmax);
     v.runUp(false); v.hit(1); step(FLOW.hitMs + 50);
-    assert.deepEqual([img.visible, streaks.visible], [false, false], 'gone with the hit');
+    assert.equal(img.visible, false, 'gone with the hit');
     v.runUp(true, { at: clock.t, ms: cfg.ms.runUp }); step(1000);
     v.setVisible(false);
-    assert.deepEqual([img.visible, streaks.visible], [false, false], 'hidden with the fight');
+    assert.equal(img.visible, false, 'hidden with the fight');
     v.destroy();
-    assert.deepEqual([img.destroyed, streaks.destroyed], [true, true]);
+    assert.equal(img.destroyed, true);
 });
 
 test('wake picture: reduced motion keeps it still (hidden); not loaded, or no tileset, everything is made and drawn exactly as now', () => {
@@ -1007,7 +1007,7 @@ test('wake picture: reduced motion keeps it still (hidden); not loaded, or no ti
     assert.deepEqual(shape(none), shape(bare), 'not loaded: as with no wake at all');
     const world = (w) => w.sc.nodes[PICTURE.layers.length + 1].fills;
     const withWake = wakeView();
-    assert.ok(world(withWake) < world(none), 'with the picture the streaks leave the world Graphics');
+    assert.equal(world(withWake), world(none), 'SEA12: the world is the same with or without the picture (no still wake in it)');
     for (const w of [none, bare, withWake]) w.v.destroy();
 });
 

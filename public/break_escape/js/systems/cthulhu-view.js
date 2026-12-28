@@ -18,7 +18,7 @@
  */
 import { glimpseDepth } from './glimpse.js';
 import { BEAT3, SCENERY, framingLine, framingOffset, heldFramingY, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky,
-    drawSeaMarks, seaRects, seaFoamRects, seaAdvance, seaTones, SEA_RUN, stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView, FLOW } from './cthulhu-scenery.js';
+    drawSeaMarks, seaRects, seaFoamRects, seaWakeRects, seaAdvance, seaTones, SEA_RUN, stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView, FLOW } from './cthulhu-scenery.js';
 
 // The rise: picture x runs of his wings' flat top edge, and the two claws hanging from it (x 140-184, 496-542, rows
 // 0-27), masked whole so nothing floats once the edge is torn.
@@ -401,7 +401,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     // drawn: the area last drawn [x0, y0, x1, y1]; args: drawSeaMarks' one argument object, reused.
     let hullImg = null, cityImg = null, seaG = null, seaShape = null, seaMask = null, seaR = [], seaMargin = 0;
     const sea = { st: { n: 0, off: 0, acc: 0, d: 0, k: 0 }, next: -1, last: -1, drawn: [0, 0, 0, 0], dirty: true, draws: 0, rects: 0 };
-    const seaArgs = { n: 0, off: 0, d: 0, k: 0, x0: 0, y0: 0, x1: 0, y1: 0, rx: 0, ry: 0, rects: seaR, margin: 0, tones: seaTones(false) };
+    const seaArgs = { n: 0, off: 0, d: 0, k: 0, x0: 0, y0: 0, x1: 0, y1: 0, rx: 0, ry: 0, rw: 512, rh: 320, rects: seaR, margin: 0, lace: 0, tones: seaTones(false) };
     const SEA_MARGIN = 16;   // px drawn past the view's edges, so a small camera move needs no redraw
     const seaFrame = (t, o, lineY) => {
         if (!seaG) return;
@@ -429,6 +429,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         const A = seaArgs, S = sea.st;
         A.n = S.n; A.off = S.off; A.d = S.d; A.k = S.k; A.x0 = D[0]; A.y0 = D[1]; A.x1 = D[2]; A.y1 = D[3];
         A.rx = o.x; A.ry = o.y; A.rects = seaR; A.margin = seaMargin; A.tones = seaTones(!!hullImg);
+        // The lace past the picture's edges: always with no hull sheet (main's picture paints its wake to the edges).
+        A.lace = hullImg ? 0 : 1;
         seaG.clear();
         sea.rects = drawSeaMarks(seaG, A);
         sea.draws++;
@@ -492,7 +494,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             if (wakeG) { wakeG.clear(); wakeImg.setPosition(o.x, o.y); }
             hullImg?.setPosition(o.x, o.y);
             cityImg?.setPosition(cx + SCENERY.city.dx, lineY - SCENERY.city.h);
-            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, wakeG, hull: !!hullImg });
+            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, hull: !!hullImg });
+            seaArgs.rw = rw; seaArgs.rh = rh;
             // Where the sea's marks may show (also their mask): up to the hull under the sheet, else clear of it.
             seaMargin = hullImg ? 0 : SEA_RUN.hullMargin;
             // With no sheet the marks also keep off the picture's own painted spray and wake (SCENERY.wake); the foam
@@ -502,6 +505,8 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                 seaShape.clear(); seaShape.fillStyle(0xffffff, 1);
                 for (const r of seaR) seaShape.fillRect(r[0], r[1], r[2], r[3]);
                 if (!hullImg) for (const r of seaFoamRects({ rx: o.x, ry: o.y, rh, margin: seaMargin })) seaShape.fillRect(r[0], r[1], r[2], r[3]);
+                // The lace starts at the picture's edges (seaRects keeps a margin there).
+                for (const r of seaWakeRects({ rx: o.x, ry: o.y, rw, rh })) seaShape.fillRect(r[0], r[1], r[2], r[3]);
             }
             sea.dirty = true;
             // The painted sea and deck take the room's light (from the waterline down), and the room's south, east

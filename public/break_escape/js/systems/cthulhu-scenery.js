@@ -285,32 +285,6 @@ export function drawDeckEdge(g, rx, y0, y1) {
 }
 
 /**
- * The wake below the picture: foam streaks run on from the hull's sides, slanting outward and breaking up as they go
- * (the picture's own wake stops at its last row). free(x, y): not over a real room.
- */
-export function drawWakeBelow(g, rx, rw, y0, y1, free = () => true) {
-    const S = SCENERY.sea, len = Math.min(120, y1 - y0);
-    for (const dir of [-1, 1]) {
-        const hull = dir < 0 ? rx + DECK.x0 : rx + DECK.x1;
-        for (let j = 0; j < 4; j++) {
-            const slope = 0.45 + 0.2 * j;
-            for (let y = 0; y < len; y += 2) {
-                const k = y / len;
-                if (hash(j * 97 + (y >> 3), hull) < k * 1.1 + j * 0.08) continue;   // breaks in 8-row pieces, not dots
-                const i = y >> 4, f = (y % 16) / 16;                                    // a slow, eased wobble
-                const wob = (hash(i, j + 3) * (1 - f) + hash(i + 1, j + 3) * f - 0.5) * 4;
-                const out = 4 + j * 12 + y * slope + wob;
-                const w = 2 * Math.max(1 + Math.floor(hash(j, (y >> 3) + 11) * 2), Math.ceil(slope + 1));   // rows overlap
-                const x = even(dir < 0 ? hull - out - w : hull + out);
-                if (!free(x, y0 + y) || !free(x + w, y0 + y)) continue;
-                g.fillStyle(j === 0 && k < 0.3 && hash(y, j) > 0.4 ? S.foam : k < 0.5 ? S.foamDim : S.crest, 1);
-                g.fillRect(x, y0 + y, w, 2);
-            }
-        }
-    }
-}
-
-/**
  * Thin ripples in the open sea next to the picture, as dense as the picture's own sea at its edge and thinning out
  * over blendPx, so no rectangle shows where the picture's sea meets the painted one.
  */
@@ -333,14 +307,12 @@ export function drawSeaBlend(g, rx, rw, top, bottom, blendPx = 96, free = () => 
 
 /**
  * Night sky above the waterline and dark sea below it, round the room picture (rx, ry, rw, rh) and over its pale top
- * band, continuing the wake where it meets the picture's edges and the deck below the picture's last row. Nothing is
- * painted over a real room below the picture (rooms: other rooms' { x, y, w, h }), so the next room shows there.
- * Drawn once per framing and view size; Graphics `g`. wakeG: the wake's streaks go there instead (the room has a wake
- * picture, and the view fades both with the streaming sea).
+ * band, and the deck below the picture's last row. Nothing is painted over a real room below the picture (rooms:
+ * other rooms' { x, y, w, h }), so the next room shows there. Drawn once per framing and view size; Graphics `g`.
+ * The wake beyond the picture's edges and below it runs with the water, so it is on the stepped sea's layer
+ * (drawSeaMarks' lace, SEA12), not here.
  */
-export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = [], wakeG = null, hull = false }) {
-    const wg = wakeG ?? g;
-    const S = SCENERY.sea;
+export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = [], hull = false }) {
     const { L, R, T, B } = worldEdges({ lineY, rx, ry, rw, rh, viewW, viewH });
     const bot = ry + rh;
     const below = rooms.filter((o) => o.y >= bot - 2 && o.x < R && o.x + o.w > L && o.w > 0 && o.h > 0);
@@ -368,24 +340,6 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = 
         fill(rx, lineY, 240, 2); fill(rx + 272, lineY, rw - 272, 2);
         fill(rx + rw - 2, lineY, 2, bot - lineY);
     }
-    // The wake runs on past the picture's edges, breaking up as it goes.
-    const wake = (bands, x0, dir) => {
-        for (const [a, b] of bands) {
-            const c = ry + (a + b) / 2;
-            for (let k = 0; k < 18; k++) {
-                if (hash(k, x0 + a) < k / 20) continue;              // breaks up further out
-                const x = x0 + dir * (k * 4 + 2) - (dir < 0 ? 4 : 0);
-                const yy = even(c + k * 2 + (hash(k, a) - 0.5) * 4);   // spreading back as it runs out
-                if (!free(x, yy)) continue;
-                wg.fillStyle(k < 4 && hash(k, b) > 0.5 ? S.foam : S.foamDim, 1);
-                wg.fillRect(x, yy, 4, 2);
-                if (k < 6 && b - a > 14) wg.fillRect(x, yy + 4, 4, 2);
-            }
-        }
-    };
-    wake(S.wakeLeft, rx, -1);
-    wake(S.wakeRight, rx + rw, 1);
-    drawWakeBelow(wg, rx, rw, bot, B, free);
     // The deck carries on below the picture, to the next real room or into the dark.
     const deckStop = stopAt(rx + DECK.x0, rx + DECK.x1);
     if (deckStop > bot) drawDeckEdge(g, rx, bot, deckStop);
@@ -430,15 +384,23 @@ export function seaTones(hull) { return hull ? SEA_TONES : SEA_LADDERS.picture; 
  * How the sea moves. Steps: the water holds still, then moves; rest steps a second at rest, rising with the ship's
  * speed to run at full speed (eased with it), drift px a second aft at rest (1 px a step). Marks: one per cellW x cellH
  * cell (rows staggered by half a cell), each living one of the lodge's chains once every life steps. While running,
- * a step is kept well under half the gap between marks above each other: every fourth row's marks (56 px apart) always
- * show, the rows between them go once a step passes thin2 px (28 px apart) or thin1 px (14 px apart), each cell at
- * its own point in [px, px + span). Foam: streaks along the hull from picture row foam.from down (where the hull runs
- * straight), in lanes lane px apart outward, one per period px in a lane (+8 a lane further out), len px long: longer
- * than a step, so each overlaps where it was. Margins keep the marks off the waterline and the hull.
+ * every second row's marks (28 px apart) always show and the odd rows go once a step passes thin1 px, each cell at
+ * its own point in [px, px + span), so a full-speed step (18 px) is about two thirds of the gap. Tails (SEA12): once a
+ * step reaches tail.from px each shown mark trails a streak up the screen (the water runs down it) of mul x the step
+ * + 0..extra px: a 2 px head piece in the mark's light tone, a gap, then a 1 px piece a px to one side, sometimes broken
+ * again, so a step is at most two thirds of a streak and the same streak overlaps where it was.
+ * Foam: broken pieces along the hull from picture row foam.from down (where the hull runs straight), in lanes lane px
+ * apart outward, one streak per period px in a lane (+10 a lane further out), len px long, cut into pieces piece px
+ * long with gap px between; zone: the strip beside the hull they stay inside. Lace (SEA12): the painted wake's foam
+ * carried on past the picture's edges (SCENERY.sea.wakeLeft/Right rows) and below its last row, in pieces that live in
+ * the water's rows, so they run aft with it, spreading out and fading over lace.zone px. Margins keep the marks off the
+ * waterline and the hull.
  */
 export const SEA_RUN = Object.freeze({ rest: 8, run: 16, drift: 8, cellW: 24, cellH: 14, life: 16,
-    thin2: Object.freeze([8, 2]), thin1: Object.freeze([3.5, 1.5]),
-    foam: Object.freeze({ lanes: 6, lane: 5, period: 72, len: Object.freeze([20, 40]), from: 150, zone: 34 }),
+    thin1: Object.freeze([3.5, 1.5]), tail: Object.freeze({ from: 4, mul: 2.5, extra: 7, gap: 2 }),
+    foam: Object.freeze({ lanes: 3, lane: 3, period: 56, len: Object.freeze([20, 40]), piece: Object.freeze([4, 14]),
+        gap: Object.freeze([2, 5]), from: 150, zone: 14 }),
+    lace: Object.freeze({ zone: 64, below: 120 }),
     hullMargin: 4, lineMargin: 2, strip: 8 });
 
 /** The band (index into tones.bands) for room-local row yl: lighter towards the horizon, darker below the picture. */
@@ -511,6 +473,16 @@ export function seaFoamRects({ rx, ry, rh, margin = SEA_RUN.hullMargin }) {
     return h > 0 ? [[rx + DECK.x0 - margin - F.zone, y, F.zone, h], [rx + DECK.x1 + margin, y, F.zone, h]] : [];
 }
 
+/**
+ * The strips just outside the picture's side edges, from the painted wake's first row there down to its last row, where
+ * the lace (drawSeaMarks) carries the painted wake on: lace.zone px wide, for the sea layer's mask only (seaRects keeps a
+ * hullMargin gap from the picture's edge there; the lace starts at the edge).
+ */
+export function seaWakeRects({ rx, ry, rw, rh }) {
+    const Z = SEA_RUN.lace.zone, S = SCENERY.sea, top = Math.min(S.wakeLeft[0][0], S.wakeRight[0][0]) - 2, h = rh - top;
+    return h > 0 ? [[rx - Z, ry + top, Z, h], [rx + rw, ry + top, Z, h]] : [];
+}
+
 /** Steps a second at ship's speed v (px/s), and the px the water moves aft in one such step. */
 export function seaStepRate(v) { const R = SEA_RUN; return R.rest + (R.run - R.rest) * clamp01(v / FLOW.vmax); }
 export function seaStepPx(v) { return (SEA_RUN.drift + Math.max(0, v)) / seaStepRate(v); }
@@ -573,11 +545,10 @@ export function seaMarkAt(ix, iy, n, R = SEA_RUN) {
         y: iy * R.cellH + ((hash(cs, iy * 5 + 6) * 4) | 0) + MARK_FY[c][age], stamp: f[2] };
 }
 
-/** Whether a cell's mark shows while a step is d px: every fourth row always, the rows between them thinned. */
+/** Whether a cell's mark shows while a step is d px: every second row always, the odd rows thinned. */
 export function seaRowShows(ix, iy, d, R = SEA_RUN) {
-    const m4 = ((iy % 4) + 4) % 4;
-    if (m4 === 0) return true;
-    const [px, span] = m4 === 2 ? R.thin2 : R.thin1;
+    if ((iy & 1) === 0) return true;
+    const [px, span] = R.thin1;
     return d < px + hash(ix, iy * 5 + 3) * span;
 }
 
@@ -593,17 +564,40 @@ function inRects(rects, x, y, w, h, whole) {
 }
 
 /**
+ * One lane of lace (SEA12): 2-row pieces on the water's even rows, from row yS for len rows, at x edge + dir * (u0 +
+ * row * slope) (dir -1: leftward), so a piece slides outward as the water carries it aft. The water's rows go in groups
+ * of 8 that show with chance p * (1 - f)^1.2 (f: how far down the lane), 2-6 px wide (wider near its start), in the
+ * painted wake's own tones (SCENERY.sea), dimmer further out. Returns the fillRects drawn.
+ */
+function laceLane(g, edge, dir, yS, len, u0, slope, off, p, y0, y1, seed) {
+    const S = SCENERY.sea, a = Math.max(yS, y0 - 2), b = Math.min(yS + len, y1);
+    let count = 0;
+    for (let y = a + ((a - off) & 1); y < b; y += 2) {
+        const grp = (y - off) >> 3, f = (y - yS) / len;
+        if (hash(grp, seed) > p * (1 - f) ** 1.2) continue;
+        const w = 2 + 2 * ((hash(grp, seed + 1) * (f < 0.3 ? 3 : 2)) | 0);
+        // Each group a short stroke of its own (a px further out a piece), set off a px either way.
+        const u = Math.round(u0 + (y - yS) * slope) + (((y - off) & 7) >> 1) + ((hash(grp, seed + 3) * 3) | 0) - 2;
+        g.fillStyle(f < 0.35 && hash(grp, seed + 2) > 0.5 ? S.foamDim : f < 0.7 ? S.crestLight : S.crest, 1);
+        g.fillRect(dir < 0 ? edge - Math.max(0, u) - w : edge + Math.max(0, u), y, w, 2); count++;
+    }
+    return count;
+}
+
+/**
  * The sea's marks and foam at one step on Graphics `g`, over x0..x1, y0..y1 (the camera's view and a margin): the
  * water has moved off px aft (down the screen); d: this step's px; k: the ship's speed share (foam only while > 0).
- * rects (seaRects): marks whose box misses them all are skipped (the layer is also masked to them); whole: a mark must
- * lie wholly inside one (for a layer with no mask). margin: the foam's gap from the hull (seaRects' margin).
- * Returns the fillRects drawn. Nothing is allocated here.
+ * rects (seaRects): marks whose box (tail included) misses them all are skipped (the layer is also masked to them);
+ * whole: a mark must lie wholly inside one (for a layer with no mask). margin: the foam's gap from the hull (seaRects'
+ * margin). rw, rh: the picture's size; lace: how strong the lace past its edges is at rest (1 with no hull sheet: the
+ * picture's painted wake reaches its edges; 0: lace only while the ship moves). Returns the fillRects drawn. Nothing
+ * is allocated here.
  */
-export function drawSeaMarks(g, { n, off, d = 0, k = 0, x0, y0, x1, y1, rx, ry, rects = null, whole = false, margin = SEA_RUN.hullMargin,
-    tones = SEA_TONES, R = SEA_RUN }) {
-    const CW = R.cellW, CH = R.cellH, pal = tones.marks;
+export function drawSeaMarks(g, { n, off, d = 0, k = 0, x0, y0, x1, y1, rx, ry, rw = 512, rh = 320, rects = null, whole = false,
+    margin = SEA_RUN.hullMargin, lace = 0, tones = SEA_TONES, R = SEA_RUN }) {
+    const CW = R.cellW, CH = R.cellH, pal = tones.marks, T = R.tail;
     let count = 0;
-    const iy0 = Math.floor((y0 - off - 12) / CH), iy1 = Math.ceil((y1 - off) / CH);
+    const iy0 = Math.floor((y0 - off - 12) / CH), iy1 = Math.ceil((y1 - off + (d >= T.from ? T.mul * d + T.extra + 1 : 0)) / CH);
     const ix0 = Math.floor((x0 - 32) / CW), ix1 = Math.ceil((x1 + 16) / CW);
     for (let iy = iy0; iy <= iy1; iy++) {
         for (let ix = ix0; ix <= ix1; ix++) {
@@ -616,30 +610,70 @@ export function drawSeaMarks(g, { n, off, d = 0, k = 0, x0, y0, x1, y1, rx, ry, 
             const x = ix * CW + (iy & 1) * (CW >> 1) + ((hash(cs, iy * 5 + 4) * (CW - 4)) | 0) - (ch.w >> 1) + f[0];
             const y = iy * CH + ((hash(cs, iy * 5 + 6) * 4) | 0) + MARK_FY[c][age] + off;
             const sw = MARK_STAMPS[f[2]][0], sh = MARK_STAMPS[f[2]][1];
-            if (x + sw <= x0 || x >= x1 || y + sh <= y0 || y >= y1) continue;   // off the area asked for
-            if (rects && !inRects(rects, x, y, sw, sh, whole)) continue;
+            // The streak the mark trails up the screen while the water runs (its length per cell, so it is followable).
+            const tl = d >= T.from ? Math.ceil(T.mul * d) + ((hash(cs, iy * 5 + 7) * (T.extra + 1)) | 0) : 0;
+            if (x + sw <= x0 || x >= x1 || y + sh <= y0 || y - tl >= y1) continue;   // off the area asked for
+            if (rects && !inRects(rects, x, y - tl, sw, sh + tl, whole)) continue;
             for (let j = 0; j < r.length; j += 5) { g.fillStyle(pal[r[j + 4]], 1); g.fillRect(x + r[j], y + r[j + 1], r[j + 2], r[j + 3]); }
             count += r.length / 5;
+            if (!tl) continue;
+            // Head: 2 px (1 on a small mark) in the light top tone, a third to a half of the streak, on the mark.
+            const h1 = Math.max(2, Math.round(tl * (0.35 + 0.15 * hash(cs, iy * 5 + 8))));
+            const w1 = sw >= 6 && hash(cs, iy * 5 + 9) > 0.3 ? 2 : 1, tx = x + ((sw - w1) >> 1);
+            g.fillStyle(pal[3], 1); g.fillRect(tx, y - h1, w1, h1); count++;
+            // After a gap, the rest 1 px wide in the body light tone, a column to one side, sometimes broken again.
+            const rest = tl - h1 - T.gap, top = y - h1 - T.gap;
+            if (rest < 2) continue;
+            const side = hash(cs, iy * 5 + 10) < 0.5, tx2 = w1 === 2 ? tx + (side ? 0 : 1) : tx + (side ? -1 : 1);
+            g.fillStyle(pal[2], 1);
+            if (rest >= 10 && hash(cs, iy * 5 + 11) > 0.5) {
+                const s = 3 + ((hash(cs, iy * 5 + 12) * (rest - 7)) | 0);
+                g.fillRect(tx2, top - s, 1, s); g.fillRect(tx2, top - rest, 1, rest - s - 2); count += 2;
+            } else { g.fillRect(tx2, top - rest, 1, rest); count++; }
+        }
+    }
+    // Lace: the painted wake carried on past the picture's edges and below its last row, running aft with the water.
+    const ls = Math.min(1, Math.max(lace * (0.8 + 0.2 * k), k));
+    if (ls > 0) {
+        const S = SCENERY.sea, Lc = R.lace;
+        for (let side = -1; side <= 1; side += 2) {
+            const bands = side < 0 ? S.wakeLeft : S.wakeRight, edge = side < 0 ? rx : rx + rw;
+            for (let q = 0; q < bands.length; q++) {
+                const [a, b] = bands[q], sd = 60 + q * 8 + side * 4;
+                count += laceLane(g, edge, side, ry + a, 48 + b - a, 0, 1, off, ls * 0.9, y0, y1, sd);
+                count += laceLane(g, edge, side, ry + ((a + b) >> 1), 40, 2, 0.75, off, ls * 0.7, y0, y1, sd + 100);
+            }
+            const hull = side < 0 ? rx + DECK.x0 : rx + DECK.x1;
+            for (let j = 0; j < 4; j++) count += laceLane(g, hull, side, ry + rh, Lc.below, 4 + 12 * j, 0.45 + 0.2 * j, off, ls * (1 - 0.1 * j), y0, y1, 300 + j * 8 + side * 4);
         }
     }
     if (!(k > 0)) return count;
-    // Foam streaks along the straight hull, brighter and more of them nearest it; more lanes fill as the speed rises.
+    // Foam along the straight hull: broken pieces, brighter and more of them nearest it; more lanes fill as the speed rises.
     const F = R.foam, top = ry + F.from;
     for (let side = -1; side <= 1; side += 2) {
         const hull = side < 0 ? rx + DECK.x0 - margin : rx + DECK.x1 + margin;
         for (let j = 0; j < F.lanes; j++) {
-            const show = k * (1.15 - j / F.lanes), P = F.period + 8 * j, w = j < 2 ? 2 : 1;
-            const lx = side < 0 ? hull - 2 - j * F.lane - w : hull + 2 + j * F.lane;
-            const tone = j === 0 ? 2 : j < 3 ? 1 : 0;
+            const show = k * (1.15 - j / F.lanes), P = F.period + 10 * j;
+            const lx = side < 0 ? hull - 2 - j * F.lane : hull + 2 + j * F.lane;   // the lane's edge nearest the hull
+            const tone = j === 0 ? 2 : j === 1 ? 1 : 0;
             const i0 = Math.floor((Math.max(y0, top) - off - P) / P), i1 = Math.ceil((y1 - off) / P);
             for (let i = i0; i <= i1; i++) {
                 if (hash(i * 13 + j, side + 40) > show) continue;
                 const len = F.len[0] + ((hash(i, j * 3 + side + 41) * (F.len[1] - F.len[0])) | 0);
                 const yy = i * P + ((hash(j, i + 42) * (P - len)) | 0) + off;
-                const a = Math.max(yy, top), b = yy + len;
-                if (b <= a || a >= y1) continue;
-                g.fillStyle(tones.foam[tone], 1); g.fillRect(lx, a, w, b - a); count++;
-                if (j === 0 && hash(i, 44) > 0.6 && b - 2 >= a) { g.fillStyle(tones.foam[3], 1); g.fillRect(lx, b - 2, w, 2); count++; }
+                for (let p = yy, q = 0; p < yy + len; q++) {
+                    const hq = hash(i * 7 + q, j * 11 + side + 45);
+                    const pl = F.piece[0] + ((hq * (F.piece[1] - F.piece[0] + 1)) | 0);
+                    const a = Math.max(p, top), b = Math.min(p + pl, yy + len, y1);
+                    const w = j === 0 || hq > 0.5 ? 2 : 1, out = j > 0 && (q & 1) ? 1 : 0;   // every other piece a px out
+                    if (b - a >= 2) {
+                        const x = side < 0 ? lx - w - out : lx + out;
+                        g.fillStyle(tones.foam[tone], 1); g.fillRect(x, a, w, b - a); count++;
+                        // The leading (lower) end of a long piece near the hull catches the light.
+                        if (j === 0 && b - a >= 6 && hash(i * 7 + q, 44) > 0.6) { g.fillStyle(tones.foam[3], 1); g.fillRect(x, b - 2, w, 2); count++; }
+                    }
+                    p += pl + F.gap[0] + ((hash(i * 7 + q, j * 11 + side + 46) * (F.gap[1] - F.gap[0] + 1)) | 0);
+                }
             }
         }
     }
