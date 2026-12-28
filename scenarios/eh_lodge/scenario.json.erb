@@ -1568,7 +1568,7 @@
               "ded_l_hargreaves"
             ]
           },
-          "affordance": { "satisfies": ["social_media"], "restores": 50, "useSeconds": 35, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true }
+          "affordance": { "satisfies": ["social_media"], "restores": 50, "useSeconds": 35, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true }
         },
         {
           "type": "filing_cabinet",
@@ -2145,6 +2145,7 @@
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsMinHomeS": 30,
           "needs": {
+            "social_media": { "decayPerMin": 3, "urgentAt": 40, "initial": 56, "jitterPct": 0 },
             "caffeine": { "decayPerMin": 16, "urgentAt": 40, "initial": 57.6, "jitterPct": 0 },
             "print": { "decayPerMin": 3, "urgentAt": 40, "initial": 75, "jitterPct": 12 },
             "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 60, "jitterPct": 12 }
@@ -3159,7 +3160,8 @@
           "needsHome": "lodge_wrona_duffel",
           "needsMinHomeS": 30,
           "needs": {
-            "fresh_air": { "decayPerMin": 10, "urgentAt": 40, "initial": 49, "jitterPct": 0 },
+            "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 45.2, "jitterPct": 0 },
+            "fresh_air": { "decayPerMin": 7, "urgentAt": 40, "initial": 60, "jitterPct": 0 },
             "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 80, "jitterPct": 12 },
             "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 63, "jitterPct": 12 }
           },
@@ -3324,7 +3326,7 @@
           "takeable": false,
           "position": { "x": 4.53, "y": 3.1875, "elevation": 20 },
           "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
-          "affordance": { "satisfies": ["social_media"], "restores": 50, "useSeconds": 35, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true },
+          "affordance": { "satisfies": ["social_media"], "restores": 50, "useSeconds": 35, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
           "minigameData": {}
         },
         {
@@ -3386,6 +3388,16 @@
           },
           "observations": "Kwame's under-counter fridge. Take a cake or a pizza, one at a time, as often as you like. Put it down near people and anyone peckish in that room will come for some.",
           "sprite": "undercounter_fridge1"
+        },
+        {
+          "type": "notes",
+          "id": "lodge_bar_counter", "noticeStyle": "panel",
+          "name": "Bar counter",
+          "takeable": false,
+          "position": { "x": 3.5, "y": 3.5 },
+          "observations": "The serving counter. Kwame pours from the far side.",
+          "sprite": "eh_lodge_serving_counter",
+          "affordance": { "satisfies": ["thirst"], "restores": 60, "useSeconds": 25, "capacity": 2, "pose": "drink", "chatter": "cooler", "useFrom": { "dx": 2.5, "dy": 1.4 } }
         },
         {
           "type": "notes",
@@ -3964,8 +3976,29 @@
             "useFrom": {
               "dx": 0,
               "dy": 1.5
-            }
+            },
+            "chatter": "cooler"
           }
+        },
+        {
+          "type": "notes",
+          "id": "lodge_terrace_deckchairs", "noticeStyle": "panel",
+          "name": "Deckchairs",
+          "takeable": false,
+          "position": { "x": 1.2, "y": 5.7 },
+          "observations": "Two damp deckchairs, turned to the sea.",
+          "sprite": "lodge_deckchairs1",
+          "affordance": { "satisfies": ["fresh_air"], "restores": 60, "useSeconds": 40, "capacity": 2, "seat": "stay", "chatter": "cooler", "useFrom": { "dx": 1.4, "dy": 0.5 } }
+        },
+        {
+          "type": "notes",
+          "id": "lodge_terrace_cafe_set", "noticeStyle": "panel",
+          "name": "Cafe table",
+          "takeable": false,
+          "position": { "x": 7.8, "y": 5.3 },
+          "observations": "A tin cafe table and chairs, salt on everything.",
+          "sprite": "lodge_cafe_set1",
+          "affordance": { "satisfies": ["fresh_air"], "restores": 60, "useSeconds": 40, "capacity": 2, "seat": "stay", "chatter": "cooler", "useFrom": { "dx": -0.6, "dy": 0.8 } }
         },
         {
           "_comment": "The wall lantern in the room map: this object claims it so its flame goes out with the lamp. Decor, nothing to tap. Do not name its id anywhere else (that would make it tappable).",
@@ -4032,6 +4065,7 @@
           "needsHome": "lodge_quayle_handbag",
           "needsMinHomeS": 30,
           "needs": {
+            "social_media": { "decayPerMin": 3, "urgentAt": 40, "initial": 42, "jitterPct": 0 },
             "tea": { "decayPerMin": 15, "urgentAt": 40, "initial": 69, "jitterPct": 0 },
             "hunger": { "decayPerMin": 4, "urgentAt": 35, "initial": 51, "jitterPct": 12 }
           },
@@ -4195,7 +4229,7 @@
           "needsMinHomeS": 30,
           "needs": {
             "caffeine": { "decayPerMin": 10, "urgentAt": 40, "initial": 57, "jitterPct": 0 },
-            "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 60, "jitterPct": 12 },
+            "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 42, "jitterPct": 0 },
             "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 90, "jitterPct": 12 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
@@ -4427,7 +4461,7 @@
           },
           "observations": "The library's catalogue terminal. Members post their special dates on Tidings here, and it reaches the forum. Two printouts sit in the tray.",
           "routeFacts": ["lodge_oduya_date", "lodge_hargreaves_date"],
-          "affordance": { "satisfies": ["social_media"], "restores": 50, "useSeconds": 35, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true },
+          "affordance": { "satisfies": ["social_media"], "restores": 50, "useSeconds": 35, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
           "routeKeepsText": true,
           "minigameData": {}
         },
