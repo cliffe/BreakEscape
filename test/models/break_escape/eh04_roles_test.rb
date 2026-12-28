@@ -111,11 +111,10 @@ module BreakEscape
       end
     end
 
-    # Main reverted the "a shot accuses only its target" setting; the mission must not carry it.
-    test 'six rounds, and no accuses setting on the shot' do
+    test 'six rounds, and a shot accuses only the person it hits' do
       shot = data.dig('social', 'deduction', 'shot').to_h
       assert_equal 6, shot['rounds']
-      assert_not shot.key?('accuses'), 'shot.accuses was reverted on main'
+      assert_equal 'target', shot['accuses']
       assert_equal 6, data['globalVariables'][shot['roundsGlobal']]
       assert_equal false, data['globalVariables'][shot['warnGlobal']]
     end
