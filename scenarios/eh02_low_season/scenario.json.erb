@@ -1351,10 +1351,12 @@ end
     }
   },
 
-  <%# The casebook steps before the controls tutorial (README "tutorial.casebook"). Any guest's case-pack post finishes the clue step. %>
-  "tutorial": { "casebook": { "clueFacts": <%= v_g.map { |g| "tc_v_#{g}_interests_0" }.to_json %>,
+  <%# The casebook steps before the controls tutorial (README "tutorial.casebook"). A post on any page but the opening one (Samira's, claimed as the app opens) finishes the clue step. %>
+  "tutorial": { "casebook": { "clueFacts": <%= (v_g - ['samira']).map { |g| "tc_v_#{g}_interests_0" }.to_json %>,
     "steps": { "osint": { "title": "Case pack", "text": "The case pack has a page on each guest. The Pages list moves between them.",
-                          "objective": "Click Case pack on the laptop.", "objectiveTouch": "Tap Case pack on the laptop." } } } },
+                          "objective": "Click Case pack on the laptop.", "objectiveTouch": "Tap Case pack on the laptop." },
+               "lookup": { "text": "Pick another guest from the Pages list.",
+                           "objective": "Click Add to notes on their page.", "objectiveTouch": "Tap Add to notes on their page." } } } },
 
   "creditsTheme": "eldritch",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
