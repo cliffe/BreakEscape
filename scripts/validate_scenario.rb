@@ -3739,6 +3739,45 @@ def lock_ignored_reasons(node)
   reasons
 end
 
+# SK1: lockType "story", a door the story keeps shut. The tap shows only the door's lockedHint, so a
+# story door without one tells the player nothing: an error. It must be locked: true, or nothing is
+# shut. Doors only: an object's lock runs through container, PC and dispenser paths that were not
+# built for it, so a story lock on an object is refused.
+def check_story_locks(json_data)
+  issues = []
+  (json_data['rooms'] || {}).each do |rid, room|
+    next unless room.is_a?(Hash)
+
+    if room['lockType'] == 'story'
+      if room['lockedHint'].to_s.strip.empty?
+        issues << "❌ ERROR: door to room '#{rid}' has lockType \"story\" but no lockedHint. A story door shows only its " \
+                  'lockedHint when tapped; say why it is shut (and who or what opens it) without naming a code.'
+      end
+      unless room['locked'] == true
+        issues << "❌ ERROR: door to room '#{rid}' has lockType \"story\" but is not locked: true, so nothing keeps it shut."
+      end
+    end
+    walk = lambda do |node, path|
+      case node
+      when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
+      when Hash
+        if node['lockType'] == 'story'
+          issues << "❌ ERROR: '#{path}'#{node['id'] ? " (#{node['id']})" : ''} has lockType \"story\", which is for doors " \
+                    'only. Lock the room instead, or use another lock type with an NPC unlock.'
+        end
+        node.each { |k, v| walk.call(v, "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array) }
+      end
+    end
+    walk.call(room['objects'], "rooms/#{rid}/objects")
+    walk.call(room['npcs'], "rooms/#{rid}/npcs")
+  end
+  walk_top = json_data['startItemsInInventory']
+  if walk_top.is_a?(Array) && walk_top.any? { |i| i.is_a?(Hash) && i['lockType'] == 'story' }
+    issues << '❌ ERROR: startItemsInInventory has an item with lockType "story", which is for doors only.'
+  end
+  issues
+end
+
 def check_typed_lock_ignored(json_data)
   issues = []
   walk = lambda do |node, path|
@@ -13695,6 +13734,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_dispenses_containers') { check_dispenses_containers(json_data) }
   run.call('check_lure_fields') { check_lure_fields(json_data) }
   run.call('check_typed_lock_ignored') { check_typed_lock_ignored(json_data) }
+  run.call('check_story_locks') { check_story_locks(json_data) }
   run.call('check_unopenable_containers') { check_unopenable_containers(json_data) }
   run.call('check_npc_held_containers') { check_npc_held_containers(json_data) }
   run.call('check_npc_held_locked_key') { check_npc_held_locked_key(json_data) }

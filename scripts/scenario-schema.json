@@ -7103,7 +7103,8 @@
         },
         "lockType": {
           "type": "string",
-          "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble"]
+          "enum": ["key", "pin", "rfid", "password", "bluetooth", "biometric", "flag", "ransomware_display", "network_architecture", "alarm_panel", "combination", "cryptex", "ble", "story"],
+          "description": "story: a door the story keeps shut (SK1). No key, code or tool opens it; the server refuses every unlock method. The tap shows only the door's lockedHint (required). Opened by an NPC with permission (unlockable, an unlockDoor mapping, an unlock_door tag), a flag reward or a deduction effect. Doors only."
         },
         "pickable": {
           "type": "boolean",

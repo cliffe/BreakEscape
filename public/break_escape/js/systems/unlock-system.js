@@ -14,7 +14,7 @@ import { rooms } from '../core/rooms.js';
 import { unlockDoor } from './doors.js';
 import { startLockpickingMinigame, startKeySelectionMinigame, startPinMinigame, startPasswordMinigame, startRansomwareDisplayMinigame, startBackupRecoveryMinigame, startInfusionPumpMinigame } from './minigame-starters.js';
 import { playUISound } from './ui-sounds.js';
-import { appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle, refusalOptions, lockItemId } from '../utils/locked-hint.js';
+import { getLockedHint, appendLockedHint, appendRfidReaderCue, rfidReaderCueDuration, lockedHintDuration, showLockedHintToast, doorRefusalTitle, refusalOptions, lockItemId } from '../utils/locked-hint.js';
 import { startFingerprintReader } from '../minigames/biometrics/fingerprint-reader-minigame.js';
 import { applyBlePairEffects } from '../minigames/ble-scanner/ble-scanner-minigame.js';
 import { catchLockpickInView, anyKeyMightFitLock, lockKeyPinsOf } from './lockpick-catch.js';
@@ -2208,12 +2208,28 @@ export function handleUnlock(lockable, type, opts = {}) {
             }
             break;
 
+        case 'story': {
+            // A door the story keeps shut (SK1). No key, code or tool opens it, so no minigame
+            // starts, nothing held is tried or used, and no unlock is sent: the server refuses
+            // every method here. The story opens it (an NPC's unlock_door tag or unlockDoor
+            // mapping, a flag reward, a deduction effect), and a reload then sees it unlocked.
+            // The door's lockedHint is the whole message; the validator requires one.
+            emitDoorUnlockFailed('story_locked');
+            const storyLine = getLockedHint(lockable) || STORY_LOCK_DEFAULT_LINE;
+            window.gameAlert(storyLine, 'error', doorRefusalTitle(lockable, 'Locked'), lockedHintDuration(lockable, 4000, ''), { whole: true, ...refusalOptions(lockable) });
+            break;
+        }
+
         default:
             emitAttempt();
             window.gameAlert(appendLockedHint(`This ${type} requires ${lockRequirements.lockType} to unlock.`, lockable), 'info', 'Locked', lockedHintDuration(lockable, 4000, `This ${type} requires ${lockRequirements.lockType} to unlock.`), { whole: true });
             break;
     }
 }
+
+// SK1: the line a story door (lockType "story") shows when it has no lockedHint. The validator
+// makes lockedHint an error to leave out, so this is a fallback only. It names no tool or code.
+export const STORY_LOCK_DEFAULT_LINE = "This door won't open.";
 
 // E-NP: a key lock authored `pickable: false` (warded) takes only its key. The server refuses the
 // pick (reason not_pickable); the client offers none and shows this line instead. Other lock types
