@@ -1103,7 +1103,11 @@ v_objs = {
         <%# Laptop slice: the open hotel Wi-Fi, on the back wall between the notice board and the right-hand door. %>
         { "type": "pc", "id": "hotel_ap", "name": "Hotel Wi-Fi box", "sprite": "lw_guest_ap", "position": { "x": 7.0, "y": 1.0 }, "wallMounted": true,
           "takeable": false, "wifiAp": true, "network": "hotel_wifi", "ssid": "GuestHouse-Free", "wifiOpen": true, "wifiSignal": 4,
-          "observations": "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it." }
+          "observations": "The hotel's Wi-Fi box. It has no password, so anyone on it can reach every machine on it." },
+        <%# Room 12 (the bed, where the night ends) is the unlocked front door, so it has no number plate: a sign on the back wall, between the north door and the notice board. %>
+        { "type": "notes", "id": "sign_room_12", "name": "Room 12, the front door on this landing", "takeable": false, "sprite": "directory_sign1",
+          "position": { "x": 2.6, "y": 1.0 }, "wallMounted": true,
+          "observations": "A hotel sign: room 12, your room, is the front door on this landing." }
       ]
     },
     "landing_2": {
@@ -1291,7 +1295,7 @@ v_objs = {
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "v_stay", "title": "A night at the hotel", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_go_below" } },
+        { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12, first landing)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_go_below" } },
         { "taskId": "v_go_below", "title": "Go below (your handler's messages)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "v_night", "title": "Get out to the promenade", "description": "Something is at your door. Leave by the back stairs.", "status": "locked", "order": 2, "scored": false,
