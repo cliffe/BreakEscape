@@ -377,7 +377,8 @@ module BreakEscape
       body = add(game, 'seen_fight', 1)
       assert_equal({ 'applied' => false, 'reason' => 'finale' }, body.slice('applied', 'reason'))
       assert_nil stored(game).dig('doom', 'applied', 'seen_fight')
-      assert_equal true, add(game, 'bell', 1)['applied'], 'other sources still apply after the finale'
+      assert_equal({ 'applied' => false, 'reason' => 'settled' }, add(game, 'bell', 1).slice('applied', 'reason'),
+                   'the finale settles the level for every other source too')
     end
 
     test 'seen fight: two reports at once both pass the game lock and the cap still holds' do
