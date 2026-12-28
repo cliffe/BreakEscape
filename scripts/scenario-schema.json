@@ -1186,9 +1186,22 @@
           "additionalProperties": false
         },
         "lampGreen": { "type": "string" },
+        "postLamps": {
+          "type": "object",
+          "description": "Opt-in (systems/post-lamps.js): a small pixel-art lamp drawn on each named post's object, lit green while that post helps (its lamps global equals lampGreen), unlit and dark otherwise. Each entry is the post's object id in the fight room, or { object, dx, dy } to move the lamp from the object's top centre (world px). Absent: no lamps.",
+          "properties": {
+            "sonar": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "lookout": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "engine": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "wheel": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "radio": { "oneOf": [{ "type": "string", "x-ref": "object" }, { "type": "object", "required": ["object"], "properties": { "object": { "type": "string", "x-ref": "object" }, "dx": { "type": "number" }, "dy": { "type": "number" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] }
+          },
+          "patternProperties": { "^_": {} },
+          "additionalProperties": false
+        },
         "callouts": {
           "type": "object",
-          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
+          "description": "Lines the fight says, by key; each a string or { speaker, text }; a missing key is silent. Keys: miss, sonar, lookout_port, lookout_starboard, foghorn, hit1, hit2, hit3, respawn (the cycle starts again after a knock-out and Respawn), ending_mist (ending beat 2 starts), ending_reform (beat 3 starts), ending_shut (the pillars close on him in beat 3).",
           "properties": {
             "miss": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "sonar": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
@@ -1198,6 +1211,7 @@
             "hit1": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit2": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "hit3": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
+            "respawn": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "ending_mist": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "ending_reform": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] },
             "ending_shut": { "oneOf": [{ "type": "string" }, { "type": "object", "properties": { "speaker": { "type": "string" }, "text": { "type": "string" } }, "patternProperties": { "^_": {} }, "additionalProperties": false }] }
