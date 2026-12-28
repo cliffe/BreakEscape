@@ -16,6 +16,9 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
 
 === hub ===
 {
+- pq_last_bell:
+    ~ back = 0
+    Captain: So the log's signed. Good luck out there.
 - back == 2:
     ~ back = 0
     Captain: {&What do you need?|I've a ship to run. Be quick.|You're back. Well?}
