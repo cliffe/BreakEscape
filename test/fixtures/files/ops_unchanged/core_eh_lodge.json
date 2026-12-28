@@ -5081,7 +5081,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "hockey0"
+              "password": "diamond7"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -8335,7 +8335,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "heatherharbour"
+              "password": "mistyrose"
             },
             "captureProof": [
               {
@@ -8673,7 +8673,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "heatherharbour",
+            "requires": "mistyrose",
             "contents": [
               {
                 "type": "keycard",
@@ -8797,7 +8797,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: heatherharbour"
+                "text": "PC: mistyrose"
               },
               {
                 "type": "notes",
@@ -8872,7 +8872,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: heatherharbour"
+            "text": "S. Doyle. PC: mistyrose"
           },
           {
             "type": "ops_log_terminal",
@@ -10950,7 +10950,40 @@
       "start": "Fri 21:30",
       "rate": 1
     },
-    "creditsTheme": "cyber",
+    "creditsTheme": "eldritch",
+    "tutorial": {
+      "casebook": {
+        "clueFacts": [
+          "tc_ded_l_quayle_interests_0",
+          "tc_ded_l_oduya_interests_0",
+          "tc_ded_l_wrona_interests_0",
+          "tc_ded_l_hargreaves_interests_0"
+        ],
+        "steps": {
+          "open": {
+            "text": "All five members are in your casebook. Clues fill their rows."
+          },
+          "key": {
+            "text": "Anyone who matches one whole line of the key is a cultist."
+          },
+          "osint": {
+            "title": "People",
+            "text": "People shows what members have put online.",
+            "objective": "Click People on the laptop.",
+            "objectiveTouch": "Tap People on the laptop."
+          },
+          "lookup": {
+            "text": "Open another member's page on the members' portal.",
+            "objective": "Click Note this to keep what you find.",
+            "objectiveTouch": "Tap Note this to keep what you find."
+          },
+          "review": {
+            "text": "Your clue is in that member's row.",
+            "textOpen": "Ink is certain. Pencil is what someone told you, and it may be a lie. Press a member, then a clue, to find it on the key."
+          }
+        }
+      }
+    },
     "creditsOverlay": {
       "operation": "MEMBERS' NIGHT",
       "name": "Eldritch Hacker: Cthulhu Below",
@@ -21829,7 +21862,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "mistyrose",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -21848,7 +21881,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "mistyrose",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -21919,7 +21952,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "mistyrose",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -21938,7 +21971,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "heatherharbour",
+        "password": "mistyrose",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -30464,6 +30497,39 @@
               ]
             }
           ],
+          "tutorial": {
+            "casebook": {
+              "steps": {
+                "key": {
+                  "text": "Anyone who matches one whole line of the key is a cultist."
+                },
+                "open": {
+                  "text": "All five members are in your casebook. Clues fill their rows."
+                },
+                "osint": {
+                  "text": "People shows what members have put online.",
+                  "title": "People",
+                  "objective": "Click People on the laptop.",
+                  "objectiveTouch": "Tap People on the laptop."
+                },
+                "lookup": {
+                  "text": "Open another member's page on the members' portal.",
+                  "objective": "Click Note this to keep what you find.",
+                  "objectiveTouch": "Tap Note this to keep what you find."
+                },
+                "review": {
+                  "text": "Your clue is in that member's row.",
+                  "textOpen": "Ink is certain. Pencil is what someone told you, and it may be a lie. Press a member, then a clue, to find it on the key."
+                }
+              },
+              "clueFacts": [
+                "tc_ded_l_quayle_interests_0",
+                "tc_ded_l_oduya_interests_0",
+                "tc_ded_l_wrona_interests_0",
+                "tc_ded_l_hargreaves_interests_0"
+              ]
+            }
+          },
           "catchHint": false,
           "gameClock": {
             "rate": 1,
@@ -30776,7 +30842,7 @@
           ],
           "roomPreload": true,
           "catchConfirm": true,
-          "creditsTheme": "cyber",
+          "creditsTheme": "eldritch",
           "carriedRecord": {
             "role": true,
             "prefix": "eh_lodge",
@@ -38881,7 +38947,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: heatherharbour",
+                    "text": "PC: mistyrose",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -38956,7 +39022,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: heatherharbour",
+                "text": "S. Doyle. PC: mistyrose",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -49859,6 +49925,39 @@
               ]
             }
           ],
+          "tutorial": {
+            "casebook": {
+              "steps": {
+                "key": {
+                  "text": "Anyone who matches one whole line of the key is a cultist."
+                },
+                "open": {
+                  "text": "All five members are in your casebook. Clues fill their rows."
+                },
+                "osint": {
+                  "text": "People shows what members have put online.",
+                  "title": "People",
+                  "objective": "Click People on the laptop.",
+                  "objectiveTouch": "Tap People on the laptop."
+                },
+                "lookup": {
+                  "text": "Open another member's page on the members' portal.",
+                  "objective": "Click Note this to keep what you find.",
+                  "objectiveTouch": "Tap Note this to keep what you find."
+                },
+                "review": {
+                  "text": "Your clue is in that member's row.",
+                  "textOpen": "Ink is certain. Pencil is what someone told you, and it may be a lie. Press a member, then a clue, to find it on the key."
+                }
+              },
+              "clueFacts": [
+                "tc_ded_l_quayle_interests_0",
+                "tc_ded_l_oduya_interests_0",
+                "tc_ded_l_wrona_interests_0",
+                "tc_ded_l_hargreaves_interests_0"
+              ]
+            }
+          },
           "catchHint": false,
           "gameClock": {
             "rate": 1,
@@ -50171,7 +50270,7 @@
           ],
           "roomPreload": true,
           "catchConfirm": true,
-          "creditsTheme": "cyber",
+          "creditsTheme": "eldritch",
           "carriedRecord": {
             "role": true,
             "prefix": "eh_lodge",
