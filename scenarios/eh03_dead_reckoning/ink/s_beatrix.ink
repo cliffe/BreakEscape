@@ -1,8 +1,7 @@
 // Beatrix Lund: the one passenger, in the mess. Older, kind, calls people "dear".
-// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
+// Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 // Quest: a relic from the deal (pq_beatrix_wants, set by #quest_ask:beatrix). Her thank-you is the small pick set,
 // or a keylogger for the examiner, who starts with picks.
-// Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
 
 // Relic quest: the clue id she asks for. The engine sets pq_beatrix_ready while the player holds it.
 VAR pq_beatrix_wants = ""
@@ -24,27 +23,10 @@ VAR s_beatrix_fought = false
 // Kits: the technician's keylogger on the mess PC lead (scenario globals).
 VAR s_mess_pc_bugged = false
 VAR s_mess_pc_captured = false
-VAR se_intel_beatrix_n = false
-VAR se_intel_beatrix_v = false
-VAR se_intel_beatrix_p = false
-VAR se_intel_beatrix_r = false
-VAR hearsay_dealt = false
-VAR s_hs_mark_dev_p = false
-VAR s_hs_mark_luis_r = false
-VAR se_intel_hs_dev_p = false
-VAR se_intel_hs_luis_r = false
-VAR pq_dev_beaten = false
-VAR pq_dev_wronged = false
-VAR pq_luis_beaten = false
-VAR pq_luis_wronged = false
 
 // Story state
 VAR beatrix_met = false
 VAR beatrix_job_heard = false
-VAR beatrix_asked_n = false
-VAR beatrix_asked_v = false
-VAR beatrix_asked_p = false
-VAR beatrix_asked_r = false
 VAR beatrix_beaten_seen = false
 VAR beatrix_wronged_seen = false
 VAR beatrix_found_seen = false
@@ -63,19 +45,6 @@ VAR beatrix_lost_seen = false
 // Fought, or turned the errand down after being accused: no friendly goodbye or return line.
 === function beatrix_cold() ===
 ~ return beatrix_fought() or pq_beatrix_refused == "accused"
-
-// What the two grouped choices open onto (hub.marks, hub.rumours).
-=== function beatrix_marks_open() ===
-~ return (se_intel_beatrix_n and not beatrix_asked_n) or (se_intel_beatrix_v and not beatrix_asked_v) or (se_intel_beatrix_p and not beatrix_asked_p) or (se_intel_beatrix_r and not beatrix_asked_r)
-
-=== function beatrix_rumour_dev_open() ===
-~ return hearsay_dealt and not se_intel_hs_dev_p and not pq_dev_beaten and not pq_dev_wronged
-
-=== function beatrix_rumour_luis_open() ===
-~ return hearsay_dealt and not se_intel_hs_luis_r and not pq_luis_beaten and not pq_luis_wronged
-
-=== function beatrix_rumours_open() ===
-~ return beatrix_rumour_dev_open() or beatrix_rumour_luis_open()
 
 === start ===
 { beatrix_met or beatrix_done(): -> hub }
@@ -116,11 +85,12 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 }
 -> topics
 
-// Short menu (LISTS_RULE): the relic slot (ask, then one hand-in per relic once held) and the mess PC request
-// first, then the job, then one choice each for the marks and the rumours.
+// Short menu: Ask about, the relic slot (ask, then one hand-in per relic once held), the mess PC request,
+// the job, goodbye.
 // Hand-in: one tap. The engine's popup is the only warning; #quest:beatrix sits on the spoken look line.
 // The thanks and the tool are the same whatever her role; then the reveal, or her own small confession.
 = topics
++ {not beatrix_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {not beatrix_done() and not beatrix_fought() and not pq_finale and pq_beatrix_wants == "" and not pq_beatrix_handed} [Anything I can find for you? #kind:help]
     Beatrix Lund: How kind of you to ask, dear. #quest_ask:beatrix
     {
@@ -280,9 +250,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     }
     -> topics
 * {s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done() and not beatrix_fought()} [Could you sign in on the mess PC for me? #kind:trick] -> check_posts
-* {not beatrix_done() and not beatrix_job_heard} [What brings you aboard? #kind:ask] -> job
-+ {not beatrix_done() and beatrix_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
-+ {not beatrix_done() and beatrix_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
+* {not beatrix_done() and not beatrix_job_heard} [Why take a cargo ship, of all things? #kind:ask] -> job
 + [I'll see you later. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { beatrix_cold() and not beatrix_done():
@@ -298,20 +266,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
         Beatrix Lund: Mind how you go, dear.
     }
     -> hub
-
-= marks
-{ not beatrix_marks_open(): -> topics }
-+ {se_intel_beatrix_n and not beatrix_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
-+ {se_intel_beatrix_v and not beatrix_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
-+ {se_intel_beatrix_p and not beatrix_asked_p} [About your posts. #kind:ask] -> ask_p
-+ {se_intel_beatrix_r and not beatrix_asked_r} [About your cabin. #kind:ask] -> ask_r
-+ [That's all I wanted to ask. #kind:say] -> topics
-
-= rumours
-{ not beatrix_rumours_open(): -> topics }
-* {beatrix_rumour_dev_open()} [What do you make of Dev? #kind:ask] -> rumour_dev
-* {beatrix_rumour_luis_open()} [What's Luis like? #kind:ask] -> rumour_luis
-+ [That's all I wanted to ask. #kind:say] -> topics
 
 // The reveal after a hand-in that gives her away (a tunnel; no choices).
 = reveal
@@ -334,70 +288,9 @@ Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 
 === job ===
 ~ beatrix_job_heard = true
-Beatrix Lund: A cargo ship takes a few passengers if you ask nicely and don't mind the food.
+Beatrix Lund: It's quiet, the food is plentiful, and I can watch our little dot cross the map.
 Beatrix Lund: I'm not complaining about the food. Luis would hear.
 -> hub.topics
-
-// A mark question stays on offer until the player states the finding: her answer is not in the casebook.
-=== ask_n ===
-Beatrix Lund: Last night, dear?
-* [You were down in the steering gear room last night. #kind:show]
-    ~ beatrix_asked_n = true
-    Beatrix Lund: I couldn't sleep. I walk.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Beatrix Lund: Quite right. Somebody ought to.
-    -> hub.topics
-
-=== ask_v ===
-Beatrix Lund: The radio-room computer? How clever.
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
-    ~ beatrix_asked_v = true
-    Beatrix Lund: My husband's old phone. I can't throw it out.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Beatrix Lund: I can barely work one phone, dear.
-    -> hub.topics
-
-=== ask_p ===
-Beatrix Lund: You've read my posts? I hope you liked the sunsets.
-* [You post the ship's position after every change of watch. #kind:show]
-    ~ beatrix_asked_p = true
-    Beatrix Lund: The families like to know where I am.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Beatrix Lund: There's a lovely one of the wake from Tuesday.
-    -> hub.topics
-
-=== ask_r ===
-Beatrix Lund: My cabin? Oh dear, I left it in a state.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
-    ~ beatrix_asked_r = true
-    Beatrix Lund: I went out at the change. I wanted to see it.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Beatrix Lund: That's all right. Just don't tangle my knitting.
-    -> hub.topics
-
-=== rumour_dev ===
-~ se_intel_hs_dev_p = true
-Beatrix Lund: Dev's a dear. He taught me to find north by the stars.
-{ s_hs_mark_dev_p:
-    Beatrix Lund: I've seen Dev on the bridge at night with his phone held up to the cabinet behind the wheel. #grant_fact:hs_dev_p
-- else:
-    Beatrix Lund: Dev's phone only connects to his earbuds and the bridge speaker. He showed me. #grant_fact:hs_dev_p
-}
--> hub.rumours
-
-=== rumour_luis ===
-~ se_intel_hs_luis_r = true
-Beatrix Lund: Luis feeds me far too well.
-{ s_hs_mark_luis_r:
-    Beatrix Lund: Luis's cabin door was open. His oilskin was soaked and there was a chart on his pillow. #grant_fact:hs_luis_r
-- else:
-    Beatrix Lund: Luis's cabin door was open. Dry oilskin, a cookbook, nothing else. #grant_fact:hs_luis_r
-}
--> hub.rumours
 
 === after_beaten ===
 ~ beatrix_beaten_seen = true
@@ -410,7 +303,7 @@ Beatrix Lund: Luis feeds me far too well.
 -> hub.topics
 
 === wronged_speech ===
-Beatrix Lund: I only wanted to keep a promise to some families. I hope you're pleased with yourself.
+Beatrix Lund: I only wanted a quiet crossing. I hope you're pleased with yourself.
 ->->
 
 // Opened by the engine 5 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
