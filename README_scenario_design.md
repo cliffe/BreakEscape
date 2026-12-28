@@ -5000,6 +5000,10 @@ The board's final call, an object's `confirm_action` or the ink `#verdict_close`
 
 A device can be the verdict: a seal lever, a network isolation map, a door locked on someone. It records an `act` verdict through a `confirm_action` that names the suspect and what it does, and says it cannot be undone. Give it `when: "anytime"` and `act` in `allowed`. If it also closes the case, add `verdict_close` after the `verdict` in `onConfirm` and say so in the confirm text. It may be the only way to close.
 
+### Report in
+
+`social.deduction.accusation.reportIn` (boolean, default `true`): the player can report in once every cultist is revealed, which opens the `all_revealed` finale. Set it to `false` in a mission with no "Report in": a `report_in` call still answers `{ ok: true }` but writes nothing about whether anyone is left, and `all_revealed` is never the finale trigger.
+
 ### The ending's line per person
 
 A case with an accusation finale can name each person in the closing credits. Write the lines at `social.deduction.accusation.credits.<npc id>.<outcome>` and show them with a `{ "memberCredits": true }` item in the credits. The server picks one line per person from what the player did, and an outcome with no line prints nothing.

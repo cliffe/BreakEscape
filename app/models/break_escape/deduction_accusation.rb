@@ -51,6 +51,11 @@ module BreakEscape
       cfg.is_a?(Hash) && cfg['accusation'].is_a?(Hash) ? cfg['accusation'] : {}
     end
 
+    # accusation.reportIn false: the mission has no "Report in", so nothing is said about whether anyone is left.
+    def deduction_report_in?
+      deduction_accusation_config['reportIn'] != false
+    end
+
     # accusation.searchBody: the KO waits for a search of the body before it settles.
     def deduction_search_body?
       deduction_accusation_config['searchBody'] == true
@@ -395,7 +400,7 @@ module BreakEscape
       return deduction_no_case unless deduction_quests_case?
 
       deduction_record!
-      write_server_globals!('pq_all_revealed' => true) if deduction_all_cultists_revealed?
+      write_server_globals!('pq_all_revealed' => true) if deduction_all_cultists_revealed? && deduction_report_in?
       save!
       { status: :ok, body: { ok: true } }
     end
@@ -569,7 +574,7 @@ module BreakEscape
     # The first true finale trigger (plan 1.6), or nil. Triggers 1 to 4 and the optional fifth; the answer carries only
     # the name, and each is true only from the player's own public acts.
     def deduction_finale_trigger
-      return 'all_revealed' if global_true?('pq_all_revealed') && deduction_all_cultists_revealed?
+      return 'all_revealed' if deduction_report_in? && global_true?('pq_all_revealed') && deduction_all_cultists_revealed?
       return 'tide' if deduction_tide_full?
       return 'seal' if global_true?('pq_seal')
       return 'last_bell' if global_true?('pq_last_bell')

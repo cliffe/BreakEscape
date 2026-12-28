@@ -77,6 +77,38 @@ module BreakEscape
       assert_not_equal true, globals(b)['pq_all_revealed']
     end
 
+    test 'with accusation.reportIn false nothing tells whether anyone is left' do
+      off = ->(d, _s) { d['accusation']['reportIn'] = false }
+      revealed = "pq_#{VALE}_revealed"
+      seen = lambda do |extra|
+        g = game_for(mutate: off, extra: extra)
+        call(g, :report_in)
+        report = [response.status, response.body]
+        get scenario_game_url(g), as: :json
+        assert_response :success
+        boot = response.parsed_body
+        boot['savedGlobalVariables']&.delete(revealed) # the reveal the player has already seen
+        after_report = globals(g).except(revealed)
+        before_seal = call(g, :go_below)['reason']
+        g.reload.player_state['globalVariables']['pq_seal'] = true
+        g.save!
+        answer = call(g, :go_below)
+        assert_equal 'seal', answer['trigger']
+        [report, boot, after_report, before_seal, answer, finale(g).except('at'), globals(g).except(revealed)]
+      end
+      one_left = seen.call({})
+      none_left = seen.call('globalVariables' => { revealed => true })
+      assert_equal [200, '{"ok":true}'], none_left.first
+      assert_equal 'no_trigger', none_left[3]
+      one_left.zip(none_left).each { |a, b| assert_equal a, b }
+    end
+
+    test 'with accusation.reportIn false an earlier pq_all_revealed is not the all_revealed trigger' do
+      g = game_for(mutate: ->(d, _s) { d['accusation']['reportIn'] = false },
+                   extra: revealed_extra(VALE, 'globalVariables' => { 'pq_all_revealed' => true }))
+      assert_equal 'no_trigger', call(g, :go_below)['reason']
+    end
+
     test 'report in is the same for every deal until the cultist is revealed' do
       bodies = %w[A B C].map do |fx|
         g = game_for(fixture: fx)
