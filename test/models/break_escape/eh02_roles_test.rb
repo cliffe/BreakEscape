@@ -299,7 +299,7 @@ module BreakEscape
       # The last spoken line carries no tag; a tag-only line after it sets the "seen" global, then exits.
       assert_ink(/\nHandler: [^\n#]*\n# set_global:v_briefing_done:true # exit_conversation\n-> DONE\n/, src)
       assert_not src.include?('trigger_minigame'), 'a casebook tag reopens the chat when the board closes'
-      assert_not src.include?('~ v_briefing_done'), 'the seen global is set only once the last line is reached'
+      assert_not src.include?('~ v_briefing_done'), 'the ink sets the seen global only once the last line is reached'
       assert_not src.include?('journal')
       assert_equal 'conversation_closed:v_handler_here', trigger('t_v_nar_lobby')['on']
     end
@@ -312,8 +312,10 @@ module BreakEscape
       board = npc('v_handler_here')['eventMappings'].find { |m| m['eventPattern'] == on_close }
       assert board, 'the opening contact maps its own close'
       assert_equal true, board['onceOnly']
-      assert_equal 'globalVars.v_briefing_done === true && !globalVars.v_key_shown', board['condition']
-      assert_equal({ 'v_key_shown' => true }, board['setGlobal'])
+      # A close part-way (X or Esc, after the first line) ends the opening too: it sets v_briefing_done, so the
+      # storm bar and its texts start, and the casebook opens with the key.
+      assert_equal 'globalVars.v_call_answered === true && !globalVars.v_key_shown', board['condition']
+      assert_equal({ 'v_briefing_done' => true, 'v_key_shown' => true }, board['setGlobal'])
       assert_equal({ 'type' => 'case-file', 'minigameData' => { 'mode' => 'deduction', 'openKey' => true } },
                    board['openMinigame'])
       opens = %w[conversationMode ring openMinigame targetKnot endingCheck sendTimedMessage bark actions]
