@@ -3757,6 +3757,11 @@ def check_story_locks(json_data)
         issues << "❌ ERROR: door to room '#{rid}' has lockType \"story\" but is not locked: true, so nothing keeps it shut."
       end
       openers = BreakEscape::ServerEvidence.npc_openers(json_data, rid)
+      if openers.empty? && !story_door_opened_without_npc?(json_data, rid)
+        issues << "⚠️ WARNING: door to room '#{rid}' has lockType \"story\" but nothing in the mission opens it. Give an NPC " \
+                  '`unlockable` or an unlockDoor mapping (with npcUnlockRequires), or use an unlock_door flag reward or ' \
+                  'action, a prop_door workaround or accusation.finaleRoom.'
+      end
       unless openers.empty? || room.key?('npcUnlockRequires')
         issues << "❌ ERROR: door to room '#{rid}' has lockType \"story\" and NPC '#{openers.join("', '")}' can open it, but " \
                   'it has no npcUnlockRequires, so a made-up request opens it before the story moment. Add ' \
@@ -3764,25 +3769,41 @@ def check_story_locks(json_data)
                   '{ "task": "submit_flag_1" }, { "objectUnlocked": "duty_log" } or { "serverGlobal": "name" }.'
       end
     end
-    walk = lambda do |node, path|
-      case node
-      when Array then node.each_with_index { |n, i| walk.call(n, "#{path}[#{i}]") }
-      when Hash
-        if node['lockType'] == 'story'
-          issues << "❌ ERROR: '#{path}'#{node['id'] ? " (#{node['id']})" : ''} has lockType \"story\", which is for doors " \
-                    'only. Lock the room instead, or use another lock type with an NPC unlock.'
-        end
-        node.each { |k, v| walk.call(v, "#{path}/#{k}") if v.is_a?(Hash) || v.is_a?(Array) }
-      end
+    %w[objects npcs].each { |k| issues.concat(story_lock_item_errors(room[k], "rooms/#{rid}/#{k}")) }
+  end
+  issues + story_lock_item_errors(json_data['startItemsInInventory'], 'startItemsInInventory')
+end
+
+# The routes other than an NPC on which the server opens a room (each ends in unlock_room!): an
+# unlock_door flag reward, deduction or doom action, a prop_door workaround and the deduction finaleRoom.
+def story_door_opened_without_npc?(json_data, room_id)
+  social = json_data['social']
+  deduction = social.is_a?(Hash) ? social['deduction'] : nil
+  accusation = deduction.is_a?(Hash) ? deduction['accusation'] : nil
+  return true if accusation.is_a?(Hash) && accusation['finaleRoom'] == room_id
+
+  found = lambda do |node|
+    case node
+    when Array then node.any? { |n| found.call(n) }
+    when Hash
+      (node['type'] == 'unlock_door' && (node['target_room'] || node['room_id']) == room_id) ||
+        (node['do'] == 'prop_door' && node['door'] == room_id) || node.values.any? { |v| found.call(v) }
+    else false
     end
-    walk.call(room['objects'], "rooms/#{rid}/objects")
-    walk.call(room['npcs'], "rooms/#{rid}/npcs")
   end
-  walk_top = json_data['startItemsInInventory']
-  if walk_top.is_a?(Array) && walk_top.any? { |i| i.is_a?(Hash) && i['lockType'] == 'story' }
-    issues << '❌ ERROR: startItemsInInventory has an item with lockType "story", which is for doors only.'
+  found.call(json_data)
+end
+
+# A story lock on an item, at this node or nested under it.
+def story_lock_item_errors(node, path)
+  case node
+  when Array then node.each_with_index.flat_map { |n, i| story_lock_item_errors(n, "#{path}[#{i}]") }
+  when Hash
+    own = node['lockType'] == 'story' ? ["❌ ERROR: '#{path}'#{node['id'] ? " (#{node['id']})" : ''} has lockType \"story\", which is for doors " \
+                                        'only. Lock the room instead, or use another lock type with an NPC unlock.'] : []
+    own + node.flat_map { |k, v| story_lock_item_errors(v, "#{path}/#{k}") }
+  else []
   end
-  issues
 end
 
 def check_typed_lock_ignored(json_data)

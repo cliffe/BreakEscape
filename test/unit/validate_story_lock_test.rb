@@ -10,8 +10,9 @@ require_relative '../../scripts/validate_scenario'
 class ValidateStoryLockTest < ActiveSupport::TestCase
   SCHEMA = JSON.parse(File.read(File.expand_path('../../scripts/scenario-schema.json', __dir__)))
 
-  def scenario(vault = {}, objects = [])
+  def scenario(vault = {}, objects = [], opener: true)
     { 'startRoom' => 'hall',
+      'flags' => opener ? [{ 'type' => 'unlock_door', 'target_room' => 'vault' }] : [],
       'rooms' => { 'hall' => { 'type' => 'room_office', 'connections' => { 'north' => 'vault' }, 'objects' => objects },
                    'vault' => { 'type' => 'room_office', 'connections' => { 'south' => 'hall' }, 'locked' => true,
                                 'lockType' => 'story', 'lockedHint' => 'The warden opens this once you have talked.' }
@@ -61,6 +62,27 @@ class ValidateStoryLockTest < ActiveSupport::TestCase
       data['rooms']['vault']['npcUnlockRequires'] = { 'objectUnlocked' => 'log_box' }
       assert_empty check_story_locks(data)
     end
+  end
+
+  test 'a story door nothing can open is a warning' do
+    issues = check_story_locks(scenario(opener: false))
+    assert_equal 1, issues.size, issues.inspect
+    assert_match(/WARNING.*vault.*nothing in the mission opens it/, issues.first)
+  end
+
+  test 'every route the server accepts counts as an opener' do
+    [{ 'x' => [{ 'type' => 'unlock_door', 'room_id' => 'vault' }] },
+     { 'y' => { 'do' => 'prop_door', 'door' => 'vault' } },
+     { 'social' => { 'deduction' => { 'accusation' => { 'finaleRoom' => 'vault' } } } }].each do |route|
+      assert_empty check_story_locks(scenario(opener: false).merge(route)), route.inspect
+    end
+  end
+
+  test 'a story lock nested in a start item is an error' do
+    data = scenario.merge('startItemsInInventory' => [{ 'id' => 'bag', 'contents' => [{ 'id' => 'tin', 'lockType' => 'story' }] }])
+    issues = check_story_locks(data)
+    assert_equal 1, issues.size, issues.inspect
+    assert_match(/ERROR.*tin.*doors/, issues.first)
   end
 
   test 'other lock types are untouched' do
