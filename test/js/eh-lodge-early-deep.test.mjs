@@ -280,7 +280,7 @@ test('3. no walk-out and no scene unless Eddie has been met, however the terrace
     w.enter('lodge_terrace');
     w.enter('lodge_bar');
     sendOut(w);
-    w.set('pq_ded_l_wrona_taken');
+    w.set('pq_ded_l_wrona_wants');
     w.openCase();
     w.enter('lodge_terrace');
     w.run(60000);
@@ -304,7 +304,7 @@ test('3. no walk-out and no scene unless Eddie has been met, however the terrace
 
 test('4. case opened before meeting him: the scene plays on a later terrace visit, once he is out', () => {
     const w = makeWorld();
-    w.set('pq_ded_l_wrona_taken');
+    w.set('pq_ded_l_wrona_wants');
     w.enter('lodge_terrace');
     w.openCase();
     w.run(20000);
@@ -319,18 +319,15 @@ test('4. case opened before meeting him: the scene plays on a later terrace visi
     assertSceneDone(w, 'later visit');
 });
 
-test('4b. Wrona quest taken, case still shut: no scene on entry, it starts when the case opens', () => {
+test('4b. Wrona errand taken, case still shut: the scene starts on the next terrace visit', () => {
     const w = makeWorld();
     meet(w);
-    w.set('pq_ded_l_wrona_taken');
+    w.set('pq_ded_l_wrona_wants');
     w.runUntil('lodge_eddie_out');
+    assertNoScene(w, 'player still in the bar');
     w.enter('lodge_terrace');
-    w.run(20000);
-    assertNoScene(w, 'case shut');
-    assert.equal(w.visible(EDDIE_OUT), true);
-    w.openCase();
     w.run(10000);
-    assertSceneDone(w, 'case opened');
+    assertSceneDone(w, 'terrace visit');
 });
 
 test('4c. case opened first, no quest taken: meeting him is enough, the scene plays on the next terrace visit', () => {
@@ -511,14 +508,14 @@ test('10. the Deep One: maxHP 30, damage 4, cooldown 5250, reveal grace 2500; we
 
 test('11. no clue: in every deal, nothing of Eddie\'s is read by a claim, route or mark', () => {
     const NAMES = /lodge_eddie|ded_l_eddie|lodge_deep_a|lodge_ko_deep_a|ded_l_early_deep_a|lodge_tarrant|lodge_pc_on_terrace|lodge_wrona_case_opened/;
-    // The deal is drawn by the server from roleSets, so one render holds every deal's cells and templates. Across
+    // The deal is drawn by the server from topicClues, so one render holds every deal's cells and templates. Across
     // ERB seeds only the ask values and the dealt lock codes (with the clues that print them) differ, so both
     // renders are checked.
-    assert.ok(sc.social.deduction.roleSets?.templates, 'every deal is in social.deduction.roleSets');
+    assert.ok(sc.social.deduction.topicClues?.tiles, 'every deal is in social.deduction.topicClues');
     const other = render(2);
     assert.deepEqual(Object.keys(sc).filter((k) => JSON.stringify(sc[k]) !== JSON.stringify(other[k])).sort(),
         ['globalVariables', 'resources', 'rooms', 'social']);
-    assert.ok(JSON.stringify(sc.social.deduction.roleSets) === JSON.stringify(other.social.deduction.roleSets), 'the deals themselves are the same');
+    assert.ok(JSON.stringify(sc.social.deduction.topicClues) === JSON.stringify(other.social.deduction.topicClues), 'the deals themselves are the same');
     for (const s of [sc, other]) {
         // claims, routes, marks, intel facts and people all live under social, doom and objectives
         for (const key of ['social', 'doom', 'objectives', 'logSources', 'accountProfiles', 'credentials']) {
@@ -536,13 +533,11 @@ test('11. no clue: in every deal, nothing of Eddie\'s is read by a claim, route 
             npcs: (r.npcs || []).filter((n) => ![EDDIE_BAR, EDDIE_OUT, DEEP, 'ded_l_handler'].includes(n.id)),
             objects: (r.objects || []).filter((o) => !theirs.some((t) => t.id === o.id)) }])) });
         assert.ok(!/lodge_eddie_(notice|badge)_read|lodge_tarrant_notice/.test(others), 'no one else reads the notice or badge');
-        const caseRoutes = [];
-        (function walk(o) {
-            if (!o || typeof o !== 'object') return;
-            if (o.id === 't_lodge_pq_wrona_b' && o.room) caseRoutes.push(o.room);
-            Object.values(o).forEach(walk);
-        })(s.social);
-        assert.deepEqual(caseRoutes, ['lodge_terrace'], 'the case route points at the terrace');
+        const routes = s.social.intelFacts.tc_ded_l_wrona_belongings_1.deduction.routes;
+        assert.ok(routes.some((r) => r.via === 'object' && r.id === 'lodge_item_55'), 'the case route is the case find');
+        const tabletCase = roomObjects(s).find((o) => o.id === CASE);
+        assert.equal(tabletCase.roomId, 'lodge_terrace', 'the case route points at the terrace');
+        assert.ok(tabletCase.contents.some((c) => c.id === 'lodge_item_55'), 'and the find is in that case');
     }
 });
 
@@ -726,7 +721,7 @@ test('17d. cards stay held from the quiet moment until the Deep One is down; the
     endScenarioCardHold();
     const w = eddieOutside();
     w.enter('lodge_terrace');
-    w.set('pq_ded_l_wrona_taken');
+    w.set('pq_ded_l_wrona_wants');
     w.openCase();
     w.run(10000);
     assertSceneDone(w, 'scene');
@@ -743,7 +738,7 @@ const screen = (open) => { window.MinigameFramework = open ? { currentMinigame: 
 test('17b. with the case window open nothing happens; after it closes the scene runs from 600 ms', () => {
     const w = eddieOutside();
     w.enter('lodge_terrace');
-    w.set('pq_ded_l_wrona_taken');
+    w.set('pq_ded_l_wrona_wants');
     screen(true);
     w.openCase();
     w.run(30000);

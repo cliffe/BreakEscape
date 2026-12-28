@@ -48,11 +48,11 @@ test('Gwen shows without the section when only the errand was done', () => {
 
 // The task "Accuse everyone in on it, and no innocent" completes only when nothing counts as a mistake; the grade is read
 // off the scenario's own table so the two cannot drift apart.
-const missed = [...raw.matchAll(/\{ "text": "Missed: accuse everyone in on it[^\n]*?\}/g)].map((m) => JSON.parse(m[0]));
+const missed = [...raw.matchAll(/\{ "text": "Missed: beat every cultist[^\n]*?\}/g)].map((m) => JSON.parse(m[0]));
 const grades = JSON.parse(raw.match(/"grades": (\[[^\]]*\])/)[1]);
 const fedAt = Number(raw.match(/"fedAt": (\d+)/)[1]);
 const gradeFor = (mistakes) => (mistakes >= fedAt ? 'fed' : grades.find((g) => g.max >= mistakes).id);
-const MISSED = 'Missed: accuse everyone in on it, and no innocent.';
+const MISSED = 'Missed: beat every cultist, and no innocent.';
 
 test('both endings say the accusation task was missed, and only when it was', () => {
     assert.equal(missed.length, 2);

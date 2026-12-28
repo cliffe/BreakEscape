@@ -1,0 +1,7 @@
+{"globals":{"lodge_topic_mode": true, "tc_open_ded_l_oduya": true},
+ "steps":[
+ {"note": "oduya, topic mode: already takes questions, so the trick is off the menu"},
+ {"talk": "oduya", "knot": "hub", "picks": ["book trade"]},
+ {"notSaid": ["[choice] I collect sea charts"]},
+ {"maxRun": 9}
+]}

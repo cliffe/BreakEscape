@@ -117,7 +117,7 @@ Professor Quayle? Right. I'll need two details from your record before I reset a
 // lint: call-knot
 {
 - helpdesk_lodge_desk_result == "granted":
-    Done. Here's the temporary password. Change it when you sign in. Night, now. #exit_conversation
+    Done. Here's the temporary password. Change it when you sign in. Night, now. #exit_conversation #grant_fact:lodge_mark_ded_l_quayle
     -> DONE
 - lodge_reset_burned:
     That doesn't match our records. I'm not resetting anything, and I'm noting this call. #exit_conversation

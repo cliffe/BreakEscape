@@ -132,7 +132,9 @@ module BreakEscape
     # The test_tide_* names here are tide-events demos, whose bonus aim is unscored; eh_lodge has the same hidden aim.
     ONE_AIM_FEWER = %w[eh_lodge m07_architects_gambit test_tide_caller test_tide_guest test_tide_lights test_tide_queue test_tide_sleepwalker test_topic_clues].freeze
     # A topic-clue case scores two aims only: its verdicts aim and its conclusion aim are both unscored.
-    AIMS_FEWER = Hash.new(1).merge('test_topic_clues' => 2).freeze
+    # eh_lodge leaves four unscored: the members' night, stopping the rite (its conclusion), the verdicts and the
+    # hidden tide aim.
+    AIMS_FEWER = Hash.new(1).merge('eh_lodge' => 4, 'test_topic_clues' => 2).freeze
 
     test 'every scenario keeps its aim and task totals, except those with an unscored aim' do
       root = Engine.root.join('scenarios')
@@ -156,7 +158,7 @@ module BreakEscape
 
         changed << name
         puts "#{name}: tasks #{old[0]} -> #{now[0]}, aims #{old[1]} -> #{now[1]}"
-        # One aim fewer. A task's own scored: false is already in the old task rule here, so the task total
+        # The expected number of aims fewer (one unless AIMS_FEWER says). A task's own scored: false is already in the old task rule here, so the task total
         # matches it; the separate m07 test checks that key is there (19 tasks before this change).
         assert_equal [old[0], old[1] - AIMS_FEWER[name]], now, name if ONE_AIM_FEWER.include?(name)
       end

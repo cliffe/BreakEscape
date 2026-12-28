@@ -1,7 +1,7 @@
 {
  "steps": [
   {
-   "note": "barman: a lost roll costs 20, he rings the AV desk, no card, the option is gone"
+   "note": "barman: a lost roll costs 20, he takes his tab slip back, no help, the option is gone"
   },
   {
    "set": {
@@ -16,22 +16,22 @@
    "knot": "hub",
    "picks": [
     "Anything here worth",
-    "Ravi carries nothing",
+    "I owe Ravi a whisky",
     "Try anyway"
    ]
   },
   {
    "said": [
     "Nice try",
-    "rings the AV desk"
+    "takes his tab slip back"
    ],
    "notSaid": [
-    "Cables? I keep a card on every regular"
+    "Ravi doesn't touch spirits"
    ]
   },
   {
    "noFacts": [
-    "lodge_menon_b"
+    "lodge_ask_ded_l_menon"
    ]
   },
   {
@@ -48,7 +48,7 @@
   },
   {
    "notSaid": [
-    "Ravi carries nothing"
+    "I owe Ravi a whisky"
    ]
   },
   {

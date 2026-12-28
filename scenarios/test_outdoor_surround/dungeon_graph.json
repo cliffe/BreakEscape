@@ -1,0 +1,25 @@
+{
+  "scenario": "test_outdoor_surround",
+  "start_room": "quay",
+  "nodes": [
+    {
+      "id": "quay",
+      "label": "Quay",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "quay",
+      "to": "office",
+      "soft": false
+    }
+  ]
+}
