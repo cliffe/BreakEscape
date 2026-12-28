@@ -1074,3 +1074,14 @@ test('a window that crosses the fold keeps the key open, both ways', async () =>
     assert.ok(scene.container.querySelector('.ded-book-right .ded-book-key'));
     assert.equal(scene._deduction._icon.keyOpen, false, 'no phone sheet is left to eat Esc');
 });
+
+test('a person page shows their usual place as text, and nothing extra without one', async () => {
+    const plain = await openBook(['a_okafor_pass']);
+    assert.equal(plain.scene.container.querySelector('.ded-book-person .ded-book-usual'), null);
+    current?.cleanup?.();
+    const { social, globals } = pub(['a_okafor_pass'], (s) => { for (const p of s.people) p.usualPlace = 'the <b>snug</b>'; }, bookFx());
+    const { scene } = await open({ social, globals, heard: [] });
+    const line = scene.container.querySelector('.ded-book-person .ded-book-usual');
+    assert.equal(line.textContent, 'Usually in: the <b>snug</b>');
+    assert.equal(line.querySelector('b'), null);
+});
