@@ -4,7 +4,8 @@
  *
  *   setVisible(bool)   setState(state)    setHeight(rows above the water)   damage(0|1|2)
  *   rise(progress 0..1 | null to close, stay: the lost ram's rise ends up, not sunk)   recoil()   hit(n)   miss()   runUp(bool, { at, ms } on the fight clock)
- *   seaSpeed(): the ship's speed through the run, px/s (fades the wake picture; for tests)
+ *   seaSpeed(): the ship's speed through the run, px/s (fades the wake picture, steps the sea; for tests)
+ *   seaState(): the stepped sea's clock and last draw (for tests)
  *   slamWarn(slam)   slam(slam)   slamCancel(slam)   horn(slam)          slam: { x, y, side } world px
  *   beat(1|2|3|4: calm at once)   destroy()          reducedMotion (read-only)
  *   wheelFraming(bool): the lost ram's camera, framed as at the wheel wherever the held player stands (eased)
@@ -16,8 +17,8 @@
  * the largest whole number that fits). Missing textures fall back to flat shapes.
  */
 import { glimpseDepth } from './glimpse.js';
-import { BEAT3, SCENERY, framingLine, framingOffset, heldFramingY, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky, drawSeaSpecks,
-    stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView, FLOW } from './cthulhu-scenery.js';
+import { BEAT3, SCENERY, framingLine, framingOffset, heldFramingY, recoilLift, smooth, hash, drawWorld, drawPillar, drawLintel, maskWingTops, drawFoam, drawSky,
+    drawSeaMarks, seaRects, seaAdvance, SEA_TONES, SEA_RUN, stillK, cutX, halfAt, halfCrop, ichorAt, mistAt, drawMist, dustAt, createGateway, drawFoamRing, drawSinkWater, drawBubbles, worldEdges, endingLine, isShortView, FLOW } from './cthulhu-scenery.js';
 
 // The rise: picture x runs of his wings' flat top edge, and the two claws hanging from it (x 140-184, 496-542, rows
 // 0-27), masked whole so nothing floats once the edge is torn.
@@ -362,22 +363,71 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     // world's wake streaks on their own Graphics; both faded with the ship's speed (hidden still, and so under
     // reduced motion). Not loaded: nothing is made and the world draws its wake as before.
     let wakeTried = false, wakeImg = null, wakeG = null, wakeA = -1;
-    const wakeKey = () => {
+    /** The room picture's own texture key + suffix, if the art set loaded it (else null). */
+    const pictureKey = (suffix) => {
         const sets = room()?.map?.tilesets;
         if (!Array.isArray(sets)) return null;
         for (const ts of sets) {
             if (!(ts?.columns > 0)) continue;
-            for (const k of [ts.image?.key, ts.name]) if (k && scene.textures?.exists?.(`${k}_wake`)) return `${k}_wake`;
+            for (const k of [ts.image?.key, ts.name]) if (k && scene.textures?.exists?.(`${k}${suffix}`)) return `${k}${suffix}`;
         }
         return null;
     };
     const ensureWake = () => {
         if (wakeTried || destroyed) return;
         wakeTried = true;
-        const k = wakeKey();
-        if (!k) return;
-        wakeG = scene.add.graphics().setDepth(d0 - 0.0039).setVisible(false);
-        wakeImg = scene.add.image(0, 0, k).setOrigin(0, 0).setDepth(d0 - 0.0038).setVisible(false);
+        const k = pictureKey('_wake');
+        if (k) {
+            wakeG = scene.add.graphics().setDepth(d0 - 0.0039).setVisible(false);
+            wakeImg = scene.add.image(0, 0, k).setOrigin(0, 0).setDepth(d0 - 0.0038).setVisible(false);
+        }
+        // The ship's cut-out sheet (room key + '_hull': the ship only, hard alpha, the picture's size and origin), just
+        // over the sea, its marks and the wake: with it the sea runs under the whole picture and the marks up to the
+        // hull. Shown only with the world. Not loaded: the sea stops at the picture's edges, clear of the hull.
+        const h = pictureKey('_hull');
+        if (h) hullImg = scene.add.image(0, 0, h).setOrigin(0, 0).setDepth(d0 - 0.0037).setVisible(false);
+        // The sea's marks and foam (drawSeaMarks), over the painted world and under the wake, masked to seaRects.
+        seaG = scene.add.graphics().setDepth(d0 - 0.00395).setVisible(false);
+        seaShape = scene.make?.graphics?.({ add: false }) ?? null;
+        seaMask = seaShape?.createGeometryMask?.() ?? null;
+        if (seaMask) seaG.setMask(seaMask);
+    };
+    // ---- the stepped sea (SEA7/SEA8): still between steps, steps on the fight clock at seaSpeed() ----------------
+    // st: the water's step state (seaAdvance); next: the clock time of the next step (-1: start on the next frame);
+    // drawn: the area last drawn [x0, y0, x1, y1]; args: drawSeaMarks' one argument object, reused.
+    let hullImg = null, seaG = null, seaShape = null, seaMask = null, seaR = [], seaMargin = 0;
+    const sea = { st: { n: 0, off: 0, acc: 0, d: 0, k: 0 }, next: -1, last: -1, drawn: [0, 0, 0, 0], dirty: true, draws: 0, rects: 0 };
+    const seaArgs = { n: 0, off: 0, d: 0, k: 0, x0: 0, y0: 0, x1: 0, y1: 0, rx: 0, ry: 0, rects: seaR, margin: 0 };
+    const SEA_MARGIN = 16;   // px drawn past the view's edges, so a small camera move needs no redraw
+    const seaFrame = (t, o, lineY) => {
+        if (!seaG) return;
+        const on = visible;
+        seaG.setVisible(on); hullImg?.setVisible(on);
+        if (!on) { sea.next = -1; return; }
+        let stepped = false;
+        if (!reduced) {
+            if (sea.next < 0 || t < sea.last || t - sea.last > 1000) sea.next = t;   // a start, a clock jump or a stall
+            sea.last = t;
+            for (let c = 0; c < 32 && t >= sea.next; c++) { sea.next += seaAdvance(sea.st, seaSpeed(sea.next)); stepped = true; }
+            if (t >= sea.next) sea.next = t;
+        }
+        const wv = cam()?.worldView, D = sea.drawn;
+        let x0, y0, x1, y1;
+        if (wv && wv.width > 0) { x0 = wv.x; y0 = wv.y; x1 = wv.x + wv.width; y1 = wv.y + wv.height; }
+        else {   // no camera view (tests): the fight's framing round the picture
+            const { viewW, viewH } = viewSize(), cx = o.x + (cfg.pictureX ?? 256);
+            x0 = cx - viewW / 2; x1 = cx + viewW / 2; y0 = lineY - SCENERY.framing.lineY; y1 = y0 + viewH;
+        }
+        const out = x0 < D[0] || y0 < D[1] || x1 > D[2] || y1 > D[3];
+        if (!stepped && !out && !sea.dirty) return;
+        sea.dirty = false;
+        D[0] = Math.floor(x0) - SEA_MARGIN; D[1] = Math.floor(y0) - SEA_MARGIN; D[2] = Math.ceil(x1) + SEA_MARGIN; D[3] = Math.ceil(y1) + SEA_MARGIN;
+        const A = seaArgs, S = sea.st;
+        A.n = S.n; A.off = S.off; A.d = S.d; A.k = S.k; A.x0 = D[0]; A.y0 = D[1]; A.x1 = D[2]; A.y1 = D[3];
+        A.rx = o.x; A.ry = o.y; A.rects = seaR; A.margin = seaMargin;
+        seaG.clear();
+        sea.rects = drawSeaMarks(seaG, A);
+        sea.draws++;
     };
     const wakeFrame = (t) => {
         if (!wakeImg) return;
@@ -436,7 +486,13 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             worldKey = wk; world.clear();
             ensureWake();
             if (wakeG) { wakeG.clear(); wakeImg.setPosition(o.x, o.y); }
-            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, wakeG });
+            hullImg?.setPosition(o.x, o.y);
+            drawWorld(world, { cx, lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, wakeG, hull: !!hullImg });
+            // Where the sea's marks may show (also their mask): up to the hull under the sheet, else clear of it.
+            seaMargin = hullImg ? 0 : SEA_RUN.hullMargin;
+            seaR = seaRects({ lineY, rx: o.x, ry: o.y, rw, rh, viewW, viewH, rooms, margin: seaMargin });
+            if (seaShape) { seaShape.clear(); seaShape.fillStyle(0xffffff, 1); for (const r of seaR) seaShape.fillRect(r[0], r[1], r[2], r[3]); }
+            sea.dirty = true;
             // The painted sea and deck take the room's light (from the waterline down), and the room's south, east
             // and west lose their wall bands, so the picture meets the painted world with no seam or band.
             lightExt({ rects: [{ x: edges.L, y: lineY, w: edges.R - edges.L, h: edges.B - lineY }], open: ['south', 'east', 'west'] });
@@ -755,6 +811,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         drawChunk(cx, lineY, t);
         if (!reduced && hitFlashAt >= 0 && t - hitFlashAt < 120) { g.fillStyle(C.flash, 0.7); g.fillRect(cx - 400, lineY - 400, 800, 400); }
         drawScenery(o, cx, lineY, { ...gateNow, gone: n === 4 || gateNow.gone });
+        seaFrame(t, o, lineY);
         wakeFrame(t);
 
         limb.clear();
@@ -999,6 +1056,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             }
         },
         seaSpeed() { return seaSpeed(now()); },
+        seaState() { const S = sea.st; return { n: S.n, off: S.off, d: S.d, k: S.k, next: sea.next, draws: sea.draws, rects: sea.rects, hull: !!hullImg }; },
         slamWarn(s) { slams.set(s, { at: now() }); },
         slam(s) {
             slams.delete(s);
@@ -1028,9 +1086,13 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                 Object.assign(riseLayer, { sc, line, left, vw, vh, imgs: [] });
                 const bg = scene.add.graphics();
                 drawSky(bg, 0, vw, 0, line, sc);
-                bg.fillStyle(SCENERY.sea.base, 1); bg.fillRect(0, line, vw, vh - line);
-                drawSeaSpecks(bg, 0, vw, line + 2 * sc, vh, undefined, sc);
+                // The fight's sea at rest: its side-water band and the lodge's marks, at his scale, wholly below the line.
+                bg.fillStyle(SEA_TONES.bands[1], 1); bg.fillRect(0, line, vw, vh - line);
                 riseLayer.add(bg);
+                const marks = scene.add.graphics().setScale(sc), top = Math.ceil(line / sc) + 2;
+                drawSeaMarks(marks, { n: 0, off: 0, x0: 0, y0: top, x1: Math.ceil(vw / sc), y1: Math.ceil(vh / sc), rx: 0, ry: 0,
+                    rects: [[0, top, Math.ceil(vw / sc), Math.ceil(vh / sc) - top]], whole: true });
+                riseLayer.add(marks);
                 for (const k of PICTURE.layers) {
                     if (!layers[k]) continue;
                     const img = scene.add.image(0, 0, PICTURE.texturePrefix + k).setOrigin(0, 0).setScale(sc);
@@ -1065,6 +1127,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
             for (const h of stone) h.g.destroy();
             sinkMask?.destroy(); sinkShape?.destroy();
             wakeImg?.destroy(); wakeG?.destroy();
+            hullImg?.destroy(); seaG?.destroy(); seaMask?.destroy(); seaShape?.destroy();
         }
     };
 }

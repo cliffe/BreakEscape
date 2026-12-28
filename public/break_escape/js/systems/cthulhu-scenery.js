@@ -330,7 +330,7 @@ export function drawSeaBlend(g, rx, rw, top, bottom, blendPx = 96, free = () => 
  * Drawn once per framing and view size; Graphics `g`. wakeG: the wake's streaks go there instead (the room has a wake
  * picture, and the view fades both with the streaming sea).
  */
-export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = [], wakeG = null }) {
+export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = [], wakeG = null, hull = false }) {
     const wg = wakeG ?? g;
     const S = SCENERY.sea;
     const { L, R, T, B } = worldEdges({ lineY, rx, ry, rw, rh, viewW, viewH });
@@ -350,11 +350,16 @@ export function drawWorld(g, { cx, lineY, rx, ry, rw, rh, viewW, viewH, rooms = 
     fill(L, lineY, rx - L, bot - lineY);
     fill(rx + rw, lineY, R - rx - rw, bot - lineY);
     for (const [a, b, y1] of spans) if (y1 > bot) fill(a, bot, b - a, y1 - bot);
-    fill(rx, lineY, 2, bot - lineY);            // the picture's darker edge columns
-    // The room picture's own first sea row is paler (a seam that showed as a faint line across the calm sea): sea over
-    // it, either side of the bow tip (picture x 240-272).
-    fill(rx, lineY, 240, 2); fill(rx + 272, lineY, rw - 272, 2);
-    fill(rx + rw - 2, lineY, 2, bot - lineY);
+    if (hull) {
+        // The ship's cut-out sheet (room key + '_hull') lies over this layer: the sea runs under the whole picture.
+        fill(rx, lineY, rw, bot - lineY);
+    } else {
+        fill(rx, lineY, 2, bot - lineY);            // the picture's darker edge columns
+        // The room picture's own first sea row is paler (a seam that showed as a faint line across the calm sea): sea
+        // over it, either side of the bow tip (picture x 240-272).
+        fill(rx, lineY, 240, 2); fill(rx + 272, lineY, rw - 272, 2);
+        fill(rx + rw - 2, lineY, 2, bot - lineY);
+    }
     // The wake runs on past the picture's edges, breaking up as it goes.
     const wake = (bands, x0, dir) => {
         for (const [a, b] of bands) {
@@ -448,12 +453,13 @@ function railAt(y) {
 }
 
 /**
- * Where the sea's marks and foam may show, as whole-pixel rects [x, y, w, h]: the open sea below the waterline,
- * including the picture's own sea beside the bow and the deck (clear of the hull by hullMargin), and below the
- * picture outside the deck, down to the world's edge or a real room below.
+ * Where the sea's marks and foam may show, as whole-pixel rects [x, y, w, h], top to bottom: the open sea below the
+ * waterline, including the picture's own sea beside the bow and the deck (clear of the hull by `margin`: 0 under the
+ * ship's cut-out sheet, which hides the overlap), and below the picture outside the deck, down to the world's edge or
+ * a real room below.
  */
-export function seaRects({ lineY, rx, ry, rw, rh, viewW = 0, viewH = 0, rooms = [] }) {
-    const F = SEA_RUN, m = F.hullMargin, out = [];
+export function seaRects({ lineY, rx, ry, rw, rh, viewW = 0, viewH = 0, rooms = [], margin = SEA_RUN.hullMargin }) {
+    const F = SEA_RUN, m = margin, out = [];
     const { L, R, B } = worldEdges({ lineY, rx, ry, rw, rh, viewW, viewH });
     const bot = ry + rh, railEnd = SCENERY.rail[SCENERY.rail.length - 1][0];
     const below = rooms.filter((o) => o.y >= bot - 2 && o.x < R && o.x + o.w > L && o.w > 0 && o.h > 0);
@@ -476,7 +482,7 @@ export function seaRects({ lineY, rx, ry, rw, rh, viewW = 0, viewH = 0, rooms = 
         const y1 = stopAt(a, b);
         if (y1 > bot) push(a, bot, b, y1 - bot);
     }
-    return out;
+    return out.sort((a, b) => a[1] - b[1]);
 }
 
 /** Steps a second at ship's speed v (px/s), and the px the water moves aft in one such step. */
@@ -495,16 +501,29 @@ export function seaAdvance(st, v) {
     return 1000 / seaStepRate(v);
 }
 
-// The lodge's stamps as runs of one tone: [dx, dy, w, tone index 0-4] flat, made once.
-const MARK_RUNS = MARK_STAMPS.map(([w, h, s]) => {
-    const out = [];
-    for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w;) {
-            const c = +s[y * w + x];
-            if (!c) { x++; continue; }
-            let e = x + 1;
-            while (e < w && +s[y * w + e] === c) e++;
-            out.push(x, y, e - x, c - 1); x = e;
+/**
+ * The lodge's stamps as flat rects [dx, dy, w, h, tone index 0-4], made once: tones painted most common first, each
+ * rect grown right then down over pixels of its own tone or of a tone painted after it, so later rects paint the rest.
+ * The stamp comes out pixel for pixel as the sheet's, in about 15% fewer fillRects than one run per row and tone.
+ */
+export const MARK_RECTS = MARK_STAMPS.map(([w, h, s]) => {
+    const px = (x, y) => +s[y * w + x], cnt = [0, 0, 0, 0, 0, 0];
+    for (let q = 0; q < w * h; q++) cnt[+s[q]]++;
+    const order = [1, 2, 3, 4, 5].filter((t) => cnt[t]).sort((a, b) => cnt[b] - cnt[a] || a - b);
+    const rank = []; order.forEach((t, q) => { rank[t] = q; });
+    const done = new Uint8Array(w * h), out = [];
+    for (const t of order) {
+        const can = (x, y) => { const c = px(x, y); return c !== 0 && rank[c] >= rank[t]; };
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                if (px(x, y) !== t || done[y * w + x]) continue;
+                let e = x;
+                while (e + 1 < w && can(e + 1, y)) e++;
+                let b = y;
+                grow: while (b + 1 < h) { for (let xx = x; xx <= e; xx++) if (!can(xx, b + 1)) break grow; b++; }
+                for (let yy = y; yy <= b; yy++) for (let xx = x; xx <= e; xx++) if (px(xx, yy) === t) done[yy * w + xx] = 1;
+                out.push(x, y, e - x + 1, b - y + 1, t - 1);
+            }
         }
     }
     return Int16Array.from(out);
@@ -529,13 +548,28 @@ export function seaRowShows(ix, iy, d, R = SEA_RUN) {
     return d < px + hash(ix, iy * 5 + 3) * span;
 }
 
+/** Whether box x, y, w, h meets (or with whole, lies inside) one of rects (seaRects: sorted by y). */
+function inRects(rects, x, y, w, h, whole) {
+    for (let q = 0; q < rects.length; q++) {
+        const r = rects[q];
+        if (r[1] >= y + h) return false;
+        if (whole ? x >= r[0] && y >= r[1] && x + w <= r[0] + r[2] && y + h <= r[1] + r[3]
+            : x < r[0] + r[2] && x + w > r[0] && y < r[1] + r[3] && y + h > r[1]) return true;
+    }
+    return false;
+}
+
 /**
  * The sea's marks and foam at one step on Graphics `g`, over x0..x1, y0..y1 (the camera's view and a margin): the
  * water has moved off px aft (down the screen); d: this step's px; k: the ship's speed share (foam only while > 0).
- * The layer is masked to seaRects. Nothing is allocated here.
+ * rects (seaRects): marks whose box misses them all are skipped (the layer is also masked to them); whole: a mark must
+ * lie wholly inside one (for a layer with no mask). margin: the foam's gap from the hull (seaRects' margin).
+ * Returns the fillRects drawn. Nothing is allocated here.
  */
-export function drawSeaMarks(g, { n, off, d = 0, k = 0, x0, y0, x1, y1, rx, ry, tones = SEA_TONES, R = SEA_RUN }) {
+export function drawSeaMarks(g, { n, off, d = 0, k = 0, x0, y0, x1, y1, rx, ry, rects = null, whole = false, margin = SEA_RUN.hullMargin,
+    tones = SEA_TONES, R = SEA_RUN }) {
     const CW = R.cellW, CH = R.cellH, pal = tones.marks;
+    let count = 0;
     const iy0 = Math.floor((y0 - off - 12) / CH), iy1 = Math.ceil((y1 - off) / CH);
     const ix0 = Math.floor((x0 - 32) / CW), ix1 = Math.ceil((x1 + 16) / CW);
     for (let iy = iy0; iy <= iy1; iy++) {
@@ -545,17 +579,21 @@ export function drawSeaMarks(g, { n, off, d = 0, k = 0, x0, y0, x1, y1, rx, ry, 
             const cs = cyc * 1013 + ix * 7;
             const ch = MARK_CHAINS[(hash(cs, iy * 5 + 2) * MARK_CHAINS.length) | 0];
             if (age >= ch.s.length) continue;
-            const f = ch.s[age], r = MARK_RUNS[f[2]];
+            const f = ch.s[age], r = MARK_RECTS[f[2]];
             const x = ix * CW + (iy & 1) * (CW >> 1) + ((hash(cs, iy * 5 + 4) * (CW - 4)) | 0) - (ch.w >> 1) + f[0];
             const y = iy * CH + ((hash(cs, iy * 5 + 6) * 4) | 0) + f[1] + off;
-            for (let j = 0; j < r.length; j += 4) { g.fillStyle(pal[r[j + 3]], 1); g.fillRect(x + r[j], y + r[j + 1], r[j + 2], 1); }
+            const sw = MARK_STAMPS[f[2]][0], sh = MARK_STAMPS[f[2]][1];
+            if (x + sw <= x0 || x >= x1 || y + sh <= y0 || y >= y1) continue;   // off the area asked for
+            if (rects && !inRects(rects, x, y, sw, sh, whole)) continue;
+            for (let j = 0; j < r.length; j += 5) { g.fillStyle(pal[r[j + 4]], 1); g.fillRect(x + r[j], y + r[j + 1], r[j + 2], r[j + 3]); }
+            count += r.length / 5;
         }
     }
-    if (!(k > 0)) return;
+    if (!(k > 0)) return count;
     // Foam streaks along the straight hull, brighter and more of them nearest it; more lanes fill as the speed rises.
     const F = R.foam, top = ry + F.from;
     for (let side = -1; side <= 1; side += 2) {
-        const hull = side < 0 ? rx + DECK.x0 - R.hullMargin : rx + DECK.x1 + R.hullMargin;
+        const hull = side < 0 ? rx + DECK.x0 - margin : rx + DECK.x1 + margin;
         for (let j = 0; j < F.lanes; j++) {
             const show = k * (1.15 - j / F.lanes), P = F.period + 8 * j, w = j < 2 ? 2 : 1;
             const lx = side < 0 ? hull - 2 - j * F.lane - w : hull + 2 + j * F.lane;
@@ -567,11 +605,12 @@ export function drawSeaMarks(g, { n, off, d = 0, k = 0, x0, y0, x1, y1, rx, ry, 
                 const yy = i * P + ((hash(j, i + 42) * (P - len)) | 0) + off;
                 const a = Math.max(yy, top), b = yy + len;
                 if (b <= a || a >= y1) continue;
-                g.fillStyle(tones.foam[tone], 1); g.fillRect(lx, a, w, b - a);
-                if (j === 0 && hash(i, 44) > 0.6 && b - 2 >= a) { g.fillStyle(tones.foam[3], 1); g.fillRect(lx, b - 2, w, 2); }
+                g.fillStyle(tones.foam[tone], 1); g.fillRect(lx, a, w, b - a); count++;
+                if (j === 0 && hash(i, 44) > 0.6 && b - 2 >= a) { g.fillStyle(tones.foam[3], 1); g.fillRect(lx, b - 2, w, 2); count++; }
             }
         }
     }
+    return count;
 }
 
 /**
