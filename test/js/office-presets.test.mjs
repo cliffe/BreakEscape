@@ -209,3 +209,18 @@ test('parity: the sims day with presets plus the listed overrides makes the same
         for (const [k, v] of Object.entries(want)) assert.deepEqual(got[k], v, `${o.id}.${k}`);
     }
 });
+
+test('household presets (window, fire, stove, sink, washer, bed): reached by officeType only, own fields win', () => {
+    const want = { window: 'fresh_air', fire: 'warmth', stove: 'hunger', sink: 'thirst', washer: 'chores', bed: 'rest' };
+    for (const [pid, need] of Object.entries(want)) {
+        assert.deepEqual(TABLE.presets[pid].types, [], `${pid} has no type match, so no existing object picks it up`);
+        assert.equal(presetIdFor({ id: 'o', type: pid, officeType: pid }), pid);
+        assert.equal(presetIdFor({ id: 'o', type: pid }), null, `type '${pid}' alone gets nothing`);
+        assert.equal(resolveAffordance({ id: 'o', type: 'x', officeType: pid }, ON).satisfies, need);
+        assert.equal(resolveAffordance({ id: 'o', type: 'x', officeType: pid }, OFF), null, 'switch off: none');
+    }
+    const tea = resolveAffordance({ id: 'k', type: 'stove1', officeType: 'stove', affordance: { satisfies: 'tea', useSeconds: 5 } }, ON);
+    assert.equal(tea.satisfies, 'tea');
+    assert.equal(tea.useSeconds, 5);
+    assert.equal(tea.restores, 80, 'unset fields still come from the preset');
+});
