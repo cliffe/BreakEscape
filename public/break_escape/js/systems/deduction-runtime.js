@@ -1607,6 +1607,8 @@ export function installDeductionRuntime({
             if (answer && answer.ok === true) {
                 lostUnsearched.delete(s);
                 openAccusations.set(s, Date.now());
+                // An answer so late that the rite is already up: the accusation stands, but no fight starts behind it
+                if (riteHandle && riteHandle.isOpen()) return { started: false, reason: 'rite' };
                 // The accuse text has no strict warning, so a strict case keeps the toast
                 const engineText = !own(question === S.accuseConfirm ? 'accuseConfirm' : 'accuseConfirmNoErrand');
                 if (engineText && deduction.stakes?.rigidity !== 'strict') confirmedPunch.add(s);
@@ -2460,6 +2462,7 @@ export function installDeductionRuntime({
     const riteNoX = (t) => (typeof riteNoXFn === 'function' ? riteNoXFn(t) === false : false);
     function openRite(opts = {}) {
         if (kase.finale === true) return Promise.resolve(null);
+        if ((opts.trigger || 'tide') === 'tide') noteTideFull();
         if (riteHandle && riteHandle.isOpen()) {
             // A screen already up with an X loses it when a no-X trigger (the tide, all unmasked) arrives
             if (typeof riteHandle.hasX === 'function' && riteHandle.hasX() && riteNoX(opts.trigger || 'tide')) riteHandle.dropX();
@@ -2487,8 +2490,34 @@ export function installDeductionRuntime({
     // and so does a settle of a fight's result that has started and not answered (every doSettle caller is in settleBusy or
     // searchBusy while it runs), so a win in the fight's last second is counted before the screen. An accusation left open
     // (the player ran, the member left the room) is not a hold. A settle holds for RITE_SETTLE_CAP_MS at most: the request
-    // has no timeout of its own.
+    // has no timeout of its own. An accusation being answered counts as one of those, and an open confirm box holds it
+    // until the player answers it.
     const RITE_SETTLE_CAP_MS = 20000;
+    // A live fight holds the full meter's screen only until this long after the meter filled (after a reload with it
+    // full, after that load): one total, so no chain of fights puts the finale off. A result being saved, an accusation
+    // or confirm box, and a reveal on screen are still let finish.
+    const RITE_FIGHT_CEILING_MS = 120000;
+    let tideFullAt = null;
+    const noteTideFull = () => { if (tideFullAt === null) tideFullAt = Date.now(); };
+    const fightCeilingOut = () => {
+        const ms = Number.isFinite(riteTimings?.fightCeilingMs) ? riteTimings.fightCeilingMs : RITE_FIGHT_CEILING_MS;
+        return tideFullAt !== null && Date.now() - tideFullAt >= ms;
+    };
+    const confirmOpen = () => { try { return window.gameConfirmOpen?.() === true; } catch (e) { return false; } };
+    const savingInFlight = () => settlesInFlight() > 0 || !!fightAsking || fightPending.size > 0;
+    const speechOnScreen = () => !!document.querySelector?.('#npc-speech-container .npc-bark--speech');
+    /** The ceiling ran out mid-fight: every hostile still up is calmed. Nothing is posted, so nobody counts as beaten. */
+    function calmFight() {
+        let recorded = [];
+        try { recorded = Object.keys(window.npcHostileSystem?.exportHostility?.() || {}); } catch (e) { /* the rest still calm */ }
+        const ids = new Set([...suspects, ...openAccusations.keys(), ...(window.npcManager?.npcs?.keys?.() || []), ...recorded]);
+        for (const id of ids) {
+            if (!hostileNow(id) || koNow(id)) continue;
+            try { window.npcHostileSystem.setNPCHostile(id, false); } catch (e) { /* the scene is paused under the screen */ }
+        }
+        // Saved now, not at the next sync, so a reload straight after does not bring the fight back
+        try { Promise.resolve(window.stateSync?.syncConfirmed?.()).catch(() => {}); } catch (e) { /* the next sync carries it */ }
+    }
     const inLiveFight = () => playerBusy({ combat: true, ignoreDelayed: true });
     const settlesInFlight = () => settleBusy.size + searchBusy.size;
     /**
@@ -2499,7 +2528,8 @@ export function installDeductionRuntime({
      * `x` is still accepted and ignored. Never over a minigame, brief, overlay, menu, ending check or a knocked-out player.
      * Resolves false when the runtime goes or the mission has concluded.
      * `fight` (true, or a function read on every check; openRite sets it while a tide is asked for): also wait out a live
-     * fight and a settle in flight (E4), past the cap too.
+     * fight and a settle in flight (E4), past the cap too. The cap then counts from the last such hold, so what that fight
+     * reveals is heard; a live fight stops holding at RITE_FIGHT_CEILING_MS.
      * @param {{ x?: boolean|Function, fight?: boolean|Function, capMs?: number, settleMs?: number, retryMs?: number, hudWaitMs?: number, settleCapMs?: number }} [o]
      */
     async function whenRiteMayOpen(o = {}) {
@@ -2510,21 +2540,26 @@ export function installDeductionRuntime({
         const hudWaitMs = Number.isFinite(T.hudWaitMs) ? T.hudWaitMs : RITE_HUD_WAIT_MS;
         await loadSettledPromise;
         if (!installed) return false;
-        const started = Date.now();
-        const capped = () => Date.now() - started >= capMs;
+        let capFrom = Date.now();
+        const capped = () => Date.now() - capFrom >= capMs;
         const settleCapMs = Number.isFinite(T.settleCapMs) ? T.settleCapMs : RITE_SETTLE_CAP_MS;
         const fightWait = () => (typeof T.fight === 'function' ? T.fight() === true : T.fight === true);
         let settleSince = null;
         const fightHolds = () => {
             if (!fightWait()) return false;
-            if (inLiveFight()) return true;
-            if (settlesInFlight() === 0) { settleSince = null; return false; }
+            // the player's own unanswered question: no cap (the request cap below starts once it is answered)
+            if (confirmOpen()) { settleSince = null; return true; }
+            if (!fightCeilingOut() && inLiveFight()) return true;
+            if (!savingInFlight()) { settleSince = null; return false; }
             if (settleSince === null) settleSince = Date.now();
             return Date.now() - settleSince < settleCapMs;
         };
+        const holdForFight = () => { const held = fightHolds(); if (held) capFrom = Date.now(); return held; };
+        // Past the ceiling the screen may open into a fight, so a line a member is still speaking is let finish
+        const lineUp = () => fightWait() && fightCeilingOut() && speechOnScreen();
         const quiet = () => {
-            if (riteBlockedForGood() || pendingCount() !== 0 || fightHolds()) return false;
-            return capped() || (effectsInFlight === 0 && holdSize() === 0);
+            if (riteBlockedForGood() || pendingCount() !== 0 || holdForFight()) return false;
+            return capped() || (effectsInFlight === 0 && holdSize() === 0 && !lineUp());
         };
         for (;;) {
             // Past the cap, pending delayed NPC mappings stop holding it too (a slow chain of them could hold it for good).
@@ -2567,7 +2602,7 @@ export function installDeductionRuntime({
             const strongest = () => riteWants.find((t) => !xOf(t)) || trigger;
             const giveUp = () => { for (const t of new Set([trigger, ...riteWants])) unmarkTideEffect(t); };
             // E4: while a tide is asked for (it started this open or joined it), a live fight and its settle hold it too
-            const tideWanted = () => trigger === 'tide' || riteWants.includes('tide');
+            const tideWanted = () => trigger === 'tide' || riteWants.includes('tide') || readG('doom_threshold_rite') === true;
             const mayOpen = () => whenRiteMayOpen({ fight: tideWanted });
             if (!(await mayOpen())) { giveUp(); return null; }
             if (kase.finale === true) return null; // stamped while it waited
@@ -2583,13 +2618,14 @@ export function installDeductionRuntime({
             }
             let { answer } = await queued('rite', {});
             // The fetch is a round trip: a minigame, brief or overlay opened during it blocks the open again, and so does
-            // a fight begun during it, for a tide (E4)
-            if (riteBlockedForGood() || (tideWanted() && inLiveFight())) {
+            // a fight begun during it, for a tide (E4), or a result of one still being saved
+            const heldAfter = tideWanted() && ((!fightCeilingOut() && inLiveFight()) || confirmOpen() || savingInFlight());
+            if (riteBlockedForGood() || heldAfter) {
                 const waitFrom = Date.now();
                 if (!(await mayOpen())) { giveUp(); return null; }
                 if (kase.finale === true) return null;
                 // A long wait leaves the tide level fetched before it out of date: ask again
-                if (Date.now() - waitFrom > (isObj(riteTimings) && Number.isFinite(riteTimings.refetchMs) ? riteTimings.refetchMs : RITE_REFETCH_MS)) {
+                if (heldAfter || Date.now() - waitFrom > (isObj(riteTimings) && Number.isFinite(riteTimings.refetchMs) ? riteTimings.refetchMs : RITE_REFETCH_MS)) {
                     // queued answers {error} rather than throwing: only a good answer replaces the earlier one
                     try { const again = await queued('rite', {}); if (again && again.answer && again.answer.ok === true) answer = again.answer; } catch (e) { /* keep the earlier answer */ }
                     if (kase.finale === true) return null;
@@ -2599,7 +2635,8 @@ export function installDeductionRuntime({
             const g = {};
             for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
             const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
-            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display, atRite, everyone: readG('pq_all_revealed') === true, goNote: deduction.strings?.goBelowNote, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display ?? scenario?.doom?.display, atRite, everyone: readG('pq_all_revealed') === true, goNote: deduction.strings?.goBelowNote, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
+            if (tideWanted() && fightCeilingOut() && inLiveFight()) calmFight();
             return openRiteScreen({
                 doc: doc || document,
                 view,
@@ -2732,7 +2769,8 @@ export function installDeductionRuntime({
     };
     Object.defineProperty(runtime, 'case', { get: () => clone(kase) });
     window.deductionRuntime = runtime;
-    try { Promise.resolve(loadSettledPromise).then(() => { if (installed) { seedFightingAccusations(); reopenRiteIfDue(); } }); } catch (e) { /* no reopen */ }
+    if (isObj(deduction.quests)) on('global_variable_changed:doom_threshold_rite', () => { if (readG('doom_threshold_rite') === true) noteTideFull(); });
+    try { Promise.resolve(loadSettledPromise).then(() => { if (installed) { if (readG('doom_threshold_rite') === true) noteTideFull(); seedFightingAccusations(); reopenRiteIfDue(); } }); } catch (e) { /* no reopen */ }
     // The stamp landed (here or from another tab): drop stale copies of unloaded rooms, and close a rite that is not
     // the one a go_below call is closing itself
     on('global_variable_changed:pq_finale', () => {

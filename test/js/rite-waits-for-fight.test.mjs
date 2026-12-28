@@ -61,7 +61,7 @@ const lookedAt = async (f, t) => { f.reads = 0; await until(() => f.reads >= 20 
  * One quests case with member ded_x. `fighting` seeds an open accusation as a reload does (case view `fighting`);
  * it is dated 5 s back so a settle need not wait out the 4 s minimum fight. `settleWith` answers each settle.
  */
-function setup({ fighting = null, caseExtra = {}, globals = {}, settleWith = async () => ({ ok: true, settled: true }), capMs = 600000, settleCapMs } = {}) {
+function setup({ fighting = null, caseExtra = {}, globals = {}, settleWith = async () => ({ ok: true, settled: true }), capMs = 600000, settleCapMs, fightCeilingMs, accuseWith = async () => ({ ok: true }) } = {}) {
     const order = [];
     globalThis.__rite = { opens: [], order };
     const g = { ...globals };
@@ -71,6 +71,7 @@ function setup({ fighting = null, caseExtra = {}, globals = {}, settleWith = asy
     };
     const dispatcher = new Dispatcher();
     const ko = { npc: false, hostile: true };
+    const calmed = [];
     globalThis.document = { body: { appendChild() {} }, createElement: () => ({ setAttribute() {}, style: {}, remove() {} }) };
     globalThis.window = {
         gameState: { globalVariables: g },
@@ -78,7 +79,7 @@ function setup({ fighting = null, caseExtra = {}, globals = {}, settleWith = asy
         addEventListener() {}, removeEventListener() {},
         applyActions: async () => {},
         questLeaveHoldSize: () => 0,
-        npcHostileSystem: { isNPCKO: () => ko.npc, isNPCHostile: () => ko.hostile, setNPCHostile: (id, v) => { ko.hostile = v; } },
+        npcHostileSystem: { isNPCKO: () => ko.npc, isNPCHostile: () => ko.hostile, setNPCHostile: (id, v) => { ko.hostile = v; if (!v) calmed.push(id); } },
         stateSync: { nextClientTs() { return 1; }, applyServerWrites() {}, sync() {}, async syncConfirmed() { return true; } }
     };
     let riteHeld = null; // the next /rite answer waits for this
@@ -88,6 +89,7 @@ function setup({ fighting = null, caseExtra = {}, globals = {}, settleWith = asy
             order.push(route);
             if (route === 'rite') { if (riteHeld) { const h = riteHeld; riteHeld = null; await h; } return { ok: true, level: 100, max: 100, drift: 0, causes: [], finale: false }; }
             if (route === 'settle') { const out = await settleWith(body); order.push(body.lost ? 'settled-lost' : 'settled'); return out; }
+            if (route === 'accuse') return accuseWith(body);
             return {};
         }
     };
@@ -96,9 +98,9 @@ function setup({ fighting = null, caseExtra = {}, globals = {}, settleWith = asy
     let rt;
     try {
         rt = RT.installDeductionRuntime({ scenario, dispatcher, api, idleMs: 20, pollMs: 5,
-            riteTimings: { settleMs: 10, retryMs: 10, capMs, ...(settleCapMs ? { settleCapMs } : {}) } });
+            riteTimings: { settleMs: 10, retryMs: 10, capMs, ...(settleCapMs ? { settleCapMs } : {}), ...(fightCeilingMs ? { fightCeilingMs } : {}) } });
     } finally { Date.now = real; }
-    return { rt, order, g, dispatcher, ko, rite: globalThis.__rite, holdRite: (pr) => { riteHeld = pr; } };
+    return { rt, order, g, dispatcher, ko, calmed, rite: globalThis.__rite, holdRite: (pr) => { riteHeld = pr; } };
 }
 const opened = (t) => t.rite.opens.length;
 const load = async (t) => {
@@ -334,5 +336,228 @@ test('a tide joining a waiting X open gets the fight wait too', async () => {
     f.on = false;
     await p;
     assert.equal(t.rite.opens[0].view.trigger, 'tide');
+    t.rt.uninstall();
+});
+
+// ---- the two-minute ceiling: one total from the moment the meter filled ---------------------------------------
+/** The server fills the meter: the global is written and announced. */
+const fill = (t) => { t.g.doom_threshold_rite = true; t.dispatcher.emit('global_variable_changed:doom_threshold_rite', { name: 'doom_threshold_rite', value: true }); };
+/** Load on the real clock, so a ceiling counted from the load is not already 5 s old. */
+const loadNow = async (t) => { t.dispatcher.emit('game_loaded', {}); await settle(); };
+/** Looks at `spy` for a while: long enough that an unheld wait would have opened. */
+const stillShut = async (t, what, ms = 120) => { await wait(ms); assert.equal(opened(t), 0, what); };
+
+test('a fight that goes on for good holds the full meter two minutes and no longer (the ceiling)', async () => {
+    const t = setup({ fighting: ['ded_x'], fightCeilingMs: 200 });
+    await load(t);
+    fight(true); // a chaser that keeps moving never lapses
+    fill(t);
+    await t.rt.openRite({ trigger: 'tide' });
+    assert.equal(opened(t), 1);
+    t.rt.uninstall();
+});
+
+test('one total: fights that come and go do not restart it', async () => {
+    const t = setup({ fightCeilingMs: 400 });
+    await load(t);
+    const f = fight(true);
+    globalThis.window.gameMenuOpen = true; // keeps it shut while the fights change over
+    fill(t);
+    const p = t.rt.openRite({ trigger: 'tide' });
+    for (let i = 0; i < 6; i++) { await wait(80); f.on = !f.on; }
+    f.on = true; // a new fight, after the total has run out
+    globalThis.window.gameMenuOpen = false;
+    await until(() => opened(t) === 1, 'the open over the new fight');
+    await p;
+    t.rt.uninstall();
+});
+
+test('counted from the fill, not the first hold: a fight started afterwards gets no fresh wait', async () => {
+    const t = setup({ fightCeilingMs: 100 });
+    await load(t);
+    const f = fight(false);
+    fill(t);
+    await wait(160);
+    f.on = true;
+    t.rt.openRite({ trigger: 'tide' });
+    await until(() => opened(t) === 1, 'the open');
+    t.rt.uninstall();
+});
+
+test('out of time mid-fight: the enemy is calmed, nothing is saved as a result, and a reload reaches the finale', async () => {
+    const t = setup({ fighting: ['ded_x'], fightCeilingMs: 150 });
+    await load(t);
+    fight(true);
+    fill(t);
+    await t.rt.openRite({ trigger: 'tide' });
+    assert.equal(opened(t), 1);
+    assert.equal(t.ko.hostile, false, 'no fight runs on behind the screen');
+    assert.deepEqual(t.calmed, ['ded_x']);
+    assert.equal(t.ko.npc, false, 'not beaten');
+    assert.ok(!t.order.includes('settle'), 'no result posted, won or lost');
+    t.rt.uninstall();
+    // the reload, straight after: the accusation is still open at the server, the calm was saved
+    const u = setup({ fighting: ['ded_x'], globals: { doom_threshold_rite: true } });
+    u.ko.hostile = false;
+    fight(false);
+    await loadNow(u);
+    await until(() => opened(u) === 1, 'the reopen');
+    assert.ok(!u.order.includes('settle'), 'still not beaten, and nothing posted for them');
+    u.rt.uninstall();
+});
+
+test('after a reload with the meter full, the ceiling counts from the load', async () => {
+    const t = setup({ fighting: ['ded_x'], globals: { doom_threshold_rite: true }, fightCeilingMs: 200 });
+    fight(true); // the restored hostile is still at the player
+    await loadNow(t);
+    await until(() => opened(t) === 1, 'the reopen');
+    assert.equal(t.ko.hostile, false);
+    t.rt.uninstall();
+});
+
+test('out of time, a settle in flight is still let finish', async () => {
+    let answerSettle;
+    const settleHeld = new Promise((r) => { answerSettle = r; });
+    const t = setup({ fighting: ['ded_x'], fightCeilingMs: 60, settleWith: async () => { await settleHeld; return { ok: true, settled: true }; } });
+    await load(t);
+    fight(true);
+    t.ko.npc = true;
+    t.dispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    await until(() => t.order.includes('settle'), 'the settle request');
+    fill(t);
+    t.rt.openRite({ trigger: 'tide' });
+    await stillShut(t, 'the result is being saved', 200);
+    answerSettle();
+    await until(() => opened(t) === 1, 'the open');
+    assert.ok(t.order.indexOf('settled') < t.order.indexOf('screen'));
+    t.rt.uninstall();
+});
+
+test('out of time, a reveal held or spoken on screen is let finish', async () => {
+    for (const reveal of ['held chat', 'line on screen']) {
+        const t = setup({ fightCeilingMs: 600, capMs: 500 });
+        await load(t);
+        let up = true;
+        if (reveal === 'held chat') globalThis.window.questLeaveHoldSize = () => (up ? 1 : 0);
+        else globalThis.document.querySelector = (sel) => (up && sel.includes('npc-bark--speech') ? {} : null);
+        fight(true); // held past the 30 s cap (capMs) before the ceiling runs out
+        fill(t);
+        t.rt.openRite({ trigger: 'tide' });
+        await stillShut(t, `not over the ${reveal}`, 750);
+        up = false;
+        await until(() => opened(t) === 1, 'the open');
+        t.rt.uninstall();
+    }
+});
+
+/** A punch at ded_x: the accuse confirm answers `yes` once `confirm.answer` is called. */
+function punch(t) {
+    const confirm = { open: false, answer: null };
+    t.ko.hostile = false;
+    globalThis.window.gameConfirmOpen = () => confirm.open;
+    globalThis.window.gameConfirm = () => new Promise((r) => { confirm.open = true; confirm.answer = (yes) => { confirm.open = false; r(yes); }; });
+    confirm.done = t.rt.startFight('ded_x');
+    return confirm;
+}
+
+test('the accuse confirm box holds it, before the ceiling and after, until the player answers', async () => {
+    for (const fightCeilingMs of [600000, 40]) {
+        const t = setup({ fightCeilingMs });
+        await load(t);
+        fight(false);
+        const c = punch(t);
+        fill(t);
+        t.rt.openRite({ trigger: 'tide' });
+        await stillShut(t, 'not over the question', 200);
+        c.answer(false); // "Not yet"
+        await until(() => opened(t) === 1, 'the open');
+        t.rt.uninstall();
+    }
+});
+
+test('an accusation still being answered holds it, past the ceiling too', async () => {
+    let answer;
+    const held = new Promise((r) => { answer = r; });
+    const t = setup({ fightCeilingMs: 40, accuseWith: async () => { await held; return { ok: true }; } });
+    await load(t);
+    fight(false);
+    const c = punch(t);
+    c.answer(true);
+    await until(() => t.order.includes('accuse'), 'the accusation');
+    fill(t);
+    t.rt.openRite({ trigger: 'tide' });
+    await stillShut(t, 'not over an accusation being answered', 200);
+    answer();
+    await until(() => opened(t) === 1, 'the open');
+    assert.equal((await c.done).started, true);
+    t.rt.uninstall();
+});
+
+test('an accusation that never answers stops holding it at the settle cap, and a late answer lands no punch', async () => {
+    let answer;
+    const held = new Promise((r) => { answer = r; });
+    const t = setup({ settleCapMs: 100, accuseWith: async () => { await held; return { ok: true }; } });
+    await load(t);
+    fight(false);
+    const c = punch(t);
+    c.answer(true);
+    await until(() => t.order.includes('accuse'), 'the accusation');
+    fill(t);
+    await t.rt.openRite({ trigger: 'tide' });
+    assert.equal(opened(t), 1);
+    answer();
+    assert.equal((await c.done).started, false, 'no fight behind the screen');
+    t.rt.uninstall();
+});
+
+test('a KO during the rite fetch: the settle goes first and the tide level is asked for again', async () => {
+    const t = setup({ fighting: ['ded_x'] });
+    await load(t);
+    const f = fight(false);
+    let answer;
+    t.holdRite(new Promise((r) => { answer = r; }));
+    const p = t.rt.openRite({ trigger: 'tide' });
+    await until(() => t.order.includes('rite'), 'the rite fetch');
+    t.ko.npc = true;
+    t.dispatcher.emit('npc_ko', { npcId: 'ded_x' });
+    f.on = false;
+    await settle();
+    answer();
+    await p;
+    assert.equal(t.order.filter((r) => r === 'rite').length, 2, t.order.join(','));
+    assert.ok(t.order.indexOf('settled') < t.order.lastIndexOf('rite'), t.order.join(','));
+    t.rt.uninstall();
+});
+
+test('a reload with the tide standing and everyone unmasked still waits for a fight', async () => {
+    const t = setup({ globals: { doom_threshold_rite: true, pq_all_revealed: true } });
+    const f = fight(true);
+    await loadNow(t);
+    await lookedAt(f, t);
+    assert.equal(opened(t), 0);
+    f.on = false;
+    await until(() => opened(t) === 1, 'the reopen');
+    assert.equal(t.rite.opens[0].view.trigger, 'all_revealed');
+    t.rt.uninstall();
+});
+
+test('the feet gauge keeps its own readout when the bar is not installed yet', async () => {
+    const t = setup();
+    globalThis.window.gameScenario.doom = { display: { format: 'unit', unit: 'ft' } };
+    await load(t);
+    fight(false);
+    await t.rt.openRite({ trigger: 'tide' });
+    assert.deepEqual(t.rite.opens[0].view.display, { format: 'unit', unit: 'ft' });
+    t.rt.uninstall();
+});
+
+test('"Not yet" stands: the ceiling never opens a screen the player turned down', async () => {
+    const t = setup({ fightCeilingMs: 40 });
+    await load(t);
+    fight(false);
+    globalThis.window.gameConfirm = async () => false;
+    fill(t);
+    assert.equal(await t.rt.openRite({ trigger: 'wrong_ko', ask: 'Go down now?' }), null);
+    await stillShut(t, 'nothing opens by itself');
     t.rt.uninstall();
 });
