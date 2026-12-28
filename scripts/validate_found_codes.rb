@@ -182,6 +182,21 @@ def check_found_codes(json_data)
               "a note with that line will not list the code, only taking or holding '#{source}' will.")
   end
   issues.concat(found_code_unlisted_signins(json_data, objects))
+  issues.concat(found_code_password_pcs_not_workstations(objects))
+end
+
+# Password PCs with an owner that are not workstations, so the owner leaving and coming back is
+# never announced and nothing can hang on their return (workstation-state.js isWorkstation).
+def found_code_password_pcs_not_workstations(objects)
+  objects.filter_map do |e|
+    obj = e[:obj]
+    next if e[:carried] || e[:held]
+    next unless obj['type'].to_s.match?(/\A(?:pc\d*|laptop\d*|workstation)\z/) && obj['lockType'] == 'password'
+    next unless obj['owner'].is_a?(String) && !obj['owner'].empty?
+    next if %w[workstation locksScreenOnLeave lockChance].any? { |key| obj.key?(key) }
+
+    "💡 SUGGESTION: workstation: #{found_code_label(e, 'PC')} has a password lock and an owner: add workstation: true"
+  end
 end
 
 # The passwords a sign-in PC's note may state: authored and desk-issued, of every account the PC

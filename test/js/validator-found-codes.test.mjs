@@ -305,3 +305,22 @@ test('no suggestion for a password that is only part of a longer word, or a PC t
     }
     assert.deepEqual(signinIssues(gap({ access: { people: ['kit'] } })), []);
 });
+
+// A password PC with an owner that is not a workstation: its owner's return is never announced
+const desk = (extra = {}) => ({ rooms: { office: { objects: [
+    { id: 'desk_pc', type: 'pc', name: 'Sam desk', locked: true, lockType: 'password', requires: WORD, owner: 'sam', ...extra }
+] } } });
+
+test('a password PC with an owner and no workstation field is suggested, by id only', { skip }, () => {
+    const list = issues(desk());
+    assert.deepEqual(list, ["💡 SUGGESTION: workstation: PC 'desk_pc' has a password lock and an owner: add workstation: true"]);
+    assertOne(issues(desk({ type: 'laptop' })), '💡 SUGGESTION', 'add workstation: true');
+    assertOne(issues(desk({ id: undefined })), '💡 SUGGESTION', 'a PC with no id in room office');
+});
+
+test('no workstation suggestion with any screen field, no owner, another lock or another object', { skip }, () => {
+    for (const extra of [{ workstation: true }, { workstation: false }, { locksScreenOnLeave: true }, { lockChance: 0 },
+        { owner: undefined }, { lockType: 'pin' }, { type: 'safe' }, { type: 'pc_tower_shell' }]) {
+        assert.deepEqual(issues(desk(extra)), [], JSON.stringify(extra));
+    }
+});
