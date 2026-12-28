@@ -30,6 +30,16 @@ module BreakEscape
   # break-in leaves none (AX6: 227 of 240 deals fail for the guilty and 240 of 240 for the innocents; reported, not in
   # the suite). A break-in spent early with nothing else shut is covered by the suite: it is one of the closures.
   #
+  # Opt-in for a mission with card doors and capture devices (SHIP); STRICT alone behaves as if neither existed.
+  # :cards opens an rfid lock with a required card: a found keycard (takeable, not a suspect's), or the card a
+  # non-suspect NPC in a reached room carries, once a found cloner is held (a DESFire copy only opens a lock that
+  # accepts a UID). Closures: each keycard ('key card'); a carried card is shut with its owner's 'help'. Access-list
+  # readers without a required card are not modelled.
+  # :keyloggers opens a password-locked object when a found keylogger is held (not a player kit, not a suspect's
+  # gift), an object in that computer's room that asks for it (requiresItem) has been seen, and an object in that room
+  # gives a note holding the password. Closure 'keylogger used up'. It does not model when the machine's owner is
+  # free to sign in, so it assumes the player can always catch one sign-in.
+  #
   # For the ship and R'lyeh: suspect ids must equal the suspects' NPC ids (a suspect's itemsHeld are found by NPC id).
   #
   # Failure lines name a seed, a closure number and kind, a suspect slot and a route count: never a name, clue, role,
@@ -45,6 +55,7 @@ module BreakEscape
     DUST_TOOLS = %w[fingerprint_kit].freeze
     STRICT = %i[suspect_gifts no_dust innocents_all].freeze
     STRICTER = (STRICT + %i[breakin_spent]).freeze
+    SHIP = (STRICT + %i[cards keyloggers]).freeze
 
     module_function
 
@@ -82,7 +93,45 @@ module BreakEscape
       [item['opens_lock'], item['key_id'], item['id']].grep(String).uniq
     end
 
-    def closures(data)
+    # The card an NPC carries, as the engine reads it (creds.card, else rfidCard); nil without a card_id.
+    def npc_card(npc)
+      card = npc.dig('creds', 'card') || npc['rfidCard']
+      card if card.is_a?(Hash) && card['card_id']
+    end
+
+    # Password-locked objects whose room has a capture lead: { id => [requiresItem values of the objects asking] }.
+    def capture_leads(all)
+      all.filter_map do |t|
+        o = t['obj']
+        next unless o['lockType'] == 'password' && o['locked'] == true && o['id'] && !o['requires'].to_s.empty?
+
+        here = all.select { |x| x['room'] == t['room'] && !x['npc'] }
+        next unless here.any? { |x| gives_password?(x['obj'], o['requires'].to_s) }
+
+        asking = here.select { |x| x['obj']['requiresItem'] }
+        [o['id'], asking] unless asking.empty?
+      end.to_h
+    end
+
+    # Whether an object's own actions (not its contents) give an item holding the password.
+    def gives_password?(node, password)
+      case node
+      when Hash
+        return true if node['type'] == 'give_item' && text_holds?(node['item'], password)
+
+        node.any? { |k, v| k != 'contents' && gives_password?(v, password) }
+      when Array then node.any? { |v| gives_password?(v, password) }
+      else false
+      end
+    end
+
+    def text_holds?(item, password)
+      return false unless item.is_a?(Hash)
+
+      item['text'].to_s.include?(password) || Array(item['contents']).any? { |c| text_holds?(c, password) }
+    end
+
+    def closures(data, strict = STRICT)
       tc = TopicClues.config(data)
       list = []
       data['rooms'].each do |rid, room|
@@ -95,7 +144,18 @@ module BreakEscape
         list << Closure.new('laptop trick used up', o['id']) if o['lockType'] == 'login' && weakness?(o)
       end
       data['rooms'].each_value do |room|
-        Array(room['npcs']).each { |n| list << Closure.new('help', n['id']) if Array(n['itemsHeld']).any? }
+        Array(room['npcs']).each do |n|
+          helps = Array(n['itemsHeld']).any? || (strict.include?(:cards) && npc_card(n))
+          list << Closure.new('help', n['id']) if helps
+        end
+      end
+      if strict.include?(:cards)
+        things(data).each do |t|
+          list << Closure.new('key card', t['obj']['id']) if t['obj']['type'] == 'keycard' && t['obj']['id']
+        end
+      end
+      if strict.include?(:keyloggers)
+        capture_leads(things(data)).each_key { |id| list << Closure.new('keylogger used up', id) }
       end
       (tc['breakIns'] || {}).each_key { |s| list << Closure.new('break-in on the wrong topic', s) }
       (tc['readers'] || {}).each_key { |r| list << Closure.new('reader', r) }
@@ -107,6 +167,7 @@ module BreakEscape
       all = things(data)
       by_id = all.group_by { |t| t['obj']['id'] }
       suspects = strict.include?(:suspect_gifts) ? Array(data.dig('social', 'deduction', 'suspects')) : []
+      leads = strict.include?(:keyloggers) ? capture_leads(all) : {}
       rooms = Set[data['startRoom']]
       seen = Set.new
       open = Set.new
@@ -123,6 +184,8 @@ module BreakEscape
                 shut_trick: (closure.id if closure.kind == 'laptop trick used up'),
                 seen: seen, aps: all.select { |t| seen.include?(t['obj']['id']) && t['obj']['wifiAp'] == true }
                                     .map { |t| t['obj']['network'] } }
+        ctx.merge!(cards_held(data, held, rooms, suspects, closure)) if strict.include?(:cards)
+        ctx[:logged] = logged(leads, held, rooms, seen, by_id, closure)
         data['rooms'].each do |rid, room|
           next unless rooms.include?(rid)
 
@@ -151,8 +214,40 @@ module BreakEscape
       { rooms: rooms, seen: seen, open: open, by_id: by_id }
     end
 
+    # { cards: ids that open a lock asking for them, uid_cards: DESFire copies, UID only }
+    def cards_held(data, held, rooms, suspects, closure)
+      cards = Set.new(held.filter_map { |t| t['obj']['card_id'] if t['obj']['type'] == 'keycard' })
+      uid_cards = Set.new
+      if held.any? { |t| t['obj']['type'] == 'rfid_cloner' }
+        data['rooms'].each do |rid, room|
+          next unless rooms.include?(rid)
+
+          Array(room['npcs']).each do |n|
+            next if suspects.include?(n['id']) || (closure.kind == 'help' && closure.id == n['id'])
+
+            card = npc_card(n)
+            (card['rfid_protocol'] == 'MIFARE_DESFire' ? uid_cards : cards) << card['card_id'] if card
+          end
+        end
+      end
+      { cards: cards, uid_cards: uid_cards }
+    end
+
+    # Ids of the computers whose password can be caught with what is held and seen.
+    def logged(leads, held, rooms, seen, by_id, closure)
+      names = held.map { |t| t['obj'] }.select { |o| o['type'] == 'keylogger' }
+                  .flat_map { |o| o.values_at('type', 'id', 'name') }.compact
+      ids = leads.filter_map do |id, asking|
+        next if closure.kind == 'keylogger used up' && closure.id == id
+        next unless by_id[id].any? { |t| rooms.include?(t['room']) }
+
+        id if asking.any? { |a| seen.include?(a['obj']['id']) && !(Array(a['obj']['requiresItem']) & names).empty? }
+      end
+      Set.new(ids)
+    end
+
     def closed_item?(thing, closure)
-      (closure.kind == 'key' && closure.id == thing['obj']['id']) ||
+      (['key', 'key card'].include?(closure.kind) && closure.id == thing['obj']['id']) ||
         (closure.kind == 'help' && closure.id == thing['npc'])
     end
 
@@ -163,12 +258,19 @@ module BreakEscape
       case type || 'key'
       when 'key' then ctx[:keys].include?(h['requires']) || (h['pickable'] != false && ctx[:pick])
       when 'pin', 'password'
-        Array(h['codeFoundIn']).any? { |n| ctx[:seen].include?(n) } || (h['dustable'] == true && ctx[:dust])
+        Array(h['codeFoundIn']).any? { |n| ctx[:seen].include?(n) } || (h['dustable'] == true && ctx[:dust]) ||
+          (type == 'password' && ctx[:logged].include?(h['id']))
+      when 'rfid' then card_opens?(h, ctx)
       when 'login'
         Array(h['codeFoundIn']).any? { |n| ctx[:seen].include?(n) } ||
           (ctx[:aps].include?(h['network']) && weakness?(h) && ctx[:shut_trick] != h['id'])
       else false
       end
+    end
+
+    def card_opens?(h, ctx)
+      wanted = Array(h['requires'])
+      wanted.any? { |id| ctx[:cards]&.include?(id) || (h['acceptsUIDOnly'] == true && ctx[:uid_cards]&.include?(id)) }
     end
 
     # Whether a machine has any weakness a laptop technique can use, wherever its services list it.
@@ -281,7 +383,7 @@ module BreakEscape
     # [[index, closure, pick_spent, breakin_spent] => [routes, breakins]] for the closures (NONE first), each with
     # the pick on and spent, and (strict :breakin_spent) with the break-ins free and spent early.
     def worlds(data, strict = STRICT)
-      list = [NONE] + closures(data)
+      list = [NONE] + closures(data, strict)
       breakin_states = strict.include?(:breakin_spent) ? [false, true] : [false]
       list.each_with_index.flat_map do |c, i|
         world = reach(data, c, strict)
