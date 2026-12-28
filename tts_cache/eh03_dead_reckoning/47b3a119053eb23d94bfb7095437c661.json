@@ -1,0 +1,13 @@
+{
+  "key": "47b3a119053eb23d94bfb7095437c661",
+  "npc": "luis",
+  "text": "They're on deck now, every one of them fed from my galley.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:12:50Z"
+}

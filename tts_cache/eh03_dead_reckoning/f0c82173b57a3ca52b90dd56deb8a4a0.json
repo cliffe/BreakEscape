@@ -1,0 +1,13 @@
+{
+  "key": "f0c82173b57a3ca52b90dd56deb8a4a0",
+  "npc": "luis",
+  "text": "My hold's been open to the ones from the sea every night. They know the way through.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:12:38Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "4ba51a1e6b13a5ce3cb615e8c6725c84",
+  "npc": "conor",
+  "text": "Enjoy the free Wi-Fi.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:09:40Z"
+}

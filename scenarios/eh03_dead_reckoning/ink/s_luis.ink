@@ -8,11 +8,15 @@ VAR pq_luis_taken = false
 VAR pq_luis_handed = false
 VAR pq_luis_revealed = false
 VAR pq_luis_helped = false
+VAR pq_luis_lost = false
+VAR pq_finale = false
 VAR pq_luis_beaten = false
 VAR pq_luis_wronged = false
 VAR pq_luis_ready = false
 VAR pq_luis_early = false
 VAR pq_luis_refused = ""
+// Mission global: set when a fight with him ends in a walk-away calm (npc_calmed mapping).
+VAR s_luis_fought = false
 VAR se_intel_luis_n = false
 VAR se_intel_luis_v = false
 VAR se_intel_luis_p = false
@@ -38,14 +42,38 @@ VAR luis_beaten_seen = false
 VAR luis_wronged_seen = false
 VAR luis_found_seen = false
 VAR luis_won_seen = false
-VAR luis_left = false
+// Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
+VAR back = 0
+VAR luis_lost_seen = false
 
 === function luis_done() ===
 ~ return pq_luis_beaten or pq_luis_wronged or pq_luis_revealed
 
+// A fight lost or walked away from: no errand offered or taken after it.
+=== function luis_fought() ===
+~ return pq_luis_lost or s_luis_fought
+
+// Fought, or turned the errand down after being accused: no friendly goodbye or return line.
+=== function luis_cold() ===
+~ return luis_fought() or pq_luis_refused == "accused"
+
+// What the two grouped choices open onto (hub.marks, hub.rumours).
+=== function luis_marks_open() ===
+~ return (se_intel_luis_n and not luis_asked_n) or (se_intel_luis_v and not luis_asked_v) or (se_intel_luis_p and not luis_asked_p) or (se_intel_luis_r and not luis_asked_r)
+
+=== function luis_rumour_beatrix_open() ===
+~ return hearsay_dealt and not se_intel_hs_beatrix_p and not pq_beatrix_beaten and not pq_beatrix_wronged
+
+=== function luis_rumour_conor_open() ===
+~ return hearsay_dealt and not se_intel_hs_conor_r and not pq_conor_beaten and not pq_conor_wronged
+
+=== function luis_rumours_open() ===
+~ return luis_rumour_beatrix_open() or luis_rumour_conor_open()
+
 === start ===
 { luis_met or luis_done(): -> hub }
 ~ luis_met = true
+{ luis_fought(): -> hub }
 Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 { pq_luis_early or pq_luis_ready:
     Luis Ferreira: Ah, you've got the ninth tray. I was about to come looking for it. #set_global:pq_luis_taken:true
@@ -57,10 +85,18 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
 -> hub
 
 === hub ===
+// A wordless goodbye passes here at once: it only moves back from 1 to 2 and prints nothing.
+{ back == 1:
+    ~ back = 2
+    -> topics
+}
+~ temp returning = back == 2
+~ back = 0
 { pq_luis_beaten and not luis_beaten_seen: -> after_beaten }
 { pq_luis_wronged and not luis_wronged_seen: -> after_wronged }
 { pq_luis_helped and not luis_found_seen: -> errand_done }
-{ luis_done():
+{
+- luis_done():
     {
     - pq_luis_beaten:
         Luis Ferreira: No more talk. They're still coming.
@@ -69,34 +105,54 @@ Luis Ferreira: Help me? My hands are in the dough. Bring me the ninth tray from 
     - else:
         Luis Ferreira: Galley's shut. I'm waiting for my guests.
     }
-}
-// A chat closed by the exit choice re-enters here: greet, or the last goodbye shows again.
-{ luis_left and not luis_done():
-    ~ luis_left = false
-    Luis Ferreira: Hello again.
+- luis_fought() and not luis_lost_seen:
+    ~ luis_lost_seen = true
+    Luis Ferreira: Not after that. I don't want anything from you.
+// Cold after the lost line: one cold line each visit, never a friendly one.
+- luis_cold():
+    Luis Ferreira: Say what you need.
+- returning:
+    Luis Ferreira: {&Hello again.|Back for more? Sit, sit.|Come in, come in.}
 }
 -> topics
 
+// Short menu (LISTS_RULE): the errand slot first, then the job, then one choice each for the marks and the rumours.
 = topics
-+ {not luis_done() and not luis_job_heard} [What's it like cooking at sea?] -> job
-+ {not luis_done() and se_intel_luis_n and not luis_asked_n} [About last night and the steering gear.] -> ask_n
-+ {not luis_done() and se_intel_luis_v and not luis_asked_v} [About the handsets on the scanner.] -> ask_v
-+ {not luis_done() and se_intel_luis_p and not luis_asked_p} [About the hold.] -> ask_p
-+ {not luis_done() and se_intel_luis_r and not luis_asked_r} [About your cabin.] -> ask_r
-+ {not luis_done() and hearsay_dealt and not se_intel_hs_beatrix_p and not pq_beatrix_beaten and not pq_beatrix_wronged} [What do you make of Beatrix?] -> rumour_beatrix
-+ {not luis_done() and hearsay_dealt and not se_intel_hs_conor_r and not pq_conor_beaten and not pq_conor_wronged} [What's Conor like?] -> rumour_conor
-+ {not luis_done() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed?] -> reminder
-+ {not luis_done() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray.] -> early
-+ {not luis_done() and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray.] -> give
-+ [I'll leave you to cook.]
-    ~ luis_left = true
-    #exit_conversation
-    { luis_done():
-        Luis Ferreira: Go.
++ {not luis_done() and not luis_fought() and not pq_finale and pq_luis_taken and pq_luis_ready and not pq_luis_handed} [Here's the ninth tray. #kind:show] -> give
++ {not luis_done() and not luis_fought() and pq_luis_taken and pq_luis_early and not pq_luis_handed} [I've got the tray. #kind:show] -> early
++ {not luis_done() and not luis_fought() and pq_luis_taken and not pq_luis_handed and not pq_luis_ready and not pq_luis_early} [What was it you needed? #kind:help] -> reminder
+* {not luis_done() and not luis_job_heard} [What's it like cooking at sea? #kind:ask] -> job
++ {not luis_done() and luis_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
++ {not luis_done() and luis_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
++ [I'll leave you to cook. #kind:leave]
+    // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
+    { luis_cold() and not luis_done():
+        ~ back = 1
     - else:
+        ~ back = 2
+    }
+    #exit_conversation
+    {
+    - luis_done():
+        Luis Ferreira: Go.
+    - not luis_cold():
         Luis Ferreira: Come back when you're hungry. Everybody does.
     }
-    -> hub.topics
+    -> hub
+
+= marks
+{ not luis_marks_open(): -> topics }
++ {se_intel_luis_n and not luis_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
++ {se_intel_luis_v and not luis_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
++ {se_intel_luis_p and not luis_asked_p} [About the hold. #kind:ask] -> ask_p
++ {se_intel_luis_r and not luis_asked_r} [About your cabin. #kind:ask] -> ask_r
++ [That's all I wanted to ask. #kind:say] -> topics
+
+= rumours
+{ not luis_rumours_open(): -> topics }
+* {luis_rumour_beatrix_open()} [What do you make of Beatrix? #kind:ask] -> rumour_beatrix
+* {luis_rumour_conor_open()} [What's Conor like? #kind:ask] -> rumour_conor
++ [That's all I wanted to ask. #kind:say] -> topics
 
 === job ===
 ~ luis_job_heard = true
@@ -104,43 +160,44 @@ Luis Ferreira: Three meals a day for a crew that never says thank you. Soup hold
 Luis Ferreira: Bread every morning, though. The crew sulk without it.
 -> hub.topics
 
+// A mark question stays on offer until the player states the finding: his answer is not in the casebook.
 === ask_n ===
-~ luis_asked_n = true
 Luis Ferreira: Last night? What about it?
-+ [You were down in the steering gear room last night.]
+* [You were down in the steering gear room last night. #kind:show]
+    ~ luis_asked_n = true
     Luis Ferreira: The stores are down that ladder.
-    -> hub.topics
-+ [Nothing. Just checking.]
+    -> hub.marks
++ [Nothing. Just checking. #kind:say]
     Luis Ferreira: Check with a bowl of soup, then. It's better warm.
     -> hub.topics
 
 === ask_v ===
-~ luis_asked_v = true
 Luis Ferreira: The radio-room machine? What does it say about me?
-+ [A spare handset by the bridge cabinet paired with your earbuds.]
+* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
+    ~ luis_asked_v = true
     Luis Ferreira: My cousin's. I keep it charged for him.
-    -> hub.topics
-+ [Nothing. Just checking.]
+    -> hub.marks
++ [Nothing. Just checking. #kind:say]
     Luis Ferreira: Good. I only have the one phone, and I lose that.
     -> hub.topics
 
 === ask_p ===
-~ luis_asked_p = true
 Luis Ferreira: The hold? That's where I keep my stores.
-+ [Your card opened the hold after the galley closed.]
+* [Your card opened the hold after the galley closed. #kind:show]
+    ~ luis_asked_p = true
     Luis Ferreira: I opened it. I sealed it again. That's all.
-    -> hub.topics
-+ [Nothing. Just checking.]
+    -> hub.marks
++ [Nothing. Just checking. #kind:say]
     Luis Ferreira: Count the tins if you like. They're all there.
     -> hub.topics
 
 === ask_r ===
-~ luis_asked_r = true
 Luis Ferreira: You went in my cabin? I hope you didn't touch my knives.
-+ [There's a chart with tonight's track to the spot, and a wet oilskin.]
+* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
+    ~ luis_asked_r = true
     Luis Ferreira: I was on deck for a smoke. The chart was in the mess.
-    -> hub.topics
-+ [Nothing. Just checking.]
+    -> hub.marks
++ [Nothing. Just checking. #kind:say]
     Luis Ferreira: Next time, ask. I'd have made you tea.
     -> hub.topics
 
@@ -152,7 +209,7 @@ Luis Ferreira: Beatrix eats everything I give her. I like her very much.
 - else:
     Luis Ferreira: Beatrix posts pictures of her dinner. Nothing about the ship. #grant_fact:hs_beatrix_p
 }
--> hub.topics
+-> hub.rumours
 
 === rumour_conor ===
 ~ se_intel_hs_conor_r = true
@@ -162,22 +219,27 @@ Luis Ferreira: Conor eats standing up. It's bad for him.
 - else:
     Luis Ferreira: Conor's been in his bunk every night by ten. #grant_fact:hs_conor_r
 }
--> hub.topics
+-> hub.rumours
 
 === reminder ===
 Luis Ferreira: The ninth tray. End of the counter, and keep it covered.
 -> hub.topics
 
 === early ===
+~ back = 2
 #exit_conversation
-~ luis_left = true
-Narrator: You decide to hold on to it until you've checked the hold door log on the engine PC and looked in Luis's footlocker.
--> hub.topics
+Narrator: You keep hold of it for now. You haven't finished checking up on Luis.
+-> hub
 
 === give ===
 Narrator: You hold out the covered tray. #quest:luis
 { pq_luis_refused == "kept":
     Luis Ferreira: Fine. Come and find me in the galley if you change your mind.
+    -> hub.topics
+}
+{ pq_luis_refused == "accused":
+    ~ luis_lost_seen = true
+    Luis Ferreira: Not after that. I don't want anything from you.
     -> hub.topics
 }
 { pq_luis_refused != "":
@@ -213,8 +275,30 @@ Narrator: That didn't go through. Try again in a moment.
 
 === after_wronged ===
 ~ luis_wronged_seen = true
-Luis Ferreira: I fed you. I fed all of you. And this is what I get.
+-> wronged_speech ->
 -> hub.topics
+
+=== wronged_speech ===
+Luis Ferreira: I fed you. I fed all of you. And this is what I get.
+->->
+
+// Opened by the engine 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,
+// or one narrator line if the fight has not settled yet.
+=== ko_scene ===
+~ back = 0
+{
+- pq_luis_beaten and not luis_beaten_seen:
+    ~ luis_beaten_seen = true
+    -> caught_speech ->
+- pq_luis_wronged and not luis_wronged_seen:
+    ~ luis_wronged_seen = true
+    -> wronged_speech ->
+// Not settled yet (or already played): one plain line, so the chat never opens empty.
+- else:
+    Narrator: Luis is out cold.
+}
+#exit_conversation
+-> END
 
 // His speech once he is put down as one of them (LORE_LINES_EH03 4.4).
 === caught_speech ===
@@ -224,12 +308,21 @@ Luis Ferreira: They've eaten well on this ship. They'll be strong when they come
 
 // For the foredeck at a loss, only if the player helped him (C4 places him). W1 first, W2 on a later talk.
 === won_speech ===
+~ back = 0
 { luis_won_seen:
     Luis Ferreira: Stay where you are. They're still hungry.
 - else:
     ~ luis_won_seen = true
     Luis Ferreira: They're on deck now, every one of them fed from my galley.
 }
-+ [Leave him.]
++ [Leave him. #kind:leave]
     #exit_conversation
     -> won_speech
+
+// Foredeck, after sign-off, when the player brought his errand and he was not one of them (A1).
+=== helped_bow ===
+~ back = 0
+Luis Ferreira: Thanks for the tray. There's coffee in the mess for anyone still up.
++ [Leave him. #kind:leave]
+    #exit_conversation
+    -> helped_bow

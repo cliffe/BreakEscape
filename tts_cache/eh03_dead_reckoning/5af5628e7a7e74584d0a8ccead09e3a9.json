@@ -1,0 +1,13 @@
+{
+  "key": "5af5628e7a7e74584d0a8ccead09e3a9",
+  "npc": "luis",
+  "text": "Go.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:10:37Z"
+}

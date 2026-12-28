@@ -1166,7 +1166,13 @@ v_objs = {
   "creditsOverlay": { "name": "Eldritch Hacker: Cthulhu Below", "operation": "THE LOW SEASON","ticker": ["INNSMOUTH", "OFF SEASON", "HIGH WATER"] },
   "music": {
     "events": [
-      { "trigger": "game_loaded", "playlist": "eh" },
+<%# Unease in the hotel, dread in a fight, the sea once the player has gone below, the chant on the promenade. %>
+      { "trigger": "game_loaded", "condition": "globalVars.pq_finale !== true", "playlist": "eh" },
+      { "trigger": "game_loaded", "condition": "globalVars.pq_finale === true", "playlist": "eh_sea" },
+      { "trigger": "npc_hostile_state_changed", "condition": "isHostile === true && globalVars.pq_finale !== true", "playlist": "eh_threat" },
+      { "trigger": "all_hostiles_ko", "condition": "globalVars.pq_finale !== true", "playlist": "eh" },
+      { "trigger": "global_variable_changed:pq_finale", "condition": "value === true", "playlist": "eh_sea" },
+      { "trigger": "room_entered:promenade", "condition": "globalVars.pq_finale === true && globalVars.v_debrief_go !== true", "playlist": "eh_rite" },
       { "trigger": "global_variable_changed:v_debrief_go", "condition": "value === true", "playlist": "end", "autoStop": true,
         "disableClose": true, "fade": true, "headerText": "THE LOW SEASON // DEBRIEF", "statusText": "CASE CLOSED",
         "closingCard": {

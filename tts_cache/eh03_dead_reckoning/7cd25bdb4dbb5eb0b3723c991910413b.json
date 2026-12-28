@@ -1,0 +1,13 @@
+{
+  "key": "7cd25bdb4dbb5eb0b3723c991910413b",
+  "npc": "captain",
+  "text": "Anything to report?",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2026-12-27",
+  "recorded_at": "2026-12-27T18:06:55Z"
+}
