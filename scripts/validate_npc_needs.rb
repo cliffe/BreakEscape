@@ -118,6 +118,9 @@ module ValidateNpcNeeds
 
   def self.check_menders(json, where, obj, mend, by_id, objs, issues)
     who = list(mend['by'])
+    if (who - %w[never]).empty?
+      issues << "⚠️ WARNING: #{where} has nobody in mend.by, so once spoiled it stays spoiled for the rest of the mission."
+    end
     if who.include?('never') && who.length > 1
       issues << "❌ ERROR: #{where} mend.by 'never' cannot be mixed with other menders."
     end

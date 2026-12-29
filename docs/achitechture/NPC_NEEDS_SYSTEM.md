@@ -1134,9 +1134,12 @@ when it ends) and queuers turn back;
 their reaction is that one try. Whoever finds it spoiled turns back with reason `spoiled` and takes
 the next source or parks. Mending wakes parked needs.
 
-**The player and a spoiled object.** A tap or a menu entry that would use it gives nothing: the
-`triedLine` shows, with the object's `observations` under it. A readable dispenser still reads;
-only its take is refused. A carried item is unaffected.
+**The player and a spoiled object.** Only the object's own use is refused (the drink, the snack,
+the wash, the menu's use entry): the `triedLine` shows, with the object's `observations` under it.
+Fitting something to it (`requiresItem`), opening its lock or contents, taking it, reading it and
+mending it work as if it weren't spoiled. A readable dispenser still reads; only its take is
+refused. A carried item is unaffected. With nobody in `mend.by` it stays spoiled for the rest of
+the mission (validator warning).
 
 **Menders.** After `afterSeconds`, the first mender in `by` who is registered and available is sent
 on a `mend` visit, showing a toolbox (`npc-upkeep.png`; override with `actionIcons.mend`), and

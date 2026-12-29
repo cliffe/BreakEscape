@@ -31,7 +31,7 @@ function resetWindow(extra = {}) {
     };
 }
 
-const { objectActions, maybeShowObjectActionMenu, spoiledRefusal } = await import(pathToFileURL(mod).href);
+const { objectActions, maybeShowObjectActionMenu, spoiledRefusal, spoiledUseRefusal } = await import(pathToFileURL(mod).href);
 
 const worldKeycard = () => ({ objectId: 'clerk_card_item', scenarioData: { type: 'keycard', takeable: true, card_id: 'clerk_card', name: 'Clerk card' } });
 const cloner = { scenarioData: { type: 'rfid_cloner' } };
@@ -361,4 +361,34 @@ test('break: usesItem takes the needsItem out of the bag, for spoil and mend; ab
     resetWindow({ inventory: { items: [salt] }, npcNeedsSystem: breakSys(SALT) });
     objectActions(machine()).find(a => a.label === SALT.spoil.label).onSelect();
     assert.equal(globalThis.window._applied, undefined);
+});
+
+test('spoiled refuses only the use: fitting, lock, contents, taking and reading carry on; a plain tap does not', () => {
+    const said = [];
+    const sys = breakSys(SALT, { spoiled: true });
+    resetWindow({ npcNeedsSystem: sys, gameAlert: (m) => said.push(m) });
+    assert.equal(spoiledUseRefusal(machine()), true, 'a plain use is refused');
+    for (const [what, data] of Object.entries({
+        fitting: { requiresItem: 'kit' }, lock: { locked: true }, 'sign-in': { lockType: 'password' },
+        contents: { contents: [] }, container: { type: 'suitcase' }, taking: { takeable: true },
+        reading: { readable: true }, note: { text: 'x' }, jack: { networkJack: true }
+    })) {
+        said.length = 0;
+        const m = machine();
+        Object.assign(m.scenarioData, data);
+        assert.equal(spoiledUseRefusal(m), false, what);
+        assert.deepEqual(said, [], what);
+    }
+});
+
+test('spoiled: a menu entry that fits something runs, and mending runs', () => {
+    const sys = breakSys(SALT, { spoiled: true });
+    resetWindow({ npcNeedsSystem: sys });
+    const m = machine();
+    m.scenarioData.actions = [{ label: 'Fit', do: [{ type: 'remove_item', item: 'kit' }] }];
+    const acts = objectActions(m);
+    acts.find(a => a.label === 'Fit').onSelect();
+    assert.equal(globalThis.window._applied.list[0].type, 'remove_item');
+    acts.find(a => a.label === 'Rinse the jar out').onSelect();
+    assert.deepEqual(sys.writes, [['office_coffee', false, 'player']]);
 });

@@ -27,11 +27,10 @@ class ValidateNeedsBreakableTest < ActiveSupport::TestCase
 
   test 'a complete block passes' do
     assert_empty check(ok)
-    assert_empty check(ok({ 'by' => 'never' }))
     assert_empty check(ok({ 'by' => %w[dan player], 'label' => 'Plug it in' }))
     item = [{ 'type' => 'salt_cellar', 'id' => 'salt' }]
-    assert_empty check(ok({}, { 'label' => 'Salt it', 'needsItem' => 'salt' }), extra: item)
-    assert_empty check(ok({}, { 'label' => 'Salt it', 'needsItem' => 'salt_cellar' }), extra: item)
+    assert_empty check(ok({ 'by' => 'dan' }, { 'label' => 'Salt it', 'needsItem' => 'salt' }), extra: item)
+    assert_empty check(ok({ 'by' => 'dan' }, { 'label' => 'Salt it', 'needsItem' => 'salt_cellar' }), extra: item)
   end
 
   test 'id, global and spoil label' do
@@ -51,6 +50,14 @@ class ValidateNeedsBreakableTest < ActiveSupport::TestCase
     assert(away.any? { |i| i.include?('WARNING') && i.include?('never sent') }, away.to_s)
   end
 
+  test 'nobody to mend it: stays spoiled for the mission' do
+    [{ 'by' => 'never' }, {}, { 'by' => [] }].each do |mend|
+      out = check(ok(mend))
+      assert(out.any? { |i| i.include?('WARNING') && i.include?('rest of the mission') }, out.to_s)
+    end
+    assert_empty check(ok({ 'by' => 'player', 'label' => 'Fix' }))
+  end
+
   test 'seconds and needsItem' do
     [0, 61, 'long'].each { |v| assert_error check(ok({ 'by' => 'dan', 'seconds' => v })), 'mend.seconds' }
     assert_error check(ok({}, { 'label' => 'Salt it', 'needsItem' => 'salt' })), 'spoil.needsItem'
@@ -60,7 +67,7 @@ class ValidateNeedsBreakableTest < ActiveSupport::TestCase
   test 'usesItem is a boolean with a needsItem to use up' do
     item = [{ 'type' => 'salt_cellar', 'id' => 'salt' }]
     spoil = { 'label' => 'Salt it', 'needsItem' => 'salt', 'usesItem' => true }
-    assert_empty check(ok({}, spoil), extra: item)
+    assert_empty check(ok({ 'by' => 'dan' }, spoil), extra: item)
     assert_error check(ok({}, spoil.merge('usesItem' => 'yes')), extra: item), 'spoil.usesItem must be'
     assert_error check(ok({ 'by' => 'dan', 'usesItem' => true })), 'mend.usesItem has no'
   end
