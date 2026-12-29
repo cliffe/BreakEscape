@@ -56,4 +56,12 @@ class ValidateNeedsBreakableTest < ActiveSupport::TestCase
     assert_error check(ok({}, { 'label' => 'Salt it', 'needsItem' => 'salt' })), 'spoil.needsItem'
     assert_error check(ok({ 'by' => 'player', 'label' => 'Fix', 'needsItem' => 'spanner' })), 'mend.needsItem'
   end
+
+  test 'usesItem is a boolean with a needsItem to use up' do
+    item = [{ 'type' => 'salt_cellar', 'id' => 'salt' }]
+    spoil = { 'label' => 'Salt it', 'needsItem' => 'salt', 'usesItem' => true }
+    assert_empty check(ok({}, spoil), extra: item)
+    assert_error check(ok({}, spoil.merge('usesItem' => 'yes')), extra: item), 'spoil.usesItem must be'
+    assert_error check(ok({ 'by' => 'dan', 'usesItem' => true })), 'mend.usesItem has no'
+  end
 end
