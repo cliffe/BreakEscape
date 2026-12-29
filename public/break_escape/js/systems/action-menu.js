@@ -242,7 +242,9 @@ function breakableAction(sprite, data) {
         if (!now || now.spoiled !== info.spoiled || (want && !playerCarries(want))) return;
         if (!sys.setSpoiled(id, !info.spoiled, 'player')) return;
         // The bag's own item-use path: tray and server together, so a reload agrees
-        if (want && part.usesItem === true) window.applyActions?.([{ type: 'remove_item', item: want }], { source: 'action_menu' });
+        // By id only: a type match never takes an item out of the bag
+        const byId = want && (window.inventory?.items || []).some(it => it?.scenarioData?.id === want);
+        if (byId && part.usesItem === true) window.applyActions?.([{ type: 'remove_item', item: want, byId: true }], { source: 'action_menu' });
         const result = text(part.result);
         if (result) window.gameAlert?.(result, 'info', '', 4000);
     };

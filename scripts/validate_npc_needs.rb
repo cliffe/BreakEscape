@@ -78,6 +78,7 @@ module ValidateNpcNeeds
     globals = json['globalVariables'].is_a?(Hash) ? json['globalVariables'] : {}
     by_id = npcs.to_h { |room_id, n| [n['id'], [room_id, n]] }
     items = objs.flat_map { |o| [o.id, o.data['type']] }.compact.uniq
+    item_ids = objs.filter_map(&:id)
     objs.each do |o|
       aff = o.data['affordance']
       next unless aff.is_a?(Hash) && aff.key?('breakable')
@@ -105,6 +106,9 @@ module ValidateNpcNeeds
           end
         end
         want = h['needsItem']
+        if h['usesItem'] == true && !want.to_s.empty? && items.include?(want) && !item_ids.include?(want)
+          issues << "❌ ERROR: #{where} #{part}.usesItem needs #{part}.needsItem to be one item's id; '#{want}' is a type."
+        end
         next if want.nil? || items.include?(want)
 
         issues << "❌ ERROR: #{where} #{part}.needsItem '#{want}' matches no item id or type in this scenario."

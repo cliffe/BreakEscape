@@ -868,7 +868,8 @@ export function applyActions(actions, options = {}) {
                     stopped = true;
                     break;
                 }
-                const matches = heldMatches(wanted);
+                // byId (a spoil or mend using up its needsItem): never a type or name match
+                const matches = heldMatches(wanted).filter(it => !action.byId || wanted.includes(it.scenarioData?.id));
                 // Pick the match the object's policy accepts (as the plant does), else the first.
                 const admin = objectData ? window.pcSessions?.plantAdmin?.(objectData) === true : false;
                 const picked = objectData && window.pcPolicy?.plantRefusal

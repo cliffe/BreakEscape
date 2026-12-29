@@ -1111,7 +1111,7 @@ elsewhere, and someone may mend it. The block sits inside `affordance`, so it su
 | `spoil.label` | Required. The player's menu entry |
 | `spoil.result`, `spoil.detail` | Line shown after it; line under the menu entry |
 | `spoil.needsItem`, `spoil.missingText` | Item (id or type) the player must carry; without it the entry is greyed with `missingText` |
-| `spoil.usesItem`, `mend.usesItem` | `true`: the player's entry takes its `needsItem` out of the bag (as the `remove_item` action does; the item needs an `id` to stay gone after a reload) |
+| `spoil.usesItem`, `mend.usesItem` | `true`: the player's entry takes its `needsItem` out of the bag. `needsItem` must then be one item's `id` (a type is a validator error), and only the item with that id is removed, never one that matches by type or name |
 | `triedLine` | Said by an NPC that finds it spoiled; absent, the need's picture shows. Also shown to a player who uses it (default "Something's wrong with it.") |
 | `useLabel` | Label of the object's own entry beside spoil or mend (else its `name`, else "Use it") |
 | `mend.by` | An NPC id, a list of ids (may include `"player"`), `"player"`, or `"never"` (alone; also the default) |

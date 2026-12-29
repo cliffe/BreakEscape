@@ -70,5 +70,8 @@ class ValidateNeedsBreakableTest < ActiveSupport::TestCase
     assert_empty check(ok({ 'by' => 'dan' }, spoil), extra: item)
     assert_error check(ok({}, spoil.merge('usesItem' => 'yes')), extra: item), 'spoil.usesItem must be'
     assert_error check(ok({ 'by' => 'dan', 'usesItem' => true })), 'mend.usesItem has no'
+    typed = spoil.merge('needsItem' => 'salt_cellar')
+    assert_error check(ok({ 'by' => 'dan' }, typed), extra: item), 'is a type'
+    assert_empty check(ok({ 'by' => 'dan' }, typed.merge('usesItem' => false)), extra: item)
   end
 end

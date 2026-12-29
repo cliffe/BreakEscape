@@ -356,11 +356,19 @@ test('break: usesItem takes the needsItem out of the bag, for spoil and mend; ab
     for (const [spoiled, label] of [[false, SALT.spoil.label], [true, 'Rinse']]) {
         resetWindow({ inventory: { items: [salt] }, npcNeedsSystem: breakSys(b, { spoiled }) });
         objectActions(machine()).find(a => a.label === label).onSelect();
-        assert.deepEqual(globalThis.window._applied.list, [{ type: 'remove_item', item: 'salt_cellar' }]);
+        assert.deepEqual(globalThis.window._applied.list, [{ type: 'remove_item', item: 'salt_cellar', byId: true }]);
     }
     resetWindow({ inventory: { items: [salt] }, npcNeedsSystem: breakSys(SALT) });
     objectActions(machine()).find(a => a.label === SALT.spoil.label).onSelect();
     assert.equal(globalThis.window._applied, undefined);
+});
+
+test('break: usesItem never removes an item matched only by its type, such as a key or one with no id', () => {
+    for (const data of [{ type: 'salt_cellar' }, { type: 'salt_cellar', id: 'quest_salt' }, { type: 'key', name: 'salt_cellar', id: 'k1' }]) {
+        resetWindow({ inventory: { items: [{ scenarioData: data }] }, npcNeedsSystem: breakSys({ spoil: { ...SALT.spoil, usesItem: true } }) });
+        objectActions(machine()).find(a => a.label === SALT.spoil.label).onSelect();
+        assert.equal(globalThis.window._applied, undefined, JSON.stringify(data));
+    }
 });
 
 test('spoiled refuses only the use: fitting, lock, contents, taking and reading carry on; a plain tap does not', () => {
