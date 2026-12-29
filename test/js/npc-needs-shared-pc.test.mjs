@@ -196,3 +196,37 @@ test('shared and blocked, but the own station: still the attempt that fails', ()
     sys.tick();
     assert.equal(sys.states.get('ann').job?.targetId, 'shared_pc');
 });
+
+// ── the PC itself: a shared one in use does not open for the player ──
+test('shared: the PC in use refuses the player, with the keyboard\'s hint and the same turn rule', () => {
+    const o = office([pcObj({ shared: true, useSeconds: 300, restores: 1 }), keyboard({ of: 'shared_pc', hint: 'Taken.' })]);
+    assert.equal(o.sys.refuseOpening('shared_pc'), null, 'nobody there');
+    o.want('ann');
+    o.ticks(1);
+    assert.equal(o.sys.refuseOpening('shared_pc'), null, 'still walking over');
+    o.arrive('ann');
+    assert.equal(o.sys.refuseOpening('shared_pc'), 'Taken.');
+    assert.equal(o.sys.states.get('ann').job.fitRefusedAt, o.sys.clockMs);
+    assert.ok(o.sys._fitBlocks.has('shared_pc'));
+});
+
+test('shared: default hint without busyBlocksFitting; a PC that is not shared still opens', () => {
+    const o = office([pcObj({ shared: true })]);
+    o.want('ann');
+    o.ticks(1);
+    o.arrive('ann');
+    assert.equal(o.sys.refuseOpening('shared_pc'), DEFAULT_BUSY_FITTING_HINT);
+    const rec = { id: 'ann', needsHome: 'shared_pc', needs: structuredClone(NEED), phone: false };
+    const w = makeWorld({ npcs: { ann: { pos: { ...HOME }, rec } }, objects: [pcObj({ busyBlocksFitting: true })], arrive: false });
+    const sys = new NPCNeedsSystem(w.world, { seed: 5, manualClock: true });
+    w.attach(sys);
+    sys.registerAll();
+    sys.control('ann', { set: { social_media: 10 } });
+    sys.tick();
+    const d = sys.states.get('ann').job.dest;
+    Object.assign(w.pos.ann, { x: d.x, y: d.y });
+    sys.onArrived('ann', 'needs');
+    sys.tick();
+    assert.equal(sys.states.get('ann').job.phase, 'using');
+    assert.equal(sys.refuseOpening('shared_pc'), null);
+});

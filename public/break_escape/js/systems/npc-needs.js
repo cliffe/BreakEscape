@@ -4703,7 +4703,22 @@ export class NPCNeedsSystem {
         const own = objectId ? this.world.getObject(objectId)?.affordance : null;
         const cfg = own?.busyBlocksFitting ?? data?.affordance?.busyBlocksFitting;
         if (cfg !== true && (!cfg || typeof cfg !== 'object')) return null;
-        const watched = typeof cfg.of === 'string' && cfg.of ? cfg.of : objectId;
+        return this._refuseBusy(typeof cfg.of === 'string' && cfg.of ? cfg.of : objectId, cfg.hint);
+    }
+
+    /**
+     * The player is about to open a PC. Only a `shared` one is kept from them while in use, with
+     * the hint of whichever busyBlocksFitting watches it, and the same turn rule as refuseFitting.
+     */
+    refuseOpening(objectId) {
+        const own = objectId ? this.world.getObject(objectId)?.affordance : null;
+        if (own?.shared !== true) return null;
+        const cfg = own.busyBlocksFitting
+            || this._objects().find(o => o.affordance?.busyBlocksFitting?.of === objectId)?.affordance.busyBlocksFitting;
+        return this._refuseBusy(objectId, cfg?.hint);
+    }
+
+    _refuseBusy(watched, hint) {
         let busy = false;
         const at = this.clockMs;
         for (const s of this.states.values()) {
@@ -4719,7 +4734,7 @@ export class NPCNeedsSystem {
         }
         if (!busy) return null;
         if (!this._fitBlocks.has(watched)) this._fitBlocks.set(watched, { at, freeSince: null });
-        return (typeof cfg.hint === 'string' && cfg.hint) || DEFAULT_BUSY_FITTING_HINT;
+        return (typeof hint === 'string' && hint) || DEFAULT_BUSY_FITTING_HINT;
     }
 
     /** A refused try keeps new users off the object until it has been free a while (or time is up). */

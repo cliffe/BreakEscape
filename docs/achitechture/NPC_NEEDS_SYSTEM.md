@@ -1120,6 +1120,8 @@ elsewhere, and someone may mend it. The block sits inside `affordance`, so it su
 | `mend.label`, `detail`, `needsItem`, `missingText` | The player's mend entry, when `by` includes `"player"` |
 | `mend.result` | Shown after the player mends; said by an NPC mender on finishing, if the player can hear them |
 
+With `usesItem`, spoiling a second time can leave the player with no way to mend (the item for it is gone), so name an NPC in `mend.by` as well, or place a second item.
+
 **State** is the global `<id>_spoiled`, declared `false` in `globalVariables`. A mapping may spoil or
 mend with `setGlobal` on it, and the state comes back after a reload. A reload is quiet: no event
 and no try. For an object in a room not loaded, the state stays in its global: the room's load picks
@@ -1166,6 +1168,8 @@ Both are opt-in; without them nothing changes.
 `"shared": true` on a desk PC (a workstation, a sign-in PC or the `desk_pc` preset): anyone whose need the object `satisfies` may use it, `work` and `social_media` included, one person at a time unless `capacity` says more. A PC whose policy blocks social media is still no source for it. In the server's pace floors it counts only for people who know its room (home room or `needsKnownRooms`), and one with no `restores` never lowers a floor to 0. Without the field a desk serves only the NPC whose `needsHome` it is (or a borrower) for judged needs. It cannot be combined with `owner` (validator error), so `workstation_owner_returned` does not fire there: capture each person's sign-in from `npc_used:<pc>` with `"condition": "data.npcId === '<id>' && globalVars.<logger>_planted"`.
 
 `"busyBlocksFitting": true` or `{ "hint": "...", "of": "<pc id>" }` on the object carrying `requiresItem`: while an NPC is in its use phase on the watched object (the object itself, or `of` when the fitting place is a separate keyboard or socket), or sits idle at it as their own post, fitting is refused with the hint (default "Someone's using it. Wait until they've gone."). Nothing fires, is consumed or is recorded. It works the moment they leave. A sitter with nothing running gets up about 30 s after a refused try (for a need met elsewhere, else a short trip) and stays away at least 20 s; a story-held one (`suspend_at_post`) is not moved. After a refusal nobody new starts on the watched PC until it has been free for 10 s, or 60 s have passed.
+
+A `shared` PC in use (or with its own sitter idle at it) does not open for the player either: a tap or E shows the same hint (that of whichever `busyBlocksFitting` watches it, else the default) and counts as a refused try. A PC without `shared` opens as before. The bag's "Use" on a fitting item only shows its description; fit it by tapping the object.
 
 A user who stays more than 60 s after a refused try finishes at the normal time and then leaves that object alone for 60 s (the failed-job cooldown, `FAIL_COOLDOWN_MS`), so the player gets a turn. This covers a use in progress; someone sitting idle at their own post has no use to end, and only leaves when a need takes them away.
 
