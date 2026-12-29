@@ -73,6 +73,13 @@ export const RETURN_STUCK_MAX_BACKOFFS = 2;
 // abandon (code review R2 m2, R3 m1), then it idles until a job moves it on. A late try that
 // started after an abandon with the player beside the NPC is not counted (R3 m2).
 export const RETURN_FINAL_REPLAN_MS = 60000;
+// affordance.busyBlocksFitting turns (5.14). A sitter with nothing running leaves the seat this long
+// after a refused try (within 60 s), and stays away at least this long
+export const FIT_LEAVE_AFTER_MS = 30000;
+export const FIT_AWAY_MS = 20000;
+// After a refusal nobody new starts on the object until it has been free this long, or this long since
+export const FIT_FREE_MS = 10000;
+export const FIT_BLOCK_MS = 60000;
 export const RETURN_FINAL_REPLANS = 3;
 export const RETURN_MAX_ABANDONS = 6;   // abandons in one return, quick re-plans included, before the next is final (R4 m1)
 // An outbound leg's deadline comes from the straight-line distance (at least 20 s, three times the
@@ -628,6 +635,7 @@ export class NPCNeedsSystem {
         // next pick for it may still walk there once. _spoilBy/_mendBy: who wrote the global, read
         // once by _spoilChanged for the event's `by` (absent: "script", a mapping's setGlobal).
         this._spoil = new Map();
+        this._fitBlocks = new Map();   // objectId -> { at, freeSince }: a refused fitting's turn (5.14)
         this._spoilBy = new Map();
         this._mendBy = new Map();
         // Print and forget (slice 17, OFFICE_LIFE_PLAN 12.3): slotId -> the owned print on it
@@ -834,6 +842,7 @@ export class NPCNeedsSystem {
         // Break and mend: entries are on the old clock; what is still spoiled is tracked afresh
         const spoiledIds = [...this._spoil.keys()].sort();
         this._spoil.clear();
+        this._fitBlocks.clear();
         this._spoilBy.clear();
         this._mendBy.clear();
         for (const id of spoiledIds) this._spoilChanged(id, { quiet: true });
@@ -1647,7 +1656,7 @@ export class NPCNeedsSystem {
             return false;
         }
         // needsMinHomeS does not outlast a suspend or a resume
-        if (cmd === 'suspend' || cmd === 'suspend_at_post' || cmd === 'resume') s.homeHold = null;
+        if (cmd === 'suspend' || cmd === 'suspend_at_post' || cmd === 'resume') { s.homeHold = null; s.fitLeave = null; s.fitAwayUntil = 0; }
         if (cmd === 'suspend_at_post') {
             this._saveHold(npcId, !opts.walks);
             if (s.scriptSuspended) {
@@ -1781,6 +1790,7 @@ export class NPCNeedsSystem {
         if (this._openHandles.size || this._gridWake) this._tickOpenHandles();
         if (this._mutterWaits.length) this._tickMutterWaits();
         if (this._spoil.size) this._tickSpoiled();
+        if (this._fitBlocks.size) this._tickFitBlocks();
         for (const id of [...this.states.keys()].sort()) {
             if (this._dormantNpc(id)) continue;   // parked until its room wakes (isAvailable also blocks it)
             try {
@@ -2230,6 +2240,12 @@ export class NPCNeedsSystem {
         // needsMinHomeS: read before the visits and back-off below, so the time at home is counted from arrival
         const held = !!s.homeHold && this._heldAtHome(s);
 
+        if (s.fitAwayUntil && s.mode === 'idle' && this.clockMs >= s.fitAwayUntil) {
+            s.fitAwayUntil = 0;
+            if (!s.atPost) this._goHome(s);
+        }
+        if (s.fitLeave && this._tickFitLeave(s, pos)) return;
+
         // Access 9.2 A (plan 5.3): a queued visit starts before the selector runs
         if (s.visits.length && this._startVisit(s)) return;
 
@@ -2267,14 +2283,20 @@ export class NPCNeedsSystem {
         }
     }
 
-    /** needsMinHomeS: true until the NPC has reached home after a job and stood there that long. */
+    /**
+     * needsMinHomeS: true until the NPC has reached home after a job and stood there that long. It never
+     * holds for good: once they have given up getting home (idle elsewhere: unreachable or taken), the
+     * same time runs from there, and an urgent need passes at once.
+     */
     _heldAtHome(s) {
         const h = s.homeHold;
-        if (h.since === null) {
-            if (s.mode === 'idle' && (s.atPost || !s.home)) h.since = this.clockMs;
-            return true;
-        }
-        if (this.clockMs - h.since < h.ms) return true;
+        // A first abandon with its quick re-plan still to come is not giving up
+        const idle = s.mode === 'idle' && !s.returnAbandon?.replan;
+        const home = idle && (s.atPost || !s.home);
+        if (home && !h.arrived) { h.arrived = true; h.since = this.clockMs; }
+        else if (idle && h.since === null) h.since = this.clockMs;
+        if (h.since === null) return true;
+        if (this.clockMs - h.since < h.ms && !(idle && !home && this._anyUrgent(s))) return true;
         s.homeHold = null;
         s.selectRetryAt = 0;
         return false;
@@ -2340,6 +2362,7 @@ export class NPCNeedsSystem {
     }
 
     _free(s, obj) {
+        if (this._fitBlocks.has(obj.id) || (s.fitAwayUntil > this.clockMs && obj.id === s.home?.objectId)) return false;
         const cap = Math.max(1, Number(obj.affordance?.capacity) || 1);
         const claims = this._claims(obj.id, s.npcId);
         if (claims >= cap) return false;
@@ -3258,9 +3281,10 @@ export class NPCNeedsSystem {
     /** A desk that is not this NPC's own station (nor a PC it borrowed for the need): no source for a judged need. */
     _otherDesk(s, need, o) {
         if (!o?.desk || !this._judged(s, need)) return false;
+        // The own station first: a blocked one is still the attempt that fails (8.1), shared or not
+        if (o.id === this._stationId(s)) return false;
         // affordance.shared: anyone may sign in here, except for social media where the PC's policy blocks it
         if (o.affordance?.shared === true) return need === 'social_media' && !!o.socialBlocked;
-        if (o.id === this._stationId(s)) return false;
         return !(s.borrow && s.borrow.pcId === o.id && s.borrow.need === need);
     }
 
@@ -4546,6 +4570,7 @@ export class NPCNeedsSystem {
             }
             const obj = this.world.getObject(job.targetId);
             if (obj) this.world.faceTo(id, obj.x, obj.y);
+            if (job.kind === 'stroll') { this._completeJob(s); return; }
             // Break and mend: the walk is finished and the object is spoiled; a mender's visit goes on
             if (job.kind === 'use' && this._spoil.size && this._spoiledNow(obj)) { this._triedSpoiled(s, breakableOf(obj)); return; }
             // A need for its own post object turned urgent on the walk home, so the walk became
@@ -4678,8 +4703,24 @@ export class NPCNeedsSystem {
         const own = objectId ? this.world.getObject(objectId)?.affordance : null;
         const cfg = own?.busyBlocksFitting ?? data?.affordance?.busyBlocksFitting;
         if (cfg !== true && (!cfg || typeof cfg !== 'object')) return null;
-        const watched = typeof cfg.of === 'string' && cfg.of ? cfg.of : objectId;
+        return this._refuseBusy(typeof cfg.of === 'string' && cfg.of ? cfg.of : objectId, cfg.hint);
+    }
+
+    /**
+     * The player is about to open a PC. Only a `shared` one is kept from them while in use, with
+     * the hint of whichever busyBlocksFitting watches it, and the same turn rule as refuseFitting.
+     */
+    refuseOpening(objectId) {
+        const own = objectId ? this.world.getObject(objectId)?.affordance : null;
+        if (own?.shared !== true) return null;
+        const cfg = own.busyBlocksFitting
+            || this._objects().find(o => o.affordance?.busyBlocksFitting?.of === objectId)?.affordance.busyBlocksFitting;
+        return this._refuseBusy(objectId, cfg?.hint);
+    }
+
+    _refuseBusy(watched, hint) {
         let busy = false;
+        const at = this.clockMs;
         for (const s of this.states.values()) {
             const status = this.world.npcStatus(s.npcId) || {};
             if (status.ko || status.hostile || status.hidden) continue;
@@ -4688,16 +4729,76 @@ export class NPCNeedsSystem {
                 if (s.job.fitRefusedAt === undefined) s.job.fitRefusedAt = this.clockMs;
             } else if (!s.job && s.atPost && s.home?.objectId === watched && this.world.npcSeated?.(s.npcId)) {
                 busy = true;   // sitting idle at their own post
+                if (!s.scriptSuspended && !s.holdPending && !s.fitLeave) s.fitLeave = { at };
             }
         }
         if (!busy) return null;
-        return (typeof cfg.hint === 'string' && cfg.hint) || DEFAULT_BUSY_FITTING_HINT;
+        if (!this._fitBlocks.has(watched)) this._fitBlocks.set(watched, { at, freeSince: null });
+        return (typeof hint === 'string' && hint) || DEFAULT_BUSY_FITTING_HINT;
+    }
+
+    /** A refused try keeps new users off the object until it has been free a while (or time is up). */
+    _tickFitBlocks() {
+        for (const [objectId, b] of this._fitBlocks) {
+            let busy = false;
+            for (const s of this.states.values()) {
+                if (s.job ? s.job.phase === 'using' && s.job.targetId === objectId
+                    : s.atPost && s.home?.objectId === objectId && this.world.npcSeated?.(s.npcId)) { busy = true; break; }
+            }
+            if (busy) b.freeSince = null;
+            else if (b.freeSince === null) b.freeSince = this.clockMs;
+            if (this.clockMs - b.at >= FIT_BLOCK_MS || (b.freeSince !== null && this.clockMs - b.freeSince >= FIT_FREE_MS)) this._fitBlocks.delete(objectId);
+        }
+    }
+
+    /**
+     * A sitter the player was refused because of gets up: for a need they have somewhere else, else a
+     * short trip (another place they know, or a free cell near their seat), and is not back for
+     * FIT_AWAY_MS. True when a trip started.
+     */
+    _tickFitLeave(s, pos) {
+        const f = s.fitLeave;
+        if (!s.atPost) { s.fitLeave = null; return false; }
+        if (s.job || this.clockMs - f.at < FIT_LEAVE_AFTER_MS || this.clockMs - (f.triedAt || 0) < 1000) return false;
+        f.triedAt = this.clockMs;
+        const pick = this._fitTrip(s, pos);
+        if (!pick) return false;
+        s.fitLeave = null;
+        s.fitAwayUntil = this.clockMs + FIT_AWAY_MS;
+        this._log(s.npcId, 'fit_leave', { target: pick.targetId || undefined });
+        this._startJob(s, pick);
+        return true;
+    }
+
+    _fitTrip(s, pos) {
+        const home = s.home?.objectId;
+        const objects = this._objects().filter(o => o.id !== home);
+        // The neediest first; a judged need (work, at times social media) is left to the selector
+        const need = n => s.levels[n] / s.needs[n].urgentAt;
+        for (const name of Object.keys(s.needs).sort((a, b) => need(a) - need(b))) {
+            if (s.parked[name] || s.levels[name] >= 90 || this._judged(s, name)) continue;
+            const cand = this._useCandidate(s, name, objects, pos, home, true);
+            if (cand && !cand.queue) return { ...cand, need: name };
+        }
+        const stroll = (cell) => ({ kind: 'stroll', need: null, targetId: null, visit: { at: {}, cell } });
+        const places = objects.filter(o => o.affordance && !o.desk && !this._isOff(o) && !this._hidden(o)
+            && this._free(s, o) && this._permitted(s, o, true));
+        const place = this._nearestReachable(s, places, pos);
+        const cell = place && this.world.approachCell(place, { npcId: s.npcId });
+        if (cell) return stroll(cell);
+        const h = s.home;
+        for (const [dx, dy] of [[0, 3], [3, 0], [-3, 0], [0, -3], [0, 2], [2, 0], [-2, 0], [0, -2]]) {
+            const c = this.world.besideCell?.({ x: h.x + dx * 32, y: h.y + dy * 32 }, [h], { from: pos, avoidRooms: this._avoidRooms(s) });
+            if (c) return stroll(c);
+        }
+        return null;
     }
 
     _completeJob(s) {
         const id = s.npcId;
         const job = s.job;
         if (job.kind === 'self') { this._completeSelfJob(s); return; }
+        if (job.kind === 'stroll') { s.job = null; this._clearBackoffs(); this._goHome(s); return; }
         // Stayed on long after a refused fitting: leave it be for a while, so the player gets a turn
         if (job.fitRefusedAt !== undefined && this.clockMs - job.fitRefusedAt > FAIL_COOLDOWN_MS) {
             s.cooldowns[job.targetId] = this.clockMs + FAIL_COOLDOWN_MS;
@@ -5345,6 +5446,8 @@ export class NPCNeedsSystem {
         if (!keepFarFlag) { s.returnFarReissued = false; s.stall = null; s.returnStuckLogged = false; s.returnStuckUntil = 0; s.returnBackoffs = 0; }
         const pos = this.world.npcPos(id);
         if (!s.home || !pos) { s.mode = 'idle'; return; }
+        // Away after a refused fitting: stand where they are; the tick sends them home when time is up
+        if (!stayPut && s.fitAwayUntil > this.clockMs) { s.mode = 'idle'; s.returnMoveId = null; return; }
         if (stayPut || Math.hypot(pos.x - s.home.x, pos.y - s.home.y) <= HOME_EPS) {
             s.returnMoveId = null;
             this._arrivals.set(id, { synthetic: true, moveId: null });

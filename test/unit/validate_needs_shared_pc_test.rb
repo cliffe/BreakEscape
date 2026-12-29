@@ -41,4 +41,50 @@ class ValidateNeedsSharedPcTest < ActiveSupport::TestCase
     pc['affordance'].delete('shared')
     assert_empty places.call(data)
   end
+
+  test 'a shared, social-blocked PC is no social_media target' do
+    pc = { 'type' => 'pc', 'id' => 'pc1', 'workstation' => true,
+           'affordance' => { 'satisfies' => ['social_media'], 'shared' => true } }
+    npc = { 'id' => 'ann', 'phone' => false,
+            'needs' => { 'social_media' => { 'decayPerMin' => 1, 'urgentAt' => 30, 'initial' => 90 } } }
+    data = { 'rooms' => { 'hall' => { 'objects' => [pc], 'npcs' => [npc] } },
+             'defaultPolicy' => 'strict', 'policies' => { 'strict' => { 'social' => 'blocked' } } }
+    missing = ->(d) { ValidateNpcNeeds.check(d).grep(/social_media' has no object/) }
+    assert_equal 1, missing.call(data).size
+    assert_empty missing.call(data.except('defaultPolicy', 'policies'))
+  end
+
+  test 'warns for a sitter the story holds, and for anyone at home on a shared PC' do
+    pc = { 'type' => 'pc', 'id' => 'pc1', 'requiresItem' => 'kit',
+           'affordance' => { 'satisfies' => ['work'], 'busyBlocksFitting' => true } }
+    npc = { 'id' => 'ann', 'needsHome' => 'pc1' }
+    data = { 'rooms' => { 'hall' => { 'objects' => [pc], 'npcs' => [npc] } } }
+    warned = -> { ValidateNpcNeeds.check(data).grep(/sits at 'pc1'/) }
+    assert_empty warned.call
+    npc['eventMappings'] = [{ 'eventPattern' => 'x', 'needs' => 'suspend_at_post' }]
+    assert_equal 1, warned.call.size
+    npc.delete('eventMappings')
+    pc['affordance']['shared'] = true
+    assert_equal 1, warned.call.size
+  end
+
+  test 'pace floors count a shared desk only for people who know its room, and never as restoring 0' do
+    pc = { 'type' => 'pc', 'id' => 'pc1', 'workstation' => true,
+           'affordance' => { 'satisfies' => ['social_media'], 'shared' => true, 'useSeconds' => 5, 'restores' => 10 } }
+    near = { 'id' => 'ann', 'needs' => { 'social_media' => { 'decayPerMin' => 1, 'urgentAt' => 30 } } }
+    far = near.merge('id' => 'bob')
+    data = { 'rooms' => { 'hall' => { 'objects' => [pc], 'npcs' => [near] }, 'shed' => { 'npcs' => [far] } } }
+    work = BreakEscape::AccessWork
+    alone = { 'rooms' => { 'shed' => { 'npcs' => [far] } } }
+    assert_equal work.post_floor(alone, far), work.post_floor(data, far)
+    assert_equal work.use_floor(alone, far, 'social_media'), work.use_floor(data, far, 'social_media')
+    assert_operator work.post_floor(data, near), :<, work.post_floor(data, far)
+
+    knows = far.merge('needsKnownRooms' => { 'hall' => ['social_media'] })
+    data['rooms']['shed']['npcs'] = [knows]
+    assert_equal work.post_floor(data, near), work.post_floor(data, knows)
+
+    pc['affordance'].delete('restores')
+    assert_operator work.post_floor(data, near), :>, 0
+  end
 end

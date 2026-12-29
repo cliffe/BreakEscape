@@ -311,6 +311,24 @@ test('break: one authored action of the object\'s own: the normal interaction is
     assert.equal(globalThis.window._handled, m);
 });
 
+test('busyBlocksFitting: a menu entry that removes the item is refused while the PC is in use', () => {
+    let busy = 'Occupied.';
+    const alerts = [];
+    resetWindow({ npcNeedsSystem: { refuseFitting: () => busy }, gameAlert: (t) => alerts.push(t) });
+    const sprite = { objectId: 'pc1', scenarioData: { id: 'pc1', type: 'pc', actions: [
+        { label: 'Fit it', do: [{ type: 'confirm_action', text: 'Fit?', onConfirm: [{ type: 'remove_item', itemId: 'kit' }] }] },
+        { label: 'Look', do: [{ type: 'set_global', key: 'seen', value: true }] }] } };
+    const [fit, look] = objectActions(sprite);
+    fit.onSelect();
+    assert.equal(globalThis.window._applied, undefined);
+    assert.deepEqual(alerts, ['Occupied.']);
+    look.onSelect();
+    assert.ok(globalThis.window._applied, 'an entry that fits nothing is not checked');
+    busy = null;
+    fit.onSelect();
+    assert.equal(globalThis.window._applied.opts.fitting.objectId, 'pc1');
+});
+
 test('break: a spoiled object refuses use with its triedLine and look text, by menu entry too', () => {
     const said = [];
     const sys = breakSys({ ...SALT, triedLine: 'Ugh, salty.' }, { spoiled: true });
