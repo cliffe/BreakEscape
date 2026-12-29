@@ -2647,19 +2647,50 @@
           "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard. Once fitted, it stays there: you can't take it back.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
           "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back.",
-          "consumesItem": true,
           "triggerOnInteract": [
             {
-              "type": "set_global",
-              "key": "lodge_av_dock_set",
-              "value": true
-            },
-            {
-              "type": "hint",
-              "title": "Keylogger planted",
-              "message": "Clipped in. When Ravi comes back and unlocks the screen, it records the password typed."
+              "type": "confirm_action",
+              "text": "Fit a keylogger behind this keyboard? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ],
+                  "condition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon"
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_av_dock_set",
+                  "value": true,
+                  "condition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon"
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger planted",
+                  "message": "Clipped in. When Ravi comes back and unlocks the screen, it records the password typed.",
+                  "condition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon"
+                },
+                {
+                  "type": "hint",
+                  "title": "Not now",
+                  "condition": "!globalVars.lodge_av_dock_owner_away",
+                  "message": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back."
+                },
+                {
+                  "type": "hint",
+                  "title": "Not now",
+                  "condition": "globalVars.lodge_av_dock_owner_away && !globalVars.lodge_away_ded_l_menon",
+                  "message": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back."
+                }
+              ]
             }
-          ]
+          ],
+          "_comment": "Slice 3A: asks before fitting and says the keylogger stays. Each onConfirm step re-checks the owner-away condition, so a Yes after the owner is back fits nothing and shows the refusal."
         },
         {
           "type": "suitcase",
@@ -5400,19 +5431,50 @@
           "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard. Once fitted, it stays there: you can't take it back.",
           "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary",
           "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back.",
-          "consumesItem": true,
           "triggerOnInteract": [
             {
-              "type": "set_global",
-              "key": "lodge_siobhan_dock_set",
-              "value": true
-            },
-            {
-              "type": "hint",
-              "title": "Keylogger planted",
-              "message": "Clipped in. When Siobhan comes back and unlocks the screen, it records the password typed."
+              "type": "confirm_action",
+              "text": "Fit a keylogger behind this keyboard? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ],
+                  "condition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary"
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_siobhan_dock_set",
+                  "value": true,
+                  "condition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary"
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger planted",
+                  "message": "Clipped in. When Siobhan comes back and unlocks the screen, it records the password typed.",
+                  "condition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary"
+                },
+                {
+                  "type": "hint",
+                  "title": "Not now",
+                  "condition": "!globalVars.lodge_siobhan_dock_owner_away",
+                  "message": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back."
+                },
+                {
+                  "type": "hint",
+                  "title": "Not now",
+                  "condition": "globalVars.lodge_siobhan_dock_owner_away && !globalVars.lodge_away_ded_l_secretary",
+                  "message": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back."
+                }
+              ]
             }
-          ]
+          ],
+          "_comment": "Slice 3A: asks before fitting and says the keylogger stays. Each onConfirm step re-checks the owner-away condition, so a Yes after the owner is back fits nothing and shows the refusal."
         },
         {
           "type": "safe",
