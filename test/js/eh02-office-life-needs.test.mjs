@@ -30,6 +30,9 @@ const PLAN_P = {
     v_zadok: { warmth: 13, thirst: 15, hunger: 21.7 },
 };
 const POST_NEEDS = ['desk', 'letters', 'kit', 'analysis', 'catch_book'];
+const TRAY = 'lobby_tea_tray';
+const TRAY_HUNGER_P = 20;   // minutes, for all seven
+const START_NEEDS = ['thirst', 'hunger', 'caffeine'];
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
 const satisfies = (o, need) => {
@@ -57,7 +60,16 @@ function checkTimings(sc) {
                 assert.equal(n.needsHome, sources[0].o.id, `${id} ${need} is met at the post`);
                 continue;
             }
-            const restores = [...new Set(sources.map(({ o }) => o.affordance.restores))];
+            // The lobby tea tray is a snack: 60 for hunger where the fridge gives 80, so hunger has two trip
+            // lengths. The plan figure is checked against the kitchen source, the tray against its own below.
+            const tray = sources.find(({ o }) => o.id === TRAY);
+            const rest = sources.filter(({ o }) => !(need === 'hunger' && o.id === TRAY));
+            if (need === 'hunger') {
+                assert.equal(tray?.o.affordance.restores, 60, `${id} hunger: the tray restores 60`);
+                const viaTray = needTiming(cfg, 60).p;
+                assert.ok(Math.abs(viaTray - TRAY_HUNGER_P) < 0.1, `${id} hunger via the tray: P ${viaTray} min`);
+            }
+            const restores = [...new Set(rest.map(({ o }) => o.affordance.restores))];
             assert.equal(restores.length, 1, `${id} ${need}: every source restores the same (${restores})`);
             const want = PLAN_P[id][need];
             assert.ok(want !== undefined, `${id} ${need} is in the plan table`);
@@ -86,6 +98,14 @@ function checkKnownRooms(sc) {
                 assert.equal(rooms[room].gate && rooms[room].gate.ownRoom, true, `${id}: locked known room ${room} is an own room`);
             }
         }
+    }
+}
+
+// Rooms load only as the player gets near, so the room the player starts in must cover these three.
+function checkStartRoom(sc) {
+    const objs = sc.rooms[sc.startRoom].objects || [];
+    for (const need of START_NEEDS) {
+        assert.ok(objs.some((o) => satisfies(o, need)), `the start room has a source of ${need}`);
     }
 }
 
@@ -129,6 +149,17 @@ test('eh02 office life: trip intervals match plan C, stops 30 s or more, guest s
     const broken3 = clone(sc);
     objectsOf(broken3).find(({ o }) => o.id === 'kitchen_kettle').o.affordance.useSeconds = 20;
     assert.throws(() => checkTimings(broken3), 'a stop under 30 s fails');
+});
+
+test('eh02 office life: thirst, hunger and caffeine each have a source in the start room', () => {
+    checkStartRoom(sc);
+    for (const need of START_NEEDS) {
+        const broken = clone(sc);
+        for (const o of broken.rooms[broken.startRoom].objects) {
+            if (satisfies(o, need)) o.affordance.satisfies = [o.affordance.satisfies].flat().filter((s) => s !== need);
+        }
+        assert.throws(() => checkStartRoom(broken), `a start room with no ${need} source fails`);
+    }
 });
 
 test('eh02 office life: known rooms are open shared rooms, or own rooms when locked', () => {
