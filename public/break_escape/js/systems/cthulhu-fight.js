@@ -84,6 +84,9 @@ export const LOST_DEFAULTS = Object.freeze({
     startEvent: 'cthulhu_lost_start', endEvent: 'cthulhu_lost', startedGlobal: 'v_lost_started', doneGlobal: 'v_lost_done',
     ms: Object.freeze({ standing: 4000 })
 });
+/** After the lost ram's end event the combat buttons stay hidden and the HUD faded this long, so the mission's ending
+ * (the credits come about 0.3 s after it) does not open on a flash of the fight HUD; then they come back as before. */
+export const LOST_HUD_HOLD_MS = 2000;
 
 export const STATES = Object.freeze({
     IDLE: 'idle', RISE: 'rise', FLAT: 'flat', SURFACING: 'surfacing', HIGH: 'high', SINKING: 'sinking', LOW: 'low',
@@ -412,6 +415,8 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
     let lostIdx = 0;        // the lost ram's step (in lostSteps)
     let lostSteps = LOST_STEPS;   // LOST_STEPS_RISEN straight after the lost ram's own rise
     let lostEnded = false;
+    let lostDoneAt = -1;    // when the lost ram ended on this page (the HUD hold, LOST_HUD_HOLD_MS)
+    let lostPlaced = false; // the lost ram has started on this page, or the page was seen out of the room (a reload's first start in the room stands the player at the wheel)
 
     const say = (key, extra, from = cfg.callouts) => {
         const c = from[key];
@@ -561,6 +566,8 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         setCombatHidden(true);
         env.hold(true);
         height = 0;
+        const first = !lostPlaced;
+        lostPlaced = true;
         if (lostRise) {
             lostRise = false;   // seen once: back in the room or after a reload it starts on the deck
             try { ui.riseOverlay(true); } catch (e) { /* none */ }
@@ -573,6 +580,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         }
         // No rise on this page (a reload, back in the room): he is already up when the deck shows, as after the rise.
         height = cfg.heights.high; view?.setHeight?.(height);
+        // A reload partway (the first start on this page): the held player is stood at the wheel as the deck first shows,
+        // so his eyes and the whole player fit (held below it, a 360-row view keeps only their head and shoulders).
+        // Back in the room on the same page they walked in, so they stay where they are.
+        if (first) placeAtWheel();
         lostSteps = LOST_STEPS_RISEN;
         lostStep(0);
     };
@@ -606,7 +617,7 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         state = S.LOST_DONE;
         log.push({ t: now(), what: 'state', state: S.LOST_DONE });
         env.writeGlobal(L.doneGlobal, true);
-        setCombatHidden(false);
+        lostDoneAt = now();   // the combat buttons come back after LOST_HUD_HOLD_MS (syncUi), not under the ending's start
         view?.wheelFraming?.(false);   // eases back to the normal framing
         env.hold(false);
         env.cancelWalk();   // a tap made while held does not walk the player now
@@ -780,6 +791,9 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
         const t0 = now();
         const inRoom = env.room() === cfg.room;
         if (!inRoom) {
+            // A page that starts in another room: whoever walks in later is never moved (only a page that starts in
+            // the room, a reload there, stands the player at the wheel). No room name yet is a page still loading, not another room.
+            if (env.room()) lostPlaced = true;
             pendingWheel = null;
             try { ui.hideCallout?.(); } catch (e) { /* none */ }   // no line lies over what opens next
             if (state !== S.IDLE && state !== S.DOWN) suspend();
@@ -918,8 +932,10 @@ export function createCthulhuFight(cfg, envOverrides = {}, scene = null) {
      */
     const syncUi = () => {
         const here = shown && env.room() === cfg.room;
+        const hold = state === S.LOST_DONE && lostDoneAt >= 0 && now() - lostDoneAt < LOST_HUD_HOLD_MS;
+        if (state === S.LOST_DONE && !hold) setCombatHidden(false);
         const fightOn = here && state !== S.IDLE && state !== S.DOWN && state !== S.KO && state !== S.LOST_DONE && !env.isKO();
-        ui?.sync?.({ fight: fightOn, ending: here && (state === S.ENDING || state === S.LOST), lost: here && state === S.LOST });
+        ui?.sync?.({ fight: fightOn, ending: here && (state === S.ENDING || state === S.LOST || hold), lost: here && (state === S.LOST || hold) });
     };
 
     const tick = () => {
