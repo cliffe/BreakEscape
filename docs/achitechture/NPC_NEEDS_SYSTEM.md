@@ -1111,7 +1111,8 @@ elsewhere, and someone may mend it. The block sits inside `affordance`, so it su
 | `spoil.label` | Required. The player's menu entry |
 | `spoil.result`, `spoil.detail` | Line shown after it; line under the menu entry |
 | `spoil.needsItem`, `spoil.missingText` | Item (id or type) the player must carry; without it the entry is greyed with `missingText` |
-| `triedLine` | Said by an NPC that finds it spoiled; absent, the need's picture shows |
+| `spoil.usesItem`, `mend.usesItem` | `true`: the player's entry takes its `needsItem` out of the bag (as the `remove_item` action does; the item needs an `id` to stay gone after a reload) |
+| `triedLine` | Said by an NPC that finds it spoiled; absent, the need's picture shows. Also shown to a player who uses it (default "Something's wrong with it.") |
 | `useLabel` | Label of the object's own entry beside spoil or mend (else its `name`, else "Use it") |
 | `mend.by` | An NPC id, a list of ids (may include `"player"`), `"player"`, or `"never"` (alone; also the default) |
 | `mend.seconds` | 1 to 60: the mender's time at the object (default 20) |
@@ -1130,6 +1131,10 @@ walk and find out on arrival. Users stop at once (no restore, no `npc_used`; one
 when it ends) and queuers turn back;
 their reaction is that one try. Whoever finds it spoiled turns back with reason `spoiled` and takes
 the next source or parks. Mending wakes parked needs.
+
+**The player and a spoiled object.** A tap or a menu entry that would use it gives nothing: the
+`triedLine` shows, with the object's `observations` under it. A readable dispenser still reads;
+only its take is refused. A carried item is unaffected.
 
 **Menders.** After `afterSeconds`, the first mender in `by` who is registered and available is sent
 on a `mend` visit, showing a toolbox (`npc-upkeep.png`; override with `actionIcons.mend`), and
