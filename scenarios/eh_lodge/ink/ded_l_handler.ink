@@ -658,7 +658,7 @@ Some members post their dates on Tidings, on the library catalogue PC.
 
 === tool_raffle_text ===
 { lodge_blank_held:
-    You've got a blank card for this. Write a member's name on it.
+    You've got a QR code scam in your bag. Write a member's name on it.
     Gwen will do one too, or print your own once your laptop's into the raffle printer.
 - else:
     A raffle card with a code on it.
