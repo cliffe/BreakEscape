@@ -369,6 +369,7 @@ export const ART_SETS = {
         files: [
             tilemapTiledJSON('room_eh04k_run_deck', 'rooms/room_eh04k_run_deck.json'),
             image('eh04k_run_deck', 'art_holding/eh04k/room_eh04k_run_deck.png'),
+            image('eh04k_run_deck_city', 'art_holding/eh04k/room_eh04k_run_deck_city.png'),   // the night city on the fight's horizon
             image('eh04k_lookout', 'art_holding/eh04k/objects/eh04k_lookout.png'),
             image('eh04k_sonar', 'art_holding/eh04k/objects/eh04k_sonar.png'),
             image('eh04k_radio', 'art_holding/eh04k/objects/eh04k_radio.png'),
