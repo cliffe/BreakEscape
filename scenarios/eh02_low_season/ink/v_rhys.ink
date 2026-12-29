@@ -75,7 +75,7 @@ VAR pq_v_lorna_wronged = false
     - pq_v_rhys_wants != "":
         Rhys Morgan: Any joy finding it?
     - else:
-        Rhys Morgan: Back again; grab a chair, they're all free.
+        Rhys Morgan: Back again? Pull up a chair.
     }
 }
 -> hub
@@ -83,7 +83,7 @@ VAR pq_v_lorna_wronged = false
 === first_meeting ===
 ~ rhys_met = true
 Rhys Morgan: Hiya. Rhys. Don't mind the mess, I've had the whole camera bag out on the table. #delivery: quick, friendly
-Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you? It's got my whole week on it.
+Rhys Morgan: And that's my phone on charge by the lounge window. Leave it be, would you? It's got my whole week on it.
 -> hub
 
 // A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
@@ -221,7 +221,7 @@ Rhys Morgan: Oh, I meant to give you something for finding it.
 === relic_where ===
 {
 - pq_v_rhys_wants == "key_bells" or pq_v_rhys_wants == "key_towns": Rhys Morgan: Last I saw, it was in the glass case in the lobby.
-- pq_v_rhys_wants == "int_charts" or pq_v_rhys_wants == "int_finds": Rhys Morgan: It's in that bookcase over there, the one with glass doors.
+- pq_v_rhys_wants == "int_charts" or pq_v_rhys_wants == "int_finds": Rhys Morgan: It's in the lounge bookcase, the one with glass doors.
 - pq_v_rhys_wants == "int_lighthouses" or pq_v_rhys_wants == "int_diving": Rhys Morgan: Lorna keeps old stuff like that in a cupboard in the laundry.
 - pq_v_rhys_wants == "int_bottles" or pq_v_rhys_wants == "int_songs": Rhys Morgan: Lorna's got it locked away in the back office, I think.
 }

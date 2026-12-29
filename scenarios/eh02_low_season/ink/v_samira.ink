@@ -235,7 +235,7 @@ Samira Haddad: Before I forget, I've something for you, for finding it.
 === relic_where ===
 {
 - pq_v_samira_wants == "key_bells" or pq_v_samira_wants == "key_towns": Samira Haddad: I saw it in the glass case in the lobby.
-- pq_v_samira_wants == "int_charts" or pq_v_samira_wants == "int_finds": Samira Haddad: It's in the bookcase in here, behind the glass.
+- pq_v_samira_wants == "int_charts" or pq_v_samira_wants == "int_finds": Samira Haddad: It's in the lounge bookcase, behind the glass.
 - pq_v_samira_wants == "int_lighthouses" or pq_v_samira_wants == "int_diving": Samira Haddad: Lorna says it's in the old cupboard in the laundry.
 - pq_v_samira_wants == "int_bottles" or pq_v_samira_wants == "int_songs": Samira Haddad: Lorna says it's locked in a cabinet in her back office.
 }
@@ -286,7 +286,7 @@ Samira Haddad: Stay away from me and my party. #exit_conversation
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===
 ~ back = 0
-Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but from over there.
+Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but keep your distance.
 ~ v_samira_saw_ko = true
 -> hub
 

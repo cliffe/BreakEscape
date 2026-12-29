@@ -143,7 +143,7 @@ Colin Thwaite: Best bass fishing in November and nobody else wants it; my tackle
 
 // The story mark (key control). True whatever his role.
 === mark_talk ===
-Colin Thwaite: Lorna lends the regulars a spare set so we're not waiting on the desk.
+Colin Thwaite: Lorna lends the regulars a spare set so we're not waiting on Lorna.
 -> hub.topics
 
 // The relic request: one line per clue id he can be dealt. #quest_ask:v_colin waits for the server.
@@ -167,7 +167,7 @@ Colin Thwaite: Might be. #quest_ask:v_colin
 === relic_where ===
 {
 - pq_v_colin_wants == "key_bells" or pq_v_colin_wants == "key_towns": Colin Thwaite: It's in the glass case in the lobby.
-- pq_v_colin_wants == "int_charts" or pq_v_colin_wants == "int_finds": Colin Thwaite: Bookcase in here, behind the glass.
+- pq_v_colin_wants == "int_charts" or pq_v_colin_wants == "int_finds": Colin Thwaite: Lounge bookcase, behind the glass.
 - pq_v_colin_wants == "int_lighthouses" or pq_v_colin_wants == "int_diving": Colin Thwaite: Laundry cupboard, last I heard.
 - pq_v_colin_wants == "int_bottles" or pq_v_colin_wants == "int_songs": Colin Thwaite: Lorna keeps it locked in her back office.
 }

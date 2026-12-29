@@ -86,7 +86,7 @@ VAR pq_v_lorna_wronged = false
 
 === first_meeting ===
 ~ grace_met = true
-Grace Adeyemi: That chair's free. This one isn't, and nor is the laptop. #delivery: dry, not unfriendly
+Grace Adeyemi: Sit if you like. The laptop's mine, though. #delivery: dry, not unfriendly
 Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 -> hub
 
@@ -229,7 +229,7 @@ Grace Adeyemi: I didn't thank you properly for finding it. I've something for yo
 === relic_where ===
 {
 - pq_v_grace_wants == "key_bells" or pq_v_grace_wants == "key_towns": Grace Adeyemi: It's in the glass case in the lobby.
-- pq_v_grace_wants == "int_charts" or pq_v_grace_wants == "int_finds": Grace Adeyemi: It's in this room, in the bookcase with glass doors.
+- pq_v_grace_wants == "int_charts" or pq_v_grace_wants == "int_finds": Grace Adeyemi: It's in the lounge, in the bookcase with glass doors.
 - pq_v_grace_wants == "int_lighthouses" or pq_v_grace_wants == "int_diving": Grace Adeyemi: I'm told it's in the old cupboard in the laundry.
 - pq_v_grace_wants == "int_bottles" or pq_v_grace_wants == "int_songs": Grace Adeyemi: I'm told it's in a locked cabinet in the back office.
 }

@@ -172,7 +172,7 @@ v_door = lambda do |sign, south_of|
     "type": "hall_1x2gu", "door_sign": #{sign.to_json}, "locked": true, "lockType": "key",
     "requires": "master_key", "keyPins": #{v_master_pins.to_json}, "pickable": false, "lighting": #{v_lit.call},
     "wardedMessage": "A good lock. Picks won't work on it.",
-    "lockedHint": "The housekeeper's master key opens it. She's on the Landing, by rooms 16 and 17.",
+    "lockedHint": "The housekeeper has the master key. She works the Landing, by rooms 16 and 17.",
     "connections": { #{south_of} }
   J
 end

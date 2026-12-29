@@ -113,13 +113,13 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
     - else:
         {
         - pq_v_lorna_lost:
-            Lorna Petrie: Stay that side of the desk. What is it?
+            Lorna Petrie: Yes? What is it?
         - pq_v_lorna_handed:
             Lorna Petrie: It's on the shelf behind the desk, thanks to you.
         - pq_v_lorna_wants != "":
             Lorna Petrie: Has it turned up yet?
         - else:
-            Lorna Petrie: {&You're back. Need something?|Need anything from the desk?|Yes?}
+            Lorna Petrie: {&You're back. Need something?|Need anything from me?|Yes?}
         }
     }
 - back == 1:
@@ -151,7 +151,7 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
     { lorna_done():
         Lorna Petrie: Yes. Off you go.
     - else:
-        Lorna Petrie: Desk's here if you need it.
+        Lorna Petrie: I'm about if you need me.
     }
     -> hub
 
@@ -205,10 +205,10 @@ Lorna Petrie: Since you ask. #quest_ask:v_lorna
 // Where the thing she asked for was last seen (the relics never move).
 === relic_where ===
 {
-- pq_v_lorna_wants == "key_bells" or pq_v_lorna_wants == "key_towns": Lorna Petrie: It's in the glass case here, but I can't leave the desk.
+- pq_v_lorna_wants == "key_bells" or pq_v_lorna_wants == "key_towns": Lorna Petrie: It's in the glass case in the lobby. I've no time to fetch it tonight.
 - pq_v_lorna_wants == "int_charts" or pq_v_lorna_wants == "int_finds": Lorna Petrie: It's in the bookcase in the lounge.
 - pq_v_lorna_wants == "int_lighthouses" or pq_v_lorna_wants == "int_diving": Lorna Petrie: It went in the old cupboard in the laundry.
-- pq_v_lorna_wants == "int_bottles" or pq_v_lorna_wants == "int_songs": Lorna Petrie: It's in the cabinet in my back office. It's locked, and I can't leave the desk.
+- pq_v_lorna_wants == "int_bottles" or pq_v_lorna_wants == "int_songs": Lorna Petrie: It's in the cabinet in my back office. It's locked, and I've no time to fetch it tonight.
 }
 ->->
 
@@ -296,7 +296,7 @@ Lorna Petrie: You can have the desk. It won't stop anything now. #exit_conversat
 ~ back = 0
 ~ lorna_wronged_seen = true
 Lorna Petrie: I run a hotel. That's all I do.
-Lorna Petrie: Get away from my desk. #exit_conversation
+Lorna Petrie: Leave my desk alone. #exit_conversation
 -> END
 
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
