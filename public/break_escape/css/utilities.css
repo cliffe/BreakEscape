@@ -254,6 +254,12 @@
   /* margin-right: 4px; */
 }
 
+/* The lockpick case is 20x26: exactly twice its size, never stretched to a square */
+.icon-large.lockpick-case-icon {
+  width: 40px;
+  height: 52px;
+}
+
 /* ─── CRT / Pixel-Art Button Effect ─────────────────────────────────────────
    Single grouped selector that applies the bond-visualiser CRT aesthetic to
    all game action buttons. Colour, sizing, and layout stay in each file.

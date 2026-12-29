@@ -91,7 +91,7 @@ import {
     parseUseTarget, findTechnique, refusalLine, isWrongPick, opensKind, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
 } from './ops-model.js';
 import {
-    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
+    NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, printCardsText, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
@@ -113,7 +113,7 @@ export {
     USING_TEXT, PICK_HINT_TEXT, CREDENTIAL_GRANT_TEXT, sessionGrantText, pickedText, NEEDS_HEADING,
     SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, TRY_TECHNIQUE_TEXT, HINT_BUTTON_TEXT, HINT_MARK_TEXT, HINT_NONE_TEXT,
     FITS_THIS_TEXT, HINT_MISSING_TEXT, glanceText, RECORD_GRANT_TEXT, WORKED_TAG_TEXT, RECORD_GAINED_TEXT,
-    PRINT_CARDS_TEXT, workedText, checkedText
+    PRINT_CARDS_TEXT, printCardsText, workedText, checkedText
 } from './view-texts.js';
 export { displayOrder, downState, hostAction, resourceAction, shareLockable } from './view-controls.js';
 export { NOWRAP_WORD_MAX, wordsHtml, hostnameClass } from './network-view-panels.js';
@@ -303,6 +303,7 @@ export class NetworkViewMinigame extends MinigameScene {
         try {
             const body = await this._api().get('/writable_cards');
             window.laptopApps?.noteCanPrint?.(body?.canPrint);
+            this.blankName = body?.blankName;
             return typeof body?.canPrint === 'boolean' ? body.canPrint : null;
         } catch {
             return null;
@@ -314,7 +315,7 @@ export class NetworkViewMinigame extends MinigameScene {
         if (this._printBefore?.get(findingId) !== false) return;
         const worked = await this.readCanPrint() === true && this.workedBy?.get(findingId);
         if (!worked) return;
-        worked.also = PRINT_CARDS_TEXT;
+        worked.also = printCardsText(this.blankName);
         this.redraw();
         const alias = findFinding(this.view, findingId)?.finding.alias;
         this.renderer.scrollIntoViewSoft?.(this.renderer.findingElement?.(alias)?.querySelector?.('.network-finding-worked'));

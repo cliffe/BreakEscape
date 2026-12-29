@@ -17,8 +17,8 @@ test('the module imports nothing and names no DOM', () => {
 });
 
 test('every export equals the scene\'s export of the same name', () => {
-    // Texts the scene never exported: one private constant, three added for the skins, and the sign-in line the panels use directly.
-    const NOT_IN_SCENE = ['COMPROMISED_TEXT', 'SCAN_BAR_TEXT', 'REQUEST_FAILED_TEXT', 'SKIN_LABELS', 'signedInText'];
+    // Texts the scene never exported: one private constant, three added for the skins, the two that word a renamed blank card, and the sign-in line the panels use directly.
+    const NOT_IN_SCENE = ['COMPROMISED_TEXT', 'SCAN_BAR_TEXT', 'REQUEST_FAILED_TEXT', 'SKIN_LABELS', 'signedInText', 'ownBlankPlural', 'printCardsText'];
     const names = Object.keys(T).filter(n => !NOT_IN_SCENE.includes(n));
     assert.ok(names.length >= 30);
     for (const n of names) {

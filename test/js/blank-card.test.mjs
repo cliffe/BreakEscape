@@ -18,7 +18,8 @@ for (const rel of [
     'systems/minigame-registry.js', 'systems/exercise-station-starter.js', 'systems/global-writer.js',
     'systems/capture-client.js', 'systems/captures.js',
     'minigames/framework/minigame-manager.js', 'minigames/framework/base-minigame.js',
-    'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/scroll-cue.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js'
+    'minigames/framework/social-overlay.js', 'utils/display-dashes.js', 'utils/scroll-cue.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js',
+    'minigames/network-view/view-texts.js'
 ]) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
@@ -92,6 +93,18 @@ test('states are words, names are text, and only ready and flawed can be picked'
     assert.equal(member(scene, 'm4').textContent, 'Discanned');
     assert.equal(member(scene, 'm5').textContent, 'EdflawedThe address was wrong.');
     assert.deepEqual(scene.memberButtons.map((b) => b.disabled), [false, true, true, true, false]);
+});
+
+test('the blank item\'s own name is used when there are none left, singular names made plural', async () => {
+    const own = await open(listing({ blankHeld: 0, blankName: 'QR code scam', noBlankLine: 'Ask Sam.' }));
+    assert.equal(own.scene.statusEl.textContent, 'You have no QR code scams left. Ask Sam.');
+    const same = await open(listing({ blankHeld: 0, blankName: 'Blank Card' }));
+    assert.equal(same.scene.statusEl.textContent, TEXT.noBlank);
+    const { printCardsText, ownBlankPlural, PRINT_CARDS_TEXT } = await load('minigames/network-view/view-texts.js');
+    assert.equal(printCardsText(undefined), PRINT_CARDS_TEXT);
+    assert.equal(printCardsText('Blank card'), PRINT_CARDS_TEXT);
+    assert.equal(printCardsText('Blank flyer'), 'You can print blank flyers at it.');
+    assert.deepEqual(['Entry pass', 'Ticket stub box', 'Lucky penny'].map(ownBlankPlural), ['entry passes', 'ticket stub boxes', 'lucky pennies']);
 });
 
 test('nothing is preselected and confirm needs a name and a page', async () => {

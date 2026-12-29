@@ -606,6 +606,7 @@ function personPage(book, ctx, msgs) {
     const found = boxesFilled(br);
     const head = h('header', { class: 'ded-book-phead' }, h('span', { class: 'ded-book-bigface' }, headshot(s, handlers.social, BIG_FACE)),
         h('div', { class: 'ded-card-who' }, h('h3', { class: 'ded-h ded-name', text: sx.name, tabindex: '-1', 'data-control': 'person-head', 'data-suspect': s }), sx.role ? h('p', { class: 'ded-role', text: sx.role }) : null,
+            sx.usualPlace ? h('p', { class: 'ded-book-usual', text: fillString(S.bookUsualPlace, { usual: sx.usualPlace }) }) : null,
             h('p', { class: 'ded-book-count', text: fillString(S.bookCluesOf, { found, total: br.tiles.length }) })));
     const sec = h('section', { class: 'ded-book-person', 'data-page': 'person', 'data-suspect': s }, head);
     // the verdict buttons (markCell, as the icon board's) sit in the header; the guilty or clear popover goes under it

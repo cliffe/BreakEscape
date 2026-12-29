@@ -42,7 +42,7 @@ export class ToolManager {
         btn.id = 'lockpicking-switch-mode-btn';
         // The label is its own span so a short landscape window can show the icon alone
         // (lockpicking.css); aria-label and title keep the name for readers and hover
-        btn.innerHTML = '<img src="/break_escape/assets/objects/lockpick.png" alt="" class="icon-large"> <span class="lockpicking-mode-label">Switch to Lockpicking</span>';
+        btn.innerHTML = '<img src="/break_escape/assets/objects/lockpick.png" alt="" class="icon-large lockpick-case-icon"> <span class="lockpicking-mode-label">Switch to Lockpicking</span>';
         this.labelModeButton(btn, 'Switch to Lockpicking');
         btn.onclick = () => this.switchToPickMode();
         this.applyDisabled(btn, !!(this.parent.keyInserting || this.parent.keyInsertTween || this.parent.keyUnlocked));
