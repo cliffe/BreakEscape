@@ -1109,7 +1109,7 @@ v_objs = {
                                   'useFrom' => { 'dx' => -1.25, 'dy' => 0.1 }, 'seat' => 'stay' } }, 9.55, 2.55),
     v_at.call({ 'type' => 'uni_radiator1', 'id' => 'lounge_radiator', 'name' => 'Radiator', 'takeable' => false, 'sprite' => 'uni_radiator1',
                 'observations' => 'An old radiator under the back wall, just about warm.',
-                'affordance' => { 'satisfies' => ['warmth'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 2,
+                'affordance' => { 'satisfies' => ['warmth'], 'restores' => 70, 'useSeconds' => 60, 'capacity' => 2,
                                   'useFrom' => { 'dx' => 0, 'dy' => 1.1 }, 'seat' => 'stand' } }, 11.0, 1.55),
     # The first of the map's three windows (over the guest PC's table); the stand cell is beside the table, not in front.
     v_at.call({ 'type' => 'window_blinds1', 'id' => 'lounge_window', 'name' => 'Window', 'takeable' => false, 'sprite' => 'window_blinds1',
@@ -1137,11 +1137,11 @@ v_objs = {
       .merge('position' => 'as-type:kettle'),
     v_at.call({ 'type' => 'qdc_fridge1', 'id' => 'kitchen_fridge', 'name' => 'Fridge', 'takeable' => false, 'sprite' => 'qdc_fridge1',
                 'observations' => 'The kitchen fridge. Milk, cheese, and a plate of sandwiches under film.',
-                'affordance' => { 'satisfies' => ['hunger'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 1,
+                'affordance' => { 'satisfies' => ['hunger'], 'restores' => 80, 'useSeconds' => 60, 'capacity' => 1,
                                   'useFrom' => { 'dx' => 0, 'dy' => 1.5 }, 'seat' => 'stand' } }, 5.0, 0.5),
     v_at.call({ 'type' => 'uni_radiator1', 'id' => 'kitchen_radiator', 'name' => 'Radiator', 'takeable' => false, 'sprite' => 'uni_radiator1',
                 'observations' => 'An old radiator, ticking as it warms up.',
-                'affordance' => { 'satisfies' => ['warmth'], 'restores' => 60, 'useSeconds' => 60, 'capacity' => 2,
+                'affordance' => { 'satisfies' => ['warmth'], 'restores' => 70, 'useSeconds' => 60, 'capacity' => 2,
                                   'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'stand' } }, 0, 0)
       .merge('position' => 'as-type:uni_radiator'),
     v_at.call({ 'type' => 'notes', 'id' => 'kitchen_stool', 'name' => 'Kitchen stool', 'takeable' => false, 'sprite' => 'eh_lodge_stool',
