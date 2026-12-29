@@ -103,6 +103,7 @@
 :root .ded-root[data-casebook="book"] .ded-card-who { display: flex; flex-direction: column; min-width: 0; }
 :root .ded-root[data-casebook="book"] .ded-name { font-size: 16px; line-height: 20px; color: var(--bk-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 :root .ded-root[data-casebook="book"] .ded-role { margin: 0; font-size: 16px; line-height: 20px; color: var(--bk-edge); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .ded-root[data-casebook="book"] .ded-book-usual { margin: 0; font-size: 16px; line-height: 20px; color: var(--bk-edge); overflow-wrap: anywhere; }
 
 :root .ded-root[data-casebook="book"] .ded-book-tiles { display: flex; gap: 6px; }
 :root .ded-root[data-casebook="book"] .ded-tilegroup { position: relative; display: flex; gap: 6px; min-width: calc(var(--bk-tile) * var(--n, 1) + 6px * (var(--n, 1) - 1)); }

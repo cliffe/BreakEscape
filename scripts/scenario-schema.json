@@ -2976,6 +2976,7 @@
         "character": {"type": "string", "description": "Sprite key of the character whose headshot (assets/characters/<key>_headshot.png) the OSINT profile and posts show"},
         "name": {"type": "string"},
         "role": {"type": "string"},
+        "usualPlace": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Public, like name and role: the casebook person page shows 'Usually in: <text>'."},
         "forms": {
           "type": "object",
           "properties": {
@@ -3416,6 +3417,7 @@
             "bookNotYet": {"type": "string", "minLength": 1, "description": "Casebook book: an empty clue on the person page; <topic>"},
             "bookNotYetHow": {"type": "string", "minLength": 1, "description": "Casebook book: the line under an empty clue"},
             "bookCluesOf": {"type": "string", "minLength": 1, "description": "Casebook book: the clue count; <found>, <total>"},
+            "bookUsualPlace": {"type": "string", "minLength": 1, "description": "Casebook person page: the line for social.people[].usualPlace; <usual>"},
             "bookCopies": {"type": "string", "minLength": 1, "description": "Casebook book: copies of a key clue in play; <n>"},
             "bookInk": {"type": "string", "minLength": 1, "description": "Casebook book: the ink legend"},
             "bookPencil": {"type": "string", "minLength": 1, "description": "Casebook book: the pencil legend"},

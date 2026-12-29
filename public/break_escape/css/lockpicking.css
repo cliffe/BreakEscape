@@ -734,6 +734,11 @@
         height: 32px;   /* the icon's own size: no scaling */
     }
 
+    .lockpicking-mode-row .minigame-button .icon-large.lockpick-case-icon {
+        width: 20px;
+        height: 26px;
+    }
+
     /* The frame is the rest of the window, a column: lock box, then the feedback line */
     .minigame-game-container:has(> #phaser-game-container.lockpicking-fit) {
         display: flex;

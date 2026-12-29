@@ -466,6 +466,13 @@ test('separate story instance: the showcase knots run without touching the NPC\'
     assert.equal(exchangeLinesFromStory(bare, 'exchange_rosa_rota', 'sanjay', CAST).length, 5);
 });
 
+test('an ink that declares EXTERNALs plays its exchange (each bound to do nothing)', () => {
+    // inklecate output of: EXTERNAL se_influence(delta, reason) + knot "ex" that calls it as a statement and in a condition
+    const json = String.raw`{"inkVersion":21,"root":[["end",["done",{"#n":"g-0"}],null],"done",{"ex":["ev",1,"str","^x","/str",{"x()":"se_influence","exArgs":2},"pop","/ev","\n","^Hello there. ","#","^speaker:player","/#","\n","ev",0,"str","^y","/str",{"x()":"se_influence","exArgs":2},0,">","/ev",[{"->":".^.b","c":true},{"b":["^ no",{"->":"ex.25"},null]}],[{"->":".^.b"},{"b":["^yes",{"->":"ex.25"},null]}],"nop","^. ","#","^speaker:player","/#","\n","end",null]}],"listDefs":{}}`;
+    const v = new NpcChatterVoice({ inkjs, getNpc: id => CAST.find(n => n.id === id), allNpcs: () => CAST, storyJson: () => json, globals: () => ({}) });
+    assert.deepEqual(v.exchangeLines('sanjay', 'ex').map(l => l.text), ['Hello there.', 'yes.']);
+});
+
 test('voice: one line at a time, in the speaker\'s own TTS, only with a voice, in the player\'s room, unmuted', async () => {
     const plays = [];
     let busy = 0;
