@@ -477,7 +477,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "Raffle cards. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask me how the kit works.",
+                "message": "A QR code scam on a raffle card. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask me how the kit works.",
                 "targetKnot": "tool_raffle", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
@@ -8218,6 +8218,7 @@ CREDITS
     "forum_module": {
       "name": "Forum reset module",
       "group": "hacking",
+      "picture": "pc4",
       "sentence": "Opens the admin side of an old Threadmill forum through its published reset fault.",
       "summary": "A published module for old forum builds.",
       "worksOn": { "class": "unpatched", "product": "Threadmill Forum" }
@@ -8225,6 +8226,7 @@ CREDITS
     "default_logins": {
       "name": "Default logins",
       "group": "hacking",
+      "picture": "m09_box_taped1",
       "sentence": "Tries the maker's own login on equipment nobody set up properly.",
       "summary": "Equipment often keeps the login it was sold with. Change it the day it's set up.",
       "worksOn": { "class": "default_creds", "families": ["default"] }
@@ -8232,6 +8234,7 @@ CREDITS
     "missing_updates": {
       "name": "Missing updates",
       "group": "hacking",
+      "picture": "wall_clock1",
       "sentence": "Uses a published fault on a machine that has not had its update.",
       "summary": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out.",
       "worksOn": { "class": "unpatched", "families": ["fixed"] }
@@ -8239,6 +8242,7 @@ CREDITS
     "guessable_passwords": {
       "name": "Guessable passwords",
       "group": "hacking",
+      "picture": "technique_icon_password",
       "sentence": "Turns what people say about themselves into likely password guesses.",
       "summary": "People pick passwords from their own lives. Use words nobody could learn by chatting to you.",
       "worksOn": { "class": "weak_auth", "families": ["guessable"] }
@@ -8246,6 +8250,7 @@ CREDITS
     "shared_accounts": {
       "name": "Shared accounts",
       "group": "hacking",
+      "picture": "key-ring",
       "sentence": "Signs you in as one more user on a login a whole team shares.",
       "summary": "One login for a whole team, so nobody notices one more user. Give each person their own.",
       "worksOn": { "class": "weak_auth", "families": ["shared"] }
@@ -8253,6 +8258,7 @@ CREDITS
     "leftover_accounts": {
       "name": "Left-behind accounts",
       "group": "hacking",
+      "picture": "technique_icon_pc-user-silhouette",
       "sentence": "Lets you act as whoever left a machine signed in.",
       "summary": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen.",
       "worksOn": { "class": "misconfig", "families": ["leftover"] }
@@ -8260,6 +8266,7 @@ CREDITS
     "read_in_clear": {
       "name": "Read in the clear",
       "group": "hacking",
+      "picture": "technique_icon_visible",
       "sentence": "Reads the sign-ins a machine sends unprotected over a network you are on.",
       "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection.",
       "worksOn": { "class": "cleartext", "families": ["cleartext"] }
@@ -8267,6 +8274,7 @@ CREDITS
     "urgency": {
       "name": "Urgency",
       "group": "social",
+      "picture": "technique_icon_mark-exclamation",
       "sentence": "Hands people a deadline so they skip their usual questions.",
       "summary": "A deadline hurries people past their usual questions. Ring back first, on a number you already hold.",
       "worksOn": { "class": "talk", "families": ["urgency"] }
@@ -8274,6 +8282,7 @@ CREDITS
     "cover_story": {
       "name": "Cover story",
       "group": "social",
+      "picture": "aes_hivis_hook1",
       "sentence": "Gives you a believable reason to be there, so staff let you get on with it.",
       "summary": "A vest and a reason get you a long way. Ask who sent them, and ring to check.",
       "worksOn": { "class": "talk", "families": ["cover_story"] }
@@ -8281,6 +8290,7 @@ CREDITS
     "borrowed_authority": {
       "name": "Borrowed authority",
       "group": "social",
+      "picture": "id_badge",
       "sentence": "Uses a bigger name, so people do what you ask without checking.",
       "summary": "\"The manager asked me to\" gets things done without question. Find out from them directly before you act.",
       "worksOn": { "class": "talk", "families": ["authority"] }
@@ -8288,6 +8298,7 @@ CREDITS
     "fake_page": {
       "name": "Fake sign-in page",
       "group": "social",
+      "picture": "page-builder",
       "sentence": "Puts a copy of a real sign-in page in front of someone, so they type their login into yours.",
       "summary": "A familiar page can belong to someone else. Read the address before you sign in.",
       "worksOn": { "class": "talk", "families": ["fake_page"] }
@@ -8347,7 +8358,7 @@ CREDITS
   "laptopFirstLine": {
     "global": "player_role",
     "lines": {
-      "examiner": "Some machines here are still signed in. Read them before anyone notices.",
+      "examiner": "Members leave prints on everything here, and their bags are only luggage locks.",
       "technician": "The equipment here was set up in a hurry. Your drop box fits any network socket.",
       "con_artist": "Members scan raffle cards without thinking. Gwen hands them out, and you carry two QR code scams.",
       "private_eye": "Some equipment here still has the maker's password. Sound official and most people will help."

@@ -118,6 +118,7 @@ module BreakEscape
         end
       end
       assert_equal SEEDS.size, totals.size
+      assert (settled_counts + settled_direct).all?(&:zero?), 'PIN locks alone must settle no member'
       next unless ENV['LODGE_PIN_STUDY'] == '1'
 
       dist = ->(a) { "min #{a.min}, median #{a.sort[a.size / 2]}, max #{a.max}" }
