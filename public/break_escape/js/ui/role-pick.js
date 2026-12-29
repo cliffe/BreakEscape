@@ -15,10 +15,50 @@ export function messageFor(reason) {
 
 // Mark the checked card: a class for the border and the SELECTED tag (shape and text, not colour only).
 export function markSelected(form) {
-    form.querySelectorAll('label.role-card').forEach(card => {
+    form.querySelectorAll('.role-card').forEach(card => {
         const radio = card.querySelector('input[type="radio"]');
         card.classList.toggle('selected', !!radio?.checked);
     });
+}
+
+// EH start screens: Tab goes from the chosen card's radio into that card's own technique list, then
+// on to the buttons. The radios are one tab stop, so the other cards' lists would otherwise sit
+// around it; arrow to a card to reach its list. Pointer use is unchanged.
+export function orderTechniqueStops(form) {
+    form.querySelectorAll('.ss-role-card').forEach(card => {
+        const chosen = !!card.querySelector('input[type="radio"]')?.checked;
+        card.querySelectorAll?.('summary, button.ss-tech').forEach(el => { el.tabIndex = chosen ? 0 : -1; });
+    });
+}
+
+// EH start screens: a tap on a technique shows or hides its sentence (hover and focus show it
+// through CSS); Escape hides it. One open at a time.
+export function initTechniqueTips(root) {
+    const buttons = [...root.querySelectorAll('button.ss-tech')];
+    const close = (except) => buttons.forEach(b => { if (b !== except) b.setAttribute('aria-expanded', 'false'); });
+    // The button keeps focus (and the pointer) after a second tap or Escape, so the CSS that shows the
+    // sentence on hover and focus is switched off until the button is left.
+    const set = (b, open) => {
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        b.setAttribute('data-dismissed', open ? 'false' : 'true');
+    };
+    buttons.forEach(b => {
+        b.addEventListener('click', () => {
+            const open = b.getAttribute('aria-expanded') !== 'true';
+            close(b);
+            set(b, open);
+        });
+        b.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') set(b, false);
+        });
+        // Leaving ends the dismissal, but not while the button still has focus: the focus rule
+        // would bring the sentence straight back.
+        b.addEventListener('blur', () => b.setAttribute('data-dismissed', 'false'));
+        b.addEventListener('mouseleave', () => {
+            if (b.ownerDocument?.activeElement !== b) b.setAttribute('data-dismissed', 'false');
+        });
+    });
+    return { close: () => close(null) };
 }
 
 export function initRolePick(form, { fetchImpl = globalThis.fetch?.bind(globalThis), go = url => { window.location.assign(url); } } = {}) {
@@ -28,8 +68,10 @@ export function initRolePick(form, { fetchImpl = globalThis.fetch?.bind(globalTh
     const cont = form.querySelector('#role-pick-continue');
     const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
 
-    form.addEventListener('change', () => markSelected(form));
+    form.addEventListener('change', () => { markSelected(form); orderTechniqueStops(form); });
     markSelected(form);
+    orderTechniqueStops(form);
+    initTechniqueTips(form);
 
     const show = (text, { offerGame = false } = {}) => {
         if (message) message.textContent = text;

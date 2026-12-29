@@ -27,7 +27,10 @@ module BreakEscape
             flash[:notice] = 'Character configuration saved!'
 
             # Redirect to game if came from validation flow
-            if params[:game_id].present?
+            if params[:game_id].present? && @game_for_scenario&.start_screens_open?
+              # EH start screens: You, then Difficulty (games#difficulty_page)
+              redirect_to difficulty_page_game_path(@game_for_scenario)
+            elsif params[:game_id].present?
               # the host's own address for the player's game (@game_for_scenario is only ever their own)
               redirect_to(@game_for_scenario ? game_page_path_for(@game_for_scenario) : game_path(params[:game_id]))
             elsif @shell

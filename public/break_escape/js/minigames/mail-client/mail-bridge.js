@@ -826,7 +826,8 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
     // Feedback layer 3 (04 N4): the escalating hint, surfaced after a repeated failure on this
     // target. phish-rules sets result.hint only on a non-landing send once an earlier send failed,
     // so the first miss is never pre-empted and a landing never shows one.
-    if (!result.landed && isStr(result.hint)) {
+    // Tough (EH start screens) leaves the hint out; the judged rows above still say what failed.
+    if (!result.landed && isStr(result.hint) && globalThis.beHintLayers !== false) {
         const hint = cl('p', 'mail-checklist-hint');
         hint.append(cl('span', 'mail-checklist-hint-label', 'Hint: '), cl('span', 'mail-checklist-hint-text', stripMark(result.hint)));
         panel.appendChild(hint);

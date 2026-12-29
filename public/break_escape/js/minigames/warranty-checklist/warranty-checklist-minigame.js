@@ -228,13 +228,14 @@ export class WarrantyChecklistMinigame extends MinigameScene {
 
         let hintHtml = '';
         if (warranty.hint && !isReadOnly) {
-            if (warranty.hintOnRequest === true) {
+            // Tough (EH start screens) offers no on-request hint: window.beHintLayers is false
+            if (warranty.hintOnRequest === true && globalThis.beHintLayers !== false) {
                 const open = this.openHints.has(String(warranty.id));
                 hintHtml = `<div class="wcc-hint-block">
                     <button type="button" class="wcc-hint-btn" data-warranty="${escapeHtml(warranty.id)}" aria-expanded="${open}">Hint</button>
                     ${open ? `<div class="wcc-hint wcc-hint-requested">${escapeText(warranty.hint)}</div>` : ''}
                 </div>`;
-            } else {
+            } else if (warranty.hintOnRequest !== true) {
                 hintHtml = `<div class="wcc-hint">${escapeText(warranty.hint)}</div>`;
             }
         }
