@@ -650,7 +650,7 @@ v_case = {
     ],
     # Key clues carry count; ordinary clues do not. Ids, counts and icons as the README example (plan section 1).
     'clues' => {
-      'key_tide' => { 'slot' => 'location', 'label' => "Water's edge", 'icon' => 'relic-tide', 'count' => 2 },
+      'key_tide' => { 'slot' => 'location', 'label' => 'Stern rail', 'icon' => 'relic-tide', 'count' => 2 },
       'loc_below' => { 'slot' => 'location', 'label' => 'Below', 'icon' => 'relic-stairs' },
       'loc_high' => { 'slot' => 'location', 'label' => 'Up high', 'icon' => 'ladder' },
       'loc_hall' => { 'slot' => 'location', 'label' => 'The hall', 'icon' => 'relic-hall' },
@@ -700,8 +700,8 @@ v_case = {
       'askCostLine' => 'Each question pushes us a little further off course.',
       'stayedNoProof' => 'You had no proof on <name>, so we stay off course.',
       'logPickFound' => 'Where <name> was: <found>.',
-      'askNoOpener' => "You need a Certain interest or belonging of <name>'s first, or a search of their things.",
-      'askHeardOnly' => "You've only heard talk about <name>. You need a Certain interest or belonging of <name>'s first, or a search of their things.",
+      'askNoOpener' => "Find something of <name>'s first: look at their things, or search their cabin.",
+      'askHeardOnly' => "You've only heard talk about <name>. Find something of <name>'s first: look at their things, or search their cabin.",
       # The casebook's "how to make a call" line: a player didn't know that accusing means punching.
       'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie."
     },
@@ -1024,7 +1024,7 @@ v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 
     v_box.call('safe', "footlocker_#{s}", "#{f}'s footlocker", 'lodge_gb_crate1', x, y, "A footlocker. The name card says #{v_full[s]}. It is not locked.",
                [{ 'type' => 'notes', 'id' => "locker_top_#{s}", 'name' => 'On top', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' },
-                v_key.call("drawer_key_#{s}", 'Small key: Bunk drawer', pins, 'A small key with a paper tag: Bunk drawer.')]),
+                v_key.call("drawer_key_#{s}", "Small key: #{f}'s bunk drawer", pins, "A small key with a paper tag: #{f}'s bunk drawer.")]),
     v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', 3.9, 1.9, 'A pair of sea boots by the cabin door.'),
     v_look.call("shelf_#{s}", "#{f}'s bunk shelf", 'lodge_book_stack1', 1.2, 1.9, 'A shelf over the bunk, crammed full.'),
     # The gold rule: the bunk drawer is locked, its key in the owner's own footlocker, so nothing in it is in sight, and
@@ -1042,7 +1042,7 @@ v_dev_case_pins = v_pins.call
 v_objs['cabin_dev'][0]['contents'] << v_key.call('case_key_dev', 'Small key: Document case', v_dev_case_pins,
                                                  'A small key with a paper tag: Document case.')
 v_objs['cabin_dev'] << v_box.call('safe', 'case_dev', "Dev's document case", 'briefcase1', 3.4, 3.4,
-                                  "Dev's document case, for his officer's papers. It has a small key lock.",
+                                  "Dev's document case, for officer's papers. It has a small key lock.",
                                   [{ 'type' => 'notes', 'id' => 'papers_dev', 'name' => 'Papers', 'takeable' => false,
                                      'readable' => true, 'noticeStyle' => 'paper',
                                      'observations' => 'His papers, in a neat stack.', 'text' => 'Officer papers.' }],
@@ -1539,6 +1539,10 @@ end
     ]
   },
 
+<%# Out on the foredeck the objective line names the handler's call, whatever else is left open. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.s_on_foredeck === true && globalVars.s_debrief_go !== true", "title": "Open your phone for the debrief" }
+  ],
   "objectives": [
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "s_watch", "title": "The night watch", "description": "Decide who answers to the sea, then sign off the night.", "status": "active", "order": 1, "scored": false,
