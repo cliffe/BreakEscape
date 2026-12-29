@@ -31,7 +31,7 @@ const PLAN_P = {
 };
 const POST_NEEDS = ['desk', 'letters', 'kit', 'analysis', 'catch_book'];
 const TRAY = 'lobby_tea_tray';
-const TRAY_HUNGER_P = 20;   // minutes, for all seven
+const TRAY_RESTORES = 40;
 const START_NEEDS = ['thirst', 'hunger', 'caffeine'];
 
 const clone = (x) => JSON.parse(JSON.stringify(x));
@@ -60,14 +60,16 @@ function checkTimings(sc) {
                 assert.equal(n.needsHome, sources[0].o.id, `${id} ${need} is met at the post`);
                 continue;
             }
-            // The lobby tea tray is a snack: 60 for hunger where the fridge gives 80, so hunger has two trip
-            // lengths. The plan figure is checked against the kitchen source, the tray against its own below.
+            // The lobby tea tray is a snack: it gives less than the kitchen for every need it meets, so people
+            // come back sooner and still use the kitchen. The plan figure is checked against the other sources.
             const tray = sources.find(({ o }) => o.id === TRAY);
-            const rest = sources.filter(({ o }) => !(need === 'hunger' && o.id === TRAY));
-            if (need === 'hunger') {
-                assert.equal(tray?.o.affordance.restores, 60, `${id} hunger: the tray restores 60`);
-                const viaTray = needTiming(cfg, 60).p;
-                assert.ok(Math.abs(viaTray - TRAY_HUNGER_P) < 0.1, `${id} hunger via the tray: P ${viaTray} min`);
+            const rest = sources.filter(({ o }) => o.id !== TRAY);
+            assert.ok(rest.length > 0, `${id} ${need} has a source besides the tray`);
+            if (tray) {
+                assert.equal(tray.o.affordance.restores, TRAY_RESTORES, `${id} ${need}: the tray restores ${TRAY_RESTORES}`);
+                assert.ok(rest.every(({ o }) => o.affordance.restores > TRAY_RESTORES), `${id} ${need}: the tray gives least`);
+                const viaTray = needTiming(cfg, TRAY_RESTORES).p;
+                assert.ok(viaTray >= 5 - 0.1, `${id} ${need} via the tray: P ${viaTray} min`);
             }
             const restores = [...new Set(rest.map(({ o }) => o.affordance.restores))];
             assert.equal(restores.length, 1, `${id} ${need}: every source restores the same (${restores})`);
