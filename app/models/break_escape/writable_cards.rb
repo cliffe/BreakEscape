@@ -53,6 +53,25 @@ module BreakEscape
       id.is_a?(String) && !id.empty? ? id : nil
     end
 
+    # The name the scenario gives the blank item (its own wording for it), or nil.
+    def writable_blank_name
+      id = writable_blank_id
+      id && find_blank_name(scenario_data, id)
+    end
+
+    def find_blank_name(node, id)
+      case node
+      when Hash
+        return node['name'] if node['id'] == id && node['type'] == 'blank_card' && node['name'].is_a?(String)
+
+        node.each_value { |v| found = find_blank_name(v, id) and return found }
+      when Array
+        node.each { |v| found = find_blank_name(v, id) and return found }
+      end
+      nil
+    end
+    private :find_blank_name
+
     # A capture for `target_id` has arrived: a card among its proofs that is lying dropped has now
     # been looked at.
     def mark_cards_scanned!(target_id, scenario:)
@@ -92,7 +111,7 @@ module BreakEscape
       members = writable_card_entries.select { |c| card_member_known?(c) }.map { |c| card_member_row(c) }
       more = writable_cards_config['noBlankLine']
       { status: :ok,
-        body: { success: true, noBlankLine: (more if more.is_a?(String)), blankHeld: held_blank_count, canPrint: can_print_cards?, canGive: can_give_cards?,
+        body: { success: true, noBlankLine: (more if more.is_a?(String)), blankName: writable_blank_name, blankHeld: held_blank_count, canPrint: can_print_cards?, canGive: can_give_cards?,
                 versions: writable_card_versions.map { |v| card_version_row(v) },
                 members: members } }
     end

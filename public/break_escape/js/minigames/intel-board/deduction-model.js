@@ -51,7 +51,7 @@ function suspectInfo(ded, people) {
     const out = {};
     (ded.suspects || []).forEach((id, i) => {
         const p = people[id] || {};
-        out[id] = { id, name: p.name || `Suspect ${i + 1}`, role: p.role || '' };
+        out[id] = { id, name: p.name || `Suspect ${i + 1}`, role: p.role || '', usualPlace: p.usualPlace || '' };
     });
     return out;
 }
@@ -315,7 +315,7 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
         };
         const outcome = isObj(cv.outcomes) && cv.outcomes[s] ? cv.outcomes[s] : null;
         return {
-            id: s, name, role: info[s].role,
+            id: s, name, role: info[s].role, usualPlace: info[s].usualPlace,
             slots: cellsBySlot,
             hearsay: hearsayBy[s] || [],
             found: foundN, total: own.length, destroyed: destroyedN, outOfReach: outN,

@@ -49,6 +49,27 @@ export const signedInText = (host, who, button) => `You're now signed in to ${ho
 export const WORKED_TAG_TEXT = 'WORKED';
 export const RECORD_GAINED_TEXT = "You're into this machine's settings.";
 export const PRINT_CARDS_TEXT = 'You can print blank cards at it.';
+
+/**
+ * The plural of a blank item's own name, for running text, or null when the scenario leaves it a
+ * "blank card". "Blank flyer" -> "blank flyers"; "QR code scam" -> "QR code scams".
+ */
+export function ownBlankPlural(name) {
+    const own = typeof name === 'string' ? name.trim() : '';
+    if (!own || /^blank cards?$/i.test(own)) return null;
+    // A sentence-case first word goes lower; initials (QR) stay
+    const text = /^[A-Z][a-z]/.test(own) ? own[0].toLowerCase() + own.slice(1) : own;
+    if (/[^aeiou]y$/i.test(text)) return `${text.slice(0, -1)}ies`;
+    if (/[^s]s$/i.test(text)) return text;   // already plural
+    if (/ss$/i.test(text)) return `${text}es`;
+    return /(x|z|ch|sh)$/i.test(text) ? `${text}es` : `${text}s`;
+}
+
+/** PRINT_CARDS_TEXT in the blank item's own name. */
+export function printCardsText(name) {
+    const own = ownBlankPlural(name);
+    return own ? `You can print ${own} at it.` : PRINT_CARDS_TEXT;
+}
 export const workedText = (name) => (name ? `${name} worked.` : 'That worked.');
 export const pickedText = (alias, name) => `Finding ${alias} with ${name}`;
 export const COMPROMISED_TEXT = 'Compromised';
