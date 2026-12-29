@@ -94,7 +94,7 @@ def plain():
 
 
 OPEN_DECK = os.path.join(ASSETS, "art_holding", "eh04c", "room_eh04c_open_deck.png")
-# (box on the eh04c open deck sheet, left-top here): its painted puddles, copied 1:1
+# (box on the eh04c open deck sheet, left-top here): puddles once copied from it, now only pacing the rng
 PUDDLES = [((123, 168, 174, 191), (150, 186)), ((43, 232, 99, 258), (318, 214)), ((187, 230, 238, 253), (96, 238)),
            ((403, 220, 468, 239), (300, 112))]
 WEED = ((34, 54, 34), (48, 72, 40), (66, 88, 46), (28, 42, 30))
@@ -118,9 +118,10 @@ def sheet():
             for x in range(crop.width):
                 r, g, b = cp[x, y]
                 wet = b - r > 4 and r + g + b < 270
-                if wet or (b - r > 0 and r + g + b < 300 and rng.random() < 0.5):
-                    if mk[ax + x, ay + y]:
-                        px[ax + x, ay + y] = (r, g, b)
+                # the puddles are no longer painted (they read as smudges behind the finale); the draw stays so
+                # the slime specks and weed below land where they did
+                if not wet and b - r > 0 and r + g + b < 300:
+                    rng.random()
     d = ImageDraw.Draw(im)
     for _ in range(900):                                          # slime specks, thicker by the rails
         x, y = rng.randrange(W), rng.randrange(60, H)
