@@ -122,12 +122,46 @@ v_storm_bark = lambda do |g|
     end
   end.join
 end
+# Office life (plan sections A and C): posts, needs and the rooms each person knows holds a source.
+# Every need: urgentAt 35; stops are set on the objects (all 30 s or more). Post needs (desk, letters, kit,
+# analysis, catch_book) are met at the person's own post. The guest set (rest, hunger) is the same for all four
+# guests apart from `initial`, staggered in a fixed id order. Nothing here reads a dealt value, a role or a global.
+v_need = ->(decay, initial) { { 'decayPerMin' => decay, 'urgentAt' => 35, 'initial' => initial } }
+v_guest_set = ->(initial) { { 'rest' => v_need.call(4, initial), 'hunger' => v_need.call(3, initial) } }
+v_life = {
+  'lorna' => { 'needsHome' => 'reception_pc',
+               'needs' => { 'desk' => v_need.call(8, 100), 'bookings' => v_need.call(8, 90), 'caffeine' => v_need.call(6, 80),
+                            'rest' => v_need.call(4, 90), 'hunger' => v_need.call(3, 95) },
+               'needsKnownRooms' => { 'back_office' => ['bookings'] } },
+  'samira' => { 'needsHome' => 'samira_mail',
+                'needs' => { 'letters' => v_need.call(8, 100), 'thirst' => v_need.call(8, 80), 'social' => v_need.call(6, 70),
+                             'warmth' => v_need.call(7, 90), 'online' => v_need.call(4, 85) }.merge(v_guest_set.call(95)) },
+  'rhys' => { 'needsHome' => 'rhys_table',
+              'needs' => { 'kit' => v_need.call(8, 100), 'fresh_air' => v_need.call(7, 75), 'thirst' => v_need.call(6, 90),
+                           'online' => v_need.call(8, 95) }.merge(v_guest_set.call(85)) },
+  'grace' => { 'needsHome' => 'grace_laptop',
+               'needs' => { 'analysis' => v_need.call(6, 100), 'samples' => v_need.call(4, 80), 'thirst' => v_need.call(6, 70),
+                            'fresh_air' => v_need.call(4, 90) }.merge(v_guest_set.call(75)) },
+  'colin' => { 'needsHome' => 'colin_chair',
+               'needs' => { 'catch_book' => v_need.call(6, 100), 'warmth' => v_need.call(5, 75), 'social' => v_need.call(4, 90),
+                            'thirst' => v_need.call(4, 80), 'fresh_air' => v_need.call(3, 95),
+                            'online' => v_need.call(6, 70) }.merge(v_guest_set.call(65)) },
+  # Her post stays on landing_2 by rooms 16 and 17, where the door hints send the player; the trolley is next door.
+  'housekeeper' => { 'needsHome' => { 'room' => 'landing_2', 'x' => 3, 'y' => 3, 'facing' => 'south' },
+                     'needs' => { 'rooms' => v_need.call(12, 90), 'laundry' => v_need.call(5, 80), 'caffeine' => v_need.call(5, 70),
+                                  'rest' => v_need.call(4, 85), 'hunger' => v_need.call(3, 95) },
+                     'needsKnownRooms' => { 'landing_1' => ['rooms'] } },
+  'zadok' => { 'needsHome' => 'zadok_seat',
+               'needs' => { 'warmth' => v_need.call(5, 85), 'thirst' => v_need.call(4, 75), 'hunger' => v_need.call(3, 95) } }
+}
+v_life.each_value { |l| l['needsMinHomeS'] = 40 }
+v_life_fields = ->(g) { v_life.fetch(g).map { |k, v| "#{k.to_json}: #{v.to_json}, " }.join }
 v_guest = lambda do |g, name, sprite, x, y, held = []|
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "voice": #{v_voice.call(g)}, #{v_creds.call(g)} "itemsHeld": #{held.to_json},
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
-      "behavior": #{v_fight},
+      #{v_life_fields.call(g)}"behavior": #{v_fight},
       "eventMappings": [
         { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}#{v_storm_bark.call(g)}
       ] }
@@ -980,7 +1014,7 @@ v_objs = {
                  { 'name' => 'mail', 'label' => 'Mail page', 'port' => 443, 'product' => 'Quayside Webmail', 'version' => '5.1',
                    'decoys' => [v_decoy.call('mail_password', 'The guest PC may send typed mail passwords over the Wi-Fi in plain text.',
                                              'Its mail page uses an encrypted connection, so nothing typed crosses the Wi-Fi in plain text.')] }
-               ]).merge('codeFoundIn' => ['luggage_tag'],
+               ]).merge('codeFoundIn' => ['luggage_tag'], 'workstation' => true, 'owner' => 'v_samira',
                         'affordance' => { 'satisfies' => ['letters'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
                                           'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'fetch' })),
     # On the sideboard by the window, away from where anyone stands. elevation draws it on top of the sideboard.
@@ -1029,7 +1063,7 @@ v_objs = {
                                                 'The scan found a remote screen left switched on. It never asked who was calling.')],
                    'decoys' => [v_decoy.call('screen_watch', "Anyone on the Wi-Fi may be able to watch this laptop's screen as it is sent.",
                                              'Nobody was connected to its remote screen, so no picture was crossing the Wi-Fi.')] }
-               ]).merge('codeFoundIn' => ['case_label'],
+               ]).merge('codeFoundIn' => ['case_label'], 'workstation' => true, 'owner' => 'v_grace',
                         'affordance' => { 'satisfies' => ['analysis'], 'restores' => 60, 'useSeconds' => 90, 'capacity' => 1,
                                           'useFrom' => { 'dx' => 0, 'dy' => 1.2 }, 'seat' => 'fetch' })),
     # Relics (review C1): the glass-fronted bookcase, open to anyone.
@@ -1343,7 +1377,7 @@ end
         { "id": "v_zadok", "displayName": "Zadok Allen", "npcType": "person", "position": { "x": 7, "y": 4.5 },
           "spriteSheet": "alf_rudd", "spriteVisemes": "assets/characters/alf_rudd_visemes.png", "storyPath": <%= v_ink.call('zadok').to_json %>, "currentKnot": "start",
           "voice": { "name": "Algenib", "style": "A very old man telling what he has seen. Gravelly, grave and slow.", "language": "en-GB" },
-          "nonCombatant": true,
+          "nonCombatant": true, <%= v_life_fields.call('zadok') %>
           <%# He goes home before the last bell (his Z5b line): hidden once pq_last_bell is set, and on any later visit. %>
           "eventMappings": [
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "setVisible": false },
@@ -1401,8 +1435,8 @@ end
           "nonCombatant": true,
           "itemsHeld": [ { "type": "key", "id": "master_key", "opens_lock": "master_key", "name": "Housekeeping master key", "takeable": true,
             "keyPins": <%= v_master_pins.to_json %>, "observations": "A master key for the guest rooms and the staff room." } ],
-          "behavior": { "patrol": { "enabled": true, "speed": 40, "waypointMode": "sequential",
-            "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 }, { "x": 7, "y": 3, "dwellTime": 4000 } ] } },
+          <%# Office life: needs, not a patrol (a person with needs cannot patrol). Her post is here, by rooms 16 and 17. %>
+          <%= v_life_fields.call('housekeeper') %>
           <%# The storm at 35: Zadok's warning reaches a player who never goes to the kitchen or talks to her again (text only). %>
           <%# Re-checked after the delay and when a held bark is released: dropped once the squall is in (a jump past 55), %>
           <%# once Zadok has said it himself, or once she has said her 35 line in a chat. Shown, it sets v_hk_rain_said. %>
