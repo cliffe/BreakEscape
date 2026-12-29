@@ -168,7 +168,8 @@
   "titleScreenSubtitle": "The Lodge",
   "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.\n\nThe key: a member is in on it if any one of these three lines fits them.\nAnyone with a pale-gold pendant.\nAnyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.\nAnyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
-  "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine" },
+  "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine", "social_media": "icon:npc-social", "print": "icon:npc-print", "warmth": "icon:npc-rest" },
+  "showPressingNeeds": true,
   "_chatter_comment": "Office life slice 4: text-only chatter (no NPC with chatter has a voice, so nothing is sent to TTS). Lines name no member beside a place, no clue label, nothing about the bell.",
   "chatter": {
     "coffee": ["This urn takes an age to boil.", "Milk's gone again, I see.", "One more cup and I'll never sleep.", "Is this decaf? Please say no.", "Who keeps taking the good mugs?", "Tea's stewed. Drinking it anyway."],
@@ -1496,6 +1497,7 @@
         }
       ],
       "objects": [
+        {"type": "chair", "id": "lodge_portal_chair", "name": "Chair", "takeable": false, "position": {"x": 4.85, "y": 5.45}, "sprite": "chair-oak-rotate1", "_comment": "a seat at the members' portal PC; decor until the engine gives scenario chairs real seats"},
           {
             "type": "notes",
             "id": "lodge_tarrant_notice",
@@ -1777,6 +1779,7 @@
         {
           "type": "notes",
           "id": "lodge_notice_board",
+          "affordance": { "satisfies": ["look"], "restores": 10, "useSeconds": 8, "capacity": 1, "seat": false, "useFrom": { "dx": 0.3, "dy": 1.8 } },
           "name": "Notice board",
           "takeable": false,
           "position": {
@@ -1910,10 +1913,7 @@
               "lodge_sign_in"
             ],
             "useSeconds": 6,
-            "useFrom": {
-              "dx": 0,
-              "dy": -0.4
-            }
+            "useFrom": { "dx": 0.9, "dy": 0 }
           }
         },
         {
@@ -1967,10 +1967,7 @@
               "lodge_av_kit"
             ],
             "useSeconds": 22,
-            "useFrom": {
-              "dx": 0,
-              "dy": -0.5
-            }
+            "useFrom": { "dx": 0, "dy": 1.15 }
           }
         },
         {
@@ -2024,7 +2021,7 @@
           "position": { "x": 7.75, "y": 4.15625, "elevation": 14 },
           "observations": "A kettle for tea.",
           "sprite": "kettle1",
-          "affordance": {
+          "affordance": { "pose": "drink",
             "satisfies": ["tea"],
             "restores": 60,
             "useSeconds": 30,
@@ -2045,7 +2042,7 @@
             "restores": 50,
             "useSeconds": 35,
             "capacity": 1,
-            "useFrom": { "dx": -0.3, "dy": 1.3 }
+            "useFrom": { "dx": -0.25, "dy": 1.2 }
           }
         },
         {
@@ -2326,6 +2323,7 @@
         }
       ],
       "objects": [
+        {"type": "eh_lodge_pew", "id": "lodge_hall_pew", "name": "Pew", "takeable": false, "position": {"x": 1.25, "y": 4.0625}, "observations": "An old chapel pew against the wall, worn smooth.", "sprite": "eh_lodge_pew", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": false, "useFrom": {"dx": 0.7, "dy": 1.24}}},
         {
           "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
@@ -2595,7 +2593,7 @@
           "position": { "x": 7.7, "y": 4.95, "elevation": 20 },
           "observations": "A steel urn of hot water on the sideboard, with tea and coffee beside it.",
           "sprite": "hot_water_boiler1",
-          "affordance": {
+          "affordance": { "pose": "drink", "chatter": "coffee",
             "satisfies": ["tea", "caffeine", "thirst"],
             "restores": 60,
             "useSeconds": 35,
@@ -3320,6 +3318,12 @@
         }
       ],
       "objects": [
+        {"type": "chair", "id": "lodge_bar_pc_chair", "name": "Chair", "takeable": false, "position": {"x": 4.03, "y": 4.0}, "sprite": "chair-oak-rotate5", "_comment": "a seat at the taproom PC, customer side of the counter; decor for now"},
+        {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_1", "name": "Snug chair", "takeable": false, "position": {"x": 2.5, "y": 6.75}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_e"},
+        {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_2", "name": "Snug chair", "takeable": false, "position": {"x": 4.1875, "y": 6.5625}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_w", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": 0.51, "dy": 0.74}}},
+        {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_3", "name": "Snug chair", "takeable": false, "position": {"x": 5.40625, "y": 6.5}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_e", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": 0.49, "dy": 0.7}}},
+        {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_4", "name": "Snug chair", "takeable": false, "position": {"x": 7.03125, "y": 6.5}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_w"},
+        {"type": "eh_lodge_dartboard_old", "id": "lodge_dartboard", "name": "Dartboard", "takeable": false, "position": {"x": 6.75, "y": 0.8125}, "observations": "An old dartboard, the wall round it full of holes.", "sprite": "eh_lodge_dartboard_old", "affordance": {"satisfies": ["rest", "look"], "restores": 20, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 1.89}}},
         {
           "type": "pc",
           "id": "lodge_bar_pc",
@@ -3439,7 +3443,7 @@
           },
           "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
-          "affordance": {
+          "affordance": { "pose": "drink",
             "satisfies": [
               "tea",
               "caffeine"
@@ -3969,7 +3973,7 @@
           },
           "observations": "The smokers' bench, facing the harbour.",
           "sprite": "lodge_gb_bench1",
-          "affordance": {
+          "affordance": { "seat": "stay", "capacity": 2, "chatter": "cooler",
             "satisfies": [
               "fresh_air"
             ],
@@ -4370,6 +4374,12 @@
         }
       ],
       "objects": [
+        {"type": "chair", "id": "lodge_catalogue_chair", "name": "Chair", "takeable": false, "position": {"x": 4.7, "y": 3.0}, "sprite": "chair-oak-rotate5", "_comment": "a seat at the catalogue PC; decor for now"},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_1", "name": "Bookcase", "takeable": false, "position": {"x": 2.0625, "y": 0.21875}, "observations": "Tall shelves of bound lodge papers.", "sprite": "eh_layer_c_bookcase1"},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_2", "name": "Bookcase", "takeable": false, "position": {"x": 4, "y": 0.34375}, "observations": "Shelves of local history and old sea charts.", "sprite": "eh_layer_c_bookcase2", "affordance": {"satisfies": ["look"], "restores": 10, "useSeconds": 8, "capacity": 1, "seat": false, "useFrom": {"dx": 0.5, "dy": 2.06}}},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_3", "name": "Bookcase", "takeable": false, "position": {"x": 6.125, "y": 0.21875}, "observations": "Tall shelves of bound lodge papers.", "sprite": "eh_layer_c_bookcase3"},
+        {"type": "lodge_wing_chair", "id": "lodge_wing_chair", "name": "Wing chair", "takeable": false, "position": {"x": 1, "y": 4.375}, "observations": "A deep wing chair with a reading lamp beside it.", "sprite": "lodge_wing_chair1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 1.2, "dy": 0.62}}},
+        {"type": "eh_lodge_periodicals_rack", "id": "lodge_periodicals_rack", "name": "Periodicals rack", "takeable": false, "position": {"x": 7.5, "y": 3.71875}, "observations": "This month's journals and the local paper.", "sprite": "eh_lodge_periodicals_rack", "affordance": {"satisfies": ["look"], "restores": 10, "useSeconds": 8, "capacity": 1, "seat": false, "useFrom": {"dx": -0.3, "dy": 1.08}}},
         {
           "type": "suitcase",
           "id": "lectern_laptop",
@@ -4431,6 +4441,7 @@
         {
           "type": "notes",
           "id": "lodge_loan_register",
+          "affordance": { "satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": { "dx": 0.16, "dy": 1.78 } },
           "_why": "set dressing: a plain list, the same in every deal, with no clue in it",
           "name": "Loan register",
           "takeable": false,
@@ -4630,10 +4641,7 @@
             ],
             "restores": 60,
             "useSeconds": 30,
-            "useFrom": {
-              "dx": 0,
-              "dy": -1.5
-            }
+            "useFrom": { "dx": 1.3, "dy": 1.4 }
           }
         },
         {
@@ -4886,6 +4894,9 @@
         }
       ],
       "objects": [
+        {"type": "eh_lodge_sash_window", "id": "lodge_office_window", "name": "Sash window", "takeable": false, "position": {"x": 1.25, "y": 0.59375}, "observations": "A sash window over the harbour, open an inch.", "sprite": "eh_lodge_sash_window", "affordance": {"satisfies": ["fresh_air"], "restores": 60, "useSeconds": 15, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 2.01}}},
+        {"type": "lodge_chaise", "id": "lodge_chaise", "name": "Chaise", "takeable": false, "position": {"x": 1.8125, "y": 6.46875}, "observations": "A faded chaise longue.", "sprite": "lodge_chaise1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.79, "dy": 0.93}}},
+        {"type": "eh_lodge_filing_cabinet_oak", "id": "lodge_office_files", "name": "Filing cabinet", "takeable": false, "position": {"x": 8.0625, "y": 4.84375}, "observations": "An oak filing cabinet of lodge accounts and minutes.", "sprite": "eh_lodge_filing_cabinet_oak", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 40, "capacity": 1, "useFrom": {"dx": -0.46, "dy": 0.76}}},
         {
           "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
           "takeable": false, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
@@ -5145,7 +5156,7 @@
           },
           "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
-          "affordance": {
+          "affordance": { "pose": "drink",
             "satisfies": [
               "tea",
               "caffeine"
