@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <%# Opened from a host game shell (BreakEscape.configuration.shell_picker): its skin, backdrop and heading. %>
+<%# EH start screens: step 1 of 3, so Next sits in the same fixed bottom bar as Difficulty and Role %>
+<% start_step = @game_for_scenario&.start_screens_open? %>
 <% shell_theme = @shell && (BreakEscape::Mission.normalise_ui_theme(@shell[:ui_theme]) || BreakEscape::Mission::DEFAULT_UI_THEME) %>
 <% heading = (@shell && @shell[:heading].presence) || 'Character Configuration' %>
 <html lang="en-GB"<% if shell_theme %> data-ui-theme="<%= shell_theme %>"<% end %>>
@@ -26,13 +28,14 @@
   <% if @shell %>
     <div class="shell-picker-backdrop" style="<%= @shell[:backdrop_style] %>" aria-hidden="true"></div>
   <% end %>
-  <div class="pk-screen">
+  <%# the class is here, not on body: this page renders inside the layout, whose body tag wins %>
+  <div class="pk-screen<%= ' ss-you-page' if start_step && !@shell %>">
   <% if @shell %>
     <%# the shell look is a game screen: Back and Save stay in the header, the character grid scrolls in its panel %>
     <header class="pk-bar">
       <%= link_to((@shell[:back_label].presence || 'Back'), @back_url, class: 'btn btn-secondary pk-back', id: 'config-back-link') %>
       <h1><%= heading %></h1>
-      <%= submit_tag 'Save', form: 'preference-form', class: 'btn btn-primary pk-save', id: 'config-save-button' %>
+      <%= submit_tag (@game_for_scenario&.start_screens_open? ? 'Next' : 'Save'), form: 'preference-form', class: 'btn btn-primary pk-save', id: 'config-save-button' %>
     </header>
   <% end %>
   <div class="configuration-container">
@@ -142,11 +145,11 @@
 
       <!-- Submit -->
       <% unless @shell %>
-      <div class="form-actions">
+      <div class="form-actions<%= ' role-pick-bar' if start_step %>">
         <% if @back_url.present? %>
-          <%= link_to((@shell && @shell[:back_label].presence) || 'Back', @back_url, class: 'btn btn-secondary', id: 'config-back-link') %>
+          <%= link_to((@shell && @shell[:back_label].presence) || 'Back', @back_url, class: "btn btn-secondary#{' role-pick-back' if start_step}", id: 'config-back-link') %>
         <% end %>
-        <%= f.submit 'Save Configuration', class: 'btn btn-primary' %>
+        <%= f.submit(start_step ? 'Next' : 'Save Configuration', class: "btn btn-primary#{' role-pick-confirm' if start_step}") %>
 
         <% if params[:game_id].blank? && !@shell %>
           <%= link_to 'Cancel', root_path, class: 'btn btn-secondary' %>
@@ -179,10 +182,15 @@
         if (radio && !radio.disabled) {
           radio.checked = true;
           radio.dispatchEvent(new Event('change', { bubbles: true }));
-          // Remove selected from all, add to clicked
-          document.querySelectorAll('label.sprite-card').forEach(l => l.classList.remove('selected'));
-          label.classList.add('selected');
         }
+      });
+
+      // The chosen card follows the radio, so arrow keys mark it as a click does
+      grid.addEventListener('change', function(e) {
+        const label = e.target.closest('label.sprite-card');
+        if (!label) return;
+        document.querySelectorAll('label.sprite-card').forEach(l => l.classList.remove('selected'));
+        label.classList.add('selected');
       });
 
       // Headshot image fallback (replaces inline onerror — CSP: unsafe-inline blocked)

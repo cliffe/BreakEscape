@@ -10154,6 +10154,39 @@
     "slice_host"
    ]
   },
+  "test_start_screens": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "gus": {
+     "chaseSpeed": 70,
+     "fleeSpeed": 180,
+     "aggroDistance": 160,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": false,
+     "chaseAcrossRooms": false,
+     "startHostile": false,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 30,
+     "currentHP": 30,
+     "startHP": null,
+     "attackDamage": 8,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 8,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": []
+  },
   "test_story_lock": {
    "fightDifficulty": "story",
    "hostile": {},

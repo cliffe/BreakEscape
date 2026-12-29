@@ -1,0 +1,64 @@
+<%# EH start screens: one role card (CONTRACT.md "Roles"). The radio and the summary sit in the
+    label; the technique list sits outside it, so its buttons never pick the card. Every text is
+    ERB-escaped. Art shows at twice its own size (whole-number scale, no resizing).
+    locals: role (Game#role_public_view), view (Game#role_technique_view), checked, art_path, art_size %>
+<% groups = [['hacking', 'Hacking'], ['social', 'Social Engineering']] %>
+<% techs = view['techniques'] %>
+<% icon_name = [role['icon'], role['items'].first && role['items'].first['art']].find { |n| art_path.call(n) } %>
+<% scaled = lambda do |name|
+     size = art_size.call(name)
+     size ? { width: size[0] * 2, height: size[1] * 2 } : { width: 48, height: 48 }
+   end %>
+<div class="role-card ss-role-card<%= ' selected' if checked %>">
+  <label class="ss-role-main">
+    <input type="radio" name="roleId" value="<%= role['id'] %>" class="role-card-radio"<%= ' checked' if checked %>>
+    <span class="role-card-head">
+      <% if icon_name %><% s = scaled.call(icon_name) %><img class="ss-role-icon" src="<%= art_path.call(icon_name) %>" alt="" width="<%= s[:width] %>" height="<%= s[:height] %>"><% end %>
+      <span class="role-card-name"><%= role['name'] %></span>
+      <span class="role-card-tag" aria-hidden="true"></span>
+    </span>
+    <span class="role-card-summary"><%= role['summary'] %></span>
+    <span class="role-card-kit">
+      <% role['items'].each do |item| %>
+        <% src = art_path.call(item['art']) %>
+        <span class="role-kit-item"><% if src %><img src="<%= src %>" alt="" width="24" height="24"><% end %><%= item['name'] %></span>
+      <% end %>
+    </span>
+    <span class="ss-groups">
+      <% groups.each do |group, label| %>
+        <% next unless techs.any? { |t| t['group'] == group } %>
+        <% pic = "technique_#{group}" %>
+        <% pic = techs.find { |t| t['group'] == group && art_path.call(t['art']) }&.dig('art') unless art_path.call(pic) %>
+        <span class="ss-group" data-group="<%= group %>">
+          <% if pic %><% s = scaled.call(pic) %><img class="ss-group-pic" src="<%= art_path.call(pic) %>" alt="" width="<%= s[:width] %>" height="<%= s[:height] %>"><% end %>
+          <% *lead, word = label.split(' ') %>
+          <span class="ss-group-name"><%= "#{lead.join(' ')} " if lead.any? %><span class="ss-group-word"><%= word %><% if view['boost'][group] %><span class="ss-plus" title="More than the others">++</span><% end %></span></span>
+        </span>
+      <% end %>
+    </span>
+  </label>
+  <% if techs.any? %>
+    <details class="ss-techs">
+      <summary class="ss-techs-summary">All starting techniques (<%= techs.size %>)</summary>
+      <% groups.each do |group, label| %>
+        <% rows = techs.select { |t| t['group'] == group } %>
+        <% next if rows.empty? %>
+        <p class="ss-techs-group"><%= label %></p>
+        <ul class="ss-tech-list">
+          <% rows.each do |t| %>
+            <% sid = "ss-#{role['id']}-#{t['id']}" %>
+            <% pic = [t['picture'], "technique_#{group}", t['art']].find { |n| art_path.call(n) } %>
+            <li class="ss-tech-row">
+              <button type="button" class="ss-tech" aria-expanded="false"<% if t['sentence'].present? %> aria-describedby="<%= sid %>"<% end %>>
+                <% if pic %><% n = art_size.call(pic) || [24, 24] %><img src="<%= art_path.call(pic) %>" alt="" width="<%= n[0] %>" height="<%= n[1] %>"><% end %>
+                <span class="ss-tech-name"><%= t['name'] %></span>
+                <% if t['only'] %><span class="ss-only">ONLY THIS ROLE</span><% end %>
+              </button>
+              <% if t['sentence'].present? %><span class="ss-tech-sentence" id="<%= sid %>" role="tooltip"><%= t['sentence'] %></span><% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </details>
+  <% end %>
+</div>

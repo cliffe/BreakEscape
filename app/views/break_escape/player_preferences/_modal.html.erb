@@ -96,10 +96,15 @@
         if (radio && !radio.disabled) {
           radio.checked = true;
           radio.dispatchEvent(new Event('change', { bubbles: true }));
-          // Remove selected from all, add to clicked
-          document.querySelectorAll('#sprite-selection-grid-modal label.sprite-card').forEach(l => l.classList.remove('selected'));
-          label.classList.add('selected');
         }
+      });
+
+      // The chosen card follows the radio, so arrow keys mark it as a click does
+      grid.addEventListener('change', function(e) {
+        const label = e.target.closest('label.sprite-card');
+        if (!label) return;
+        grid.querySelectorAll('label.sprite-card').forEach(l => l.classList.remove('selected'));
+        label.classList.add('selected');
       });
 
       // Headshot image fallback (replaces inline onerror — CSP: unsafe-inline blocked)
