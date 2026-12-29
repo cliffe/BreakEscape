@@ -28,7 +28,7 @@
     },
     {
       "id": "door_run_deck",
-      "label": "Run Deck<br/>Password lock",
+      "label": "Run Deck<br/>Lock",
       "kind": "lock",
       "optional": false
     },
@@ -75,6 +75,18 @@
       "optional": false
     },
     {
+      "id": "lock_brooks_satchel",
+      "label": "Brooks Satchel",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_karimi_sea_chest",
+      "label": "Karimi Sea Chest",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_kit_bag_solheim",
       "label": "Kit Bag Solheim",
       "kind": "lock",
@@ -106,7 +118,13 @@
     },
     {
       "id": "lock_bridge_pc",
-      "label": "Bridge PC<br/>Password lock",
+      "label": "Bridge PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_camera_recorder",
+      "label": "Camera recorder<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -119,6 +137,18 @@
     {
       "id": "lock_chart_locker",
       "label": "Chart-table locker<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_solheim_locker",
+      "label": "Ingrid's watch locker<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_ito_tablet",
+      "label": "Jun's radio tablet<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -153,6 +183,12 @@
       "optional": false
     },
     {
+      "id": "grant_bridge_pc_log",
+      "label": "Keylogger capture<br/>(granted)",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "card_rlyeh_bosun_03",
       "label": "Engine room card<br/>(Kit Barlow)",
       "kind": "key",
@@ -162,6 +198,24 @@
       "id": "mess",
       "label": "Mess",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_solheim",
+      "label": "Ingrid Solheim sign-in<br/>(bridge)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_recorder_svc",
+      "label": "Recorder service sign-in<br/>(svc_keelson)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_ito_tablet_svc",
+      "label": "Screen service sign-in<br/>(svc_screenshare)",
+      "kind": "key",
       "optional": false
     },
     {
@@ -179,6 +233,24 @@
     {
       "id": "weak_bell_laptop_remote_old_remote",
       "label": "Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium<br/>fixed if lap_bell_laptop_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_bridge_pc_remote_shared_login",
+      "label": "Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium<br/>fixed if lap_bridge_pc_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_camera_recorder_admin_maker_login",
+      "label": "Camera recorder<br/>Recorder admin page :80<br/>default_creds / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_ito_tablet_screen_open_screen",
+      "label": "Jun's radio tablet<br/>Remote screen :5900<br/>misconfig / high",
       "kind": "lock",
       "optional": false
     },
@@ -222,6 +294,36 @@
       "id": "square",
       "label": "Square",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_door_log",
+      "label": "Door log<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_camera_stills",
+      "label": "Camera stills<br/>camera",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_bridge_door_log",
+      "label": "Door log<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_recorder_stills",
+      "label": "Camera stills<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_engine_door_log",
+      "label": "Door log<br/>(log reader)",
+      "kind": "item",
       "optional": false
     },
     {
@@ -316,6 +418,16 @@
     },
     {
       "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_brooks_satchel",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
+      "to": "lock_karimi_sea_chest",
+      "soft": false
+    },
+    {
+      "from": "lockpick_set_forensic_examiner_only",
       "to": "lock_kit_bag_solheim",
       "soft": false
     },
@@ -365,6 +477,11 @@
       "soft": false
     },
     {
+      "from": "bridge",
+      "to": "lock_solheim_locker",
+      "soft": false
+    },
+    {
       "from": "captain_cabin",
       "to": "lock_captain_safe",
       "soft": false
@@ -377,6 +494,11 @@
     {
       "from": "mess",
       "to": "lock_bell_laptop",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "lock_brooks_satchel",
       "soft": false
     },
     {
@@ -415,6 +537,11 @@
       "soft": false
     },
     {
+      "from": "open_deck",
+      "to": "lock_karimi_sea_chest",
+      "soft": false
+    },
+    {
       "from": "square",
       "to": "lock_comms_box",
       "soft": false
@@ -425,6 +552,11 @@
       "soft": false
     },
     {
+      "from": "bridge",
+      "to": "grant_bridge_pc_log",
+      "soft": true
+    },
+    {
       "from": "mess",
       "to": "card_rlyeh_bosun_03",
       "soft": false
@@ -432,6 +564,36 @@
     {
       "from": "card_rlyeh_bosun_03",
       "to": "door_engine_room",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "signin_solheim",
+      "soft": false
+    },
+    {
+      "from": "signin_solheim",
+      "to": "lock_bridge_pc",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "signin_recorder_svc",
+      "soft": false
+    },
+    {
+      "from": "signin_recorder_svc",
+      "to": "lock_camera_recorder",
+      "soft": false
+    },
+    {
+      "from": "bridge",
+      "to": "signin_ito_tablet_svc",
+      "soft": false
+    },
+    {
+      "from": "signin_ito_tablet_svc",
+      "to": "lock_ito_tablet",
       "soft": false
     },
     {
@@ -452,9 +614,45 @@
     },
     {
       "from": "net_ship_wifi",
+      "to": "lock_bridge_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_ship_wifi",
+      "to": "lock_camera_recorder",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_ship_wifi",
+      "to": "lock_ito_tablet",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_ship_wifi",
       "to": "weak_bell_laptop_remote_old_remote",
       "soft": false,
       "label": "remote"
+    },
+    {
+      "from": "net_ship_wifi",
+      "to": "weak_bridge_pc_remote_shared_login",
+      "soft": false,
+      "label": "remote"
+    },
+    {
+      "from": "net_ship_wifi",
+      "to": "weak_camera_recorder_admin_maker_login",
+      "soft": false,
+      "label": "admin"
+    },
+    {
+      "from": "net_ship_wifi",
+      "to": "weak_ito_tablet_screen_open_screen",
+      "soft": false,
+      "label": "screen"
     },
     {
       "from": "bridge",
@@ -502,8 +700,46 @@
       "soft": false
     },
     {
+      "from": "lock_bridge_pc",
+      "to": "reader_bridge_door_log",
+      "soft": false
+    },
+    {
+      "from": "log_door_log",
+      "to": "reader_bridge_door_log",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lock_camera_recorder",
+      "to": "reader_recorder_stills",
+      "soft": false
+    },
+    {
+      "from": "log_camera_stills",
+      "to": "reader_recorder_stills",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lock_engine_controller",
+      "to": "reader_engine_door_log",
+      "soft": false
+    },
+    {
+      "from": "log_door_log",
+      "to": "reader_engine_door_log",
+      "soft": true,
+      "undirected": true
+    },
+    {
       "from": "cred_src_card_no_password",
       "to": "tech_no_password",
+      "soft": false
+    },
+    {
+      "from": "tech_no_password",
+      "to": "weak_ito_tablet_screen_open_screen",
       "soft": false
     },
     {
@@ -512,8 +748,18 @@
       "soft": false
     },
     {
+      "from": "tech_default_logins",
+      "to": "weak_camera_recorder_admin_maker_login",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_shared_accounts",
       "to": "tech_shared_accounts",
+      "soft": false
+    },
+    {
+      "from": "tech_shared_accounts",
+      "to": "weak_bridge_pc_remote_shared_login",
       "soft": false
     },
     {
@@ -529,6 +775,24 @@
     {
       "from": "weak_bell_laptop_remote_old_remote",
       "to": "lock_bell_laptop",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_bridge_pc_remote_shared_login",
+      "to": "lock_bridge_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_camera_recorder_admin_maker_login",
+      "to": "lock_camera_recorder",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_ito_tablet_screen_open_screen",
+      "to": "lock_ito_tablet",
       "soft": false,
       "label": "grants session"
     }
