@@ -17,7 +17,9 @@
  *   - Break and mend (NPC_NEEDS_SYSTEM 5.13): an object whose affordance has a `breakable`
  *     block offers its `spoil` entry while it works and, if `mend.by` includes "player", its
  *     `mend` entry while it is spoiled. Labels, result lines and the missing-item reason come
- *     from the scenario; an entry whose `needsItem` is not carried is shown greyed with the reason.
+ *     from the scenario; an entry whose `needsItem` is not carried is shown greyed with the reason,
+ *     and `usesItem` takes it out of the bag. While spoiled, using the object gives only its
+ *     `triedLine` and look text (spoiledRefusal).
  *   - Experimental, author-declared: an object's `actions: [{ label, detail?, do: [actions] }]`
  *     array. Each entry's `do` is a normal applyActions list. Documented as
  *     experimental in NPC_NEEDS_SYSTEM.md §3.3b.
@@ -73,6 +75,25 @@ function isCarried(sprite) {
     return !!(typeof window !== 'undefined' && window.inventory?.items?.includes(sprite));
 }
 
+/** True when an action list takes an item from the player, a confirm's onConfirm included. */
+function removesItem(list) {
+    return Array.isArray(list) && list.some(a => a?.type === 'remove_item' || removesItem(a?.onConfirm));
+}
+
+/** An author's menu entry. One that fits something obeys affordance.busyBlocksFitting, now and on confirm. */
+function runMenuList(sprite, data, list) {
+    try {
+        const options = { source: 'action_menu' };
+        if (removesItem(list)) {
+            const fitting = { objectId: data.id || sprite.objectId, data };
+            const busy = window.npcNeedsSystem?.refuseFitting?.(fitting.objectId, data);
+            if (busy) { window.gameAlert?.(busy, 'info', '', 5000, { whole: true }); return; }
+            options.fitting = fitting;
+        }
+        window.applyActions?.(list, options);
+    } catch (e) { console.error('[ActionMenu] action failed:', e); }
+}
+
 /**
  * Build the list of actions this object offers right now. Returns
  * [{ label, detail?, onSelect }]. An empty or single-entry list means "no menu":
@@ -97,7 +118,7 @@ export function objectActions(sprite) {
                 detail: a.detail,
                 // ca20 E2: `default: true` runs the object's normal interaction (the take)
                 onSelect: a.default === true ? () => runDefaultInteraction(sprite)
-                    : () => { try { window.applyActions?.(list, { source: 'action_menu' }); } catch (e) { console.error('[ActionMenu] action failed:', e); } }
+                    : () => { if (spoiledRefusal(sprite)) return; runMenuList(sprite, data, list); }
             });
         }
     }
@@ -219,10 +240,27 @@ function breakableAction(sprite, data) {
         const now = sys.spoilInfo(id);
         if (!now || now.spoiled !== info.spoiled || (want && !playerCarries(want))) return;
         if (!sys.setSpoiled(id, !info.spoiled, 'player')) return;
+        // The bag's own item-use path: tray and server together, so a reload agrees
+        if (want && part.usesItem === true) window.applyActions?.([{ type: 'remove_item', item: want }], { source: 'action_menu' });
         const result = text(part.result);
         if (result) window.gameAlert?.(result, 'info', '', 4000);
     };
     return { breakable: b, entry };
+}
+
+/**
+ * A spoiled object gives the player nothing: its triedLine (else a plain line), with the
+ * object's look text under it. True when the use is refused.
+ */
+export function spoiledRefusal(sprite) {
+    const sys = typeof window !== 'undefined' ? window.npcNeedsSystem : null;
+    if (!sys || typeof sys.spoilInfo !== 'function' || !sprite || isCarried(sprite)) return false;
+    const data = sprite.scenarioData || {};
+    const info = sys.spoilInfo(data.id || sprite.objectId);
+    if (!info?.spoiled) return false;
+    const line = text(info.breakable.triedLine) || "Something's wrong with it.";
+    window.gameAlert?.([line, text(data.observations)].filter(Boolean).join('\n'), 'info', '', 4000, { plainText: true, whole: true });
+    return true;
 }
 
 /** Run the object's normal interaction, bypassing the action menu so it can't recurse. */
@@ -259,5 +297,6 @@ export function maybeShowObjectActionMenu(sprite) {
 
 if (typeof window !== 'undefined') {
     window.objectActions = objectActions;
+    window.spoiledRefusal = spoiledRefusal;
     window.maybeShowObjectActionMenu = maybeShowObjectActionMenu;
 }

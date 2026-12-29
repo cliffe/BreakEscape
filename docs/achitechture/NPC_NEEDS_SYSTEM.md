@@ -118,7 +118,7 @@ option only while a matching item is present (section 5.2).
 | `needsSpeed` | Walk speed for needs moves (px/s). Default `behavior.patrol.speed`, else 80 |
 | `needsRooms` | Room leash, allow list: the only rooms this NPC's needs use objects in or walk through. The home room is always allowed. Fixed per NPC (no global conditions) |
 | `needsAvoidRooms` | Room leash, deny list: rooms its needs never use or cross, even as a short cut; it goes round or waits. May not list the home room |
-| `needsMinHomeS` | 0 to 300, default off. After a job (any kind), no new need is picked until the NPC has reached home and stood there this many seconds of the needs clock; an urgent need waits too. Not held: a dropped-food lure, sent visits, mends, a borrowed PC, a mapping that sets a need to urgent, suspend and resume, interests and print errands. A turn-back's fallback to another source is part of the same trip |
+| `needsMinHomeS` | 0 to 300, default off. After a job (any kind), no new need is picked until the NPC has reached home and stood there this many seconds of the needs clock; an urgent need waits too. It never holds for good: once they have given up getting home (it is unreachable or taken), the same time runs from there and an urgent need passes at once. Not held: a dropped-food lure, sent visits, mends, a borrowed PC, a mapping that sets a need to urgent, suspend and resume, interests and print errands. A turn-back's fallback to another source is part of the same trip |
 | `awayTiming` | `{minSeconds, warnLeadSeconds}`: a real leave lasts at least `minSeconds`; `npc_return_warning:<id>` fires `warnLeadSeconds` before the return (5.12) |
 
 **Room leash and private objects (slice 2a, built 2026-11-06).** Room field `needsPrivateTo: [npcIds]`
@@ -1111,13 +1111,16 @@ elsewhere, and someone may mend it. The block sits inside `affordance`, so it su
 | `spoil.label` | Required. The player's menu entry |
 | `spoil.result`, `spoil.detail` | Line shown after it; line under the menu entry |
 | `spoil.needsItem`, `spoil.missingText` | Item (id or type) the player must carry; without it the entry is greyed with `missingText` |
-| `triedLine` | Said by an NPC that finds it spoiled; absent, the need's picture shows |
+| `spoil.usesItem`, `mend.usesItem` | `true`: the player's entry takes its `needsItem` out of the bag (as the `remove_item` action does; the item needs an `id` to stay gone after a reload) |
+| `triedLine` | Said by an NPC that finds it spoiled; absent, the need's picture shows. Also shown to a player who uses it (default "Something's wrong with it.") |
 | `useLabel` | Label of the object's own entry beside spoil or mend (else its `name`, else "Use it") |
 | `mend.by` | An NPC id, a list of ids (may include `"player"`), `"player"`, or `"never"` (alone; also the default) |
 | `mend.seconds` | 1 to 60: the mender's time at the object (default 20) |
 | `mend.afterSeconds` | 0 to 3600: delay before the mender is sent (default 30) |
 | `mend.label`, `detail`, `needsItem`, `missingText` | The player's mend entry, when `by` includes `"player"` |
 | `mend.result` | Shown after the player mends; said by an NPC mender on finishing, if the player can hear them |
+
+With `usesItem`, spoiling a second time can leave the player with no way to mend (the item for it is gone), so name an NPC in `mend.by` as well, or place a second item.
 
 **State** is the global `<id>_spoiled`, declared `false` in `globalVariables`. A mapping may spoil or
 mend with `setGlobal` on it, and the state comes back after a reload. A reload is quiet: no event
@@ -1130,6 +1133,10 @@ walk and find out on arrival. Users stop at once (no restore, no `npc_used`; one
 when it ends) and queuers turn back;
 their reaction is that one try. Whoever finds it spoiled turns back with reason `spoiled` and takes
 the next source or parks. Mending wakes parked needs.
+
+**The player and a spoiled object.** A tap or a menu entry that would use it gives nothing: the
+`triedLine` shows, with the object's `observations` under it. A readable dispenser still reads;
+only its take is refused. A carried item is unaffected.
 
 **Menders.** After `afterSeconds`, the first mender in `by` who is registered and available is sent
 on a `mend` visit, showing a toolbox (`npc-upkeep.png`; override with `actionIcons.mend`), and
@@ -1158,9 +1165,11 @@ with `"office_coffee_spoiled": false` in `globalVariables`. Events: section 7. T
 
 Both are opt-in; without them nothing changes.
 
-`"shared": true` on a desk PC (a workstation, a sign-in PC or the `desk_pc` preset): anyone whose need the object `satisfies` may use it, `work` and `social_media` included, one person at a time unless `capacity` says more. A PC whose policy blocks social media is still no source for it. Without the field a desk serves only the NPC whose `needsHome` it is (or a borrower) for judged needs. It cannot be combined with `owner` (validator error), so `workstation_owner_returned` does not fire there: capture each person's sign-in from `npc_used:<pc>` with `"condition": "data.npcId === '<id>' && globalVars.<logger>_planted"`.
+`"shared": true` on a desk PC (a workstation, a sign-in PC or the `desk_pc` preset): anyone whose need the object `satisfies` may use it, `work` and `social_media` included, one person at a time unless `capacity` says more. A PC whose policy blocks social media is still no source for it. In the server's pace floors it counts only for people who know its room (home room or `needsKnownRooms`), and one with no `restores` never lowers a floor to 0. Without the field a desk serves only the NPC whose `needsHome` it is (or a borrower) for judged needs. It cannot be combined with `owner` (validator error), so `workstation_owner_returned` does not fire there: capture each person's sign-in from `npc_used:<pc>` with `"condition": "data.npcId === '<id>' && globalVars.<logger>_planted"`.
 
-`"busyBlocksFitting": true` or `{ "hint": "...", "of": "<pc id>" }` on the object carrying `requiresItem`: while an NPC is in its use phase on the watched object (the object itself, or `of` when the fitting place is a separate keyboard or socket), or sits idle at it as their own post, fitting is refused with the hint (default "Someone's using it. Wait until they've gone."). Nothing fires, is consumed or is recorded. It works the moment they leave.
+`"busyBlocksFitting": true` or `{ "hint": "...", "of": "<pc id>" }` on the object carrying `requiresItem`: while an NPC is in its use phase on the watched object (the object itself, or `of` when the fitting place is a separate keyboard or socket), or sits idle at it as their own post, fitting is refused with the hint (default "Someone's using it. Wait until they've gone."). Nothing fires, is consumed or is recorded. It works the moment they leave. A sitter with nothing running gets up about 30 s after a refused try (for a need met elsewhere, else a short trip) and stays away at least 20 s; a story-held one (`suspend_at_post`) is not moved. After a refusal nobody new starts on the watched PC until it has been free for 10 s, or 60 s have passed.
+
+A `shared` PC in use (or with its own sitter idle at it) does not open for the player either: a tap or E shows the same hint (that of whichever `busyBlocksFitting` watches it, else the default) and counts as a refused try. A PC without `shared` opens as before. The bag's "Use" on a fitting item only shows its description; fit it by tapping the object.
 
 A user who stays more than 60 s after a refused try finishes at the normal time and then leaves that object alone for 60 s (the failed-job cooldown, `FAIL_COOLDOWN_MS`), so the player gets a turn. This covers a use in progress; someone sitting idle at their own post has no use to end, and only leaves when a need takes them away.
 

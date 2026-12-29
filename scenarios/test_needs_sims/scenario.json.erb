@@ -807,7 +807,7 @@
               "spoil": { "label": "Pull out the fuse", "result": "You pull the fuse out of the plug." },
               "triedLine": "The microwave's dead.",
               "useLabel": "Look at it",
-              "mend": { "by": "player", "label": "Fit a new fuse", "result": "The microwave hums again.", "needsItem": "spare_fuse", "missingText": "You need a spare fuse." }
+              "mend": { "by": ["player", "sanjay"], "afterSeconds": 600, "label": "Fit a new fuse", "result": "The microwave hums again.", "needsItem": "spare_fuse", "usesItem": true, "missingText": "You need a spare fuse." }
             }
           }
         },
@@ -1223,21 +1223,21 @@
           "type": "pc",
           "id": "staff_shared_pc",
           "name": "Shared Staff PC",
-          "position": { "x": 2, "y": 7 },
+          "position": "as-type:workstation",
           "takeable": false,
           "locked": true,
           "lockType": "password",
           "requires": "harbour-lamp-42",
           "workstation": true,
           "observations": "The staff-room PC. Keith and Jodie each sign in with their own account.",
-          "affordance": { "shared": true, "satisfies": ["social_media"], "restores": 60, "useSeconds": 25, "queue": false },
-          "_comment": "Shared PC (NPC_NEEDS_SYSTEM 5.14): no owner, so anyone who needs it may sit down, one at a time."
+          "affordance": { "shared": true, "satisfies": ["social_media"], "restores": 60, "useSeconds": 25, "queue": false, "useFrom": { "dx": 0.4, "dy": 1.75 } },
+          "_comment": "Shared PC (NPC_NEEDS_SYSTEM 5.14): no owner, so anyone who needs it may sit down, one at a time. It takes the map's workstation slot on hospital_desk2; useFrom is the north-facing chair south of that desk, so the user sits facing the screen."
         },
         {
           "type": "keyboard1",
           "id": "staff_shared_keyboard",
           "name": "Shared PC keyboard",
-          "position": { "x": 3, "y": 7 },
+          "position": { "x": 2.94, "y": 4.69, "elevation": 12 },
           "takeable": false,
           "interactable": true,
           "active": true,
