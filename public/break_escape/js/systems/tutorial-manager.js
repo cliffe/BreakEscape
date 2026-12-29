@@ -1069,6 +1069,7 @@ export class TutorialManager {
             this.placeKey = key;
             this.placeTarget = target;
             overlay.dataset.place = preferred;
+            this.placeCovered = null;
         }
         const box = rectOf(overlay.querySelector?.('.tutorial-panel'));
         const hit = grow(rectOf(target), TARGET_CLEARANCE_PX);
@@ -1077,9 +1078,16 @@ export class TutorialManager {
             const atTop = overlay.dataset.place === 'top';
             const vh = window.innerHeight;
             const gap = atTop ? box.top : vh - box.bottom;
-            if (!rectsOverlap(boxAt(box, atTop ? vh - gap - box.height : gap), hit)) {
-                overlay.dataset.place = atTop ? 'bottom' : 'top';
-            }
+            const other = atTop ? 'bottom' : 'top';
+            // The other end's box is only a guess (the top one sits below the top bar, the foot one does
+            // not), so remember where the target was when an end was seen to cover it. With both ends
+            // covering it the strip stays at the usual one, rather than hopping between them
+            const seen = this.placeCovered || (this.placeCovered = {});
+            seen[overlay.dataset.place] = hit;
+            const was = seen[other];
+            const still = !!was && Math.abs(was.top - hit.top) < box.height && Math.abs(was.left - hit.left) < box.height;
+            if (still) overlay.dataset.place = preferred;
+            else if (!rectsOverlap(boxAt(box, atTop ? vh - gap - box.height : gap), hit)) overlay.dataset.place = other;
         }
         this.setStripRoom(over, overlay.dataset.place);
         this.placeCards(hit);

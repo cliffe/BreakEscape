@@ -79,6 +79,19 @@ for (const [w, h] of [[667, 375], [844, 390]]) {
     }
 }
 
+test('568x320: a strip that covers the target at both ends stays at the usual end, and moves once the target does', () => {
+    const s = setup(568, 320, rect(202, 232, 68, 68));
+    const panel = s.overlay.querySelector('.tutorial-panel');
+    // The top end is below the top bar, so the foot's gap says nothing about it
+    panel.getBoundingClientRect = () => (s.overlay.dataset.place === 'bottom' ? rect(13, 179, 542, 137) : rect(13, 112, 542, 137));
+    const seen = [];
+    for (let i = 0; i < 8; i++) { s.tick(); seen.push(s.overlay.dataset.place); }
+    assert.deepEqual(seen.slice(2), Array(6).fill('top'));
+    s.target.getBoundingClientRect = () => rect(202, 20, 68, 68);
+    for (let i = 0; i < 3; i++) { s.tick(); assert.equal(s.overlay.dataset.place, 'top'); }
+    s.t.removeKeyHandler();
+});
+
 test('opening the casebook: the strip takes the foot, not dodging the tray button now behind the scene', () => {
     let over = false;
     const s = setup(1366, 768, rect(600, 700, 64, 64));

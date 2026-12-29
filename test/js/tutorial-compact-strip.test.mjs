@@ -137,7 +137,7 @@ test('CSS: the strip sits at an edge, never scrolls, and hides the long text', (
     assert.match(p, /background-color:\s*var\(--ui-surface-opaque/);
     // one upright-phone layout: a second, wider media rule used to win and squeeze the line beside the buttons
     assert.match(css, /@media \(max-width: 600px\) \{\s*\.tutorial-overlay\.tutorial-compact \.tutorial-panel \{\s*grid-template-areas:\s*"prog  next  skip"\s*"short short short"/);
-    assert.equal((css.match(/grid-template-areas:/g) || []).length, 4);
+    assert.equal((css.match(/grid-template-areas:/g) || []).length, 6);
     // a computer: the bottom left corner, above the tray, clear of the player in the middle
     assert.match(css, /@media \(min-width: 1001px\) and \(min-height: 561px\) \{\s*\.tutorial-overlay\.tutorial-compact:not\(\.tutorial-over-minigame\) \.tutorial-panel \{\s*top: auto;\s*bottom: 112px;\s*left: 8px;/);
     // the caption at the bottom centre moves right of that box, which hid its first words
@@ -164,6 +164,16 @@ test('CSS: a sideways phone in the room has a narrow box at the left edge, toast
     assert.match(block, /:is\(#notification-container, #npc-bark-container, #clue-popup-layer\) \{\s*left:\s*246px !important;\s*width:\s*calc\(100vw \/ var\(--hud-zoom, 1\) - 262px\) !important/);
     assert.match(block, /#hud-info-label \{\s*left: auto;\s*right: 16px;\s*transform: none;/);
     assert.match(block, /#hud-info-label\.hud-caption-wide \{\s*left: 246px;/);
+});
+
+test('CSS: in the narrow box Continue gives the step a row of its own; the shortest phones get a thin strip', () => {
+    assert.match(css, /\.tutorial-panel:has\(\.tutorial-next-ready\) \{\s*grid-template-rows: auto auto minmax\(0, 1fr\);\s*grid-template-areas:\s*"prog {2}prog {2}prog"\s*"next {2}next {2}skip"/);
+    // after the upright-phone rule, which also matches a 568px wide phone held sideways
+    const short = css.indexOf('@media (max-height: 340px) and (orientation: landscape)');
+    assert.ok(short > css.indexOf('/* Phone portrait: the line gets the full width'));
+    const block = css.slice(short, css.indexOf('/* Casebook steps', short));
+    assert.match(block, /border-width: var\(--ui-square-px, 2px\)/);
+    assert.match(block, /"prog {2}next skip"\s*"short next skip"/);
 });
 
 test('CSS: Continue and Skip are 44px in the strip; pixel-art corners', () => {
