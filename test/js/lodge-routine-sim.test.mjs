@@ -13,7 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const sc = renderLodge(root);
 const SEEDS = ['scenario', 'eh_lodge', '7'];
 const SUSPECTS = ['ded_l_wrona', 'ded_l_menon', 'ded_l_oduya', 'ded_l_hargreaves', 'ded_l_quayle'];
-const WALKERS = [...SUSPECTS, 'ded_l_steward', 'ded_l_secretary'];
+const WALKERS = [...SUSPECTS, 'ded_l_steward', 'ded_l_secretary', 'ded_l_barman', 'ded_l_eddie'];
 
 const FIRST_TRIP_MAX_S = 120;
 const MAX_STARTS_IN_20S = 4;
@@ -35,7 +35,7 @@ test('prints the measured table', () => {
         console.log(`# seed ${seed}: most setting off in 20 s ${r.maxIn20}, most suspects out for food ${r.maxHungerOut}`);
         for (const [id, p] of Object.entries(r.per)) {
             console.log(`#   ${id.padEnd(17)} trips ${String(p.trips).padStart(2)}  first ${p.firstS}s  home ${p.atPostPct}%  `
-                + `stay min ${p.minStayS}s median ${p.medianStayS}s  chain ${p.longestChain}`);
+                + `stay min ${p.minStayS}s median ${p.medianStayS}s  chain ${p.longestChain}  home room ${p.inHomeRoomPct}%`);
         }
     }
 });
@@ -127,5 +127,15 @@ test('the suspects\' routine data and the shared PCs are the same in every rende
         assert.equal(r.status, 0, 'renders');
         const other = pick(JSON.parse(r.stdout));
         for (const id of Object.keys(base)) assert.ok(base[id] === other[id], `render ${seed}: ${id}'s routine data differs`);
+    }
+});
+
+test('Kwame is in the bar at least 60% of the time; Eddie only ever in the bar; the Net-mender only on the quay', () => {
+    for (const { seed, r } of runs) {
+        const k = r.per.ded_l_barman, e = r.per.ded_l_eddie, n = r.per.ded_l_netmender;
+        assert.ok(k && e && n, `${seed} Kwame, Eddie and the Net-mender walk`);
+        assert.ok(k.inHomeRoomPct >= 60, `${seed} Kwame in the bar ${k.inHomeRoomPct}%`);
+        assert.deepEqual(e.rooms, ['lodge_bar'], `${seed} Eddie rooms ${e.rooms}`);
+        assert.deepEqual(n.rooms, ['lodge_quay'], `${seed} Net-mender rooms ${n.rooms}`);
     }
 });

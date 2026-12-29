@@ -16,10 +16,9 @@ import { requiredGlobalsHold } from '../../public/break_escape/js/systems/npc-ne
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const sc = renderLodge(root);
 const SUSPECTS = ['ded_l_wrona', 'ded_l_menon', 'ded_l_oduya', 'ded_l_hargreaves', 'ded_l_quayle'];
-const WALKERS = [...SUSPECTS, 'ded_l_netmender', 'ded_l_steward', 'ded_l_secretary'];
+const WALKERS = [...SUSPECTS, 'ded_l_netmender', 'ded_l_steward', 'ded_l_secretary', 'ded_l_barman', 'ded_l_eddie'];
 // (person, need) with only one source until slice 2 adds its objects.
 const PENDING = [
-    ['ded_l_netmender', 'work'],
     // One source on purpose: Menon's use of the library copier is what leaves the printout (onUse revealOutput).
     ['ded_l_menon', 'print']
 ];
