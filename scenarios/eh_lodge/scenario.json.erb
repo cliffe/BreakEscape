@@ -1561,6 +1561,76 @@
           }
         },
         {
+          "type": "lodge_cable1",
+          "id": "lodge_portal_pc_lead",
+          "name": "Keyboard lead",
+          "sprite": "lodge_cable1",
+          "takeable": false,
+          "position": {
+            "x": 5.5,
+            "y": 6.65,
+            "elevation": 30
+          },
+          "interactable": true,
+          "active": true,
+          "observations": "The Members' portal PC's keyboard lead, plugged in at the back. A keylogger would clip in here. Once fitted, it stays there: you can't take it back.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.lodge_portal_pc_set === true",
+              "value": "Your keylogger is clipped in here. It records each sign-in on this PC."
+            }
+          ],
+          "requiresItem": [
+            "lodge_keylogger_a",
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
+          ],
+          "requiresItemHint": "You need a keylogger in hand. Once fitted, it stays there: you can't take it back.",
+          "requiresItemHintVariants": [
+            {
+              "condition": "globalVars.lodge_portal_pc_set === true",
+              "value": "Your keylogger is already clipped in here."
+            }
+          ],
+          "requiresItemCondition": "globalVars.lodge_portal_pc_set !== true",
+          "requiresItemConditionHint": "Your keylogger is already clipped in here.",
+          "affordance": {
+            "busyBlocksFitting": {
+              "of": "lodge_portal_pc",
+              "hint": "Someone's on the PC. Wait until they've gone."
+            }
+          },
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "text": "Fit a keylogger to this lead? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ]
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_portal_pc_set",
+                  "value": true
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger fitted",
+                  "message": "It will record each sign-in on this PC."
+                }
+              ]
+            }
+          ],
+          "_comment": "Slice 3A: plant point for the shared PC beside it. The confirm says the keylogger stays; remove_item names this object as used_on, so the server records the plant."
+        },
+        {
           "type": "pc",
           "id": "lodge_portal_pc",
           "name": "Members' portal PC",
@@ -2207,7 +2277,16 @@
             {
               "planted": "lodge_kwame_keylogger",
               "on": "lodge_av_dock"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -2333,7 +2412,10 @@
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_menon", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_menon\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_menon", "roleLabel": "Webmaster and AV", "kind": "credential", "address": "r.menon", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_menon\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_menon", "roleLabel": "Webmaster and AV", "kind": "credential", "address": "r.menon", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_menon\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_menon", "roleLabel": "Webmaster and AV", "kind": "credential", "address": "r.menon", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_menon_down"
         }
@@ -2550,7 +2632,7 @@
             "x": 5.69,
             "y": 4.02, "elevation": 17
           },
-          "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug, much refilled, stands beside it.",
+          "observations": "A keyboard dock on the AV desk. Ravi's radio mic lies beside it with its battery flap open and empty, and his coffee mug, much refilled, stands beside it. A keylogger would clip in behind it. Once fitted, it stays there: you can't take it back.",
           "sprite": "keyboard1",
           "workstation": true,
           "owner": "ded_l_menon",
@@ -2562,9 +2644,9 @@
             "lodge_keylogger_b",
             "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard. Once fitted, it stays there: you can't take it back.",
           "requiresItemCondition": "globalVars.lodge_av_dock_owner_away && globalVars.lodge_away_ded_l_menon",
-          "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty.",
+          "requiresItemConditionHint": "Not while Ravi's at the desk. He will step away for a refill before long, so come back when the desk is empty. Once fitted, it stays there: you can't take it back.",
           "consumesItem": true,
           "triggerOnInteract": [
             {
@@ -3072,7 +3154,16 @@
           "captureProof": [
             {
               "dropped": "lodge_raffle_card_oduya"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -3168,7 +3259,10 @@
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_oduya", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_oduya\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_oduya", "roleLabel": "Antiquarian book dealer", "kind": "credential", "address": "d.oduya", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_oduya\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_oduya", "roleLabel": "Antiquarian book dealer", "kind": "credential", "address": "d.oduya", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_oduya\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_oduya", "roleLabel": "Antiquarian book dealer", "kind": "credential", "address": "d.oduya", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_oduya_down"
         },
@@ -3236,7 +3330,16 @@
           "captureProof": [
             {
               "dropped": "lodge_raffle_card_wrona"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -3357,7 +3460,10 @@
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_wrona", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_wrona\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_wrona", "roleLabel": "Harbour pilot", "kind": "credential", "address": "t.wrona", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_wrona\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_wrona", "roleLabel": "Harbour pilot", "kind": "credential", "address": "t.wrona", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_wrona\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_wrona", "roleLabel": "Harbour pilot", "kind": "credential", "address": "t.wrona", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_wrona_down"
         }
@@ -3369,6 +3475,76 @@
         {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_3", "name": "Snug chair", "takeable": false, "position": {"x": 5.40625, "y": 6.5}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_e", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": 0.49, "dy": 0.7}}},
         {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_4", "name": "Snug chair", "takeable": false, "position": {"x": 7.03125, "y": 6.5}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_w"},
         {"type": "eh_lodge_dartboard_old", "id": "lodge_dartboard", "name": "Dartboard", "takeable": false, "position": {"x": 6.75, "y": 0.8125}, "observations": "An old dartboard, the wall round it full of holes.", "sprite": "eh_lodge_dartboard_old", "affordance": {"satisfies": ["rest", "look"], "restores": 20, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 1.89}}},
+        {
+          "type": "lodge_cable1",
+          "id": "lodge_bar_pc_lead",
+          "name": "Keyboard lead",
+          "sprite": "lodge_cable1",
+          "takeable": false,
+          "position": {
+            "x": 5.05,
+            "y": 3.25,
+            "elevation": 20
+          },
+          "interactable": true,
+          "active": true,
+          "observations": "The Taproom PC's keyboard lead, plugged in at the back. A keylogger would clip in here. Once fitted, it stays there: you can't take it back.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.lodge_bar_pc_set === true",
+              "value": "Your keylogger is clipped in here. It records each sign-in on this PC."
+            }
+          ],
+          "requiresItem": [
+            "lodge_keylogger_a",
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
+          ],
+          "requiresItemHint": "You need a keylogger in hand. Once fitted, it stays there: you can't take it back.",
+          "requiresItemHintVariants": [
+            {
+              "condition": "globalVars.lodge_bar_pc_set === true",
+              "value": "Your keylogger is already clipped in here."
+            }
+          ],
+          "requiresItemCondition": "globalVars.lodge_bar_pc_set !== true",
+          "requiresItemConditionHint": "Your keylogger is already clipped in here.",
+          "affordance": {
+            "busyBlocksFitting": {
+              "of": "lodge_bar_pc",
+              "hint": "Someone's on the PC. Wait until they've gone."
+            }
+          },
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "text": "Fit a keylogger to this lead? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ]
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_bar_pc_set",
+                  "value": true
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger fitted",
+                  "message": "It will record each sign-in on this PC."
+                }
+              ]
+            }
+          ],
+          "_comment": "Slice 3A: plant point for the shared PC beside it. The confirm says the keylogger stays; remove_item names this object as used_on, so the server records the plant."
+        },
         {
           "type": "pc",
           "id": "lodge_bar_pc",
@@ -4153,7 +4329,16 @@
           "captureProof": [
             {
               "dropped": "lodge_raffle_card_quayle"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -4250,7 +4435,10 @@
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_quayle", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_quayle\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_quayle", "roleLabel": "Athenaeum chair", "kind": "credential", "address": "h.quayle", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_quayle\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_quayle", "roleLabel": "Athenaeum chair", "kind": "credential", "address": "h.quayle", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_quayle\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_quayle", "roleLabel": "Athenaeum chair", "kind": "credential", "address": "h.quayle", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_quayle_down"
         },
@@ -4315,7 +4503,16 @@
           "captureProof": [
             {
               "dropped": "lodge_raffle_card_hargreaves"
-            }
+            },
+            {"planted": "lodge_keylogger_a", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_portal_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_bar_pc_lead"},
+            {"planted": "lodge_keylogger_a", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_keylogger_b", "on": "lodge_catalogue_pc_lead"},
+            {"planted": "lodge_kwame_keylogger", "on": "lodge_catalogue_pc_lead"}
           ],
           "eventMappings": [
             {
@@ -4418,7 +4615,10 @@
             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.pq_last_bell === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.lodge_gone_below === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "npc_arrived:ded_l_hargreaves", "condition": "globalVars.deduction_closed === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+             {"_comment": "Slice 3A: the keylogger on the Members' portal PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_portal_pc", "condition": "data.npcId === \"ded_l_hargreaves\" && globalVars.lodge_portal_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_portal_pc_hargreaves", "roleLabel": "New member", "kind": "credential", "address": "m.hargreaves", "host": "Members' portal PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_hargreaves\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_hargreaves", "roleLabel": "New member", "kind": "credential", "address": "m.hargreaves", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
+             {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_hargreaves\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_hargreaves", "roleLabel": "New member", "kind": "credential", "address": "m.hargreaves", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]}
           ],
           "globalVarOnKO": "ded_l_hargreaves_down"
         }
@@ -4512,6 +4712,75 @@
           "position": { "x": 7.6, "y": 2.7 },
           "observations": "A card on the shelf of Athenaeum publications.",
           "text": "ATHENAEUM PUBLICATIONS\n\nProceedings of the Tidemark Chapter, 1998 to date.\nHarbour Ledgers, Annotated, by H. Quayle.\nA Short History of the Seamen's Chapel."
+        },
+        {
+          "type": "lodge_cable1",
+          "id": "lodge_catalogue_pc_lead",
+          "name": "Keyboard lead",
+          "sprite": "lodge_cable1",
+          "takeable": false,
+          "position": {
+            "x": 5.75,
+            "y": 2.35
+          },
+          "interactable": true,
+          "active": true,
+          "observations": "The Catalogue PC's keyboard lead, plugged in at the back. A keylogger would clip in here. Once fitted, it stays there: you can't take it back.",
+          "observationVariants": [
+            {
+              "condition": "globalVars.lodge_catalogue_pc_set === true",
+              "value": "Your keylogger is clipped in here. It records each sign-in on this PC."
+            }
+          ],
+          "requiresItem": [
+            "lodge_keylogger_a",
+            "lodge_keylogger_b",
+            "lodge_kwame_keylogger"
+          ],
+          "requiresItemHint": "You need a keylogger in hand. Once fitted, it stays there: you can't take it back.",
+          "requiresItemHintVariants": [
+            {
+              "condition": "globalVars.lodge_catalogue_pc_set === true",
+              "value": "Your keylogger is already clipped in here."
+            }
+          ],
+          "requiresItemCondition": "globalVars.lodge_catalogue_pc_set !== true",
+          "requiresItemConditionHint": "Your keylogger is already clipped in here.",
+          "affordance": {
+            "busyBlocksFitting": {
+              "of": "lodge_catalogue_pc",
+              "hint": "Someone's on the PC. Wait until they've gone."
+            }
+          },
+          "triggerOnInteract": [
+            {
+              "type": "confirm_action",
+              "text": "Fit a keylogger to this lead? Once fitted, it stays there: you can't take it back.",
+              "confirmLabel": "Fit it",
+              "cancelLabel": "Leave it",
+              "onConfirm": [
+                {
+                  "type": "remove_item",
+                  "item": [
+                    "lodge_keylogger_a",
+                    "lodge_keylogger_b",
+                    "lodge_kwame_keylogger"
+                  ]
+                },
+                {
+                  "type": "set_global",
+                  "key": "lodge_catalogue_pc_set",
+                  "value": true
+                },
+                {
+                  "type": "hint",
+                  "title": "Keylogger fitted",
+                  "message": "It will record each sign-in on this PC."
+                }
+              ]
+            }
+          ],
+          "_comment": "Slice 3A: plant point for the shared PC beside it. The confirm says the keylogger stays; remove_item names this object as used_on, so the server records the plant."
         },
         {
           "type": "osint-workstation",
@@ -5116,7 +5385,7 @@
             "y": 2.4375,
             "elevation": 14
           },
-          "observations": "Siobhan's keyboard.",
+          "observations": "Siobhan's keyboard. A keylogger would clip in behind it. Once fitted, it stays there: you can't take it back.",
           "sprite": "keyboard2",
           "workstation": true,
           "owner": "ded_l_secretary",
@@ -5128,9 +5397,9 @@
             "lodge_keylogger_b",
             "lodge_kwame_keylogger"
           ],
-          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
+          "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard. Once fitted, it stays there: you can't take it back.",
           "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary",
-          "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
+          "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away. Once fitted, it stays there: you can't take it back.",
           "consumesItem": true,
           "triggerOnInteract": [
             {
@@ -8936,6 +9205,9 @@ CREDITS
     "lodge_vestry_tip_stale": false,
     "lodge_av_dock_set": false,
     "lodge_siobhan_dock_set": false,
+    "lodge_portal_pc_set": false,
+    "lodge_bar_pc_set": false,
+    "lodge_catalogue_pc_set": false,
     "acct_lodge_menon": false,
     "acct_lodge_quayle_mail": false,
     "acct_lodge_oduya": false,
