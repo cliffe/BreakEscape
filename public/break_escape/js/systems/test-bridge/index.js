@@ -1092,6 +1092,43 @@ const companion = {
     }
 };
 
+/** Room a walkTo target is in now: a character's by where it is (it may have walked), else the scan's. */
+function walkTargetRoom(entity) {
+    if (entity.kind !== 'npc') return entity.room || null;
+    const r = window.npcBehaviorManager?.getBehavior?.(entity.id)?.roomId;
+    return r && r !== 'unknown' ? r : entity.room || null;
+}
+
+/** Why walkTo cannot see `id` in the scan. */
+function missingTargetReason(id) {
+    const rec = window.npcManager?.npcs?.get?.(id);
+    if (!rec) return `unknown-entity:${id}`;
+    if (window.roomDormancy?.isNpcDormant?.(id)) return 'target-room-dormant';
+    const room = window.npcBehaviorManager?.getBehavior?.(id)?.roomId || rec.roomId;
+    return room && !window.rooms?.[room] ? 'target-room-not-loaded' : 'target-not-visible';
+}
+
+/** Shortest way through loaded rooms using only doors that are not locked (breadth first). */
+function routeToRoom(from, to) {
+    const seen = new Set([from]);
+    const locked = [];
+    let frontier = [{ room: from, path: [] }];
+    while (frontier.length) {
+        const next = [];
+        for (const { room, path } of frontier) {
+            for (const d of doorways(room)) {
+                if (seen.has(d.to) || !window.rooms?.[d.to] || window.roomDormancy?.isDormant?.(d.to)) continue;
+                if (d.sprite.present && !d.sprite.open && d.sprite.locked) { locked.push(d.id); continue; }
+                if (d.to === to) return { path: [...path, d.to], locked };
+                seen.add(d.to);
+                next.push({ room: d.to, path: [...path, d.to] });
+            }
+        }
+        frontier = next;
+    }
+    return { path: null, locked };
+}
+
 const bridge = {
     companion,
 
@@ -1572,6 +1609,86 @@ const bridge = {
         flagTriggeredMove(result, moveStartT);
         logAction('moveToNear', { id }, result);
         return result;
+    },
+
+    /**
+     * Walk to a character or object by id, re-aiming while a character walks.
+     * moveToNear in a loop with a deadline, plus enterRoom one door at a time
+     * when the target is in another loaded room (locked doors are never tried).
+     * Real movement only. `interact: true` then calls interact(id).
+     *
+     * Returns { ok, id, attempts, inRange, moved, rooms? (entered), interact?,
+     * reason? }. attempts counts moveToNear calls. Reasons: unknown-entity:<id>,
+     * target-room-dormant, target-room-not-loaded, target-not-visible,
+     * target-knocked-out, no-route (lockedDoors), timeout (lastReason), or
+     * whatever moveToNear, enterRoom or interact refused with.
+     */
+    async walkTo(id, { timeoutMs = 30000, interact = false } = {}) {
+        const blocked = blockedByMinigame();
+        if (blocked) return blocked;
+        if (!window.player) return fail('no-player');
+
+        const deadline = Date.now() + timeoutMs;
+        const start = { x: window.player.x, y: window.player.y };
+        const rooms = [];
+        let attempts = 0;
+        let lastReason;
+        const done = (ok, extra = {}) => {
+            const e = findEntity(id);
+            const result = {
+                ok, id, attempts,
+                inRange: !!e?.inRange,
+                moved: Math.hypot(window.player.x - start.x, window.player.y - start.y) > 2,
+                rooms: rooms.length ? rooms : undefined,
+                ...extra
+            };
+            logAction('walkTo', { id }, result);
+            return result;
+        };
+        // Plain distance too: inRange alone is the facing-offset measure, and a tap gathers by plain range
+        const reached = (e) => !!e?.inRange && (e.kind === 'door' || e.distance <= INTERACTION_RANGE);
+        const arrive = async () => {
+            if (!interact) return done(true);
+            const r = await bridge.interact(id);
+            return done(!!r.ok, { interact: r, ...(r.ok ? {} : { reason: r.reason }) });
+        };
+        // Things that stop the player; trying again would only walk into them
+        const STOPPERS = ['blocking-ui', 'movement-prevented', 'move-interrupted-by-game-event',
+            'move-triggered-interaction', 'activeMinigame'];
+
+        while (Date.now() < deadline) {
+            const stop = blockedByMinigame();
+            if (stop) return done(false, { ...stop, id });
+            const entity = findEntity(id);
+            if (!entity) return done(false, { reason: missingTargetReason(id) });
+            if (reached(entity)) return arrive();
+            if (entity.state?.ko && attempts > 0) return done(false, { reason: 'target-knocked-out' });
+
+            const here = window.currentPlayerRoom || null;
+            const there = walkTargetRoom(entity);
+            const doorHere = entity.kind === 'door' && here && id.slice(id.indexOf(':') + 1).split('->').includes(here);
+            const left = deadline - Date.now();
+            if (here && there && there !== here && !doorHere) {
+                const route = routeToRoom(here, there);
+                if (!route.path) return done(false, { reason: 'no-route', from: here, wanted: there, lockedDoors: route.locked });
+                const entered = await bridge.enterRoom(route.path[0], { timeoutMs: left });
+                if (!entered.ok) return done(false, { reason: entered.reason, enterRoom: entered });
+                rooms.push(route.path[0]);
+                continue;
+            }
+
+            attempts += 1;
+            const near = await bridge.moveToNear(id, { timeoutMs: left });
+            if (STOPPERS.includes(near.reason)) return done(false, { reason: near.reason, moveToNear: near });
+            const after = findEntity(id);
+            if (reached(after) || (near.ok && after?.inRange)) return arrive();
+            if (after?.state?.ko) return done(false, { reason: 'target-knocked-out' });
+            lastReason = near.reason || 'target-moved-away';
+            // Something that does not walk will not be any nearer on a third try
+            if (entity.kind !== 'npc' && attempts >= 2) return done(false, { reason: lastReason, moveToNear: near });
+            await sleepFrames(10);
+        }
+        return done(false, { reason: 'timeout', lastReason });
     },
 
     /** Doorways out of a room (default: the current one), sprite or not. See state.js. */
@@ -2695,6 +2812,80 @@ const bridge = {
             const s = this._sys();
             if (!s) return { ok: false, reason: 'no-needs-system' };
             return { ok: s.control(npcId, { set: { [need]: level } }) };
+        },
+        /**
+         * Send a needs character to use an object, through control(): the path an
+         * eventMapping `needs: { visit: ... }` takes. It walks there; nothing is
+         * teleported or signed in for it. ok means the visit is queued. Refusals:
+         * no-needs-system, unknown-npc, not-a-needs-character, knocked-out,
+         * hostile, unavailable (hidden or dormant), suspended, busy,
+         * unknown-object, bad-use-seconds (1 to 60), refused.
+         */
+        sendTo(npcId, objectId, { useSeconds } = {}) {
+            const s = this._sys();
+            const no = (reason, extra = {}) => ({ ok: false, reason, npcId, objectId, ...extra });
+            if (!s) return no('no-needs-system');
+            if (!s.states.has(npcId)) return no(s.world.getNpc(npcId) ? 'not-a-needs-character' : 'unknown-npc');
+            const status = s.world.npcStatus(npcId) || {};
+            if (status.ko) return no('knocked-out');
+            if (status.hostile) return no('hostile');
+            if (!s.isAvailable(npcId)) return no('unavailable');
+            const st = s.states.get(npcId);
+            if (st.scriptSuspended || st.holdPending) return no('suspended');
+            if (st.job || st.visits.length || st.call || st.mode === 'frozen') {
+                return no('busy', { mode: st.mode, job: st.job ? { kind: st.job.kind, phase: st.job.phase, targetId: st.job.targetId } : null, queuedVisits: st.visits.length });
+            }
+            if (!s.world.getObject(objectId)) return no('unknown-object');
+            if (useSeconds !== undefined && !(typeof useSeconds === 'number' && useSeconds >= 1 && useSeconds <= 60)) return no('bad-use-seconds');
+            const visit = useSeconds === undefined ? { objectId } : { objectId, useSeconds };
+            if (!s.control(npcId, { visit })) return no('refused');
+            return { ok: true, npcId, objectId, queued: true };
+        },
+        /**
+         * Wait until the character is using something (objectId: that object). Needs
+         * game frames, so under a manual clock call step() from the driver instead.
+         * Refusals: no-needs-system, not-a-needs-character, manual-clock,
+         * visit-dropped (dropReason: unreachable, no_object, room_forbidden...),
+         * knocked-out, timeout (with where the character is).
+         */
+        async waitUntilUsing(npcId, objectId, { timeoutMs = 60000 } = {}) {
+            if (objectId && typeof objectId === 'object') ({ objectId, timeoutMs = timeoutMs } = objectId);
+            const s = this._sys();
+            if (!s) return { ok: false, reason: 'no-needs-system', npcId };
+            if (!s.states.has(npcId)) return { ok: false, reason: 'not-a-needs-character', npcId };
+            if (s.manualClock) return { ok: false, reason: 'manual-clock', npcId };
+            const started = Date.now();
+            const fromTick = s.tickCount;
+            for (;;) {
+                const here = this.where(npcId);
+                const elapsedMs = Date.now() - started;
+                if (here.using && (!objectId || here.using === objectId)) return { ...here, elapsedMs };
+                const drop = objectId && s.getLog().find(e => e.npc === npcId && e.ev === 'visit_dropped' && e.target === objectId && e.t > fromTick);
+                if (drop) return { ...here, ok: false, reason: 'visit-dropped', dropReason: drop.reason, elapsedMs };
+                if (s.world.npcStatus(npcId)?.ko) return { ...here, ok: false, reason: 'knocked-out', elapsedMs };
+                if (elapsedMs >= timeoutMs) return { ...here, ok: false, reason: 'timeout', elapsedMs };
+                await sleepFrames(5);
+            }
+        },
+        /**
+         * { ok, npcId, room, x, y, mode, using }: x, y are the feet (null when there is
+         * no sprite), mode is the needs mode (null without needs), using is the object
+         * id while a needs use is under way.
+         */
+        where(npcId) {
+            const s = this._sys();
+            if (!s) return { ok: false, reason: 'no-needs-system', npcId };
+            const pos = s.world.npcPos(npcId);
+            const st = s.states.get(npcId);
+            if (!pos && !st) return { ok: false, reason: s.world.getNpc(npcId) ? 'no-sprite' : 'unknown-npc', npcId };
+            return {
+                ok: true, npcId,
+                room: pos?.roomId ?? null,
+                x: pos ? Math.round(pos.x) : null,
+                y: pos ? Math.round(pos.y) : null,
+                mode: st?.mode ?? null,
+                using: st?.job?.phase === 'using' ? st.job.targetId ?? null : null
+            };
         },
         /** Need-bar debug overlay (npc-needs-debug.js): true / false, or null = the scenario's needsDebugOverlay flag. */
         overlay(on) {
