@@ -9,6 +9,7 @@
 
 import { SocialOverlayScene } from '../framework/social-overlay.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
+import { ownBlankPlural } from '../network-view/view-texts.js';
 
 export const ENDPOINT = '/writable_cards';
 export const MAX_VERSIONS = 3;
@@ -292,8 +293,10 @@ export class BlankCardMinigame extends SocialOverlayScene {
     }
 
     _noBlankText() {
+        const own = ownBlankPlural(this.listing?.blankName);
+        const said = own ? `You have no ${own} left.` : TEXT.noBlank;
         const more = this.listing?.noBlankLine;
-        return typeof more === 'string' && more ? `${TEXT.noBlank} ${more}` : TEXT.noBlank;
+        return typeof more === 'string' && more ? `${said} ${more}` : said;
     }
 
     _say(text) {

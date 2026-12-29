@@ -2811,3 +2811,19 @@ test('m01 touch: a teleport while seated leaves the chair behind and the player 
         } finally { rig.restore(); }
     }
 });
+
+test('the lodge seats: facing and places per texture', () => {
+    const cases = {
+        eh_lodge_snug_chair_e: ['east', 1], eh_lodge_snug_chair_w: ['west', 1], eh_lodge_pew: ['south', 2],
+        lodge_wing_chair1: ['south', 1], eh_lodge_settle: ['south', 2], lodge_chaise1: ['south', 1],
+        lodge_deckchairs1: ['south', 1]
+    };
+    for (const [key, [facing, places]] of Object.entries(cases)) {
+        const spec = seatSpec({ texture: { key } });
+        assert.equal(spec?.facing, facing, key);
+        assert.equal(spec.places ? spec.places.length : 1, places, key);
+        assert.equal(isStaticSeatTexture(key), true, key);
+        // a pushable (swivel) sprite never picks up a static entry
+        assert.equal(seatSpec({ texture: { key }, isSwivelChair: true, originalTexture: key }), null, key);
+    }
+});
