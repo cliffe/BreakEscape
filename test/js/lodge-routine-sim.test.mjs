@@ -73,7 +73,8 @@ test('stays at home between trips: median over 40 s, shortest above the floor', 
 });
 
 test('Menon is at his post at least 45% of each 10 minutes', () => {
-    for (const { seed, r } of runs) for (const pct of r.per.ded_l_menon.atPostPctBy10Min) {
+    // whole 10-minute windows only: the sample at exactly 20:00 opens a third window of one sample
+    for (const { seed, r } of runs) for (const pct of r.per.ded_l_menon.atPostPctBy10Min.slice(0, 2)) {
         assert.ok(pct >= MENON_AT_HOME_PER_10_MIN_PCT, `${seed} Menon at post ${pct}%`);
     }
 });

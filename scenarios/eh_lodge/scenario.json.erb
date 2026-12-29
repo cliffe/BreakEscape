@@ -168,7 +168,7 @@
   "titleScreenSubtitle": "The Lodge",
   "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.\n\nThe key: a member is in on it if any one of these three lines fits them.\nAnyone with a pale-gold pendant.\nAnyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.\nAnyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
   "ttsNarrateUnvoicedStories": true,
-  "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine", "social_media": "icon:npc-social", "print": "icon:npc-print", "warmth": "icon:npc-rest" },
+  "actionIcons": { "fresh_air": "icon:npc-rest", "tea": "icon:npc-caffeine", "social_media": "icon:npc-social", "print": "icon:npc-print", "warmth": "icon:npc-rest", "look": "icon:npc-curiosity" },
   "showPressingNeeds": true,
   "_chatter_comment": "Office life slice 4: text-only chatter (no NPC with chatter has a voice, so nothing is sent to TTS). Lines name no member beside a place, no clue label, nothing about the bell.",
   "chatter": {
@@ -1244,7 +1244,8 @@
           "needsMinHomeS": 30,
           "needs": {
             "tea": { "decayPerMin": 15, "urgentAt": 40, "initial": 62.5, "jitterPct": 0 },
-            "work": { "decayPerMin": 7, "urgentAt": 45, "initial": 57, "jitterPct": 0 }
+            "work": { "decayPerMin": 7, "urgentAt": 45, "initial": 57, "jitterPct": 0 },
+            "look": { "decayPerMin": 5, "urgentAt": 40, "initial": 75, "jitterPct": 12 }
           },
           "needsRooms": [
             "lodge_foyer",
@@ -1792,7 +1793,7 @@
         {
           "type": "notes",
           "id": "lodge_notice_board",
-          "affordance": { "satisfies": ["look"], "restores": 10, "useSeconds": 8, "capacity": 1, "seat": false, "useFrom": { "dx": 0.3, "dy": 1.8 } },
+          "affordance": { "satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": { "dx": 0.3, "dy": 1.8 } },
           "name": "Notice board",
           "takeable": false,
           "position": {
@@ -2161,7 +2162,8 @@
             "social_media": { "decayPerMin": 3, "urgentAt": 40, "initial": 51, "jitterPct": 0 },
             "caffeine": { "decayPerMin": 16, "urgentAt": 40, "initial": 57.6, "jitterPct": 0 },
             "print": { "decayPerMin": 3, "urgentAt": 40, "initial": 75, "jitterPct": 12 },
-            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 60, "jitterPct": 12 }
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 60, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 72, "jitterPct": 12 }
           },
           "onUse": {
             "lodge_copier": {
@@ -3041,7 +3043,9 @@
           "needs": {
             "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 45.2, "jitterPct": 0 },
             "fresh_air": { "decayPerMin": 8, "urgentAt": 40, "initial": 60, "jitterPct": 12 },
-            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 76, "jitterPct": 12 }
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 76, "jitterPct": 12 },
+            "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 66, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 64, "jitterPct": 12 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
@@ -3207,7 +3211,8 @@
             "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 45.2, "jitterPct": 0 },
             "fresh_air": { "decayPerMin": 6, "urgentAt": 40, "initial": 58, "jitterPct": 0 },
             "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 80, "jitterPct": 12 },
-            "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 78, "jitterPct": 12 }
+            "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 78, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 88, "jitterPct": 12 }
           },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
@@ -3369,7 +3374,7 @@
         {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_3", "name": "Snug chair", "takeable": false, "position": {"x": 5.40625, "y": 6.5}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_e", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": -0.49, "dy": 0.7}}},
         {"type": "eh_lodge_settle", "id": "lodge_bar_settle", "name": "Settle", "takeable": false, "position": {"x": 8.0625, "y": 7}, "observations": "A high-backed oak settle, the seat worn smooth.", "sprite": "eh_lodge_settle", "private": true, "owner": ["ded_l_quayle", "ded_l_menon", "ded_l_oduya", "ded_l_wrona", "ded_l_hargreaves"], "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 2, "seat": "stay", "pose": false, "useFrom": {"dx": 0.94, "dy": 1.0}}},
         {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_4", "name": "Snug chair", "takeable": false, "position": {"x": 7.03125, "y": 6.5}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_w"},
-        {"type": "eh_lodge_dartboard_old", "id": "lodge_dartboard", "name": "Dartboard", "takeable": false, "position": {"x": 6.75, "y": 0.8125}, "observations": "An old dartboard, the wall round it full of holes.", "sprite": "eh_lodge_dartboard_old", "affordance": {"satisfies": ["rest", "look"], "restores": 20, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 1.89}}},
+        {"type": "eh_lodge_dartboard_old", "id": "lodge_dartboard", "name": "Dartboard", "takeable": false, "position": {"x": 6.75, "y": 0.8125}, "observations": "An old dartboard, the wall round it full of holes.", "sprite": "eh_lodge_dartboard_old", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 1.89}}},
         {
           "type": "pc",
           "id": "lodge_bar_pc",
@@ -4124,7 +4129,9 @@
           "needs": {
             "social_media": { "decayPerMin": 3, "urgentAt": 40, "initial": 42, "jitterPct": 0 },
             "tea": { "decayPerMin": 15, "urgentAt": 40, "initial": 69, "jitterPct": 0 },
-            "hunger": { "decayPerMin": 4, "urgentAt": 35, "initial": 51, "jitterPct": 12 }
+            "hunger": { "decayPerMin": 4, "urgentAt": 35, "initial": 51, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 84, "jitterPct": 12 },
+            "look": { "decayPerMin": 5, "urgentAt": 40, "initial": 70, "jitterPct": 12 }
           },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
@@ -4287,7 +4294,9 @@
           "needs": {
             "caffeine": { "decayPerMin": 10, "urgentAt": 40, "initial": 57, "jitterPct": 0 },
             "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 42, "jitterPct": 0 },
-            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 90, "jitterPct": 12 }
+            "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 90, "jitterPct": 12 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 76, "jitterPct": 12 },
+            "look": { "decayPerMin": 5, "urgentAt": 40, "initial": 85, "jitterPct": 12 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
@@ -4427,10 +4436,10 @@
       "objects": [
         {"type": "chair", "id": "lodge_catalogue_chair", "name": "Chair", "takeable": false, "position": {"x": 4.7, "y": 3.0}, "sprite": "chair-oak-rotate5", "_comment": "a seat at the catalogue PC; decor for now"},
         {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_1", "name": "Bookcase", "takeable": false, "position": {"x": 2.0625, "y": 0.21875}, "observations": "Tall shelves of bound lodge papers.", "sprite": "eh_layer_c_bookcase1"},
-        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_2", "name": "Bookcase", "takeable": false, "position": {"x": 4, "y": 0.34375}, "observations": "Shelves of local history and old sea charts.", "sprite": "eh_layer_c_bookcase2", "affordance": {"satisfies": ["look"], "restores": 10, "useSeconds": 8, "capacity": 1, "seat": false, "useFrom": {"dx": 0.5, "dy": 2.06}}},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_2", "name": "Bookcase", "takeable": false, "position": {"x": 4, "y": 0.34375}, "observations": "Shelves of local history and old sea charts.", "sprite": "eh_layer_c_bookcase2", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.5, "dy": 2.06}}},
         {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_3", "name": "Bookcase", "takeable": false, "position": {"x": 6.125, "y": 0.21875}, "observations": "Tall shelves of bound lodge papers.", "sprite": "eh_layer_c_bookcase3"},
         {"type": "lodge_wing_chair", "id": "lodge_wing_chair", "name": "Wing chair", "takeable": false, "position": {"x": 1, "y": 4.375}, "observations": "A deep wing chair with a reading lamp beside it.", "sprite": "lodge_wing_chair1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.5, "dy": -0.375}}},
-        {"type": "eh_lodge_periodicals_rack", "id": "lodge_periodicals_rack", "name": "Periodicals rack", "takeable": false, "position": {"x": 7.5, "y": 3.71875}, "observations": "This month's journals and the local paper.", "sprite": "eh_lodge_periodicals_rack", "affordance": {"satisfies": ["look"], "restores": 10, "useSeconds": 8, "capacity": 1, "seat": false, "useFrom": {"dx": -0.3, "dy": 1.08}}},
+        {"type": "eh_lodge_periodicals_rack", "id": "lodge_periodicals_rack", "name": "Periodicals rack", "takeable": false, "position": {"x": 7.5, "y": 3.71875}, "observations": "This month's journals and the local paper.", "sprite": "eh_lodge_periodicals_rack", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": -0.3, "dy": 1.08}}},
         {
           "type": "suitcase",
           "id": "lectern_laptop",
@@ -4492,7 +4501,7 @@
         {
           "type": "notes",
           "id": "lodge_loan_register",
-          "affordance": { "satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": { "dx": 0.16, "dy": 1.78 } },
+          "affordance": { "satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": { "dx": 0.16, "dy": 1.78 } },
           "_why": "set dressing: a plain list, the same in every deal, with no clue in it",
           "name": "Loan register",
           "takeable": false,
@@ -4830,7 +4839,9 @@
           "needs": {
             "tea": { "decayPerMin": 6, "urgentAt": 40, "initial": 51.9, "jitterPct": 0 },
             "hunger": { "decayPerMin": 7, "urgentAt": 35, "initial": 65, "jitterPct": 12 },
-            "work": { "decayPerMin": 8, "urgentAt": 45, "initial": 61, "jitterPct": 0 }
+            "work": { "decayPerMin": 8, "urgentAt": 45, "initial": 61, "jitterPct": 0 },
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 70, "jitterPct": 12 },
+            "fresh_air": { "decayPerMin": 5, "urgentAt": 40, "initial": 80, "jitterPct": 12 }
           },
           "needsRooms": [
             "lodge_office",

@@ -76,7 +76,9 @@ export function makeLodgeWorld(sc, opts = {}) {
                 id: o.id, roomId, x: (ox + o.position.x) * TILE, y: (oy + o.position.y) * TILE,
                 affordance: o.affordance && typeof o.affordance === 'object' ? o.affordance : (desk ? {} : null),
                 needsTag: typeof o.needsTag === 'string' ? o.needsTag : null,
-                owner: typeof o.owner === 'string' ? o.owner : null,
+                // as the engine's describe(): a single owner or a list, and `private` (only owners may use it)
+                owner: (typeof o.owner === 'string' && o.owner) || Array.isArray(o.owner) ? o.owner : null,
+                private: o.private === true,
                 ...(o.offWhen !== undefined ? { offWhen: o.offWhen } : {}),
                 ...(desk ? { desk: true } : {}),
                 pickable: false

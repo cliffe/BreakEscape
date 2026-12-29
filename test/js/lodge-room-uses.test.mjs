@@ -230,7 +230,7 @@ test('the scenario shows pressing needs with known icons', () => {
 const PLACES = {
     lodge_hall: { lodge_hall_pew: ['rest', 'stay'] },
     lodge_bar: { lodge_snug_chair_2: ['rest', 'stay'], lodge_snug_chair_3: ['rest', 'stay'], lodge_dartboard: ['look', false] },
-    lodge_library: { lodge_bookcase_2: ['look', false], lodge_wing_chair: ['rest', 'stay'], lodge_periodicals_rack: ['look', false], lodge_loan_register: ['rest', 'stay'] },
+    lodge_library: { lodge_bookcase_2: ['look', false], lodge_wing_chair: ['rest', 'stay'], lodge_periodicals_rack: ['look', false], lodge_loan_register: ['look', false] },
     lodge_office: { lodge_office_window: ['fresh_air', false], lodge_chaise: ['rest', 'stay'], lodge_office_files: ['work', undefined] },
     lodge_foyer: { lodge_notice_board: ['look', false] }
 };
