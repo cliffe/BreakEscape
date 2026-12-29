@@ -2157,7 +2157,7 @@
           ],
           "needsHome": "lodge_menon_bag",
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
-          "needsMinHomeS": 30,
+          "needsMinHomeS": 45,
           "needs": {
             "social_media": { "decayPerMin": 3, "urgentAt": 40, "initial": 51, "jitterPct": 0 },
             "caffeine": { "decayPerMin": 16, "urgentAt": 40, "initial": 57.6, "jitterPct": 0 },
@@ -3039,7 +3039,7 @@
             ]
           },
           "needsHome": "lodge_oduya_briefcase",
-          "needsMinHomeS": 30,
+          "needsMinHomeS": 45,
           "needs": {
             "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 45.2, "jitterPct": 0 },
             "fresh_air": { "decayPerMin": 8, "urgentAt": 40, "initial": 60, "jitterPct": 12 },
@@ -4290,7 +4290,7 @@
             ]
           },
           "needsHome": "lodge_hargreaves_tote",
-          "needsMinHomeS": 30,
+          "needsMinHomeS": 45,
           "needs": {
             "caffeine": { "decayPerMin": 10, "urgentAt": 40, "initial": 57, "jitterPct": 0 },
             "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 42, "jitterPct": 0 },
@@ -4838,16 +4838,13 @@
           "needsMinHomeS": 30,
           "needs": {
             "tea": { "decayPerMin": 6, "urgentAt": 40, "initial": 51.9, "jitterPct": 0 },
-            "hunger": { "decayPerMin": 7, "urgentAt": 35, "initial": 65, "jitterPct": 12 },
             "work": { "decayPerMin": 8, "urgentAt": 45, "initial": 61, "jitterPct": 0 },
-            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 70, "jitterPct": 12 },
-            "fresh_air": { "decayPerMin": 5, "urgentAt": 40, "initial": 80, "jitterPct": 12 }
+            "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 70, "jitterPct": 12 }
           },
+          <%# Slice 2D3: she keeps to her office. Each need has two or more sources in it: tea (kettle, her mug),
+              work (files, ledgers, post basket), rest (chaise, a breather at the window). %>
           "needsRooms": [
-            "lodge_office",
-            "lodge_foyer",
-            "lodge_hall",
-            "lodge_bar"
+            "lodge_office"
           ],
           "interests": {
             "lodge_sign_in": {
@@ -4957,7 +4954,7 @@
         }
       ],
       "objects": [
-        {"type": "eh_lodge_sash_window", "id": "lodge_office_window", "name": "Sash window", "takeable": false, "position": {"x": 1.25, "y": 0.59375}, "observations": "A sash window over the harbour, open an inch.", "sprite": "eh_lodge_sash_window", "affordance": {"satisfies": ["fresh_air"], "restores": 60, "useSeconds": 15, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 2.01}}},
+        {"type": "eh_lodge_sash_window", "id": "lodge_office_window", "name": "Sash window", "takeable": false, "position": {"x": 1.25, "y": 0.59375}, "observations": "A sash window over the harbour, open an inch.", "sprite": "eh_lodge_sash_window", "affordance": {"satisfies": ["fresh_air", "rest"], "restores": 40, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 2.01}}},
         {"type": "lodge_chaise", "id": "lodge_chaise", "name": "Chaise", "takeable": false, "position": {"x": 1.8125, "y": 6.46875}, "observations": "A faded chaise longue.", "sprite": "lodge_chaise1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.45, "dy": -0.5}}},
         {"type": "eh_lodge_filing_cabinet_oak", "id": "lodge_office_files", "name": "Filing cabinet", "takeable": false, "position": {"x": 8.0625, "y": 4.84375}, "observations": "An oak filing cabinet of lodge accounts and minutes.", "sprite": "eh_lodge_filing_cabinet_oak", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 40, "capacity": 1, "useFrom": {"dx": -0.46, "dy": 0.76}}},
         {
@@ -5041,7 +5038,9 @@
           "puzzle_graph_unlocks": "lodge_vestry",
           "fingerprintOwnerName": "S. Doyle",
           "fingerprintNote": "A fingerprint reader may take it for theirs.",
-          "fingerprintDifficulty": "easy"
+          "fingerprintDifficulty": "easy",
+          "private": true, "owner": ["ded_l_secretary"],
+          "affordance": { "satisfies": ["tea"], "pose": "drink", "restores": 40, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": { "dx": 0.0, "dy": 0.8 } }
         },
         {
           "type": "pc",
