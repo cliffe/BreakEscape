@@ -370,18 +370,17 @@ def run_rows(col, base, xx, yy):
     dx = np.maximum(rx + lx - x, x - (rx + rw - 1))            # px beside the rect's shown part; <= 0 under it
     wgt = np.where(dx > 0, (1 - smooth(np.maximum(dx, 0), 0, RUN_BLEND)) ** 1.2, 1.0)
     # The sheet's water is flat with sparse short streaks; the field's ordered dither beside it read as a hard
-    # vertical edge at the sheet's sides. Beside the sheet (and in its hidden seam column) the surround takes the
-    # sheet's own texture from its outer TEX_W columns (ping-pong, shifted per row so no mirror shows), fading back to
-    # the field's dither with the same weight. Pixels that are not plain water (|tex - row colour| >= 16) are skipped.
+    # vertical edge at the sheet's sides. Beside the sheet, in its hidden seam column and under it (open sea until it
+    # is revealed) the surround takes the sheet's own texture from its outer TEX_W columns (ping-pong, shifted per row
+    # so no mirror shows), fading back to the field's dither with the same weight. Pixels that are not plain water (|tex - row colour| >= 16) are skipped.
     TEX_W = 32
     k = np.where(x > rx + rw - 1, x - (rx + rw), rx + lx - 1 - x).astype(int)
     k = k + (np.arange(k.shape[0]) * 37 % (2 * TEX_W))[:, None]
     pp = k % (2 * TEX_W)
     pp = np.where(pp < TEX_W, pp, 2 * TEX_W - 1 - pp)
     cx = np.where(x > rx + rw - 1, rw - 1 - pp, lx + pp)
-    beside = (dx > 0) | (x < rx + lx) & (x >= rx)
     tex = sheet[top:rh][np.arange(rh - top)[:, None], np.clip(cx, 0, rw - 1)]
-    ok = beside & (tex[..., 3] > 127) & (np.abs(tex[..., :3] - side).max(-1) < 16)
+    ok = (tex[..., 3] > 127) & (np.abs(tex[..., :3] - side).max(-1) < 16)
     a = np.where(ok, wgt, 0.0)[..., None]
     detail = (col[rows] - base[rows]) * (1 - a) + (np.where(ok[..., None], tex[..., :3], side) - side) * a
     out[rows] = base[rows] + (side - base[rows]) * wgt[..., None] + detail
@@ -398,7 +397,10 @@ def run_rows(col, base, xx, yy):
     r_e = ratio(RUN_LIVE_EAST)
     west = (x < rx + lx)[..., None]
     east = (x > rx + rw - 1)[..., None]
-    r = np.where(west, r_w[:, None, :], np.where(east, r_e[:, None, :], 1.0))
+    # Under the run deck's rect (all sheet once it is revealed) the ratio runs across from one side's to the other's:
+    # until then it is open sea there, and a ratio of 1 made a hard tone step in the sea at x -448 and 32.
+    r = np.where(west, r_w[:, None, :], np.where(east, r_e[:, None, :],
+                                                 r_w[:, None, :] * (1 - t) + r_e[:, None, :] * t))
     f = 1 + (1 / r - 1) * wgt[..., None]
     out[rows] = out[rows] * f
     return out
