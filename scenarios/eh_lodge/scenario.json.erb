@@ -8683,6 +8683,54 @@ CREDITS
           ]
         }
       ]
+    },
+    "portal01": {
+      "name": "Members' portal PC",
+      "network": "members_lan",
+      "sprite": "pc1",
+      "services": [
+        {
+          "name": "portal_page", "label": "Portal page", "port": 80, "product": "Gatehouse Members", "version": "3.2",
+          "weaknesses": [
+            { "id": "still_signed_in", "class": "misconfig", "family": "leftover", "severity": "medium",
+              "unconfirmed": "The portal may still be signed in from earlier. Check: what it shows first.",
+              "summary": "The portal opens on a member's own page without asking. Nobody signed out.",
+              "grants": { "record": true } }
+          ]
+        }
+      ]
+    },
+    "taproom01": {
+      "name": "Bar PC",
+      "network": "members_lan",
+      "sprite": "pc1",
+      "services": [
+        {
+          "name": "stock_page", "label": "Stock page", "port": 80, "product": "Cellarman Stock", "version": "1.4",
+          "weaknesses": [
+            { "id": "old_build", "class": "unpatched", "severity": "medium",
+              "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
+              "summary": "The stock page runs a build years old, with a known fault nobody patched.",
+              "grants": { "record": true } }
+          ]
+        }
+      ]
+    },
+    "catalogue01": {
+      "name": "Library catalogue PC",
+      "network": "members_lan",
+      "sprite": "kiosk",
+      "services": [
+        {
+          "name": "catalogue_admin", "label": "Catalogue admin page", "port": 80, "product": "Shelfmark Catalogue", "version": "2.0",
+          "weaknesses": [
+            { "id": "maker_login", "class": "default_creds", "family": "default", "severity": "medium",
+              "unconfirmed": "Nobody seems to have set up its admin page. Check: which login it takes.",
+              "summary": "Its admin page still takes the login it was sold with.",
+              "grants": { "record": true } }
+          ]
+        }
+      ]
     }
   },
   "techniqueHints": "ask",
