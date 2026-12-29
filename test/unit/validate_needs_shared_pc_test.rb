@@ -63,8 +63,13 @@ class ValidateNeedsSharedPcTest < ActiveSupport::TestCase
     assert_empty warned.call
     npc['eventMappings'] = [{ 'eventPattern' => 'x', 'needs' => 'suspend_at_post' }]
     assert_equal 1, warned.call.size
-    npc.delete('eventMappings')
+    npc['eventMappings'] = [{ 'eventPattern' => 'x', 'needs' => 'suspend' }]
+    assert_equal 1, warned.call.size
+    pc['affordance'].delete('busyBlocksFitting')
+    assert_empty warned.call
     pc['affordance']['shared'] = true
+    assert_equal 1, warned.call.size
+    npc.delete('eventMappings')
     assert_equal 1, warned.call.size
   end
 
