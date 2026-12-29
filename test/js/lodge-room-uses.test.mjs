@@ -35,8 +35,12 @@ const REQUIRED = ['lodge_key_safe', 'lodge_relay_cabinet', 'lodge_portal_pc', 'l
 // People with no needs block who are always in their room.
 const STANDING_STAFF = ['ded_l_barman', 'ded_l_eddie'];
 // Rooms allowed over 6, each with a reason and the cap it must stay within.
+// The count is people, not places: the people who live in a room plus the visitors who could be there at once
+// (no more visitors than there are places they would use).
 const OVER = {
-    lodge_bar: { cap: 8, why: 'four people live in the bar (two members and two staff behind the counter); the snug chairs take one each and the settle has no use, so visitors add at most four' }
+    lodge_hall: { cap: 8, why: 'the hall is the lodge\'s main room: Menon lives there and the urn, the supper table and the pew draw members and staff through it; eight still leaves the wide table\'s sides and both door lanes clear' },
+    lodge_foyer: { cap: 8, why: 'the entrance: Gwen keeps the porter desk and everyone passes through on the way to the hall, office, cloakroom and porch; the kettle, plate, visitors\' stand and notice board each take one' },
+    lodge_bar: { cap: 10, why: 'four people live in the bar (two members and two staff behind the counter); the two middle snug chairs, the dartboard, the PC and the counter draw visitors, and ten fit with the counter lane clear' }
 };
 
 // ---- maps ------------------------------------------------------------------------------------------------------
@@ -164,7 +168,7 @@ test('no use cell is within a tile of a door gap or a required object', () => {
     assert.deepEqual(bad, []);
 });
 
-test('each room holds 6 or fewer people at once', () => {
+test('each room holds no more people at once than its cap (6 unless in OVER)', () => {
     const report = [];
     for (const rid of ROOMS) {
         const live = residents(rid);
@@ -218,4 +222,84 @@ test('the scenario shows pressing needs with known icons', () => {
         assert.ok(existsSync(join(root, 'public/break_escape/assets/icons', `${v.slice(5)}.png`)), `${k}: ${v} has no picture`);
     }
     for (const k of ['social_media', 'print', 'warmth']) assert.ok(sc.actionIcons[k], `no icon for ${k}`);
+});
+
+// ---- slice 2B: seats, look spots and the chairs at the shared PCs --------------------------------------------
+
+// Each place a person can now sit or look, with the need it meets and whether they sit.
+const PLACES = {
+    lodge_hall: { lodge_hall_pew: ['rest', 'stay'] },
+    lodge_bar: { lodge_snug_chair_2: ['rest', 'stay'], lodge_snug_chair_3: ['rest', 'stay'], lodge_dartboard: ['look', false] },
+    lodge_library: { lodge_bookcase_2: ['look', false], lodge_wing_chair: ['rest', 'stay'], lodge_periodicals_rack: ['look', false], lodge_loan_register: ['rest', 'stay'] },
+    lodge_office: { lodge_office_window: ['fresh_air', false], lodge_chaise: ['rest', 'stay'], lodge_office_files: ['work', undefined] },
+    lodge_foyer: { lodge_notice_board: ['look', false] }
+};
+
+test('the seats and look spots are in place, each with a use cell in the checked set', () => {
+    const bad = [];
+    for (const [rid, places] of Object.entries(PLACES)) {
+        for (const [id, [need, seat]] of Object.entries(places)) {
+            const o = (sc.rooms[rid].objects || []).find((x) => x.id === id);
+            if (!o) { bad.push(`${rid}: ${id} is missing`); continue; }
+            if (!sats(o.affordance).includes(need)) bad.push(`${id}: does not meet ${need}`);
+            if (seat !== undefined && o.affordance.seat !== seat) bad.push(`${id}: seat should be ${seat}`);
+            if (!useCells.some((c) => c.id === id && c.rid === rid)) bad.push(`${id}: no use cell`);
+        }
+    }
+    assert.deepEqual(bad, []);
+});
+
+// A claimed piece of map art is drawn where the scenario puts it, and claiming one copy of an image hides the
+// room's other unclaimed copies (rooms.js usedItems): every claim sits on its map copy, and an image with any
+// numeric claim is claimed in every copy. Only the lodge's own art (types eh_* and lodge_*): a generic type such as
+// notes or pc is a new object, not a claim.
+test('claimed map art stays where the map puts it, every copy claimed', () => {
+    const bad = [];
+    for (const rid of ROOMS) {
+        const m = maps[rid];
+        const claims = (sc.rooms[rid].objects || []).filter((o) => o.position && typeof o.position === 'object' &&
+            /^(eh|lodge)_/.test(o.type) && m.items.some((i) => i.base === o.type && (!o.sprite || i.name === o.sprite)));
+        const byImage = {};
+        for (const o of claims) {
+            const copies = m.items.filter((i) => i.base === o.type && (!o.sprite || i.name === o.sprite));
+            const near = copies.some((i) => Math.abs(i.x - o.position.x) < 0.02 && Math.abs(i.y - o.position.y) < 0.02);
+            if (!near) bad.push(`${rid} ${o.id}: not on a map copy of ${o.sprite || o.type}`);
+            const img = o.sprite || o.type;
+            byImage[img] = (byImage[img] || 0) + 1;
+        }
+        for (const [img, n] of Object.entries(byImage)) {
+            const copies = m.items.filter((i) => i.name === img).length;
+            if (copies && n !== copies) bad.push(`${rid}: ${n} of ${copies} copies of ${img} claimed`);
+        }
+    }
+    assert.deepEqual(bad, []);
+});
+
+// One chair at each shared PC: plain decor (no look line, so nothing to click), its seat on clear floor away from
+// the doors, and turned to face the PC.
+const PC_CHAIRS = [
+    { rid: 'lodge_bar', chair: 'lodge_bar_pc_chair', pc: 'lodge_bar_pc', faces: 'north' },
+    { rid: 'lodge_library', chair: 'lodge_catalogue_chair', pc: 'lodge_catalogue_pc', faces: 'north' },
+    { rid: 'lodge_foyer', chair: 'lodge_portal_chair', pc: 'lodge_portal_pc', faces: 'south' }
+];
+const OAK_FACING = { 'chair-oak-rotate1': 'south', 'chair-oak-rotate5': 'north' };
+const OAK_SEAT = { south: [16, 24], north: [16, 22] };   // seating.js oak32, px in a 32 x 44 frame
+
+test('each shared PC has a chair that faces it, clear of the doors', () => {
+    const bad = [];
+    for (const { rid, chair, pc, faces } of PC_CHAIRS) {
+        const objs = sc.rooms[rid].objects || [];
+        const c = objs.find((o) => o.id === chair), p = objs.find((o) => o.id === pc);
+        assert.ok(c && p, `${rid}: ${chair} or ${pc} missing`);
+        if (OAK_FACING[c.sprite] !== faces) bad.push(`${chair}: sprite ${c.sprite} does not face ${faces}`);
+        if (c.observations || c.text || c.affordance || c.takeable !== false) bad.push(`${chair}: should be plain decor`);
+        const [sx, sy] = OAK_SEAT[faces];
+        const px = c.position.x * TILE + sx, py = c.position.y * TILE + sy;
+        const m = maps[rid], gaps = doorGaps(m, sc.rooms[rid].connections || {});
+        if (gaps.some((g) => distToRect(px, py, g) <= TILE)) bad.push(`${chair}: seat within a tile of a door gap`);
+        const dy = p.position.y * TILE - py;
+        if (faces === 'north' ? dy >= 0 : dy <= -TILE) bad.push(`${chair}: the PC is not on the side the chair faces`);
+        if (Math.abs((p.position.x + 0.5) * TILE - px) > 1.5 * TILE) bad.push(`${chair}: more than 1.5 tiles to the side of the PC`);
+    }
+    assert.deepEqual(bad, []);
 });
