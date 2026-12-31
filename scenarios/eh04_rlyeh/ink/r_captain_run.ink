@@ -30,6 +30,8 @@ VAR r_order_heard = false
 // moored to the city until the player cuts the line (r_cast_off, synced). The handler's mappings start the closing on it.
 VAR v_lost_done = false
 VAR r_cast_off = false
+// Synced: the player answered "Not yet."; her mapping reminds them 15 s later.
+VAR r_cast_wait = false
 
 === start ===
 {
@@ -131,7 +133,10 @@ Captain Abena Owusu: We're still moored to the city, and he's dragging it under.
     ~ r_cast_off = true
     #exit_conversation
     -> start
-+ [Leave her. #kind:leave]
++ [Not yet. #kind:leave]
+    Captain Abena Owusu: Don't be long about it.
+    #set_global:r_cast_wait:true
+    ~ r_cast_wait = true
     #exit_conversation
     -> start
 

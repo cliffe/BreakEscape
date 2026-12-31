@@ -234,6 +234,8 @@ v_roles = [
     "v_lost_started": false,
     "v_lost_done": false,
     "r_cast_off": false,
+    "r_cast_wait": false,
+    "r_door_said": false,
     "r_closing": false,
     "pq_finale": false,
     "deduction_closed": false,
@@ -1220,7 +1222,8 @@ end
     a reload), then per mark a dip (and the shake at gaping) and a text. The dips take no condition; the delay parks them
     while a chat or minigame is open. A jump plays only the top mark's text. %>
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 0, "message": "See the new bar? That's the Door up the steps." } },
-            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "It's shut for now. Keep it that way." } },
+            { "eventPattern": "doom_shown", "condition": "data.level < 35 && globalVars.r_door_said !== true", "onceOnly": true, "setGlobal": { "r_door_said": true },
+              "sendTimedMessage": { "delay": 5000, "message": "It's shut for now. Keep it that way." } },
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 10000, "message": "Questions, break-ins, gunshots and fights all open it further." } },
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 15000, "message": "If it opens all the way, the muster starts early, ready or not." } },
             { "eventPattern": "doom_threshold:ajar", "onceOnly": true, "delayMs": 600,
@@ -1253,8 +1256,16 @@ end
                   { 'eventPattern' => 'global_variable_changed:pq_finale', 'condition' => "globalVars.pq_finale === true && globalVars.pq_#{s}_beaten === true",
                     'unlockTask' => 'r_find_cultists', 'completeTask' => 'r_find_cultists' } }.push(
                   { 'eventPattern' => 'global_variable_changed:pq_finale',
-                    'condition' => (['globalVars.pq_finale === true'] + %w[solheim brooks bell ito karimi].map { |s| "globalVars.pq_#{s}_beaten !== true" }).join(' && '),
-                    'unlockTask' => 'r_find_cultists', 'skipTask' => 'r_find_cultists' }).map(&:to_json).join(",\n            ") %>
+                    'condition' => (['globalVars.pq_finale === true'] + %w[solheim brooks bell ito karimi].flat_map { |s| ["globalVars.pq_#{s}_beaten !== true", "globalVars.pq_#{s}_wronged !== true"] }).join(' && '),
+                    'unlockTask' => 'r_find_cultists', 'skipTask' => 'r_find_cultists' }).map(&:to_json).join(",\n            ") %>,
+<%# RY40, appended last. Any knock-out ticks the task at the muster, so the rows above cover the other flag too; the
+    skip now means nobody was knocked out. Then the Handler's twin for a meter already past Shut when first shown:
+    r_door_said keeps it to one of the two lines in a game. %>
+            <%= %w[solheim brooks bell ito karimi].map { |s|
+                  { 'eventPattern' => 'global_variable_changed:pq_finale', 'condition' => "globalVars.pq_finale === true && globalVars.pq_#{s}_wronged === true",
+                    'unlockTask' => 'r_find_cultists', 'completeTask' => 'r_find_cultists' }.to_json }.join(",\n            ") %>,
+            { "eventPattern": "doom_shown", "condition": "data.level >= 35 && globalVars.r_door_said !== true", "onceOnly": true, "setGlobal": { "r_door_said": true },
+              "sendTimedMessage": { "delay": 5000, "message": "It's already moving. Don't let it open any further." } }
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
@@ -1513,18 +1524,26 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
            'behavior' => { 'initiallyHidden' => true },
            # RY37 (nobody stopped, full grade only): when the lost ram ends she opens the cut-the-line chat herself; the
            # cut shakes the deck with the slam's thud and she says what it saved. A reload before the cut leaves her
-           # offering it from her start knot.
+           # offering it from her start knot, and the last two rows (RY40) open it again on the load or the walk back.
            'eventMappings' => v_shown.call("globalVars.rlyeh_grade !== ''") + [
-             { 'eventPattern' => 'cthulhu_lost', 'condition' => "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true",
-               'onceOnly' => true, 'delayMs' => 2500, 'waitUntilIdle' => true, 'recheckAtOpen' => true,
+             { 'eventPattern' => 'cthulhu_lost', 'condition' => "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true && globalVars.r_closing !== true",
+               'onceOnly' => true, 'delayMs' => 2500, 'waitUntilIdle' => true, 'maxWaitMs' => 600_000, 'recheckAtOpen' => true,
                'conversationMode' => 'person-chat', 'targetKnot' => 'cast_off' },
              { 'eventPattern' => 'global_variable_changed:r_cast_off', 'condition' => 'globalVars.r_cast_off === true', 'onceOnly' => true, 'delayMs' => 300,
                'actions' => [{ 'type' => 'screen_shake', 'strength' => 6, 'durationMs' => 1200, 'inRooms' => ['run_deck'] },
                              { 'type' => 'play_sound', 'sound' => 'body_fall', 'inRooms' => ['run_deck'] }] },
              { 'eventPattern' => 'global_variable_changed:r_cast_off', 'condition' => 'globalVars.r_cast_off === true', 'onceOnly' => true,
                'barkDelay' => 2200, 'barkInRoomOnly' => true,
-               'bark' => "We're free of the city. She'll get us home, but the Door stays open behind us." }
-           ] }
+               'bark' => "We're free of the city. She'll get us home, but the Door stays open behind us." },
+             # RY40, appended last. "Not yet." gets one reminder. The chat comes back after a reload (game_loaded, or the
+             # walk back up to the run deck, since a reload starts on the bridge with her not yet registered).
+             { 'eventPattern' => 'global_variable_changed:r_cast_wait', 'condition' => 'globalVars.r_cast_wait === true && globalVars.r_cast_off !== true && globalVars.r_closing !== true',
+               'onceOnly' => true, 'delayMs' => 15_000, 'barkInRoomOnly' => true, 'bark' => "Don't leave it long. Cut that line." }
+           ] + %w[game_loaded room_entered:run_deck].map { |ev|
+             { 'eventPattern' => ev, 'condition' => "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true && globalVars.v_lost_done === true && globalVars.r_closing !== true",
+               'delayMs' => 2500, 'waitUntilIdle' => true, 'maxWaitMs' => 600_000, 'recheckAtOpen' => true,
+               'conversationMode' => 'person-chat', 'targetKnot' => 'cast_off' }
+           } }
 %>
       "npcs": <%= JSON.pretty_generate(v_run) %>,
       "objects": [

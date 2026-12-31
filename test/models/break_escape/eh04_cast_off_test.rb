@@ -44,25 +44,27 @@ module BreakEscape
       Array(npc['eventMappings'])
     end
 
-    # Mapping conditions here are `&&` chains of comparisons on globals; anything else fails the test loudly.
-    def holds?(condition, state)
+    # Mapping conditions here are `&&` chains of comparisons on globals (or the event's data); anything else fails the
+    # test loudly.
+    def holds?(condition, state, data = {})
       return true if condition.nil?
 
       condition.split('&&').map(&:strip).all? do |clause|
-        m = clause.match(/\AglobalVars\.(\w+) (===|!==|>=) (true|false|\d+|'[^']*')\z/)
+        m = clause.match(/\A(globalVars|data)\.(\w+) (===|!==|>=|<) (true|false|\d+|'[^']*')\z/)
         assert m, "a condition this test cannot read: #{clause}"
-        have = state[m[1]]
-        want = m[3].start_with?("'") ? m[3][1..-2] : JSON.parse(m[3])
-        case m[2]
+        have = (m[1] == 'data' ? data : state)[m[2]]
+        want = m[4].start_with?("'") ? m[4][1..-2] : JSON.parse(m[4])
+        case m[3]
         when '===' then have == want
         when '!==' then have != want
-        else have.to_i >= want
+        when '>=' then have.to_i >= want
+        else have.to_i < want
         end
       end
     end
 
-    def fired(npc_id, event, state)
-      mappings(npc_id).select { |m| m['eventPattern'] == event && holds?(m['condition'], state) }
+    def fired(npc_id, event, state, data = {})
+      mappings(npc_id).select { |m| m['eventPattern'] == event && holds?(m['condition'], state, data) }
     end
 
     # The handler's rows for one event, applied to the state.
@@ -71,8 +73,8 @@ module BreakEscape
       state
     end
 
-    def auto_offered?(state)
-      fired('captain_run', 'cthulhu_lost', state).any? { |m| m['targetKnot'] == 'cast_off' }
+    def auto_offered?(state, event = 'cthulhu_lost')
+      fired('captain_run', event, state).any? { |m| m['targetKnot'] == 'cast_off' }
     end
 
     def talk(state, pick: nil)
@@ -114,10 +116,20 @@ module BreakEscape
       refute_includes talk(state)['choices'], CUT
     end
 
-    test 'nobody stopped: leaving her keeps the cut on offer' do
+    test 'nobody stopped: "Not yet." gets one reminder and keeps the cut on offer' do
       state = ram_ends(state_for('full', none_stopped: true))
-      after = talk(state, pick: 'Leave her.')
+      # Closing the chat without choosing changes nothing: talking to her gives the same knot.
+      assert_equal [CUT, 'Not yet.'], talk(state)['choices']
+      after = talk(state, pick: 'Not yet.')
       refute_includes after['tags'], 'set_global:r_cast_off:true'
+      assert_includes after['tags'], 'set_global:r_cast_wait:true'
+      state['r_cast_wait'] = true
+      barks = fired('captain_run', 'global_variable_changed:r_cast_wait', state)
+      assert_equal [15_000], barks.map { |m| m['delayMs'] }
+      assert barks.first['bark']
+      %w[r_cast_off r_closing].each do |g|
+        assert_empty fired('captain_run', 'global_variable_changed:r_cast_wait', state.merge(g => true)), g
+      end
       assert_includes talk(state)['choices'], CUT
       cut(state)
       assert_equal true, state['r_closing']
@@ -127,6 +139,15 @@ module BreakEscape
       state = state_for('full', none_stopped: true, v_lost_done: true)
       deliver('game_loaded', state)
       assert_equal false, state['r_closing']
+      # Her chat comes back by itself, on the load or on the walk back up to the run deck, as often as needed.
+      %w[game_loaded room_entered:run_deck].each do |event|
+        assert auto_offered?(state, event), event
+        rows = fired('captain_run', event, state).select { |m| m['targetKnot'] == 'cast_off' }
+        assert rows.none? { |m| m['onceOnly'] }, event
+        refute auto_offered?(state.merge('r_cast_off' => true), event), "#{event} after the cut"
+        refute auto_offered?(state.merge('r_closing' => true), event), "#{event} once closing"
+        refute auto_offered?(state.merge('v_lost_done' => false), event), "#{event} before the ram ends"
+      end
       assert_includes talk(state)['choices'], CUT
       cut(state)
       assert_equal true, state['r_closing']
@@ -146,6 +167,9 @@ module BreakEscape
         label = "#{grade}, nobody stopped #{none_stopped}"
         state = state_for(grade, none_stopped: none_stopped, r_lost_go: lost.include?([grade, none_stopped]))
         refute auto_offered?(state), label
+        %w[game_loaded room_entered:run_deck].each do |event|
+          refute auto_offered?(state.merge('v_lost_done' => true), event), "#{label}: #{event}"
+        end
         refute_includes talk(state)['choices'], CUT, label
         next unless state['r_lost_go']
 
@@ -154,6 +178,46 @@ module BreakEscape
         refute_includes talk(ended)['choices'], CUT, label
         reloaded = deliver('game_loaded', state.merge('v_lost_done' => true))
         assert_equal true, reloaded['r_closing'], "#{label}: after a reload"
+      end
+    end
+
+    test 'the run deck task stays on screen from the watch until the closing' do
+      completes = lambda do |task|
+        sc['triggers'].select { |t| t['actions'].any? { |a| a['type'] == 'complete_task' && a['taskId'] == task } }
+                      .map { |t| t['on'] }
+      end
+      talk_task = sc['objectives'].flat_map { |a| a['tasks'] }.find { |t| t['taskId'] == 'r_talk_run' }
+      assert_equal 'r_use_run', talk_task.dig('onComplete', 'unlockTask')
+      assert_includes completes.call('r_talk_run'), 'global_variable_changed:r_lost_go'
+      assert_equal ['global_variable_changed:r_closing'], completes.call('r_use_run')
+    end
+
+    test "the Handler's first word on the Door matches the meter, and only one of the two is ever said" do
+      shown = lambda do |state, level|
+        fired('handler', 'doom_shown', state, { 'level' => level }).select { |m| m.dig('setGlobal', 'r_door_said') }
+                                                                  .map { |m| m.dig('sendTimedMessage', 'message') }
+      end
+      ajar = sc.dig('doom', 'thresholds', 0, 'at')
+      fresh = sc['globalVariables']
+      shut = shown.call(fresh, ajar - 1)
+      moving = shown.call(fresh, ajar)
+      assert_equal 1, shut.size
+      assert_equal 1, moving.size
+      refute_equal shut, moving
+      assert_empty shown.call(fresh.merge('r_door_said' => true), ajar - 1)
+      assert_empty shown.call(fresh.merge('r_door_said' => true), ajar)
+    end
+
+    test 'the knock-out task is ticked for any suspect knocked out, and skipped only when nobody was' do
+      settle = lambda do |more|
+        rows = fired('handler', 'global_variable_changed:pq_finale', sc['globalVariables'].merge('pq_finale' => true, **more))
+        [rows.any? { |m| m['completeTask'] == 'r_find_cultists' }, rows.any? { |m| m['skipTask'] == 'r_find_cultists' }]
+      end
+      assert_equal [false, true], settle.call({})
+      %w[solheim brooks bell ito karimi].each do |s|
+        %w[beaten wronged].each do |k|
+          assert_equal [true, false], settle.call({ "pq_#{s}_#{k}" => true }), "#{s} #{k}"
+        end
       end
     end
 

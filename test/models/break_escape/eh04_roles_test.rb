@@ -369,7 +369,9 @@ module BreakEscape
               %w[conversation_closed:handler_here global_variable_changed:pq_finale] +
               # RY37's closing rows, then RY39's knock-out task rows (one per suspect and one for none).
               %w[cthulhu_lost game_loaded global_variable_changed:r_cast_off game_loaded] +
-              %w[global_variable_changed:pq_finale] * 6
+              %w[global_variable_changed:pq_finale] * 6 +
+              # RY40: the knock-out task's rows for the other flag, then the Door line's twin.
+              %w[global_variable_changed:pq_finale] * 5 + %w[doom_shown]
       assert_equal meter, handler_maps.last(meter.size).map { |m| m['eventPattern'] }
       older = handler_maps[0...-meter.size]
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +
