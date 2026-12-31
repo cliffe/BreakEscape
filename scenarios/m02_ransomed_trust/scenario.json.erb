@@ -3907,10 +3907,12 @@ ops_escrow_bed4 = [
     page is declared last, with an explicit position, since IT's notes sprites are claimed. %>
         { "type": "dirty_mugs1", "id": "gary_mug", "name": "Gary's Mug", "takeable": false,
           "position": { "x": 5.6, "y": 4.2 },
+          "observations": "Stone cold. He drinks it anyway.",
           "private": true, "owner": ["gary_whitlock"],
           "affordance": { "satisfies": "caffeine", "restores": 30, "useSeconds": 4, "capacity": 1,
                           "useSound": "drink_gulp", "seat": "stand", "useFrom": { "dx": 0.5, "dy": 1.45 } } },
-        { "type": "photocopier", "id": "it_photocopier", "name": "Photocopier", "takeable": false },
+        { "type": "photocopier", "id": "it_photocopier", "name": "Photocopier", "takeable": false,
+          "observations": "A floor-standing copier. It needs no network, which makes it one of the few things in here still working." },
         { "type": "notes", "id": "it_copier_page", "name": "Downtime Fault Log", "takeable": true, "readable": true,
           "position": { "x": 6.92, "y": 6.55 },
           "text": "ST. CATHERINE'S REGIONAL -- IT DOWNTIME FAULT LOG\n\nUse while clinical systems are unavailable.\nOne entry per fault. Hand to IT at handover.\n\nEntry 1\nTIME:\n______\nWARD:\n______\nEQUIPMENT / SYSTEM:\n__________\nFAULT:\n__________\nREPORTED BY:\n__________\n\nEntry 2\nTIME:\n______\nWARD:\n______\nEQUIPMENT / SYSTEM:\n__________\nFAULT:\n__________\nREPORTED BY:\n__________\n\nEntry 3\nTIME:\n______\nWARD:\n______\nEQUIPMENT / SYSTEM:\n__________\nFAULT:\n__________\nREPORTED BY:\n__________",
