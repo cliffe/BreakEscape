@@ -103,7 +103,7 @@
                  "visible":true,
                  "width":43,
                  "x":65,
-                 "y":180
+                 "y":172
                 }, 
                 {
                  "gid":311,
@@ -115,7 +115,7 @@
                  "visible":true,
                  "width":24,
                  "x":108,
-                 "y":178
+                 "y":176
                 }],
          "opacity":1,
          "type":"objectgroup",
