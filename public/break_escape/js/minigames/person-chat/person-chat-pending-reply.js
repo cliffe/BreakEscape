@@ -17,7 +17,8 @@ const PRESENTATION_OR_NAVIGATION = new Set([
     'helpdesk_request',           // opens the IT request form once the line is shown, as trigger_minigame does
     'speaker', 'player', 'npc',   // who is talking
     'delivery',                   // the line's voice note (tts-delivery.js): no state
-    'kind'                        // a choice's kind icon (choice-kinds.js); only lands on a line when misplaced
+    'kind',                       // a choice's kind icon (choice-kinds.js); only lands on a line when misplaced
+    'show_item'                   // an icon with the line (ui/item-flash.js): no state
 ]);
 
 export function tagAction(tag) {

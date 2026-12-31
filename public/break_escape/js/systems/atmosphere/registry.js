@@ -277,6 +277,7 @@ export function createRegistry(options = {}) {
             update: typeof def.update === 'function' ? def.update : null,
             destroy: typeof def.destroy === 'function' ? def.destroy : null,
             light: typeof def.light === 'function' ? def.light : null,
+            redraw: typeof def.redraw === 'function' ? def.redraw : null,
         });
         effectList = [...effects.values()];
         lightList = effectList.filter(e => e.light);
@@ -674,8 +675,17 @@ export function createRegistry(options = {}) {
         }
     }
 
+    /** A display setting changed: an effect with redraw() shows it now, though the menu has the scene paused. */
+    function redraw() {
+        for (const effect of effectList) {
+            const byRoom = instances.get(effect.id);
+            if (!byRoom?.size || !effect.redraw) continue;
+            try { effect.redraw(byRoom); } catch (e) { console.warn(`atmosphere: ${effect.id} redraw threw`, e); }
+        }
+    }
+
     return {
-        registerEffect, registerTicker, hasRoomLight, stampRoomLight, listEffects, effectOn, effectConfig, effectiveLevel, offInCurrentRoom, setLevel, setOff, applySettings, clearAutoCap,
+        registerEffect, redraw, registerTicker, hasRoomLight, stampRoomLight, listEffects, effectOn, effectConfig, effectiveLevel, offInCurrentRoom, setLevel, setOff, applySettings, clearAutoCap,
         update, activeCount, spriteCount, visibleRoomIds, governor,
         /** Called after the level, the off list or the governor changes (Settings redraws its note). */
         onChange(fn) { deps.onChange = fn; },

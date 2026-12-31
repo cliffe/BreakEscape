@@ -22,7 +22,7 @@ test('defaults: level full, nothing switched off, existing defaults unchanged', 
     assert.equal(ds.DEFAULTS.atmosphereLevel, 'full');
     assert.deepEqual(ds.DEFAULTS.atmosphereOff, []);
     assert.deepEqual({ ...ds.DEFAULTS, atmosphereLevel: 0, atmosphereOff: 0 },
-        { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 0, atmosphereOff: 0, textAdvance: 'auto', roomLighting: 'full', passwordHints: false });
+        { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 0, atmosphereOff: 0, textAdvance: 'auto', roomLighting: 'full', passwordHints: false, shadowStyle: 'gradient' });
     assert.deepEqual(ds.ATMOSPHERE_LEVELS.map(l => l.value), ['full', 'reduced', 'off']);
 });
 
@@ -66,4 +66,15 @@ test('keys.js lists exactly the effect keys the schema knows', () => {
     const keys = [...read(join(js, 'systems/atmosphere/keys.js')).matchAll(/\{ id: '(\w+)'/g)].map(m => m[1]).sort();
     const schema = JSON.parse(read(join(root, 'scripts/scenario-schema.json')));
     assert.deepEqual(keys, Object.keys(schema.definitions.atmosphere.properties).sort());
+});
+
+test('shadow style: gradient by default, checkered on request, published as window.beShadowStyle at once', () => {
+    assert.deepEqual(ds.SHADOW_STYLES.map(m => m.value), ['gradient', 'checkered']);
+    assert.equal(ds.shadowStyleMode(undefined), 'gradient');
+    assert.equal(ds.shadowStyleMode('dither'), 'gradient');
+    ds.updateDisplaySettings({ shadowStyle: 'checkered' });
+    assert.equal(globalThis.window.beShadowStyle, 'checkered');
+    assert.equal(JSON.parse(store.be_display_settings).shadowStyle, 'checkered');
+    ds.updateDisplaySettings({ shadowStyle: 'gradient' });
+    assert.equal(globalThis.window.beShadowStyle, 'gradient');
 });
