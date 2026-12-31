@@ -4243,8 +4243,8 @@
           }
         },
         {
-          "type": "notes",
-          "id": "lodge_terrace_deckchairs", "noticeStyle": "panel",
+          "type": "lodge_deckchairs1",
+          "id": "lodge_terrace_deckchairs",
           "name": "Deckchairs",
           "takeable": false,
           "position": { "x": 1.2, "y": 5.7 },
@@ -4252,8 +4252,8 @@
           "affordance": { "satisfies": ["fresh_air"], "restores": 60, "useSeconds": 40, "capacity": 2, "seat": false, "chatter": "cooler", "useFrom": { "dx": 1.4, "dy": 0.5 } }
         },
         {
-          "type": "notes",
-          "id": "lodge_terrace_cafe_set", "noticeStyle": "panel",
+          "type": "lodge_cafe_set1",
+          "id": "lodge_terrace_cafe_set",
           "name": "Cafe table",
           "takeable": false,
           "position": { "x": 7.8, "y": 5.3 },
@@ -5586,8 +5586,8 @@
           "minigameData": { "logSource": "lodge_door_log" }
         },
         <%# Office life slice 2C: Siobhan's work away from her desk: the ledgers on the low bookcase and the post basket, hers alone. %>
-        {"type": "notes", "id": "lodge_office_ledgers", "noticeStyle": "panel", "name": "Lodge ledgers", "takeable": false, "position": {"x": 1.25, "y": 4.69}, "sprite": "eh_lodge_bookcase_low", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 1.8, "dy": 1.0}}},
-        {"type": "notes", "id": "lodge_office_post_basket", "noticeStyle": "panel", "name": "Post basket", "takeable": false, "position": {"x": 3.84, "y": 7.44}, "sprite": "lodge_wicker_basket1", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.25, "dy": -0.6}}}
+        {"type": "eh_lodge_bookcase_low", "id": "lodge_office_ledgers","name": "Lodge ledgers", "takeable": false, "position": {"x": 1.25, "y": 4.69}, "sprite": "eh_lodge_bookcase_low", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 1.8, "dy": 1.0}}},
+        {"type": "lodge_wicker_basket1", "id": "lodge_office_post_basket","name": "Post basket", "takeable": false, "position": {"x": 3.84, "y": 7.44}, "sprite": "lodge_wicker_basket1", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.25, "dy": -0.6}}}
       ]
     },
     "lodge_cloakroom": {
