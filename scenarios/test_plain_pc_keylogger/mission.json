@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: keylogger on a password PC",
+  "description": "One office worker with no account lives by their needs. Fit a keylogger at their password PC, wait for them to come back from a coffee or a rest, and use what it caught.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 5,
+  "test_type": "captured_passwords",
+  "test_objective": "Prove that a keylogger pays off on a plain-password PC with mission data only: nothing before the catch, the password listed after the owner returns, and the PC opening with it."
+}

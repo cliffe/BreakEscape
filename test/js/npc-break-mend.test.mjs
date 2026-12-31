@@ -436,8 +436,8 @@ const goHome = o => { o.w.pos.amara.x = 100; o.w.pos.amara.y = 500; o.sys.onArri
 test('needsMinHomeS: an urgent need waits while walking home and for the stay at home', () => {
     const o = afterCoffee(30);
     urge(o);
-    o.ticks(100 * S);
-    assert.equal(o.sys.getState('amara').job, null, 'held while returning, however long');
+    o.ticks(10 * S);
+    assert.equal(o.sys.getState('amara').job, null, 'held while returning');
     goHome(o);
     o.ticks(29 * S);
     assert.equal(o.sys.getState('amara').job, null, 'held at home');
@@ -488,6 +488,35 @@ test('needsMinHomeS does not hold a lure: dropped food', () => {
     urge(o);
     o.ticks(2 * S);
     assert.equal(o.sys.getState('amara').job?.targetId, 'biscuits');
+});
+
+/** The walk home given up for good (a taken or unreachable home cell). */
+function abandoned(minHome) {
+    const o = afterCoffee(minHome);
+    const s = o.sys.states.get('amara');
+    s.returnAbandons = 100;
+    o.sys._abandonReturn(s, o.w.world.npcPos('amara'));
+    s.returnLate = 99;   // no late walks left
+    return { o, s };
+}
+
+test('needsMinHomeS ends that long after a walk home is given up', () => {
+    const { o, s } = abandoned(30);
+    o.ticks(29 * S);
+    assert.ok(s.homeHold, 'still held');
+    o.ticks(2 * S);
+    assert.equal(s.homeHold, null);
+    urge(o);
+    o.ticks(2);
+    assert.equal(s.job?.targetId, 'office_coffee');
+});
+
+test('needsMinHomeS: an urgent need passes the hold once home is given up', () => {
+    const { o, s } = abandoned(300);
+    o.ticks(2);
+    urge(o);
+    o.ticks(2);
+    assert.equal(s.job?.targetId, 'office_coffee');
 });
 
 // ── the menu on a fixed object ──

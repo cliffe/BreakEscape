@@ -1181,9 +1181,16 @@ export function handleObjectInteraction(sprite) {
     // through window and inert until it is installed.
     if (!sprite._beActionMenuBypass && window.maybeShowObjectActionMenu?.(sprite)) return;
 
-    // Break and mend: a spoiled object gives nothing. A readable dispenser still reads; its
-    // take is refused in dispensers.use
-    if (!window.dispensers?.readableKind?.(sprite) && window.spoiledRefusal?.(sprite)) return;
+    // Break and mend: a spoiled object refuses its own use only; fitting, its lock and contents,
+    // taking and reading carry on. A dispenser's take is refused in dispensers.use too
+    if (window.spoiledUseRefusal?.(sprite)) return;
+
+    // A shared PC (NPC_NEEDS_SYSTEM 5.14) somebody is using does not open for the player
+    const inUse = window.npcNeedsSystem?.refuseOpening?.(sprite.scenarioData.id || sprite.objectId);
+    if (inUse) {
+        window.gameAlert?.(inUse, 'info', '', hintToastMs(inUse), { whole: true });
+        return;
+    }
 
     // A container hand-off whose read waited for its warning (utils/read-action.js): past the
     // warning, it reads here unless its open is still to be decided. A locked one (flag locks,

@@ -1145,14 +1145,15 @@ test('city layer (SEA13): out of the room\'s lit area, tinted to the room\'s amb
     for (const x of [none, nocity, plain]) x.v.destroy();
 });
 
-test('run deck art set: loads the city beside the room picture, a file that is there at the size the view expects; no hull sheet (ART1\'s PR brings it with its own picture)', async () => {
+test('run deck art set: loads the city and the hull sheet beside the room picture, files that are there at the size the view expects', async () => {
     const { ART_SETS } = await import('../../public/break_escape/js/systems/art-sets.js');
     const { readFileSync } = await import('node:fs');
     const { SCENERY } = await import('../../public/break_escape/js/systems/cthulhu-scenery.js');
     const files = ART_SETS.eh04k_run_deck.files;
     const size = (url) => { const b = readFileSync(new URL(`../../public/break_escape/assets/${url}`, import.meta.url)); return [b.readUInt32BE(16), b.readUInt32BE(20)]; };
-    assert.equal(files.find((x) => x.key === 'eh04k_run_deck_hull'), undefined, 'no hull sheet: it was cut from another deck picture');
-    const want = { eh04k_run_deck_city: [SCENERY.city.w, SCENERY.city.h] };
+    // The hull sheet lies over the fight's sea in the room's rect: it is the room picture's size.
+    const room = files.find((x) => x.key === 'eh04k_run_deck');
+    const want = { eh04k_run_deck_city: [SCENERY.city.w, SCENERY.city.h], eh04k_run_deck_hull: size(room.url) };
     for (const [key, wh] of Object.entries(want)) {
         const f = files.find((x) => x.key === key);
         assert.ok(f && f.kind === 'image', `${key} is loaded`);
