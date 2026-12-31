@@ -233,6 +233,7 @@ v_roles = [
     "r_lost_go": false,
     "v_lost_started": false,
     "v_lost_done": false,
+    "r_cast_off": false,
     "r_closing": false,
     "pq_finale": false,
     "deduction_closed": false,
@@ -1153,12 +1154,14 @@ end
     Reload cover: the game_loaded row waits 2 s, because the fight module is a dynamic import that may not be listening
     when game_loaded fires; the run-deck row covers a player who reloads elsewhere and walks back. The engine itself
     replays a started-not-done ram; nothing replays a go set before the start event landed, hence r_lost_go here.
-    v_lost_done is never re-sent, so the game_loaded closing row covers a reload after the ram. Not onceOnly. %>
+    v_lost_done is never re-sent, so the game_loaded closing row covers a reload after the ram. Not onceOnly.
+    RY37: with nobody stopped the two closing rows below stand down; the closing waits for the cut line (r_cast_off), and
+    the fed grade (which can also have nobody stopped) gets its own two rows at the end of this list. %>
             { "eventPattern": "global_variable_changed:r_lost_go", "condition": "globalVars.r_lost_go === true && globalVars.v_lost_done !== true", "emitEvent": "cthulhu_lost_start" },
             { "eventPattern": "game_loaded", "condition": "globalVars.r_lost_go === true && globalVars.v_lost_done !== true", "delayMs": 2000, "emitEvent": "cthulhu_lost_start" },
             { "eventPattern": "room_entered:run_deck", "condition": "globalVars.r_lost_go === true && globalVars.v_lost_done !== true", "emitEvent": "cthulhu_lost_start" },
-            { "eventPattern": "cthulhu_lost", "condition": "globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
-            { "eventPattern": "game_loaded", "condition": "globalVars.v_lost_done === true && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
+            { "eventPattern": "cthulhu_lost", "condition": "globalVars.r_closing !== true && globalVars.r_none_stopped !== true", "setGlobal": { "r_closing": true } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.v_lost_done === true && globalVars.r_closing !== true && globalVars.r_none_stopped !== true", "setGlobal": { "r_closing": true } },
 <%# Laptop slice: a wrong technique on the survey laptop's real weakness warns once, then closes that weakness (fixedIf). Shut row first. Never "switched off": a keyboard sign-in still lets a remote session open. %>
 <% v_lap_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bell_laptop_warned" %>
             <%= [["#{v_lap_base} === true", 'lap_bell_laptop_shut', "That technique doesn't fit either. The survey laptop has installed the update it was missing. You can still sign in at its keyboard."],
@@ -1236,7 +1239,14 @@ end
             { "eventPattern": "conversation_closed:handler_here", "onceOnly": true, "setGlobal": { "s_door_shown": true } },
 <%# RY31 step 1b, appended last: once the player has gone below, the Handler names the run deck and the way there. %>
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.pq_finale === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Get to the run deck. From the bridge, go west onto the open deck, then north." } }
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Get to the run deck. From the bridge, go west onto the open deck, then north." } },
+<%# RY37, appended last. The fed grade's closing after the lost ram, now that the two rows above wait when nobody was
+    stopped. Then nobody stopped (full): the cut line starts the closing once its lurch and the captain's line have
+    played, and a reload after the cut starts it at once. %>
+            { "eventPattern": "cthulhu_lost", "condition": "globalVars.rlyeh_grade === 'fed' && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.v_lost_done === true && globalVars.rlyeh_grade === 'fed' && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
+            { "eventPattern": "global_variable_changed:r_cast_off", "condition": "globalVars.r_cast_off === true && globalVars.r_closing !== true", "delayMs": 7000, "setGlobal": { "r_closing": true } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.r_cast_off === true && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } }
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
@@ -1474,7 +1484,8 @@ end
 <%
 v_shown = ->(cond) { [{ 'eventPattern' => 'room_entered:run_deck', 'condition' => cond, 'setVisible' => true }] }
 v_run = [1, 2].map do |n|
-  cond = "globalVars.rlyeh_grade !== ''" + (n == 2 ? " && globalVars.rlyeh_grade !== 'best'" : '')
+  # RY37: the figure at the rail goes with the cut mooring line, and stays gone after a reload.
+  cond = "globalVars.rlyeh_grade !== ''" + (n == 2 ? " && globalVars.rlyeh_grade !== 'best'" : " && globalVars.r_cast_off !== true")
   patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
                                      'waypoints' => [{ 'x' => 6, 'y' => 7.5, 'dwellTime' => 1500 }, { 'x' => 6, 'y' => 5.75, 'dwellTime' => 6000 }] } } : {}
   { 'id' => "r_deep_#{n}", 'displayName' => 'Figure at the rail', 'npcType' => 'person',
@@ -1482,13 +1493,29 @@ v_run = [1, 2].map do |n|
     'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
     'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
-    'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:rlyeh_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
+    'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:rlyeh_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) +
+                       (n == 1 ? [{ 'eventPattern' => 'global_variable_changed:r_cast_off', 'condition' => 'globalVars.r_cast_off === true',
+                                    'onceOnly' => true, 'setVisible' => false }] : []) }
 end
 v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcType' => 'person', 'position' => { 'x' => 5, 'y' => 4 },
            'spriteSheet' => 'abena_owusu', 'spriteVisemes' => 'assets/characters/abena_owusu_visemes.png',
            'storyPath' => v_ink.call('captain_run'), 'currentKnot' => 'start', 'nonCombatant' => true,
            'voice' => JSON.parse(v_voice.fetch('captain')),
-           'behavior' => { 'initiallyHidden' => true }, 'eventMappings' => v_shown.call("globalVars.rlyeh_grade !== ''") }
+           'behavior' => { 'initiallyHidden' => true },
+           # RY37 (nobody stopped, full grade only): when the lost ram ends she opens the cut-the-line chat herself; the
+           # cut shakes the deck with the slam's thud and she says what it saved. A reload before the cut leaves her
+           # offering it from her start knot.
+           'eventMappings' => v_shown.call("globalVars.rlyeh_grade !== ''") + [
+             { 'eventPattern' => 'cthulhu_lost', 'condition' => "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true",
+               'onceOnly' => true, 'delayMs' => 2500, 'waitUntilIdle' => true, 'recheckAtOpen' => true,
+               'conversationMode' => 'person-chat', 'targetKnot' => 'cast_off' },
+             { 'eventPattern' => 'global_variable_changed:r_cast_off', 'condition' => 'globalVars.r_cast_off === true', 'onceOnly' => true, 'delayMs' => 300,
+               'actions' => [{ 'type' => 'screen_shake', 'strength' => 6, 'durationMs' => 1200, 'inRooms' => ['run_deck'] },
+                             { 'type' => 'play_sound', 'sound' => 'body_fall', 'inRooms' => ['run_deck'] }] },
+             { 'eventPattern' => 'global_variable_changed:r_cast_off', 'condition' => 'globalVars.r_cast_off === true', 'onceOnly' => true,
+               'barkDelay' => 2200, 'barkInRoomOnly' => true,
+               'bark' => "We're free of the city. She'll get us home, but the Door stays open behind us." }
+           ] }
 %>
       "npcs": <%= JSON.pretty_generate(v_run) %>,
       "objects": [
@@ -1571,7 +1598,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "Three rams. He came apart, pulled himself back together, and the stone door shut on him under black water. He's asleep again, and still alive.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" },
         { "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true" },
         { "text": "You didn't stop a single cultist.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true" },
-        { "text": "The Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true" },
+        { "text": "The Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. You cut her loose from the city, and the Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true" },
         { "text": "You got all five wrong. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split. Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.", "condition": "globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1 && globalVars.r_none_stopped !== true || globalVars.r_wronged_n === 1 && globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2 && globalVars.r_none_stopped !== true || globalVars.r_wronged_n === 2 && globalVars.rlyeh_grade === 'fed'" },

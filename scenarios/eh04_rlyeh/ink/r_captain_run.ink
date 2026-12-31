@@ -26,11 +26,17 @@ VAR v_lamp_engine = ""
 VAR v_lamp_wheel = ""
 // Local: the full order has been given once; from then on she gives the short one.
 VAR r_order_heard = false
+// RY37: nobody stopped (full grade only). The lost ram is over (v_lost_done, the fight's own global); the ship is still
+// moored to the city until the player cuts the line (r_cast_off, synced). The handler's mappings start the closing on it.
+VAR v_lost_done = false
+VAR r_cast_off = false
 
 === start ===
 {
 - rlyeh_grade == "best" or rlyeh_grade == "middle":
     -> turn
+- rlyeh_grade == "full" and r_none_stopped and r_lost_go and v_lost_done and not r_cast_off:
+    -> cast_off
 - r_lost_go:
     Captain Abena Owusu: There's nothing more we can do now.
     + [Leave her. #kind:leave]
@@ -115,6 +121,19 @@ Captain Abena Owusu: He's coming up. We ram him. Take the wheel, head straight a
 Captain Abena Owusu: Go.
 #exit_conversation
 -> start
+
+// RY37: offered only when nobody was stopped and the lost ram has played. Opened by the captain's own mapping on the
+// ram's end, and again from start whenever the player talks to her, until the line is cut.
+=== cast_off ===
+Captain Abena Owusu: We're still moored to the city, and he's dragging it under. Cut the line, or we go down with it.
++ [Cut the line. #kind:say]
+    #set_global:r_cast_off:true
+    ~ r_cast_off = true
+    #exit_conversation
+    -> start
++ [Leave her. #kind:leave]
+    #exit_conversation
+    -> start
 
 === lost ===
 + [Watch the island. #kind:say]
