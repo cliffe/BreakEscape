@@ -1170,27 +1170,30 @@ v_rows = lambda do |id, home|
     { 'eventPattern' => pattern, 'condition' => cond, 'needs' => needs }.merge(extra)
   end
   night = 'globalVars.s_evening_started === true'
-  awake = "#{night} && globalVars.pq_last_bell !== true && globalVars.s_cap_forward !== true && globalVars.s_#{id}_forward !== true"
-  set = { 'set' => v_levels.fetch(id).map { |need, (level, _)| [need, level] }.to_h }
+  # Kit is no suspect, so has no forward flag of their own.
+  forward = (id == 'kit' ? [] : ["s_#{id}_forward"]) + ['s_cap_forward']
+  awake = ([night, 'globalVars.pq_last_bell !== true'] + forward.map { |g| "globalVars.#{g} !== true" }).join(' && ')
+  loaded = home == 'bridge' ? {} : { 'fireOnlyWhenLoaded' => true } # the room_entered twin covers a later load
+  set ={ 'set' => v_levels.fetch(id).map { |need, (level, _)| [need, level] }.to_h }
   away = home != 'bridge'
   rows = []
   if id == 'joan'
     rows << row.call("room_entered:#{home}", night, set, 'onceOnly' => true, 'setGlobal' => { 's_joan_routine_on' => true })
     rows << row.call("room_entered:#{home}", awake, 'resume')
-    rows << row.call('game_loaded', "#{awake} && globalVars.s_joan_routine_on === true", 'resume')
+    rows << row.call('game_loaded', "#{awake} && globalVars.s_joan_routine_on === true", 'resume', loaded)
   else
     rows << row.call('global_variable_changed:s_evening_started', night, set)
     rows << row.call('global_variable_changed:s_evening_started', night, 'resume')
-    rows << row.call('game_loaded', awake, 'resume')
+    rows << row.call('game_loaded', awake, 'resume', loaded)
     if away
       rows << row.call("room_entered:#{home}", night, set, 'onceOnly' => true)
       rows << row.call("room_entered:#{home}", awake, 'resume')
     end
   end
-  ["s_#{id}_forward", 's_cap_forward', 'pq_last_bell'].each do |g|
+  (forward + ['pq_last_bell']).each do |g|
     held = "globalVars.#{g} === true"
     rows << row.call("global_variable_changed:#{g}", held, 'suspend_at_post')
-    rows << row.call('game_loaded', held, 'suspend_at_post')
+    rows << row.call('game_loaded', held, 'suspend_at_post', loaded)
     rows << row.call("room_entered:#{home}", held, 'suspend_at_post') if away
   end
   rows
@@ -1204,13 +1207,13 @@ v_routine = lambda do |npc, home|
   h.to_json
 end
 
-# A painted bunk in each cabin: an unseen spot over it, used from the floor beside it. [x, y, stand dx]
-{ 'dev' => [3.0, 2.0, -1], 'joan' => [1.0, 2.0, 1], 'conor' => [3.0, 2.0, -1],
-  'luis' => [1.0, 2.0, 1], 'beatrix' => [1.0, 2.0, 1] }.each do |s, (x, y, dx)|
+# A painted bunk in each cabin: an unseen spot on the floor beside it, in the middle column, at y 2.8. On the bunk itself
+# the spot sits within click range of the shelf, the boots or the footlocker.
+%w[dev joan conor luis beatrix].each do |s|
   v_objs["cabin_#{s}"] << v_at.call({ 'type' => 'empty_spot1', 'id' => "bunk_#{s}", 'name' => 'Bunk', 'takeable' => false,
                                       'private' => true, 'owner' => s,
                                       'affordance' => { 'satisfies' => 'rest', 'restores' => 60, 'useSeconds' => 45,
-                                                        'capacity' => 1, 'useFrom' => { 'dx' => dx, 'dy' => 0 } } }, x, y)
+                                                        'capacity' => 1, 'useFrom' => { 'dx' => 0, 'dy' => 0 } } }, 2.0, 2.8)
 end
 %>
 

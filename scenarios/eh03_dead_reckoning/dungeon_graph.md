@@ -638,114 +638,123 @@ flowchart TD
   rc_mess_pc_capture_59{"Your keylogger"}
   rc_bosun_locker_60[["Bosun's locker"]]
   rc_relic_concertina_61{"Old concertina"}
-  rc_beatrix_camera_bag_62{"Beatrix's camera bag"}
-  rc_galley_tablet_63[["Galley tablet"]]
-  rc_galley_note_menu_64{"Tomorrow's menu"}
-  rc_galley_note_stores_65{"Stores to order"}
-  rc_galley_note_float_66{"Reminder"}
-  rc_galley_note_watch_67{"Night watch"}
-  rc_s_mark_note_luis_68{"Orders page"}
-  rc_luis_cash_tin_69{"Luis's cash tin"}
-  rc_magazine_luis_70{"Luis's magazine"}
-  rc_snapshot_luis_71{"Luis's snapshot"}
-  rc_postcard_beatrix_72{"Beatrix's postcard"}
-  rc_magazine_beatrix_73{"Beatrix's magazine"}
-  rc_snapshot_beatrix_74{"Beatrix's snapshot"}
-  rc_npc_luis_ferreira_75("Luis Ferreira")
-  rc_gift_steward_card_76{"Cook's pass card"}
-  rc_npc_beatrix_lund_77("Beatrix Lund")
-  rc_gift_pick_78{"Small pick set"}
-  rc_gift_logger_beatrix_79{"Keylogger"}
-  rc_npc_kit_barlow_80("Kit Barlow")
-  rc_cabinet_key_81{"Key cabinet key"}
-  rc_kit_spares_note_82{"Kit's note"}
-  rc_joan_drawer_83{"Log drawer"}
-  rc_hook_board_84[["Key hooks"]]
-  rc_conor_toolbox_key_85{"Small key: Radio toolbox"}
-  rc_engine_clipboard_86{"Stores clipboard"}
-  rc_engine_pc_87[["Engine PC"]]
-  rc_engine_door_log_88{"Door log"}
-  rc_joan_laptop_89{"Joan's laptop"}
-  rc_magazine_joan_90{"Joan's magazine"}
-  rc_snapshot_joan_91{"Joan's snapshot"}
-  rc_npc_joan_kettering_92("Joan Kettering")
-  rc_gift_logger_joan_93{"Keylogger"}
-  rc_npc_engine_laptop_94("Engine laptop")
-  rc_footlocker_dev_95[["Dev's footlocker"]]
-  rc_locker_top_dev_96{"On top"}
-  rc_drawer_key_dev_97{"Small key: Dev's bunk drawer"}
-  rc_case_key_dev_98{"Small key: Document case"}
-  rc_boots_dev_99{"Dev's sea boots"}
-  rc_shelf_dev_100{"Dev's bunk shelf"}
-  rc_bunk_drawer_dev_101[["Dev's bunk drawer"]]
-  rc_keepsake_dev_102{"Wrapped cloth"}
-  rc_case_dev_103[["Dev's document case"]]
-  rc_papers_dev_104{"Papers"}
-  rc_footlocker_joan_105[["Joan's footlocker"]]
-  rc_locker_top_joan_106{"On top"}
-  rc_drawer_key_joan_107{"Small key: Joan's bunk drawer"}
-  rc_boots_joan_108{"Joan's sea boots"}
-  rc_shelf_joan_109{"Joan's bunk shelf"}
-  rc_bunk_drawer_joan_110[["Joan's bunk drawer"]]
-  rc_keepsake_joan_111{"Wrapped cloth"}
-  rc_footlocker_conor_112[["Conor's footlocker"]]
-  rc_locker_top_conor_113{"On top"}
-  rc_drawer_key_conor_114{"Small key: Conor's bunk drawer"}
-  rc_boots_conor_115{"Conor's sea boots"}
-  rc_shelf_conor_116{"Conor's bunk shelf"}
-  rc_bunk_drawer_conor_117[["Conor's bunk drawer"]]
-  rc_keepsake_conor_118{"Wrapped cloth"}
-  rc_footlocker_luis_119[["Luis's footlocker"]]
-  rc_locker_top_luis_120{"On top"}
-  rc_drawer_key_luis_121{"Small key: Luis's bunk drawer"}
-  rc_boots_luis_122{"Luis's sea boots"}
-  rc_shelf_luis_123{"Luis's bunk shelf"}
-  rc_bunk_drawer_luis_124[["Luis's bunk drawer"]]
-  rc_keepsake_luis_125{"Wrapped cloth"}
-  rc_footlocker_beatrix_126[["Beatrix's footlocker"]]
-  rc_locker_top_beatrix_127{"On top"}
-  rc_drawer_key_beatrix_128{"Small key: Beatrix's bunk drawer"}
-  rc_boots_beatrix_129{"Beatrix's sea boots"}
-  rc_shelf_beatrix_130{"Beatrix's bunk shelf"}
-  rc_bunk_drawer_beatrix_131[["Beatrix's bunk drawer"]]
-  rc_keepsake_beatrix_132{"Wrapped cloth"}
-  rc_first_camera_photo_133{"Photo by the bunk"}
-  rc_deck_gear_chest_134[["Deck gear chest"]]
-  rc_relic_helmet_135{"Old brass diving helmet"}
-  rc_npc_figure_at_the_bow_136("Figure at the bow")
-  rc_npc_figure_at_the_bow_137("Figure at the bow")
-  rc_npc_dev_raman_138("Dev Raman")
-  rc_gift_cabinet_key_139{"Spare key-cabinet key"}
-  rc_npc_joan_kettering_140("Joan Kettering")
-  rc_gift_logger_joan_141{"Keylogger"}
-  rc_npc_conor_devlin_142("Conor Devlin")
-  rc_gift_prints_143{"Fingerprint kit"}
-  rc_gift_logger_conor_144{"Keylogger"}
-  rc_conor_toolbox_key_145{"Conor's toolbox key"}
-  rc_npc_luis_ferreira_146("Luis Ferreira")
-  rc_gift_steward_card_147{"Cook's pass card"}
-  rc_npc_beatrix_lund_148("Beatrix Lund")
-  rc_gift_pick_149{"Small pick set"}
-  rc_gift_logger_beatrix_150{"Keylogger"}
-  rc_npc_dev_raman_151("Dev Raman")
-  rc_gift_cabinet_key_152{"Spare key-cabinet key"}
-  rc_npc_joan_kettering_153("Joan Kettering")
-  rc_gift_logger_joan_154{"Keylogger"}
-  rc_npc_conor_devlin_155("Conor Devlin")
-  rc_gift_prints_156{"Fingerprint kit"}
-  rc_gift_logger_conor_157{"Keylogger"}
-  rc_conor_toolbox_key_158{"Conor's toolbox key"}
-  rc_npc_luis_ferreira_159("Luis Ferreira")
-  rc_gift_steward_card_160{"Cook's pass card"}
-  rc_npc_beatrix_lund_161("Beatrix Lund")
-  rc_gift_pick_162{"Small pick set"}
-  rc_gift_logger_beatrix_163{"Keylogger"}
-  rc_npc_beatrix_lund_164("Beatrix Lund")
-  rc_gift_pick_165{"Small pick set"}
-  rc_gift_logger_beatrix_166{"Keylogger"}
-  rc_npc_captain_abena_owusu_167("Captain Abena Owusu")
-  rc_grant_mess_pc_log_168[["Keylogger capture<br/>(granted)"]]
-  rc_mess_pc_catch_169{"Caught by your keylogger"}
+  rc_tea_urn_62{"Tea urn"}
+  rc_mess_cot_63{"Seat"}
+  rc_beatrix_camera_bag_64{"Beatrix's camera bag"}
+  rc_galley_tablet_65[["Galley tablet"]]
+  rc_galley_note_menu_66{"Tomorrow's menu"}
+  rc_galley_note_stores_67{"Stores to order"}
+  rc_galley_note_float_68{"Reminder"}
+  rc_galley_note_watch_69{"Night watch"}
+  rc_s_mark_note_luis_70{"Orders page"}
+  rc_luis_cash_tin_71{"Luis's cash tin"}
+  rc_magazine_luis_72{"Luis's magazine"}
+  rc_snapshot_luis_73{"Luis's snapshot"}
+  rc_postcard_beatrix_74{"Beatrix's postcard"}
+  rc_magazine_beatrix_75{"Beatrix's magazine"}
+  rc_snapshot_beatrix_76{"Beatrix's snapshot"}
+  rc_npc_luis_ferreira_77("Luis Ferreira")
+  rc_gift_steward_card_78{"Cook's pass card"}
+  rc_npc_beatrix_lund_79("Beatrix Lund")
+  rc_gift_pick_80{"Small pick set"}
+  rc_gift_logger_beatrix_81{"Keylogger"}
+  rc_npc_kit_barlow_82("Kit Barlow")
+  rc_cabinet_key_83{"Key cabinet key"}
+  rc_kit_spares_note_84{"Kit's note"}
+  rc_joan_drawer_85{"Log drawer"}
+  rc_hook_board_86[["Key hooks"]]
+  rc_conor_toolbox_key_87{"Small key: Radio toolbox"}
+  rc_engine_clipboard_88{"Stores clipboard"}
+  rc_engine_pc_89[["Engine PC"]]
+  rc_engine_door_log_90{"Door log"}
+  rc_joan_laptop_91{"Joan's laptop"}
+  rc_engine_kettle_92{"Engine room kettle"}
+  rc_engine_bench_93{"Seat"}
+  rc_magazine_joan_94{"Joan's magazine"}
+  rc_snapshot_joan_95{"Joan's snapshot"}
+  rc_npc_joan_kettering_96("Joan Kettering")
+  rc_gift_logger_joan_97{"Keylogger"}
+  rc_npc_engine_laptop_98("Engine laptop")
+  rc_footlocker_dev_99[["Dev's footlocker"]]
+  rc_locker_top_dev_100{"On top"}
+  rc_drawer_key_dev_101{"Small key: Dev's bunk drawer"}
+  rc_case_key_dev_102{"Small key: Document case"}
+  rc_boots_dev_103{"Dev's sea boots"}
+  rc_shelf_dev_104{"Dev's bunk shelf"}
+  rc_bunk_drawer_dev_105[["Dev's bunk drawer"]]
+  rc_keepsake_dev_106{"Wrapped cloth"}
+  rc_case_dev_107[["Dev's document case"]]
+  rc_papers_dev_108{"Papers"}
+  rc_bunk_dev_109{"Bunk"}
+  rc_footlocker_joan_110[["Joan's footlocker"]]
+  rc_locker_top_joan_111{"On top"}
+  rc_drawer_key_joan_112{"Small key: Joan's bunk drawer"}
+  rc_boots_joan_113{"Joan's sea boots"}
+  rc_shelf_joan_114{"Joan's bunk shelf"}
+  rc_bunk_drawer_joan_115[["Joan's bunk drawer"]]
+  rc_keepsake_joan_116{"Wrapped cloth"}
+  rc_bunk_joan_117{"Bunk"}
+  rc_footlocker_conor_118[["Conor's footlocker"]]
+  rc_locker_top_conor_119{"On top"}
+  rc_drawer_key_conor_120{"Small key: Conor's bunk drawer"}
+  rc_boots_conor_121{"Conor's sea boots"}
+  rc_shelf_conor_122{"Conor's bunk shelf"}
+  rc_bunk_drawer_conor_123[["Conor's bunk drawer"]]
+  rc_keepsake_conor_124{"Wrapped cloth"}
+  rc_bunk_conor_125{"Bunk"}
+  rc_footlocker_luis_126[["Luis's footlocker"]]
+  rc_locker_top_luis_127{"On top"}
+  rc_drawer_key_luis_128{"Small key: Luis's bunk drawer"}
+  rc_boots_luis_129{"Luis's sea boots"}
+  rc_shelf_luis_130{"Luis's bunk shelf"}
+  rc_bunk_drawer_luis_131[["Luis's bunk drawer"]]
+  rc_keepsake_luis_132{"Wrapped cloth"}
+  rc_bunk_luis_133{"Bunk"}
+  rc_footlocker_beatrix_134[["Beatrix's footlocker"]]
+  rc_locker_top_beatrix_135{"On top"}
+  rc_drawer_key_beatrix_136{"Small key: Beatrix's bunk drawer"}
+  rc_boots_beatrix_137{"Beatrix's sea boots"}
+  rc_shelf_beatrix_138{"Beatrix's bunk shelf"}
+  rc_bunk_drawer_beatrix_139[["Beatrix's bunk drawer"]]
+  rc_keepsake_beatrix_140{"Wrapped cloth"}
+  rc_first_camera_photo_141{"Photo by the bunk"}
+  rc_bunk_beatrix_142{"Bunk"}
+  rc_deck_gear_chest_143[["Deck gear chest"]]
+  rc_relic_helmet_144{"Old brass diving helmet"}
+  rc_npc_figure_at_the_bow_145("Figure at the bow")
+  rc_npc_figure_at_the_bow_146("Figure at the bow")
+  rc_npc_dev_raman_147("Dev Raman")
+  rc_gift_cabinet_key_148{"Spare key-cabinet key"}
+  rc_npc_joan_kettering_149("Joan Kettering")
+  rc_gift_logger_joan_150{"Keylogger"}
+  rc_npc_conor_devlin_151("Conor Devlin")
+  rc_gift_prints_152{"Fingerprint kit"}
+  rc_gift_logger_conor_153{"Keylogger"}
+  rc_conor_toolbox_key_154{"Conor's toolbox key"}
+  rc_npc_luis_ferreira_155("Luis Ferreira")
+  rc_gift_steward_card_156{"Cook's pass card"}
+  rc_npc_beatrix_lund_157("Beatrix Lund")
+  rc_gift_pick_158{"Small pick set"}
+  rc_gift_logger_beatrix_159{"Keylogger"}
+  rc_npc_dev_raman_160("Dev Raman")
+  rc_gift_cabinet_key_161{"Spare key-cabinet key"}
+  rc_npc_joan_kettering_162("Joan Kettering")
+  rc_gift_logger_joan_163{"Keylogger"}
+  rc_npc_conor_devlin_164("Conor Devlin")
+  rc_gift_prints_165{"Fingerprint kit"}
+  rc_gift_logger_conor_166{"Keylogger"}
+  rc_conor_toolbox_key_167{"Conor's toolbox key"}
+  rc_npc_luis_ferreira_168("Luis Ferreira")
+  rc_gift_steward_card_169{"Cook's pass card"}
+  rc_npc_beatrix_lund_170("Beatrix Lund")
+  rc_gift_pick_171{"Small pick set"}
+  rc_gift_logger_beatrix_172{"Keylogger"}
+  rc_npc_beatrix_lund_173("Beatrix Lund")
+  rc_gift_pick_174{"Small pick set"}
+  rc_gift_logger_beatrix_175{"Keylogger"}
+  rc_npc_captain_abena_owusu_176("Captain Abena Owusu")
+  rc_grant_mess_pc_log_177[["Keylogger capture<br/>(granted)"]]
+  rc_mess_pc_catch_178{"Caught by your keylogger"}
 
   bridge --> captain_cabin
   bridge --> radio_room
@@ -820,119 +829,128 @@ flowchart TD
   mess --> rc_mess_pc_capture_59
   mess --> rc_bosun_locker_60
   rc_bosun_locker_60 --> rc_relic_concertina_61
-  mess --> rc_beatrix_camera_bag_62
-  mess --> rc_galley_tablet_63
-  rc_galley_tablet_63 --> rc_galley_note_menu_64
-  rc_galley_tablet_63 --> rc_galley_note_stores_65
-  rc_galley_tablet_63 --> rc_galley_note_float_66
-  rc_galley_tablet_63 --> rc_galley_note_watch_67
-  rc_galley_tablet_63 --> rc_s_mark_note_luis_68
-  mess --> rc_luis_cash_tin_69
-  mess --> rc_magazine_luis_70
-  mess --> rc_snapshot_luis_71
-  mess --> rc_postcard_beatrix_72
-  mess --> rc_magazine_beatrix_73
-  mess --> rc_snapshot_beatrix_74
-  mess --> rc_npc_luis_ferreira_75
-  rc_npc_luis_ferreira_75 --> rc_gift_steward_card_76
-  mess --> rc_npc_beatrix_lund_77
-  rc_npc_beatrix_lund_77 --> rc_gift_pick_78
-  rc_npc_beatrix_lund_77 --> rc_gift_logger_beatrix_79
-  mess --> rc_npc_kit_barlow_80
-  rc_npc_kit_barlow_80 --> rc_cabinet_key_81
-  rc_npc_kit_barlow_80 --> rc_kit_spares_note_82
-  engine_control --> rc_joan_drawer_83
-  engine_control --> rc_hook_board_84
-  rc_hook_board_84 --> rc_conor_toolbox_key_85
-  engine_control --> rc_engine_clipboard_86
-  engine_control --> rc_engine_pc_87
-  rc_engine_pc_87 --> rc_engine_door_log_88
-  engine_control --> rc_joan_laptop_89
-  engine_control --> rc_magazine_joan_90
-  engine_control --> rc_snapshot_joan_91
-  engine_control --> rc_npc_joan_kettering_92
-  rc_npc_joan_kettering_92 --> rc_gift_logger_joan_93
-  engine_control --> rc_npc_engine_laptop_94
-  cabin_dev --> rc_footlocker_dev_95
-  rc_footlocker_dev_95 --> rc_locker_top_dev_96
-  rc_footlocker_dev_95 --> rc_drawer_key_dev_97
-  rc_footlocker_dev_95 --> rc_case_key_dev_98
-  cabin_dev --> rc_boots_dev_99
-  cabin_dev --> rc_shelf_dev_100
-  cabin_dev --> rc_bunk_drawer_dev_101
-  rc_bunk_drawer_dev_101 --> rc_keepsake_dev_102
-  cabin_dev --> rc_case_dev_103
-  rc_case_dev_103 --> rc_papers_dev_104
-  cabin_joan --> rc_footlocker_joan_105
-  rc_footlocker_joan_105 --> rc_locker_top_joan_106
-  rc_footlocker_joan_105 --> rc_drawer_key_joan_107
-  cabin_joan --> rc_boots_joan_108
-  cabin_joan --> rc_shelf_joan_109
-  cabin_joan --> rc_bunk_drawer_joan_110
-  rc_bunk_drawer_joan_110 --> rc_keepsake_joan_111
-  cabin_conor --> rc_footlocker_conor_112
-  rc_footlocker_conor_112 --> rc_locker_top_conor_113
-  rc_footlocker_conor_112 --> rc_drawer_key_conor_114
-  cabin_conor --> rc_boots_conor_115
-  cabin_conor --> rc_shelf_conor_116
-  cabin_conor --> rc_bunk_drawer_conor_117
-  rc_bunk_drawer_conor_117 --> rc_keepsake_conor_118
-  cabin_luis --> rc_footlocker_luis_119
-  rc_footlocker_luis_119 --> rc_locker_top_luis_120
-  rc_footlocker_luis_119 --> rc_drawer_key_luis_121
-  cabin_luis --> rc_boots_luis_122
-  cabin_luis --> rc_shelf_luis_123
-  cabin_luis --> rc_bunk_drawer_luis_124
-  rc_bunk_drawer_luis_124 --> rc_keepsake_luis_125
-  cabin_beatrix --> rc_footlocker_beatrix_126
-  rc_footlocker_beatrix_126 --> rc_locker_top_beatrix_127
-  rc_footlocker_beatrix_126 --> rc_drawer_key_beatrix_128
-  cabin_beatrix --> rc_boots_beatrix_129
-  cabin_beatrix --> rc_shelf_beatrix_130
-  cabin_beatrix --> rc_bunk_drawer_beatrix_131
-  rc_bunk_drawer_beatrix_131 --> rc_keepsake_beatrix_132
-  cabin_beatrix --> rc_first_camera_photo_133
-  open_deck --> rc_deck_gear_chest_134
-  rc_deck_gear_chest_134 --> rc_relic_helmet_135
-  foredeck --> rc_npc_figure_at_the_bow_136
-  foredeck --> rc_npc_figure_at_the_bow_137
-  foredeck --> rc_npc_dev_raman_138
-  rc_npc_dev_raman_138 --> rc_gift_cabinet_key_139
-  foredeck --> rc_npc_joan_kettering_140
-  rc_npc_joan_kettering_140 --> rc_gift_logger_joan_141
-  foredeck --> rc_npc_conor_devlin_142
-  rc_npc_conor_devlin_142 --> rc_gift_prints_143
-  rc_npc_conor_devlin_142 --> rc_gift_logger_conor_144
-  rc_npc_conor_devlin_142 --> rc_conor_toolbox_key_145
-  foredeck --> rc_npc_luis_ferreira_146
-  rc_npc_luis_ferreira_146 --> rc_gift_steward_card_147
-  foredeck --> rc_npc_beatrix_lund_148
-  rc_npc_beatrix_lund_148 --> rc_gift_pick_149
-  rc_npc_beatrix_lund_148 --> rc_gift_logger_beatrix_150
-  foredeck --> rc_npc_dev_raman_151
-  rc_npc_dev_raman_151 --> rc_gift_cabinet_key_152
-  foredeck --> rc_npc_joan_kettering_153
-  rc_npc_joan_kettering_153 --> rc_gift_logger_joan_154
-  foredeck --> rc_npc_conor_devlin_155
-  rc_npc_conor_devlin_155 --> rc_gift_prints_156
-  rc_npc_conor_devlin_155 --> rc_gift_logger_conor_157
-  rc_npc_conor_devlin_155 --> rc_conor_toolbox_key_158
-  foredeck --> rc_npc_luis_ferreira_159
-  rc_npc_luis_ferreira_159 --> rc_gift_steward_card_160
-  foredeck --> rc_npc_beatrix_lund_161
-  rc_npc_beatrix_lund_161 --> rc_gift_pick_162
-  rc_npc_beatrix_lund_161 --> rc_gift_logger_beatrix_163
-  foredeck --> rc_npc_beatrix_lund_164
-  rc_npc_beatrix_lund_164 --> rc_gift_pick_165
-  rc_npc_beatrix_lund_164 --> rc_gift_logger_beatrix_166
-  foredeck --> rc_npc_captain_abena_owusu_167
-  mess -.-> rc_grant_mess_pc_log_168
-  rc_grant_mess_pc_log_168 --> rc_mess_pc_catch_169
+  mess --> rc_tea_urn_62
+  mess --> rc_mess_cot_63
+  mess --> rc_beatrix_camera_bag_64
+  mess --> rc_galley_tablet_65
+  rc_galley_tablet_65 --> rc_galley_note_menu_66
+  rc_galley_tablet_65 --> rc_galley_note_stores_67
+  rc_galley_tablet_65 --> rc_galley_note_float_68
+  rc_galley_tablet_65 --> rc_galley_note_watch_69
+  rc_galley_tablet_65 --> rc_s_mark_note_luis_70
+  mess --> rc_luis_cash_tin_71
+  mess --> rc_magazine_luis_72
+  mess --> rc_snapshot_luis_73
+  mess --> rc_postcard_beatrix_74
+  mess --> rc_magazine_beatrix_75
+  mess --> rc_snapshot_beatrix_76
+  mess --> rc_npc_luis_ferreira_77
+  rc_npc_luis_ferreira_77 --> rc_gift_steward_card_78
+  mess --> rc_npc_beatrix_lund_79
+  rc_npc_beatrix_lund_79 --> rc_gift_pick_80
+  rc_npc_beatrix_lund_79 --> rc_gift_logger_beatrix_81
+  mess --> rc_npc_kit_barlow_82
+  rc_npc_kit_barlow_82 --> rc_cabinet_key_83
+  rc_npc_kit_barlow_82 --> rc_kit_spares_note_84
+  engine_control --> rc_joan_drawer_85
+  engine_control --> rc_hook_board_86
+  rc_hook_board_86 --> rc_conor_toolbox_key_87
+  engine_control --> rc_engine_clipboard_88
+  engine_control --> rc_engine_pc_89
+  rc_engine_pc_89 --> rc_engine_door_log_90
+  engine_control --> rc_joan_laptop_91
+  engine_control --> rc_engine_kettle_92
+  engine_control --> rc_engine_bench_93
+  engine_control --> rc_magazine_joan_94
+  engine_control --> rc_snapshot_joan_95
+  engine_control --> rc_npc_joan_kettering_96
+  rc_npc_joan_kettering_96 --> rc_gift_logger_joan_97
+  engine_control --> rc_npc_engine_laptop_98
+  cabin_dev --> rc_footlocker_dev_99
+  rc_footlocker_dev_99 --> rc_locker_top_dev_100
+  rc_footlocker_dev_99 --> rc_drawer_key_dev_101
+  rc_footlocker_dev_99 --> rc_case_key_dev_102
+  cabin_dev --> rc_boots_dev_103
+  cabin_dev --> rc_shelf_dev_104
+  cabin_dev --> rc_bunk_drawer_dev_105
+  rc_bunk_drawer_dev_105 --> rc_keepsake_dev_106
+  cabin_dev --> rc_case_dev_107
+  rc_case_dev_107 --> rc_papers_dev_108
+  cabin_dev --> rc_bunk_dev_109
+  cabin_joan --> rc_footlocker_joan_110
+  rc_footlocker_joan_110 --> rc_locker_top_joan_111
+  rc_footlocker_joan_110 --> rc_drawer_key_joan_112
+  cabin_joan --> rc_boots_joan_113
+  cabin_joan --> rc_shelf_joan_114
+  cabin_joan --> rc_bunk_drawer_joan_115
+  rc_bunk_drawer_joan_115 --> rc_keepsake_joan_116
+  cabin_joan --> rc_bunk_joan_117
+  cabin_conor --> rc_footlocker_conor_118
+  rc_footlocker_conor_118 --> rc_locker_top_conor_119
+  rc_footlocker_conor_118 --> rc_drawer_key_conor_120
+  cabin_conor --> rc_boots_conor_121
+  cabin_conor --> rc_shelf_conor_122
+  cabin_conor --> rc_bunk_drawer_conor_123
+  rc_bunk_drawer_conor_123 --> rc_keepsake_conor_124
+  cabin_conor --> rc_bunk_conor_125
+  cabin_luis --> rc_footlocker_luis_126
+  rc_footlocker_luis_126 --> rc_locker_top_luis_127
+  rc_footlocker_luis_126 --> rc_drawer_key_luis_128
+  cabin_luis --> rc_boots_luis_129
+  cabin_luis --> rc_shelf_luis_130
+  cabin_luis --> rc_bunk_drawer_luis_131
+  rc_bunk_drawer_luis_131 --> rc_keepsake_luis_132
+  cabin_luis --> rc_bunk_luis_133
+  cabin_beatrix --> rc_footlocker_beatrix_134
+  rc_footlocker_beatrix_134 --> rc_locker_top_beatrix_135
+  rc_footlocker_beatrix_134 --> rc_drawer_key_beatrix_136
+  cabin_beatrix --> rc_boots_beatrix_137
+  cabin_beatrix --> rc_shelf_beatrix_138
+  cabin_beatrix --> rc_bunk_drawer_beatrix_139
+  rc_bunk_drawer_beatrix_139 --> rc_keepsake_beatrix_140
+  cabin_beatrix --> rc_first_camera_photo_141
+  cabin_beatrix --> rc_bunk_beatrix_142
+  open_deck --> rc_deck_gear_chest_143
+  rc_deck_gear_chest_143 --> rc_relic_helmet_144
+  foredeck --> rc_npc_figure_at_the_bow_145
+  foredeck --> rc_npc_figure_at_the_bow_146
+  foredeck --> rc_npc_dev_raman_147
+  rc_npc_dev_raman_147 --> rc_gift_cabinet_key_148
+  foredeck --> rc_npc_joan_kettering_149
+  rc_npc_joan_kettering_149 --> rc_gift_logger_joan_150
+  foredeck --> rc_npc_conor_devlin_151
+  rc_npc_conor_devlin_151 --> rc_gift_prints_152
+  rc_npc_conor_devlin_151 --> rc_gift_logger_conor_153
+  rc_npc_conor_devlin_151 --> rc_conor_toolbox_key_154
+  foredeck --> rc_npc_luis_ferreira_155
+  rc_npc_luis_ferreira_155 --> rc_gift_steward_card_156
+  foredeck --> rc_npc_beatrix_lund_157
+  rc_npc_beatrix_lund_157 --> rc_gift_pick_158
+  rc_npc_beatrix_lund_157 --> rc_gift_logger_beatrix_159
+  foredeck --> rc_npc_dev_raman_160
+  rc_npc_dev_raman_160 --> rc_gift_cabinet_key_161
+  foredeck --> rc_npc_joan_kettering_162
+  rc_npc_joan_kettering_162 --> rc_gift_logger_joan_163
+  foredeck --> rc_npc_conor_devlin_164
+  rc_npc_conor_devlin_164 --> rc_gift_prints_165
+  rc_npc_conor_devlin_164 --> rc_gift_logger_conor_166
+  rc_npc_conor_devlin_164 --> rc_conor_toolbox_key_167
+  foredeck --> rc_npc_luis_ferreira_168
+  rc_npc_luis_ferreira_168 --> rc_gift_steward_card_169
+  foredeck --> rc_npc_beatrix_lund_170
+  rc_npc_beatrix_lund_170 --> rc_gift_pick_171
+  rc_npc_beatrix_lund_170 --> rc_gift_logger_beatrix_172
+  foredeck --> rc_npc_beatrix_lund_173
+  rc_npc_beatrix_lund_173 --> rc_gift_pick_174
+  rc_npc_beatrix_lund_173 --> rc_gift_logger_beatrix_175
+  foredeck --> rc_npc_captain_abena_owusu_176
+  mess -.-> rc_grant_mess_pc_log_177
+  rc_grant_mess_pc_log_177 --> rc_mess_pc_catch_178
 
   class bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix,open_deck room
   class engine_control,foredeck lock
-  class rc_autopilot_pc_1,rc_dev_phone_3,rc_chart_drawer_6,rc_key_cabinet_17,rc_captain_bookcase_24,rc_display_case_26,rc_conor_toolbox_32,rc_scanner_pc_34,rc_satlink_terminal_37,rc_spares_locker_42,rc_mess_pc_55,rc_bosun_locker_60,rc_galley_tablet_63,rc_hook_board_84,rc_engine_pc_87,rc_footlocker_dev_95,rc_bunk_drawer_dev_101,rc_case_dev_103,rc_footlocker_joan_105,rc_bunk_drawer_joan_110,rc_footlocker_conor_112,rc_bunk_drawer_conor_117,rc_footlocker_luis_119,rc_bunk_drawer_luis_124,rc_footlocker_beatrix_126,rc_bunk_drawer_beatrix_131,rc_deck_gear_chest_134,rc_grant_mess_pc_log_168 container
-  class rc_autopilot_maintenance_2,rc_s_mark_note_dev_4,rc_chart_table_5,rc_relic_chart_7,rc_night_log_8,rc_watch_book_dev_9,rc_magazine_dev_10,rc_snapshot_dev_11,rc_gift_cabinet_key_13,rc_comms_sheet_16,rc_spare_master_card_18,rc_crew_list_19,rc_display_case_key_20,rc_s_found_prints_21,rc_s_found_copier_22,rc_s_found_revolver_23,rc_relic_village_25,rc_relic_bell_27,rc_relic_bottle_ship_28,rc_master_card_30,rc_captain_login_31,rc_s_found_logger_33,rc_s_mark_note_joan_35,rc_s_mark_note_conor_36,rc_satlink_stills_38,rc_crew_ap_39,rc_desk_sticker_40,rc_card_missing_updates_found_41,rc_relic_amphora_43,rc_relic_lighthouse_44,rc_radio_pad_conor_45,rc_magazine_conor_46,rc_snapshot_conor_47,rc_gift_prints_49,rc_gift_logger_conor_50,rc_conor_toolbox_key_51,rc_galley_counter_54,rc_mess_orders_56,rc_s_mark_note_beatrix_57,rc_mess_pc_bug_58,rc_mess_pc_capture_59,rc_relic_concertina_61,rc_beatrix_camera_bag_62,rc_galley_note_menu_64,rc_galley_note_stores_65,rc_galley_note_float_66,rc_galley_note_watch_67,rc_s_mark_note_luis_68,rc_luis_cash_tin_69,rc_magazine_luis_70,rc_snapshot_luis_71,rc_postcard_beatrix_72,rc_magazine_beatrix_73,rc_snapshot_beatrix_74,rc_gift_steward_card_76,rc_gift_pick_78,rc_gift_logger_beatrix_79,rc_cabinet_key_81,rc_kit_spares_note_82,rc_joan_drawer_83,rc_conor_toolbox_key_85,rc_engine_clipboard_86,rc_engine_door_log_88,rc_joan_laptop_89,rc_magazine_joan_90,rc_snapshot_joan_91,rc_gift_logger_joan_93,rc_locker_top_dev_96,rc_drawer_key_dev_97,rc_case_key_dev_98,rc_boots_dev_99,rc_shelf_dev_100,rc_keepsake_dev_102,rc_papers_dev_104,rc_locker_top_joan_106,rc_drawer_key_joan_107,rc_boots_joan_108,rc_shelf_joan_109,rc_keepsake_joan_111,rc_locker_top_conor_113,rc_drawer_key_conor_114,rc_boots_conor_115,rc_shelf_conor_116,rc_keepsake_conor_118,rc_locker_top_luis_120,rc_drawer_key_luis_121,rc_boots_luis_122,rc_shelf_luis_123,rc_keepsake_luis_125,rc_locker_top_beatrix_127,rc_drawer_key_beatrix_128,rc_boots_beatrix_129,rc_shelf_beatrix_130,rc_keepsake_beatrix_132,rc_first_camera_photo_133,rc_relic_helmet_135,rc_gift_cabinet_key_139,rc_gift_logger_joan_141,rc_gift_prints_143,rc_gift_logger_conor_144,rc_conor_toolbox_key_145,rc_gift_steward_card_147,rc_gift_pick_149,rc_gift_logger_beatrix_150,rc_gift_cabinet_key_152,rc_gift_logger_joan_154,rc_gift_prints_156,rc_gift_logger_conor_157,rc_conor_toolbox_key_158,rc_gift_steward_card_160,rc_gift_pick_162,rc_gift_logger_beatrix_163,rc_gift_pick_165,rc_gift_logger_beatrix_166,rc_mess_pc_catch_169 item
-  class rc_npc_dev_raman_12,rc_npc_handler_14,rc_npc_handler_15,rc_npc_captain_abena_owusu_29,rc_npc_conor_devlin_48,rc_npc_ship_crew_52,rc_npc_bridge_watch_53,rc_npc_luis_ferreira_75,rc_npc_beatrix_lund_77,rc_npc_kit_barlow_80,rc_npc_joan_kettering_92,rc_npc_engine_laptop_94,rc_npc_figure_at_the_bow_136,rc_npc_figure_at_the_bow_137,rc_npc_dev_raman_138,rc_npc_joan_kettering_140,rc_npc_conor_devlin_142,rc_npc_luis_ferreira_146,rc_npc_beatrix_lund_148,rc_npc_dev_raman_151,rc_npc_joan_kettering_153,rc_npc_conor_devlin_155,rc_npc_luis_ferreira_159,rc_npc_beatrix_lund_161,rc_npc_beatrix_lund_164,rc_npc_captain_abena_owusu_167 npc
+  class rc_autopilot_pc_1,rc_dev_phone_3,rc_chart_drawer_6,rc_key_cabinet_17,rc_captain_bookcase_24,rc_display_case_26,rc_conor_toolbox_32,rc_scanner_pc_34,rc_satlink_terminal_37,rc_spares_locker_42,rc_mess_pc_55,rc_bosun_locker_60,rc_galley_tablet_65,rc_hook_board_86,rc_engine_pc_89,rc_footlocker_dev_99,rc_bunk_drawer_dev_105,rc_case_dev_107,rc_footlocker_joan_110,rc_bunk_drawer_joan_115,rc_footlocker_conor_118,rc_bunk_drawer_conor_123,rc_footlocker_luis_126,rc_bunk_drawer_luis_131,rc_footlocker_beatrix_134,rc_bunk_drawer_beatrix_139,rc_deck_gear_chest_143,rc_grant_mess_pc_log_177 container
+  class rc_autopilot_maintenance_2,rc_s_mark_note_dev_4,rc_chart_table_5,rc_relic_chart_7,rc_night_log_8,rc_watch_book_dev_9,rc_magazine_dev_10,rc_snapshot_dev_11,rc_gift_cabinet_key_13,rc_comms_sheet_16,rc_spare_master_card_18,rc_crew_list_19,rc_display_case_key_20,rc_s_found_prints_21,rc_s_found_copier_22,rc_s_found_revolver_23,rc_relic_village_25,rc_relic_bell_27,rc_relic_bottle_ship_28,rc_master_card_30,rc_captain_login_31,rc_s_found_logger_33,rc_s_mark_note_joan_35,rc_s_mark_note_conor_36,rc_satlink_stills_38,rc_crew_ap_39,rc_desk_sticker_40,rc_card_missing_updates_found_41,rc_relic_amphora_43,rc_relic_lighthouse_44,rc_radio_pad_conor_45,rc_magazine_conor_46,rc_snapshot_conor_47,rc_gift_prints_49,rc_gift_logger_conor_50,rc_conor_toolbox_key_51,rc_galley_counter_54,rc_mess_orders_56,rc_s_mark_note_beatrix_57,rc_mess_pc_bug_58,rc_mess_pc_capture_59,rc_relic_concertina_61,rc_tea_urn_62,rc_mess_cot_63,rc_beatrix_camera_bag_64,rc_galley_note_menu_66,rc_galley_note_stores_67,rc_galley_note_float_68,rc_galley_note_watch_69,rc_s_mark_note_luis_70,rc_luis_cash_tin_71,rc_magazine_luis_72,rc_snapshot_luis_73,rc_postcard_beatrix_74,rc_magazine_beatrix_75,rc_snapshot_beatrix_76,rc_gift_steward_card_78,rc_gift_pick_80,rc_gift_logger_beatrix_81,rc_cabinet_key_83,rc_kit_spares_note_84,rc_joan_drawer_85,rc_conor_toolbox_key_87,rc_engine_clipboard_88,rc_engine_door_log_90,rc_joan_laptop_91,rc_engine_kettle_92,rc_engine_bench_93,rc_magazine_joan_94,rc_snapshot_joan_95,rc_gift_logger_joan_97,rc_locker_top_dev_100,rc_drawer_key_dev_101,rc_case_key_dev_102,rc_boots_dev_103,rc_shelf_dev_104,rc_keepsake_dev_106,rc_papers_dev_108,rc_bunk_dev_109,rc_locker_top_joan_111,rc_drawer_key_joan_112,rc_boots_joan_113,rc_shelf_joan_114,rc_keepsake_joan_116,rc_bunk_joan_117,rc_locker_top_conor_119,rc_drawer_key_conor_120,rc_boots_conor_121,rc_shelf_conor_122,rc_keepsake_conor_124,rc_bunk_conor_125,rc_locker_top_luis_127,rc_drawer_key_luis_128,rc_boots_luis_129,rc_shelf_luis_130,rc_keepsake_luis_132,rc_bunk_luis_133,rc_locker_top_beatrix_135,rc_drawer_key_beatrix_136,rc_boots_beatrix_137,rc_shelf_beatrix_138,rc_keepsake_beatrix_140,rc_first_camera_photo_141,rc_bunk_beatrix_142,rc_relic_helmet_144,rc_gift_cabinet_key_148,rc_gift_logger_joan_150,rc_gift_prints_152,rc_gift_logger_conor_153,rc_conor_toolbox_key_154,rc_gift_steward_card_156,rc_gift_pick_158,rc_gift_logger_beatrix_159,rc_gift_cabinet_key_161,rc_gift_logger_joan_163,rc_gift_prints_165,rc_gift_logger_conor_166,rc_conor_toolbox_key_167,rc_gift_steward_card_169,rc_gift_pick_171,rc_gift_logger_beatrix_172,rc_gift_pick_174,rc_gift_logger_beatrix_175,rc_mess_pc_catch_178 item
+  class rc_npc_dev_raman_12,rc_npc_handler_14,rc_npc_handler_15,rc_npc_captain_abena_owusu_29,rc_npc_conor_devlin_48,rc_npc_ship_crew_52,rc_npc_bridge_watch_53,rc_npc_luis_ferreira_77,rc_npc_beatrix_lund_79,rc_npc_kit_barlow_82,rc_npc_joan_kettering_96,rc_npc_engine_laptop_98,rc_npc_figure_at_the_bow_145,rc_npc_figure_at_the_bow_146,rc_npc_dev_raman_147,rc_npc_joan_kettering_149,rc_npc_conor_devlin_151,rc_npc_luis_ferreira_155,rc_npc_beatrix_lund_157,rc_npc_dev_raman_160,rc_npc_joan_kettering_162,rc_npc_conor_devlin_164,rc_npc_luis_ferreira_168,rc_npc_beatrix_lund_170,rc_npc_beatrix_lund_173,rc_npc_captain_abena_owusu_176 npc
   class node_start start
 ```
