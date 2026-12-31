@@ -70,6 +70,35 @@ v_crew = lambda do |s, name, sprite, x, y, held = []|
       "behavior": #{v_fight}, "itemsHeld": #{held.to_json} }
   J
 end
+# Office life: the crew's habits. Every field here is the same in every deal and reads no dealt value.
+# [decayPerMin, urgentAt] for each need; what a use restores is on the object.
+v_rates = { 'tea' => [4, 40], 'fresh_air' => [4, 40], 'rest' => [3, 35], 'warmth' => [6, 40], 'log' => [6, 40], 'survey' => [6, 40] }
+# The five and Kit keep to the bridge, mess and open deck.
+v_away = { 'needsAvoidRooms' => %w[engine_room basin square lab_hut door_steps run_deck brig] }
+# x, y is where their feet go at the post. levels: need => starting level. faster: need => decayPerMin, where it differs.
+v_habits = lambda do |room, x, y, levels, faster = {}|
+  { 'needs' => levels.to_h { |n, level|
+      [n, { 'initial' => level, 'decayPerMin' => faster.fetch(n, v_rates.fetch(n)[0]), 'urgentAt' => v_rates.fetch(n)[1],
+            'jitterPct' => n == 'tea' ? 0 : 12 }] },
+    'needsHome' => { 'room' => room, 'x' => x, 'y' => y }, 'needsMinHomeS' => 30 }
+end
+# Held at the post until the opening call is answered, and again from the muster. The set row comes before the resume
+# row: needs decay while held. These rows go after every other row on a record.
+v_hold_rows = lambda do |levels|
+  called = { 'eventPattern' => 'global_variable_changed:r_call_answered', 'condition' => 'globalVars.r_call_answered === true' }
+  still_open = 'globalVars.pq_last_bell !== true && globalVars.s_door_full !== true && globalVars.pq_finale !== true'
+  [called.merge('needs' => { 'set' => levels }), called.merge('needs' => 'resume')] +
+    %w[r_call_answered cap_rules_told].map { |g|
+      { 'eventPattern' => 'game_loaded', 'condition' => "globalVars.#{g} === true && #{still_open}", 'needs' => 'resume' } } +
+    %w[pq_last_bell s_door_full pq_finale].map { |g|
+      { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true", 'needs' => 'suspend_at_post' } }
+end
+# Adds the habits to a record built by v_crew, after v_ko, so its saved onceOnly rows keep their places.
+v_routine = lambda do |json, room, x, y, levels, faster = {}|
+  h = JSON.parse(json).merge(v_habits.call(room, x, y, levels, faster)).merge(v_away)
+  h['eventMappings'] = (h['eventMappings'] || []) + v_hold_rows.call(levels)
+  JSON.generate(h)
+end
 # A helped cultist's second placement on door_steps, hidden until pq_<s>_helped.
 v_steps = lambda do |s, name, sprite, x, y|
   <<~J.strip
@@ -1155,20 +1184,22 @@ end
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.5, 3.5,
+        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
                  # The thank-you, or the Con Artist's "the captain wants me on the bridge computer" (r_solheim.ink, con_login).
                  'giveRequires' => { 'anyOf' => [{ 'serverGlobal' => 'pq_solheim_handed' }, { 'holding' => 'card_borrowed_authority' }] } }]))
-                 .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)) %>,
-        <%= v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 8.25, 3.75,
+                 .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }) %>,
+        <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
                # Errand thank-you; skipped cleanly if the player already has a keylogger.
                v_logger.merge('id' => 'ito_logger', 'onePerType' => true,
                               'observations' => 'A keylogger from the radio spares. It records what is typed on a keyboard.',
-                              'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' })])) %>,
+                              'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' })])),
+              'bridge', 7.4, 5.5, { 'tea' => 72, 'fresh_air' => 84, 'rest' => 80 }) %>,
 <%# CR3C: the camera recorder's maker account. Account-only: no person, no tile, never in an answer about people. %>
         { "id": "recorder_svc", "displayName": "Recorder service", "npcType": "person", "accountOnly": true,
           "role": "recorder_service", "staff": false, "creds": { "username": "svc_keelson", "password": <%= v_recorder_password.to_json %> } },
@@ -1218,7 +1249,7 @@ end
               "sendTimedMessage": { "delay": 500, "message": "Your keylogger on the bridge PC caught Ingrid's sign-in. It's by the PC." } },
 <%# Kits: Hamid keeps the lookout alone on the open deck, so nobody barks; the handler says it. %>
             { "eventPattern": "npc_shot:karimi", "onceOnly": true,
-              "sendTimedMessage": { "delay": 300, "message": "You shot Hamid on the open deck. Nobody's watching the water now." } },
+              "sendTimedMessage": { "delay": 300, "message": "You shot Hamid. Nobody's watching the water now." } },
 <%# Kits: the verdict on each knock-out. The wronged-again row comes before the wronged-first row, so only one of them fires. %>
             <%= %w[solheim brooks bell ito karimi].flat_map { |s|
                   n = { 'solheim' => 'Ingrid', 'brooks' => 'Aaliyah', 'bell' => 'Marcus', 'ito' => 'Jun', 'karimi' => 'Hamid' }.fetch(s)
@@ -1349,8 +1380,10 @@ end
 <%# The Door (B3): from opening the cabin's lamp fails. Panels on so one can flicker; ambient x0.80 offsets the pools. %>
         "variants": <%= v_cabin_lamp %>},
       "connections": { "west": "bridge" },
+      "needsPrivateTo": "captain",
       "npcs": [
-        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5, "y": 5 },
+        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 6.2, "y": 2.45 },
+          <%= v_habits.call('captain_cabin', 6.2, 3.45, { 'tea' => 70 }).merge('needsRooms' => ['captain_cabin']).to_json[1...-1] %>,
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
           "voice": <%= v_voice.fetch('captain') %>,
           "storyPath": <%= v_ink.call('captain').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -1359,7 +1392,8 @@ end
           "eventMappings": [ { "eventPattern": "global_variable_changed:pq_finale", "condition": "globalVars.pq_finale", "setVisible": false },
 <%# The Door (B5): weather only, in her room only. New rows go last. %>
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
-              "bark": "Wind's dropped to nothing. Flags hanging dead." } ],
+              "bark": "Wind's dropped to nothing. Flags hanging dead." },
+            <%= v_hold_rows.call({ 'tea' => 70 }).map(&:to_json).join(",\n            ") %> ],
           "itemsHeld": [
             { "type": "key", "id": "captain_key", "opens_lock": "captain_key", "name": "Captain's key", "takeable": true,
               "keyPins": <%= v_lifejacket_pins.to_json %>, "observations": "A key on a tag: LIFEJACKET LOCKER." },
@@ -1378,11 +1412,12 @@ end
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 5.81, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 10.19, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
-        <%= v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13, 4,
+        <%= v_routine.call(v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
               [{ 'type' => 'keycard', 'id' => 'brooks_engine_card', 'name' => 'Engine room card', 'card_id' => v_master_card, 'takeable' => true,
-                 'observations' => "Aaliyah's card for the engine room door.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])) %>,
+                 'observations' => "Aaliyah's card for the engine room door.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
+              'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80 }, { 'fresh_air' => 6 }) %>,
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
-        <%= v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 2, 5,
+        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 5.75, 3.2,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.', 'withholdTextUntilGiven' => true,
                  'text' => "Survey laptop: #{v_bell_password}" },
@@ -1394,8 +1429,10 @@ end
                v_prints.merge('id' => 'bell_prints', 'onePerType' => true, 'name' => 'Sample brush and powder',
                               'observations' => 'A soft brush and fine powder. Dust a keypad and it shows which keys have been pressed.',
                               'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' })]))
-                 .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)) %>,
-        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 8, "y": 5 },
+                 .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)),
+              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80 }) %>,
+        { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.8, "y": 5.1 },
+          <%= v_habits.call('mess', 13.8, 6.1, { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }, { 'fresh_air' => 6 }).merge(v_away).to_json[1...-1] %>,
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit') %>,
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -1410,7 +1447,8 @@ end
             { "eventPattern": "doom_threshold:ajar", "condition": "!globalVars.s_door_opening", "onceOnly": true, "barkInRoomOnly": true,
               "bark": "Sea's gone flat as glass out there. Never seen it do that." },
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
-              "bark": "Tide's still coming in. It should have turned an hour ago." }
+              "bark": "Tide's still coming in. It should have turned an hour ago." },
+            <%= v_hold_rows.call({ 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }).map(&:to_json).join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs["mess"].to_json %>
@@ -1427,8 +1465,10 @@ end
       "type": "room_eh04_brig", "door_sign": "Brig", "doorStyle": "eh_ship",
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 1.62, "y": 5.06, "color": "#ffc880", "radius": 60, "intensity": 0.55}], "emitters": {"eh04b_lamp": [{"color": "#ffc880", "radius": 56, "intensity": 0.6}]}},
       "connections": { "north": "mess" },
+      "needsPrivateTo": "pilar",
       "npcs": [
-        { "id": "pilar", "displayName": "Pilar Ocampo", "npcType": "person", "position": { "x": 4, "y": 6 },
+        { "id": "pilar", "displayName": "Pilar Ocampo", "npcType": "person", "position": { "x": 2.7, "y": 4.95 },
+          <%= v_habits.call('brig', 2.7, 5.95, { 'tea' => 70, 'rest' => 80 }).merge('needsRooms' => ['brig']).to_json[1...-1] %>,
           "spriteSheet": "pilar_ocampo", "spriteVisemes": "assets/characters/pilar_ocampo_visemes.png",
           "voice": <%= v_voice.fetch('pilar') %>,
           "storyPath": <%= v_ink.call('pilar').to_json %>, "currentKnot": "start", "nonCombatant": true,
@@ -1441,7 +1481,8 @@ end
 <%# The Door (B5): the city only, in the brig only. %>
           "eventMappings": [
             { "eventPattern": "doom_threshold:gaping", "onceOnly": true, "barkInRoomOnly": true,
-              "bark": "Felt that? The whole city moved under us." }
+              "bark": "Felt that? The whole city moved under us." },
+            <%= v_hold_rows.call({ 'tea' => 70, 'rest' => 80 }).map(&:to_json).join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs["brig"].to_json %>
@@ -1460,12 +1501,13 @@ end
         {"connectedRoom": "run_deck", "direction": "north", "tile": 5}
       ],
       "npcs": [
-        <%= v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4, 4,
+        <%= v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4.4, 3.6,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
                  'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' },
                # Errand thank-you, given once the relic is handed over.
                v_key.call('freeze_spray_spare', 'Freeze spray', v_hut_pins, 'A spare can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
-                 .merge('sprite' => 'energy_cans1', 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])) %>
+                 .merge('sprite' => 'energy_cans1', 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
+              'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 }) %>
       ],
       "objects": <%= v_objs["open_deck"].to_json %>
     },
