@@ -27,6 +27,8 @@ let currentPreviewSprite = null;
 let initialSelectedSprite = null;
 
 let stopMoreBelow = null;
+// The radio listeners of the current preview: the menu's form stays in the page between opens
+let radioListeners = null;
 
 /**
  * The preferences modal's "More below" cue: .has-more-below on the scrolling body while it goes on
@@ -94,6 +96,11 @@ export function initializeSpritePreview(sprites, selectedSprite, containerIdOver
   console.log('🎨 Initializing sprite preview...', { sprites: sprites.length, selectedSprite, containerIdOverride });
   initialSelectedSprite = selectedSprite || null;
 
+  // The last preview's listeners would load into its destroyed game (a TypeError on 'json')
+  radioListeners?.abort();
+  radioListeners = new AbortController();
+  const { signal } = radioListeners;
+
   // Destroy previous Phaser game instance to avoid stacking canvases
   if (phaserGame) {
     phaserGame.destroy(true);
@@ -115,6 +122,7 @@ export function initializeSpritePreview(sprites, selectedSprite, containerIdOver
     }
 
     create() {
+      if (signal.aborted) return;
       if (initialSelectedSprite) {
         loadAndShowSprite(this, initialSelectedSprite);
       }
@@ -126,7 +134,7 @@ export function initializeSpritePreview(sprites, selectedSprite, containerIdOver
           radio.addEventListener('change', (e) => {
             const sprite = e.target.value;
             loadAndShowSprite(this, sprite);
-          });
+          }, { signal });
         });
       }
     }

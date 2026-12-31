@@ -62,7 +62,7 @@
     "validSprites": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "Avatar sprite allow list (hardening step 6a-1: declared top-level key). Read server-side (avatar_unlocks.rb, the player preferences controller)."
+      "description": "Avatar sprite allow list (hardening step 6a-1: declared top-level key). Read server-side (avatar_unlocks.rb, the player preferences controller). An entry is a sprite key, a wildcard pattern, or a named set: \"@spy_starters\" is the eight noir spies and the two hood-up hackers (PlayerPreference::STARTER_SETS), the starting set of Licence to Hack and Eldritch Hacker."
     },
     "timedMessages": {
       "type": "array",
@@ -2079,6 +2079,10 @@
         "showWhen": {
           "type": "string",
           "description": "A declared global: the bar draws once it is true (default: shown from the start). Crossings before then still run; their toasts are held (n11)."
+        },
+        "hideWhen": {
+          "type": "string",
+          "description": "A declared global: while it is true the bar, its tip and its card are hidden, whatever showWhen says; false again brings it back. Display only: level, drift, marks, effects and toasts carry on. Must not be the showWhen global."
         },
         "hideLabelsUntilNear": {
           "type": "boolean",
