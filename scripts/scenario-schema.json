@@ -878,6 +878,17 @@
       "additionalProperties": false,
       "patternProperties": { "^_": {} }
     },
+    "needsDepartLimit": {
+      "type": "object",
+      "description": "Opt-in (systems/npc-needs-depart-limit.js, NPC_NEEDS_SYSTEM 3.5): once `count` needs NPCs have left their posts within the last `windowS` seconds of the needs clock, the next one who would leave for an urgent need of their own waits 3 s and tries again, at most 15 s in all, then goes. Never held: lures, tempted picks, visits, borrows, a mapping's set, phone answers, walks home and anything else the story starts. Not saved: a reload starts the count again. Unset: no limit.",
+      "properties": {
+        "count": { "type": "integer", "minimum": 1, "maximum": 50, "description": "How many may set off within the window" },
+        "windowS": { "type": "number", "exclusiveMinimum": 0, "maximum": 600, "description": "The window, in seconds of the needs clock" }
+      },
+      "required": ["count", "windowS"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} }
+    },
     "npcNeedsSeed": {
       "type": ["number", "string"],
       "description": "Seed for the NPC needs system's per-NPC jitter RNG (systems/npc-needs.js). Default: the scenario name. Same seed and inputs give the same decision log."

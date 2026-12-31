@@ -22,6 +22,7 @@
 import { COMPASS8, facingPointFrom } from './compass8.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { foundNotePictureKey } from './found-note-sprite.js';
+import { departWaits, noteDepartSend } from './npc-needs-depart-limit.js';
 
 export const NEEDS_TICK_MS = 250;
 const MAX_FRAME_MS = 1000;
@@ -1756,6 +1757,7 @@ export class NPCNeedsSystem {
                     if (s.parked[name]) this._unpark(s, name, 'set');
                     s.levels[name] = clamp(Number(v), 0, 100);
                     this._log(npcId, 'level_set', { need: name, level: round2(s.levels[name]) });
+                    noteDepartSend(s, name);   // needsDepartLimit: a send set urgent never waits
                     // A scripted send: a need set urgent does not wait out needsMinHomeS
                     if (s.homeHold && s.levels[name] <= s.needs[name].urgentAt) { (s.homeSkip || (s.homeSkip = new Set())).add(name); s.selectRetryAt = 0; }
                     // A tempted walk to a magnet ends quietly when the level is set above its tempt band
@@ -2263,6 +2265,7 @@ export class NPCNeedsSystem {
         }
         this._selectSearched = false;
         const pick = this._select(s, pos, null, held);
+        if (departWaits(this, s, pick)) return;   // needsDepartLimit: too many just set off, wait a moment
         if (pick) {
             s.selectRetryAt = 0;
             s.returnAbandon = null;   // a job moves it on; its walk home is a fresh return
