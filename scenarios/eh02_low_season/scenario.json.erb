@@ -937,7 +937,7 @@ v_objs = {
     v_lantern.call('lantern_lounge_e', 'to the lobby', 18.15, 3.55),
     # "as-type:" claims the map's staff-room sign, so a seascape hangs there instead.
     { 'type' => 'eh_lodge_painting_sea', 'id' => 'lounge_seascape', 'name' => 'Painting of the sea', 'sprite' => 'eh_lodge_painting_sea',
-      'takeable' => false, 'observations' => 'A grey sea and a low reef, in a heavy frame.', 'position' => 'as-type:uni_sign_staff' },
+      'takeable' => false, 'position' => 'as-type:uni_sign_staff' },
     v_box.call('pc', 'samira_mail', 'Guest PC', 'pc6', 4.2, 3.1, "The guest PC. Samira's tour inbox is on it, behind her password. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.",
                [v_mark_note.call('samira', "Samira's tour inbox")],
                v_target.call('samira', 'lounge-guest-pc', [
@@ -1096,12 +1096,12 @@ v_clue_objs.each do |id, (_g, _cell, where, name, obs, authored)|
   end
 end
 # RD1: the guest rooms' furniture, added after every clue object so no clue's place in its list moves. The same pieces
-# in each room (bed, bedside table, chest of drawers, chair), laid out a little differently. Only the bed can be
-# tapped; the rest is decor that a tap passes over (interactable false, no observations). Top-left in tiles. Both possible door
+# in each room (bed, bedside table, chest of drawers, chair), laid out a little differently. All of it, the bed too,
+# is decor that a tap passes over (interactable false, no observations). Top-left in tiles. Both possible door
 # columns (x 1-2 and 8-9) and the tiles inside them stay clear, and 15 and 16 keep above y 4, under the Landing wall.
 v_furn_bed = ->(room, x, y) do
-  v_at.call({ 'type' => 'notes', 'id' => "#{room}_bed", 'name' => 'Bed', 'takeable' => false, 'sprite' => 'hotel_bed1',
-              'observations' => 'A hotel bed, made up.' }, x, y)
+  v_at.call({ 'type' => 'hotel_bed1', 'id' => "#{room}_bed", 'name' => 'Bed', 'takeable' => false, 'interactable' => false,
+              'sprite' => 'hotel_bed1' }, x, y)
 end
 v_furn = ->(room, piece, name, art, x, y) do
   v_at.call({ 'type' => art, 'id' => "#{room}_#{piece}", 'name' => name, 'takeable' => false, 'interactable' => false,
@@ -1370,7 +1370,8 @@ end
       ] },
       "outdoor": { "openSides": ["east", "west"] },
       "locked": true, "lockType": "story",
-      "lockedHint": "No key, card or code opens this door, so there's nothing to look for. It opens once you go below: go to bed in room 12, then choose GO BELOW.",      "connections": { "south": "landing_3" },
+      "lockedHint": "No key, card or code opens this door, so there's nothing to look for. It opens once you go below: go to bed in room 12, then choose GO BELOW.",
+      "connections": { "south": "landing_3" },
       "npcs": [
 <% [1, 2].each do |n| %>
         { "id": "v_deep_<%= n %>", "displayName": "Figure on the shingle", "npcType": "person",
