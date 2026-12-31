@@ -480,7 +480,7 @@ export class MapRenderer extends PanelsRenderer {
         const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
         const floor = bar ? bar.getBoundingClientRect().top : box.getBoundingClientRect().bottom;
         const at = said.getBoundingClientRect();
-        const ceil = box.getBoundingClientRect().top + this.headRoom() + 4;
+        const ceil = box.getBoundingClientRect().top + this.headRoom();
         const under = at.bottom + 4 - floor;
         // Too tall for the room (a short phone with the commands open): the Open button is what must show
         let move = under;

@@ -422,7 +422,7 @@ test('a result left above the view is scrolled back down to, its first line show
     renderer.game = { querySelector: () => box };
     renderer.showResultBox({ querySelector: () => said });
     renderer.game = game;
-    assert.equal(box.scrollTop, 136, 'up by the 60px it was above the view, and 4 of space');
+    assert.equal(box.scrollTop, 140, 'up by the 60px it was above the view');
     h.end();
 });
 
