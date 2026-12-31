@@ -161,7 +161,7 @@ test('CSS: a sideways phone in the room has a narrow box at the left edge, toast
     // a long line scrolls inside the box, which keeps the buttons on screen
     assert.match(block, /:is\(\.tutorial-short, \.tutorial-ready\) \{[^}]*min-height:\s*0;\s*overflow-y:\s*auto/);
     // 8 + 230 + 8
-    assert.match(block, /:is\(#notification-container, #npc-bark-container, #clue-popup-layer\) \{\s*left:\s*246px !important;\s*width:\s*calc\(100vw \/ var\(--hud-zoom, 1\) - 262px\) !important/);
+    assert.match(block, /#notification-container,\s*body[^{]*#npc-bark-container,\s*body[^{]*#clue-popup-layer \{\s*left:\s*246px !important;\s*width:\s*calc\(100vw \/ var\(--hud-zoom, 1\) - 262px\) !important/);
     assert.match(block, /#hud-info-label \{\s*left: auto;\s*right: 16px;\s*transform: none;/);
     assert.match(block, /#hud-info-label\.hud-caption-wide \{\s*left: 246px;/);
 });

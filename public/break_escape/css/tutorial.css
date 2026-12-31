@@ -684,7 +684,9 @@
     /* The box reaches lower than the strip did, into the toasts' lane: the lane and the caption keep
        8px right of it (8 + 230 + 8). All are HUD-zoomed like the box. !important beats the inline
        left and width from ui/hud-lanes.js. */
-    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) :is(#notification-container, #npc-bark-container, #clue-popup-layer) {
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #notification-container,
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #npc-bark-container,
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #clue-popup-layer {
         left: 246px !important;
         width: calc(100vw / var(--hud-zoom, 1) - 262px) !important;
     }
@@ -704,7 +706,9 @@
 /* The shortest phones (667x375): 40px wider, so the longest line takes a row less */
 @media (min-height: 341px) and (max-height: 380px) and (orientation: landscape) {
     .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel { width: 270px; }
-    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) :is(#notification-container, #npc-bark-container, #clue-popup-layer) {
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #notification-container,
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #npc-bark-container,
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #clue-popup-layer {
         left: 286px !important;
         width: calc(100vw / var(--hud-zoom, 1) - 302px) !important;
     }
