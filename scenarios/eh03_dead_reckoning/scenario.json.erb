@@ -912,8 +912,8 @@ v_objs = {
                { 'lockType' => 'pin', 'requires' => v_spares_pin, 'codeFoundIn' => ['autopilot_maintenance'] })
   ],
   'mess' => [
-    v_on.call(v_box.call('safe', 'galley_counter', 'Galley counter', 'mugs_tray1', 4.0, 1.9, 'The galley counter. Breakfast trays are set out on it.',
-               [])),
+    # SH32 (owner point 25): scenery, so no text and no empty container to open.
+    v_on.call(v_at.call({ 'type' => 'mugs_tray', 'id' => 'galley_counter', 'name' => 'Galley counter', 'sprite' => 'mugs_tray1', 'takeable' => false }, 4.0, 1.9)),
     v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. Beatrix has her own sign-in on it.',
                [v_log_app.call('mess_orders', 'Post orders', 'crew_orders', 'What each person aboard has asked to be sent out with the post.'),
                 # Slice 6: Beatrix's story mark. Her page is left signed in on the shared PC; her posts give the ship's position.
@@ -999,7 +999,8 @@ v_objs = {
     v_on.call(v_look.call('joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer. Joan's name is on it, and her notes are on top.")),
     v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6.3, 1.95, 'Keys on hooks, each with a paper tag.',
                [v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
-    v_on.call(v_look.call('engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet. Nothing on it you need.')),
+    # SH32 (owner point 25): scenery, so no text and a type with no handler (utils/inert-object.js): nothing to click.
+    v_on.call(v_at.call({ 'type' => 'clipboard', 'id' => 'engine_clipboard', 'name' => 'Stores clipboard', 'sprite' => 'aes_clipboard1', 'takeable' => false }, 1.5, 4.2)),
     v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
                [v_log_app.call('engine_door_log', 'Door log', 'door_log', "The ship's door log for tonight. It opens one person's row.")],
                v_password.call(v_ship_login).merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
