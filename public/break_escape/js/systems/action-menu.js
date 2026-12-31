@@ -19,7 +19,8 @@
  *     `mend` entry while it is spoiled. Labels, result lines and the missing-item reason come
  *     from the scenario; an entry whose `needsItem` is not carried is shown greyed with the reason,
  *     and `usesItem` takes it out of the bag. While spoiled, using the object gives only its
- *     `triedLine` and look text (spoiledRefusal).
+ *     `triedLine` and look text (spoiledRefusal); fitting, locks, contents, taking, reading and
+ *     mending work as before.
  *   - Experimental, author-declared: an object's `actions: [{ label, detail?, do: [actions] }]`
  *     array. Each entry's `do` is a normal applyActions list. Documented as
  *     experimental in NPC_NEEDS_SYSTEM.md §3.3b.
@@ -118,7 +119,7 @@ export function objectActions(sprite) {
                 detail: a.detail,
                 // ca20 E2: `default: true` runs the object's normal interaction (the take)
                 onSelect: a.default === true ? () => runDefaultInteraction(sprite)
-                    : () => { if (spoiledRefusal(sprite)) return; runMenuList(sprite, data, list); }
+                    : () => { if (!removesItem(list) && spoiledRefusal(sprite)) return; runMenuList(sprite, data, list); }
             });
         }
     }
@@ -241,7 +242,9 @@ function breakableAction(sprite, data) {
         if (!now || now.spoiled !== info.spoiled || (want && !playerCarries(want))) return;
         if (!sys.setSpoiled(id, !info.spoiled, 'player')) return;
         // The bag's own item-use path: tray and server together, so a reload agrees
-        if (want && part.usesItem === true) window.applyActions?.([{ type: 'remove_item', item: want }], { source: 'action_menu' });
+        // By id only: a type match never takes an item out of the bag
+        const byId = want && (window.inventory?.items || []).some(it => it?.scenarioData?.id === want);
+        if (byId && part.usesItem === true) window.applyActions?.([{ type: 'remove_item', item: want, byId: true }], { source: 'action_menu' });
         const result = text(part.result);
         if (result) window.gameAlert?.(result, 'info', '', 4000);
     };
@@ -249,7 +252,25 @@ function breakableAction(sprite, data) {
 }
 
 /**
- * A spoiled object gives the player nothing: its triedLine (else a plain line), with the
+ * True when a tap on the object does something other than use it: fit something, open its lock or
+ * contents, take it or read it. A spoiled object keeps all of those (and mending).
+ */
+function tapDoesMore(sprite) {
+    const d = sprite.scenarioData || {};
+    if (d.requiresItem || d.locked === true || d.lockType || d.takeable === true) return true;
+    if (d.contents || d.hasContents || ['suitcase', 'briefcase', 'bag1', 'bin1'].includes(d.type)) return true;
+    if (d.readable === true || d.text || d.clueText || d.hasFingerprint) return true;
+    if (d.networkJack || d.wifiAp || d.wifiTwin || d.panelPorts) return true;
+    return !!window.plantHiding?.claims?.(sprite);
+}
+
+/** The tap's own refusal: only when using the object is all it would do. */
+export function spoiledUseRefusal(sprite) {
+    return !tapDoesMore(sprite) && spoiledRefusal(sprite);
+}
+
+/**
+ * A spoiled object gives the player nothing from its use: its triedLine (else a plain line), with the
  * object's look text under it. True when the use is refused.
  */
 export function spoiledRefusal(sprite) {
@@ -298,5 +319,6 @@ export function maybeShowObjectActionMenu(sprite) {
 if (typeof window !== 'undefined') {
     window.objectActions = objectActions;
     window.spoiledRefusal = spoiledRefusal;
+    window.spoiledUseRefusal = spoiledUseRefusal;
     window.maybeShowObjectActionMenu = maybeShowObjectActionMenu;
 }

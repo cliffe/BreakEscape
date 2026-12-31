@@ -230,3 +230,86 @@ test('shared: default hint without busyBlocksFitting; a PC that is not shared st
     assert.equal(sys.states.get('ann').job.phase, 'using');
     assert.equal(sys.refuseOpening('shared_pc'), null);
 });
+
+// ── anyone on a shared PC's chair is using it, whatever their home ──
+const CHAIR = { x: 300, y: 100 + T };
+function onChair({ shared = true, others = 1, keys = false } = {}) {
+    const npcs = { jodie: { pos: { ...CHAIR }, rec: { id: 'jodie', needsHome: { x: CHAIR.x, y: CHAIR.y }, needs: structuredClone(NEED), phone: false } } };
+    npcs.jodie.rec.needs.social_media.initial = 100;
+    for (const id of ['keith', 'lee'].slice(0, others)) {
+        const pos = { x: 100, y: id === 'keith' ? 300 : 340 };
+        npcs[id] = { pos: { ...pos }, rec: { id, needsHome: { ...pos }, needs: structuredClone(NEED), phone: false } };
+        npcs[id].rec.needs.social_media.initial = 100;
+    }
+    const w = makeWorld({ npcs, objects: [pcObj({ shared, busyBlocksFitting: true })] });
+    const seated = id => Math.hypot(w.pos[id].x - CHAIR.x, w.pos[id].y - CHAIR.y) < 8;
+    w.world.npcSeated = seated;
+    w.world.npcOnSeatOf = (id, obj) => obj.id === 'shared_pc' && seated(id);
+    w.world.besideCell = cell => ({ x: cell.x, y: cell.y });
+    const sys = new NPCNeedsSystem(w.world, { seed: 5, manualClock: true });
+    w.attach(sys);
+    sys.registerAll();
+    const ticks = n => { for (let i = 0; i < n; i++) sys.tick(); };
+    ticks(4);
+    const want = id => sys.control(id, { set: { social_media: 10 } });
+    const job = id => sys.states.get(id).job?.targetId ?? null;
+    /** Ticks until Jodie is off the chair, at most 60 s. */
+    const rise = () => { let t = 0; while (seated('jodie') && t++ <= 240) ticks(1); return !seated('jodie'); };
+    return { w, sys, ticks, want, job, seated, rise };
+}
+
+test('idle sitter + another user: they do not start, the sitter gets up, then they use it', () => {
+    const o = onChair();
+    o.want('keith');
+    o.ticks(8);
+    assert.equal(o.job('keith'), null, 'does not set off for the desk');
+    assert.ok(o.seated('jodie'), 'not at once');
+    assert.ok(o.rise(), 'she gets up within 60 s');
+    o.want('keith');
+    o.ticks(4);
+    assert.equal(o.job('keith'), 'shared_pc');
+});
+
+test('idle sitter + player opening: refused with the hint, and the sitter gets up', () => {
+    const o = onChair({ others: 0 });
+    assert.equal(o.sys.refuseOpening('shared_pc'), DEFAULT_BUSY_FITTING_HINT);
+    assert.ok(o.rise());
+    assert.equal(o.sys.refuseOpening('shared_pc'), null);
+});
+
+test('two people wanting an occupied shared PC: one of them gets it after the sitter rises', () => {
+    const o = onChair({ others: 2 });
+    o.want('keith');
+    o.want('lee');
+    o.ticks(8);
+    assert.deepEqual([o.job('keith'), o.job('lee')], [null, null]);
+    assert.ok(o.rise());
+    o.want('keith');
+    o.want('lee');
+    o.ticks(4);
+    assert.equal([o.job('keith'), o.job('lee')].filter(t => t === 'shared_pc').length, 1);
+});
+
+test('a knocked-out or removed sitter frees the shared PC', () => {
+    for (const gone of [o => { o.w.world.npcStatus = id => (id === 'jodie' ? { ko: true } : {}); },
+        o => { o.sys.states.delete('jodie'); }]) {
+        const o = onChair();
+        gone(o);
+        assert.equal(o.sys.refuseOpening('shared_pc'), null);
+        o.want('keith');
+        o.ticks(4);
+        assert.equal(o.job('keith'), 'shared_pc');
+    }
+});
+
+test('a sitter held by a script at a shared PC still counts as using it, and is not moved', () => {
+    const o = onChair({ others: 0 });
+    o.sys.states.get('jodie').scriptSuspended = true;
+    assert.equal(o.sys.refuseOpening('shared_pc'), DEFAULT_BUSY_FITTING_HINT);
+    assert.ok(!o.rise());
+});
+
+test('without shared, a sitter whose home is elsewhere changes nothing', () => {
+    const o = onChair({ shared: false });
+    assert.equal(o.sys.refuseFitting('shared_pc'), null);
+});

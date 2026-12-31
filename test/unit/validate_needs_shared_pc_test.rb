@@ -63,26 +63,40 @@ class ValidateNeedsSharedPcTest < ActiveSupport::TestCase
     assert_empty warned.call
     npc['eventMappings'] = [{ 'eventPattern' => 'x', 'needs' => 'suspend_at_post' }]
     assert_equal 1, warned.call.size
-    npc.delete('eventMappings')
+    npc['eventMappings'] = [{ 'eventPattern' => 'x', 'needs' => 'suspend' }]
+    assert_equal 1, warned.call.size
+    pc['affordance'].delete('busyBlocksFitting')
+    assert_empty warned.call
     pc['affordance']['shared'] = true
+    assert_equal 1, warned.call.size
+    npc.delete('eventMappings')
     assert_equal 1, warned.call.size
   end
 
-  test 'pace floors count a shared desk only for people who know its room, and never as restoring 0' do
+  test 'pace floors count a shared desk for anyone the room limits let in, and never as restoring 0' do
     pc = { 'type' => 'pc', 'id' => 'pc1', 'workstation' => true,
            'affordance' => { 'satisfies' => ['social_media'], 'shared' => true, 'useSeconds' => 5, 'restores' => 10 } }
     near = { 'id' => 'ann', 'needs' => { 'social_media' => { 'decayPerMin' => 1, 'urgentAt' => 30 } } }
     far = near.merge('id' => 'bob')
     data = { 'rooms' => { 'hall' => { 'objects' => [pc], 'npcs' => [near] }, 'shed' => { 'npcs' => [far] } } }
     work = BreakEscape::AccessWork
-    alone = { 'rooms' => { 'shed' => { 'npcs' => [far] } } }
-    assert_equal work.post_floor(alone, far), work.post_floor(data, far)
-    assert_equal work.use_floor(alone, far, 'social_media'), work.use_floor(data, far, 'social_media')
-    assert_operator work.post_floor(data, near), :<, work.post_floor(data, far)
+    # An honest post: the client lets bob use the PC, restores 10, and is urgent again after 600 s
+    assert_equal work.post_floor(data, near), work.post_floor(data, far)
+    assert_operator work.post_floor(data, far), :<=, 600
+    # Far too fast is still refused
+    assert_operator work.post_floor(data, far), :>, 60
+    assert_equal work.use_floor(data, near, 'social_media'), work.use_floor(data, far, 'social_media')
 
-    knows = far.merge('needsKnownRooms' => { 'hall' => ['social_media'] })
-    data['rooms']['shed']['npcs'] = [knows]
-    assert_equal work.post_floor(data, near), work.post_floor(data, knows)
+    # A room the limits keep bob out of does not loosen his floor
+    alone = { 'rooms' => { 'shed' => { 'npcs' => [far] } } }
+    [{ 'needsRooms' => ['shed'] }, { 'needsAvoidRooms' => ['hall'] }].each do |leash|
+      kept = far.merge(leash)
+      data['rooms']['shed']['npcs'] = [kept]
+      assert_equal work.post_floor(alone, far), work.post_floor(data, kept), leash.inspect
+    end
+    data['rooms']['shed']['npcs'] = [far]
+    data['rooms']['hall']['needsPrivateTo'] = ['ann']
+    assert_equal work.post_floor(alone, far), work.post_floor(data, far)
 
     pc['affordance'].delete('restores')
     assert_operator work.post_floor(data, near), :>, 0

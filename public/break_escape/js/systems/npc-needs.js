@@ -75,7 +75,8 @@ export const RETURN_STUCK_MAX_BACKOFFS = 2;
 export const RETURN_FINAL_REPLAN_MS = 60000;
 // affordance.busyBlocksFitting turns (5.14). A sitter with nothing running leaves the seat this long
 // after a refused try (within 60 s), and stays away at least this long
-export const FIT_LEAVE_AFTER_MS = 30000;
+export const SEAT_OF_PX = 40;   // a chair this near a PC's use point is that PC's seat
+const FIT_LEAVE_AFTER_MS = 30000;
 export const FIT_AWAY_MS = 20000;
 // After a refusal nobody new starts on the object until it has been free this long, or this long since
 export const FIT_FREE_MS = 10000;
@@ -2362,10 +2363,10 @@ export class NPCNeedsSystem {
     }
 
     _free(s, obj) {
-        if (this._fitBlocks.has(obj.id) || (s.fitAwayUntil > this.clockMs && obj.id === s.home?.objectId)) return false;
+        if (this._fitBlocks.has(obj.id) || (s.fitAwayUntil > this.clockMs && (obj.id === s.home?.objectId || obj.id === s.fitAwayFrom))) return false;
         const cap = Math.max(1, Number(obj.affordance?.capacity) || 1);
         const claims = this._claims(obj.id, s.npcId);
-        if (claims >= cap) return false;
+        if (claims + this._seatSitters(obj, s.npcId).length >= cap) return false;
         // Social compatibility (7.3): a shared object claimed by someone this NPC avoids, or who
         // avoids it, counts as full; the NPC waits rather than standing silently beside them
         if (cap >= 2 && claims > 0 && this._anyCompany) {
@@ -2518,6 +2519,12 @@ export class NPCNeedsSystem {
         const sat = objects.filter(o => o.affordance && asList(o.affordance.satisfies).includes(name) && o.id !== excludeId && !this._isOff(o)
             && !this._hidden(o) && !this._magnetBarred(s, o) && !this._otherDesk(s, name, o));
         const free = sat.filter(o => this._free(s, o));
+        // Wanting a shared PC somebody only sits at gets them up, as a refused player does
+        if (!quiet) {
+            for (const o of sat) {
+                if (!free.includes(o) && this._permitted(s, o, true)) for (const sitter of this._seatSitters(o, s.npcId)) this._askToRise(sitter, o.id);
+            }
+        }
         // Room leash and private objects, before the home preference (OFFICE_LIFE_PLAN 7.2)
         let opts = free.filter(o => this._permitted(s, o, true));
         // Unacceptable targets (slice 14): someone avoided at, queued for or near the object; a
@@ -4586,6 +4593,15 @@ export class NPCNeedsSystem {
                 this._log(id, 'returned_post');
                 this._emit(`npc_returned_post:${id}`, { npcId: id, ...this._playerProximity(id) });
             }
+            // Somebody sat down at the shared PC on the way: go back, never stand beside the desk
+            if (job.kind === 'use' && obj) {
+                const sitters = this._seatSitters(obj, s.npcId);
+                if (sitters.length >= Math.max(1, Number(obj.affordance?.capacity) || 1)) {
+                    for (const sitter of sitters) this._askToRise(sitter, obj.id);
+                    this._turnBack(s, 'busy');
+                    return;
+                }
+            }
             // A print errand completes on arrival, without `using` (no post stop, no chair fetch)
             if (job.errand) { this._completeJob(s); return; }
             // Slice 19: a colleague at a ringing desk phone picks up (the call chosen at the claim)
@@ -4720,30 +4736,54 @@ export class NPCNeedsSystem {
 
     _refuseBusy(watched, hint) {
         let busy = false;
-        const at = this.clockMs;
+        const obj = this.world.getObject(watched) || { id: watched };
         for (const s of this.states.values()) {
             const status = this.world.npcStatus(s.npcId) || {};
             if (status.ko || status.hostile || status.hidden) continue;
             if (s.job && s.job.phase === 'using' && s.job.targetId === watched) {
                 busy = true;
                 if (s.job.fitRefusedAt === undefined) s.job.fitRefusedAt = this.clockMs;
-            } else if (!s.job && s.atPost && s.home?.objectId === watched && this.world.npcSeated?.(s.npcId)) {
-                busy = true;   // sitting idle at their own post
-                if (!s.scriptSuspended && !s.holdPending && !s.fitLeave) s.fitLeave = { at };
+            } else if (this._sitsOn(s, obj)) {
+                busy = true;   // sitting there with no use running (a script hold counts too)
+                this._askToRise(s, watched);
             }
         }
         if (!busy) return null;
-        if (!this._fitBlocks.has(watched)) this._fitBlocks.set(watched, { at, freeSince: null });
+        if (!this._fitBlocks.has(watched)) this._fitBlocks.set(watched, { at: this.clockMs, freeSince: null });
         return (typeof hint === 'string' && hint) || DEFAULT_BUSY_FITTING_HINT;
+    }
+
+    /**
+     * Is this NPC in the object's seat? Their own post, idle and seated; and at a `shared` PC
+     * anyone on its chair, whatever their home or job.
+     */
+    _sitsOn(s, obj) {
+        const status = this.world.npcStatus(s.npcId) || {};
+        if (status.ko || status.hostile || status.hidden) return false;
+        if (!s.job && s.atPost && s.home?.objectId === obj.id && this.world.npcSeated?.(s.npcId)) return true;
+        return obj.affordance?.shared === true && !!this.world.npcOnSeatOf?.(s.npcId, obj);
+    }
+
+    /** Someone wants the seat: its sitter gets up after a while, unless the story holds them. */
+    _askToRise(s, objectId) {
+        if (!s.scriptSuspended && !s.holdPending && !s.fitLeave) s.fitLeave = { at: this.clockMs, seat: objectId };
+    }
+
+    /** Others on a `shared` PC's chair who hold no use of it: they count as using it. */
+    _seatSitters(obj, exceptNpc) {
+        if (obj.affordance?.shared !== true) return [];
+        return [...this.states.values()].filter(o => o.npcId !== exceptNpc
+            && !(o.job && o.job.targetId === obj.id && o.job.phase !== 'queued' && o.job.kind !== 'visit')
+            && this._sitsOn(o, obj));
     }
 
     /** A refused try keeps new users off the object until it has been free a while (or time is up). */
     _tickFitBlocks() {
         for (const [objectId, b] of this._fitBlocks) {
+            const obj = this.world.getObject(objectId) || { id: objectId };
             let busy = false;
             for (const s of this.states.values()) {
-                if (s.job ? s.job.phase === 'using' && s.job.targetId === objectId
-                    : s.atPost && s.home?.objectId === objectId && this.world.npcSeated?.(s.npcId)) { busy = true; break; }
+                if ((s.job?.phase === 'using' && s.job.targetId === objectId) || this._sitsOn(s, obj)) { busy = true; break; }
             }
             if (busy) b.freeSince = null;
             else if (b.freeSince === null) b.freeSince = this.clockMs;
@@ -4758,21 +4798,22 @@ export class NPCNeedsSystem {
      */
     _tickFitLeave(s, pos) {
         const f = s.fitLeave;
-        if (!s.atPost) { s.fitLeave = null; return false; }
+        if (!s.atPost && !this._sitsOn(s, this.world.getObject(f.seat) || { id: f.seat })) { s.fitLeave = null; return false; }
         if (s.job || this.clockMs - f.at < FIT_LEAVE_AFTER_MS || this.clockMs - (f.triedAt || 0) < 1000) return false;
         f.triedAt = this.clockMs;
-        const pick = this._fitTrip(s, pos);
+        const pick = this._fitTrip(s, pos, f.seat);
         if (!pick) return false;
         s.fitLeave = null;
         s.fitAwayUntil = this.clockMs + FIT_AWAY_MS;
+        s.fitAwayFrom = f.seat;
         this._log(s.npcId, 'fit_leave', { target: pick.targetId || undefined });
         this._startJob(s, pick);
         return true;
     }
 
-    _fitTrip(s, pos) {
+    _fitTrip(s, pos, seat) {
         const home = s.home?.objectId;
-        const objects = this._objects().filter(o => o.id !== home);
+        const objects = this._objects().filter(o => o.id !== home && o.id !== seat);
         // The neediest first; a judged need (work, at times social media) is left to the selector
         const need = n => s.levels[n] / s.needs[n].urgentAt;
         for (const name of Object.keys(s.needs).sort((a, b) => need(a) - need(b))) {
@@ -7237,6 +7278,19 @@ export function createEngineWorld() {
         get workRules() { return W().npcWork || null; },
         /** Really sitting: the behaviour has taken a seat (not one still being walked to). */
         npcSeated(npcId) { return !!W().npcBehaviorManager?.getBehavior?.(npcId)?._seat?.chair; },
+        /** Sitting on the object's chair: at its useFrom point (else its stand cell), facing it. */
+        npcOnSeatOf(npcId, obj) {
+            const seat = W().npcBehaviorManager?.getBehavior?.(npcId)?._seat;
+            if (!seat?.chair || !Number.isFinite(obj?.x)) return false;
+            const uf = obj.affordance?.useFrom;
+            const aim = uf && Number.isFinite(uf.dx) && Number.isFinite(uf.dy)
+                ? { x: obj.x + uf.dx * TILE, y: obj.y + uf.dy * TILE } : this.approachCell(obj);
+            const c = centreOf(seat.chair);
+            if (!aim || Math.hypot(c.x - aim.x, c.y - aim.y) > SEAT_OF_PX) return false;
+            const f = facingPointFrom(c, seat.facing, 1);
+            const d = Math.hypot(obj.x - c.x, obj.y - c.y) || 1;
+            return !f || ((f.x - c.x) * (obj.x - c.x) + (f.y - c.y) * (obj.y - c.y)) / d > 0.35;
+        },
         useVerdict(npcId, need, obj, routes = null) {
             const rules = W().npcWork;
             const rec = W().npcManager?.getNPC?.(npcId) || W().npcManager?.npcs?.get?.(npcId) || null;

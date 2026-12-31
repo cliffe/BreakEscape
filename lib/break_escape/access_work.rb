@@ -296,21 +296,30 @@ module BreakEscape
       end
     end
 
-    # places for the pace floors: a shared desk counts only for people who know its room (their
-    # home room, or a needsKnownRooms entry for the need), so one PC does not loosen everyone's floor
+    # places for the pace floors: a shared desk counts for anyone the room limits let in, the
+    # client's rule (npc-needs.js _permitted), so no floor is stricter than what the client allows
     def pace_places(data, npc, need)
       with_index(data) do
         st = station(data, npc)
         places(data, npc, need).select do |id|
           o = object(data, id)
-          (st && st['id'] == id) || !desk?(data, o) || knows_room?(data, npc, need, object_index(data)[id][:room_id])
+          (st && st['id'] == id) || !desk?(data, o) || permitted?(data, npc, o, object_index(data)[id][:room_id])
         end
       end
     end
 
-    def knows_room?(data, npc, need, room_id)
-      known = npc.is_a?(Hash) && npc['needsKnownRooms'].is_a?(Hash) ? npc['needsKnownRooms'][room_id] : nil
-      Array(known).include?(need) || room_id == home_room(data, npc)
+    # needsRooms, needsAvoidRooms and needsPrivateTo (never the home room), and a private object
+    # only for its owner
+    def permitted?(data, npc, obj, room_id)
+      return false if obj['private'] == true && !Array(obj['owner']).include?(npc['id'])
+      return true if room_id == home_room(data, npc)
+
+      allow = npc['needsRooms']
+      return false if allow.is_a?(Array) && !allow.include?(room_id)
+      return false if Array(npc['needsAvoidRooms']).include?(room_id)
+
+      priv = data.dig('rooms', room_id, 'needsPrivateTo')
+      !priv.is_a?(Array) || priv.include?(npc['id'])
     end
 
     # As npc-needs.js _homeRoom: needsHome's room, else the needsHome object's, else the NPC's own

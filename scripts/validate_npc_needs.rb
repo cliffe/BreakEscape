@@ -78,6 +78,7 @@ module ValidateNpcNeeds
     globals = json['globalVariables'].is_a?(Hash) ? json['globalVariables'] : {}
     by_id = npcs.to_h { |room_id, n| [n['id'], [room_id, n]] }
     items = objs.flat_map { |o| [o.id, o.data['type']] }.compact.uniq
+    item_ids = objs.filter_map(&:id)
     objs.each do |o|
       aff = o.data['affordance']
       next unless aff.is_a?(Hash) && aff.key?('breakable')
@@ -105,6 +106,9 @@ module ValidateNpcNeeds
           end
         end
         want = h['needsItem']
+        if h['usesItem'] == true && !want.to_s.empty? && items.include?(want) && !item_ids.include?(want)
+          issues << "❌ ERROR: #{where} #{part}.usesItem needs #{part}.needsItem to be one item's id; '#{want}' is a type."
+        end
         next if want.nil? || items.include?(want)
 
         issues << "❌ ERROR: #{where} #{part}.needsItem '#{want}' matches no item id or type in this scenario."
@@ -118,6 +122,9 @@ module ValidateNpcNeeds
 
   def self.check_menders(json, where, obj, mend, by_id, objs, issues)
     who = list(mend['by'])
+    if (who - %w[never]).empty?
+      issues << "⚠️ WARNING: #{where} has nobody in mend.by, so once spoiled it stays spoiled for the rest of the mission."
+    end
     if who.include?('never') && who.length > 1
       issues << "❌ ERROR: #{where} mend.by 'never' cannot be mixed with other menders."
     end
@@ -1535,11 +1542,14 @@ module ValidateNpcNeeds
 
   # Shared PCs (NPC_NEEDS_SYSTEM 5.14): affordance.shared and affordance.busyBlocksFitting.
   def self.check_shared(objs, npcs, issues)
+    # Every shared PC, plus any other object a busyBlocksFitting watches: id => the first to name it
+    watched_at = {}
     objs.each do |o|
       aff = o.data['affordance']
       next unless aff.is_a?(Hash)
 
       where = "object '#{o.id || o.data['name']}' affordance"
+      watched_at[o] ||= "#{where}.shared" if aff['shared'] == true
       if aff.key?('shared')
         if ![true, false].include?(aff['shared'])
           issues << "❌ ERROR: #{where}.shared must be true or false."
@@ -1563,8 +1573,9 @@ module ValidateNpcNeeds
         issues << "⚠️ WARNING: #{where}.busyBlocksFitting watches an object that satisfies no need, so nobody uses it and nothing is ever refused."
       end
       issues << "⚠️ WARNING: #{where}.busyBlocksFitting does nothing without requiresItem on the same object." unless o.data['requiresItem']
-      check_sitters(where, watched, npcs, issues) if watched
+      watched_at[watched] ||= "#{where}.busyBlocksFitting" if watched
     end
+    watched_at.each { |watched, where| check_sitters(where, watched, npcs, issues) }
   end
 
   # A sitter with nothing running gets up after a refused try, except one the story holds in the
@@ -1574,11 +1585,11 @@ module ValidateNpcNeeds
     npcs.each do |_room, npc|
       next unless watched.id && npc['needsHome'] == watched.id
 
-      held = list(npc['eventMappings']).any? { |m| m.is_a?(Hash) && m['needs'] == 'suspend_at_post' }
+      held = list(npc['eventMappings']).any? { |m| m.is_a?(Hash) && %w[suspend suspend_at_post].include?(m['needs']) }
       next unless held || shared
 
-      why = held ? 'is never moved while the story holds them there (suspend_at_post)' : 'can be found sitting at this shared PC'
-      issues << "⚠️ WARNING: #{where}.busyBlocksFitting: NPC '#{npc['id']}' sits at '#{watched.id}' (needsHome) and #{why}; fitting is refused while they sit."
+      why = held ? 'is never moved while the story holds them there (suspend or suspend_at_post)' : 'can be found sitting at this shared PC'
+      issues << "⚠️ WARNING: #{where}: NPC '#{npc['id']}' sits at '#{watched.id}' (needsHome) and #{why}; it counts as in use while they sit."
     end
   end
 
