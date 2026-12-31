@@ -56,7 +56,7 @@ VAR conor_gift_taken = false
 { conor_met or conor_done(): -> hub }
 ~ conor_met = true
 { conor_fought(): -> hub }
-Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Watch what you sit on.
+Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don't lean on anything that hums.
 -> hub
 
 === hub ===

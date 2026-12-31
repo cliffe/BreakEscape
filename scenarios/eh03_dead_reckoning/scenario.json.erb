@@ -1579,7 +1579,7 @@ v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_i
           .merge('itemsHeld' => v_gifts['beatrix'])
 v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 12.0, 4.4, v_b_gone[0])
 # One row per way Beatrix can be away from the bow (mapping conditions take && only).
-v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call("#{c} && globalVars.ship_grade !== 'best'") }
+v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call("#{c} && globalVars.ship_grade !== 'best'", 's_cap_forward') }
 v_fore << v_cap
 # CS19A: each cultist at the bow says one line as the player comes out, in crew order, so the player sees who is there.
 # Appended after the show row (index drift). applyOnShow: s_fore_seen is set only once a line has been seen, and it rings

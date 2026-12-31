@@ -72,7 +72,7 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
 - dev_done():
     {
     - pq_dev_beaten:
-        Dev Raman: Nothing to say. Go and watch something else.
+        Dev Raman: Nothing to say. Leave me be.
     - pq_dev_wronged:
         Dev Raman: I've nothing to say to you.
     - else:

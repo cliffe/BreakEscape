@@ -255,7 +255,7 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
     - joan_done():
         Joan Kettering: Go on.
     - not joan_cold():
-        Joan Kettering: Mind yourself.
+        Joan Kettering: Go on, then. I've work to do.
     }
     -> hub
 
