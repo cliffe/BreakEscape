@@ -1012,6 +1012,7 @@
 
     /* Back stays in reach: the panel's head is stuck to the top while the weak spots scroll under it */
     .nv-target .nv-panel-head {
+        display: flex;
         position: sticky;
         top: 0;
         z-index: 1;

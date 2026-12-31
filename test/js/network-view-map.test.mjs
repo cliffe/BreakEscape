@@ -426,8 +426,9 @@ test('a result left above the view is scrolled back down to, its first line show
     h.end();
 });
 
-test('CSS: on an upright phone the panel head, with Back in it, stays at the top of the panel', () => {
-    assert.match(CSS, /\.nv-target \.nv-panel-head \{\s*position: sticky;\s*top: 0;/);
+test('CSS: on an upright phone the panel head, with Back in it, is shown and stays at the top of the panel', () => {
+    // It is hidden everywhere else: without the display here a phone had no way back to the list
+    assert.match(CSS, /\.nv-target \.nv-panel-head \{\s*display: flex;\s*position: sticky;\s*top: 0;/);
 });
 
 test('CSS: on touch screens the weak spot name and the landscape machine buttons are 44px', () => {
