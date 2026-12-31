@@ -175,6 +175,7 @@
   "map:handler:47": a
   "map:handler:49": { class: a, reason: "Door mark; waits until idle by design, the bar on screen already shows it" }
   "map:handler:51": a
+  "map:handler:67": a
 "eh_lodge":
   "map:ded_l_handler:0": a
   "map:ded_l_handler:1": a

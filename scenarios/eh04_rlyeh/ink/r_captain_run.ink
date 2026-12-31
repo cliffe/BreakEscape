@@ -123,7 +123,12 @@ Captain Abena Owusu: Good. Now go. #set_global:v_turned:true #exit_conversation
 // RY37: offered only when nobody was stopped and the lost ram has played. Opened by the captain's own mapping on the
 // ram's end, and again from start whenever the player talks to her, until the line is cut.
 === cast_off ===
-Captain Abena Owusu: We're still moored to the city, and he's dragging it under. Cut the line, or we go down with it.
+{
+- r_cast_wait:
+    Captain Abena Owusu: He's still pulling us down. Cut that line, now.
+- else:
+    Captain Abena Owusu: We're still moored to the city, and he's dragging it under. Cut the line, or we go down with it.
+}
 + [Cut the line. #kind:say]
     ~ r_cast_off = true
     Captain Abena Owusu: Good. Now hold on tight. #set_global:r_cast_off:true #exit_conversation
