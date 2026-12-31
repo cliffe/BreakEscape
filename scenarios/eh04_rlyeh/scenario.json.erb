@@ -118,6 +118,9 @@ end
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
   "startScreens": true,
+  "officePresets": true,
+<%# Said one line at a time by two people sharing the rail. %>
+  "chatter": { "rail": [ "Cold comes straight off that stone.", "Never seen water this flat.", "Those steps go up for ever.", "Can't feel my fingers out here.", "Whole city, and not one gull." ] },
   "validSprites": ["@spy_starters"],
   "narrator": { "id": "narrator", "skipTextValidation": true,
     "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
@@ -232,6 +235,8 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
   ],
   "globalVariables": {
     "se_osint_state": {},
+<% %w[solheim ito brooks bell karimi kit captain pilar].each do |s| %>    "needs_hold_<%= s %>": true,
+<% end %>
     "lap_bell_laptop_warned": false,
     "lap_bell_laptop_shut": false,
     "lap_bridge_pc_warned": false,
@@ -766,7 +771,7 @@ v_case = {
         'ito' => ["Jun's keepsake", "Jun's errand: find what he asks for and bring it to him.", 'bridge'],
         'karimi' => ["Hamid's keepsake", "Hamid's errand: find what he asks for and bring it to him.", 'open_deck']
       }.fetch(s)
-      [s, { 'title' => title, 'want' => want, 'room' => room, 'relic' => true, 'reward' => [],
+      [s, { 'title' => title, 'want' => want, 'room' => room, 'usualPlace' => room, 'relic' => true, 'reward' => [],
             'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] }]
     end,
     'accusation' => {
@@ -944,8 +949,26 @@ end
 v_kit_photo = lambda do |s|
   v_paper.call("kit_photo_#{s}", 'Photo', 'A photo.', "A photo, kept in #{v_first[s]}'s kit bag.")
 end
+# Office life: what the crew use in their habits. A need is met only at an object whose affordance names it.
+v_use = lambda do |needs, restores, secs, cap, from = nil|
+  a = { 'satisfies' => needs, 'restores' => restores, 'useSeconds' => secs, 'capacity' => cap }
+  a['useFrom'] = { 'dx' => from[0], 'dy' => from[1] } if from
+  { 'affordance' => a }
+end
+# A fixed tea or warmth source.
+v_thing = lambda do |id, name, sprite, x, y, obs, use|
+  v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => false, 'observations' => obs }.merge(use), x, y)
+end
+# An unmarked spot with no name and no description, so it can't be tapped.
+v_spot = lambda do |id, x, y, use|
+  v_at.call({ 'type' => 'empty_spot1', 'id' => id, 'takeable' => false }.merge(use), x, y)
+end
 v_objs = {
   'bridge' => [
+    v_thing.call('bridge_flask', 'Flask', 'eh_hip_flask', 3.9, 5.2, 'A flask of tea on the chart table.', v_use.call(['tea'], 60, 40, 1, [1, 0]))
+      .tap { |h| h['position']['elevation'] = 16 },
+    # Warm hands by the lamp: stand 5.5, 6.45.
+    v_spot.call('bridge_lamp_warm', 4.6, 6.25, v_use.call(['warmth'], 60, 40, 2, [1, 0])),
     # The PC and feed viewer sit on their consoles' ledges: the elevation draws each over its console (render-checked).
     v_box.call('pc', 'bridge_pc', 'Bridge PC', 'pc', 5.85, 2.2,'The bridge PC. It runs on the bridge login.',
                [v_paper.call('engine_mail', 'The 08:40 email', v_engine_mail, 'The 08:40 email in the link mail.'),
@@ -957,7 +980,7 @@ v_objs = {
                                  "The bridge PC's list of who is signed in.", 'r_solheim_mark'),
                 v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
                 v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
-               v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 },
+               v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 }.merge(v_use.call(['log'], 60, 45, 1, [0, 1])),
     # CR3C: the camera recorder, on the deck by the left wall, below the muster panel and above the spares drawer: out of
     # every other object's reach range, off Ingrid's spot and clear of the west door's lane. No keyboard: it is
     # reached over the Wi-Fi.
@@ -1060,6 +1083,8 @@ v_objs = {
     v_ot_obj.call('ot_int_ito', 9.0, 4.5)
   ],
   'captain_cabin' => [
+    v_thing.call('cabin_kettle', 'Cabin kettle', 'kettle1', 3.25, 2.45, "The captain's own kettle.", v_use.call(['tea'], 60, 40, 1, [0, 1]))
+      .tap { |h| h['position']['elevation'] = 16 },
     v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 8.0, 6.5, "The captain's safe, with a four-digit PIN pad.",
                [v_paper.call('engine_check_print', 'Engine check printout', 'Engine alarm check, signed off by the captain. No faults found.', 'A signed-off printout.'),
                 { 'type' => 'notes', 'id' => 'job_note', 'name' => 'Job note', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
@@ -1085,11 +1110,18 @@ v_objs = {
                  .merge('pickable' => false, 'wardedMessage' => 'A warded lock, too fine for picks. Only its own key will turn it.'))
   ],
   'mess' => [
-    v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 4.3, 1.6, "Bell's survey laptop, password protected.",
+    v_thing.call('mess_kettle', 'Mess kettle', 'kettle1', 5.9, 1.45, 'The mess kettle.', v_use.call(['tea'], 60, 40, 2, [0, 1]))
+      .tap { |h| h['position']['elevation'] = 28 },
+    v_thing.call('mess_heater', 'Mess heater', 'uni_radiator1', 8.7, 1.6, 'The mess heater, ticking as it warms.', v_use.call(['warmth'], 60, 40, 2, [0, 1])),
+    # Seats on the empty pair of benches, spread along them.
+    v_spot.call('mess_bench_a', 3.4, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
+    v_spot.call('mess_bench_b', 4.8, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
+    v_spot.call('mess_bench_c', 6.2, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
+    v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected.",
                [v_mark_note.call('bell_sent_folder', 'Sent folder',
                                  "Sent folder.\nTo: the island camp. Attached: survey plot, M. Bell.\nSent by the laptop's sync, not by hand.",
                                  "The sent folder on Marcus's laptop.", 'r_bell_mark')],
-               v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 20 },
+               v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 16 }.merge(v_use.call(['survey'], 65, 45, 1, [0, -1])),
     v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 },
     # Takes the Tiled-placed drawer unit in the mess map, moved a few pixels down so the counter no longer covers its top.
     v_at.call({ 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false, 'locked' => false,
@@ -1122,8 +1154,14 @@ v_objs = {
                [v_kit_photo.call(s)] +
                  (s == 'bell' ? [v_paper.call('luggage_label', 'Luggage label', "Survey laptop: #{v_bell_password}", 'A luggage label tied to the strap.')] : []),
                v_key_lock.call('bag_key_ring', v_bag_pins))
-  end,
+  end.push(
+    v_thing.call('brig_flask', 'Flask', 'eh_hip_flask', 3.2, 5.5, "Pilar's flask of tea.", v_use.call(['tea'], 60, 40, 1, [1, 0])),
+    # The map's own stool.
+    v_spot.call('brig_stool_rest', 2.5, 4.3, v_use.call(['rest'], 60, 60, 1, [0, 1]))
+  ),
   'open_deck' => [
+    # The rail, on the open side: one spot for two, so they can talk. Stand 8.9, 8.5 and beside it.
+    v_spot.call('deck_rail', 8.9, 8.8, v_use.call(%w[fresh_air rest], 60, 40, 2, [0, -1]).tap { |u| u['affordance']['chatter'] = 'rail' }),
     v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 11.25, 1.4, 'The lifejacket locker.',
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],
