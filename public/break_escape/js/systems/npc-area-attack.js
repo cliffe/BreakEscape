@@ -22,13 +22,17 @@
  *
  * tell "stomp" (point 32, Dagon): the ring, sounds, radius, damage and timings are the same as
  * "ring"; only the NPC's body language changes. With an atlas animation "stomp_<direction>"
- * (npc-<id>-stomp-<dir>) it plays once, stretched to exactly windUpMs, so the foot lands on the
- * hit. Without one, a stand-in in code: late in the wind-up the sprite jumps 28 px at normal
+ * (npc-<id>-stomp-<dir>) the first frame is held, then the rest run at the animation's own speed
+ * (faster if windUpMs is too short for them), so that the LAST frame begins as the wave lands
+ * (stompFrameAt, read off the wind-up timer that does the damage). Without one, a stand-in in code: late in the wind-up the sprite jumps 28 px at normal
  * scale (its physics body stays put), hangs a moment and drops fast, landing on the hit. While
  * he is up a dark oval on the floor shrinks under him (in place of his drop shadow, if the
  * mission has them). On landing: a short squash, a dust ring and a small camera shake (none once the player has left the room).
  * Under reduced motion: a 4 px rise in two steps, no squash, dust or shake. No violet tint. A
  * KO, calm-down or anything else that cancels the wind-up puts him straight back on his feet.
+ * Rest (restMs, stomp default 1500): a slow pale tint pulses twice (steady under reduced motion),
+ * and with stomp frames the landing frame is held until the last 200 ms, when the first two
+ * frames play backwards to stand him up.
  * Cracks: dark lines drawn from the feet to the ring's edge during the warning, fading after
  * the hit, on the floor under everybody. A `cracks` picture that loads is used instead.
  *
@@ -71,7 +75,14 @@ export const AREA_ATTACK_LIMITS = {
   restMs: [0, 3000]
 };
 // How long a stomp rests after landing unless restMs says otherwise (other tells: no rest)
-export const STOMP_REST_MS = 1000;
+export const STOMP_REST_MS = 1500;
+// With stomp frames: the first two, backwards, in the last part of the rest
+export const STOMP_STAND_MS = 200;
+// A second ring: the first ring's landing frame stays this long into the next wind-up
+export const STOMP_LANDING_SHOW_MS = 120;
+// The rest's tint (multiplied over the sprite), and how often it swells during one rest
+export const REST_TINT = 0x9fd4ff;
+export const REST_PULSES = 2;
 // The stand-in's crouch during a rest: down, held, then up, finishing just before the rest ends
 // so that nothing is left to snap back when he walks
 export const STOMP_CROUCH = { downMs: 70, riseMs: 200, endGapMs: 40 };
@@ -210,6 +221,37 @@ export function stompLiftAt(t, rise, windUpMs = 1500) {
   if (air <= STOMP_RISE_MS + STOMP_HANG_MS) return rise;
   const k = (air - STOMP_RISE_MS - STOMP_HANG_MS) / STOMP_DROP_MS;
   return rise * Math.max(0, 1 - k * k);
+}
+
+/**
+ * Pure: which of `count` stomp frames shows `ms` into the wind-up. The last begins at windUpMs (the
+ * damage), those before it run back from there at `frameMs` each, and the first fills what is left.
+ */
+export function stompFrameAt(ms, windUpMs, count, frameMs) {
+  if (!(count > 1)) return 0;
+  if (ms >= windUpMs) return count - 1;
+  const each = Math.min(frameMs, windUpMs / count);
+  return Math.max(0, count - 1 - Math.ceil((windUpMs - ms) / each));
+}
+
+/** Pure: how strong the rest's tint is (0..1) `ms` into it: two swells, or steady under reduced motion. */
+export function restTintAt(ms, restMs, reduced = false) {
+  if (!(restMs > 0) || !(ms >= 0) || ms >= restMs) return 0;
+  return reduced ? 1 : Math.sin((ms / restMs) * REST_PULSES * Math.PI) ** 2;
+}
+
+/** Pure: the colour `amount` (0..1) of the way from `from` to `to`. */
+export function mixColour(from, to, amount) {
+  const part = (shift) => Math.round(((from >> shift) & 255) + (((to >> shift) & 255) - ((from >> shift) & 255)) * amount) << shift;
+  return part(16) | part(8) | part(0);
+}
+
+/** Show one frame of a stomp, held: the animation is current but not running on its own clock. */
+function holdStompFrame(sprite, key, frame) {
+  if (frame == null || !sprite?.anims) return;
+  if (sprite.anims.currentAnim?.key !== key) sprite.anims.play?.({ key, repeat: 0 });
+  sprite.anims.stop?.();
+  sprite.anims.setCurrentFrame?.(frame);
 }
 
 /** Pure: how far the stand-in rears for a sprite at this scale. */
@@ -438,7 +480,8 @@ export function defaultAreaDeps(scene) {
     now: pauseSafeClock(scene),
     delay: (ms, fn) => {
       const t = scene?.time?.delayedCall?.(ms, fn);
-      return { cancel: () => t?.remove?.(false) };
+      // elapsed: the stomp frames are read off the same timer that lands the wave
+      return { cancel: () => t?.remove?.(false), elapsed: () => t?.getElapsed?.() ?? 0 };
     },
     reducedMotion: prefersReducedMotion,
     playerFeet: () => (w().player ? playerFeet(w().player) : null),
@@ -494,10 +537,50 @@ export class AreaTellView {
     this.sound = sound;
     this.tells = new Map();
     this.squashes = new Map();
-    this.rests = new Map(); // npcId -> { sprite, stompAnim } while a landing's pose is held
+    this.rests = new Map(); // npcId -> the pose and tint of a rest after a landing
+    this.landed = new Set(); // npcIds whose next wind-up follows straight on a landing (a second ring)
+    if (scene?.events?.on) {
+      const step = () => this.step();
+      scene.events.on('update', step);
+      scene.events.once?.('shutdown', () => scene.events.off?.('update', step));
+    }
   }
 
-  tell(npcId, sprite, centre, spec, reduced) {
+  /** Every game frame: stomp frames, the stand-in's height and the rest tint, each from its own timer's clock. */
+  step() {
+    for (const parts of this.tells.values()) parts.step?.();
+    for (const rest of this.rests.values()) this.stepRest(rest);
+  }
+
+  stepRest(rest) {
+    const { sprite, stompAnim, frames, restMs } = rest;
+    if (sprite.active === false || isGone(sprite)) return;
+    const ms = rest.elapsed();
+    // Stand up before he acts: the second frame, then the first
+    const standFrom = restMs - Math.min(STOMP_STAND_MS, restMs);
+    if (stompAnim && frames.length > 2 && ms >= standFrom && sprite.anims?.currentAnim?.key === stompAnim) {
+      const i = ms < standFrom + (restMs - standFrom) / 2 ? 1 : 0;
+      if (rest.shown !== i) { rest.shown = i; holdStompFrame(sprite, stompAnim, frames[i]); }
+    }
+    this.paintRest(rest, restTintAt(ms, restMs, rest.reduced));
+  }
+
+  /** The rest's tint over whatever he wears at rest (a boss phase's tint); a hit flash runs untouched. */
+  paintRest(rest, amount) {
+    const { sprite } = rest;
+    if (!sprite.setTint) return;
+    const fx = globalThis.window?.spriteEffects;
+    const base = fx?.phaseTints?.get?.(sprite) ?? rest.base;
+    // A flash records the live tint to put back: give it the untinted one, so none is left behind
+    if (fx?.setRestingTint?.(sprite, base)) return;
+    const colour = mixColour(base ?? 0xffffff, REST_TINT, amount);
+    if (amount > 0 && colour !== (base ?? 0xffffff)) sprite.setTint(colour);
+    else if (base !== null) sprite.setTint(base);
+    else sprite.clearTint?.();
+  }
+
+  tell(npcId, sprite, centre, spec, reduced, elapsed = () => 0) {
+    const followsLanding = this.landed.has(npcId);   // read before clear() forgets it
     this.clear(npcId, sprite);
     const s = this.scene;
     const depth = areaTellDepth();
@@ -506,7 +589,7 @@ export class AreaTellView {
     edge.setDepth(depth);
     const fill = s.add.circle(centre.x, centre.y, spec.radiusPx, AREA_TELL_COLOUR, 0.4);
     fill.setDepth(depth);
-    const parts = { edge, fill, tweens: [], timers: [], sprite, stomp: spec.tell === 'stomp' };
+    const parts = { edge, fill, tweens: [], timers: [], sprite, stomp: spec.tell === 'stomp', elapsed, followsLanding };
     if (reduced) {
       // No growth or pulse: the inner disc starts at nothing (the edge only), then steps to a
       // third at T/3, two thirds at 2T/3 and full at T, the landing, each with a tick.
@@ -562,15 +645,28 @@ export class AreaTellView {
     drawCracks(cracks.g, cracks.lines, cracks.radiusPx * t);
   }
 
-  /** The stomp wind-up: the atlas animation stretched to windUpMs, or the stand-in rise. */
+  /** The stomp wind-up: the atlas frames or the stand-in rise, both landing as the wave does. */
   stomp(npcId, sprite, centre, spec, reduced, parts) {
     if (!sprite || sprite.active === false || isGone(sprite)) return;
     const s = this.scene;
     const dir = globalThis.window?.npcBehaviorManager?.getBehavior?.(npcId)?.direction;
     const key = stompAnimKey(s, npcId, dir);
     if (key && sprite.anims?.play) {
-      sprite.anims.play({ key, duration: spec.windUpMs, repeat: 0 });
+      const anim = s.anims.get(key);
+      const frames = anim.frames;
+      const frameMs = 1000 / (anim.frameRate > 0 ? anim.frameRate : 8);
       parts.stompAnim = key;
+      parts.frames = frames;
+      let shown = null;
+      parts.step = () => {
+        const ms = parts.elapsed();
+        const i = parts.followsLanding && ms < STOMP_LANDING_SHOW_MS
+          ? frames.length - 1 : stompFrameAt(ms, spec.windUpMs, frames.length, frameMs);
+        if (i === shown) return;
+        shown = i;
+        holdStompFrame(sprite, key, frames[i]);
+      };
+      parts.step();
       return;
     }
     const rise = reduced ? STOMP_RISE_REDUCED_PX : stompRisePx(sprite.scaleY);
@@ -592,10 +688,7 @@ export class AreaTellView {
       }
       return;
     }
-    parts.tweens.push(s.tweens.addCounter({
-      from: 0, to: 1, duration: spec.windUpMs,
-      onUpdate: (tw) => lift(stompLiftAt(tw.getValue(), rise, spec.windUpMs))
-    }));
+    parts.step = () => lift(stompLiftAt(parts.elapsed() / spec.windUpMs, rise, spec.windUpMs));
   }
 
   /** Put the tell tint back if something else (a punch's flash) cleared it mid-wind-up. */
@@ -607,20 +700,27 @@ export class AreaTellView {
     if (!sprite.isTinted || sprite.tintTopLeft !== AREA_TELL_COLOUR) sprite.setTint(AREA_TELL_COLOUR);
   }
 
-  impact(npcId, sprite, centre, spec, reduced, outcome) {
+  impact(npcId, sprite, centre, spec, reduced, outcome, elapsed = () => 0) {
     const parts = this.tells.get(npcId);
     const cracks = parts?.cracks;
     if (cracks) parts.cracks = null;   // they outlive the tell, and fade
-    // A resting stomp keeps its own animation's last frame until endRest
+    // The landing frame begins here, in the same call as the damage. A rest keeps it until endRest.
     const restMs = outcome && spec.restMs > 0 ? spec.restMs : 0;
-    const stompAnim = restMs ? parts?.stompAnim : null;
-    if (stompAnim) parts.stompAnim = null;
+    const alive = sprite?.active !== false && !isGone(sprite);
+    const frames = parts?.frames || [];
+    const stompAnim = parts?.stompAnim || null;
+    if (stompAnim) parts.stompAnim = null;   // clear() must not stop it before the landing frame shows
     this.clear(npcId, sprite);
-    if (stompAnim && sprite?.active !== false && !isGone(sprite)) {
-      this.rests.set(npcId, { sprite, stompAnim });
-      const last = sprite.anims?.currentAnim?.frames?.at?.(-1);
-      sprite.anims?.stop?.();
-      if (last) sprite.anims?.setCurrentFrame?.(last);
+    if (stompAnim && alive) {
+      holdStompFrame(sprite, stompAnim, frames[frames.length - 1]);
+      if (spec.anotherRing) this.landed.add(npcId);
+    }
+    if (restMs && alive) {
+      const fx = globalThis.window?.spriteEffects;
+      const base = fx?.restingTint ? fx.restingTint(sprite) : (sprite.isTinted ? sprite.tintTopLeft : null);
+      const rest = { sprite, stompAnim, frames, restMs, reduced, elapsed, base };
+      this.rests.set(npcId, rest);
+      this.paintRest(rest, restTintAt(0, restMs, reduced));
     }
     const s = this.scene;
     const flash = s.add.circle(centre.x, centre.y, spec.radiusPx, outcome === 'hit' ? AREA_HIT_COLOUR : AREA_IMPACT_COLOUR, outcome === 'hit' ? 0.6 : 0.5);
@@ -630,7 +730,7 @@ export class AreaTellView {
     } else {
       s.tweens.add({ targets: flash, alpha: 0, scaleX: 1.15, scaleY: 1.15, duration: 350, onComplete: () => flash.destroy() });
     }
-    if (spec.tell === 'stomp') this.stompLanding(npcId, sprite, centre, spec, reduced, cracks, stompAnim ? 0 : restMs);
+    if (spec.tell === 'stomp') this.stompLanding(npcId, sprite, centre, spec, reduced, cracks, restMs && stompAnim ? 0 : restMs);
   }
 
   /** The stomp's landing: squash, dust and a small shake (none under reduced motion), and the cracks fading. */
@@ -716,7 +816,9 @@ export class AreaTellView {
     const rest = this.rests.get(npcId);
     this.rests.delete(npcId);
     this.standUp(npcId);
-    if (rest) this.stopStompAnim(npcId, rest.sprite, rest.stompAnim);
+    if (!rest) return;
+    if (rest.sprite.active !== false && !isGone(rest.sprite)) this.paintRest(rest, 0);
+    if (rest.stompAnim) this.stopStompAnim(npcId, rest.sprite, rest.stompAnim);
   }
 
   standUp(npcId) {
@@ -736,6 +838,7 @@ export class AreaTellView {
   }
 
   clear(npcId, sprite) {
+    this.landed.delete(npcId);
     this.standUp(npcId);
     const parts = this.tells.get(npcId);
     if (!parts) return;
@@ -859,7 +962,7 @@ export class NPCAreaAttacks {
     st.centre = centre;
     d.holdNpc(npcId);
     const reduced = d.reducedMotion();
-    d.view?.tell(npcId, sprite, centre, spec, reduced);
+    d.view?.tell(npcId, sprite, centre, spec, reduced, () => st.timer?.elapsed?.() ?? 0);
     d.sound?.(AREA_SOUNDS.windup);
     d.emit('hostile_area_windup', { npcId, ring, radius: spec.radius, windUpMs: spec.windUpMs });
     st.timer = d.delay(spec.windUpMs, () => this.land(npcId, sprite, spec));
@@ -894,7 +997,7 @@ export class NPCAreaAttacks {
     // He rests once the last ring has landed (a crossing's beat holds him instead)
     const last = st.ring >= spec.rings;
     const restMs = last && !d.inBeat?.(npcId) ? spec.restMs : 0;
-    d.view?.impact(npcId, sprite, centre, { ...spec, restMs }, reduced, outcome);
+    d.view?.impact(npcId, sprite, centre, { ...spec, restMs, anotherRing: !last }, reduced, outcome, () => st.timer?.elapsed?.() ?? 0);
     d.sound?.(AREA_SOUNDS[outcome]);
     if (outcome === 'hit' && spec.hitMessage && !this.toasted.has(spec.hitMessage)) {
       this.toasted.add(spec.hitMessage);

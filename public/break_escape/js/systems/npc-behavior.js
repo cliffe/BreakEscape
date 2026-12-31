@@ -4349,7 +4349,10 @@ export class NPCBehavior {
         // (nor an area attack's stomp wind-up: npc-area-attack.js stops it when the wave lands or is called off)
         if ((currentAnim.includes('attack') || currentAnim.includes('punch') || currentAnim.includes('-jab-') ||
              currentAnim.startsWith(`npc-${this.npcId}-stomp-`)) &&
-            this.sprite.anims.isPlaying) {
+            (this.sprite.anims.isPlaying ||
+             // stomp frames are held, not running, while he winds up or rests
+             (currentAnim.startsWith(`npc-${this.npcId}-stomp-`) &&
+              (window.npcAreaAttacks?.isWindingUp?.(this.npcId) || window.npcAreaAttacks?.isResting?.(this.npcId))))) {
             return;
         }
         

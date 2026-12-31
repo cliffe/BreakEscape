@@ -1316,7 +1316,8 @@ export class NPCCombat {
     } else {
       // NPC hit animations
       const npcId = sprite.npcId;
-      if (sprite.anims?.isPlaying && sprite.anims.currentAnim?.key?.startsWith(`npc-${npcId}-stomp-`)) return;
+      if ((sprite.anims?.isPlaying || window.npcAreaAttacks?.isWindingUp?.(npcId) || window.npcAreaAttacks?.isResting?.(npcId)) &&
+          sprite.anims?.currentAnim?.key?.startsWith(`npc-${npcId}-stomp-`)) return;
       if (npcId) {
         const hitAnimKey = `npc-${npcId}-hit-${direction}`;
         

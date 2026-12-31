@@ -7702,7 +7702,7 @@
                         "tellSprite": {"type": "string", "description": "Reserved for the tell art; the stand-in is a ring and a tint."},
                         "tell": {"type": "string", "enum": ["ring", "stomp"], "description": "How the NPC itself telegraphs the wave. \"ring\" (default): a violet tint. \"stomp\": it rears and stamps down in time with the ring, using its atlas animation stomp_<direction> stretched to windUpMs if it has one, else a short rise and drop made in code with a small shake on landing (no shake under reduced motion). The ring, damage and timings are the same either way."},
                         "cracks": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.png$", "description": "Stomp only, optional: a floor image (path under assets/, e.g. \"vfx/stomp_cracks.png\") shown at the ring's centre on each landing, then faded. A missing file is skipped."},
-                        "restMs": {"type": "number", "minimum": 0, "maximum": 3000, "description": "After the last ring lands the NPC stands still this long, starting no attack, open to hits. Default 1000 for tell \"stomp\" (it holds the crouched landing), 0 for other tells."}
+                        "restMs": {"type": "number", "minimum": 0, "maximum": 3000, "description": "After the last ring lands the NPC stands still this long, starting no attack, open to hits. Default 1500 for tell \"stomp\" (it holds the crouched landing), 0 for other tells. A pale tint shows it."}
                       },
                       "additionalProperties": false
                     }
