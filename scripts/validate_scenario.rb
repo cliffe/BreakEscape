@@ -5031,6 +5031,64 @@ def walk_open_door_unusable(rooms, room_id, to)
   "the door to '#{there}' is gated" if walk_door_gate(rooms, room_id, there)
 end
 
+# What the repo can say about publishing: db/seeds.rb publishes each folder with a scenario.json.erb when it first
+# sees it. An admin's later change lives only in the server's database, which the validator does not read.
+def unpublished_scenario?(dir)
+  !File.file?(File.join(dir, 'scenario.json.erb'))
+end
+
+# True when a role-set deal can only differ in who is guilty: one way to mark each cultist, no herrings, fixed hearsay,
+# no choice of clean values. Play again then rules out the last culprits, which gives the answer away.
+def only_culprit_varies?(json_data)
+  require_relative '../lib/break_escape/deduction_dealer'
+  dealer = BreakEscape::DeductionDealer
+  m = dealer.model(json_data)
+  m.pool.all? { |who| dealer.mark_options(m, who).size == 1 } &&
+    Array(m.rules['herrings']).first(2) == [0, 0] &&
+    (dealer.hearsay_cards(m).empty? || [0, 1].include?(m.rules['hearsayTrue'])) &&
+    m.members.all? { |who| m.slots.all? { |slot| dealer.clean_options(m, who, slot).size <= 1 } }
+rescue StandardError
+  false # a malformed block is reported by the roleSets checks
+end
+
+# endChoices (ui/end-choices.js, Game::EndChoices): Play again / Next mission after the credits. The schema checks the
+# shape; this checks that nextMission names another scenario folder and that Play again can ever show.
+def check_end_choices(json_data, repo_root, own_name)
+  ec = json_data.is_a?(Hash) ? json_data['endChoices'] : nil
+  return [] if ec.nil?
+  return ["❌ INVALID: 'endChoices' must be an object"] unless ec.is_a?(Hash)
+
+  issues = []
+  name = ec['nextMission']
+  if ec.key?('nextMission')
+    if !name.is_a?(String) || name.strip.empty?
+      issues << "❌ INVALID: endChoices.nextMission must be a mission name (a scenario folder), got #{name.inspect}"
+    elsif name.strip == own_name
+      issues << "⚠️ WARNING: endChoices.nextMission names this mission itself (#{own_name}): no Next mission button will show"
+    elsif repo_root && !File.directory?(File.join(repo_root, 'scenarios', name.strip))
+      issues << "⚠️ WARNING: endChoices.nextMission '#{name}' has no scenarios/#{name.strip} folder: no Next mission button " \
+                'will show unless a mission of that name exists on the server'
+    elsif repo_root && unpublished_scenario?(File.join(repo_root, 'scenarios', name.strip))
+      issues << "⚠️ WARNING: endChoices.nextMission '#{name}' is not published (no scenario.json.erb, so it is never " \
+                'seeded): no Next mission button will show'
+    end
+  end
+  ded = json_data['social'].is_a?(Hash) ? json_data['social']['deduction'] : nil
+  dealt = ded.is_a?(Hash) && (ded['roleSets'].is_a?(Hash) || ded['topicClues'].is_a?(Hash))
+  if ec['playAgain'] != false && !dealt
+    issues << "⚠️ WARNING: endChoices offers Play again, but this mission has no social.deduction.roleSets or topicClues, " \
+              'so it cannot be dealt again and Play again never shows (set "playAgain": false to say so)'
+  end
+  if ec['playAgain'] != false && dealt && !ded['topicClues'].is_a?(Hash) && only_culprit_varies?(json_data)
+    issues << '⚠️ WARNING: endChoices offers Play again, but a new deal of this case can differ only in its culprit, ' \
+              'so a player can rule out the last one: give marks, hearsay or clean values something to vary'
+  end
+  if ec['playAgain'] == false && !ec.key?('nextMission')
+    issues << "⚠️ WARNING: endChoices has neither Play again nor nextMission: the end screen shows no choices"
+  end
+  issues
+end
+
 def check_npc_walk(json_data, repo_root = nil)
   issues = []
   rooms = json_data['rooms']
@@ -13989,6 +14047,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
     ValidateNpcHabits.check(json_data, expanded: habits_copy, report: habits_report, scenario_dir: scenario_dir)
   end
   run.call('check_tooling_pass4c') { check_tooling_pass4c(json_data, repo_root) }
+  run.call('check_end_choices') { check_end_choices(json_data, repo_root, File.basename(scenario_dir)) }
   run.call('check_carry_over') do
     check_carry_over(json_data, repo_root, File.basename(scenario_dir), File.dirname(scenario_dir), carry_imports, own_globals)
   end

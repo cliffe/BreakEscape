@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: End choices",
+  "description": "Engine test for endChoices: after the credits the end screen offers the next mission (by name, only when this player may open it).",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 1,
+  "test_type": "end_choices",
+  "test_objective": "Conclude, press EXIT MISSION, see 'Case closed' with Next mission: Test: Conclude Race; it opens that mission."
+}

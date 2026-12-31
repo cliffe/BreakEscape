@@ -6946,6 +6946,23 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_end_choices": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "gate_npc"
+   ]
+  },
+  "test_end_choices_case": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ash",
+    "birch",
+    "cedar",
+    "dale"
+   ]
+  },
   "test_ending_check_early": {
    "fightDifficulty": "standard",
    "hostile": {
