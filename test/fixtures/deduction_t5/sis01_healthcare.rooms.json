@@ -2563,8 +2563,7 @@
                   "value": "Bed 4 is still alarming, but a nurse is with him now.",
                   "condition": "globalVars.bed4_escalated && !globalVars.patient_bed4_deceased"
                 }
-              ],
-              "referenced": true
+              ]
             },
             {
               "id": "bed5_vitals",
