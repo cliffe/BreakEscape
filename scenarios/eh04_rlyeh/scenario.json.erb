@@ -1540,7 +1540,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
                              { 'type' => 'play_sound', 'sound' => 'body_fall', 'inRooms' => ['run_deck'] }] },
              { 'eventPattern' => 'global_variable_changed:r_cast_off', 'condition' => 'globalVars.r_cast_off === true', 'onceOnly' => true,
                'barkDelay' => 2200, 'barkInRoomOnly' => true,
-               'bark' => "We're free of the city. She'll get us home, but the Door stays open behind us." },
+               'bark' => "We're free of the city. She'll get us home, but we've left him awake." },
              # RY40, appended last. "Not yet." gets one reminder. The chat comes back after a reload (game_loaded, or the
              # walk back up to the run deck, since a reload starts on the bridge with her not yet registered).
              { 'eventPattern' => 'global_variable_changed:r_cast_wait', 'condition' => 'globalVars.r_cast_wait === true && globalVars.r_cast_off !== true && globalVars.r_closing !== true',
@@ -1630,9 +1630,9 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "You got all five right: every cultist stopped, nobody else hurt. The Orme came through whole.", "condition": "globalVars.rlyeh_grade === 'best'" },
         { "text": "You got one or two of the five wrong, so posts stood empty. The Orme won, but her bow split on the third ram.", "condition": "globalVars.rlyeh_grade === 'middle'" },
         { "text": "Three rams. He came apart, pulled himself back together, and the stone door shut on him under black water. He's asleep again, and still alive.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" },
-        { "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true" },
+        { "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true" },
         { "text": "You didn't stop a single cultist.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true" },
-        { "text": "The Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. You cut her loose from the city, and the Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true" },
+        { "text": "The Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. You cut her loose from the city, and the Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true" },
         { "text": "You got all five wrong. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split. Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.", "condition": "globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1 && globalVars.r_none_stopped !== true || globalVars.r_wronged_n === 1 && globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2 && globalVars.r_none_stopped !== true || globalVars.r_wronged_n === 2 && globalVars.rlyeh_grade === 'fed'" },
@@ -1697,6 +1697,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     ]
   },
 
+<%# From the muster on, the folded strip names the run deck's own tasks, not the first of the five to judge. %>
+  "objectivesFocus": [ { "condition": "globalVars.pq_finale === true", "aimId": "r_run" } ],
   "objectives": [
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "r_night", "title": "The muster", "description": "Find out which of the five are cultists, then sound the muster.", "status": "active", "order": 1, "scored": false,
