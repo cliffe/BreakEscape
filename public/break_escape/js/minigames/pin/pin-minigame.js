@@ -60,6 +60,10 @@ export function hintLayersOff() {
     return w?.beHintLayers === false;
 }
 
+// The verdicts for a wrong code with no attempt limit (PIN cracker): lights on, and switched off
+const PIN_LIGHTS_LINE = 'Incorrect PIN. Read the cracker\'s lights and try again.';
+const PIN_TRY_AGAIN_LINE = 'Incorrect PIN. Try again.';
+
 // PIN Minigame Scene implementation
 /**
  * Plain-text result of one guess, for screen readers and the test bridge.
@@ -419,6 +423,11 @@ export class PinMinigame extends MinigameScene {
             this.infoLeakToggleElement.addEventListener('change', () => {
                 this.updateAttemptsDisplay();
                 this.updatePinCrackerIcon();
+                // A verdict already up follows the switch
+                const shown = this._shownMessage?.text;
+                if (shown === PIN_LIGHTS_LINE || shown === PIN_TRY_AGAIN_LINE) {
+                    this.showPinMessage(this.wrongPinParts(Infinity).verdict, 'wrong');
+                }
             });
             
             toggleLabel.appendChild(this.pinCrackerIconElement);
@@ -1016,6 +1025,8 @@ export class PinMinigame extends MinigameScene {
             attemptNumber.setAttribute('aria-hidden', 'true');
             attemptInput.setAttribute('aria-hidden', 'true');
             
+            if (showLights) attemptElement.classList.add('lit');
+
             // Add visual feedback lights if pin-cracker is enabled and feedback is available
             // OR if mastermind mode is enabled via parameter
             if (showLights) {
@@ -1037,6 +1048,14 @@ export class PinMinigame extends MinigameScene {
                     amberLight.className = 'pin-minigame-light pin-minigame-light-amber';
                     amberLight.title = 'Correct digit in wrong position';
                     feedbackContainer.appendChild(amberLight);
+                }
+                
+                // Said in words, or a guess with no lights looks unmarked (the row's label says it aloud)
+                if (!attempt.isCorrect && !attempt.feedback.rightPlace && !attempt.feedback.rightNumber) {
+                    const noMatch = document.createElement('span');
+                    noMatch.className = 'pin-minigame-attempt-nomatch';
+                    noMatch.textContent = 'no match';
+                    feedbackContainer.appendChild(noMatch);
                 }
                 
                 attemptElement.appendChild(feedbackContainer);
@@ -1144,9 +1163,10 @@ export class PinMinigame extends MinigameScene {
      * { verdict, hint }. An authored wrongPinHint on the keypad (opt-in, its own field;
      * lockedHint is not used here) follows the verdict, so a wrong PIN can point at where codes
      * come from. With a hint the cracker's verdict is short: its panel already explains the
-     * lights, and the room is wanted for the hint.
+     * lights, and the room is wanted for the hint. With the lights switched off the verdict
+     * does not send the player to them.
      */
-    wrongPinParts(remaining) {
+    wrongPinParts(remaining, lightsOff = !this.infoLeakMode && this.infoLeakToggleElement?.checked === false) {
         const lk = this.params?.lockable;
         const raw = lk?.wrongPinHint || lk?.scenarioData?.wrongPinHint || lk?.doorProperties?.wrongPinHint || '';
         // Tough (and the Menu's hint switch turned off) promises no hints: window.beHintLayers is
@@ -1155,7 +1175,7 @@ export class PinMinigame extends MinigameScene {
         if (Number.isFinite(remaining)) {
             return { verdict: `Incorrect PIN. ${remaining} attempt${remaining > 1 ? 's' : ''} remaining.`, hint };
         }
-        return { verdict: hint ? 'Incorrect PIN.' : 'Incorrect PIN. Read the cracker\'s lights and try again.', hint };
+        return { verdict: hint ? 'Incorrect PIN.' : lightsOff ? PIN_TRY_AGAIN_LINE : PIN_LIGHTS_LINE, hint };
     }
 
     /**
@@ -1166,7 +1186,8 @@ export class PinMinigame extends MinigameScene {
         const sizer = this.messageSizerElement;
         if (!sizer) return;
         // The most attempts the line can name: what is left after the first wrong code
-        const longest = this.wrongPinParts(Math.max(this.maxAttempts - 1, 1));
+        // Sized for the lights-on wording, the longer, so the switch never moves the keys
+        const longest = this.wrongPinParts(Math.max(this.maxAttempts - 1, 1), false);
         this.fillMessage(sizer, longest.verdict, longest.hint);
         // A hinted pad trims the space around the line (pin.css)
         const classes = this.interfaceElement?.classList;

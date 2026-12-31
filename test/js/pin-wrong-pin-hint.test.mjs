@@ -127,3 +127,19 @@ test('the setting is read at the wrong PIN, so a Menu change applies at once', (
     assert.equal(pin.messageLineElement.textContent, 'Incorrect PIN. 3 attempts remaining.');
     assert.equal(pin.messageSizerElement.textContent, 'Incorrect PIN. 4 attempts remaining.', 'the reserved space drops the hint too');
 });
+
+test('cracker fitted, lights switched off: the verdict does not send the player to them', () => {
+    const pad = (lockable = {}, extra = {}) => {
+        const pin = new PinMinigame({}, { pinLength: 4, hasPinCracker: true, type: 'safe', lockable, ...extra });
+        pin.infoLeakToggleElement = { checked: false };
+        return pin;
+    };
+    assert.deepEqual(pad().wrongPinParts(Infinity), { verdict: 'Incorrect PIN. Try again.', hint: '' });
+    assert.deepEqual(pad({ wrongPinHint: hint }).wrongPinParts(Infinity), { verdict: 'Incorrect PIN.', hint });
+    assert.equal(pad().wrongPinParts(3).verdict, 'Incorrect PIN. 3 attempts remaining.');
+    // the space kept is for the longer line, so switching the lights moves nothing
+    const pin = pad();
+    pin.messageSizerElement = fakeLine();
+    pin.sizeMessageSlot();
+    assert.equal(pin.messageSizerElement.textContent, "Incorrect PIN. Read the cracker's lights and try again.");
+});

@@ -241,8 +241,10 @@ test('sideways phone, 700px and over: the keypad stays at the top of its rows an
 });
 
 // Live look (eh-start shots 48 and 85): at 1280x720 with the cracker the log showed one row, so
-// the guesses could not be compared. A window at least 900x521 with the cracker gets two columns.
-const WIDE = '(min-width: 900px) and (min-height: 521px)';
+// the guesses could not be compared. A window at least 900x600 with the cracker gets two columns.
+const WIDE = '(min-width: 900px) and (min-height: 600px)';
+// written height first, so it is not picked up with the rules under WIDE
+const SHORT = '(min-height: 600px) and (max-height: 699px) and (min-width: 900px)';
 const CRACKED = '.pin-minigame-interface:has(.pin-minigame-toggle-container)';
 
 test('wide cracker pad: two columns, the log and cracker on the right, the plate 760px', () => {
@@ -257,7 +259,7 @@ test('wide cracker pad: two columns, the log and cracker on the right, the plate
     assert.equal(side['grid-row'], '2 / -1');
     assert.equal(side.display, 'flex');
     assert.equal(rule(pin, CRACKED + ' > *', WIDE)['grid-column'], '1', 'display, message, captured, dust and keys stay left');
-    // the media never reaches phones: sideways (520 high and below) or upright (600 wide and below)
+    // the media never reaches phones: sideways (under 600 high) or upright (600 wide and below)
     assert.ok(pin.includes(`@media ${WIDE} {`));
 });
 
@@ -299,4 +301,20 @@ test('the log and cracker panel sit in the side box, after the keypad (tab order
     assert.match(s, /sideColumn\.appendChild\(attemptsContainer\)/);
     assert.match(s, /sideColumn\.appendChild\(toggleContainer\)/);
     assert.ok(s.indexOf('interfaceContainer.appendChild(this.keypadElement)') < s.indexOf('interfaceContainer.appendChild(sideColumn)'));
+});
+
+test('wide cracker pad, 600-699px high: five whole log rows and 36px keys', () => {
+    const log = rule(pin, CRACKED + ' .pin-minigame-attempts-log', SHORT);
+    assert.equal(px(log.height), px(log['max-height']));
+    assert.equal((px(log.height) + 8) / 48, 5);
+    assert.equal(px(rule(pin, CRACKED + ' .pin-minigame-key', SHORT)['min-height']), 36);
+    assert.ok(pin.indexOf(SHORT) > pin.indexOf(WIDE + ' and (max-height: 840px)'), 'later, so it wins');
+});
+
+test('wide cracker pad: 16px switch label, a 44px Dust button that goes once used', () => {
+    assert.equal(rule(pin, CRACKED + ' .pin-minigame-toggle-label', WIDE)['font-size'], '16px');
+    const button = rule(pin, '.pin-minigame-dust-button');
+    const icon = rule(pin, CRACKED + ' .pin-minigame-dust-icon', WIDE);
+    assert.equal(px(icon.height) + 2 * px(button.padding) + 4, 44);
+    assert.equal(rule(pin, CRACKED + ' .pin-minigame-dust-button.done', WIDE).display, 'none');
 });
