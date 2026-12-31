@@ -4,6 +4,8 @@
 require_relative 'declared_grants' unless defined?(BreakEscape::DeclaredGrants)
 # Step 2b: author_notes (and, through it, scenario_schema) so grant_foothold_actions skips notes.
 require_relative 'author_notes' unless defined?(BreakEscape::AuthorNotes)
+# The one name of each attack and finding family (config/break_escape/attack_names.json).
+require_relative 'attack_names' unless defined?(BreakEscape::AttackNames)
 
 module BreakEscape
   # Networks (docs/achitechture/ACCESS_MODEL_SLICE_9_3_PLAN.md, sections 3 and 4.2): which
@@ -448,11 +450,16 @@ module BreakEscape
     # carry its keys. A malformed entry is skipped, never raised on.
 
     # { techniqueId => entry } for the top-level `techniques` map: hashes only, `_` notes skipped.
+    # An id the attack catalog lists (AttackNames) carries the catalog's name, summary and defence.
     def techniques(data)
       map = data.is_a?(Hash) ? data['techniques'] : nil
       return {} unless map.is_a?(Hash)
 
-      map.select { |id, entry| entry.is_a?(Hash) && !(id.is_a?(String) && id.start_with?('_')) }
+      map.each_with_object({}) do |(id, entry), out|
+        next unless entry.is_a?(Hash) && !(id.is_a?(String) && id.start_with?('_'))
+
+        out[id] = AttackNames.apply_technique(id, entry)
+      end
     end
 
     # Heard-of techniques: the ids a browser may ask the names of (GET /network?heard=a,b).
@@ -498,21 +505,12 @@ module BreakEscape
     # EH1 knack: technique families. A family groups weaknesses of one class that need different cards
     # (two kinds of misconfiguration, say). These are known to every scenario; a scenario declares more
     # in the top-level `techniqueFamilies` map { familyId => plain name } (withheld from the bootstrap).
-    FAMILY_NAMES = {
-      'shared' => 'Shared accounts',
-      'leftover' => 'Left-behind accounts',
-      'pairing' => 'Pairing without a check',
-      'service_mode' => 'Hidden service modes',
-      'common_password' => 'Common passwords'
-    }.freeze
+    # Their names and about-lines (finishing "It's for ...") are findings, so they are named as states,
+    # and come from the attack catalog (config/break_escape/attack_names.json).
+    BUILTIN_FAMILIES = %w[shared leftover pairing service_mode common_password].freeze
+    FAMILY_NAMES = AttackNames.family_names.slice(*BUILTIN_FAMILIES).freeze
     # What a technique of each built-in family is for, finishing "It's for ...". Sent only on a held card.
-    FAMILY_ABOUTS = {
-      'shared' => 'accounts that several people sign in to',
-      'leftover' => 'accounts nobody closed when they stopped being needed',
-      'pairing' => 'devices that pair without asking anyone to agree',
-      'service_mode' => 'hidden modes left in for whoever services the machine',
-      'common_password' => 'passwords that lots of people choose'
-    }.freeze
+    FAMILY_ABOUTS = AttackNames.family_abouts.slice(*BUILTIN_FAMILIES).freeze
     FAMILIES_PER_TECHNIQUE = 4
     # How many different machines a technique must have worked on for its knack, when the scenario's
     # top-level `knackMachines` does not say (an integer from 1 to KNACK_MACHINES_MAX).
@@ -541,8 +539,8 @@ module BreakEscape
     end
 
     # { familyId => name }: the built-in families, then the scenario's declared ones (a declared id
-    # with a non-empty string name; a declared id may rename a built-in one). A declared entry is the
-    # name, or { name, about }.
+    # with a non-empty string name). A declared entry is the name, or { name, about }. An id the attack
+    # catalog lists keeps the catalog's name, so one family has one name in every scenario.
     def families(data)
       declared = data.is_a?(Hash) ? data['techniqueFamilies'] : nil
       out = FAMILY_NAMES.dup
@@ -552,7 +550,7 @@ module BreakEscape
         name = entry.is_a?(Hash) ? entry['name'] : entry
         next unless present_string?(id) && !id.start_with?('_') && present_string?(name)
 
-        out[id] = name
+        out[id] = AttackNames.family(id)&.[]('name') || name
       end
       out
     end
@@ -568,7 +566,12 @@ module BreakEscape
         next unless families(data).key?(id)
 
         out.delete(id)
-        out[id] = entry['about'] if entry.is_a?(Hash) && present_string?(entry['about'])
+        catalog = AttackNames.family(id)&.[]('about')
+        if catalog
+          out[id] = catalog
+        elsif entry.is_a?(Hash) && present_string?(entry['about'])
+          out[id] = entry['about']
+        end
       end
       out
     end

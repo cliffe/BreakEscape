@@ -464,13 +464,36 @@ class NetworkModelTest < ActiveSupport::TestCase
     end
   end
 
-  test 'family_abouts: built-in, declared, and a renamed built-in without its own has none' do
+  test 'family_abouts: built-in, declared, and a catalog family keeps the catalog about-line' do
     assert_equal NM::FAMILY_NAMES.keys.sort, NM::FAMILY_ABOUTS.keys.sort
     assert(NM::FAMILY_ABOUTS.values.all? { |about| about.length <= 80 })
-    declared = { 'techniqueFamilies' => { 'mine' => { 'name' => 'Mine', 'about' => 'my things' }, 'shared' => 'Renamed' } }
+    assert(BreakEscape::AttackNames.family_abouts.values.all? { |about| about.length <= 80 })
+    declared = { 'techniqueFamilies' => { 'mine' => { 'name' => 'Mine', 'about' => 'my things' }, 'shared' => 'Renamed',
+                                          'fixed' => { 'name' => 'Missing updates', 'about' => 'old words' } } }
     assert_equal 'Mine', NM.families(declared)['mine']
     assert_equal 'my things', NM.family_abouts(declared)['mine']
-    refute NM.family_abouts(declared).key?('shared')
+    assert_equal NM::FAMILY_ABOUTS['shared'], NM.family_abouts(declared)['shared']
+    assert_equal 'Outdated: known flaw', NM.families(declared)['fixed']
+    assert_equal BreakEscape::AttackNames.family('fixed')['about'], NM.family_abouts(declared)['fixed']
+  end
+
+  test 'techniques: a catalog id carries the catalog name, summary and defence; others are left as authored' do
+    data = { 'techniques' => {
+      'missing_updates' => { 'name' => 'Technique: Missing updates', 'summary' => 'old', 'worksOn' => { 'class' => 'unpatched' } },
+      'forum_module' => { 'name' => 'Forum reset module', 'worksOn' => { 'class' => 'unpatched', 'product' => 'Lanternboard' } },
+      'own_trick' => { 'name' => 'Own trick', 'worksOn' => { 'class' => 'misconfig' } }
+    } }
+    reg = NM.techniques(data)
+    assert_equal 'Remote exploit', reg['missing_updates']['name']
+    assert_equal({ 'class' => 'unpatched' }, reg['missing_updates']['worksOn'], 'ids and worksOn never change')
+    assert_match(/known flaw/, reg['missing_updates']['summary'])
+    assert reg['missing_updates']['defence'].is_a?(String)
+    assert_equal 'Password-reset bypass: Lanternboard', reg['forum_module']['name']
+    assert_equal 'Own trick', reg['own_trick']['name']
+    refute reg['own_trick'].key?('defence')
+    assert_equal 'Technique: Missing updates', data['techniques']['missing_updates']['name'], 'the scenario data is not changed'
+    bare = NM.techniques({ 'techniques' => { 'forum_module' => { 'name' => 'x', 'worksOn' => { 'class' => 'unpatched' } } } })
+    assert_equal 'Password-reset bypass', bare['forum_module']['name']
   end
 
   test 'knack_scenario? is opted in by any of the four family or knack keys and nothing else' do
@@ -492,7 +515,8 @@ class NetworkModelTest < ActiveSupport::TestCase
     assert_equal [], NM.technique_families({ 'worksOn' => { 'families' => 'a' } })
     assert_equal [], NM.technique_families(nil)
     declared = { 'techniqueFamilies' => { '_n' => 'x', 'mine' => 'Mine', 'bad' => 7, 'shared' => 'Renamed' } }
-    assert_equal NM::FAMILY_NAMES.merge('mine' => 'Mine', 'shared' => 'Renamed'), NM.families(declared)
+    # A family the attack catalog names keeps that one name; a scenario's own new id is added
+    assert_equal NM::FAMILY_NAMES.merge('mine' => 'Mine'), NM.families(declared)
     assert_equal NM::FAMILY_NAMES, NM.families({ 'techniqueFamilies' => [1] })
     assert_equal NM::FAMILY_NAMES, NM.families(nil)
     assert_equal 2, NM.knack_machines(nil)

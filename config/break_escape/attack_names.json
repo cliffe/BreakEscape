@@ -1,0 +1,66 @@
+{
+  "_note": "The one name, summary and defence line of each attack (technique id) and the one name and about-line of each finding family. Ids never change. A listed id wins over the name a scenario gives it, so every screen, the console, the notebook and the logs say the same thing. Attacks are named as attacks; families are findings, named as states. An about-line finishes \"It's for ...\" (80 characters at most). {product} in a name is the card's worksOn.product; nameWithoutProduct is used when it has none. Source: tmp/handover/release-0401/ATTACKS.md.",
+  "techniques": {
+    "default_logins": {
+      "name": "Default account sign-in",
+      "summary": "Signs in with the login the maker shipped. Works where the factory password was never changed.",
+      "defence": "Change the factory password the day it's set up."
+    },
+    "missing_updates": {
+      "name": "Remote exploit",
+      "summary": "Runs a published exploit against a version with a known flaw. The flaw must match the product and version.",
+      "defence": "Install updates as soon as they're out."
+    },
+    "shared_accounts": {
+      "name": "Shared-account sign-in",
+      "summary": "Signs in as an account a whole team uses. One more user goes unnoticed.",
+      "defence": "Give each person their own login."
+    },
+    "leftover_accounts": {
+      "name": "Session hijack",
+      "summary": "Takes over a session someone left signed in and acts as them.",
+      "defence": "Lock the screen and sign out when you leave."
+    },
+    "read_in_clear": {
+      "name": "Sniff sign-ins",
+      "summary": "Listens on the network and reads sign-ins sent without encryption.",
+      "defence": "Only sign in on pages that encrypt (HTTPS)."
+    },
+    "forum_module": {
+      "name": "Password-reset bypass: {product}",
+      "nameWithoutProduct": "Password-reset bypass",
+      "summary": "A published module that resets an account's password on old builds of one forum product.",
+      "defence": "Update the forum: old builds have a public bypass."
+    },
+    "fake_page": {
+      "name": "Phishing page",
+      "summary": "Puts up a copy of a sign-in page and records what people type into it.",
+      "defence": "Read the address before you sign in."
+    },
+    "urgency": {
+      "name": "Urgency pressure",
+      "summary": "Invents a deadline so the target skips their usual checks.",
+      "defence": "Ring back first, on a number you already hold."
+    },
+    "cover_story": {
+      "name": "Pretexting",
+      "summary": "A vest and a reason: you look like you belong and have a story for being there.",
+      "defence": "Ask who sent them, and ring to check."
+    },
+    "borrowed_authority": {
+      "name": "Authority impersonation",
+      "summary": "Uses a bigger name (\"The manager asked me to\") to get things done unchecked.",
+      "defence": "Check with the manager yourself."
+    }
+  },
+  "families": {
+    "shared": { "name": "One account shared by many", "about": "accounts that several people sign in to" },
+    "leftover": { "name": "Session left open", "about": "machines left signed in with nobody at them" },
+    "pairing": { "name": "Open pairing", "about": "devices that pair with anything nearby" },
+    "service_mode": { "name": "Service mode left on", "about": "the maker's maintenance mode, still switched on" },
+    "common_password": { "name": "Common password in use", "about": "passwords from the top of every guess list" },
+    "default": { "name": "Factory password still set", "about": "machines still on the maker's own login" },
+    "fixed": { "name": "Outdated: known flaw", "about": "versions with a published flaw that were never updated" },
+    "cleartext": { "name": "Sign-ins sent unencrypted", "about": "pages that send sign-ins without encrypting them" }
+  }
+}

@@ -635,7 +635,7 @@ module BreakEscape
       @ops_hint = nil
     end
 
-    # { techniqueId => { name, summary?, worksOn, itemId } } for each registry entry whose card the
+    # { techniqueId => { name, summary?, defence?, worksOn, itemId } } for each registry entry whose card the
     # player holds; where several held items carry one technique, the first in id order is the itemId.
     def ops_held_techniques
       registry = NetworkModel.techniques(scenario_data)
@@ -651,6 +651,7 @@ module BreakEscape
 
         row = { 'name' => entry['name'] }
         row['summary'] = entry['summary'] if entry['summary'].is_a?(String) && !entry['summary'].empty?
+        row['defence'] = entry['defence'] if entry['defence'].is_a?(String) && !entry['defence'].empty?
         row['worksOn'] = works_on
         row['itemId'] = item_id
         ops_add_knack_fields!(row, technique_id, entry) if opted
