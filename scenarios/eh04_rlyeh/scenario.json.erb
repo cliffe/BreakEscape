@@ -1460,7 +1460,22 @@ end
         <%= v_steps.call('ito', 'Jun Ito', 'jun_ito', 11, 10) %>,
         <%= v_steps.call('karimi', 'Hamid Karimi', 'kemal_aydin', 13.5, 10) %>
       ],
-      "objects": []
+      "objects": [
+        { "type": "rlyeh_door_left", "id": "door_leaf_left", "name": "Great Door", "takeable": false,
+          "position": {"x": 4.1875, "y": 0}, "sprite": "rlyeh_door_left_shut",
+          "spriteVariants": [
+            { "condition": "globalVars.doom_level >= 80", "value": "rlyeh_door_left_gaping" },
+            { "condition": "globalVars.doom_level >= 55", "value": "rlyeh_door_left_opening" },
+            { "condition": "globalVars.doom_level >= 35", "value": "rlyeh_door_left_ajar" }
+          ] },
+        { "type": "rlyeh_door_right", "id": "door_leaf_right", "name": "Great Door", "takeable": false,
+          "position": {"x": 7.9375, "y": 0}, "sprite": "rlyeh_door_right_shut",
+          "spriteVariants": [
+            { "condition": "globalVars.doom_level >= 80", "value": "rlyeh_door_right_gaping" },
+            { "condition": "globalVars.doom_level >= 55", "value": "rlyeh_door_right_opening" },
+            { "condition": "globalVars.doom_level >= 35", "value": "rlyeh_door_right_ajar" }
+          ] }
+      ]
     },
     "run_deck": {
       "type": "room_eh04k_run_deck", "door_sign": "Run Deck",
