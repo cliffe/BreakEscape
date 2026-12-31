@@ -261,6 +261,12 @@ module BreakEscape
       presets_on?(data) && preset_id(obj) == 'desk_pc'
     end
 
+    # affordance.shared (5.14): a desk anyone may use; a blocking policy still rules out social media
+    def shared_desk_for?(data, obj, need)
+      affordance(data, obj)&.dig('shared') == true &&
+        !(need == 'social_media' && policy_of(data, obj)&.dig('social') == 'blocked')
+    end
+
     def station(data, npc)
       home = npc.is_a?(Hash) ? npc['needsHome'] : nil
       home.is_a?(String) ? object(data, home) : nil
@@ -284,17 +290,52 @@ module BreakEscape
         out << st['id'] if st && (satisfies?(data, st, need) || social_station?(data, npc, need))
         object_index(data).each_value do |e|
           o = e[:obj]
-          out << o['id'] if satisfies?(data, o, need) && !desk?(data, o)
+          out << o['id'] if satisfies?(data, o, need) && (!desk?(data, o) || shared_desk_for?(data, o, need))
         end
         out.uniq.sort
       end
+    end
+
+    # places for the pace floors: a shared desk counts for anyone the room limits let in, the
+    # client's rule (npc-needs.js _permitted), so no floor is stricter than what the client allows
+    def pace_places(data, npc, need)
+      with_index(data) do
+        st = station(data, npc)
+        places(data, npc, need).select do |id|
+          o = object(data, id)
+          (st && st['id'] == id) || !desk?(data, o) || permitted?(data, npc, o, object_index(data)[id][:room_id])
+        end
+      end
+    end
+
+    # needsRooms, needsAvoidRooms and needsPrivateTo (never the home room), and a private object
+    # only for its owner
+    def permitted?(data, npc, obj, room_id)
+      return false if obj['private'] == true && !Array(obj['owner']).include?(npc['id'])
+      return true if room_id == home_room(data, npc)
+
+      allow = npc['needsRooms']
+      return false if allow.is_a?(Array) && !allow.include?(room_id)
+      return false if Array(npc['needsAvoidRooms']).include?(room_id)
+
+      priv = data.dig('rooms', room_id, 'needsPrivateTo')
+      !priv.is_a?(Array) || priv.include?(npc['id'])
+    end
+
+    # As npc-needs.js _homeRoom: needsHome's room, else the needsHome object's, else the NPC's own
+    def home_room(data, npc)
+      home = npc.is_a?(Hash) ? npc['needsHome'] : nil
+      return home['room'] if home.is_a?(Hash) && home['room'].is_a?(String)
+
+      (home.is_a?(String) && object_index(data)[home]&.dig(:room_id)) ||
+        AccessIdentities.room_npcs(data).find { |e| e[:npc].equal?(npc) || e[:npc]['id'] == npc['id'] }&.dig(:room)
     end
 
     # The NPC's shortest use time for a need over its places (and, for social_media with a
     # phone, the phone use); 20 seconds when it has none
     def shortest_use_seconds(data, npc, need)
       with_index(data) do
-        here = places(data, npc, need)
+        here = pace_places(data, npc, need)
         st = station(data, npc)
         # Sub-slice C (8.1): a social_media use at the own PC takes socialUse's time, not the PC's
         own = need == 'social_media' && st ? st['id'] : nil
@@ -365,10 +406,14 @@ module BreakEscape
       su = npc['socialUse'].is_a?(Hash) ? npc['socialUse']['restores'] : nil
       options = [su.is_a?(Numeric) ? su.to_f.clamp(0, 100) : SOCIAL_RESTORES]
       st = station(data, npc)
-      places(data, npc, 'social_media').each do |id|
+      pace_places(data, npc, 'social_media').each do |id|
         next if st && st['id'] == id
 
-        r = affordance(data, object(data, id))&.dig('restores')
+        obj = object(data, id)
+        r = affordance(data, obj)&.dig('restores')
+        # A shared desk with no restores is left out: counted as 0 it would take the floor to nothing
+        next if shared_desk_for?(data, obj, 'social_media') && !(r.is_a?(Numeric) && r.positive?)
+
         options << (r.is_a?(Numeric) ? r.to_f : 0)
       end
       restores = options.min * (1 - (jitter / 100))
