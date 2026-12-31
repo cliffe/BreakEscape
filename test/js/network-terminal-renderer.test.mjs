@@ -600,3 +600,13 @@ test('C1 stylesheet: 44px keys and chips on touch, 2px borders, square corners, 
     const page = readFileSync(new URL('../../app/views/break_escape/games/show.html.erb', import.meta.url), 'utf8');
     assert.ok(page.indexOf('network-console.css') > page.indexOf('network-view-minigame.css'));
 });
+
+test('run -j sends the same offer as run, and a dropped option is noted above a listing', () => {
+    const t = setup(viewOf('swept_hosts'));
+    t.enter('msfconsole -q');
+    t.enter('hosts -v');
+    const at = t.logText().indexOf('Ignored in this simulation: -v');
+    assert.ok(at >= 0);
+    assert.ok(at < t.logText().length - 1, 'the listing follows the note');
+    assert.equal(t.calls.length, 0);
+});

@@ -88,6 +88,13 @@ const T = Object.freeze({
     NAME_NETWORK: 'Name a network: <ids>',
     NO_NETWORK: 'No network is listed here.',
     UNKNOWN: 'Unknown command. Did you mean <verb>?',
+    UNKNOWN_WORD: 'Unknown command: <word>.',
+    TRY_HELP: 'Type help to list the commands.',
+    MSF_ONLY: '<verb> works inside the framework console. Type msfconsole first.',
+    PING: 'ping is not part of this simulation. To find machines: nmap -sn <range>',
+    PAYLOADS: 'Payloads are chosen for you here. In a module, type run.',
+    SHOW_SHELL: 'Type show on its own to list this network. Module options are inside msfconsole.',
+    TRY_SERVICES: 'Type services to see the ports.',
     NO_UNPLUG: 'There is no box to unplug here.',
     HAVE_SESSION: 'You hold a session on <host>. Use open <host>.',
     NO_SESSION: 'No session is held on <host>. Use signin <host>.',
@@ -359,6 +366,8 @@ function resolveVerb(token, prompt, { allowNmap = false } = {}) {
     const aliases = ALIASES[prompt];
     if (verbs.includes(t)) return { verb: t };
     if (Object.prototype.hasOwnProperty.call(aliases, t)) return { verb: aliases[t] };
+    if (prompt !== 'msf' && (MSF_VERBS.includes(t) || t === 'exploit')) return { msg: message(fill(T.MSF_ONLY, { verb: t })) };
+    if (t === 'ping') return { msg: message(T.PING) };
     const pre = unique([
         ...verbs.filter(v => t !== '' && v.startsWith(t)),
         ...Object.keys(aliases).filter(a => t !== '' && a.startsWith(t)).map(a => aliases[a])
@@ -373,6 +382,8 @@ function resolveVerb(token, prompt, { allowNmap = false } = {}) {
         const d = editDistance(t, v);
         if (d < bestD) { bestD = d; best = v; }
     }
+    // Nothing near it: say what was typed, and where the list is
+    if (bestD > 2) return { msg: message(fill(T.UNKNOWN_WORD, { word: safeEcho(token) }), T.TRY_HELP) };
     return { msg: message(fill(T.UNKNOWN, { verb: best })) };
 }
 
@@ -865,6 +876,10 @@ function doInfo(st, args) {
 function doShowMsf(st, args) {
     if (args.length > 1) return message(T.ONE_TARGET);
     const w = norm(args[0] ?? '');
+    if (w === 'payloads') return message(T.PAYLOADS);
+    if (w === 'exploits' || w === 'modules') return { kind: 'local', name: 'msf.search', args: { word: '' } };
+    if (w === 'sessions') return doSessions(st, []);
+    if (w === 'info') return doInfo(st, []);
     if (w === '' || !'options'.startsWith(w)) return message(T.SHOW_FORM);
     const m = currentModule(st);
     if (!m) return message(T.SELECT_MODULE);
@@ -934,7 +949,7 @@ function retarget(st, m, hostRow, port) {
     let hits = same;
     if (port !== null) {
         hits = same.filter(x => x.service?.port !== undefined && String(x.service.port) === port);
-        if (!hits.length) return message(fill(T.NOT_ON_PORT, { host: hostWord, port }));
+        if (!hits.length) return message(fill(T.NOT_ON_PORT, { host: hostWord, port }), T.TRY_SERVICES);
     } else if (same.length > 1) {
         const keep = same.filter(x => x.service?.port === m.service?.port);
         hits = keep.length ? keep : same;
@@ -952,6 +967,7 @@ function doSet(st, args) {
     if (args.length > 2) return message(T.ONE_TARGET);
     const name = String(args[0] ?? '').toUpperCase();
     if (name === 'TECHNIQUE') return message(T.NO_TECHNIQUE);
+    if (name === 'PAYLOAD') return message(T.PAYLOADS);
     const m = currentModule(st);
     if (!m) return message(T.SELECT_MODULE);
     const options = moduleOptions(m, st.mode);
@@ -1005,11 +1021,36 @@ function doHelp(st, args) {
     return { kind: 'local', name: 'help', args: { verb: r.verb } };
 }
 
+// Options the real tools take that change nothing here: dropped, with a note saying so
+const IGNORES_OPTIONS = new Set(['run', 'msfconsole', 'check', 'exit', 'hosts', 'services', 'vulns', 'creds', 'info']);
+const SEARCH_KEY = /^(type|name|platform|cve|rank):/i;
+
+/** `search type:exploit <word>`: a `type:` filter goes (every module here is one); other keys leave their word. */
+const searchWord = (args) => args.filter(a => !/^type:/i.test(a)).map(a => a.replace(SEARCH_KEY, '')).join(' ');
+
 function runCommand(tokens, st) {
-    const first = resolveVerb(tokens[0], st.mode.prompt);
+    // `sudo`, `man <command>` and `?` as people type them
+    const words = norm(tokens[0]) === 'sudo' && tokens.length > 1 ? tokens.slice(1) : tokens;
+    const head = norm(words[0]) === 'man' || words[0] === '?' ? 'help' : words[0];
+    const first = resolveVerb(head, st.mode.prompt);
     if (first.msg) return first.msg;
-    const verb = first.verb;
-    const args = tokens.slice(1);
+    let verb = first.verb;
+    let args = words.slice(1);
+    const notes = [];
+    if (verb !== 'set' && args.some(a => a === '-h' || a === '--help')) {
+        args = [verb];
+        verb = 'help';
+    } else if (IGNORES_OPTIONS.has(verb) && args[0]?.startsWith('-')) {
+        // whatever follows the first option is that option's value
+        notes.push(fill(T.NMAP_IGNORED, { flag: safeEcho(args.join(' ')) }));
+        args = [];
+    }
+    const result = runVerb(verb, args, st);
+    if (!notes.length || result.kind === 'message') return result;
+    return { ...result, notes: [...notes, ...(result.notes || [])] };
+}
+
+function runVerb(verb, args, st) {
     const msf = st.mode.prompt === 'msf';
     switch (verb) {
         case 'sweep': return doSweep(st, args);
@@ -1028,12 +1069,12 @@ function runCommand(tokens, st) {
         case 'vulns': return listing('msf.vulns', args);
         case 'creds': return listing('msf.creds', args);
         case 'desktop': return doDesktop(st, args);
-        case 'search': return { kind: 'local', name: 'msf.search', args: { word: args.join(' ') } };
+        case 'search': return { kind: 'local', name: 'msf.search', args: { word: searchWord(args) } };
         case 'info': return doInfo(st, args);
         case 'set': return doSet(st, args);
         case 'unset': return doUnset(st, args);
         case 'sessions': return doSessions(st, args);
-        case 'show': return msf ? doShowMsf(st, args) : (needNoMore(args) || { kind: 'local', name: 'show', args: {} });
+        case 'show': return msf ? doShowMsf(st, args) : (args.length ? message(T.SHOW_SHELL) : { kind: 'local', name: 'show', args: {} });
         case 'back': {
             if (args.length) return message(T.ONE_TARGET);
             st.mode = { ...st.mode, module: null, technique: null, session: null, opts: {} };

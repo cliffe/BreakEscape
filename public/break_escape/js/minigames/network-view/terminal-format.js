@@ -511,6 +511,13 @@ export function sweepListed(block, view) {
 
 /** The lines a grammar `local` result prints: `result` is `{ name, args }`; `mode` the mode after the line. */
 export function localLines(result, view, mode, scene = {}) {
+    // An option that was dropped says so above what the command prints
+    const notes = (Array.isArray(result?.notes) ? result.notes : []).map(n => [span(n, 'note')]);
+    const lines = commandLines(result, view, mode, scene);
+    return notes.length && result.kind === 'local' ? [...notes, ...lines] : lines;
+}
+
+function commandLines(result, view, mode, scene) {
     const name = result?.name;
     const args = isObj(result?.args) ? result.args : {};
     const inMode = { ...(isObj(mode) ? mode : {}), module: args.findingId ?? mode?.module ?? null, technique: args.attackId ?? mode?.technique ?? null };
@@ -521,7 +528,12 @@ export function localLines(result, view, mode, scene = {}) {
         }
         case 'show': return formatListing(view, scene);
         case 'msfconsole': return framework.banner();
-        case 'msf.search': return framework.search(view, args.word ?? '');
+        case 'msf.search': {
+            const found = framework.search(view, args.word ?? '');
+            // Nothing for a word, though there are modules: say how to see them
+            const miss = args.word && found.length === 1 && found[0][0]?.cls === 'note' && framework.search(view, '').length > 1;
+            return miss ? [...found, [span('Type search on its own to list them all.', 'note')]] : found;
+        }
         case 'msf.info': return framework.info(view, inMode);
         case 'msf.options': return framework.showOptions(view, inMode);
         case 'msf.sessions': return framework.sessions(view);

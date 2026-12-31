@@ -341,7 +341,10 @@ test('localLines: one answer per grammar local name', () => {
     assert.deepEqual(text(L('help', { verb: 'sweep' }, shell)), GR.helpFor('sweep', shell));
     assert.deepEqual(L('show', {}, shell), FMT.formatListing(states));
     assert.deepEqual(L('msfconsole', {}, msf), FW.banner());
-    assert.deepEqual(L('msf.search', { word: 'cosmetic' }, msf), FW.search(states, 'cosmetic'));
+    // A word with no match also says how to see them all
+    const none = L('msf.search', { word: 'cosmetic' }, msf);
+    assert.deepEqual(none.slice(0, 1), FW.search(states, 'cosmetic'));
+    assert.equal(none[1][0].text, 'Type search on its own to list them all.');
     assert.deepEqual(L('msf.info', { findingId: fid('f2'), alias: 'f2' }, msf), FW.info(states, { ...msf, module: fid('f2') }));
     assert.deepEqual(L('msf.options', { findingId: fid('f1'), alias: 'f1' }, msf), FW.showOptions(states, msf));
     assert.deepEqual(L('msf.sessions', {}, msf), FW.sessions(states));

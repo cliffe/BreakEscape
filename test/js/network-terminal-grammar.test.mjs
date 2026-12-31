@@ -432,7 +432,7 @@ test('framework: use, set, unset, back, exit, sessions, search, info, show optio
     assert.match(msg(p('set TECHNIQUE phish', view, offers, sel)), /module is the attack/i);
     assert.match(msg(p('set RHOSTS 192.0.2.4', view, offers, sel)), /^No host 192\.0\.2\.4 is listed\./);
     assert.equal(msg(p('set LHOST x', view, offers, sel)), 'No such option in this simulation. Type show options.');
-    assert.equal(msg(p('show payloads', view, offers, sel)), 'Not part of this simulation. Type show options.');
+    assert.equal(msg(p('show payloads', view, offers, sel)), 'Payloads are chosen for you here. In a module, type run.');
     assert.equal(msg(p('show', view, offers, sel)), 'Not part of this simulation. Type show options.');
     assert.equal(p('show options', view, offers, sel).name, 'msf.options');
     assert.equal(p('info', view, offers, sel).name, 'msf.info');
@@ -627,4 +627,30 @@ test('plain use lists the usable words, and signin says the window is opening', 
         assert.equal(sr.kind, 'offer');
         assert.deepEqual(sr.notes, [`Opening the sign-in screen for ${so.ids.hostId}...`]);
     }
+});
+
+test('common options are ignored or work, and a wrong command says one thing to try', () => {
+    const view = viewOf('swept_hosts');
+    const run = (line, mode = { prompt: 'msf' }) => p(line, view, undefined, mode);
+    for (const line of ['hosts -c address', 'services -p 80', 'vulns -v']) {
+        const r = run(line);
+        assert.equal(r.kind, 'local', line);
+        assert.match(r.notes[0], /^Ignored in this simulation: -/, line);
+    }
+    assert.deepEqual(run('msfconsole -q', SHELL).notes, ['Ignored in this simulation: -q']);
+    assert.equal(run('search type:exploit zzz').args.word, 'zzz');
+    assert.equal(run('search name:zzz').args.word, 'zzz');
+    assert.equal(run('show exploits').name, 'msf.search');
+    assert.equal(run('show modules').name, 'msf.search');
+    assert.equal(run('show sessions').name, 'msf.sessions');
+    assert.equal(run('man search').name, 'help');
+    assert.equal(run('?').name, 'help');
+    assert.equal(run('search -h').args.verb, 'search');
+    assert.equal(run('sudo hosts').name, 'msf.hosts');
+    for (const line of ['search', 'exploit', 'set RHOSTS x', 'sessions']) {
+        assert.match(msg(run(line, SHELL)), /works inside the framework console\. Type msfconsole first\.$/, line);
+    }
+    assert.match(msg(run('ping 192.0.2.1', SHELL)), /nmap -sn/);
+    assert.equal(msg(run('frobnicate', SHELL)), 'Unknown command: frobnicate.\nType help to list the commands.');
+    assert.match(msg(run('show options', SHELL)), /inside msfconsole/);
 });
