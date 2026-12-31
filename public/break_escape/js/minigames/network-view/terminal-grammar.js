@@ -68,12 +68,14 @@ const T = Object.freeze({
     NO_OPTION: 'No such option in this simulation. Type show options.',
     NO_TECHNIQUE: 'There is no TECHNIQUE option: the module is the attack. Pick another with search and use.',
     NO_HOST: 'No host <host> is listed. Type hosts or search.',
-    NOT_ON_HOST: '[-] <product> is not on <host>.',
+    NOT_ON_HOST: '[-] No <product> finding is listed on <host>. Check it first: db_nmap -sV --script vuln -p <port> <host>',
     NOT_ON_PORT: '[-] Nothing on <host> port <port> takes this module.',
     WHICH_PORT: 'More than one service on <host> takes this module. Set RPORT: <ids>',
     NO_SESSION_NUMBER: 'No session <n>. Type sessions to list them.',
     VALUE_NEEDED: 'Give a value: set <name> <value>',
     NOT_PART: 'Not part of this simulation.',
+    SHOW_FORM: 'Not part of this simulation. Type show options.',
+    SESSIONS_FORM: 'Type sessions or sessions -i <n>.',
     HOLD_NONE: 'You have no attacks yet.',
     USE_FORM: 'Use a held technique on a finding: use <technique> on <alias>',
     OPENING_SIGNIN: 'Opening the sign-in screen for <host>...',
@@ -118,11 +120,11 @@ const T = Object.freeze({
     HELP_HELP: 'help [verb]: list the commands, or describe one.',
     HELP_MSFCONSOLE: 'msfconsole: start the framework console.',
     HELP_NMAP: 'nmap: the scanner. Type help nmap for its flags.',
-    HELP_DB_NMAP: 'db_nmap: nmap from inside the console, same flags.',
+    HELP_DB_NMAP: 'db_nmap: nmap from inside the console; it saves what it finds for hosts, services and vulns.',
     HELP_HOSTS: 'hosts: the machines you have found.',
     HELP_SERVICES: 'services: the services your scans listed.',
     HELP_VULNS: 'vulns: the weak spots your checks found.',
-    HELP_CREDS: 'creds: the passwords you hold (never shown).',
+    HELP_CREDS: 'creds: the passwords you hold, as your Captured passwords list shows them.',
     HELP_DESKTOP: 'desktop [n]: open the desktop of session n.',
     NO_SESSION_YET: 'No session held yet. Run a module that opens one.',
     WHICH_SESSION: 'More than one session. Name one: desktop <ids>'
@@ -863,7 +865,7 @@ function doInfo(st, args) {
 function doShowMsf(st, args) {
     if (args.length > 1) return message(T.ONE_TARGET);
     const w = norm(args[0] ?? '');
-    if (w === '' || !'options'.startsWith(w)) return message(T.NOT_PART);
+    if (w === '' || !'options'.startsWith(w)) return message(T.SHOW_FORM);
     const m = currentModule(st);
     if (!m) return message(T.SELECT_MODULE);
     return { kind: 'local', name: 'msf.options', args: { findingId: m.findingId, alias: m.alias, attackId: m.attackId } };
@@ -887,7 +889,8 @@ export function sessionRows(view, alsoId = null) {
 
 /** `sessions` lists; `sessions -i <n>` opens the session with that number, as `open <host>` does. */
 function doSessions(st, args) {
-    if (args[0] !== '-i') return needNoMore(args) || { kind: 'local', name: 'msf.sessions', args: {} };
+    if (args.length === 0 || (args.length === 1 && args[0] === '-l')) return { kind: 'local', name: 'msf.sessions', args: {} };
+    if (args[0] !== '-i') return message(T.SESSIONS_FORM);
     if (args.length > 2) return message(T.ONE_TARGET);
     const row = sessionRows(st.view)[Number(args[1]) - 1];
     if (!row) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(args[1] ?? '') }));
@@ -927,7 +930,7 @@ function retarget(st, m, hostRow, port) {
     const product = str(m.service?.product) || str(m.service?.label) || m.service?.name || 'That service';
     const hostWord = hostRow.id;
     const same = st.modules.filter(x => x.attackId === m.attackId && x.row.id === hostRow.id);
-    if (!same.length) return message(fill(T.NOT_ON_HOST, { product, host: hostWord }));
+    if (!same.length) return message(fill(T.NOT_ON_HOST, { product, host: hostWord, port: m.service?.port ?? '<port>' }));
     let hits = same;
     if (port !== null) {
         hits = same.filter(x => x.service?.port !== undefined && String(x.service.port) === port);

@@ -22,7 +22,7 @@ export default Object.freeze({
     ],
     success: {
         session: [
-            '[+] {host}:{port} - Signed in as {user}',
+            '[+] {host}:{port} - Signed in',
             '[+] {host}:{port} - Command shell session {session} opened'
         ],
         credential: [

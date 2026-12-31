@@ -53,7 +53,7 @@ test('GRAMMAR_TEXT is a frozen list holding every quoted answer', () => {
         'Still waiting for the last answer.', 'Reading targets from a file is not part of this simulation.',
         '-sn only finds hosts. Use nmap -sV <host> to list its services.', 'Versions are listed per host: nmap -sV <host>.',
         'The version scan lists every service here; -p is ignored.', 'Name a port with -p:', 'Select a module first: use <module>',
-        'RHOSTS and RPORT come from the scan. Set them to another host or port to move the module there.', 'No such option in this simulation. Type show options.', 'Not part of this simulation.',
+        'RHOSTS and RPORT come from the scan. Set them to another host or port to move the module there.', 'No such option in this simulation. Type show options.', 'Not part of this simulation. Type show options.',
         'Ignored in this simulation: <flag>', '<port> is a <protocol> port here.', 'There is no TECHNIQUE option: the module is the attack. Pick another with search and use.']) {
         assert.ok(G.GRAMMAR_TEXT.includes(t), t);
     }
@@ -432,8 +432,8 @@ test('framework: use, set, unset, back, exit, sessions, search, info, show optio
     assert.match(msg(p('set TECHNIQUE phish', view, offers, sel)), /module is the attack/i);
     assert.match(msg(p('set RHOSTS 192.0.2.4', view, offers, sel)), /^No host 192\.0\.2\.4 is listed\./);
     assert.equal(msg(p('set LHOST x', view, offers, sel)), 'No such option in this simulation. Type show options.');
-    assert.equal(msg(p('show payloads', view, offers, sel)), 'Not part of this simulation.');
-    assert.equal(msg(p('show', view, offers, sel)), 'Not part of this simulation.');
+    assert.equal(msg(p('show payloads', view, offers, sel)), 'Not part of this simulation. Type show options.');
+    assert.equal(msg(p('show', view, offers, sel)), 'Not part of this simulation. Type show options.');
     assert.equal(p('show options', view, offers, sel).name, 'msf.options');
     assert.equal(p('info', view, offers, sel).name, 'msf.info');
     assert.deepEqual(p('sessions', view, offers, sel), { kind: 'local', name: 'msf.sessions', args: {} });

@@ -20,7 +20,7 @@ export default Object.freeze({
     ],
     success: {
         session: [
-            '[+] {host}:{port} - Signed in as {user}',
+            '[+] {host}:{port} - Signed in with the leftover account',
             '[+] {host}:{port} - Command shell session {session} opened'
         ],
         credential: [

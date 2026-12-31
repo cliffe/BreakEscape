@@ -119,7 +119,20 @@ function aimOf(offer, view, mode = null) {
 
 /** A machine's one name through a run: the name the shared result sentence uses, else `hostName`. */
 const runName = (row) => (typeof row?.name === 'string' && row.name !== '' ? row.name : hostName(row));
-const target = (aim) => `${runName(aim.row)}:${aim.values.port ?? ''}`;
+/** `address:port (name)`, as run lines and `vulns` write a service; the name only where it is not the address itself. */
+const addressed = (row, port) => {
+    const address = hostTarget(row);
+    const at = port !== '' && port !== undefined && port !== null ? `${address}:${port}` : address;
+    const name = runName(row);
+    return name && name !== address ? `${at} (${name})` : at;
+};
+const target = (aim) => addressed(aim.row, aim.values.port ?? '');
+/** A realism line filled for this aim: its `{host}:{port}` gets the name after it, like every run line. */
+const realismLine = (line, aim, values) => {
+    const port = values.port ?? '';
+    const filled = fillRealism(line, { ...values, host: hostTarget(aim.row) });
+    return filled.replace(`${hostTarget(aim.row)}:${port} - `, () => `${addressed(aim.row, port)} - `);
+};
 
 /** A table as lines: a head line and one line per row, a span per cell, one span per cell with its width `w`. */
 function table(head, rows) {
@@ -256,7 +269,7 @@ export function vulns(view) {
             const port = service.port ?? '';
             const what = `${findingClassWord(view, f) || WEAKNESS_TEXT} on ${str(service.label || service.name)}`;
             const ref = findingCli(f, service).advisories[0];
-            rows.push({ cells: [port !== '' ? `${hostTarget(r)}:${port}` : hostTarget(r), str(f.alias ?? f.id), statusWord(f.status || 'unconfirmed')], what, ref });
+            rows.push({ cells: [addressed(r, port), str(f.alias ?? f.id), statusWord(f.status || 'unconfirmed')], what, ref });
         }
     }
     if (!rows.length) return empty('vulns', VULNS_EMPTY_TEXT);
@@ -292,7 +305,7 @@ export function promptMark(mode, view) {
 
 /** The running lines of an attack, filled: all but the last before it runs, the last once it has worked. */
 function runningLines(aim) {
-    return (aim?.entry?.running || []).map(l => fillRealism(l, { ...aim.values, host: runName(aim.row) }));
+    return (aim?.entry?.running || []).map(l => realismLine(l, aim, aim.values));
 }
 
 const bracketed = (text, fallback = 'note') => {
@@ -353,7 +366,7 @@ function useSuccess(offer, answer, view, mode) {
     // The account the attack signed in as (USERNAME) stays the one named; an attack with none names the one it got
     if (user && !values.user) values.user = user;
     const running = runningLines({ ...aim, values });
-    const success = (aim.entry?.success?.[answer.grant] || []).map(l => fillRealism(l, { ...values, host: runName(aim.row) }));
+    const success = (aim.entry?.success?.[answer.grant] || []).map(l => realismLine(l, aim, values));
     const lines = [...running.slice(-1), ...success].map(l => bracketed(l));
     lines.push(last);
     const next = Object.prototype.hasOwnProperty.call(SUCCESS_NEXT, answer.grant) ? SUCCESS_NEXT[answer.grant] : '';
@@ -380,8 +393,8 @@ function refusal(offer, answer, view, mode) {
     if (!template) return [lineOf(span('[-]', 'bad'), span(` ${shared}`))];
     const finding = answer.finding && typeof answer.finding === 'object' ? answer.finding : aim?.finding;
     const need = answer.need && typeof answer.need === 'object' ? needLine({ label: answer.need.label, met: false }) : '';
-    const values = { ...(aim?.values || {}), ...(aim ? { host: runName(aim.row) } : {}), reason: falseReason(finding) || '', need };
-    const own = fillRealism(template, values);
+    const values = { ...(aim?.values || {}), reason: falseReason(finding) || '', need };
+    const own = aim ? realismLine(template, aim, values) : fillRealism(template, values);
     const lines = [bracketed(own)];
     if (!own.includes(shared)) lines.push([span(shared, 'bad')]);
     return lines;

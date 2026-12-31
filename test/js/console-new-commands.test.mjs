@@ -27,17 +27,19 @@ const MSF = { prompt: 'msf', module: null, technique: null };
 const parse = (line, v, mode = MSF) => G.parse(line, C.offers(v, {}), v, mode);
 const text = (lines) => lines.map(l => l.map(s => s.text).join('')).join('\n');
 
-test('a whole attack takes five typed commands: msfconsole, db_nmap, search, use, run', async () => {
+test('a whole attack takes six typed commands: msfconsole, db_nmap twice (list, then check), search, use, run', async () => {
     let v = view({ scanned: false });
     let mode = { prompt: 'shell', module: null, technique: null };
     const sent = [];
     const send = async (o) => {
         sent.push(o.action);
-        if (o.action === 'scan') { v = view(); return { sent: true }; }
+        // The version scan lists the service and no finding; the check finds it
+        if (o.action === 'scan') { v = view(); v.networks[0].hosts[0].findings = []; return { sent: true }; }
+        if (o.action === 'check') { v = view(); return { sent: true }; }
         if (o.action === 'confirm') return { sent: true, answer: { success: true, finding: finding('confirmed') } };
         return { sent: true, answer: { success: true, grant: 'session', session: { displayName: 'Sam' } } };
     };
-    const typed = ['msfconsole', 'db_nmap 10.0.0.5', 'search prod', 'use 1', 'run'];
+    const typed = ['msfconsole', 'db_nmap -sV 10.0.0.5', 'db_nmap -sV --script vuln -p 80 10.0.0.5', 'search prod', 'use 1', 'run'];
     let last = null;
     for (const line of typed) {
         const r = parse(line, v, mode);
@@ -47,8 +49,8 @@ test('a whole attack takes five typed commands: msfconsole, db_nmap, search, use
         if (r.offer.action === 'use') last = F.result(r.offer, (await C.runAttack(r.offer, C.offers(v, {}), v, send)).answer, v, mode);
         else await send(r.offer);
     }
-    assert.ok(typed.length <= 5);
-    assert.deepEqual(sent, ['scan', 'confirm', 'use']);
+    assert.equal(typed.length, 6);
+    assert.deepEqual(sent, ['scan', 'check', 'confirm', 'use']);
     assert.match(text(last), /session 1 opened|You now hold a session/);
 });
 
