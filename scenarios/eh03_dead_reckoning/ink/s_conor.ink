@@ -13,6 +13,8 @@ VAR pq_conor_handed = false
 // Kits: these roles start with a print kit, so his thank-you is a keylogger
 VAR s_role_examiner = false
 VAR s_role_private_eye = false
+// Start screens: the Con Artist asks in the captain's name for his toolbox key.
+VAR s_role_con_artist = false
 
 // Server and engine globals
 VAR pq_conor_revealed = false
@@ -242,6 +244,12 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
     -> topics
 * {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor] -> mark_talk
 * {not conor_done() and not conor_job_heard} [What does an electrical officer do out here? #kind:ask] -> job
+// Start screens: the Con Artist only. Held back while an unclaimed thank-you is on offer, so the hub stays at six.
+* {s_role_con_artist and not conor_done() and not conor_fought() and not pq_finale and not (conor_reward_told and not conor_gift_taken)} [Captain Owusu wants the radio checked. Can I have your toolbox key? #kind:trick]
+    Conor Devlin: The captain sent you? Fair enough, mate. Here.
+    #give_item:key:conor_toolbox_key
+    Conor Devlin: Cheers. Bring it back when you're done.
+    -> topics
 + [See you later. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { conor_cold() and not conor_done():

@@ -93,6 +93,7 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
+  "startScreens": true,
   "narrator": { "id": "narrator", "skipTextValidation": true,
     "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
   "startPosition": { "x": 7.5, "y": 3.4 },
@@ -117,18 +118,28 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
     "maker_account": { "name": "Maker's accounts", "about": "accounts a device was shipped with" }
   },
   "techniques": {
-    "no_password": { "name": "No password set",
+    "no_password": { "name": "No password set", "group": "hacking",
       "summary": "Takes over a machine's remote screen when its owner switched it on and never set a password.",
+      "sentence": "Takes over a remote screen on the crew Wi-Fi when its owner never set a password.",
       "worksOn": { "class": "misconfig", "families": ["open_screens"] } },
-    "default_logins": { "name": "Default logins",
+    "default_logins": { "name": "Default logins", "group": "hacking",
       "summary": "Signs in with the account a service came with from its maker, wherever nobody has changed it.",
+      "sentence": "Signs in to a machine on the crew Wi-Fi with the maker's account nobody changed.",
       "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
-    "shared_accounts": { "name": "Shared accounts",
+    "shared_accounts": { "name": "Shared accounts", "group": "hacking",
       "summary": "Guesses a password a whole crew shares, on a machine that never limits the tries.",
+      "sentence": "Guesses the one password a crew shares, on a machine that never limits the tries.",
       "worksOn": { "class": "weak_auth" } },
-    "missing_updates": { "name": "Missing updates",
+    "missing_updates": { "name": "Missing updates", "group": "hacking",
       "summary": "Gets in through a known flaw in an old version of a service, one its maker has since fixed.",
-      "worksOn": { "class": "unpatched" } }
+      "sentence": "Uses a published fault on a crew Wi-Fi machine that has not had its update.",
+      "worksOn": { "class": "unpatched" } },
+    "favour": { "name": "Favour for a favour", "group": "social", "worksOn": { "class": "talk" },
+      "summary": "People who owe you a favour hand things over.",
+      "sentence": "Help someone out, and they hand over things they would normally keep." },
+    "borrowed_authority": { "name": "Borrowed authority", "group": "social", "worksOn": { "class": "talk" },
+      "summary": "Uses the name of someone in charge, so staff do what you ask.",
+      "sentence": "Uses the name of someone in charge, so staff do what you ask without checking." }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
@@ -140,18 +151,30 @@ v_prints = { 'type' => 'fingerprint_kit', 'name' => 'Fingerprint kit', 'takeable
 v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => true,
              'observations' => 'A small plug that goes between a keyboard and its computer and records what is typed.' }
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
+# Start screens: the Hacker's extra laptop technique, and the Con Artist's extra talk technique.
+v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Missing updates',
+                           'technique_card' => 'missing_updates', 'sprite' => 'technique_icon_mark-exclamation', 'takeable' => true,
+                           'observations' => "One of your techniques. Use it from the laptop's Networks app." }
 v_roles = [
-  ['examiner', 'Forensic examiner', 'A pick set that opens small locks, and a print kit that shows which keys on a keypad have been pressed.',
+  ['examiner', 'The Forensic Examiner', 'Evidence: reads what people leave behind.',
    [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox display_case]),
     v_prints.merge('id' => 's_role_prints')]],
-  ['technician', 'Technician', 'Two keyloggers. Plug one into a keyboard lead and it records the next password typed on that computer.',
-   [v_logger.merge('id' => 's_role_logger_a'), v_logger.merge('id' => 's_role_logger_b')]],
-  ['con_artist', 'Con artist', 'A knack for getting the crew to hand things over, and a copier for key cards.',
+  ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
+   [v_logger.merge('id' => 's_role_logger_a'), v_logger.merge('id' => 's_role_logger_b'),
+    { 'type' => 'pin-cracker', 'id' => 's_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
+      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
+    v_card_missing_updates]],
+  ['con_artist', 'The Con Artist', 'People: more ways to con.',
    [{ 'type' => 'rfid_cloner', 'id' => 's_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
-      'saved_cards' => [], 'observations' => 'A handheld copier for key cards.' }]],
-  ['private_eye', 'Private eye', 'A six-shot revolver that puts someone down from across a room, and a print kit.',
+      'saved_cards' => [], 'observations' => 'A handheld copier for key cards.' },
+    { 'type' => 'technique_card', 'id' => 'card_borrowed_authority', 'name' => 'Technique: Borrowed authority',
+      'technique_card' => 'borrowed_authority', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
+      'observations' => 'Use the name of someone in charge, and staff do what you ask.' }]],
+  ['private_eye', 'The Private Eye', 'Reads the scene. Carries a revolver.',
    [v_gun.merge('id' => 's_role_revolver'), v_prints.merge('id' => 's_role_prints_pe')]]
 ]
+v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
+                 'private_eye' => 'role_private_eye' }
 # Clue slice 3: the thank-you tools (CLUE_PLAN_eh03_V3 "Tool hand-over"). Each sits in the giver's itemsHeld and is
 # refused until the hand-in sets pq_<s>_handed (cultist or not). A tool that a starting kit already holds has a keylogger
 # beside it, as Innsmouth's Colin and Grace do: the ink gives the print kit or picks to the other roles and the keylogger
@@ -169,7 +192,7 @@ v_gifts = {
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "s_role_#{id}" => true }
     start['s_has_copier'] = true if id == 'con_artist'
-    { 'id' => id, 'name' => name, 'summary' => summary, 'items' => items, 'startGlobals' => start } }) %>,
+    { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["handler"], "observations": "My number's on speed dial." },
@@ -185,10 +208,13 @@ v_gifts = {
                       "laptopApp": { "kind": "osint-browser" },
                       "minigameData": { "siteIds": ["s_booking"] } } ] },
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default logins', 'technique_icon_password'],
-    ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette'], ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation']].each_with_index do |(t, n, sp), i| %>
+    ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette']].each do |(t, n, sp)| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
-      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your techniques. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
+      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your techniques. Use it from the laptop's Networks app." },
 <% end %>
+<%# Start screens: Missing updates is the Hacker's (v_roles); everyone else finds a copy on the Radio Room desk. %>
+    { "type": "technique_card", "id": "card_favour", "name": "Technique: Favour for a favour", "technique_card": "favour",
+      "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "People who owe you a favour hand things over." }
   ],
   "globalVariables": {
 <% %w[satlink_terminal autopilot_pc galley_tablet].each do |pc| %>    "lap_<%= pc %>_warned": false,
@@ -801,6 +827,9 @@ v_key_lock = ->(id, pins) { { 'lockType' => 'key', 'requires' => id, 'keyPins' =
 v_key = lambda do |id, name, pins, obs|
   { 'type' => 'key', 'id' => id, 'opens_lock' => id, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
 end
+# Start screens: the toolbox key Conor hands a Con Artist who asks in the captain's name (s_conor.ink), not gated.
+# One list for his room record and both foredeck records, which share his ink.
+v_conor_extra = [v_key.call('conor_toolbox_key', "Conor's toolbox key", v_toolbox_pins, "A small padlock key on a ring with Conor's name tag.")]
 v_note = lambda do |id, name, text, obs, x, y, sprite = nil|
   v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true,
               'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }.merge(sprite ? { 'sprite' => sprite } : {}), x, y)
@@ -906,11 +935,14 @@ v_objs = {
                 'takeable' => false, 'wifiAp' => true, 'network' => 'crew_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
                 'observations' => "The crew's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 3.8, 1.0),
     v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 7.6, 3.6)),
-    # Relics: its code is only on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login).
+    # Start screens: a spare Missing updates card for the roles that don't start with one, half a tile from the sticker.
+    v_on.call(v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 8.1, 3.6)),
+    # Relics: its code is on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login), and
+    # on the note Kit hands the Con Artist who asks in the captain's name (s_kit.ink).
     v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, 'A grey spares locker with a keypad on the door.',
                [v_relic.call('relic_amphora', 'Clay pot off the seabed', 'A small clay pot, crusted with old shell. It came up from the seabed.'),
                 v_relic.call('relic_lighthouse', 'Brass lamp from an old lighthouse', 'A heavy brass lamp, taken out of an old lighthouse.')],
-               { 'lockType' => 'pin', 'requires' => v_spares_pin, 'codeFoundIn' => ['autopilot_maintenance'] })
+               { 'lockType' => 'pin', 'requires' => v_spares_pin, 'codeFoundIn' => %w[autopilot_maintenance kit_spares_note] })
   ],
   'mess' => [
     # SH32 (owner point 25): scenery, so no text and no empty container to open.
@@ -1267,7 +1299,9 @@ end
       "connections": { "west": "bridge" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62707e", "darkAmbient": "#424a62", "lights": [{"x": 3.2, "y": 2.6, "color": "#ffcf90", "radius": 100, "intensity": 0.8}, {"x": 6.7, "y": 2.3, "color": "#68d098", "radius": 70, "intensity": 0.45}, {"x": 8.2, "y": 4.2, "color": "#ffd9a0", "radius": 80, "intensity": 0.6, "switched": true}, {"x": 1.8, "y": 3.9, "color": "#ffb070", "radius": 70, "intensity": 0.4, "switched": true}, {"x": 5.0, "y": 4.6, "color": "#8ca4d8", "radius": 120, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.2, "y": 1.9, "color": "#d8b878", "radius": 34, "intensity": 0.26}, {"x": 6.65, "y": 2.0, "color": "#60c890", "radius": 26, "intensity": 0.3}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 3.5, v_gifts['conor'])) %>,
+<%# Start screens: the toolbox key he hands a Con Artist who asks in the captain's name (s_conor.ink), not gated. %>
+        <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 3.5,
+                                  v_gifts['conor'] + v_conor_extra)) %>,
 <%# Laptop slice: the shared crew sign-in on the sat-link terminal (its own dealt word, clue slice 2), and the bridge watch
     sign-in on the autopilot PC (the ship login). No person; never sent to the browser. %>
         { "id": "ship_watch", "displayName": "Ship crew", "npcType": "person", "accountOnly": true, "staff": true,
@@ -1306,7 +1340,11 @@ end
           ],
           "itemsHeld": [
             { "type": "key", "id": "cabinet_key", "opens_lock": "cabinet_key", "name": "Key cabinet key", "takeable": true,
-              "keyPins": <%= v_cabinet_pins.to_json %>, "observations": "A small key on a tag: CAPTAIN'S KEY CABINET." }
+              "keyPins": <%= v_cabinet_pins.to_json %>, "observations": "A small key on a tag: CAPTAIN'S KEY CABINET." },
+<%# Start screens: the note he hands a Con Artist who asks in the captain's name (s_kit.ink). %>
+            { "type": "notes", "id": "kit_spares_note", "name": "Kit's note", "takeable": true, "readable": true,
+              "noticeStyle": "paper", "withholdTextUntilGiven": true,
+              "text": <%= "Spares locker: #{v_spares_pin}".to_json %>, "observations": "A scrap of paper in Kit's handwriting." }
           ] }
       ],
       "objects": <%= v_objs['mess'].to_json %>
@@ -1407,13 +1445,13 @@ v_bow_cond = lambda do |s|
 end
 v_fore += v_s.each_with_index.map do |s, i|
   v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 14.0, 5.0 + 1.5 * i, v_bow_cond.call(s), "s_#{s}_forward")
-       .merge('itemsHeld' => v_gifts[s]) # the shared ink names the gift; same id and gate as indoors
+       .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : [])) # the shared ink names the gift; same id and gate as indoors
 end
 # A1: an innocent the player helped (handed in, never revealed) stands back by the door, away from the bow, with a thank-you.
 v_fore += v_s.each_with_index.map do |s, i|
   v_bow.call("#{s}_bow_helped", v_full[s], v_sprite[s], v_ink.call(s), 'helped_bow', 6.5, 6.0 + 1.4 * i,
              "globalVars.pq_#{s}_handed === true && globalVars.pq_#{s}_revealed !== true", "s_#{s}_forward")
-       .merge('itemsHeld' => v_gifts[s])
+       .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : []))
 end
 # A1: the twist figure is Beatrix only when she is one of them and still free (in ship_lost_ids, neither wronged nor handed in);
 # an innocent Beatrix is never shown as something else. Otherwise the captain says the line.

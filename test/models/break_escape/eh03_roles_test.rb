@@ -10,11 +10,27 @@ module BreakEscape
     SUSPECTS = %w[dev joan conor luis beatrix].freeze
     TOOLS = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner].freeze
     ROLES = {
-      'examiner' => ['Forensic examiner', %w[lockpick fingerprint_kit]],
-      'technician' => ['Technician', %w[keylogger keylogger]],
-      'con_artist' => ['Con artist', %w[rfid_cloner]],
-      'private_eye' => ['Private eye', %w[revolver fingerprint_kit]]
+      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit]],
+      'technician' => ['The Hacker', %w[keylogger keylogger pin-cracker technique_card]],
+      'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
+      'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
+    ICONS = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
+              'private_eye' => 'role_private_eye' }.freeze
+    # Technique cards: the shared start cards, and each role's own.
+    SHARED_CARDS = %w[default_logins favour no_password shared_accounts].freeze
+    ROLE_CARDS = { 'examiner' => [], 'technician' => %w[missing_updates], 'con_artist' => %w[borrowed_authority],
+                   'private_eye' => [] }.freeze
+    # The role card's "++" per group, worked out by the server from the kits.
+    BOOSTS = {
+      'examiner' => { 'hacking' => false, 'social' => false },
+      'technician' => { 'hacking' => true, 'social' => false },
+      'con_artist' => { 'hacking' => false, 'social' => true },
+      'private_eye' => { 'hacking' => false, 'social' => false }
+    }.freeze
+    # Handed to a Con Artist who asks in the captain's name: held ungated, the ink offers it to that role only.
+    # Conor's foredeck records share his ink, so they hold the same key.
+    CON_GIFTS = { 'conor' => %w[conor_toolbox_key key], 'kit' => %w[kit_spares_note notes] }.freeze
 
     def data
       @data ||= JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
@@ -84,6 +100,77 @@ module BreakEscape
       end
     end
 
+    test 'start screens on, each role has its icon, its cards, and only the Hacker has the PIN cracker' do
+      assert_equal true, data['startScreens']
+      shared = data['startItemsInInventory'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
+      assert_equal SHARED_CARDS, shared.sort
+      data['playerRoles'].each do |role|
+        assert_equal ICONS.fetch(role['id']), role['icon'], role['id']
+        cards = role['items'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
+        assert_equal ROLE_CARDS.fetch(role['id']).sort, cards.sort, role['id']
+        crackers = role['items'].count { |i| i['type'] == 'pin-cracker' }
+        assert_equal(role['id'] == 'technician' ? 1 : 0, crackers, role['id'])
+      end
+      # Every starting technique has a group and a sentence of at most 160 characters (length only, never printed).
+      (shared + ROLE_CARDS.values.flatten).uniq.each do |id|
+        tech = data['techniques'].fetch(id)
+        assert_includes %w[hacking social], tech['group'], id
+        assert_operator tech['sentence'].to_s.length, :<=, 160, id
+        assert_not tech['sentence'].to_s.strip.empty?, id
+      end
+    end
+
+    test 'only the Hacker gets hacking ++ and only the Con Artist social ++' do
+      game = new_game
+      data['playerRoles'].each do |role|
+        assert_equal BOOSTS.fetch(role['id']), game.role_technique_view(role)['boost'], role['id']
+      end
+    end
+
+    test 'only the Con Artist starts with Borrowed authority, and nobody finds a copy' do
+      holders = data['playerRoles'].select { |r| r['items'].any? { |i| i['technique_card'] == 'borrowed_authority' } }
+      assert_equal %w[con_artist], holders.map { |r| r['id'] }
+      found = placed.select { |item, _| item['technique_card'] == 'borrowed_authority' }
+      assert_empty found.map { |item, _| item['id'] }
+    end
+
+    test 'every role can find Missing updates: the Hacker starts with it, the rest find it on the Radio Room desk' do
+      found = placed.select { |item, _| item['id'] == 'card_missing_updates_found' }
+      assert_equal 1, found.size
+      card = found.first.first
+      assert_nil found.first.last, 'the spare card lies loose, not inside anything'
+      assert_equal %w[technique_card missing_updates true], [card['type'], card['technique_card'], card['takeable'].to_s]
+      assert(data.dig('rooms', 'radio_room', 'objects').any? { |o| o['id'] == 'card_missing_updates_found' }, 'not in the Radio Room')
+      own = data['playerRoles'].find { |r| r['id'] == 'technician' }['items'].find { |i| i['id'] == 'card_missing_updates' }
+      assert_equal own.slice('name', 'sprite', 'observations'), card.slice('name', 'sprite', 'observations')
+    end
+
+    test "Conor holds his toolbox key and Kit the spares note, ungated, for the Con Artist's ask" do
+      CON_GIFTS.each do |giver, (id, type)|
+        found = placed.select { |item, _| item['id'] == id }
+        assert_includes found.map(&:last), giver, id
+        # The toolbox key also hangs on the hook board, with the same id (any role can take that copy).
+        found.reject { |_, holder| holder == 'hook_board' }.each do |item, holder|
+          assert_match(/\A#{giver}(_bow(_helped)?)?\z/, holder, id)
+          assert_equal type, item['type'], id
+          assert_nil item['giveRequires'], id
+        end
+      end
+      assert_equal 'conor_toolbox_key', object('conor_toolbox_key')['opens_lock']
+      # Compared without printing: pins and codes are secrets.
+      assert(object('conor_toolbox_key')['keyPins'] == object('conor_toolbox')['keyPins'], 'the key does not fit the toolbox')
+      note = object('kit_spares_note')
+      assert_equal true, note['withholdTextUntilGiven']
+      assert(note['text'].to_s.include?(object('spares_locker')['requires'].to_s), 'the note does not carry the locker code')
+      { 's_conor' => 'conor_toolbox_key', 's_kit' => 'kit_spares_note' }.each do |file, give|
+        src = ink(file)
+        assert_ink(/^VAR s_role_con_artist = false$/, src)
+        assert_ink(/^\* \{s_role_con_artist and [^}]*not pq_finale[^}]*\} \[Captain Owusu [^\]]+#kind:trick\]\n(?:[ \t]+[^\n]*\n)*?[ \t]+#give_item:\w+:#{give}$/,
+                   src)
+      end
+      assert_ink(/^\* \{s_role_con_artist and[^}]*not conor_fought\(\)/, ink('s_conor'))
+    end
+
     test 'choosing a role adds exactly its kit to the shared items' do
       shared = new_game.reload.player_state['inventory'].to_a.size
       ROLES.each do |role, (_name, kit)|
@@ -120,7 +207,7 @@ module BreakEscape
 
     test 'each of the five guests holds a thank-you tool, every one refused until their own hand-in' do
       SUSPECTS.each do |id|
-        held = npc(id)['itemsHeld'].to_a
+        held = npc(id)['itemsHeld'].to_a.reject { |i| i['id'] == CON_GIFTS.dig(id, 0) }
         assert_not_empty held, id
         held.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], "#{id}: #{i['id']}") }
         assert_equal false, data['globalVariables']["pq_#{id}_handed"], id
