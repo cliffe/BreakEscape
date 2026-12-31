@@ -16,7 +16,16 @@ const SUSPECTS = ['ded_l_wrona', 'ded_l_menon', 'ded_l_oduya', 'ded_l_hargreaves
 const WALKERS = [...SUSPECTS, 'ded_l_steward', 'ded_l_secretary', 'ded_l_barman', 'ded_l_eddie'];
 
 const FIRST_TRIP_MAX_S = 120;
-const MAX_STARTS_IN_20S = 4;
+// Five setting off within 20 s may happen at most twice in the 20 minutes (each different set of five counts once,
+// however many sliding windows hold it); six never (BE0, 31 Dec).
+const MAX_STARTS_IN_20S = 5;
+const MAX_FIVES_PER_RUN = 2;
+const fivesIn20 = (r) => {
+    const t = Object.values(r.per).flatMap((p) => p.leaves).sort((a, b) => a - b);
+    let n = 0;
+    for (let k = 0; k + 4 < t.length; k++) if (t[k + 4] - t[k] < 20000) n++;
+    return n;
+};
 const MAX_SUSPECTS_OUT_FOR_FOOD = 2;
 const MEDIAN_STAY_MIN_S = 40;
 const LONGEST_CHAIN_MAX = 2;
@@ -46,9 +55,10 @@ test('first trip within two minutes of room wake, for every walker', () => {
     }
 });
 
-test(`no more than ${MAX_STARTS_IN_20S} set off in any 20 s, and no more than ${MAX_SUSPECTS_OUT_FOR_FOOD} suspects out for food at once`, () => {
+test(`no more than ${MAX_STARTS_IN_20S} set off in any 20 s (five at most ${MAX_FIVES_PER_RUN} times), and no more than ${MAX_SUSPECTS_OUT_FOR_FOOD} suspects out for food at once`, () => {
     for (const { seed, r } of runs) {
         assert.ok(r.maxIn20 <= MAX_STARTS_IN_20S, `${seed} starts in 20 s ${r.maxIn20}`);
+        assert.ok(fivesIn20(r) <= MAX_FIVES_PER_RUN, `${seed} five setting off in 20 s ${fivesIn20(r)} times`);
         assert.ok(r.maxHungerOut <= MAX_SUSPECTS_OUT_FOR_FOOD, `${seed} out for food ${r.maxHungerOut}`);
     }
 });
