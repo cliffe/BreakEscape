@@ -1,5 +1,5 @@
 // The deduction runtime's clueCard / cluePopupCovers (slice 6a): the card data the popup reads. A case that has not
-// set cluePopup gets none (so its "Noted" toast stands, as the live lodge's does); a cell's total is the cells of that
+// set cluePopup gets none (so its "Noted" toast stands; the lodge opts in, so its clues show the card); a cell's total is the cells of that
 // suspect the player holds right now (never unseen ones, never role-dependent); hearsay gives a card with no total.
 // Run with: bin/test-js test/js/clue-popup-runtime.test.mjs
 import test from 'node:test';
