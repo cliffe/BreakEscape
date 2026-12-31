@@ -32,7 +32,7 @@ handler_here: Survivors of another stranded ship, the Skerry, walked over the mu
 // THE KEY (K1, K2, K3): the three profile lines, word for word as in scenario_brief. r_handler.ink key_again repeats them; change all three places together.
 handler_here: Here's how you know a cultist. Anyone with a pale-gold pendant.
 handler_here: Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.
-handler_here: Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Find them before the muster.
+handler_here: Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Find them before the muster.
 handler_here: Your laptop has the crew's own pages. Start there.
 // The closing tags sit on their own line, so the last spoken line shows first. This record's
 // conversation_closed mapping then opens the casebook with its key showing (openKey).

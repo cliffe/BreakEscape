@@ -2,14 +2,14 @@
 
 # eh04_rlyeh — Scenario Graph Reference
 
-Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.
+Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 5 |
-| Total tasks | 13 (0 optional) |
+| Total tasks | 14 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 30 |
 | AND-gate convergences | 0 |

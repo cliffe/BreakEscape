@@ -84,7 +84,7 @@ v_steps = lambda do |s, name, sprite, x, y|
 end
 %>
 {
-  "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
+  "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
   "endGoal": "Find out which of the five are cultists, then sound the muster.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -670,7 +670,7 @@ v_case = {
         'text' => 'Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.',
         'rule' => { 'all' => [{ 'has' => 'key_tide' }, { 'has' => 'key_bells' }, { 'not' => { 'has' => 'key_medal' } }] } },
       { 'id' => 'line3', 'label' => 'Three signs',
-        'text' => 'Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo.',
+        'text' => 'Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo.',
         'rule' => { 'atLeast' => { 'n' => 3, 'of' => %w[key_tide key_bells key_towns key_tattoo] } } }
     ],
     'topicClues' => v_tc,
@@ -1220,7 +1220,7 @@ end
     a reload), then per mark a dip (and the shake at gaping) and a text. The dips take no condition; the delay parks them
     while a chat or minigame is open. A jump plays only the top mark's text. %>
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 0, "message": "See the new bar? That's the Door up the steps." } },
-            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "It was already part open when you got here." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 5000, "message": "It's shut for now. Keep it that way." } },
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 10000, "message": "Questions, break-ins, gunshots and fights all open it further." } },
             { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 15000, "message": "If it opens all the way, the muster starts early, ready or not." } },
             { "eventPattern": "doom_threshold:ajar", "onceOnly": true, "delayMs": 600,
@@ -1246,7 +1246,15 @@ end
             { "eventPattern": "cthulhu_lost", "condition": "globalVars.rlyeh_grade === 'fed' && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
             { "eventPattern": "game_loaded", "condition": "globalVars.v_lost_done === true && globalVars.rlyeh_grade === 'fed' && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
             { "eventPattern": "global_variable_changed:r_cast_off", "condition": "globalVars.r_cast_off === true && globalVars.r_closing !== true", "delayMs": 7000, "setGlobal": { "r_closing": true } },
-            { "eventPattern": "game_loaded", "condition": "globalVars.r_cast_off === true && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } }
+            { "eventPattern": "game_loaded", "condition": "globalVars.r_cast_off === true && globalVars.r_closing !== true", "setGlobal": { "r_closing": true } },
+<%# RY39, appended last. The knock-out task stays open until the muster: done if any cultist was beaten, otherwise
+    skipped. One row per suspect: mapping conditions take no ||. %>
+            <%= %w[solheim brooks bell ito karimi].map { |s|
+                  { 'eventPattern' => 'global_variable_changed:pq_finale', 'condition' => "globalVars.pq_finale === true && globalVars.pq_#{s}_beaten === true",
+                    'unlockTask' => 'r_find_cultists', 'completeTask' => 'r_find_cultists' } }.push(
+                  { 'eventPattern' => 'global_variable_changed:pq_finale',
+                    'condition' => (['globalVars.pq_finale === true'] + %w[solheim brooks bell ito karimi].map { |s| "globalVars.pq_#{s}_beaten !== true" }).join(' && '),
+                    'unlockTask' => 'r_find_cultists', 'skipTask' => 'r_find_cultists' }).map(&:to_json).join(",\n            ") %>
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
@@ -1431,7 +1439,7 @@ end
     its middle; a tap within 32 px of the marker's top-left counts, which spans most of the picture. %>
         { "type": "empty_spot1", "id": "basin_gangway", "name": "Gangway", "takeable": false, "wallMounted": true,
           "position": { "x": 13.15625, "y": 0.1875 },
-          "observations": "The gangway's been hoisted. You can't reach it." }
+          "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east." }
       ]
     },
     "square": {
@@ -1474,6 +1482,7 @@ end
     },
     "run_deck": {
       "type": "room_eh04k_run_deck", "door_sign": "Run Deck",
+      "chatBackground": "assets/art_holding/eh04c/room_eh04g_open_deck.png",
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
       "outdoor": { "openSides": ["north", "west"] },
 <%# A story door: no key or password. The server opens it at the stamp (accusation.finaleRoom), and a reload keeps it open. %>
@@ -1676,7 +1685,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "r_reach_run_deck", "title": "Go to the run deck (west from the bridge, then north)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_use_run" } },
+        { "taskId": "r_reach_run_deck", "title": "Go to the run deck (west from the bridge, then north)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_talk_run" } },
+        { "taskId": "r_talk_run", "title": "Talk to the captain (run deck)", "type": "manual", "status": "locked", "scored": false, "onComplete": { "unlockTask": "r_use_run" } },
         { "taskId": "r_use_run", "title": "Do what the captain says (run deck)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "r_verdicts", "title": "Judge each of the five", "description": "Knock out the cultists. Don't hurt anyone else.", "status": "active", "order": 3, "scored": false,
@@ -1691,7 +1701,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "id": "t_r_captain_told", "on": "global_variable_changed:cap_rules_told", "where": { "value": true }, "once": true,
       "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }] },
     { "id": "t_r_muster_done", "on": "global_variable_changed:pq_finale", "where": { "value": true }, "once": true,
-      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_find_cultists" },{ "type": "complete_task", "taskId": "r_call_muster" },
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_call_muster" },
                   { "type": "unlock_task", "taskId": "r_go_below" }, { "type": "complete_task", "taskId": "r_go_below" },
                   { "type": "set_global", "key": "r_fight_hold", "value": true }] },
 <%# The alarm sounded (pq_last_bell): fights are held from here (r_fight_hold stays true), so knocking out and calling the
@@ -1703,9 +1713,14 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     server also records, so it holds after a reload. %>
     { "id": "t_r_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": true,
       "actions": [{ "type": "unlock_task", "taskId": "r_go_below" }, { "type": "complete_task", "taskId": "r_talk_captain" }, { "type": "unlock_task", "taskId": "r_find_cultists" },
-                  { "type": "complete_task", "taskId": "r_find_cultists" }, { "type": "complete_task", "taskId": "r_call_muster" }] },
+                  { "type": "complete_task", "taskId": "r_call_muster" }] },
+<%# The captain is the next step until the wheel is taken or the player chooses to watch. %>
+    { "id": "t_r_run_turned", "on": "global_variable_changed:v_turned", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_run" }] },
+    { "id": "t_r_run_watch", "on": "global_variable_changed:r_lost_go", "where": { "value": true }, "once": true,
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_run" }] },
     { "id": "t_r_run_done", "on": "global_variable_changed:r_closing", "where": { "value": true }, "once": true,
-      "actions": [{ "type": "complete_task", "taskId": "r_use_run" }] },
+      "actions": [{ "type": "complete_task", "taskId": "r_talk_run" }, { "type": "complete_task", "taskId": "r_use_run" }] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
       "actions": [{ "type": "open_rite", "trigger": "auto" }] },
     { "id": "t_pq_last_bell", "on": "global_variable_changed:pq_last_bell", "where": { "value": true }, "once": false,

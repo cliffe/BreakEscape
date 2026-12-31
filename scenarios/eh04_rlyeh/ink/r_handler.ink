@@ -249,5 +249,5 @@ Handler: The ship's Wi-Fi box is on the bridge wall. Your laptop picks it up whe
 ~ hx_key_told = true
 Handler: Here's how you know a cultist. Anyone with a pale-gold pendant.
 Handler: Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.
-Handler: Anyone with any three of: the basin edge, the drowned bells, drowned villages, a wave tattoo. Find them before the muster.
+Handler: Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Find them before the muster.
 -> hub
