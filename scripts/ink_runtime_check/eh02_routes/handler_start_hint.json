@@ -1,0 +1,17 @@
+{ "steps": [
+  {"note":"Where do I start, nothing read yet: the case pack"},
+  {"talk":"handler","picks":["I'm stuck","Where do I start"]},
+  {"visits":{"start_hint":1}},
+  {"lines":{"*":3}},
+  {"note":"case pack read, nobody questioned: talk to the guests"},
+  {"set":{"tc_openers":1,"tc_asked":0}},
+  {"talk":"handler","picks":["I'm stuck","Where do I start"]},
+  {"visits":{"start_hint":2}},
+  {"lines":{"*":2}},
+  {"note":"questions asked: find what they need"},
+  {"set":{"tc_asked":1}},
+  {"talk":"handler","picks":["I'm stuck","Where do I start"]},
+  {"visits":{"start_hint":3}},
+  {"lines":{"*":2}},
+  {"offered":["I'm stuck","Close"]}
+] }

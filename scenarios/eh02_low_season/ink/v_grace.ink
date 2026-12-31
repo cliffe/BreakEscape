@@ -1,11 +1,17 @@
 // eh02 Low Season: Grace Adeyemi, water scientist. Lounge, with her laptop; room 17.
 // Her lines are the same whoever is dealt, except where a dealt or server global says otherwise.
-// Rumours (fixed subjects, dealt text): Colin's errand (hs_colin_p), Lorna's room (hs_lorna_r).
+// Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+
+// Topic clues: opener and story mark, written by the server
+VAR tc_open_v_grace = false
+VAR tc_mark_v_grace = false
+
+// Relic quest: the clue id she asks for (set by #quest_ask:v_grace).
+// The engine sets pq_v_grace_ready while the player holds the relic she asked for.
+VAR pq_v_grace_wants = ""
+VAR pq_v_grace_ready = false
 
 // Quest and fight state, written by the server and deduction-runtime.js
-VAR pq_v_grace_taken = false
-VAR pq_v_grace_ready = false
-VAR pq_v_grace_early = false
 VAR pq_v_grace_handed = false
 VAR pq_v_grace_revealed = false
 VAR pq_v_grace_seen = false
@@ -14,23 +20,19 @@ VAR pq_v_grace_wronged = false
 VAR pq_v_grace_lost = false
 VAR pq_v_grace_refused = ""
 
-// Hearsay stances: set by GET /ink once she is met, from each card's saysGlobal (never a scenario global)
-VAR hearsay_dealt = false
-VAR v_hs_mark_colin_p = false
-VAR v_hs_mark_lorna_r = false
-VAR se_intel_hs_colin_p = false
-VAR se_intel_hs_lorna_r = false
+// Kits: these roles start with a print kit, so her thank-you is a keylogger
+VAR v_role_examiner = false
+VAR v_role_private_eye = false
 
 // Her own story state
 VAR grace_met = false
-VAR grace_job_heard = false
-VAR grace_night_heard = false
 VAR grace_speech_done = false
 VAR grace_caught_done = false
 VAR grace_found_done = false
-VAR grace_lost_seen = false
-// Set while the hand-over warning is on screen, so a reopen shows it again
-VAR grace_confirm_open = false
+VAR grace_reward_got = false
+// The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
+VAR grace_reward_told = false
+VAR grace_lost_seen =false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -48,11 +50,19 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
-=== function rumour_colin_open() ===
-~ return hearsay_dealt and not se_intel_hs_colin_p and not pq_v_colin_beaten and not pq_v_colin_wronged
-
-=== function rumour_lorna_open() ===
-~ return hearsay_dealt and not se_intel_hs_lorna_r and not pq_v_lorna_beaten and not pq_v_lorna_wronged
+// The relic she asked for, by its plain name.
+=== function relic_name() ===
+{
+- pq_v_grace_wants == "int_bottles": ~ return "ship in a bottle"
+- pq_v_grace_wants == "int_lighthouses": ~ return "lighthouse model"
+- pq_v_grace_wants == "int_charts": ~ return "chart of the bay"
+- pq_v_grace_wants == "int_finds": ~ return "seabed pot"
+- pq_v_grace_wants == "int_diving": ~ return "diving helmet"
+- pq_v_grace_wants == "key_bells": ~ return "chapel bell"
+- pq_v_grace_wants == "key_towns": ~ return "drowned village map"
+- pq_v_grace_wants == "int_songs": ~ return "concertina"
+}
+~ return "keepsake"
 
 === start ===
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
@@ -61,14 +71,15 @@ VAR pq_v_lorna_wronged = false
 {not grace_met: -> first_meeting}
 // After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
 {back == 0:
-    {pq_v_grace_handed:
-        Grace Adeyemi: Hello. The bottle's packed for the lab. Thank you again.
+    {
+    - pq_v_grace_lost:
+        Grace Adeyemi: Stay where you are. What do you want?
+    - pq_v_grace_handed:
+        Grace Adeyemi: Hello; it's safely packed, thank you.
+    - pq_v_grace_wants != "":
+        Grace Adeyemi: Any luck?
     - else:
-        {pq_v_grace_taken and not pq_v_grace_lost:
-            Grace Adeyemi: Any luck in the kitchen?
-        - else:
-            Grace Adeyemi: Can I help?
-        }
+        Grace Adeyemi: Can I help?
     }
 }
 -> hub
@@ -84,6 +95,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
 {pq_v_grace_lost and not grace_lost_seen: -> after_lost}
+{pq_v_grace_handed and not grace_reward_got and not grace_reward_told: -> reward_again}
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once she has beaten the player.
 {
@@ -92,8 +104,8 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
     {pq_v_grace_lost:
         Grace Adeyemi: Stay where you are. What do you want?
     - else:
-        {pq_v_grace_taken and not pq_v_grace_handed:
-            Grace Adeyemi: Any luck with that bottle?
+        {pq_v_grace_wants != "" and not pq_v_grace_handed:
+            Grace Adeyemi: Have you found it?
         - else:
             Grace Adeyemi: {&Oh, hello again.|Did you need me?|Go ahead.}
         }
@@ -103,110 +115,125 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 }
 -> topics
 
-// The errand first (a found bottle goes at the top), then her topics, the two rumours behind one choice, the exit.
+// Ask about first, then the relic slot (ask, then hand-in once held, then gone), the story mark,
+// her once-only choice, the exit.
 = topics
-+ {not pq_v_grace_lost and pq_v_grace_early and not pq_v_grace_ready and not pq_v_grace_handed} [I've got a sealed bottle for you. #kind:show]
-    -> quest_early
-+ {not pq_v_grace_lost and pq_v_grace_ready and not pq_v_grace_handed} [Here's your sealed bottle. #kind:show]
-    -> quest_confirm
-+ {not pq_v_grace_lost and grace_job_heard and not pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_early and not pq_v_grace_ready} [I could get you one of those bottles. #kind:help]
-    -> quest_offer
-+ {not pq_v_grace_lost and pq_v_grace_taken and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_early} [Remind me which bottle you need? #kind:help]
-    -> quest_reminder
-* {not grace_job_heard} [What are you working on? #kind:ask]
++ [Ask about... #kind:ask #ask_about]
+    -> hub
+// A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
++ {pq_v_grace_handed and not grace_reward_got} [You said you had something for me? #kind:ask]
+    -> grace_gift ->
+    -> hub.topics
++ {pq_v_grace_wants == "" and not pq_v_grace_handed} [Anything I can find for you? #kind:help]
+    -> relic_ask
++ {pq_v_grace_wants != "" and not pq_v_grace_handed and pq_v_grace_ready} [I found your {relic_name()}. #kind:show]
+    -> quest_give
+* [{tc_mark_v_grace: About your notes on the water|About something you found} #kind:show #needs:tc_mark_v_grace]
+    -> mark_talk
+* [What are you working on? #kind:ask]
     -> job
-* {not grace_night_heard} [What did you get up to last night? #kind:ask]
-    -> last_night
-+ {rumour_colin_open() or rumour_lorna_open()} [Ask about the other guests. #kind:ask]
-    -> guests
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
     Grace Adeyemi: All right.
     -> hub
 
-// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
-= guests
-* {rumour_colin_open()} [What do you make of Colin? #kind:ask]
-    -> rumour_colin
-* {rumour_lorna_open()} [Do you get on with Lorna? #kind:ask]
-    -> rumour_lorna
-+ [Never mind. #kind:say]
-    -> topics
-
 // Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
+// The request stands after a lost fight.
 === after_lost ===
 ~ back = 0
 ~ grace_met = true
 ~ grace_lost_seen = true
 Grace Adeyemi: I'd rather you didn't try that again.
-{pq_v_grace_taken and not pq_v_grace_handed:
-    Grace Adeyemi: And I'll find my own bottle, thank you.
-}
 -> hub
 
+// Review C2: the hotel's bottled water and the crates only.
 === job ===
-~ grace_job_heard = true
-Grace Adeyemi: Water samples. Taps, streams, and the bottled water the shops sell along this coast.
-{pq_v_grace_lost:
-    Grace Adeyemi: This hotel doesn't use the town supply. It has its own delivered, in crates. #delivery: precise
-- else:
-    Grace Adeyemi: This hotel doesn't use the town supply. It has its own delivered, in crates. I'd like one unopened bottle, and the kitchen is staff only. #delivery: precise
+Grace Adeyemi: The hotel's bottled water; I test what's in the crates. #delivery: precise
+-> hub
+
+// The story mark (data minimisation). True whatever her role.
+=== mark_talk ===
+Grace Adeyemi: I need to know which rooms drink the bottled water, or the study's useless.
+-> hub
+
+// The relic request: one line per clue id she can be dealt. #quest_ask:v_grace waits for the server.
+=== relic_ask ===
+Grace Adeyemi: There is one thing. #quest_ask:v_grace
+{
+- pq_v_grace_wants == "int_bottles": Grace Adeyemi: I'd like the ship in a bottle, if you come across it.
+- pq_v_grace_wants == "int_lighthouses": Grace Adeyemi: There's an old lighthouse model here, and I want it.
+- pq_v_grace_wants == "int_charts": Grace Adeyemi: Please find me the old chart of the bay.
+- pq_v_grace_wants == "int_finds": Grace Adeyemi: I'm looking for the clay pot raised from the seabed.
+- pq_v_grace_wants == "int_diving": Grace Adeyemi: Bring me the old brass diving helmet, if you find it.
+- pq_v_grace_wants == "key_bells": Grace Adeyemi: I want the chapel bell from the bay, if it's still here.
+- pq_v_grace_wants == "key_towns": Grace Adeyemi: I'd like the map of the drowned village, if you can find it.
+- pq_v_grace_wants == "int_songs": Grace Adeyemi: If there's an old concertina here, I'd like it.
+- else: Grace Adeyemi: Not just now; ask me later.
 }
+-> relic_where ->
 -> hub
 
-=== last_night ===
-~ grace_night_heard = true
-Grace Adeyemi: I wrote up the day's readings and went to sleep.
-Grace Adeyemi: I'm not here for the night life, and neither is anyone else, as far as I can see. #delivery: dry
--> hub
-
-=== quest_offer ===
-Grace Adeyemi: It has to be sealed. Straight from a crate, cap on, nobody's poured from it. #delivery: precise
-Grace Adeyemi: The crates are in the kitchen. Please don't get yourself thrown out on my account. #set_global:pq_v_grace_taken:true
-// Set here too: the tag applies after the next choices are built, so the offer would be listed twice.
-~ pq_v_grace_taken = true
--> hub
-
-=== quest_reminder ===
-Grace Adeyemi: One sealed bottle of the delivered water, from the crates in the kitchen.
--> hub
-
-=== quest_early ===
-~ back = 2
-#exit_conversation
-Narrator: You decide to hold on to it until you've looked at Grace's laptop and her room.
--> hub
-
-=== quest_confirm ===
-{ grace_confirm_open:
-    Narrator: You still have it. Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
-- else:
-    ~ grace_confirm_open = true
-    Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
-}
-+ [I'll keep it a little longer. #kind:say]
-    ~ grace_confirm_open = false
-    Grace Adeyemi: It won't go off. I can wait.
-    -> hub
-+ [It's yours. #kind:show]
-    ~ grace_confirm_open = false
-    -> quest_give
-
+// One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
+// The thanks and the tool are the same whatever her role; a reveal follows. "kept" means she wasn't handed it.
 === quest_give ===
-Grace Adeyemi: Seal's intact. Good. #quest:v_grace
-{pq_v_grace_refused != "": -> quest_refused}
-{pq_v_grace_revealed: -> quest_revealed}
--> quest_thanks
+Grace Adeyemi: Really? Show me. #quest:v_grace
+{
+- pq_v_grace_handed:
+    -> quest_thanks ->
+    {pq_v_grace_revealed: -> quest_revealed}
+- pq_v_grace_refused == "kept":
+    Grace Adeyemi: Very well, I can wait.
+- else:
+    -> quest_refused
+}
+-> hub
 
 === quest_refused ===
-Grace Adeyemi: Not now. I'll need it in a little while.
+Grace Adeyemi: Not now; I'll take it in a little while.
 -> hub
 
 === quest_thanks ===
-Grace Adeyemi: Thank you. It's sold as spring water, but it tastes of the sea, and my salt readings agree.
-Grace Adeyemi: Something is wrong with this water, and I'd rather know what before anyone else drinks it. #delivery: quiet, serious
--> hub
+{
+- pq_v_grace_wants == "int_bottles": Grace Adeyemi: The ship in a bottle, thank you.
+- pq_v_grace_wants == "int_lighthouses": Grace Adeyemi: That's the lighthouse model, thank you.
+- pq_v_grace_wants == "int_charts": Grace Adeyemi: The chart of the bay, exactly what I wanted.
+- pq_v_grace_wants == "int_finds": Grace Adeyemi: The seabed pot; that's kind of you.
+- pq_v_grace_wants == "int_diving": Grace Adeyemi: The diving helmet; thank you for carrying it.
+- pq_v_grace_wants == "key_bells": Grace Adeyemi: That's the chapel bell; I'm grateful.
+- pq_v_grace_wants == "key_towns": Grace Adeyemi: The village map; thank you, that's it.
+- pq_v_grace_wants == "int_songs": Grace Adeyemi: The concertina; thank you very much.
+- else: Grace Adeyemi: Thank you.
+}
+-> grace_gift ->
+->->
+
+// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+=== grace_gift ===
+~ grace_reward_got = true
+{
+- v_role_examiner or v_role_private_eye: Grace Adeyemi: Have this keylogger. Someone tried to use it on my laptop. #give_item:keylogger:v_reward_logger_grace
+- else: Grace Adeyemi: Have this dusting kit; the lab sent two. It lifts prints off anything. #give_item:fingerprint_kit:v_reward_prints
+}
+->->
+
+// The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
+// The gift itself is the choice in topics, which stays until it is taken.
+=== reward_again ===
+~ back = 0
+~ grace_reward_told = true
+Grace Adeyemi: I didn't thank you properly for finding it. I've something for you.
+-> hub.topics
+
+// Where the thing she asked for was last seen (the relics never move).
+=== relic_where ===
+{
+- pq_v_grace_wants == "key_bells" or pq_v_grace_wants == "key_towns": Grace Adeyemi: It's in the glass case in the lobby.
+- pq_v_grace_wants == "int_charts" or pq_v_grace_wants == "int_finds": Grace Adeyemi: It's in this room, in the bookcase with glass doors.
+- pq_v_grace_wants == "int_lighthouses" or pq_v_grace_wants == "int_diving": Grace Adeyemi: I'm told it's in the old cupboard in the laundry.
+- pq_v_grace_wants == "int_bottles" or pq_v_grace_wants == "int_songs": Grace Adeyemi: I'm told it's in a locked cabinet in the back office.
+}
+->->
 
 === quest_revealed ===
 {not grace_speech_done:
@@ -225,7 +252,8 @@ Grace Adeyemi: Something is wrong with this water, and I'd rather know what befo
 === found_out_lines ===
 ~ grace_found_done = true
 Grace Adeyemi: The samples are for show. I came to make sure everyone in this hotel drinks the water.
-Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind #exit_conversation
+Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind
+Narrator: Grace has what she came for. It's too late to stop her now. #exit_conversation
 -> END
 
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
@@ -245,29 +273,9 @@ Narrator: Grace is out cold. #exit_conversation
     Grace Adeyemi: You're too late. They drank it, and the water doesn't need me any more. #delivery: winded, calm #exit_conversation
     -> END
 }
-Grace Adeyemi: I measure salt in water. That is all I have ever done here. #delivery: shaking, controlled
+Grace Adeyemi: I test bottled water. That is all I have ever done here. #delivery: shaking, controlled
 Grace Adeyemi: Leave me alone. #exit_conversation
 -> END
-
-=== rumour_colin ===
-~ se_intel_hs_colin_p = true
-Grace Adeyemi: I don't gossip. I do notice things.
-{v_hs_mark_colin_p:
-    Grace Adeyemi: Colin opened his tackle box at breakfast. Brass keys under the tray, on a hotel ring. #grant_fact:hs_colin_p
-- else:
-    Grace Adeyemi: Colin opened his tackle box at breakfast. Hooks and a reel. Nothing odd. #grant_fact:hs_colin_p
-}
--> hub
-
-=== rumour_lorna ===
-~ se_intel_hs_lorna_r = true
-Grace Adeyemi: Well enough. I asked her about the kitchen yesterday.
-{v_hs_mark_lorna_r:
-    Grace Adeyemi: I knocked for Lorna in her room off the laundry. Her tide table had high water ringed. #grant_fact:hs_lorna_r
-- else:
-    Grace Adeyemi: I knocked for Lorna in her room off the laundry. Just the staff rota on her desk. #grant_fact:hs_lorna_r
-}
--> hub
 
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===
@@ -283,5 +291,5 @@ Grace Adeyemi: Yes. I put a bottle by every bed in this hotel, and I watched the
 
 // Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with (lore plan 6.3).
 === quest_speech ===
-Grace Adeyemi: Thank you. I'd hate anyone to have that tested. They'd find out what's in it.
+Grace Adeyemi: Thank you for finding it. It belongs to the Mother. She wants it back tonight.
 ->->

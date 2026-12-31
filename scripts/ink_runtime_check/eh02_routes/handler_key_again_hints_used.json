@@ -1,7 +1,7 @@
-{ "globals": {"hx_door_n":2,"hx_shoes_n":2,"hx_rooms_n":2,"hx_errand_n":2},
+{ "globals": {"hx_door_n":2,"hx_carry_n":2,"hx_rooms_n":2},
   "steps": [
-  {"note":"with every evidence hint used, the four signs stay on offer"},
-  {"talk":"handler","knot":"start","picks":["evidence"]},
-  {"choiceCount":2},
-  {"offered":["What were the four signs again?","Something else."]}
+  {"note":"with every evidence hint used, the key pointer and the first step stay on offer"},
+  {"talk":"handler","picks":["I'm stuck"]},
+  {"choiceCount":3},
+  {"offered":["counts as a cultist","Where do I start?","Something else."]}
 ] }

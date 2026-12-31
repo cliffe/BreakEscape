@@ -16,7 +16,7 @@
     },
     {
       "id": "door_foredeck",
-      "label": "Foredeck<br/>Password lock",
+      "label": "Foredeck<br/>Lock",
       "kind": "lock",
       "optional": false
     },
@@ -45,38 +45,8 @@
       "optional": false
     },
     {
-      "id": "lock_joan_drawer",
-      "label": "Joan Drawer",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_footlocker_dev",
-      "label": "Footlocker Dev",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_footlocker_joan",
-      "label": "Footlocker Joan",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_footlocker_conor",
-      "label": "Footlocker Conor",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_footlocker_luis",
-      "label": "Footlocker Luis",
-      "kind": "lock",
-      "optional": false
-    },
-    {
-      "id": "lock_footlocker_beatrix",
-      "label": "Footlocker Beatrix",
+      "id": "lock_display_case",
+      "label": "Display Case",
       "kind": "lock",
       "optional": false
     },
@@ -111,9 +81,51 @@
       "optional": false
     },
     {
+      "id": "lock_spares_locker",
+      "label": "Spares locker<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_mess_pc",
       "label": "Mess PC<br/>Password lock",
       "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_beatrix_camera_bag",
+      "label": "Beatrix's camera bag<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_galley_tablet",
+      "label": "Galley tablet<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_luis_cash_tin",
+      "label": "Luis's cash tin<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "npc_beatrix_lund",
+      "label": "Beatrix Lund",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "mess",
+      "label": "Mess",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "small_pick_set",
+      "label": "Small pick set",
+      "kind": "key",
       "optional": false
     },
     {
@@ -123,15 +135,51 @@
       "optional": false
     },
     {
-      "id": "grant_mess_pc_log",
-      "label": "Keylogger capture<br/>(granted)",
-      "kind": "item",
+      "id": "lock_joan_laptop",
+      "label": "Joan's laptop<br/>Sign-in",
+      "kind": "lock",
       "optional": false
     },
     {
-      "id": "mess",
-      "label": "Mess",
-      "kind": "room",
+      "id": "lock_bunk_drawer_dev",
+      "label": "Dev's bunk drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_case_dev",
+      "label": "Dev's document case<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_bunk_drawer_joan",
+      "label": "Joan's bunk drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_bunk_drawer_conor",
+      "label": "Conor's bunk drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_bunk_drawer_luis",
+      "label": "Luis's bunk drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_bunk_drawer_beatrix",
+      "label": "Beatrix's bunk drawer<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "grant_mess_pc_log",
+      "label": "Keylogger capture<br/>(granted)",
+      "kind": "item",
       "optional": false
     },
     {
@@ -153,6 +201,24 @@
       "optional": false
     },
     {
+      "id": "signin_bridge_watch",
+      "label": "Bridge watch sign-in<br/>(ormebridge)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_luis",
+      "label": "Luis Ferreira sign-in<br/>(galley)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_engine_laptop",
+      "label": "Engine laptop sign-in<br/>(jkettering)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "net_crew_wifi",
       "label": "Crew Wi-Fi<br/>Network<br/>(sweep to list)",
       "kind": "room",
@@ -161,6 +227,18 @@
     {
       "id": "weak_autopilot_pc_maintenance_maker_login",
       "label": "Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium<br/>fixed if lap_autopilot_pc_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_galley_tablet_screen_tablet_screen",
+      "label": "Galley tablet<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_galley_tablet_shut",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_joan_laptop_files_old_share",
+      "label": "Joan's laptop<br/>File sharing :445<br/>unpatched / medium",
       "kind": "lock",
       "optional": false
     },
@@ -222,6 +300,42 @@
       "id": "cabin_beatrix",
       "label": "Beatrix's cabin",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "log_door_log",
+      "label": "Door log<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_camera_stills",
+      "label": "Camera stills<br/>camera",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "log_crew_orders",
+      "label": "Post orders<br/>badge_swipe",
+      "kind": "note",
+      "optional": false
+    },
+    {
+      "id": "reader_satlink_stills",
+      "label": "Camera stills<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_mess_orders",
+      "label": "Post orders<br/>(log reader)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "reader_engine_door_log",
+      "label": "Door log<br/>(log reader)",
+      "kind": "item",
       "optional": false
     },
     {
@@ -296,32 +410,7 @@
     },
     {
       "from": "pick_set_forensic_examiner_only",
-      "to": "lock_joan_drawer",
-      "soft": false
-    },
-    {
-      "from": "pick_set_forensic_examiner_only",
-      "to": "lock_footlocker_dev",
-      "soft": false
-    },
-    {
-      "from": "pick_set_forensic_examiner_only",
-      "to": "lock_footlocker_joan",
-      "soft": false
-    },
-    {
-      "from": "pick_set_forensic_examiner_only",
-      "to": "lock_footlocker_conor",
-      "soft": false
-    },
-    {
-      "from": "pick_set_forensic_examiner_only",
-      "to": "lock_footlocker_luis",
-      "soft": false
-    },
-    {
-      "from": "pick_set_forensic_examiner_only",
-      "to": "lock_footlocker_beatrix",
+      "to": "lock_display_case",
       "soft": false
     },
     {
@@ -340,6 +429,11 @@
       "soft": false
     },
     {
+      "from": "captain_cabin",
+      "to": "lock_display_case",
+      "soft": false
+    },
+    {
       "from": "radio_room",
       "to": "lock_conor_toolbox",
       "soft": false
@@ -355,13 +449,48 @@
       "soft": false
     },
     {
+      "from": "radio_room",
+      "to": "lock_spares_locker",
+      "soft": false
+    },
+    {
       "from": "mess",
       "to": "lock_mess_pc",
       "soft": false
     },
     {
-      "from": "engine_control",
-      "to": "lock_joan_drawer",
+      "from": "mess",
+      "to": "lock_beatrix_camera_bag",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "lock_galley_tablet",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "lock_luis_cash_tin",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "npc_beatrix_lund",
+      "soft": false
+    },
+    {
+      "from": "npc_beatrix_lund",
+      "to": "small_pick_set",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_display_case",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_conor_toolbox",
       "soft": false
     },
     {
@@ -371,27 +500,92 @@
     },
     {
       "from": "cabin_dev",
-      "to": "lock_footlocker_dev",
+      "to": "lock_bunk_drawer_dev",
+      "soft": false
+    },
+    {
+      "from": "cabin_dev",
+      "to": "lock_case_dev",
       "soft": false
     },
     {
       "from": "cabin_joan",
-      "to": "lock_footlocker_joan",
+      "to": "lock_bunk_drawer_joan",
       "soft": false
     },
     {
       "from": "cabin_conor",
-      "to": "lock_footlocker_conor",
+      "to": "lock_bunk_drawer_conor",
       "soft": false
     },
     {
       "from": "cabin_luis",
-      "to": "lock_footlocker_luis",
+      "to": "lock_bunk_drawer_luis",
       "soft": false
     },
     {
       "from": "cabin_beatrix",
-      "to": "lock_footlocker_beatrix",
+      "to": "lock_bunk_drawer_beatrix",
+      "soft": false
+    },
+    {
+      "from": "foredeck",
+      "to": "npc_beatrix_lund",
+      "soft": false
+    },
+    {
+      "from": "npc_beatrix_lund",
+      "to": "small_pick_set",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_display_case",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_conor_toolbox",
+      "soft": false
+    },
+    {
+      "from": "foredeck",
+      "to": "npc_beatrix_lund",
+      "soft": false
+    },
+    {
+      "from": "npc_beatrix_lund",
+      "to": "small_pick_set",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_display_case",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_conor_toolbox",
+      "soft": false
+    },
+    {
+      "from": "foredeck",
+      "to": "npc_beatrix_lund",
+      "soft": false
+    },
+    {
+      "from": "npc_beatrix_lund",
+      "to": "small_pick_set",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_display_case",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_conor_toolbox",
       "soft": false
     },
     {
@@ -416,17 +610,60 @@
     },
     {
       "from": "signin_ship_watch",
-      "to": "lock_autopilot_pc",
-      "soft": false
-    },
-    {
-      "from": "signin_ship_watch",
       "to": "lock_satlink_terminal",
       "soft": false
     },
     {
+      "from": "radio_room",
+      "to": "signin_bridge_watch",
+      "soft": false
+    },
+    {
+      "from": "signin_bridge_watch",
+      "to": "lock_autopilot_pc",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "signin_luis",
+      "soft": false
+    },
+    {
+      "from": "signin_luis",
+      "to": "lock_galley_tablet",
+      "soft": false
+    },
+    {
+      "from": "engine_control",
+      "to": "signin_engine_laptop",
+      "soft": false
+    },
+    {
+      "from": "signin_engine_laptop",
+      "to": "lock_joan_laptop",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "signin_luis",
+      "soft": false,
+      "label": "sticky note at galley_tablet"
+    },
+    {
       "from": "net_crew_wifi",
       "to": "lock_autopilot_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "lock_galley_tablet",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "lock_joan_laptop",
       "soft": false,
       "label": "exposes"
     },
@@ -441,6 +678,18 @@
       "to": "weak_autopilot_pc_maintenance_maker_login",
       "soft": false,
       "label": "maintenance"
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "weak_galley_tablet_screen_tablet_screen",
+      "soft": false,
+      "label": "screen"
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "weak_joan_laptop_files_old_share",
+      "soft": false,
+      "label": "files"
     },
     {
       "from": "net_crew_wifi",
@@ -509,8 +758,46 @@
       "soft": false
     },
     {
+      "from": "lock_satlink_terminal",
+      "to": "reader_satlink_stills",
+      "soft": false
+    },
+    {
+      "from": "log_camera_stills",
+      "to": "reader_satlink_stills",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lock_mess_pc",
+      "to": "reader_mess_orders",
+      "soft": false
+    },
+    {
+      "from": "log_crew_orders",
+      "to": "reader_mess_orders",
+      "soft": true,
+      "undirected": true
+    },
+    {
+      "from": "lock_engine_pc",
+      "to": "reader_engine_door_log",
+      "soft": false
+    },
+    {
+      "from": "log_door_log",
+      "to": "reader_engine_door_log",
+      "soft": true,
+      "undirected": true
+    },
+    {
       "from": "cred_src_card_no_password",
       "to": "tech_no_password",
+      "soft": false
+    },
+    {
+      "from": "tech_no_password",
+      "to": "weak_galley_tablet_screen_tablet_screen",
       "soft": false
     },
     {
@@ -539,8 +826,25 @@
       "soft": false
     },
     {
+      "from": "tech_missing_updates",
+      "to": "weak_joan_laptop_files_old_share",
+      "soft": false
+    },
+    {
       "from": "weak_autopilot_pc_maintenance_maker_login",
       "to": "lock_autopilot_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_galley_tablet_screen_tablet_screen",
+      "to": "lock_galley_tablet",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_joan_laptop_files_old_share",
+      "to": "lock_joan_laptop",
       "soft": false,
       "label": "grants session"
     },

@@ -1,9 +1,10 @@
 { "steps": [
-  {"note":"the phone Handler repeats the four signs at the top of the evidence list, six choices at most"},
-  {"talk":"handler","knot":"start","picks":["evidence"]},
+  {"note":"the phone Handler never repeats the key: he says where it is written"},
+  {"talk":"handler","picks":["I'm stuck"]},
   {"choiceCount":6},
-  {"offered":["What were the four signs again?"]},
-  {"talk":"handler","knot":"key_again","picks":[]},
+  {"offered":["Who counts as a cultist again?"]},
+  {"talk":"handler","picks":["I'm stuck","counts as a cultist"]},
+  {"visits":{"key_again":1}},
   {"lines":{"*":2}},
-  {"offered":["Where do I look for evidence?"]}
+  {"offered":["I'm stuck."]}
 ] }
