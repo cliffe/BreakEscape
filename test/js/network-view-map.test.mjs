@@ -435,3 +435,17 @@ test('CSS: on touch screens the weak spot name and the landscape machine buttons
     assert.match(CSS, /button\.network-finding-alias \{\s*min-height: 44px;\s*min-width: 44px;/);
     assert.match(CSS, /\.nv-node-btn \{\s*min-height: 44px;\s*padding: 2px 4px;/);
 });
+
+test('a win box too tall for the room keeps its Open button clear of the Run bar', async () => {
+    const h = await mount(loadFixture('techniques'));
+    const renderer = h.view().renderer;
+    const rect = (top, height) => () => ({ top, bottom: top + height, height });
+    const box = { scrollTop: 200, getBoundingClientRect: rect(100, 90) };
+    const said = { getBoundingClientRect: rect(102, 124), querySelector: () => ({}) };
+    const game = renderer.game;
+    renderer.game = { querySelector: () => box };
+    renderer.showResultBox({ querySelector: () => said });
+    renderer.game = game;
+    assert.equal(box.scrollTop, 240, 'the bottom of the box ends 4 above the floor at 190');
+    h.end();
+});

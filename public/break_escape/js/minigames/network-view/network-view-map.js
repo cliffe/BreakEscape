@@ -479,11 +479,18 @@ export class MapRenderer extends PanelsRenderer {
         if (!box || !said || typeof said.getBoundingClientRect !== 'function') return false;
         const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
         const floor = bar ? bar.getBoundingClientRect().top : box.getBoundingClientRect().bottom;
-        const over = said.getBoundingClientRect().bottom + 4 - floor;
-        if (over > 0) box.scrollTop += over;
-        // A redraw that keeps the old scroll can leave the box above the view (a win takes the attack cards away)
-        const under = box.getBoundingClientRect().top + this.headRoom() + 4 - said.getBoundingClientRect().top;
-        if (under > 0) box.scrollTop -= under;
+        const at = said.getBoundingClientRect();
+        const ceil = box.getBoundingClientRect().top + this.headRoom() + 4;
+        const under = at.bottom + 4 - floor;
+        // Too tall for the room (a short phone with the commands open): the Open button is what must show
+        let move = under;
+        if (at.bottom - at.top <= floor - 4 - ceil || !said.querySelector?.('.nv-result-open')) {
+            // Down to clear the Run bar, and never past the first line. Up too: a redraw that keeps the old
+            // scroll can leave the box above the view (a win takes the attack cards away)
+            move = Math.max(0, under);
+            if (at.top - move < ceil) move = at.top - ceil;
+        }
+        box.scrollTop += move;
         return true;
     }
 
