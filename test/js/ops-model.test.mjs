@@ -11,9 +11,9 @@ const here = dirname(fileURLToPath(import.meta.url));
 const file = join(here, '../../public/break_escape/js/minigames/network-view/ops-model.js');
 const M = await import(pathToFileURL(file));
 
-test('the module imports nothing and names no DOM', () => {
+test('the module imports only the pure word tables and names no DOM', () => {
     const text = readFileSync(file, 'utf8');
-    assert.doesNotMatch(text, /^\s*import\s/m);
+    assert.deepEqual([...text.matchAll(/^\s*import[^;]*from\s+'([^']+)'/gm)].map(m => m[1]), ['./attack-words.js']);
     assert.doesNotMatch(text, /\bdocument\.|\bwindow\.|innerHTML/);
 });
 
@@ -112,7 +112,7 @@ const FVIEW = () => ({ hosts: [{ id: 'h', kind: 'device', scanned: true, service
 test('findings: sort by alias number, words, the summary as sent', () => {
     assert.deepEqual(M.sortFindings([FF(10), FF(2), FF(1)]).map(f => f.alias), ['f1', 'f2', 'f10']);
     assert.deepEqual(M.sortFindings([{ id: 'z', alias: 'x' }, FF(3)]).map(f => f.alias), ['f3', 'x']);
-    assert.equal(M.classWord('default_creds'), 'Default login');
+    assert.equal(M.classWord('default_creds'), 'Factory password still set');
     assert.equal(M.classWord('odd'), 'odd');
     assert.equal(M.severityWord('high'), 'High');
     for (const c of ['default_creds', 'unpatched', 'misconfig', 'weak_auth', 'cleartext']) {
@@ -206,18 +206,18 @@ test('accessTag: admin only from access "admin"; isTechniqueSession only from vi
 });
 
 test('worksOnLine: class word, product, versions; a bare class is the class word alone; hostile text is passed through as text', () => {
-    assert.equal(M.worksOnLine({ class: 'default_creds' }), 'Default login');
-    assert.equal(M.worksOnLine({ class: 'unpatched', product: 'Brackley ShareServe', versions: ['3.0', '3.1'] }), 'Unpatched · Brackley ShareServe · versions 3.0, 3.1');
-    assert.equal(M.worksOnLine({ class: 'misconfig', product: 'P', versions: ['1'] }), 'Misconfigured · P · version 1');
+    assert.equal(M.worksOnLine({ class: 'default_creds' }), 'Factory password still set');
+    assert.equal(M.worksOnLine({ class: 'unpatched', product: 'Brackley ShareServe', versions: ['3.0', '3.1'] }), 'Outdated: known flaw · Brackley ShareServe · versions 3.0, 3.1');
+    assert.equal(M.worksOnLine({ class: 'misconfig', product: 'P', versions: ['1'] }), 'Unsafe setting · P · version 1');
     assert.equal(M.worksOnLine({ class: 'odd_class' }), 'odd_class');
     assert.equal(M.worksOnLine(null), '');
-    assert.equal(M.worksOnLine({ class: 'unpatched', product: 7, versions: 'x' }), 'Unpatched');
+    assert.equal(M.worksOnLine({ class: 'unpatched', product: 7, versions: 'x' }), 'Outdated: known flaw');
 });
 
 test('techniqueList and lookups: id order, the face fields, the item id; a missing map is no cards', () => {
     const view = { techniques: { b: { name: 'B', worksOn: { class: 'unpatched' }, itemId: 'ib' }, a: { name: 'A', summary: 's', worksOn: { class: 'weak_auth' }, itemId: 'ia' }, bad: null } };
     assert.deepEqual(M.techniqueList(view).map(t => [t.id, t.name, t.summary, t.worksOn, t.itemId]),
-        [['a', 'A', 's', 'Weak sign-in', 'ia'], ['b', 'B', '', 'Unpatched', 'ib']]);
+        [['a', 'A', 's', 'Weak passwords allowed', 'ia'], ['b', 'B', '', 'Outdated: known flaw', 'ib']]);
     assert.equal(M.techniqueItemId(view, 'a'), 'ia');
     assert.equal(M.techniqueItemId(view, 'nope'), null);
     assert.equal(M.techniqueItemId({ techniques: { x: { name: 'X', worksOn: {} } } }, 'x'), null, 'no item id to send');

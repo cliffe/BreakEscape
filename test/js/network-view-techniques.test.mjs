@@ -23,7 +23,7 @@ const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
-    'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js',
+    'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js', 'minigames/network-view/network-view-panels.js',
     'minigames/network-view/terminal-grammar.js',
     'minigames/network-view/terminal-format.js',
@@ -204,8 +204,8 @@ test('the panel lists held cards with name, summary and works-on line, and nothi
     const a = q('[data-technique="factory_defaults"]');
     assert.equal(a.querySelector('.network-technique-select').textContent, 'Factory defaults page');
     assert.equal(a.querySelector('.network-technique-summary').textContent, 'A page of factory sign-ins.');
-    assert.equal(a.querySelector('.network-technique-works').textContent, 'Default login');
-    assert.equal(q('[data-technique="old_firmware"] .network-technique-works').textContent, 'Unpatched · Brackley PrintPanel · versions 1.9, 2.0');
+    assert.equal(a.querySelector('.network-technique-works').textContent, 'Factory password still set');
+    assert.equal(q('[data-technique="old_firmware"] .network-technique-works').textContent, 'Outdated: known flaw · Brackley PrintPanel · versions 1.9, 2.0');
     assert.equal(q('[data-techniques]').querySelector('.network-technique-use [data-action="use"]').disabled, true, 'Use waits for a pair');
     // fit is not in the DOM before Use: no finding or card element names the other
     const findingHtml = q('[data-finding="f1"]').outerHTML;
@@ -1138,7 +1138,7 @@ hintsTest('a hinted card does not repeat its own name, and a talk card says who 
     await mount(ENTRY({ techniqueHints: 'ask', techniques: { factory_defaults: card, old_firmware: talk } }));
     assert.deepEqual(at('factory_defaults', '.network-technique-type'), []);
     assert.deepEqual(at('factory_defaults', '.network-technique-mastery'), ['Worked on 0 of 2 machines']);
-    assert.deepEqual(at('factory_defaults', '.network-technique-works'), ['Default login']);
+    assert.deepEqual(at('factory_defaults', '.network-technique-works'), ['Factory password still set']);
     assert.deepEqual(at('old_firmware', '.network-technique-works'), ['For talking to people']);
     assert.deepEqual(at('old_firmware', '.network-technique-mastery'), ['Families: Something else']);
 });

@@ -132,7 +132,7 @@ class AccessLeakScannerOpsAccessTest < ActiveSupport::TestCase
     assert_empty family_reports([confirm_answer])
     early = row({ 'findings' => [finding_row('unconfirmed', 'family' => FAMILY)] })
     assert_includes family_reports([early]), "ops:finding:#{S::FACTORY}"
-    other = confirm_answer('family' => { 'id' => 'leftover', 'name' => 'Session left open' })
+    other = confirm_answer('family' => { 'id' => 'leftover', 'name' => 'Old account never closed' })
     assert_includes family_reports([other]), "ops:finding:#{S::FACTORY}", 'not that finding\'s family'
     assert_includes family_reports([confirm_answer], scenario: data), "ops:finding:#{S::FACTORY}", 'not opted in'
   end

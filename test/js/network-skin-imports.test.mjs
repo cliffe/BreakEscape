@@ -21,7 +21,7 @@ const read = (name) => readFileSync(join(dir, name), 'utf8');
 const tmp = mkdtempSync(join(tmpdir(), 'network-skin-imports-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['utils/escape-html.js', 'utils/compromise-bolt.js', 'minigames/network-view/ops-model.js',
+for (const rel of ['utils/escape-html.js', 'utils/compromise-bolt.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js',
     'minigames/network-view/network-view-panels.js']) {
     mkdirSync(dirname(join(tmp, rel)), { recursive: true });
@@ -32,7 +32,9 @@ const load = (name) => import(pathToFileURL(join(tmp, 'minigames/network-view', 
 // Each file and the modules it may import (the escape helper and the bolt canvas are the helpers
 // the scene's drawing already used)
 const ALLOWED = Object.freeze({
-    'ops-model.js': [],
+    'ops-model.js': ['./attack-words.js'],
+    'attack-words.js': [],
+    'attack-fit.js': ['./ops-model.js'],
     'view-texts.js': [],
     'view-controls.js': ['./ops-model.js', './view-texts.js'],
     'network-view-panels.js': [

@@ -4,13 +4,16 @@
  *
  * The one shared pure module for the network screen's ops loop: the abstract view
  * (network-view-minigame.js) and, later, the command-line skin both import it. It imports
- * nothing, touches no DOM and no `window`, and reads only the answers the server sends.
+ * only attack-words.js (pure word tables), touches no DOM and no `window`, and reads only the
+ * answers the server sends.
  *
  * S1 and S2 hold: the refusal table (`REFUSAL_TEXT`, the only place a refusal `reason` code
  * becomes words), the pending key, row and answer merging for a sweep and a host scan, and
  * the plain facts about a block or a host row (does it offer Sweep, does it offer Scan, the
  * service line). S2 and S3 add the works-on line, need labels and alias lookups here.
  */
+
+import { CLASS_WORDS, tryNextText } from './attack-words.js';
 
 /**
  * A refusal's `reason` code to words. No server answer carries display text. Every code any
@@ -171,14 +174,8 @@ export function applyScanAnswer(view, offer, answer) {
 // S2: findings (check, confirm). Pure helpers; the view draws what these return.
 // ---------------------------------------------------------------------------------------------
 
-/** The class words, one per class of section 0. A class not in the table is shown as sent. */
-export const CLASS_WORDS = Object.freeze({
-    default_creds: 'Default login',
-    unpatched: 'Unpatched',
-    misconfig: 'Misconfigured',
-    weak_auth: 'Weak sign-in',
-    cleartext: 'Open traffic'
-});
+/** The class words, one per class of section 0 (finding words, from attack-words.js). A class not in the table is shown as sent. */
+export { CLASS_WORDS };
 
 /** The severity words. */
 export const SEVERITY_WORDS = Object.freeze({ low: 'Low', medium: 'Medium', high: 'High' });
@@ -373,7 +370,7 @@ export function worksOnLine(worksOn) {
 
 /**
  * The held cards of a view (the foothold entry's `techniques` map), by id, each reduced to what
- * a card face shows: `{ id, name, summary, worksOn (the line), itemId }`. Only what the server
+ * a card face shows: `{ id, name, summary, defence, worksOn (the line), itemId }`. Only what the server
  * sends for a held card; nothing here knows which finding a card fits.
  */
 export function techniqueList(view) {
@@ -385,6 +382,7 @@ export function techniqueList(view) {
             id,
             name: typeof t.name === 'string' && t.name ? t.name : id.replace(/[_-]+/g, ' '),
             summary: typeof t.summary === 'string' ? t.summary : '',
+            defence: typeof t.defence === 'string' ? t.defence : '',
             worksOn: worksOnLine(t.worksOn),
             itemId: typeof t.itemId === 'string' ? t.itemId : ''
         };

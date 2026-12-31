@@ -19,7 +19,7 @@ const put = (rel, body) => { mkdirSync(dirname(join(dir, rel)), { recursive: tru
 const copy = (rel) => put(rel, readFileSync(join(src, rel), 'utf8'));
 ['minigames/container/laptop-notebook.js', 'minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'systems/laptop-badges.js', 'utils/scroll-cue.js',
-    'minigames/network-view/ops-model.js'].forEach(copy);
+    'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js'].forEach(copy);
 // What the picture helper imports, copied as found
 for (const rel of ['minigames/container/container-item-image.js']) {
     for (const m of readFileSync(join(src, rel), 'utf8').matchAll(/^import [^'"]*['"](\.[^'"]+)['"]/gm)) copy(join(dirname(rel), m[1]));
@@ -218,7 +218,7 @@ test('techniques branch by what they work on: machines by class, people apart', 
         a: row('weak_auth'), b: row('default_creds'), c: row('weak_auth'), t: row('talk') } });
     assert.deepEqual(branches(v), ['On machines', 'With people']);
     const machines = v.container.querySelector('.nb-branch-machines');
-    assert.deepEqual(Array.from(machines.querySelectorAll('.nb-class-name')).map((n) => n.textContent), ['Weak sign-in', 'Default login']);
+    assert.deepEqual(Array.from(machines.querySelectorAll('.nb-class-name')).map((n) => n.textContent), ['Weak passwords allowed', 'Factory password still set']);
     assert.deepEqual(Array.from(machines.querySelectorAll('.nb-tech-name')).map((n) => n.textContent), ['weak_auth', 'weak_auth', 'default_creds']);
     const people = v.container.querySelector('.nb-branch-people');
     assert.deepEqual(Array.from(people.querySelectorAll('.nb-tech-name')).map((n) => n.textContent), ['talk']);

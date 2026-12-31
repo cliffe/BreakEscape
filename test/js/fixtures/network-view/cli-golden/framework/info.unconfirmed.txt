@@ -1,5 +1,5 @@
 [head|Module: ]auxiliary/scanner/web/default_creds_f1
-[head|Title: ]Default login on web
+[head|Title: ]Factory password still set on web
 [head|Target: ]print01, port 80, web
 [head|Finding: ]f1
 [head|Status: ]Unconfirmed

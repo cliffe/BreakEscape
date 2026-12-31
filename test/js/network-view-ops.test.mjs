@@ -23,7 +23,7 @@ const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
-    'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js',
+    'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js', 'minigames/network-view/network-view-panels.js',
     'minigames/network-view/terminal-grammar.js',
     'minigames/network-view/terminal-format.js',
@@ -635,7 +635,7 @@ test('S2: a scanned tile offers Check; a press sends one request and the answer 
     assert.deepEqual(calls.filter(c => c[0] === 'check'), [['check', 'jack_a', { hostId: 'print01', service: 'web' }]]);
     assert.equal(document.querySelectorAll('[data-finding]').length, 2);
     const f1 = q('[data-finding="f1"]');
-    assert.match(f1.textContent, /f1/); assert.match(f1.textContent, /Default login/); assert.match(f1.textContent, /High/);
+    assert.match(f1.textContent, /f1/); assert.match(f1.textContent, /Factory password still set/); assert.match(f1.textContent, /High/);
     assert.match(f1.textContent, /Unconfirmed/); assert.match(f1.textContent, /factory account/);
     assert.match(q('[data-finding="f2"]').textContent, /A setting may have been left in an unsafe state\./, 'the server\'s line is drawn as sent');
     assert.ok(confirmBtn('f1') && confirmBtn('f2'), 'one Confirm per unconfirmed finding');

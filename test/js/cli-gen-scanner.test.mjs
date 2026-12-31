@@ -18,7 +18,7 @@ const dir = mkdtempSync(join(tmpdir(), 'cli-gen-scanner-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 mkdirSync(join(dir, 'nv/cli-gen'), { recursive: true });
-for (const f of ['ops-model.js', 'view-texts.js', 'view-controls.js', 'cli-gen/defaults.js', 'cli-gen/scanner-output.js']) {
+for (const f of ['ops-model.js', 'attack-words.js', 'view-texts.js', 'view-controls.js', 'cli-gen/defaults.js', 'cli-gen/scanner-output.js']) {
     writeFileSync(join(dir, 'nv', f), readFileSync(join(nv, f), 'utf8'));
 }
 const gen = await import(pathToFileURL(join(dir, 'nv/cli-gen/scanner-output.js')));

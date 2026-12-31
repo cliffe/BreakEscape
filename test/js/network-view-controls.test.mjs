@@ -15,7 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'view-controls-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 mkdirSync(join(dir, 'nv'));
-for (const f of ['ops-model.js', 'view-texts.js', 'view-controls.js']) writeFileSync(join(dir, 'nv', f), readFileSync(join(nv, f), 'utf8'));
+for (const f of ['ops-model.js', 'attack-words.js', 'view-texts.js', 'view-controls.js']) writeFileSync(join(dir, 'nv', f), readFileSync(join(nv, f), 'utf8'));
 const vc = await import(pathToFileURL(join(dir, 'nv/view-controls.js')));
 const { CONTROLS, LOCAL_ACTIONS, offers } = vc;
 

@@ -17,9 +17,9 @@
       "defence": "Give each person their own login."
     },
     "leftover_accounts": {
-      "name": "Session hijack",
-      "summary": "Takes over a session someone left signed in and acts as them.",
-      "defence": "Lock the screen and sign out when you leave."
+      "name": "Old-account sign-in",
+      "summary": "Signs in with the account of someone who left. Works where nobody closed it.",
+      "defence": "Close a person's accounts the day they leave."
     },
     "read_in_clear": {
       "name": "Sniff sign-ins",
@@ -55,7 +55,7 @@
   },
   "families": {
     "shared": { "name": "One account shared by many", "about": "accounts that several people sign in to" },
-    "leftover": { "name": "Session left open", "about": "machines left signed in with nobody at them" },
+    "leftover": { "name": "Old account never closed", "about": "accounts of people who left, never closed" },
     "pairing": { "name": "Open pairing", "about": "devices that pair with anything nearby" },
     "service_mode": { "name": "Service mode left on", "about": "the maker's maintenance mode, still switched on" },
     "common_password": { "name": "Common password in use", "about": "passwords from the top of every guess list" },
