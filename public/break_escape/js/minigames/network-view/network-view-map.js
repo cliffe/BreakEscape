@@ -645,6 +645,12 @@ export class MapRenderer extends PanelsRenderer {
             + `<ul class="nv-attack-list">${items}</ul>${none}${hintBtn}</div>`;
     }
 
+    /** The result box holds the gain sentence while it stands (a record grant's box holds none: the finding keeps it). */
+    gainSaidElsewhere(f) {
+        const r = this.results.get(f.id);
+        return !!r?.ok && !!r.lines[0];
+    }
+
     /** What the last Run on this finding left: a red box with what to try next, or what it opened. Stays until the next Run. */
     resultHtml(row, f) {
         const r = this.results.get(f.id);

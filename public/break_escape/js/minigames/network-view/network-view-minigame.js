@@ -1100,7 +1100,10 @@ export class NetworkViewMinigame extends MinigameScene {
             if (opensKind(this.view, answer)) this.showKind(id);
             this.noteRow(answer.finding);
         }
-        this.showNotice(refusalLine(answer, this.view, target),
+        // The map's result box under a finding says a Run's refusal: the screen's notice does not say it again
+        const boxed = this.renderer.layout === 'map' && (action === 'use' || action === 'confirm')
+            && !!findFinding(this.view, action === 'use' ? parseUseTarget(target)?.finding : target);
+        this.showNotice(boxed ? null : refusalLine(answer, this.view, target),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)

@@ -365,6 +365,9 @@ test('a drag of a card onto a finding sends the same request as select-then-Use'
     assert.equal(techCalls().length, 1);
 });
 
+// A Run's refusal is said in the result box under the finding
+const said = () => q('[data-finding="f1"] .nv-result-line').textContent;
+
 test('every code in ops_refusal_codes.json has words; a use refusal shows them from REFUSAL_TEXT and emits the refused event', async () => {
     const codes = JSON.parse(readFileSync(join(here, '../fixtures/files/ops_refusal_codes.json'), 'utf8'));
     for (const c of codes) assert.ok(typeof M.REFUSAL_TEXT[c] === 'string' && M.REFUSAL_TEXT[c], c);
@@ -384,8 +387,8 @@ test('every code in ops_refusal_codes.json has words; a use refusal shows them f
         techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: code } }); };
         useBtn().click();
         await settle();
-        assert.equal(view().getTestState().notice, line, code);
-        assert.equal(q('.network-view-notice').textContent, line);
+        assert.equal(said(), line, code);
+        assert.equal(q('.network-view-notice').textContent, '', 'not said a second time');
         assert.deepEqual(named('network_technique_refused'), [{ findingId: 'print01.web.factory_login', reason: code }]);
         assert.equal(named('network_technique_used').length, 0);
     }
@@ -398,16 +401,16 @@ test('need_unmet names the missing need; an unknown code is neutral; no answer s
     techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'need_unmet', need: { kind: 'item', label: 'A <b>spanner</b>' } } }); };
     useBtn().click();
     await settle();
-    assert.equal(view().getTestState().notice, `${M.REFUSAL_TEXT.need_unmet} Missing: A <b>spanner</b>. Get that first, then try again.`);
-    assert.equal(q('.network-view-notice b'), null);
+    assert.equal(said(), `${M.REFUSAL_TEXT.need_unmet} Missing: A <b>spanner</b>. Get that first, then try again.`);
+    assert.equal(q('.nv-result b'), null);
     techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'something_new' } }); };
     useBtn().click();
     await settle();
-    assert.equal(view().getTestState().notice, M.UNKNOWN_REFUSAL_TEXT);
+    assert.equal(said(), M.UNKNOWN_REFUSAL_TEXT);
     techImpl = async () => { throw new Error('down'); };
     useBtn().click();
     await settle();
-    assert.equal(view().getTestState().notice, M.REFUSAL_TEXT.no_answer);
+    assert.equal(said(), M.REFUSAL_TEXT.no_answer);
     assert.equal(named('network_technique_refused').filter(d => d.reason === 'no_answer').length, 0, 'no server refusal, no refused event');
 });
 
@@ -455,7 +458,8 @@ test('a session grant with no desktop to open keeps the view, says so, and draws
     await settle();
     assert.equal(view().exitReason, 'close');
     assert.equal(q('.network-finding-worked .network-access-tag').textContent, 'admin');
-    assert.ok(q('.network-finding-worked').textContent.startsWith('Factory defaults page worked. You now hold a session on'));
+    assert.ok(q('.network-finding-worked').textContent.startsWith('Factory defaults page worked.'));
+    assert.ok(said().startsWith('You now hold a session on'), 'the gain is in the box');
     assert.equal(q('.network-technique-grant'), null, 'the Use box does not say it again');
     assert.deepEqual(view().getTestState().grant, { hostId: 'print01', who: 'Sam', access: 'admin' });
     // a user-level grant draws no tag
@@ -490,7 +494,8 @@ test('a credential grant asks the keyring to refetch once and hands nothing over
     await settle();
     assert.equal(keyringCalls, 1);
     assert.deepEqual(opened, []);
-    assert.equal(q('[data-finding="f1"] .network-finding-worked').textContent.trim(), `Factory defaults page worked. ${V.CREDENTIAL_GRANT_TEXT}`);
+    assert.equal(q('[data-finding="f1"] .network-finding-worked').textContent.trim(), 'Factory defaults page worked.');
+    assert.equal(said(), V.CREDENTIAL_GRANT_TEXT);
     assert.equal(view().getTestState().notice || '', '', 'not said a second time');
     techImpl = async () => ({ success: true, already: true, grant: 'credential', keyringChanged: false });
     useBtn().click();
@@ -1264,7 +1269,7 @@ hintsTest('confirming a finding clears the refusal its list and the notice were 
     techImpl = async () => ({ success: false, reason: 'not_confirmed' });
     await tryCard('factory_defaults');
     assert.ok(q('[data-finding="f1"] .nv-result-fail .nv-result-line').textContent);
-    assert.ok(q('.network-view-notice').textContent);
+    assert.equal(q('.network-view-notice').textContent, '');
     confirmImpl = async () => ({ success: true, finding: { id: F1.id, status: 'confirmed' } });
     await press('[data-finding="f1"] [data-action="confirm"]');
     assert.equal(q('[data-finding="f1"] .nv-result'), null);

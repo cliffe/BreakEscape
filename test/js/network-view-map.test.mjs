@@ -449,3 +449,27 @@ test('a win box too tall for the room keeps its Open button clear of the Run bar
     assert.equal(box.scrollTop, 240, 'the bottom of the box ends 4 above the floor at 190');
     h.end();
 });
+
+const times = (h, sentence) => root(h).textContent.split(sentence).length - 1;
+
+test('a refusal is said once, in the result box, not in the notice too', async () => {
+    const h = await mount(loadFixture('techniques'));
+    await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
+    await click(h, '[data-techniques] [data-action="use"]');
+    const line = root(h).querySelector('[data-finding="f1"] .nv-result-line').textContent;
+    assert.equal(times(h, line.split('.')[0]), 1);
+    assert.equal(root(h).querySelector('.network-view-notice').textContent, '');
+    h.end();
+});
+
+test('what a Run got is said once, in the result box, not on the weak spot too', async () => {
+    const h = await mount(loadFixture('techniques'));
+    window.ApiClient.networkTechnique = async () => ({ success: true, grant: 'credential', keyringChanged: false });
+    await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
+    await click(h, '[data-techniques] [data-action="use"]');
+    const { CREDENTIAL_GRANT_TEXT } = await imp('minigames/network-view/view-texts.js');
+    assert.equal(times(h, CREDENTIAL_GRANT_TEXT), 1);
+    assert.ok(root(h).querySelector('[data-finding="f1"] .nv-result').textContent.includes(CREDENTIAL_GRANT_TEXT));
+    assert.ok(root(h).querySelector('[data-finding="f1"] .network-finding-worked'), 'the weak spot keeps what worked');
+    h.end();
+});

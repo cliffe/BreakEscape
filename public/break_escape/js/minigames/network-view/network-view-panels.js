@@ -559,7 +559,7 @@ export class PanelsRenderer {
         const opens = worked?.grant === 'session' && row.kind === 'pc' && hostAction(row) === 'open' && !downState(row).down
             && (!!worked.gain || isTechniqueSession(row.session));
         const gain = opens ? signedInText(row.name || row.host || row.id, sessionWho(row.session), CONTROLS.open.label) : worked?.gain;
-        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> ${gain ? `<span>${escapeHtml(gain)}</span> ` : ''}${worked.also ? `<span>${escapeHtml(worked.also)}</span> ` : ''}${this.accessTagHtml({ access: worked.access })}</p>`;
+        if (worked) body += `<p class="network-finding-worked" role="status"><span>${escapeHtml(workedText(worked.name))}</span> ${gain && !this.gainSaidElsewhere(f) ? `<span>${escapeHtml(gain)}</span> ` : ''}${worked.also ? `<span>${escapeHtml(worked.also)}</span> ` : ''}${this.accessTagHtml({ access: worked.access })}</p>`;
         const picked = this.selectedFinding === f.id;
         const classText = findingClassWord(this.view, f, this.scene?.kindShown);
         const classHtml = classText ? `<span class="network-finding-class">${escapeHtml(classText)}</span> ` : '';
@@ -570,6 +570,9 @@ export class PanelsRenderer {
             : `<span class="network-finding-alias">${escapeHtml(f.alias ?? '')}</span>`;
         return `<li class="network-finding network-finding-${status}${picked ? ' network-finding-selected' : ''}" data-finding="${escapeHtml(f.alias ?? '')}" data-status="${status}" data-selected="${picked ? 'true' : 'false'}"><span class="network-finding-head">${aliasHtml} ${classHtml}${riskHtml}<span class="network-finding-status">${escapeHtml(statusWord(status))}</span>${isFixed(f) ? ` <span class="network-finding-fixed">${FIXED_TEXT}</span>` : ''}${workedTag}</span><span class="network-finding-summary">${escapeHtml(findingSummary(f))}</span>${body}</li>`;
     }
+
+    /** True when a renderer says what a technique got somewhere else (the map's result box). */
+    gainSaidElsewhere() { return false; }
 
     /** Ask mode: the finding's kind, only after two wrong picks on it or a hint asked for it. */
     kindHtml(f) {
