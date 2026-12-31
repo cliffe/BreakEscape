@@ -26,7 +26,7 @@ test('the best attack of every weak spot first, then the second best', () => {
 
 test('weak spots already won, false or fixed are left out; so is a card with no item', () => {
     const r = row([finding('won', { workedWith: 'a' }), finding('no', { status: 'false' }),
-        finding('done', { status: 'fixed', fixed: true }), finding('x')]);
+        finding('done', { fixed: true }), finding('x')]);
     // The machine holds the technique session the worked weak spot gave
     r.session = { via: 'technique' };
     assert.deepEqual(pairs(hailMaryRuns(view, r)), ['x.a', 'x.b', 'x.c']);
