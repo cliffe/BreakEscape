@@ -542,6 +542,8 @@ export class TerminalRenderer {
             // A line with earlier local output: the echo comes first, so the scene is handed an empty echo
             const lead = (result.before && result.before.length) || (result.notes && result.notes.length);
             if (lead) put(this._echo(text));
+            // The options this line set (USERNAME) are in force for the request it sends
+            if (result.mode) this.mode = { ...result.mode };
             for (const r of (result.before || [])) logLocal(r);
             for (const n of (result.notes || [])) putText(n, 'note');
             if (result.mode) this.mode = { ...result.mode };

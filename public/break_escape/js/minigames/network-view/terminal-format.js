@@ -147,12 +147,12 @@ function echoLine(text) {
 }
 
 /** The line a sent offer leaves (the echo), then what the generator prints while the request is out. */
-export function recordSent(log, offer, echo, view) {
+export function recordSent(log, offer, echo, view, mode = null) {
     if (!alive(log)) return;
     const text = echo ?? commandFor(offer, view);
     if (typeof text === 'string' && text !== '') appendLine(log, echoLine(text));
     const gen = generatorFor(offer?.action);
-    if (gen) appendLines(log, gen.started(offer, view));
+    if (gen) appendLines(log, gen.started(offer, view, mode));
 }
 
 function plainResult(offer, answer, view) {
@@ -173,11 +173,11 @@ function plainResult(offer, answer, view) {
 }
 
 /** What a finished move writes: the generator's lines, or the plain layout for an action with none. */
-export function recordResult(log, offer, answer, view, { askMode = false } = {}) {
+export function recordResult(log, offer, answer, view, { askMode = false, mode = null } = {}) {
     if (!alive(log)) return;
     const action = offer?.action;
     const gen = generatorFor(action);
-    const lines = gen ? gen.result(offer, answer, view) : plainResult(offer, answer, view);
+    const lines = gen ? gen.result(offer, answer, view, mode) : plainResult(offer, answer, view);
     // No reply: say what the Panels say (their notice, "The link did not answer. Try again."), from the same text constant.
     // A sweep or scan keeps its second sentence on its row in Panels: the log holds both, and `show` draws it too (the scene's `rowNotice`)
     if (answer === null && ['sweep', 'scan', 'check', 'confirm', 'use'].includes(action)) {

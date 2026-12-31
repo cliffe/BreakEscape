@@ -726,14 +726,14 @@ export class NetworkViewMinigame extends MinigameScene {
 
     logSent(offer, echo) {
         const log = this.opsLog(true);
-        if (log) recordSent(log, offer, echo, this.terminalView());
+        if (log) recordSent(log, offer, echo, this.terminalView(), this.renderer?.mode);
     }
 
     logEnded(offer, answer) {
         const log = this.opsLog(true);
         if (!log) return;
         const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
-        recordResult(log, offer, said, this.terminalView(), { askMode: !!hintMode(this.view) });
+        recordResult(log, offer, said, this.terminalView(), { askMode: !!hintMode(this.view), mode: this.renderer?.mode });
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
