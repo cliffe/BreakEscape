@@ -386,3 +386,23 @@ test('CSS: on a phone the open commands stay in the flow, over neither Run nor t
     assert.doesNotMatch(CSS, /\.nv-details\[data-open="true"\] \{[^}]*position: absolute/);
     assert.match(CSS, /\.nv-details \.network-term-log \{\s*height: clamp\(60px, 16vh, 140px\);/);
 });
+
+test('a card never used says nothing about progress, whatever kind it is; a used one says where it has worked', async () => {
+    const body = loadFixture('techniques');
+    const cards = body.techniques;
+    const [talk, other] = Object.keys(cards);
+    Object.assign(cards[talk], { knackAt: 2, machines: [], worksOn: { class: 'talk' } });
+    Object.assign(cards[other], { knackAt: 2, machines: [] });
+    delete cards[other].knack;
+    delete cards[talk].knack;
+    let h = await mount(body);
+    const lines = (id) => [...root(h).querySelectorAll(`[data-finding="f1"] [data-technique="${id}"] .network-technique-mastery`)].map(e => e.textContent);
+    assert.deepEqual(lines(talk), []);
+    assert.deepEqual(lines(other), []);
+    h.end();
+    cards[other].machines = [{ hostId: 'web01', name: 'WEB01' }];
+    h = await mount(body);
+    assert.deepEqual(lines(talk), []);
+    assert.deepEqual(lines(other), ['Worked on 1 of 2 machines: WEB01']);
+    h.end();
+});

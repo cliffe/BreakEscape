@@ -594,8 +594,10 @@ export class MapRenderer extends PanelsRenderer {
         const mark = show
             ? `<img src="/break_escape/assets/icons/mark-tick.png" alt="" width="16" height="16"> ${escapeHtml(FITS_THIS_TEXT)}`
             : escapeHtml(HINT_MARK_TEXT.replace(/^\u2713\s*/, ''));
-        // Progress with each card (machines it has worked on, the knack). Not its families: that says what it works on
-        const progress = (id) => masteryLines(this.view, id).filter(l => !l.startsWith('Families:'))
+        // Progress with each card (machines it has worked on, the knack). Not its families: that says what it works on.
+        // A card not yet used says nothing: a "0 of N" line that some cards have and others lack would sort them
+        const used = (id) => { const c = this.view?.techniques?.[id]; return c?.knack === true || c?.machines?.length > 0; };
+        const progress = (id) => (used(id) ? masteryLines(this.view, id) : []).filter(l => !l.startsWith('Families:'))
             .map(l => `<span class="nv-attack-summary network-technique-mastery">${escapeHtml(l)}</span>`).join('');
         const items = cards.map(t => {
             const on = picked === t.id;
