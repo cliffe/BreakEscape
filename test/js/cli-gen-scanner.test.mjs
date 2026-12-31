@@ -18,7 +18,8 @@ const dir = mkdtempSync(join(tmpdir(), 'cli-gen-scanner-'));
 process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 mkdirSync(join(dir, 'nv/cli-gen'), { recursive: true });
-for (const f of ['ops-model.js', 'attack-words.js', 'view-texts.js', 'view-controls.js', 'cli-gen/defaults.js', 'cli-gen/scanner-output.js']) {
+mkdirSync(join(dir, 'nv/realism'), { recursive: true });
+for (const f of ['ops-model.js', 'attack-words.js', 'view-texts.js', 'view-controls.js', 'cli-gen/defaults.js', 'cli-gen/scanner-output.js', 'realism/advisory.js']) {
     writeFileSync(join(dir, 'nv', f), readFileSync(join(nv, f), 'utf8'));
 }
 const gen = await import(pathToFileURL(join(dir, 'nv/cli-gen/scanner-output.js')));
@@ -127,7 +128,9 @@ test('authored fixtures: the address, the udp flag, the banner and the range rea
     assert.match(full, /\[note\|IDs: \]TRN-0000-0101 TRN-0000-0102/);
     assert.match(full, /\[note\|\|     \]build: 4\.2 \(fix level lagging\)/);
     const bare = AU.show(AU.moveLines(...authored.find(([n, s]) => n === 'cli_authored_bare' && s === 'check.files01.storage').slice(2)));
-    assert.doesNotMatch(bare, /IDs:/);
+    // An advisory id written in the mission stays as written (above); a finding with none gets one seeded from its id
+    assert.match(bare, /\[note\|IDs: \]VDB-\d{4}-\d{5}\n/);
+    assert.doesNotMatch(bare, /TRN-/);
     assert.match(bare, /\[note\|\|   \]Storage service behind its fixes/);
 });
 

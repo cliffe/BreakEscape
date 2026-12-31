@@ -102,11 +102,13 @@ test('the Panels renderer lists the drag events it listens for, in order', async
 
 const GENERATORS = ['cli-gen/defaults.js', 'cli-gen/scanner-output.js', 'cli-gen/framework-console.js', 'cli-gen/registry.js'];
 const TERMINAL_ALLOWED = Object.freeze({
-    'cli-gen/defaults.js': ['../ops-model.js'],
+    'cli-gen/defaults.js': ['../ops-model.js', '../realism/advisory.js'],
     'cli-gen/scanner-output.js': ['../ops-model.js', '../view-texts.js', './defaults.js'],
-    'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js', '../attack-fit.js', '../attack-words.js'],
+    'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js', '../attack-fit.js', '../attack-words.js',
+        '../realism/index.js', '../realism/failures.js'],
     'cli-gen/registry.js': ['./scanner-output.js', './framework-console.js'],
-    'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js', './attack-words.js'],
+    'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js', './attack-words.js',
+        './realism/index.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js'],
     'network-view-terminal.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
@@ -147,7 +149,8 @@ for (const name of Object.keys(TERMINAL_ALLOWED).concat(['network-view-terminal.
 for (const name of GENERATORS) {
     test(`${name}: pure (no clock, no randomness, no storage, no DOM)`, () => {
         const src = code(name);
-        assert.doesNotMatch(src, /\bDate\b/);
+        // The clock, not the word: a column head in a quoted string ("Disclosure Date") is text
+        assert.doesNotMatch(src.replace(/'(?:[^'\\\n]|\\.)*'/g, "''"), /\bDate\b/);
         assert.doesNotMatch(src, /performance\.now/);
         assert.doesNotMatch(src, /Math\.random/);
         assert.doesNotMatch(src, /\bcrypto\b/);
