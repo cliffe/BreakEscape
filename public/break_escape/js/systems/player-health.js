@@ -254,6 +254,8 @@ export function markRespawn(storage = null, gameId = null) {
   const store = sessionStore(storage);
   const id = currentGameId(gameId);
   if (!store || !id) return false;
+  // Read by npc-behavior.js (npc-chase-leash.js RESPAWN_GRACE_KEY): bosses hold back for a moment
+  try { store.setItem('break_escape_respawn_grace', id); } catch (e) { /* no grace */ }
   try { store.setItem(RESPAWN_MARK, id); return true; } catch (e) { return false; }
 }
 

@@ -89,6 +89,14 @@ export function parseHostileConfig(config, deps) {
     // Opt-in calm-down (npc-chase-leash.js stepLeashCalm): ms the player must stay outside the leash
     // before this hostile NPC turns calm again and goes back to its post. Needs leash: true. 0 (absent) = never.
     calmAfterLeashMs: (typeof config.hostile?.calmAfterLeashMs === 'number' && config.hostile.calmAfterLeashMs > 0) ? config.hostile.calmAfterLeashMs : 0,
+    // Room tether (npc-chase-leash.js): "stay" keeps it in its home room (no damage from a player outside it, and
+    // the player's regen held outside while its fight is on); "follow" keeps a started chase through doors. Absent: undefined.
+    roomTether: config.hostile?.roomTether === 'stay' || config.hostile?.roomTether === 'follow' ? config.hostile.roomTether : undefined,
+    // With roomTether "follow": the NPC it fights beside; when that one is knocked out this one turns calm
+    followsBoss: typeof config.hostile?.followsBoss === 'string' && config.hostile.followsBoss.trim() ? config.hostile.followsBoss.trim() : undefined,
+    // A short on-screen tip on how to win, shown when its chase first starts (Tough: only after a lost attempt). Max 160 chars.
+    fightTip: typeof config.hostile?.fightTip === 'string' && config.hostile.fightTip.trim()
+      ? config.hostile.fightTip.trim().slice(0, 160).trimEnd() : undefined,
     pauseToAttack: config.hostile?.pauseToAttack !== undefined ? config.hostile.pauseToAttack : true,
     // How it fights (fight-styles.js): brawler (default), guarded,
     // slugger or cower

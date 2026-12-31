@@ -20,3 +20,5 @@ const doorwayProvider = (roomId) => {
 
 setDoorwayProvider(doorwayProvider);
 setFadeDoorways(doorwayProvider);
+// A "follow"-tethered hostile with no path to the player waits by the door towards them (npc-behavior.js)
+if (typeof window !== 'undefined') window.doorwaysForRoom = doorwayProvider;
