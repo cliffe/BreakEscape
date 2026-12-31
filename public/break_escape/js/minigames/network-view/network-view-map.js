@@ -145,6 +145,9 @@ function writeDetailsOpen(open) {
     try { window.localStorage?.setItem(DETAILS_KEY, open ? 'open' : 'closed'); } catch (e) { /* private mode: kept for this view only */ }
 }
 
+/** A press on a new win's Open button is ignored for this long (a double press on Run). */
+export const WIN_PRESS_MS = 600;
+
 export class MapRenderer extends PanelsRenderer {
     constructor(kinds) {
         super(kinds);
@@ -159,6 +162,7 @@ export class MapRenderer extends PanelsRenderer {
         this.hintAsking = new Set();
         // A hint that got no reply, by finding id: said by the attacks until it is asked again
         this.hintError = new Map();
+        this.wonAt = 0;
         this.detailsOpen = readDetailsOpen();
         this.details = null;
         this.logPanel = null;
@@ -204,6 +208,12 @@ export class MapRenderer extends PanelsRenderer {
         if (hint && game.contains(hint)) {
             e.preventDefault?.();
             this.askHintFor(hint.closest('[data-finding]')?.dataset.finding);
+            return;
+        }
+        // The second half of a double press on Run must not go through the box that has just appeared
+        const opens = t?.closest?.('.nv-result-open');
+        if (opens && game.contains(opens) && (e.detail > 1 || Date.now() - this.wonAt < WIN_PRESS_MS)) {
+            e.preventDefault?.();
             return;
         }
         // Any press inside a machine's panel chooses that machine (a scripted press on a hidden panel shows it)
@@ -665,9 +675,8 @@ export class MapRenderer extends PanelsRenderer {
             const el = this.findingElement(findFinding(this.view, findingId)?.finding.alias);
             this.showStep(el);
             this.showResultBox(el);
-            // A win: what it opened is the next button to press
-            const open = this.results.get(findingId)?.ok ? el?.querySelector?.('.nv-result-open') : null;
-            open?.focus?.();
+            // A win on a machine already open to us: that button is the next one to press
+            if (this.results.get(findingId)?.ok) this.focusWin(findingId);
         } else if (action === 'check' && answer && answer.success !== false) {
             const hostId = offer.hostId ?? this.chosen;
             this._pendingStep = () => {
@@ -679,6 +688,23 @@ export class MapRenderer extends PanelsRenderer {
             this.applyPendingStep();
         }
         this.updateDetails();
+    }
+
+    /** A win on a machine listed here stays on screen: its box holds the Open button. */
+    holdsWin(findingId) {
+        const hit = findFinding(this.view, findingId);
+        return !!hit && hit.row.kind === 'pc' && this.results.get(hit.finding.id)?.ok === true;
+    }
+
+    /** The row's session (and so its Open button) arrives with the refetch: bring the box in view, focus the button. */
+    focusWin(findingId) {
+        const el = this.findingElement(findFinding(this.view, findingId)?.finding.alias);
+        const open = el?.querySelector?.('.nv-result-open');
+        if (!open) return false;
+        this.showResultBox(el);
+        this.wonAt = Date.now();
+        open.focus?.();
+        return true;
     }
 
     /** A Run's answer, kept under its finding: what it got and what next, or why not and what to try. */
@@ -697,6 +723,7 @@ export class MapRenderer extends PanelsRenderer {
             // A record grant is already said on the finding itself; the box keeps to "Worked"
             const got = answer.grant === 'record' ? '' : useResultText(answer, seen, hostId);
             this.results.set(findingId, { ok: true, lines: [got, SUCCESS_NEXT[answer.grant] || ''] });
+            this.wonAt = Date.now();
             return;
         }
         this.results.set(findingId, { ok: false, lines: [refusalLine(answer, seen, offer.target, { findingShown: true })] });

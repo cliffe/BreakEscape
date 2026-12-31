@@ -59,6 +59,7 @@ const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 const V = await imp('minigames/network-view/network-view-minigame.js');
 const { NetworkViewMinigame } = V;
 const M = await imp('minigames/network-view/ops-model.js');
+const { WIN_PRESS_MS } = await imp('minigames/network-view/network-view-map.js');
 const { NetworkLinks } = await imp('systems/network-links.js');
 
 const settle = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
@@ -410,24 +411,38 @@ test('need_unmet names the missing need; an unknown code is neutral; no answer s
     assert.equal(named('network_technique_refused').filter(d => d.reason === 'no_answer').length, 0, 'no server refusal, no refused event');
 });
 
-test('a session grant records the session, hands over to the desktop through this foothold, and emits used', async () => {
+test('a session grant records the session and keeps the box up: its Open button, pressed once, opens the desktop', async () => {
     setup(ENTRY({}, { id: 'desk_pc', kind: 'pc', host: 'LAB-01', name: 'Desk PC', sprite: undefined }));
-    answer.footholds[0].hosts = [{ ...PC, scanned: true, services: [SVC], findings: [mkFinding({ hostId: 'desk_pc', id: 'desk_pc.web.factory_login' })] }];
+    const desk = { ...PC, scanned: true, services: [SVC], findings: [mkFinding({ hostId: 'desk_pc', id: 'desk_pc.web.factory_login' })] };
+    answer.footholds[0].hosts = [desk];
     answer.footholds[0].networks[0].hosts = answer.footholds[0].hosts;
     await open();
     const session = { npcId: 'sam', username: 'sam', displayName: 'Sam', via: 'technique', remote: true, footholdId: 'jack_a', host: 'desk_pc' };
-    techImpl = async () => ({ success: true, grant: 'session', session, endedPcIds: ['other_pc'] });
-    window.MinigameFramework.currentMinigame.__x = 1;
+    // The server: the refetch after the Run lists the session on the machine
+    techImpl = async () => { desk.session = session; return { success: true, grant: 'session', session, endedPcIds: ['other_pc'] }; };
     window.openRemoteDesktop = (pcId, fid) => { opened.push([pcId, fid]); window.MinigameFramework.endMinigame(false, null); };
     await pick('f1', 'factory_defaults');
     const v = view();
     useBtn().click();
+    useBtn()?.click();
     await settle();
     assert.deepEqual(noted, [['desk_pc', session, ['other_pc'], null, false]]);
-    assert.deepEqual(opened, [['desk_pc', 'jack_a']]);
-    assert.equal(v.exitReason, 'handover');
+    assert.deepEqual(opened, [], 'nothing opens by itself');
+    const openBtn = () => q('.nv-result-ok .nv-result-open');
+    assert.ok(q('.nv-result-ok'), 'the green box');
+    assert.equal(openBtn().textContent, 'Open LAB-01');
+    assert.equal(document.activeElement, openBtn());
+    // the second half of a double press, landing on the new button, does nothing
+    openBtn().click();
+    await settle();
+    assert.deepEqual(opened, []);
     assert.deepEqual(named('network_technique_used'), [{ findingId: 'desk_pc.web.factory_login', techniqueId: 'factory_defaults', grant: 'session' }]);
     assert.equal(keyringCalls, 0);
+    await new Promise(r => setTimeout(r, WIN_PRESS_MS + 50));
+    openBtn().click();
+    await settle();
+    assert.deepEqual(opened, [['desk_pc', 'jack_a']]);
+    assert.equal(v.exitReason, 'handover');
 });
 
 test('a session grant with no desktop to open keeps the view, says so, and draws the level in the panel', async () => {
@@ -621,7 +636,7 @@ test('m2: a repeat session grant (already: true) on a copy the client holds reco
     await settle();
     assert.deepEqual(noted, [], 'no copy re-recorded, so no sign-out or sign-in event can fire');
     assert.deepEqual(events.filter(([e]) => /^pc_signed_/.test(e)), []);
-    assert.deepEqual(opened, [['desk_pc', 'jack_a']], 'the desktop still opens');
+    assert.deepEqual(opened, [], 'the box stays: nothing opens by itself');
     // the same repeat with no copy held on the client (a reload) is recorded
     setup(answer.footholds[0] && ENTRY({}, { id: 'desk_pc', kind: 'pc', host: 'LAB-01', name: 'Desk PC', sprite: undefined }));
     answer.footholds[0].hosts = [{ ...PC, scanned: true, services: [SVC], findings: [mkFinding({ hostId: 'desk_pc', id: 'desk_pc.web.factory_login' })] }];

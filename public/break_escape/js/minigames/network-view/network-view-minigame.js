@@ -1292,12 +1292,13 @@ export class NetworkViewMinigame extends MinigameScene {
         // The answer holds what the click needs; the rest of what the move changed arrives by the
         // same GET /network refetch a sign-in or an unplug leads to
         await this.refetchAfterOps();
+        if (action === 'use' && answer.grant === 'session') this.renderer.focusWin?.(parseUseTarget(target)?.finding);
     }
 
     /**
-     * A technique session's desktop (plan 5.4): record the session the answer holds, then open the
-     * desktop through this view's foothold, as the Open control does. True when a screen replaced
-     * this view; false (the view stays, with its notice) when nothing could be opened.
+     * A technique session's desktop (plan 5.4): record the session the answer holds. The console then
+     * opens the desktop through this view's foothold, as the Open control does; the friendly view
+     * waits for its own Open button. True when a screen replaced this view; false when the view stays.
      */
     handOverSession(t, answer, offerHostId = null) {
         const hostId = offerHostId || this.lastGrant?.hostId || findFinding(this.view, t?.finding)?.row.id;
@@ -1308,6 +1309,8 @@ export class NetworkViewMinigame extends MinigameScene {
         if (!held) {
             try { window.pcSessions?.noteTechniqueSession?.(hostId, answer.session, answer.endedPcIds ?? null, answer.tokenExpiredPcIds ?? null, answer.already === true); } catch (e) { console.warn('[network-view] noting the session threw', e); }
         }
+        // The friendly view keeps its result box up: the player reads it and presses its Open button
+        if (this.renderer.holdsWin?.(t?.finding)) return false;
         const start = window.openRemoteDesktop;
         if (typeof start !== 'function' || this._reported || this._ending || this.status !== 'ready') return false;
         this.exitReason = 'handover';
