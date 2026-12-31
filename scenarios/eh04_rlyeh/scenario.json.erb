@@ -804,7 +804,7 @@ v_recorder_lock = {
 # then closes that way in (fixedIf). The captain's note, the incident card and the keylogger capture open it at the keyboard.
 v_bridge_pc_lock = {
   'lockType' => 'login', 'access' => { 'people' => ['solheim'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
-  'host' => 'bridge-pc',
+  'host' => 'bridge-pc', 'codeFoundIn' => %w[incident_card],
   'services' => [
     { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 3389, 'product' => 'Orme Bridge Desk', 'version' => '1.0',
       'weaknesses' => [
