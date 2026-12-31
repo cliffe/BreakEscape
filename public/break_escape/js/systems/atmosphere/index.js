@@ -92,6 +92,7 @@ registry.onChange(() => {
 // changes nothing here (HUD size, theme) runs nothing.
 window.addEventListener('be:display-settings-changed', (e) => {
     registry.applySettings(e.detail || getDisplaySettings());
+    registry.redraw();
 });
 
 window.atmosphere = registry;
