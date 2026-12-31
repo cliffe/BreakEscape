@@ -346,6 +346,16 @@ Put `#needs:<global>` **inside the brackets** to show a choice greyed until that
 
 The global is an ink `VAR` or a `globalVariables` key. The key is either one of your own, starting `needs_` and defined in `social.deduction.strings` (plain text, cut at 120 characters), or an engine string key from `deduction-strings.js`. The validator errors on an unknown key and warns on an undeclared global.
 
+### Showing an item: `#show_item:`
+
+`#show_item:<item>` on a line shows that item's icon at the top of the conversation for about two seconds, then it fades. It sits clear of the words and the choices, and with reduced motion it only fades in and out. Person chats only (not phone chats, voicemail or email).
+
+```ink
+Handler: Write it in your casebook. #show_item:casebook
+```
+
+`<item>` is matched against the player's held items by id, then type, then sprite name, so the icon is the one in their bag. Anything else is read as the name of an object image the game loads at start (`this.load.image('casebook', ...)` in `js/core/game.js`), so `#show_item:casebook` always shows a picture. An item id the player doesn't hold yet shows nothing: use it only for something they carry, and use the image name otherwise. It changes nothing in the game. The validator errors on a tag with no name or no picture the browser can load, and warns when the item may not be held yet. `scenarios/test_show_item` shows it.
+
 ### Hub Structure Pattern
 
 ```ink
