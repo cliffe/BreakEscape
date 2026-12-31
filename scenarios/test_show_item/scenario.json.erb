@@ -1,0 +1,64 @@
+{
+  "scenario_brief": "TEST: Show item\n\nTalk to the Clerk. Ask where to write things down: the casebook's icon shows at the top of the chat for about two seconds, then fades. Ask about a key: a key's icon shows the same way. Neither covers the Clerk's words or your choices. With reduced motion on, the icon only fades in and out.",
+  "endGoal": "Nothing to solve.",
+  "startRoom": "test_room",
+
+  "objectives": [
+    {
+      "aimId": "see_icons",
+      "title": "See both icons",
+      "description": "Ask the Clerk both questions.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "talk_clerk", "title": "Talk to the Clerk", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "startItemsInInventory": [
+    {
+      "id": "test_casebook",
+      "type": "case-file",
+      "sprite": "casebook",
+      "name": "Casebook",
+      "takeable": true,
+      "readable": true,
+      "text": "Your casebook. Nothing in it yet.",
+      "observations": "Your casebook."
+    }
+  ],
+
+  "rooms": {
+    "test_room": {
+      "type": "room_office",
+      "door_sign": "Test Room",
+      "connections": {},
+      "npcs": [
+        {
+          "id": "clerk",
+          "displayName": "Clerk",
+          "npcType": "person",
+          "position": { "x": 4, "y": 3 },
+          "spriteSheet": "male_nerd_v2",
+          "spriteTalk": "assets/characters/male_nerd_talk.png",
+          "spriteVisemes": "assets/characters/male_nerd_visemes.png",
+          "storyPath": "scenarios/test_show_item/ink/clerk.json",
+          "currentKnot": "start",
+          "eventMappings": []
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "name": "Instructions",
+          "position": { "x": 2, "y": 2 },
+          "takeable": false,
+          "readable": true,
+          "text": "TEST: talk to the Clerk and ask both questions. Each answer shows an item's icon at the top of the chat for a moment.",
+          "observations": "Test instructions."
+        }
+      ]
+    }
+  }
+}
