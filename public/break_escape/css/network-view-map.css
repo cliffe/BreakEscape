@@ -225,7 +225,8 @@
 }
 
 /* A screen on a stand */
-.nv-pic-pc {
+.nv-pic-pc,
+.nv-target .network-row-host::before {
     background:
         linear-gradient(#9ee6ff, #9ee6ff) 6px 6px / 12px 8px no-repeat,
         linear-gradient(#b8c4cc, #b8c4cc) 4px 4px / 16px 12px no-repeat,
@@ -246,7 +247,8 @@
 }
 
 /* Paper over a printer body */
-.nv-pic-printer {
+.nv-pic-printer,
+.nv-target .network-row-resource[data-kind="printer"]::before {
     background:
         linear-gradient(#e8eef2, #e8eef2) 6px 2px / 12px 8px no-repeat,
         linear-gradient(#8fe08f, #8fe08f) 16px 12px / 2px 2px no-repeat,
@@ -262,7 +264,8 @@
 }
 
 /* A folder: a share */
-.nv-pic-share {
+.nv-pic-share,
+.nv-target .network-row-resource:not([data-kind="printer"])::before {
     background:
         linear-gradient(#ffe0a0, #ffe0a0) 2px 8px / 20px 12px no-repeat,
         linear-gradient(#ffe0a0, #ffe0a0) 2px 6px / 8px 2px no-repeat;
@@ -372,14 +375,23 @@
     gap: 4px;
 }
 
+/* One line each where there is room: the attack's button, then what it is for */
 .nv-attack {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
+    display: grid;
+    grid-template-columns: minmax(10em, auto) minmax(0, 1fr);
+    align-items: center;
+    gap: 2px 8px;
+}
+
+.nv-attack > :not(.nv-attack-pick) {
+    grid-column: 2;
+}
+
+.nv-attack > .nv-attack-summary {
+    grid-row: 1;
 }
 
 .network-view-minigame .nv-attack-pick {
-    width: 100%;
     min-height: 44px;
     text-align: left;
     border-radius: 0;
@@ -396,13 +408,13 @@
 }
 
 .nv-attack-summary {
-    padding-left: 8px;
+    padding-left: 0;
     color: #b8c4cc;
     font-size: 16px;
 }
 
 .nv-attack-why {
-    padding-left: 8px;
+    padding-left: 0;
     color: #ffe0a0;
     font-size: 16px;
 }
@@ -414,6 +426,100 @@
 .network-view-minigame .nv-hint {
     align-self: flex-start;
     min-height: 44px;
+}
+
+/* ------------------------- small buttons inside the panel: 44px to touch, little padding */
+
+.network-view-minigame .nv-target .minigame-button {
+    min-height: 44px;
+    padding: 2px 10px;
+    border-radius: 0;
+    font-size: 16px;
+    line-height: 18px;
+}
+
+/* "Look again": a quiet button once the service has findings */
+.network-view-minigame .nv-target .network-check.nv-quiet {
+    border-color: #2d3a44;
+    background: #131b22;
+    color: #b8c4cc;
+    box-shadow: none;
+}
+
+/* The machine's header is one line: small picture, name, kind, Sign in. The panel title is for screen readers
+   and focus only (the row below names the machine); Back shows on upright phones. */
+.nv-panel-head {
+    display: none;
+}
+
+.nv-panel-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.nv-target .network-row-host > .network-row-icon,
+.nv-target .network-row-resource > .network-row-icon {
+    display: none;
+}
+
+.nv-target .network-row-host::before,
+.nv-target .network-row-resource::before {
+    content: "";
+    align-self: center;
+    width: 24px;
+    height: 24px;
+    flex: 0 0 24px;
+}
+
+.nv-target .network-row-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 8px;
+}
+
+.nv-target .network-row-name {
+    color: #b8c4cc;
+}
+
+/* A finding: its plain words first, the tag (the console's name for it) small at the end */
+.nv-target .network-finding {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.nv-target .network-finding-summary {
+    order: -1;
+    color: #e8eef2;
+}
+
+.nv-target .network-finding-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    font-size: 16px;
+}
+
+.nv-target .network-finding-head .network-finding-alias {
+    order: 9;
+    min-height: 0;
+    padding: 0 4px;
+    border: 2px solid #2d3a44;
+    background: none;
+    color: #868d93;
+    font-size: 16px;
+    line-height: 16px;
+}
+
+.nv-target .network-finding-head .network-finding-alias[aria-pressed="true"] {
+    color: #ffe680;
+    border-color: #ffe680;
 }
 
 /* -------------------------------------------- the result of the last Run */
@@ -445,9 +551,13 @@
     overflow-wrap: anywhere;
 }
 
-.network-view-minigame .nv-result-open {
+/* A win's next press: the machine it opened, in the Run colours */
+.network-view-minigame .nv-target .nv-result-open {
     margin-top: 6px;
     min-height: 44px;
+    border-color: #ffe680;
+    background: #3a3216;
+    color: #ffe680;
 }
 
 /* ---------------------------------------- the Run bar, always on screen */
@@ -506,6 +616,11 @@
 
 /* ---------------------------- the commands panel along the frame's bottom */
 
+/* The frame holds the commands sheet on phones */
+.network-view-minigame :has(> .nv-details) {
+    position: relative;
+}
+
 .nv-details {
     flex: 0 0 auto;
     display: flex;
@@ -518,36 +633,52 @@
     display: none;
 }
 
+/* One slim row: a small text button at the left */
 .nv-details-bar {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 44px;
     padding: 0 8px;
 }
 
-.nv-details-title {
-    flex: 1 1 auto;
-    min-width: 0;
-    color: #b8c4cc;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.network-view-minigame .nv-details-toggle,
-.network-view-minigame .nv-details-console {
-    min-height: 40px;
+.nv-details-toggle,
+.nv-details-close {
+    min-height: 32px;
+    padding: 0 6px;
+    border: 0;
     border-radius: 0;
+    background: none;
+    color: #9ee6ff;
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
 }
 
-.network-view-minigame .nv-details-console[hidden] {
+.nv-details-toggle:hover,
+.nv-details-close:hover {
+    color: #ffe680;
+}
+
+.nv-details-toggle:focus-visible,
+.nv-details-close:focus-visible {
+    outline: 2px solid #ffe680;
+    outline-offset: -2px;
+}
+
+.nv-details-close {
+    margin-left: auto;
+    min-width: 44px;
+    border: 2px solid #2d3a44;
+}
+
+.nv-details-close[hidden] {
     display: none;
 }
 
+/* Open, at most a third of the window's height */
 .nv-details-log,
 .nv-details .network-term-log {
-    height: clamp(72px, 28vh, 220px);
+    height: clamp(72px, 26vh, 200px);
     margin: 0 8px 8px;
     padding: 4px 6px;
     overflow-y: auto;
@@ -572,11 +703,84 @@
     color: #868d93;
 }
 
+/* Unplug in the title bar, beside the switch, at every size */
+.network-view-minigame .nv-title-unplug {
+    border-radius: 0;
+}
+
+/* -------------------- a real map where there is room: nodes on a network line */
+
+@media (min-width: 601px) and (min-height: 461px) {
+    .nv-net-title {
+        align-self: flex-start;
+        padding: 2px 8px;
+        border: 2px solid #4aa3d8;
+        background: #131b22;
+    }
+
+    /* The network's line: down from its label, then along above each row of machines */
+    .nv-nodes {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+        gap: 22px 12px;
+        margin: 0 0 0 14px;
+        padding: 20px 0 0;
+        border-left: 2px solid #4aa3d8;
+    }
+
+    .nv-node {
+        position: relative;
+    }
+
+    /* A stub up from each machine to the row's line */
+    .nv-node::before {
+        left: 50%;
+        top: -14px;
+        width: 2px;
+        height: 14px;
+    }
+
+    /* The row's line, spanning the cell and the gap either side, joined to the network's line at the left */
+    .nv-node::after {
+        left: -14px;
+        right: -6px;
+        top: -14px;
+        bottom: auto;
+        width: auto;
+        height: 2px;
+    }
+
+    .nv-node:last-child::after {
+        height: 2px;
+    }
+
+    .nv-node-btn {
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        gap: 4px;
+        padding: 6px 4px;
+        text-align: center;
+    }
+
+    /* The picture at twice its drawn size (a whole-number scale of CSS blocks, no art resized) */
+    .nv-node-btn > .nv-pic {
+        zoom: 2;
+    }
+
+    .nv-node-text {
+        align-items: center;
+    }
+
+    .nv-badge {
+        justify-self: center;
+    }
+}
+
 /* ------------------------------------------------------------- touch */
 
 @media (pointer: coarse) {
-    .network-view-minigame .nv-details-toggle,
-    .network-view-minigame .nv-details-console,
+    .nv-details-toggle,
+    .nv-details-close,
     .network-view-minigame .nv-back {
         min-height: 44px;
     }
@@ -615,14 +819,6 @@
         padding: 2px 4px;
     }
 
-    .nv-details-bar {
-        min-height: 40px;
-    }
-
-    .nv-details-log,
-    .nv-details .network-term-log {
-        height: 25vh;
-    }
 }
 
 /* -------------- upright phones: a list, the panel slides over it with Back */
@@ -656,6 +852,28 @@
         display: inline-flex;
         align-items: center;
         min-height: 44px;
+    }
+}
+
+/* Phones (upright and short landscape): open commands are a sheet over the panel, never squeezing it */
+@media (max-width: 600px) and (min-height: 500.02px), (orientation: landscape) and (max-height: 460px) {
+    .nv-details[data-open="true"] {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 5;
+        max-height: 70%;
+        border: 2px solid #4aa3d8;
+        box-shadow: 0 -4px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    .nv-details[data-open="true"] .nv-details-log,
+    .nv-details[data-open="true"] .network-term-log {
+        height: auto;
+        min-height: 120px;
+        max-height: calc(70vh - 60px);
+        flex: 1 1 auto;
     }
 }
 

@@ -20,7 +20,7 @@
  */
 
 import { escapeHtml } from '../../utils/escape-html.js';
-import { PanelsRenderer } from './network-view-panels.js';
+import { PanelsRenderer, PENDING_LABELS } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, rowFindings, findFinding,
     techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
@@ -52,10 +52,11 @@ export const MAP_TEXT = Object.freeze({
     pickAttack: 'Pick an attack under a weak spot, then Run.',
     testing: 'Testing...',
     running: 'Running...',
-    showDetails: 'Show commands',
-    hideDetails: 'Hide commands',
+    showDetails: 'Commands \u25b2',
+    hideDetails: 'Commands \u25bc',
     detailsTitle: 'Commands this screen runs',
-    openConsole: 'Open console',
+    closeDetails: 'Close commands',
+    lookAgain: 'Look again',
     noCommands: 'No commands yet.',
     noItem: 'Not in your bag right now.',
     worked: 'Worked',
@@ -166,6 +167,8 @@ export class MapRenderer extends PanelsRenderer {
         this.game?.classList?.remove('nv-game');
         if (this.details?.parentNode) this.details.parentNode.removeChild(this.details);
         this.details = null;
+        this.titleUnplug?.remove?.();
+        this.titleUnplug = null;
         super.unmount();
     }
 
@@ -255,7 +258,7 @@ export class MapRenderer extends PanelsRenderer {
             this.selectedTechnique = this.selectedTechnique === cardId ? null : cardId;
         }
         this.redraw();
-        this.scrollIntoViewSoft(this.game?.querySelector?.('[data-techniques] [data-action="use"]'));
+        if (hit) this.showStep(this.findingElement(hit.finding.alias));
         return true;
     }
 
@@ -340,7 +343,72 @@ export class MapRenderer extends PanelsRenderer {
                 </div>
             </div>`;
         this.paintBolts();
+        this.placeUnplug();
         this.updateDetails();
+    }
+
+    /** The window's title bar (it holds the title, the skin switch and X), or null in a bare test mount. */
+    titleBar() {
+        let n = this.game;
+        for (let i = 0; n && i < 8; i++, n = n.parentNode) {
+            const bar = n.querySelector?.('.console-titlebar');
+            if (bar) return bar;
+        }
+        return null;
+    }
+
+    /** With a title bar, Unplug sits there (beside the switch); only its notice stays in the header strip. */
+    unplugHtml() {
+        if (!this.titleBar()) return super.unplugHtml();
+        const notice = this.scene?.unplugNotice || '';
+        return notice ? `<p class="network-view-unplug-notice" aria-live="polite">${escapeHtml(notice)}</p>` : '';
+    }
+
+    placeUnplug() {
+        const bar = this.titleBar();
+        const offer = this.offers.find(o => o.action === 'unplug');
+        let btn = this.titleUnplug && bar?.contains?.(this.titleUnplug) ? this.titleUnplug : null;
+        if (!bar || !offer) { btn?.remove?.(); this.titleUnplug = null; return; }
+        if (!btn) {
+            btn = bar.ownerDocument.createElement('button');
+            btn.type = 'button';
+            btn.className = 'minigame-button network-view-unplug nv-title-unplug';
+            btn.setAttribute('data-unplug', '');
+            this._on(btn, 'click', (e) => {
+                e.preventDefault?.();
+                e.stopPropagation?.();
+                const o = this.offers.find(x => x.action === 'unplug');
+                if (o && o.pending !== true) this.ctx?.perform?.(o, undefined);
+            });
+            const before = bar.querySelector('[data-skin-switch]') || bar.querySelector('.minigame-close-button');
+            if (before) bar.insertBefore(btn, before); else bar.appendChild(btn);
+            this.titleUnplug = btn;
+        }
+        const busy = offer.pending === true;
+        const label = busy ? PENDING_LABELS.unplug : offer.label;
+        if (btn.textContent !== label) btn.textContent = label;
+        btn.disabled = busy;
+    }
+
+    noteChange(scene, part) {
+        if (part === 'unplug' && this.titleBar()) {
+            if (scene) this.scene = scene;
+            this.redraw();
+            return;
+        }
+        super.noteChange(scene, part);
+    }
+
+    /**
+     * Bring the step in hand into view inside the target panel: the finding's words at the top, its attacks
+     * under it, the Run bar pinned below. Plain scrollTop on the panel only (the page itself never moves).
+     */
+    showStep(el) {
+        const box = this.game?.querySelector?.('.nv-target');
+        if (!el || !box || !box.contains(el) || typeof el.getBoundingClientRect !== 'function') return false;
+        const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4;
+        box.scrollTop = Math.max(0, top);
+        return true;
     }
 
     /** One network on the map: its name, Find machines while unswept, and its machines joined to a line. */
@@ -418,8 +486,10 @@ export class MapRenderer extends PanelsRenderer {
         let check = '';
         if (offersCheck(row)) {
             const { busy, text } = this.controlText('check', checkTarget(row.id, s.name));
-            const named = !busy && rowServices(row).length > 1 ? `${text} on ${escapeHtml(s.label || s.name)}` : text;
-            check = `<button type="button" class="minigame-button network-row-action network-check" data-action="check"${busy ? ' disabled' : ''}>${named}</button>`;
+            const again = !busy && findings.length > 0;
+            const word = again ? MAP_TEXT.lookAgain : text;
+            const named = !busy && !again && rowServices(row).length > 1 ? `${word} on ${escapeHtml(s.label || s.name)}` : word;
+            check = `<button type="button" class="minigame-button network-row-action network-check${again ? ' nv-quiet' : ''}" data-action="check"${busy ? ' disabled' : ''}>${named}</button>`;
         }
         return `<li class="network-service${findings.length ? ' network-service-with-findings' : ''}" data-service="${escapeHtml(s.name)}"><span class="network-service-line">${escapeHtml(serviceLine(s))}</span>${check}${this.checkedHtml(row, s)}${findings.length ? `<ul class="network-findings">${findings.map(f => this.findingHtml(row, f)).join('')}</ul>` : ''}</li>`;
     }
@@ -476,7 +546,7 @@ export class MapRenderer extends PanelsRenderer {
         const r = this.results.get(f.id);
         if (!r) return '';
         const open = r.ok && row.kind === 'pc' && hostAction(row) === 'open'
-            ? `<button type="button" class="minigame-button network-row-action nv-result-open" data-action="open">${escapeHtml(this.controlText('open', row.id).text)}</button>` : '';
+            ? `<button type="button" class="minigame-button network-row-action nv-result-open" data-action="open">${escapeHtml(this.controlText('open', row.id).text)} ${escapeHtml(row.host || row.name || '')}</button>` : '';
         return `<div class="nv-result nv-result-${r.ok ? 'ok' : 'fail'}" role="status" data-result="${r.ok ? 'ok' : 'fail'}">`
             + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : MAP_TEXT.failed}</p>`
             + r.lines.filter(Boolean).map(l => `<p class="nv-result-line">${escapeHtml(l)}</p>`).join('')
@@ -528,7 +598,15 @@ export class MapRenderer extends PanelsRenderer {
             this.redraw();
             const findingId = action === 'use' ? parseUseTarget(offer.target)?.finding : offer.target;
             const el = this.findingElement(findFinding(this.view, findingId)?.finding.alias);
-            this.scrollIntoViewSoft(el?.querySelector?.('.nv-result'));
+            this.showStep(el);
+            // A win: what it opened is the next button to press
+            const open = this.results.get(findingId)?.ok ? el?.querySelector?.('.nv-result-open') : null;
+            open?.focus?.();
+        } else if (action === 'check' && answer && answer.success !== false) {
+            const panel = this.panelElement(offer.hostId ?? this.chosen);
+            const svc = offer.service != null
+                ? [...(panel?.querySelectorAll?.('[data-service]') || [])].find(e => e.dataset.service === offer.service) : panel;
+            this.showStep(svc?.querySelector?.('.network-finding') || null);
         }
         this.updateDetails();
     }
@@ -565,24 +643,19 @@ export class MapRenderer extends PanelsRenderer {
         box.className = 'nv-details';
         box.hidden = true;
         box.innerHTML = `<div class="nv-details-bar">`
-            + `<button type="button" class="minigame-button nv-details-toggle" data-details-toggle aria-expanded="false" aria-controls="nv-details-log"></button>`
-            + `<span class="nv-details-title">${MAP_TEXT.detailsTitle}</span>`
-            + `<button type="button" class="minigame-button nv-details-console" data-open-console>${MAP_TEXT.openConsole}</button></div>`
+            + `<button type="button" class="nv-details-toggle" data-details-toggle aria-expanded="false" aria-controls="nv-details-log"></button>`
+            + `<button type="button" class="nv-details-close" data-details-close aria-label="${MAP_TEXT.closeDetails}">\u00d7</button></div>`
             + `<div class="nv-details-log pixel-scroll" id="nv-details-log" role="log" aria-label="${MAP_TEXT.detailsTitle}" tabindex="0"></div>`;
         host.appendChild(box);
         this.details = box;
         this._on(box, 'click', (e) => {
-            if (e.target?.closest?.('[data-details-toggle]')) {
+            const toggle = e.target?.closest?.('[data-details-toggle]');
+            if (toggle || e.target?.closest?.('[data-details-close]')) {
                 e.preventDefault?.();
-                this.detailsOpen = !this.detailsOpen;
+                this.detailsOpen = toggle ? !this.detailsOpen : false;
                 writeDetailsOpen(this.detailsOpen);
                 this._logShown = null;
                 this.updateDetails();
-                return;
-            }
-            if (e.target?.closest?.('[data-open-console]')) {
-                e.preventDefault?.();
-                this.ctx?.requestSkin?.('cli');
             }
         });
         this.updateDetails();
@@ -599,8 +672,7 @@ export class MapRenderer extends PanelsRenderer {
         toggle.textContent = this.detailsOpen ? MAP_TEXT.hideDetails : MAP_TEXT.showDetails;
         toggle.setAttribute('aria-expanded', this.detailsOpen ? 'true' : 'false');
         box.dataset.open = this.detailsOpen ? 'true' : 'false';
-        const consoleBtn = box.querySelector('[data-open-console]');
-        consoleBtn.hidden = !(this.ctx?.canConsole?.() ?? false);
+        box.querySelector('[data-details-close]').hidden = !this.detailsOpen;
         const pane = box.querySelector('.nv-details-log');
         pane.hidden = !this.detailsOpen;
         if (!this.detailsOpen) return;

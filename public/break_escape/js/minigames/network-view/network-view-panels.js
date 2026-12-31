@@ -84,7 +84,7 @@ const SPRITE_NAME = /^[A-Za-z0-9_-]{1,60}$/;
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
 
 // The label a control wears while its request is out
-const PENDING_LABELS = Object.freeze({
+export const PENDING_LABELS = Object.freeze({
     sweep: SWEEPING_TEXT, scan: SCANNING_TEXT, check: CHECKING_TEXT, confirm: CONFIRMING_TEXT,
     use: USING_TEXT, unplug: UNPLUGGING_TEXT
 });
