@@ -443,6 +443,21 @@ export class PlayerCombat {
   }
 
   /** A punch finished (or was cut short): note it, then throw any queued press. */
+  /**
+   * Drop the punch in progress without landing it (the avatar is changing: removing the
+   * animation emits no 'animationcomplete'). The next punch is free to start.
+   */
+  cancelPunch() {
+    if (!this.isPunching) return false;
+    this.punchAnimToken = (this.punchAnimToken || 0) + 1;
+    if (this.punchAnimListener) window.player?.off?.('animationcomplete', this.punchAnimListener);
+    this.punchAnimListener = null;
+    this.punchAnimTimeout?.remove?.();
+    this.punchAnimTimeout = null;
+    this.finishPunch();
+    return true;
+  }
+
   finishPunch() {
     this.isPunching = false;
     this.throwRecord = null;

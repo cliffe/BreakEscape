@@ -282,6 +282,46 @@ module BreakEscape
       assert_equal 'locked', menu.find { |e| e['sprite'] == 'male_nerd_v2' }['status']
     end
 
+    test 'the shared spy set is the m01 to m10 list: same characters, noir spies first' do
+      assert_equal NOIR_STARTERS, PlayerPreference::NOIR_STARTERS
+      shared = AvatarUnlocks.mission_sprites({ 'validSprites' => ['@spy_starters'] })
+      assert_equal NOIR_STARTERS, shared.first(8)
+      SPY_MISSIONS.each do |name|
+        assert_equal shared.sort, AvatarUnlocks.mission_sprites(spy_scenario(name)).sort, name
+      end
+      assert_equal NOIR_STARTERS, AvatarUnlocks.listed_avatars({ 'validSprites' => ['@spy_starters'] }).keys.first(8)
+    end
+
+    test 'a mission naming @spy_starters offers the spy set; saved characters outside it still load' do
+      data = { 'rooms' => {}, 'startScreens' => true, 'validSprites' => ['@spy_starters'] }
+      menu = AvatarUnlocks.menu({}, data)
+      assert_equal PlayerPreference::SPY_STARTERS, menu.select { |e| e['status'] == 'mission' }.map { |e| e['sprite'] }
+      # a dropped generic starter wears the first spy; the saved row is untouched
+      pref = PlayerPreference.create!(player: @player, selected_sprite: 'female_office_worker_v2')
+      assert pref.sprite_valid_for_scenario?(data)
+      assert_equal 'vivian_ashby', pref.sprite_for_scenario(data)
+      assert_equal 'female_office_worker_v2', PlayerPreference.find(pref.id).selected_sprite
+      # a spy or hood stays as chosen; an unlocked character stays choosable
+      pref.scenario_context = data
+      pref.update!(selected_sprite: 'harjit_singh')
+      assert_equal 'harjit_singh', pref.sprite_for_scenario(data)
+      conclude(create_game(encountered: %w[guard]))
+      pref.reload
+      pref.update!(selected_sprite: 'male_spy_v2')
+      assert_equal 'male_spy_v2', pref.sprite_for_scenario(data)
+    end
+
+    test 'an unknown named set falls back to the default starters' do
+      data = { 'validSprites' => ['@no_such_set'] }
+      assert_equal PlayerPreference::AVAILABLE_SPRITES.sort, AvatarUnlocks.mission_sprites(data).sort
+      menu = AvatarUnlocks.menu({}, data)
+      assert_equal PlayerPreference::AVAILABLE_SPRITES.sort, menu.select { |e| e['status'] == 'mission' }.map { |e| e['sprite'] }.sort
+    end
+
+    test 'patterns that match nothing never leave an empty menu' do
+      assert_equal PlayerPreference::AVAILABLE_SPRITES, AvatarUnlocks.mission_sprites({ 'validSprites' => ['no_such_*'] })
+    end
+
     test 'an NPC wearing an original key unlocks its v2 redraw' do
       scenario = { 'rooms' => { 'a' => { 'npcs' => [
         { 'id' => 'minder', 'displayName' => 'Minder', 'npcType' => 'person', 'spriteSheet' => 'female_blowse' }
