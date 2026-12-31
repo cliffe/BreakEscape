@@ -961,6 +961,25 @@ export const ART_SETS = {
             image('room_eh04j_square', 'art_holding/eh04j/room_eh04j_square.png'),
         ],
     },
+    // eh04 square with the camp painted into the sheet; the set above stays for the art gallery. The object pictures
+    // are still loaded, as the square's scenario objects may name them.
+    eh04m_square: {
+        note: 'eh04 square with the painted camp and pool; used by scenarios/eh04_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04m_square', 'rooms/room_eh04m_square.json'),
+            image('eh03a_captain_bucket', 'art_holding/eh03a/objects/eh03a_captain_bucket.png'),
+            image('eh03a_captain_seaboots', 'art_holding/eh03a/objects/eh03a_captain_seaboots.png'),
+            image('eh04a_camptable', 'art_holding/eh04/objects/eh04a_camptable.png'),
+            image('eh04a_comms', 'art_holding/eh04/objects/eh04a_comms.png'),
+            image('eh04a_crates', 'art_holding/eh04/objects/eh04a_crates.png'),
+            image('eh04a_labhut', 'art_holding/eh04/objects/eh04a_labhut.png'),
+            image('eh04a_lantern', 'art_holding/eh04/objects/eh04a_lantern.png'),
+            image('eh04a_shack', 'art_holding/eh04/objects/eh04a_shack.png'),
+            image('eh04a_washing', 'art_holding/eh04/objects/eh04a_washing.png'),
+            image('room_eh04m_square', 'art_holding/eh04m/room_eh04m_square.png'),
+        ],
+    },
     eh04_lab_hut: {
         note: 'eh04 lab hut; gallery scenarios/test_art_rlyeh',
         sprites: [],

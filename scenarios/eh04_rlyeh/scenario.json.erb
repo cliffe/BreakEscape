@@ -1447,8 +1447,29 @@ end
       ]
     },
     "square": {
-      "type": "room_eh04j_square", "door_sign": "Square", "doorStyle": "eh_gap_j",
-      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
+      "type": "room_eh04m_square", "door_sign": "Square", "doorStyle": "eh_gap_j",
+      "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false,
+        "atmosphere": {"waterLap": {
+          "rects": [
+            {"x": 3.47, "y": 2.28, "w": 6.03, "h": 1.66},
+            {"x": 0, "y": 2.4, "w": 0.4, "h": 7.6},
+            {"x": 0, "y": 9.5625, "w": 15.5, "h": 0.4375}
+          ],
+          "edges": [
+            {"x": 3.47, "y": 2.28, "w": 6.03, "side": "n"},
+            {"x": 3.47, "y": 2.28, "w": 6.03, "h": 1.66, "side": "s"},
+            {"x": 3.47, "y": 2.28, "w": 6.03, "h": 1.66, "side": "w"},
+            {"x": 3.47, "y": 2.28, "w": 6.03, "h": 1.66, "side": "e"}
+          ]
+        }},
+        "fog": {"color": "#9ab8d8", "alpha": 0.1, "speed": 4, "rects": [[3, 2, 7, 2.7]]},
+        "glow": [
+          {"x": 3.9, "y": 7.0, "color": "#ffc880", "radius": 22, "intensity": 0.5, "effect": "fire"},
+          {"x": 15.2, "y": 7.2, "color": "#ffc880", "radius": 22, "intensity": 0.5, "effect": "fire"},
+          {"x": 11.6, "y": 1.9, "color": "#ffc880", "radius": 22, "intensity": 0.5, "effect": "fire"},
+          {"x": 10.4, "y": 7.7, "color": "#ffc880", "radius": 30, "intensity": 0.6, "effect": "fire"}
+        ],
+        "variants": <%= v_door_green %>},
       "outdoor": { "openSides": ["west", "south"], "surround": [
         { "image": "eh04_surround_square_sea", "x": -16.0, "y": -10.0, "parallax": 0 },
         { "image": "eh04_surround_square_ruins", "x": -11.1875, "y": 0.0, "parallax": 0.12 }
