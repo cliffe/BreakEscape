@@ -413,7 +413,7 @@ v_credit = {
     'handed_cultist' => 'Rhys Morgan took his keepsake down to the harbour the same night.',
     'helped_innocent' => "Rhys Morgan's photos of the hotel's fire doors reached the papers. It did not open next season.",
     'standing' => 'Rhys Morgan held the fire door open at two in the morning.',
-    'untouched' => 'Rhys Morgan checked out at seven and was not seen on this coast again.',
+    'untouched' => 'Rhys Morgan checked out at seven and went home.',
     'errand_open' => 'Rhys Morgan checked out still asking after his keepsake.'
   },
   'grace' => {
@@ -1423,7 +1423,8 @@ end
 <%# (v_wronged_n), cultists left standing (v_standing_n) and cultists handed their keepsake (pq_altar_waves), each 0, 1 or 2+. %>
 <%# A night that stopped no cultist has one why row of its own, and the others stand down. A fed night keeps its own card. %>
 <% v_why_guard = "(globalVars.v_none_stopped !== true || globalVars.village_grade === 'fed')" %>
-            { "text": "You didn't stop a single cultist.", "condition": "globalVars.v_none_stopped === true && globalVars.village_grade !== 'fed'" },
+            { "text": "You didn't stop a single cultist.", "condition": "globalVars.v_none_stopped === true && globalVars.v_wronged_n === 0 && globalVars.village_grade !== 'fed'" },
+            { "text": "You didn't stop a single cultist, and you left someone innocent badly hurt.", "condition": "globalVars.v_none_stopped === true && globalVars.v_wronged_n >= 1 && globalVars.village_grade !== 'fed'" },
             { "text": "You caught every cultist and hurt nobody else.", "condition": <%= "globalVars.v_wronged_n === 0 && globalVars.v_standing_n === 0 && globalVars.pq_altar_waves === 0 && #{v_why_guard}".to_json %> },
 <% v_why_cond = ->(var, n) { n == 2 ? "globalVars.#{var} >= 2" : "globalVars.#{var} === #{n}" } %>
 <% v_why_words = {
