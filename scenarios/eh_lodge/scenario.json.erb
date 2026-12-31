@@ -1033,8 +1033,8 @@
         },
         <%# Office life slice 1: the Net-mender's work. He mends here from the north side, with his back to the porch door. %>
         {
-          "type": "notes",
-          "id": "lodge_quay_net_pile", "noticeStyle": "panel",
+          "type": "sideboard",
+          "id": "lodge_quay_net_pile",
           "name": "Net pile",
           "takeable": false,
           "position": { "x": 7.6, "y": 5.3 },
@@ -1048,11 +1048,11 @@
           }
         },
         <%# Office life slice 2C: the Net-mender's second work spot (the pots), the quay edge, his flask and the rain barrel. Two bollards share a sprite: listed in map order so each claims its own. %>
-        {"type": "notes", "id": "lodge_quay_pots", "noticeStyle": "panel", "name": "Lobster pots", "takeable": false, "position": {"x": 18.0, "y": 4.0}, "sprite": "eh_lodge_pot_stack", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.4}}},
-        {"type": "notes", "id": "lodge_quay_bollard_steps", "noticeStyle": "panel", "name": "Iron bollard", "takeable": false, "position": {"x": 5.0, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.8}}},
-        {"type": "notes", "id": "lodge_quay_bollard_end", "noticeStyle": "panel", "name": "Iron bollard", "takeable": false, "position": {"x": 14.38, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.3, "dy": -0.8}}},
-        {"type": "notes", "id": "lodge_quay_flask", "noticeStyle": "panel", "name": "Hip flask", "takeable": false, "position": {"x": 10.3, "y": 4.7}, "sprite": "eh_hip_flask", "private": true, "owner": ["ded_l_netmender"], "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.6}}},
-        {"type": "notes", "id": "lodge_quay_water_barrel", "noticeStyle": "panel", "name": "Water barrel", "takeable": false, "position": {"x": 17.19, "y": 6.47}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0.5}}}
+        {"type": "sideboard", "id": "lodge_quay_pots", "name": "Lobster pots", "takeable": false, "position": {"x": 18.0, "y": 4.0}, "sprite": "eh_lodge_pot_stack", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.4}}},
+        {"type": "sideboard", "id": "lodge_quay_bollard_steps", "name": "Iron bollard", "takeable": false, "position": {"x": 5.0, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.8}}},
+        {"type": "sideboard", "id": "lodge_quay_bollard_end", "name": "Iron bollard", "takeable": false, "position": {"x": 14.38, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.3, "dy": -0.8}}},
+        {"type": "sideboard", "id": "lodge_quay_flask", "name": "Hip flask", "takeable": false, "position": {"x": 10.3, "y": 4.7}, "sprite": "eh_hip_flask", "private": true, "owner": ["ded_l_netmender"], "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.6}}},
+        {"type": "sideboard", "id": "lodge_quay_water_barrel", "name": "Water barrel", "takeable": false, "position": {"x": 17.19, "y": 6.47}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0.5}}}
       ]
     },
     "lodge_porch": {
@@ -1622,7 +1622,7 @@
                 {
                   "type": "hint",
                   "title": "Keylogger fitted",
-                  "message": "It will record each sign-in on this PC."
+                  "message": "It will record each sign-in on this PC. Nobody will sit down here while you're standing over it."
                 }
               ]
             }
@@ -3512,8 +3512,8 @@
           "sprite": "lodge_cable1",
           "takeable": false,
           "position": {
-            "x": 5.05,
-            "y": 3.25,
+            "x": 5.4,
+            "y": 3.3,
             "elevation": 20
           },
           "interactable": true,
@@ -3568,7 +3568,7 @@
                 {
                   "type": "hint",
                   "title": "Keylogger fitted",
-                  "message": "It will record each sign-in on this PC."
+                  "message": "It will record each sign-in on this PC. Nobody will sit down here while you're standing over it."
                 }
               ]
             }
@@ -3646,8 +3646,8 @@
           "sprite": "undercounter_fridge1"
         },
         {
-          "type": "notes",
-          "id": "lodge_bar_counter", "noticeStyle": "panel",
+          "type": "water_glass",
+          "id": "lodge_bar_counter",
           "_comment": "A glass on the serving counter, not the counter itself: the counter is on the map's tables layer, which a scenario object cannot claim (a claim would draw a second counter).",
           "name": "Water jug",
           "takeable": false,
@@ -3915,7 +3915,7 @@
           "takeable": true,
           "droppable": true,
           "needsTag": "lodge_av_kit",
-          "observations": "The speaker's slide clicker. It belongs in the AV cupboard by the front door. Ravi Menon puts stray kit away the moment he sees it, and once it's in, it stays in."
+          "observations": "The speaker's slide clicker. It belongs on the AV shelf. Ravi Menon puts stray kit away the moment he sees it, and once it's there, it stays there."
         },
         {
           "type": "clipboard",
@@ -4804,7 +4804,7 @@
                 {
                   "type": "hint",
                   "title": "Keylogger fitted",
-                  "message": "It will record each sign-in on this PC."
+                  "message": "It will record each sign-in on this PC. Nobody will sit down here while you're standing over it."
                 }
               ]
             }
