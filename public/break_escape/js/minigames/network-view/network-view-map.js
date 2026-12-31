@@ -27,8 +27,7 @@ import {
     refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines
 } from './ops-model.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
-import { attacksFor, noUsualFit } from './attack-fit.js';
-import { SUCCESS_NEXT, NO_ATTACK_FITS_TEXT, NO_ATTACKS_TEXT } from './attack-words.js';
+import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
@@ -563,7 +562,7 @@ export class MapRenderer extends PanelsRenderer {
         return glance + this.kindHtml(f) + this.attacksHtml(row, f) + this.resultHtml(row, f);
     }
 
-    /** The held attacks that suit this finding's service, as picks (one is chosen; the panel's Run runs it). */
+    /** The held attacks, as picks (one is chosen; the panel's Run runs it). */
     attacksHtml(row, f) {
         if (!canTryOn(this.view, row, f)) return '';
         const worked = workedOn(this.view, f, this.scene?.workedBy);
@@ -572,8 +571,8 @@ export class MapRenderer extends PanelsRenderer {
         const show = mode === 'show';
         const asked = this.hintFitsBy.get(f.id) || null;
         const fits = show ? fitsOf(this.view, f).map(t => t.id) : (asked || []);
-        const listed = attacksFor(this.view, row, f);
-        const held = techniqueList(this.view).filter(t => listed.includes(t.id) || fits.includes(t.id));
+        // Every held attack, as on origin/main: leaving one out because it does not suit would give the answer away
+        const held = techniqueList(this.view);
         // Only where the server's fits are already shown are they put first
         const cards = show ? [...held.filter(t => fits.includes(t.id)), ...held.filter(t => !fits.includes(t.id))] : held;
         const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
@@ -598,14 +597,13 @@ export class MapRenderer extends PanelsRenderer {
                 + progress(t.id)
                 + '</li>';
         }).join('');
-        const unusual = noUsualFit(this.view, row, f) ? `<p class="network-ask-none">${NO_ATTACK_FITS_TEXT}</p>` : '';
         const none = !held.length ? `<p class="network-ask-none">${NO_ATTACKS_TEXT}</p>`
             : (asked && !asked.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '');
         const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
         const hintBtn = mode === 'ask' && !asked && held.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';
-        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${MAP_TEXT.attacks}</p>${failed}${missing}${unusual}`
+        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${MAP_TEXT.attacks}</p>${failed}${missing}`
             + `<ul class="nv-attack-list">${items}</ul>${none}${hintBtn}</div>`;
     }
 
