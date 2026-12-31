@@ -13,6 +13,7 @@ const G = await load('terminal-grammar.js');
 const F = await load('terminal-format.js');
 const C = await load('view-controls.js');
 const FW = await load('cli-gen/framework-console.js');
+const D = await load('cli-gen/defaults.js');
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const SHELL = Object.freeze({ prompt: 'shell', module: null, technique: null });
@@ -66,33 +67,61 @@ test('nothing the Terminal draws names a class before it is shown', () => {
     for (const { name, v } of views) clean(everything(v, new Set()), name);
 });
 
-test('a shown finding gets its real words back, and only that one', () => {
-    const { v } = views.find(x => G.modulesOf(x.v).length > 1);
-    const [a, b] = G.modulesOf(M.maskKinds(v, new Set()));
-    const seen = M.maskKinds(v, new Set([a.findingId]));
-    const after = G.modulesOf(seen);
-    assert.equal(after[0].module, 'admin_page/default_creds_x');
-    assert.equal(after[1].module, b.module);
-    assert.match(textOf(FW.info(seen, { prompt: 'msf', module: a.findingId })), /Default login/);
-    clean(textOf(FW.info(seen, { prompt: 'msf', module: b.findingId })), 'the other finding');
+// Held attacks, keyed by their realism ids: the console's modules are these aimed at each finding
+const CARDS = { default_logins: { name: 'Held attack A' }, missing_updates: { name: 'Held attack B' } };
+const armed = (v) => ({ ...v, techniques: clone(CARDS) });
+const consoleText = (v) => G.modulesOf(v).map(m => {
+    const mode = { prompt: 'msf', module: m.findingId, technique: m.attackId };
+    return [textOf(FW.info(v, mode)), textOf(FW.showOptions(v, mode)), FW.promptMark(mode, v)].join('\n');
+}).concat(textOf(FW.search(v, ''))).join('\n');
+
+test('with attacks held, the console says the same whatever a finding\'s kind is, shown or not', () => {
+    let compared = 0;
+    for (const { name, v } of views) {
+        const w = armed(v);
+        if (!G.modulesOf(w).length) continue;
+        const other = clone(w);
+        for (const r of [...(other.hosts || []), ...(other.networks || []).flatMap(b => b.hosts || [])]) {
+            for (const f of r.findings || []) f.class = f.class === 'misconfig' ? 'default_creds' : 'misconfig';
+        }
+        const all = new Set(G.modulesOf(w).map(m => m.findingId));
+        const before = consoleText(M.maskKinds(w, new Set()));
+        assert.equal(consoleText(M.maskKinds(other, new Set())), before, `${name}: the kind changes what is drawn`);
+        // Only the advisory id may differ: a mission's written id is held back until the finding is shown
+        const bare = (text) => text.replace(/VDB-\d{4}-\d+|unpatched/g, 'ID');
+        assert.equal(bare(consoleText(M.maskKinds(w, all))), bare(before), name);
+        assert.ok(!before.includes('admin_page/default_creds_x'), `${name}: a mission's own module is not shown`);
+        compared += 1;
+    }
+    assert.ok(compared > 0);
 });
 
-test('the neutral module path and check_<alias> work before and after, sending the same offer', () => {
+test('a shown finding gets its real words back, and only that one', () => {
+    const { v } = views.find(x => G.modulesOf(armed(x.v)).length > 1 && new Set(G.modulesOf(armed(x.v)).map(m => m.findingId)).size > 1);
+    const ids = [...new Set(G.modulesOf(armed(v)).map(m => m.findingId))];
+    const find = (w, id) => [...(w.hosts || []), ...(w.networks || []).flatMap(b => b.hosts || [])].flatMap(r => r.findings || []).find(f => f.id === id);
+    const seen = M.maskKinds(v, new Set([ids[0]]));
+    assert.deepEqual(find(seen, ids[0]), find(v, ids[0]), 'the shown finding is as served');
+    assert.equal(find(seen, ids[1]).class, undefined, 'the other keeps its kind hidden');
+    assert.notDeepEqual(find(seen, ids[1]), find(v, ids[1]));
+});
+
+test('a module path and number, and confirm <alias>, send the same offer before and after a finding is shown', () => {
     let tried = 0;
     for (const { v } of views) {
-        const offers = C.offers(v, {});
+        const w = armed(v);
+        const offers = C.offers(w, {});
         for (const offer of offers.filter(o => o.action === 'confirm')) {
             const id = offer.ids.findingId;
-            const m = G.modulesOf(M.maskKinds(v, new Set())).find(x => x.findingId === id);
+            const m = G.modulesOf(M.maskKinds(w, new Set())).find(x => x.findingId === id);
             if (!m) continue;
             for (const shown of [new Set(), new Set([id])]) {
-                for (const word of [m.module, `check_${m.alias}`]) {
-                    for (const line of [`msf > use ${word}; check`]) {
-                        const r = G.parse(line, offers, M.maskKinds(v, shown), SHELL);
-                        assert.equal(r.kind, 'offer', JSON.stringify(r));
-                        assert.deepEqual(r.offer, offer);
-                        tried += 1;
-                    }
+                const lines = [`msf > use ${m.number}; check`, `confirm ${m.alias}`, ...(m.shared ? [] : [`msf > use ${m.module}; check`])];
+                for (const line of lines) {
+                    const r = G.parse(line, offers, M.maskKinds(w, shown), SHELL);
+                    assert.equal(r.kind, 'offer', `${line} ${JSON.stringify(r)}`);
+                    assert.deepEqual(r.offer, offer);
+                    tried += 1;
                 }
             }
         }
@@ -107,7 +136,7 @@ test("'show' mode and no mode hand back the same view and answer, and take no ex
             assert.equal(M.maskKinds(w, new Set()), w);
             const answer = { findings: [] };
             assert.equal(M.maskAnswer(w, answer), answer);
-            assert.ok(G.modulesOf(w).every(m => m.spare.length === 0));
+            assert.deepEqual(G.modulesOf(armed(w)).map(m => m.module), G.modulesOf(armed({ ...v, techniqueHints: 'ask' })).map(m => m.module));
         }
         const before = clone(v);
         M.maskKinds(v, new Set());
@@ -120,20 +149,21 @@ test('the severity word stands alone', () => {
 });
 
 test('a finding with no severity has no risk line and no stand-in word', () => {
-    const view = { techniqueHints: 'ask', hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
+    const view = { techniqueHints: 'ask', techniques: clone(CARDS), hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
         findings: [{ id: 'x1', alias: 'f1', service: 'web', status: 'unconfirmed', summary: 'Something.' }] }] };
     const seen = M.maskKinds(view, new Set());
-    const out = [textOf(FW.info(seen, { prompt: 'msf', module: 'x1' })), textOf(F.formatListing(seen, { kindShown: new Set() }))].join('\n');
+    const out = [textOf(FW.info(seen, { prompt: 'msf', module: 'x1', technique: 'default_logins' })), textOf(F.formatListing(seen, { kindShown: new Set() }))].join('\n');
     assert.ok(!/Risk:|undefined|\bLow\b/.test(out), out);
 });
 
 test('the title names the type and the risk line the severity, never the two together', () => {
-    const view = { techniqueHints: 'ask', hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
+    const view = { techniqueHints: 'ask', techniques: clone(CARDS), hosts: [{ id: 'web', services: [{ name: 'web', label: 'Admin page' }],
         findings: [{ id: 'x1', alias: 'f1', service: 'web', class: 'default_creds', severity: 'high', status: 'unconfirmed' }] }] };
     for (const [shown, title] of [[new Set(['x1']), 'Factory password still set on Admin page'], [new Set(), 'Possible weakness on Admin page']]) {
         const seen = M.maskKinds(view, shown);
-        const lines = textOf(FW.info(seen, { prompt: 'msf', module: 'x1' })).split('\n');
-        assert.ok(lines.includes(`Title: ${title}`), lines.join(' / '));
+        const f = seen.hosts[0].findings[0];
+        assert.equal(D.findingCli(f, seen.hosts[0].services[0]).title, title);
+        const lines = textOf(FW.info(seen, { prompt: 'msf', module: 'x1', technique: 'default_logins' })).split('\n');
         assert.ok(lines.includes('Risk: High'), lines.join(' / '));
     }
 });
