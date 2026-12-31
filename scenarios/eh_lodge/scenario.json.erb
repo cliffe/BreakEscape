@@ -4237,8 +4237,7 @@
             "useFrom": {
               "dx": 0,
               "dy": 1.5
-            },
-            "chatter": "cooler"
+            }
           }
         },
         {
@@ -5132,9 +5131,11 @@
             "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 70, "jitterPct": 12 }
           },
           <%# Slice 2D3: she keeps to her office. Each need has two or more sources in it: tea (kettle, her mug),
-              work (files, ledgers, post basket), rest (chaise, a breather at the window). %>
+              work (files, ledgers, post basket), rest (chaise, a breather at the window).
+              2D6: the foyer too, so she can carry a moved sign-in sheet back to the stand (her nearest sources stay in the office). %>
           "needsRooms": [
-            "lodge_office"
+            "lodge_office",
+            "lodge_foyer"
           ],
           "interests": {
             "lodge_sign_in": {
