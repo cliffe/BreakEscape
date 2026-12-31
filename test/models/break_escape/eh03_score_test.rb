@@ -316,9 +316,13 @@ module BreakEscape
 
     test 'things that never hold anything are a look, not an empty container' do
       objects = @sc['rooms'].values.flat_map { |room| Array(room['objects']) }.index_by { |o| o['id'] }
-      %w[joan_drawer engine_clipboard].each do |id|
-        assert_equal ['notes', false], objects.fetch(id).values_at('type', 'takeable'), id
-        refute objects.fetch(id).key?('contents'), id
+      assert_equal ['notes', false], objects.fetch('joan_drawer').values_at('type', 'takeable')
+      refute objects.fetch('joan_drawer').key?('contents')
+      # SH32 (owner point 25): scenery has no text and no handled type, so it offers nothing to click.
+      %w[engine_clipboard galley_counter].each do |id|
+        obj = objects.fetch(id)
+        assert_equal false, obj['takeable'], id
+        %w[contents observations text].each { |k| refute obj.key?(k), "#{id} #{k}" }
       end
     end
 
