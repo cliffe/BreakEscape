@@ -230,7 +230,9 @@ export function modulesOf(view) {
             if (!attack || (entry && entry.console !== true)) continue;
             const userOption = (entry?.options || []).find(o => o.name === 'USERNAME');
             const base = { findingId: f.finding.id, alias: f.alias, finding: f.finding, row: f.row, service: f.service,
-                attackId: id, attack, entry, advisory, disclosure: cli.disclosure || '', user: userOption ? userOption.value : null };
+                attackId: id, attack, entry, advisory, disclosure: cli.disclosure || '',
+                // An option value that is itself a placeholder names no account: the fill's plain word stands
+                user: userOption && !/[{}]/.test(userOption.value) ? userOption.value : null };
             const values = moduleValues(base);
             out.push({
                 ...base,

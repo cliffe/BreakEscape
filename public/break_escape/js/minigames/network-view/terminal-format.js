@@ -57,18 +57,12 @@ const KIND_GROUPS = Object.freeze({
     pc: 'Computers', device: 'Devices', file_share: 'File shares', printer: 'Printers and devices', phone: 'Phones'
 });
 
-// The labels of the framework generator's `info` lines. Its TEMPLATES list leaves them out, so they are named here
-// (the Terminal prints them and Panels never does)
-const FRAMEWORK_INFO_LABELS = Object.freeze([
-    'Module: ', 'Title: ', 'Target: ', ', port ', 'Finding: ', 'Status: ', 'Risk: ', 'Summary: ', 'Because: '
-]);
-
 /** Everything the Terminal prints that Panels never shows. Shared texts (aliases, state words, results) are not here. */
 export const TERMINAL_ONLY_TEXT = Object.freeze([
     OPENING_TEXT, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, SET_TEXT, UNSET_TEXT, ALREADY_LISTED_TEXT,
     '$', 'msf >', 'msf (<module>) >',
     ...HOST_HEAD, ...HOST_ADDR_HEAD, ...RESOURCE_HEAD, ...SERVICE_HEAD, ...TECHNIQUE_HEAD,
-    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...FRAMEWORK_INFO_LABELS, ...GRAMMAR_TEXT
+    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...GRAMMAR_TEXT
 ]);
 
 // ---------------------------------------------------------------------------------------------
@@ -497,7 +491,7 @@ export function sweepListed(block, view) {
 export function localLines(result, view, mode, scene = {}) {
     const name = result?.name;
     const args = isObj(result?.args) ? result.args : {};
-    const inMode = { ...(isObj(mode) ? mode : {}), module: args.findingId ?? mode?.module ?? null };
+    const inMode = { ...(isObj(mode) ? mode : {}), module: args.findingId ?? mode?.module ?? null, technique: args.attackId ?? mode?.technique ?? null };
     switch (name) {
         case 'help': {
             const lines = helpFor(args.verb ?? null, mode);
