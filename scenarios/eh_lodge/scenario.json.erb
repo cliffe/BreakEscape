@@ -949,8 +949,9 @@
               "waitUntilIdle": true,
               "maxWaitMs": 60000
             },
-            <%# Office life slice 1: his routine stops for the tide's Deep One, the last bell, going below and the closed case; appended last. %>
-            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            <%# Office life slice 1: his routine stops for the tide's Deep One, the last bell, going below and the closed case; appended last.
+                2F: the tide hold is suspend_at_post, so a hold that lands mid-walk finishes the walk home (never stops in a doorway). %>
+            { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
             { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear && !globalVars.pq_last_bell && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "resume" },
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
             { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
@@ -2960,8 +2961,9 @@
                 "onceOnly": true,
                 "setVisible": false
               },
-            <%# Office life slice 2C: he stands still while the Deep One is in (he is not a runner: his walk-out hands over to ded_l_eddie_out), and has the late-evening holds the others have. Appended last. %>
-              { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            <%# Office life slice 2C: he stands still while the Deep One is in (he is not a runner: his walk-out hands over to ded_l_eddie_out), and has the late-evening holds the others have. Appended last.
+                2F: the tide hold is suspend_at_post, so a hold that lands mid-walk finishes the walk home (never stops in a doorway). %>
+              { "eventPattern": "global_variable_changed:tide_deep_in", "condition": "globalVars.tide_deep_in && !globalVars.tide_deep_clear", "onceOnly": false, "cooldown": 0, "needs": "suspend_at_post" },
               { "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "globalVars.tide_deep_clear && !globalVars.lodge_eddie_go && !globalVars.pq_last_bell && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "onceOnly": false, "cooldown": 0, "needs": "resume" },
               { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
               { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },

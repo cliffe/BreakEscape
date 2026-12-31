@@ -220,6 +220,44 @@ test('Siobhan is held at her desk while the Deep One is in (suspend_at_post), an
     assert.equal(d.held('ana'), false);
 });
 
+test('the walkers who do not run out are held at their post on the tide, never mid-walk (2F)', () => {
+    // Every needs walker without a walkOut on tide_deep_in: its tide hold must be suspend_at_post, so a hold that
+    // lands mid-walk finishes the walk home first (nobody stops in a doorway or stays on a shared seat).
+    const walkers = people(sc).filter(({ npc }) => npc.needs && !(npc.eventMappings || []).some((m) => m.walkOut
+        && m.eventPattern === 'global_variable_changed:tide_deep_in'));
+    assert.ok(walkers.length >= 2, 'some walkers stay put on the tide');
+    for (const { npc } of walkers) {
+        const ins = (npc.eventMappings || []).filter((m) => m.eventPattern === 'global_variable_changed:tide_deep_in' && m.needs
+            && m.condition !== 'false');
+        assert.ok(ins.length > 0, `${npc.id} is held on the tide`);
+        for (const m of ins) assert.equal(m.needs, 'suspend_at_post', `${npc.id}: the tide hold waits for the walk home`);
+    }
+    // Drive each one's real tide rows on the needs fixture: away, the walk finishes, held at post; a reload mid-walk
+    // holds at post; the clear releases (after a reload too).
+    for (const { npc } of walkers) {
+        if (npc.id === 'ded_l_secretary') continue;   // her own test above
+        const rows = (npc.eventMappings || []).filter((m) => /^global_variable_changed:tide_deep_(in|clear)$/.test(m.eventPattern)
+            && m.needs && m.condition !== 'false');
+        const wiring = JSON.parse(JSON.stringify(rows).split(npc.id).join('ana'));
+        const b = holdSession({ wiring });
+        awayAtMachine(b);
+        b.say('tide_deep_in');
+        assert.equal(b.held('ana'), false, `${npc.id}: not stopped away from post`);
+        assert.equal(b.st('ana').holdPending, true, `${npc.id}: walking home`);
+        assert.equal(b.saved('ana'), true, `${npc.id}: the hold is saved at once`);
+        const c = holdSession({ wiring, saved: b.save() });
+        assert.equal(c.held('ana'), true, `${npc.id}: held after a reload mid-walk`);
+        assert.equal(c.st('ana').atPost, true);
+        c.say('tide_deep_clear');
+        assert.equal(c.held('ana'), false, `${npc.id}: released on the clear after a reload`);
+        b.activate(); b.finish('ana'); b.step(1);
+        assert.equal(b.held('ana'), true, `${npc.id}: held on arrival`);
+        assert.equal(b.st('ana').atPost, true);
+        b.say('tide_deep_clear');
+        assert.equal(b.held('ana'), false, `${npc.id}: released on the clear`);
+    }
+});
+
 test('every runner sets the same <id>_ran when it leaves, declared false, never reset (R1 m3)', () => {
     for (const id of [...SUSPECTS, 'ded_l_steward', 'ded_l_barman']) {
         assert.equal(sc.globalVariables[`${id}_ran`], false, `${id}_ran is declared`);
