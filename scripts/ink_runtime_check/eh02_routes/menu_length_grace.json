@@ -1,4 +1,5 @@
-{ "globals": {}, "steps": [
-  {"note": "grace: no menu longer than six, whatever the errand, fight and event order"},
-  {"explore": {"talk": "grace", "events": [{"pq_v_grace_taken": true}, {"pq_v_grace_early": true}, {"pq_v_grace_taken": true, "pq_v_grace_ready": true}, {"pq_v_grace_lost": true}, {"pq_v_colin_beaten": true}], "maxChoices": 6}}
+{ "globals": {},
+  "steps": [
+  {"note":"grace: no menu longer than six, whatever the request, fight and event order"},
+  {"explore":{"talk":"grace","events":[{"pq_v_grace_wants":"int_finds"},{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true},{"pq_v_grace_lost":true},{"pq_v_colin_beaten":true}],"maxChoices":6}}
 ] }
