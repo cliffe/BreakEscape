@@ -132,10 +132,13 @@ module BreakEscape
       end
     end
 
-    test 'every role can find Default logins: the Hacker starts with it, the rest find it in lost property' do
+    test 'every role can find Default logins: the Hacker starts with it, the rest find it in the old gear cupboard' do
       found = placed.select { |item, _| item['id'] == 'card_default_logins_found' }
-      assert_equal [%w[default_logins lost_property]], found.map { |item, where| [item['technique_card'], where] }
+      assert_equal [%w[default_logins gear_cupboard]], found.map { |item, where| [item['technique_card'], where] }
       assert_equal 'technique_card', found.first.first['type']
+      # Lost property is in the start room, so the card there would give the Hacker's head start to everyone.
+      lost = placed.select { |_, where| where == 'lost_property' }.map { |item, _| item['type'] }
+      assert_not_includes lost, 'technique_card'
     end
 
     test 'choosing a role adds exactly its kit to the shared items' do
