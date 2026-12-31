@@ -774,6 +774,8 @@ export class NetworkViewMinigame extends MinigameScene {
         this.drawSwitch(ops && this.skinCapable);
         const want = ops && this.skinCapable ? this.skin : 'gui';
         if (want === this.mounted || !this.gameContainer) return;
+        // The machine open on the map is the player's place, not a pick: it is still open on the way back
+        if (this.renderer.chosen) this.openMachine = this.renderer.chosen;
         this.renderer.unmount();
         if (want === 'cli') {
             // Panels' header lines (status, message, stale, hint, Unplug) are not the Terminal's
@@ -784,6 +786,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this.renderer.mount(this.gameContainer, this.rendererCtx({ defer: true }));
         } else {
             this.renderer = this.newPanels();
+            this.renderer.chosen = this.openMachine ?? null;
             this.renderer.mount(this.gameContainer, this.rendererCtx());
         }
         this.mounted = want;
