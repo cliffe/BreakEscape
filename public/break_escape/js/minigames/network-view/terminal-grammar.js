@@ -102,7 +102,7 @@ const T = Object.freeze({
     HELP_CHECK_MSF: 'check: find out whether the selected module\'s finding is real (the game verb confirm does the same). It tests the finding, not the attack. Outside msfconsole, check <host> <service or port> looks for weaknesses in one service.',
     HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s name, as the techniques list shows it. Inside msfconsole, use selects a module.',
     HELP_USE_MSF: 'use <module or number>: select a module (one of your attacks aimed at one finding). Outside msfconsole, use <technique> on <alias> tries a technique.',
-    HELP_RUN: 'run (or exploit): run the selected module. Run check first: an untested finding is refused.',
+    HELP_RUN: 'run (or exploit): run the selected module. An untested finding is checked first; a false one stops there.',
     HELP_SEARCH: 'search [word]: list the modules. A word can be a product, a host, a finding or an advisory id.',
     HELP_INFO: 'info: describe the selected module, its finding and its references.',
     HELP_SET: 'set <option> <value>: RHOSTS or RPORT moves the module to another host or port; SESSION picks a session; the rest are labels.',
@@ -827,8 +827,8 @@ function doModuleCheck(st, args) {
     return offerResult(st, offer);
 }
 
-// `run` sends the use request for the selected attack and finding, as the Panels' Run does. An untested
-// finding is not refused here: the server refuses it, and the console prints why (requirement: pick freely, refuse on run).
+// `run` sends the use offer for the selected attack and finding, as the Panels' Run does. The scene sends it through
+// view-controls.js runAttack, which checks an untested finding first and stops on a false one, in both skins.
 function doRun(st, args) {
     if (args.length) return message(T.ONE_TARGET);
     const m = currentModule(st);

@@ -93,7 +93,7 @@ import {
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, printCardsText, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
 } from './view-texts.js';
-import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS } from './view-controls.js';
+import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier } from './terminal-format.js';
@@ -1158,6 +1158,11 @@ export class NetworkViewMinigame extends MinigameScene {
     dispatch(offer, echo) {
         const action = offer?.action;
         if (action === 'unplug') return this.unplugBox({ echo });
+        if (action === 'use') {
+            // Run tests first, then runs (view-controls.js runAttack): the typed line is echoed once, on the first request
+            this.noteActivity();
+            return runAttack(offer, this.currentOffers(), this.view, (o, i) => this.perform(o, { echo: i === 0 || echo === undefined ? echo : '' }));
+        }
         if (OPS_ACTIONS.includes(action)) {
             this.noteActivity();
             return this.perform(offer, { echo });

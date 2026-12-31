@@ -20,7 +20,7 @@
  */
 import {
     pendingKey, offersSweep, offersScan, offersCheck, offersConfirm, isOpsBlock, isHostRow,
-    rowServices, rowFindings, techniqueList, techniqueItemId, checkTarget, useTarget
+    rowServices, rowFindings, techniqueList, techniqueItemId, checkTarget, useTarget, findFinding, parseUseTarget
 } from './ops-model.js';
 import {
     SWEEP_TEXT, SCAN_TEXT, CHECK_TEXT, CONFIRM_TEXT, USE_TEXT, UNPLUG_TEXT,
@@ -229,3 +229,44 @@ export function offers(view, { pending = null, unplugJack = null } = {}) {
     }
     return out;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Run: test first, then run (DESIGN.md section 2, steps 5 and 6)
+// ---------------------------------------------------------------------------------------------
+
+/**
+ * What a Run sends, as a list of offers: for a use offer on an untested finding with its confirm
+ * open, the confirm and then the use; otherwise the use alone. `list` is the current offer list.
+ * Both skins' Run goes through `runAttack` below, so both send the same requests in the same order.
+ */
+export function runSteps(view, useOffer, list) {
+    if (useOffer?.action !== 'use') return useOffer ? [useOffer] : [];
+    const findingId = useOffer.ids?.findingId ?? parseUseTarget(useOffer.target)?.finding ?? null;
+    const hit = findingId ? findFinding(view, findingId) : null;
+    if (!hit || hit.finding.status !== 'unconfirmed') return [useOffer];
+    const confirm = (Array.isArray(list) ? list : []).find(o => o?.action === 'confirm' && o.target === hit.finding.id) || null;
+    return confirm ? [confirm, useOffer] : [useOffer];
+}
+
+/** Whether a Run goes on to the use after its confirm answered: only when the finding turned out real. */
+export function runGoesOn(answer) {
+    return !!answer && typeof answer === 'object' && answer.success !== false && answer.finding?.status === 'confirmed';
+}
+
+/**
+ * Sends a Run: `runSteps`, one after the other, through `send(offer, index)` (the scene's guarded
+ * `perform`, resolving `{ sent, answer }`). It stops after the confirm when that was turned away,
+ * refused, unanswered, or found the finding false: the confirm's own answer says why. A use that
+ * then gets no answer leaves the finding tested, so Run can be pressed again. Resolves like the
+ * last `send` made.
+ */
+export async function runAttack(useOffer, list, view, send) {
+    const steps = runSteps(view, useOffer, list);
+    let out = { sent: false };
+    for (let i = 0; i < steps.length; i++) {
+        out = await send(steps[i], i);
+        if (i < steps.length - 1 && !(out?.sent && runGoesOn(out.answer))) return out;
+    }
+    return out;
+}
+
