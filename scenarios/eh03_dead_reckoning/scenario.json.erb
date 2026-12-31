@@ -1012,12 +1012,14 @@ v_objs = {
 }
 # One footlocker per cabin, over the painted sea chest where the cabin has one. No lock (clue slice 3).
 # SB3: each cabin also has sea boots, a shelf over the bunk and a bunk drawer (topicClues.objectTexts, v_ot_rows); each
-# workplace has the person's snapshot and magazine. Positions are first guesses: check them in a render.
-v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [2.5, 4.3] }
+# workplace has the person's snapshot and magazine.
+# Footlocker and drawer are kept well apart (centres over 1.75 tiles) so a tap or E on one never opens the other.
+v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [3.0, 4.5] }
+v_drawer_at = { 'dev' => [1.06, 3.6], 'joan' => [1.06, 3.35], 'conor' => [3.2, 3.5], 'luis' => [2.95, 4.2], 'beatrix' => [1.3, 4.3] }
 %w[dev joan conor luis beatrix].each do |s|
   x, y = v_locker_at.fetch(s)
   f = v_first[s]
-  bx = x > 2 ? x - 1.2 : x + 1.2
+  bx, by = v_drawer_at.fetch(s)
   pins = v_pins.call
   v_objs["cabin_#{s}"] = [
     # Not locked: the interests clue is on the note on top; the bunk drawer's key is underneath.
@@ -1029,7 +1031,7 @@ v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 
     v_look.call("shelf_#{s}", "#{f}'s bunk shelf", 'lodge_book_stack1', 1.2, 1.9, 'A shelf over the bunk, crammed full.'),
     # The gold rule: the bunk drawer is locked, its key in the owner's own footlocker, so nothing in it is in sight, and
     # no one thing shuts it and the break-in at work together.
-    v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, y, 'A drawer under the bunk, with a small key lock.',
+    v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, by, 'A drawer under the bunk, with a small key lock.',
                [{ 'type' => 'notes', 'id' => "keepsake_#{s}", 'name' => 'Wrapped cloth', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Something wrapped in a cloth, at the back of the drawer.',
                   'text' => 'Something wrapped in a cloth.' }],
