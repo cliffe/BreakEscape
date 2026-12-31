@@ -90,3 +90,36 @@ test('no warning when the attack is listed', { skip }, () => {
     assert.deepEqual(warnings(scenario({ name: 'web', product: 'Forum', version: '1' }, 'unpatched')), []);
     assert.deepEqual(warnings({}), []);
 });
+
+const OLD = 'puts JSON.generate(check_old_attack_names(input))';
+
+test('old attack names in mission text and technique names are warned about', { skip }, () => {
+    const got = run(OLD, {
+        techniques: { read_in_clear: { name: 'Read in the clear' }, urgency: { name: 'Urgency' } },
+        rooms: { hall: { objects: [{ name: 'Technique: Default logins', text: 'Try "Missing updates" or \'Cover story\'.' }] } }
+    });
+    assert.equal(got.length, 5, got.join('\n'));
+    assert.match(got.join('\n'), /'techniques\.read_in_clear\.name' says 'Read in the clear'; that attack is now called 'Sniff sign-ins'/);
+    assert.match(got.join('\n'), /says 'Default logins'; that attack is now called 'Default account sign-in'/);
+});
+
+test('ordinary prose, author notes and new names are left alone', { skip }, () => {
+    assert.deepEqual(run(OLD, {
+        _comment: 'Fake sign-in page',
+        text: 'Urgency matters: default logins and shared accounts are common. Your cover story holds.',
+        name: 'Pretexting'
+    }), []);
+});
+
+test('ink lines are checked too, comments aside', { skip }, () => {
+    const got = run('puts JSON.generate(check_ink_old_attack_names(input, "x.ink"))',
+        ['// Forum reset module', 'You need the Forum reset module. // Read in the clear']);
+    assert.equal(got.length, 1, got.join('\n'));
+    assert.match(got[0], /'x\.ink' line 2 says 'Forum reset module'; that attack is now called 'Password-reset bypass'/);
+});
+
+test('every old name points at a listed attack and is not its current name', { skip }, () => {
+    const names = JSON.parse(readFileSync(join(root, 'config/break_escape/attack_names.json'), 'utf8')).techniques;
+    const old = run('puts JSON.generate(OLD_ATTACK_NAMES.merge(OLD_ATTACK_NAMES_IF_QUOTED))', {});
+    for (const [was, id] of Object.entries(old)) assert.notEqual(names[id].name, was);
+});

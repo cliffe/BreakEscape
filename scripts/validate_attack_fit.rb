@@ -4,8 +4,11 @@
 # (public/break_escape/js/minigames/network-view/attack-fit.js). A finding whose right card that
 # filter would leave out cannot be used there. This is the Ruby copy of the filter's kind rules;
 # test/js/validate-attack-fit.test.mjs runs both over the same services and fails if they differ.
-# One entry point, check_attack_fit, called by scripts/validate_scenario.rb. Fix the mission data,
-# never the list shown in play: a list bent round one finding would give the answer away.
+# Entry points called by scripts/validate_scenario.rb: check_attack_fit, and for attack names that
+# attack_names.json has replaced, check_old_attack_names (the scenario) and check_ink_old_attack_names
+# (each ink file). Fix the mission data, never the list shown in play: a list bent round one finding
+# would give the answer away.
+require 'json'
 require_relative '../lib/break_escape/network_model'
 
 module AttackFitRules
@@ -105,5 +108,66 @@ def check_attack_fit(json_data)
     remedy = AttackFitRules.remedy(card['worksOn']['class'], AttackFitRules.service_kind(rec[:service], pc_host: pc))
     "⚠️ WARNING: attack fit: service '#{rec[:service_name]}' finding '#{rec[:finding_id]}': the attack that " \
       "works on it ('#{id}') is not listed for this service, so on Tough the player cannot pick it. #{remedy}"
+  end
+end
+
+ATTACK_NAMES_FILE = File.expand_path('../config/break_escape/attack_names.json', __dir__)
+
+# Old card names (ATTACKS.md section 3) => technique id. These read as nothing but a card name, so
+# they are found anywhere in a text.
+OLD_ATTACK_NAMES = {
+  'Left-behind accounts' => 'leftover_accounts', 'Read in the clear' => 'read_in_clear',
+  'Fake sign-in page' => 'fake_page', 'Forum reset module' => 'forum_module',
+  'Field note: old forum builds' => 'forum_module'
+}.freeze
+# These are ordinary English too, so only a quotation counts: in quotes, after "Technique:", or as
+# the whole of a `name`.
+OLD_ATTACK_NAMES_IF_QUOTED = {
+  'Default logins' => 'default_logins', 'Missing updates' => 'missing_updates',
+  'Shared accounts' => 'shared_accounts', 'Urgency' => 'urgency', 'Cover story' => 'cover_story',
+  'Borrowed authority' => 'borrowed_authority'
+}.freeze
+
+def old_attack_names_in(text, whole_name: false)
+  found = OLD_ATTACK_NAMES.select { |old, _| text.include?(old) }
+  quoted = OLD_ATTACK_NAMES_IF_QUOTED.select do |old, _|
+    name = Regexp.escape(old)
+    (whole_name && text == old) || text.match?(/Technique: #{name}\b|["“‘]#{name}["”’]|(?<!\w)'#{name}'(?!\w)/)
+  end
+  found.merge(quoted)
+end
+
+def old_attack_name_warning(where, old, id)
+  entry = JSON.parse(File.read(ATTACK_NAMES_FILE, encoding: 'UTF-8'))['techniques'].fetch(id)
+  "⚠️ WARNING: old attack name: #{where} says '#{old}'; that attack is now called " \
+    "'#{entry['nameWithoutProduct'] || entry['name']}'. Use the new name."
+end
+
+def check_old_attack_names(json_data)
+  issues = []
+  walk = lambda do |node, path, key|
+    case node
+    when Array then node.each_with_index { |child, i| walk.call(child, "#{path}[#{i}]", key) }
+    when Hash
+      node.each do |k, child|
+        next if k.to_s.start_with?('_')
+
+        walk.call(child, path.empty? ? k.to_s : "#{path}.#{k}", k.to_s)
+      end
+    when String
+      old_attack_names_in(node, whole_name: key == 'name').each do |old, id|
+        issues << old_attack_name_warning("scenario.json.erb '#{path}'", old, id)
+      end
+    end
+  end
+  walk.call(json_data, '', nil)
+  issues
+end
+
+def check_ink_old_attack_names(ink_lines, source_ink_path)
+  ink_lines.each_with_index.flat_map do |line, i|
+    old_attack_names_in(line.sub(%r{(?<!:)//.*}, '')).map do |old, id|
+      old_attack_name_warning("'#{source_ink_path}' line #{i + 1}", old, id)
+    end
   end
 end

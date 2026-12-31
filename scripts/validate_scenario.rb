@@ -2368,6 +2368,7 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
         issues.concat(check_ink_dialogue_hazards(ink_lines, source_ink_path, valid_speakers))
         issues.concat(check_ink_set_tags(ink_lines, source_ink_path))
         issues.concat(check_ink_heard_tags(ink_lines, source_ink_path, json_data))
+        issues.concat(check_ink_old_attack_names(ink_lines, source_ink_path))
         issues.concat(realism_skin_ink_wording(ink_lines, source_ink_path)) if realism_skin_uses_services?(json_data)
       rescue => e
         # Non-fatal — file was already compiled successfully above
@@ -13972,6 +13973,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_log_rows') { check_log_rows(json_data) }
   run.call('check_network_ops') { check_network_ops(json_data) }
   run.call('check_attack_fit') { check_attack_fit(json_data) }
+  run.call('check_old_attack_names') { check_old_attack_names(json_data) }
   run.call('check_privilege') { check_privilege(json_data) }
   run.call('check_mfa') { check_mfa(json_data) }
   run.call('check_lock_step') { check_lock_step(json_data) }
