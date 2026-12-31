@@ -591,7 +591,7 @@ Does their row match a line of the key now?
 + [That's enough for now. #kind:leave] -> hub.choices
 + {not tool_bags_text} [Bags. #kind:ask] -> tool_bags_text
 + {not tool_devices_text} [Phones and computers. #kind:ask] -> tool_devices_text
-+ {not tool_raffle_text} [The raffle cards. #kind:ask] -> tool_raffle_text
++ {not tool_raffle_text} [The QR code scam. #kind:ask] -> tool_raffle_text
 + {not tool_vestry_text} [The vestry reader. #kind:ask] -> tool_vestry_text
 + {not tool_office_text} [The secretary's office. #kind:ask] -> tool_office_text
 // A thread left on this menu reopens here: once the way down is open, Go below is here too, last, with its warning
@@ -660,7 +660,7 @@ Some members post their dates on Tidings, on the library catalogue PC.
 
 === tool_raffle_text ===
 { lodge_blank_held:
-    You've got a blank card for this. Write a member's name on it.
+    You've got a QR code scam in your bag. Write a member's name on it.
     Gwen will do one too, or print your own once your laptop's into the raffle printer.
 - else:
     A raffle card with a code on it.

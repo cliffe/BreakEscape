@@ -732,23 +732,28 @@ module BreakEscape
       refute route_open?(scenario, walk, quayle[0], osint.call(quayle)), 'with the portal gone there is no PC for Quayle'
     end
 
-    # The three each role starts with (two for machines, one for talk).
+    # What each role starts with: the two shared cards plus the kit's own.
+    SHARED_TECHNIQUES = %w[default_logins borrowed_authority].freeze
     STARTING = {
-      'examiner' => %w[leftover_accounts read_in_clear borrowed_authority],
-      'technician' => %w[default_logins missing_updates urgency],
-      'con_artist' => %w[guessable_passwords shared_accounts cover_story],
-      'private_eye' => %w[default_logins missing_updates borrowed_authority]
+      'examiner' => [],
+      'technician' => %w[missing_updates leftover_accounts],
+      'con_artist' => %w[urgency cover_story],
+      'private_eye' => []
     }.freeze
+    # How many of a role's starting techniques fit the printer (the families are default, leftover and shared).
+    PRINTER_FITS = { 'examiner' => 1, 'technician' => 2, 'con_artist' => 1, 'private_eye' => 1 }.freeze
 
-    test 'each role starts with its three techniques, one of them good on the printer' do
+    test 'each role starts with its techniques, at least one of them good on the printer' do
       families = self.class.printer_families(lodge)
       assert_equal %w[default leftover shared], families.sort
+      cards_in = ->(items) { R.list(items).select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] } }
+      shared = cards_in.call(lodge['startItemsInInventory']) - ['forum_module']
+      assert_equal SHARED_TECHNIQUES.sort, shared.sort
       STARTING.each do |role, techniques|
-        kit = lodge.fetch('playerRoles').find { |r| r['id'] == role }['items']
-        cards = kit.select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
+        cards = cards_in.call(lodge.fetch('playerRoles').find { |r| r['id'] == role }['items'])
         assert_equal techniques.sort, cards.sort, role
-        fitting = cards.count { |t| (Array(lodge.dig('techniques', t, 'worksOn', 'families')) & families).any? }
-        assert_equal 1, fitting, "#{role}: techniques that fit the printer"
+        fitting = (shared + cards).count { |t| (Array(lodge.dig('techniques', t, 'worksOn', 'families')) & families).any? }
+        assert_equal PRINTER_FITS.fetch(role), fitting, "#{role}: techniques that fit the printer"
       end
     end
 
