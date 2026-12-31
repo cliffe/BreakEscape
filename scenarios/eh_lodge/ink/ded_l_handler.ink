@@ -364,7 +364,9 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 + [Where do I start? #kind:ask] -> tips
 + { not pq_finale and not anyone_fought() } [How do I accuse someone? #kind:ask] -> accuse_how
 + { not pq_finale } [The tide? #kind:ask] -> tide_how
-+ { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask] -> kit_menu
++ { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask]
+    What are you trying to get into?
+    -> kit_menu
 + { below_offered() } [Go below #kind:say] -> go_below
 
 = late_opt_in
