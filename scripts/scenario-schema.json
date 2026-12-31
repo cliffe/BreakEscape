@@ -3057,7 +3057,23 @@
         "verdictNoun": {
           "type": "object",
           "required": ["guilty", "clear"],
-          "properties": {"guilty": {"type": "string", "minLength": 1}, "clear": {"type": "string", "minLength": 1}},
+          "properties": {
+            "guilty": {"type": "string", "minLength": 1},
+            "clear": {"type": "string", "minLength": 1},
+            "outcome": {
+              "type": "object",
+              "description": "Optional own words for the end-of-case list: member and clear replace a row's opening (\"In the <guilty>.\" / \"Not in the <guilty>.\"), nobody the \"Nobody in the <guilty> was stopped.\" line, gotAway, outsider and errand the Stop-every-cultist aim's three reasons. Unset or blank: today's text.",
+              "properties": {
+                "member": {"type": "string", "minLength": 1, "maxLength": 60},
+                "clear": {"type": "string", "minLength": 1, "maxLength": 60},
+                "nobody": {"type": "string", "minLength": 1, "maxLength": 60},
+                "gotAway": {"type": "string", "minLength": 1, "maxLength": 60},
+                "outsider": {"type": "string", "minLength": 1, "maxLength": 60},
+                "errand": {"type": "string", "minLength": 1, "maxLength": 60}
+              },
+              "additionalProperties": false
+            }
+          },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
