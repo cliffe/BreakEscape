@@ -122,6 +122,42 @@ module BreakEscape
       }
     end
 
+    TECHNIQUE_GROUPS = %w[hacking social].freeze
+
+    # EH start screens: the role card's starting techniques (shared start cards and this role's),
+    # each { id, name, group, sentence, picture, art, extra, only }, and per group whether the role
+    # adds one beyond the shared kit (the card's "++"). Only names, sentences and art of STARTING
+    # cards: the registry's summary and worksOn never reach the page. A technique with no group is
+    # placed by its class (talk is social). extra: this role adds it to the shared kit; only: no
+    # other role or the shared kit has it.
+    def role_technique_view(role)
+      registry = scenario_data.is_a?(Hash) && scenario_data['techniques'].is_a?(Hash) ? scenario_data['techniques'] : {}
+      cards = ->(items) { Array(items).grep(Hash).select { |i| i['type'] == 'technique_card' && i['technique_card'].is_a?(String) } }
+      role_item_ids = player_roles.flat_map { |r| Array(r['items']).grep(Hash).map { |i| i['id'] } }.compact
+      # After a pick the role's items sit in the copy's start items too: they are not shared.
+      shared = cards.call(Array(scenario_data['startItemsInInventory']).grep(Hash).reject { |i| role_item_ids.include?(i['id']) })
+      mine = cards.call(role['items'])
+      others = player_roles.reject { |r| r['id'] == role['id'] }.flat_map { |r| cards.call(r['items']) }.map { |i| i['technique_card'] }
+      shared_ids = shared.map { |i| i['technique_card'] }
+      seen = {}
+      list = (shared + mine).filter_map do |card|
+        id = card['technique_card']
+        entry = registry[id]
+        next if seen[id] || !entry.is_a?(Hash)
+
+        seen[id] = true
+        extra = !shared_ids.include?(id)
+        {
+          'id' => id, 'name' => entry['name'].to_s, 'group' => technique_group(entry),
+          'sentence' => entry['sentence'].is_a?(String) ? entry['sentence'] : '',
+          'picture' => role_art_name(entry['picture']), 'art' => role_item_art(card),
+          'extra' => extra, 'only' => extra && !others.include?(id)
+        }
+      end
+      boost = TECHNIQUE_GROUPS.index_with { |g| list.any? { |t| t['group'] == g && t['extra'] } }
+      { 'techniques' => list, 'boost' => boost }
+    end
+
     # The sync's read-only list: player_role and the roles' starting settings for a game whose
     # copy has roles, else [].
     def server_role_global_names
@@ -131,12 +167,20 @@ module BreakEscape
 
     private
 
+    def technique_group(entry)
+      return entry['group'] if TECHNIQUE_GROUPS.include?(entry['group'])
+
+      entry['worksOn'].is_a?(Hash) && entry['worksOn']['class'] == 'talk' ? 'social' : 'hacking'
+    end
+
     def role_refusal(reason, message, status)
       { status: status, body: { success: false, reason: reason.to_s, error: message } }
     end
 
     def role_item_art(item)
-      role_art_name(item['sprite'] || item['texture'] || item['type'])
+      # A technique card with no picture of its own shows its technique's (EH start screens)
+      technique = item['technique_card'] && scenario_data['techniques'].is_a?(Hash) && scenario_data['techniques'][item['technique_card']]
+      role_art_name(item['sprite'] || item['texture'] || (technique.is_a?(Hash) && technique['picture']) || item['type'])
     end
 
     # An object art name (assets/objects/<name>.png) safe to put in a path, or nil.
@@ -198,9 +242,11 @@ module BreakEscape
     # Called at the end of initialize_player_state: seed the memo and either the role's globals
     # (a Restart of a game with a role) or the baseline (a game still waiting for its pick).
     def seed_player_role_state!
-      return unless player_roles?
+      # A start-screens mission without roles still needs the baseline: the difficulty is taken
+      # only before progress (StartScreens#start_screens_open?).
+      return unless player_roles? || start_screens?
 
-      player_state[ROLE_GLOBALS_MEMO_KEY] = role_owned_global_names
+      player_state[ROLE_GLOBALS_MEMO_KEY] = role_owned_global_names if player_roles?
       if player_role_id
         apply_player_role_globals!
       else

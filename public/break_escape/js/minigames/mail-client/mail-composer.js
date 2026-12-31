@@ -1577,7 +1577,8 @@ export class MailComposer {
                 // the same "Stuck?" disclosure the Case file board uses. It names a source,
                 // never the value, so the gate line itself stays neutral.
                 let stuckEl = null;
-                if (isStr(slot.stuck) && slot.stuck.trim()) {
+                // Tough (EH start screens) hides this hint layer: window.beHintLayers is false
+                if (isStr(slot.stuck) && slot.stuck.trim() && globalThis.beHintLayers !== false) {
                     stuckEl = this._stuckPointer(slot.stuck);
                     field.appendChild(stuckEl);
                 }

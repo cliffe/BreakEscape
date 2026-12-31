@@ -651,6 +651,20 @@ const vmSteps = createVmSteps({
       await pause(speed.step);
       return r;
     },
+    // Follows a character who is walking; {"interact":true} acts on arrival, {"timeoutMs":n} sets the limit
+    walkTo: async (c) => {
+      const opts = { interact: !!c.interact, ...(c.timeoutMs ? { timeoutMs: c.timeoutMs } : {}) };
+      const r = await page.evaluate(([id, o]) => window.__test.walkTo(id, o), [c.id, opts]);
+      if (c.interact) await page.evaluate(n => window.__test.waitFrames(n), speed.settleFrames);
+      await pause(speed.step);
+      return r;
+    },
+    // Needs characters: npc = the character, id = the object
+    sendTo: (c) => page.evaluate(([npc, id, o]) => window.__test.needs.sendTo(npc, id, o),
+      [c.npc, c.id, c.useSeconds ? { useSeconds: c.useSeconds } : {}]),
+    waitUntilUsing: (c) => page.evaluate(([npc, id, o]) => window.__test.needs.waitUntilUsing(npc, id, o),
+      [c.npc, c.id || null, c.timeoutMs ? { timeoutMs: c.timeoutMs } : {}]),
+    where: (c) => page.evaluate(npc => window.__test.needs.where(npc), c.npc),
     interact: async (c) => {
       const r = await page.evaluate(id => window.__test.interact(id), c.id);
       await page.evaluate(n => window.__test.waitFrames(n), speed.settleFrames);

@@ -792,6 +792,9 @@
         "properties": {
           "name": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What the card is called to the player." },
           "summary": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Plain text, game design terms: what the technique is, never how to carry it out." },
+          "group": { "type": "string", "enum": ["hacking", "social"], "description": "EH start screens: the role card's group row, Hacking or Social Engineering. Required for a starting card when the mission sets startScreens." },
+          "sentence": { "type": "string", "minLength": 1, "maxLength": 160, "description": "EH start screens: one plain sentence, shown on hover, focus or tap on the role card, saying what the technique does. Required for a starting card when the mission sets startScreens." },
+          "picture": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$", "description": "EH start screens: object art name (assets/objects/<name>.png) for the technique on the role card. Default: the group picture, then the card's own art." },
           "worksOn": {
             "type": "object", "additionalProperties": false, "patternProperties": { "^_": {} },
             "description": "Which findings the card can be used on: the class, and optionally a product (equal to a service's product) and an explicit list of exact versions. No version comparison. Class talk is a technique for talking to people: it fits no finding, and the Notebook says so.",
@@ -920,6 +923,10 @@
         { "type": "boolean", "enum": [false] }
       ],
       "description": "The one-off narrator toast shown the first time a watcher catches a lockpick (systems/lockpick-catch.js). Absent: the generic line. false: no toast. A string: that text replaces the line (plain text, never HTML)."
+    },
+    "startScreens": {
+      "type": "boolean",
+      "description": "EH start screens: true asks, before a new game starts, for You (player settings and avatar), Difficulty (easy, normal, tough) and, with playerRoles, the role, in that order with Back. The difficulty is kept per game in player_state (playerDifficulty). Starting technique cards then need group and sentence in techniques. A mission without it is unchanged."
     },
     "playerRoles": {
       "type": "array",
@@ -8800,7 +8807,7 @@
           "type": "array",
           "items": { "type": "integer" }
         },
-        "codeFoundIn": { "x-serverOnly": true, "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Captured passwords button: ids of the readable objects that state this PIN or password lock's code (requires) outright. The server lists the code once the player has read one; never a code the player must work out. Server-only: never sent to the browser. Checked by scripts/validate_found_codes.rb." },
+        "codeFoundIn": { "x-serverOnly": true, "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Captured passwords button: ids of the readable objects that state this PIN or password lock's code (requires) outright, or, on a sign-in PC (lockType login), the password of an account it admits. The server lists the code once the player has read one; never a code the player must work out. A sign-in note lists the password the note states, and only while the account signs in with that password now (a note with the old password stops at a desk reset; a note with the issued one starts then), and a PIN or password lock's code is never offered at a sign-in. Server-only: never sent to the browser. Checked by scripts/validate_found_codes.rb." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
         "accessDeniedLine": { "type": "string", "minLength": 1, "maxLength": 199, "description": "Opt-in, on an object with lockType rfid and an access list: the reader's refusal line in the world's terms, in place of the engine's sentence. Shown in the refusal toast when no held card is on the list, and in the card copier when a tapped card or a played-back copy is refused (after 'The clone works.' for a copy). Not read on doors or rooms. Plain text, one or two short sentences, no line breaks, under 200 characters; UI only, not voiced. It ships to the client with the room, so describe the reader, never name the people on its list (a role or kind of badge is fine). Linted by scripts/validate_social/options.rb" },
@@ -9046,7 +9053,7 @@
           },
           "additionalProperties": false
         },
-        "officeType": { "type": "string", "enum": ["desk_pc", "coffee", "kettle", "cooler", "fridge", "microwave", "sofa", "copier", "shredder", "filing", "post_tray", "desk_phone"], "description": "With officePresets: the affordance preset this object takes, by role instead of by type (wins over type). filing, post_tray and desk_phone are reached only this way." },
+        "officeType": { "type": "string", "enum": ["desk_pc", "coffee", "kettle", "cooler", "fridge", "microwave", "sofa", "copier", "shredder", "filing", "post_tray", "desk_phone", "window", "fire", "stove", "sink", "washer", "bed"], "description": "With officePresets: the affordance preset this object takes, by role instead of by type (wins over type). filing, post_tray, desk_phone and the household presets (window: fresh_air, fire: warmth, stove: hunger, sink: thirst, washer: chores, bed: rest) are reached only this way." },
         "receptacle": {
           "type": "object",
           "description": "A place a held droppable item can be put ('Put in <label>' in the bag menu, systems/receptacle-drop.js) instead of dropped on the floor. The put emits item_dropped:<itemId> with data.into = this object's id.",

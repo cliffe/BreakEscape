@@ -48,6 +48,7 @@ module BreakEscape
                                         :deduction_shot, # EH1: the revolver's shot (T4 4.4)
                                         :doom_add, # doom bar (doom_tick takes the narrow row, below)
                                         :role_page, :choose_role, # EH1: choose a role
+                                        :difficulty_page, :choose_difficulty, # EH start screens
                                         :writable_cards, :make_writable_card, # EH1: blank cards
                                         :technique_deductions, :answer_technique_deduction, # EH1: worked out
                                         :technique_hints, :set_technique_hints] # EH1: the player's matching switch
@@ -134,7 +135,7 @@ module BreakEscape
                                           :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_quest_ask, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
                                           :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read,
                                           :deduction_shot,
-                                          :choose_role]
+                                          :choose_role, :choose_difficulty]
 
     # GET /games/new?mission_id=:id
     # Show VM set selection page for VM-required missions
@@ -264,6 +265,16 @@ module BreakEscape
       # EH1: a mission with playerRoles asks "What do you bring?" once, after the character and
       # before any play. Only a pick the server would take sends the player there (no loop).
       # Anyone, not only the player: a viewer's page would sync, and that would cost the player the pick.
+      # EH start screens (startScreens: true): You, then Difficulty, before the role. The configuration
+      # page's Save goes on to the Difficulty page (PlayerPreferencesController#update). Never for a
+      # game under way (Game#start_screens_open?).
+      # Anyone else (staff, observer) goes to the read-only Difficulty page: the configuration page
+      # would save THEIR avatar and send them back here, round and round.
+      if @game.difficulty_choice_needed?
+        redirect_to(@game.player == current_player ? configuration_path(game_id: @game.id) : difficulty_page_game_path(@game))
+        return
+      end
+
       redirect_to role_page_game_path(@game) and return if @game.role_choice_needed?
 
       @shell_links = shell_links_for(@game)
@@ -2393,6 +2404,14 @@ module BreakEscape
       @choice_pending = @game.role_choice_needed?
       @can_choose = @choice_pending && @game.player == current_player
       @game_url = game_page_path_for(@game)
+      # EH start screens: technique rows, Back to Difficulty and the last pick preselected
+      if @game.start_screens?
+        @start_screens = true
+        @role_techniques = @game.player_roles.to_h { |role| [role['id'], @game.role_technique_view(role)] }
+        @role_prefill = @game.role_prefill if @can_choose
+        @back_url = difficulty_page_game_path(@game) if @can_choose
+        viewer_way_back if @choice_pending && !@can_choose
+      end
       render :role, layout: false
     end
 
@@ -2410,6 +2429,50 @@ module BreakEscape
       body = body.merge(redirect_url: game_page_path_for(@game)) if result[:status] == :ok
       render json: body, status: result[:status]
     end
+
+    # GET /games/:id/difficulty -- EH start screens: Easy, Normal or Tough, three big cards, with Back
+    # to You. Read-only once the game is under way (shows the saved word, or nothing).
+    def difficulty_page
+      authorize @game, :show? if defined?(Pundit)
+      return redirect_to(game_page_path_for(@game)) unless @game.start_screens?
+
+      @mission = @game.mission
+      @can_choose = @game.start_screens_open? && @game.player == current_player
+      @difficulty = @game.difficulty_prefill
+      @back_url = configuration_path(game_id: @game.id)
+      @game_url = game_page_path_for(@game)
+      @waiting = @game.difficulty_choice_needed? && !@can_choose
+      viewer_way_back if @waiting
+      render :difficulty, layout: false
+    end
+
+    # POST /games/:id/difficulty { difficulty } -- one of three words, only before the game starts,
+    # under the game lock (around_action). A second submit before then replaces the first (Back).
+    def choose_difficulty
+      authorize @game, :show? if defined?(Pundit)
+      unless @game.player == current_player
+        return render json: { success: false, reason: 'not_your_game', error: 'Only the player can choose the difficulty.' },
+                      status: :forbidden
+      end
+
+      result = @game.choose_difficulty!(params[:difficulty])
+      body = result[:body]
+      if result[:status] == :ok
+        next_url = @game.role_choice_needed? ? role_page_game_path(@game) : game_page_path_for(@game)
+        body = body.merge(redirect_url: next_url)
+      end
+      render json: body, status: result[:status]
+    end
+
+    # EH start screens: where someone who isn't the player goes back to from a start screen of a
+    # game that hasn't started ("Go to the game" would only bring them here again): the host's
+    # return page, else the mission list.
+    def viewer_way_back
+      links = shell_links_for(@game)
+      @viewer_back_url = links[:return_url].presence || root_path
+      @viewer_back_label = links[:return_label].presence || 'Back'
+    end
+    private :viewer_way_back
 
     # POST /games/:id/pin_dust { targetType, targetId, apply }
     # Dust a PIN pad with the fingerprint kit: answers the distinct digits of the PIN (sorted,

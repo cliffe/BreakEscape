@@ -106,3 +106,27 @@ test('CSS: the nudge frame is 2px, solid, no radius, no blur', () => {
     assert.ok(rule !== null, 'rule exists');
     assert.ok(/border:\s*2px solid/.test(rule[1]) && !/radius|blur|gradient/.test(rule[1]), '2px solid, no radius or blur');
 });
+
+test('Tough (window.beHintLayers false): no Hint button, no H key, no "Try Hint"; the Menu switch brings them back', () => {
+    const g = game();
+    g.hintReady = true;
+    const used = [];
+    g._action = a => used.push(a);
+    g.gameState = { isActive: true };
+    window.beHintLayers = false;
+    try {
+        assert.ok(!g._htmlFind().includes('data-action="hint"'), 'no button');
+        assert.ok(!g._findKeyLine().includes('H: hint'), 'the key is not offered');
+        g.nudged = false;
+        g._showNudge();
+        assert.equal(g.nudged, false);
+        assert.deepEqual(g.announced, []);
+        g._onKeyDown({ key: 'h', target: null, preventDefault() {}, stopPropagation() {} });
+        assert.deepEqual(used, []);
+        window.beHintLayers = true;
+        assert.ok(g._htmlFind().includes('data-action="hint"'));
+        assert.ok(g._findKeyLine().includes('H: hint'));
+    } finally {
+        delete window.beHintLayers;
+    }
+});

@@ -287,8 +287,20 @@ h1 {
   background: #87cefa;
 }
 
+/* Hidden to the eye, still focusable: the radios are one tab stop and the arrow keys move between
+   them. The card carries the focus ring. */
 .sprite-radio {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.sprite-card:has(.sprite-radio:focus-visible) {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
 }
 
 .sprite-info {
@@ -1126,6 +1138,7 @@ body.role-pick-page {
 .role-pick-fixed { margin-top: 12px; }
 
 /* The button and the link are one height, with the text in the middle of both */
+.role-pick-back,
 .role-pick-confirm,
 .role-pick-continue {
   display: inline-flex;
@@ -1148,6 +1161,7 @@ body.role-pick-page {
 @media (max-height: 480px) {
   .role-pick { padding: 8px 12px 64px; }
   .role-pick-bar { gap: 4px 16px; padding: 4px 12px; }
+  .role-pick-back,
   .role-pick-confirm,
   .role-pick-continue { height: 44px; }
   .role-pick-title { font-size: 20px; line-height: 24px; margin-bottom: 4px; }
@@ -1198,3 +1212,133 @@ body.role-pick-page {
 }
 
 .pp-role-readonly strong { color: #00ff00; font-weight: normal; text-transform: uppercase; }
+
+/* EH start screens: the reworked role card (games/_start_role_card.html.erb) and the Difficulty
+   page (games/difficulty.html.erb). Art keeps its own pixels: shown at twice its size from the
+   width/height attributes. A mid-grey tile behind the pictures, so white and dark art both show. */
+.ss-role-card { padding-bottom: 36px; min-width: 0; }
+.ss-role-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  cursor: pointer;
+  min-width: 0;
+}
+/* No width or height here: the img attributes give twice the art's size (64x64 for 32x32 art).
+   content-box, so the tile's border sits outside those pixels. */
+.ss-role-icon,
+.ss-group-pic {
+  box-sizing: content-box;
+  image-rendering: pixelated;
+  background: #4a4a4a;
+  border: 2px solid #777;
+  flex: none;
+}
+.ss-groups { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.ss-group { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.ss-group-name { color: #e8e8e8; overflow-wrap: anywhere; }
+.ss-plus { color: #00ff00; margin-left: 2px; }
+.ss-techs { border-top: 2px solid #555; padding-top: 8px; min-width: 0; }
+.ss-techs-summary {
+  cursor: pointer;
+  min-height: 44px;
+  line-height: 44px;
+  color: #ffc107;
+}
+.ss-techs-summary:focus-visible,
+.ss-tech:focus-visible { outline: 2px solid #ffc107; outline-offset: 2px; }
+.ss-techs-group { margin: 8px 0 4px; color: #cfcfcf; }
+.ss-tech-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.ss-tech-row { min-width: 0; }
+.ss-tech {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 2px solid #555;
+  border-radius: 0;
+  background: #222;
+  color: #e8e8e8;
+  font: inherit;
+  text-align: left;
+  cursor: help;
+}
+.ss-tech img { image-rendering: pixelated; flex: none; }
+.ss-tech-name { overflow-wrap: anywhere; }
+.ss-only { color: #00ff00; font-size: 16px; }
+.ss-tech-sentence {
+  display: none;
+  margin: 0;
+  padding: 4px 8px;
+  border: 2px solid #ffc107;
+  border-top: 0;
+  background: #111;
+  color: #ffc107;
+  overflow-wrap: anywhere;
+}
+/* Hover only where there is a real hover: a touch screen keeps :hover on the last thing tapped */
+@media (hover: hover) {
+  .ss-tech:hover + .ss-tech-sentence { display: block; }
+}
+.ss-tech:focus + .ss-tech-sentence,
+.ss-tech[aria-expanded="true"] + .ss-tech-sentence { display: block; }
+.ss-tech[data-dismissed="true"] + .ss-tech-sentence { display: none; }
+
+/* Difficulty: three big cards */
+.ss-diff-cards {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.ss-diff-card { cursor: pointer; }
+.ss-diff-name {
+  font-size: 20px;
+  line-height: 28px;
+  color: #00ff00;
+  text-transform: uppercase;
+}
+
+/* Phones: the chosen card says SELECTED in words (the tag replaces the corner mark), on every
+   start-screen card. The head wraps so the word never squeezes the role's name. */
+@media (max-width: 480px), (max-height: 480px) {
+  .ss-role-card .role-card-head { flex-wrap: wrap; }
+  .ss-role-card.selected .role-card-tag::before,
+  .ss-diff-card.selected .role-card-tag::before { content: '\25A0  SELECTED'; white-space: pre; }
+  .ss-diff-card .role-card-tag { margin-left: 0; }
+}
+
+/* The bar: the line, then the buttons (two rows). A message takes the line's place, so it is
+   never three. The padding under the list is taller than the bar, so it never covers a card. */
+.ss-pick-page .role-pick { padding-bottom: 136px; }
+.ss-pick-page .role-pick-bar:has(.role-pick-message:not(:empty)) .role-pick-final { display: none; }
+@media (max-width: 480px) {
+  .ss-pick-page .role-pick-bar { gap: 4px 8px; padding: 4px 8px; }
+}
+
+/* You (step 1 of 3): the same fixed bar; the room under the grid is taller than the bar, and a
+   card reached by keyboard scrolls clear of it. */
+.ss-you-page { padding-bottom: 80px; }
+.ss-you-page .form-actions.role-pick-bar { margin: 0; z-index: 10; }
+html:has(.ss-you-page), html:has(.ss-pick-page) { scroll-padding-bottom: 96px; }
+
+/* "++" stays on its word; a name too long for the space beside its picture goes under it */
+.ss-group { flex-wrap: wrap; }
+.ss-group-word { white-space: nowrap; }
+
+/* Landscape phone: tighter, and the group rows come before the summary and kit, so the first view
+   shows them and it is plain there is more below. */
+@media (max-height: 480px) {
+  .ss-role-main { gap: 4px; }
+  .ss-role-main > .ss-groups { order: 1; gap: 4px 8px; }
+  .ss-role-main > .role-card-summary { order: 2; }
+  .ss-role-main > .role-card-kit { order: 3; }
+  .ss-group { gap: 0 8px; }
+  .ss-plus { margin-left: 0; }
+}
+

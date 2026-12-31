@@ -17,6 +17,7 @@ import { attacksDisabled } from '../systems/player-combat.js';
 import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 import {
     UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, TEXT_ADVANCE_MODES, ROOM_LIGHTING_MODES, DEFAULTS, textAdvanceMode, roomLightingMode, getDisplaySettings, updateDisplaySettings, missionTheme,
+    hasGameSettings, resetGameSettings,
 } from './display-settings.js';
 import { mountTechniqueHintsSetting } from './technique-hints-setting.js';
 
@@ -220,6 +221,10 @@ export class GameMenu {
                 <span>Password hints: show when a captured password fits</span>
                 <input type="checkbox" data-setting="passwordHints" ${s.passwordHints ? 'checked' : ''}>
             </label>
+            ${hasGameSettings() ? `<label class="game-menu-field">
+                <span>Hints when stuck (this game)</span>
+                <input type="checkbox" data-setting="hintLayers" ${s.hintLayers ? 'checked' : ''}>
+            </label>` : ''}
             <label class="game-menu-field">
                 <span>Dialogue</span>
                 <select data-setting="textAdvance">${optionList(TEXT_ADVANCE_MODES, textAdvanceMode(s.textAdvance))}</select>
@@ -241,7 +246,7 @@ export class GameMenu {
                 <select data-setting="atmosphereLevel">${optionList(ATMOSPHERE_LEVELS, s.atmosphereLevel)}</select>
             </label>
             <div class="game-menu-atmosphere-rows"></div>
-            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn. Password hints marks the Captured passwords button AVAILABLE when one of them opens the lock in front of you. Room lighting Off shows every room fully lit; turning it off or back on applies when the game next loads.</p>
+            <p class="game-menu-note">Saved in this browser. Auto sizes follow the window. Story mode applies from the next room or respawn. Password hints marks the Captured passwords button AVAILABLE when one of them opens the lock in front of you. Room lighting Off shows every room fully lit; turning it off or back on applies when the game next loads.${hasGameSettings() ? ' In this game, Story mode and the hint switches are saved for this game only.' : ''}</p>
             <button type="button" class="game-menu-reset">Reset to defaults</button>
             <div class="game-menu-technique-hints"></div>
         `;
@@ -268,7 +273,14 @@ export class GameMenu {
             });
         });
         page.querySelector('.game-menu-reset').addEventListener('click', () => {
-            updateDisplaySettings({ ...DEFAULTS, atmosphereOff: [] });
+            if (hasGameSettings()) {
+                // A game with a difficulty goes back to the difficulty's switches, not the browser's
+                resetGameSettings();
+                const { storyMode, passwordHints, ...rest } = DEFAULTS;
+                updateDisplaySettings({ ...rest, atmosphereOff: [] });
+            } else {
+                updateDisplaySettings({ ...DEFAULTS, atmosphereOff: [] });
+            }
             window.atmosphere?.clearAutoCap?.();   // Reset is the player's word: it lifts the game's own cap too
             this._renderDisplay();
         });
