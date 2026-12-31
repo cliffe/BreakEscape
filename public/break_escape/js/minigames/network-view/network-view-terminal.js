@@ -31,7 +31,7 @@ import { maskKinds,
 import {
     SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT
 } from './view-texts.js';
-import { CONTROLS } from './view-controls.js';
+import { CONTROLS, runGoesOn } from './view-controls.js';
 import { parse, complete } from './terminal-grammar.js';
 import {
     logFor, appendLine, localLines, cleanText, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL
@@ -185,7 +185,8 @@ export class TerminalRenderer {
     showResult(offer, answer, scene) {
         if (scene) this.scene = scene;
         if (!this.root) return;
-        if (offer?.action === 'use') this.useStep = null;
+        // A Run's check that goes no further (refused, unanswered or a false finding) ends the step as a use's answer does
+        if (offer?.action === 'use' || (offer?.action === 'confirm' && !runGoesOn(answer))) this.useStep = null;
         this.render(this.fullView, this.offers, this.scene);
         this._scrollLog();
         this._soft(this.input);
@@ -432,7 +433,9 @@ export class TerminalRenderer {
         this._tabAttr();
         this.ctx.perform(offer, offer.command ?? undefined);
         // A press the scene did not hold (a refused one) ends the step now; a held one ends with its answer (showResult)
-        if (!this._pendingOf(offer)) { this.useStep = null; this._drawStrip(); }
+        // On an untested finding what is held first is the check: the step stays so the attack after it wears "Using..."
+        const testing = this.offers.some(o => o.action === 'confirm' && o.target === offer.ids?.findingId && this._pendingOf(o));
+        if (!testing && !this._pendingOf(offer)) { this.useStep = null; this._drawStrip(); }
         this.focusPrompt();
     }
 

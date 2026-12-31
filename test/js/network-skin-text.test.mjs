@@ -19,6 +19,10 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { mount, settle, imp, model } from './support/network-view-harness.mjs';
+const GRAMMAR = await imp('minigames/network-view/terminal-grammar.js');
+const WORDS = await imp('minigames/network-view/attack-words.js');
+const REALISM = await imp('minigames/network-view/realism/index.js');
+const FAILURES = (await imp('minigames/network-view/realism/failures.js')).default;
 
 const NV = 'minigames/network-view/';
 const FMT = await imp(`${NV}terminal-format.js`);
@@ -254,6 +258,7 @@ export const TERMINAL_LAYOUTS = Object.freeze([
     new RegExp(`^${CHIP_RE}(?: ${CHIP_RE})?(?: on .+)?$`),  // class and/or severity, then the service
     /^Nmap done: \d+ hosts? up$/,                            // the scanner's closing line
     /^\S+:\d+ - The target (?:appears to be vulnerable|is not vulnerable)\.$/,
+    /^\S+:\d+ - f\d+ is (?:not )?real\.(?: .+)?$/,            // the console's answer to a check
     /^Session opened on \S+ as .+$/,
     /^Type: use .+ on <finding>$/                            // a technique card's command: Panels give only the name
 ]);
@@ -265,6 +270,8 @@ function samePieceByLayout(p, terminal, termWords) {
     const all = [...terminal.elements, ...terminal.lines.map(l => l.join(' ')), ...terminal.lines.flat()].map(collapse);
     const port = /^(.+) · (\d+) · (.+)$/.exec(p);                // label, port, product and version
     if (port) return all.some(t => t.includes(`${port[2]}/`) && t.endsWith(port[3]) && /\bopen\b/.test(t)) && all.some(t => t.includes(port[1]));
+    // The console says a proven finding in its own words
+    if (p === 'Confirmed') return all.some(t => / - f\d+ is real\.$/.test(t));
     // A technique card says "Type: <name>"; the Terminal lists the name beside the command that takes it
     const typed = /^Type: (.+)$/.exec(p);
     if (typed) return all.some(t => t.startsWith(`${typed[1]}:`) && /Type: use .+ on <finding>/.test(t));
@@ -365,6 +372,7 @@ function compare(label, panelsRaw, terminal, { ids, commands, titles, defaults, 
 }
 
 function context(h) {
+    const NEED_LINE = model.needLine({ label: h.needLabel, met: false });
     const view = h.view();
     const offers = view.currentOffers();
     const ids = new Set([...view.allRows().map(r => r.id), ...(view.networkBlocks?.() || []).map(b => b.id)]);
@@ -379,7 +387,25 @@ function context(h) {
             const sv = (r.services || []).find(x => x.name === f.service);
             for (const v of Object.values(DEFAULTS.findingCli(f, sv))) if (typeof v === 'string') wordsOf(v).forEach(x => defaults.add(x));
             modules.add(String(DEFAULTS.findingCli(f, sv).module ?? ''));
+            const own = DEFAULTS.findingCli(f, sv);
+            for (const a of [...own.advisories, own.disclosure]) { modules.add(String(a)); wordsOf(String(a)).forEach(x => defaults.add(x)); }
             if (f.cli?.module) modules.add(String(f.cli.module));
+        }
+    }
+    // The console's own wording: its next step after an attack, and each held attack's module
+    Object.values(WORDS.SUCCESS_NEXT).filter(Boolean).forEach(t => modules.add(t));
+    for (const m of GRAMMAR.modulesOf(view.view)) {
+        for (const t of [m.module, m.title, `${m.title} (${m.alias})`]) { modules.add(collapse(t)); wordsOf(t).forEach(x => defaults.add(x)); }
+    }
+    // The console's lines for each held attack, filled as it fills them (running, refused, worked)
+    for (const m of GRAMMAR.modulesOf(view.view)) {
+        const e = m.entry || {};
+        const need = view.allRows().flatMap(r => r.findings || []).length ? NEED_LINE : '';
+        const values = { ...GRAMMAR.moduleValues(m), session: 1, need, reason: model.falseReason(m.finding) || '' };
+        for (const t of [...(e.running || []), ...Object.values(e.success || {}).flat(), ...Object.values(e.failures || FAILURES)]) {
+            const filled = collapse(REALISM.fill(String(t), values));
+            modules.add(filled);
+            modules.add(filled.replace(/^\[[*+!-]\]\s*/, ''));
         }
     }
     // Addresses and ranges the server sent (the Terminal draws them only when served; Panels draw none)
@@ -412,6 +438,7 @@ function stubUnplug(h, message) {
 async function runSkin(skin, w, step) {
     const body = clone(w.body);
     const h = await mount(body, { unplug: true, hold: true, params: { skin, message: w.message } });
+    h.needLabel = w.needLabel;
     const out = { skin, toasts: [] };
     try {
         watchResult(h);
@@ -425,6 +452,12 @@ async function runSkin(skin, w, step) {
             out.before = snap(h);
             assert.ok(press(h, offer, w), `no control for ${offer.action} ${JSON.stringify(offer.ids)} in ${skin}`);
             await settle();
+            // A Run on an untested finding tests it first. Answer that one (it proves real), so what follows is the attack
+            if (offer.action === 'use' && h.calls.at(-1)?.[0] === 'confirm') {
+                const found = findingById(w, offer.ids.findingId);
+                await h.release({ success: true, finding: { ...clone(found), status: 'confirmed' } });
+                await settle();
+            }
             // The echo and `started` lines are written at press time, so what follows is the result
             out.mid = snap(h);
             out.guarded = ['sweep', 'scan', 'check', 'confirm', 'use', 'unplug'].includes(offer.action);
