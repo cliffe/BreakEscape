@@ -158,6 +158,28 @@ test('a tap on a local chip runs it; on a sending chip it fills the prompt and s
     assert.equal(t2.calls.length, 0);
 });
 
+test('on a touch screen a running chip does not focus the prompt; a filling chip may', () => {
+    const saved = window.matchMedia;
+    window.matchMedia = (q) => ({ matches: q === '(pointer: coarse)' });
+    try {
+        const t = setup({ view: view({}, false) });
+        t.input.blur();
+        t.chips().find(b => b.textContent === 'msfconsole').click();
+        assert.notEqual(document.activeElement, t.input);
+        t.chips().find(b => b.dataset.run === 'fill').click();
+        assert.equal(document.activeElement, t.input);
+    } finally { window.matchMedia = saved; }
+    const fine = setup();
+    fine.input.blur();
+    fine.chips().find(b => b.textContent === 'msfconsole').click();
+    assert.equal(document.activeElement, fine.input);
+});
+
+test('the bar hides while the prompt has focus on a short screen', () => {
+    const css = readFileSync(join(here, '../../public/break_escape/css/network-view-minigame.css'), 'utf8');
+    assert.match(css, /@media \(max-height: 460px\) \{\s*\.network-term-wrap:has\(\.network-term-input:focus\) \.network-term-suggest \{ display: none; \}/);
+});
+
 test('chips are buttons, and Left/Right move between them', () => {
     const t = setup();
     t.chips()[0].click();

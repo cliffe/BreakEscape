@@ -311,7 +311,12 @@ export class TerminalRenderer {
         if (!this.input || !item || typeof item.command !== 'string') return;
         this.input.value = item.command;
         this._tabAttr();
-        if (item.run) { this._enter(); return; }
+        if (item.run) {
+            // On a touch screen, focusing the prompt raises the keyboard over the output: leave focus alone
+            const win = this.input.ownerDocument?.defaultView;
+            this._enter({ focus: !win?.matchMedia?.('(pointer: coarse)')?.matches });
+            return;
+        }
         this.focusPrompt();
         const end = this.input.value.length;
         try { this.input.setSelectionRange?.(end, end); } catch (e) { /* a field with no selection keeps its caret */ }
@@ -586,7 +591,7 @@ export class TerminalRenderer {
     }
 
     /** Enter: an empty prompt does nothing; otherwise the line is read and acted on. */
-    _enter() {
+    _enter({ focus = true } = {}) {
         const text = this.input.value;
         if (text.trim() === '') return;
         this._remember(text);
@@ -631,7 +636,7 @@ export class TerminalRenderer {
         this._drawMark();
         this._drawSuggest();
         this._syncLog();
-        this.focusPrompt();
+        if (focus) this.focusPrompt();
     }
 
     _local(result, logLocal) {
