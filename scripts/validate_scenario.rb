@@ -36,6 +36,7 @@ require_relative 'validate_found_codes'
 require_relative 'validate_laptop_apps'
 require_relative 'validate_tray_pins'
 require_relative 'validate_heard_techniques'
+require_relative 'validate_attack_fit'
 require_relative 'validate_log_rows'
 require_relative 'validate_network_ops'
 require_relative 'validate_privilege'
@@ -13970,6 +13971,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_heard_mentions') { check_heard_mentions(json_data) }
   run.call('check_log_rows') { check_log_rows(json_data) }
   run.call('check_network_ops') { check_network_ops(json_data) }
+  run.call('check_attack_fit') { check_attack_fit(json_data) }
   run.call('check_privilege') { check_privilege(json_data) }
   run.call('check_mfa') { check_mfa(json_data) }
   run.call('check_lock_step') { check_lock_step(json_data) }
