@@ -1173,7 +1173,7 @@ hintsTest('a hinted card does not repeat its own name, and the map says nothing 
     assert.deepEqual(at('factory_defaults', '.network-technique-works'), []);
     assert.deepEqual(at('old_firmware', '.network-technique-works'), []);
     assert.deepEqual(at('old_firmware', '.network-technique-mastery'), []);
-    assert.deepEqual(at('old_firmware', '.nv-attack-name'), [], 'a talk card is no attack on a web service');
+    assert.deepEqual(at('old_firmware', '.nv-attack-name'), [CARD_B.name], 'listed, though a talk card is no attack on a web service');
     assert.ok(!/For talking to people|Families:|Something else/.test(document.body.textContent));
 });
 
@@ -1314,7 +1314,7 @@ test('the print host is named in the finding only when the use is what lets a ca
 });
 
 // ---------------------------------------------------------------------------------------------
-// Only the attacks that suit the service are listed, on every difficulty (attack-fit.js)
+// The console lists only the attacks that suit the service (attack-fit.js); the map lists every held one
 // ---------------------------------------------------------------------------------------------
 
 const G = await imp('minigames/network-view/terminal-grammar.js');
@@ -1367,33 +1367,47 @@ for (const mode of DIFFICULTIES) {
     });
 }
 
-const askList = async (mode, cards) => {
+// The map's list under the finding, as drawn: one card's markup is its whole item (classes, attributes, names)
+const mapList = async (mode, cards, fits) => {
     serverHints = mode;
     try {
-        setup({ techniques: cards, hosts: [printerRow({ services: [DB], findings: [mkFinding({ service: 'db', id: 'print01.db.x' })] })] });
+        setup({ techniques: cards, hosts: [printerRow({ services: [DB], findings: [mkFinding({ service: 'db', id: 'print01.db.x', ...(fits ? { fits } : {}) })] })] });
         await open();
         const box = q('[data-finding="f1"] .nv-attacks');
-        if (!box) return null;
-        return { ids: [...box.querySelectorAll('.nv-attack')].map(b => b.dataset.technique), text: box.textContent,
-            marked: !!box.querySelector('.nv-attack-fit, [data-hint], .network-ask-missing') };
+        const items = [...box.querySelectorAll('.nv-attack')];
+        return { ids: items.map(li => li.dataset.technique), items, box };
     } finally { serverHints = ''; }
 };
+// Cards alike in all but what they work on, so any difference in an item is a giveaway
+const ALIKE = Object.fromEntries(Object.entries(FIT_CARDS).map(([id, c]) => [id, { ...c, name: `Card ${id}` }]));
+const anonymous = (li) => li.outerHTML.split(li.dataset.technique).join('ID');
+const HELD = ['defaults', 'module', 'phish', 'sniff'];    // 'defaults' alone suits the database
 
-for (const mode of ['show', 'ask']) {
-    test(`${mode}: the panels' list holds only the attacks that suit the service, else all, saying none is usual`, async () => {
-        assert.deepEqual((await askList(mode, FIT_CARDS)).ids, ['defaults']);
-        const { defaults, ...others } = FIT_CARDS;
-        const none = await askList(mode, others);
-        assert.deepEqual(none.ids, ['module', 'phish', 'sniff']);
-        assert.ok(none.text.includes(NONE), none.text);
+test('show: every held attack is listed, the server\u2019s fits first and alone marked', async () => {
+    const list = await mapList('show', ALIKE, ['sniff']);
+    assert.deepEqual(list.ids, ['sniff', 'defaults', 'module', 'phish']);
+    assert.deepEqual(list.items.map(li => !!li.querySelector('.nv-attack-fit')), [true, false, false, false]);
+    assert.equal(new Set(list.items.slice(1).map(anonymous)).size, 1);
+    assert.ok(!list.box.textContent.includes(NONE), list.box.textContent);
+});
+
+for (const mode of ['ask', '']) {
+    test(`${mode || 'unset'}: every held attack is listed, and nothing tells a suited one from the rest`, async () => {
+        // The server's fits are in the answer and must not show; nor may the page's own rules
+        const list = await mapList(mode, ALIKE, ['sniff']);
+        assert.deepEqual(list.ids, HELD);
+        assert.equal(new Set(list.items.map(anonymous)).size, 1, list.box.outerHTML);
+        assert.equal(list.box.querySelector('.nv-attack-fit, .network-ask-missing, .network-ask-none, .network-technique-works'), null);
+        assert.equal(!!list.box.querySelector('[data-hint]'), mode === 'ask');
+        assert.ok(!/works on|family|families|usual fit/i.test(list.box.outerHTML), list.box.outerHTML);
+        // With the suited card gone the others are drawn exactly as before
+        const { defaults, ...others } = ALIKE;
+        const none = await mapList(mode, others);
+        assert.deepEqual(none.ids, HELD.slice(1));
+        assert.deepEqual(none.items.map(li => li.outerHTML), list.items.slice(1).map(li => li.outerHTML));
+        assert.ok(!none.box.textContent.includes(NONE), none.box.textContent);
     });
 }
-
-test('unset: the list under a finding carries no mark, no missing line and no hint', async () => {
-    const list = await askList('', FIT_CARDS);
-    assert.deepEqual(list.ids, ['defaults']);
-    assert.equal(list.marked, false);
-});
 
 test('a card dropped on an untested finding: confirm, then use only if real; nothing sent without an item', async () => {
     const sentFor = async (prepare = () => {}) => {
