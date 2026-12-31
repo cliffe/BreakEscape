@@ -214,7 +214,15 @@ export class MapRenderer extends PanelsRenderer {
         if (btn && game.contains(btn) && btn.dataset.action === 'select-technique') {
             e.preventDefault?.();
             const alias = btn.closest('[data-finding]')?.dataset.finding;
-            this.pickAttack(btn.closest('[data-technique]')?.dataset.technique, alias);
+            const card = btn.closest('[data-technique]')?.dataset.technique;
+            // Pressing the picked attack again lets it go
+            const hit = alias ? findFinding(this.view, alias) : null;
+            if (hit && this.selectedFinding === hit.finding.id && this.selectedTechnique === card) {
+                this.selectedTechnique = null;
+                this.redraw();
+                return;
+            }
+            this.pickAttack(card, alias);
             return;
         }
         // A sweep that finds machines: the first one found is chosen when its answer comes back
@@ -581,7 +589,7 @@ export class MapRenderer extends PanelsRenderer {
             const on = picked === t.id;
             const fit = fits.includes(t.id) && (show || asked);
             const noItem = !t.itemId;
-            return `<li class="nv-attack${on ? ' nv-attack-picked' : ''}${noItem ? ' nv-attack-greyed' : ''}" data-technique="${escapeHtml(t.id)}">`
+            return `<li class="nv-attack${on ? ' nv-attack-picked' : ''}${noItem ? ' nv-attack-greyed' : ''}" data-technique="${escapeHtml(t.id)}"${busy || noItem ? '' : ' draggable="true"'}>`
                 + `<button type="button" class="minigame-button network-row-action nv-attack-pick" data-action="select-technique" aria-pressed="${on ? 'true' : 'false'}"${busy || noItem ? ' disabled' : ''}>`
                 + `${this.cardArtHtml(t)}<span class="nv-attack-name">${escapeHtml(t.name)}</span>${fit ? ` <span class="nv-attack-fit">${mark}</span>` : ''}</button>`
                 + (t.summary ? `<span class="nv-attack-summary">${escapeHtml(t.summary)}</span>` : '')

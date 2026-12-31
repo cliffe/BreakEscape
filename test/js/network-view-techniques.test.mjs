@@ -193,10 +193,11 @@ const ENTRY = (over = {}, rowOver = {}) => {
     return { hosts, networks: [{ id: 'lab_net', name: 'Lab network', route: 'up', via: null, hosts, swept: true, ops: true }],
         techniques: { factory_defaults: CARD_A, old_firmware: CARD_B }, ...over };
 };
-const pick = async (alias, card) => {
-    q(`[data-finding="${alias}"] [data-action="select-finding"]`).click();
-    q(`[data-technique="${card}"] [data-action="select-technique"]`).click();
-};
+// On the map the held attacks are listed under each finding: a card and its pick button are scoped to one
+const attack = (alias, card) => q(`[data-finding="${alias}"] [data-technique="${card}"]`);
+const pickEl = (alias, card) => q(`[data-finding="${alias}"] [data-technique="${card}"] [data-action="select-technique"]`);
+const pick = async (alias, card) => { pickEl(alias, card).click(); };
+const attackIds = (alias) => [...document.querySelectorAll(`[data-finding="${alias}"] [data-technique]`)].map(c => c.dataset.technique);
 const useBtn = () => q('[data-techniques] [data-action="use"]');
 const techCalls = () => calls.filter(c => c[0] === 'technique');
 
@@ -215,20 +216,21 @@ test('held cards but no machine answering: no Techniques panel', async () => {
     assert.equal(document.querySelectorAll('[data-techniques], [data-technique]').length, 0);
 });
 
-test('the panel lists held cards with name, summary and works-on line, and nothing says which card fits which finding', async () => {
+test('the panel lists held cards with name and summary, no works-on line, and nothing says which card fits which finding', async () => {
     setup(ENTRY());
     await open();
-    const cards = [...document.querySelectorAll('[data-technique]')];
-    assert.deepEqual(cards.map(c => c.dataset.technique), ['factory_defaults', 'old_firmware']);
-    const a = q('[data-technique="factory_defaults"]');
-    assert.equal(a.querySelector('.network-technique-select').textContent, 'Factory defaults page');
-    assert.equal(a.querySelector('.network-technique-summary').textContent, 'A page of factory sign-ins.');
-    assert.equal(a.querySelector('.network-technique-works').textContent, 'Factory password still set');
-    assert.equal(q('[data-technique="old_firmware"] .network-technique-works').textContent, 'Outdated: known flaw · Brackley PrintPanel · versions 1.9, 2.0');
-    assert.equal(q('[data-techniques]').querySelector('.network-technique-use [data-action="use"]').disabled, true, 'Use waits for a pair');
+    for (const alias of ['f1', 'f2']) assert.deepEqual(attackIds(alias), ['factory_defaults', 'old_firmware']);
+    const a = attack('f1', 'factory_defaults');
+    assert.equal(a.querySelector('.nv-attack-name').textContent, 'Factory defaults page');
+    assert.equal(a.querySelector('.nv-attack-summary').textContent, 'A page of factory sign-ins.');
+    assert.equal(document.querySelector('.network-technique-works'), null, 'the map leaves out what a card works on');
+    assert.ok(!document.body.textContent.includes('versions 1.9') && !document.body.textContent.includes('Families:'));
+    assert.equal(useBtn().disabled, true, 'Use waits for a pair');
     // fit is not in the DOM before Use: no finding or card element names the other
-    const findingHtml = q('[data-finding="f1"]').outerHTML;
-    assert.ok(!findingHtml.includes('factory_defaults') && !findingHtml.includes('card_a_item'));
+    assert.equal(q('[data-finding="f1"] .nv-attacks').outerHTML, q('[data-finding="f2"] .nv-attacks').outerHTML, 'both findings offer the same, unmarked');
+    assert.equal(document.querySelector('.nv-attack-fit'), null);
+    assert.ok(!document.body.innerHTML.includes('card_a_item'));
+    for (const c of document.querySelectorAll('[data-technique]')) assert.ok(!/\bf[12]\b|print01\.web/.test(c.outerHTML), 'a card names no finding');
     const st = view().getTestState();
     assert.deepEqual(st.techniques.map(t => t.id), ['factory_defaults', 'old_firmware']);
     assert.equal(st.techniques[0].itemId, 'card_a_item');
@@ -242,12 +244,12 @@ test('hostile card names, summaries, works-on products and grant names are shown
     const evil = '<img src=x onerror="window.__pwn=1"><b>x</b>';
     setup(ENTRY({ techniques: { evil_card: { name: evil, summary: evil, worksOn: { class: 'unpatched', product: evil, versions: [evil] }, itemId: 'i1' } } }));
     await open();
-    const card = q('[data-technique="evil_card"]');
+    const card = attack('f1', 'evil_card');
     assert.equal(card.querySelector('img'), null);
     assert.equal(card.querySelector('b'), null);
-    assert.equal(card.querySelector('.network-technique-select').textContent, evil);
-    assert.equal(card.querySelector('.network-technique-summary').textContent, evil);
-    assert.ok(card.querySelector('.network-technique-works').textContent.includes(evil));
+    assert.equal(card.querySelector('.nv-attack-name').textContent, evil);
+    assert.equal(card.querySelector('.nv-attack-summary').textContent, evil);
+    assert.equal(document.querySelector('.network-technique-works'), null);
     assert.equal(window.__pwn, undefined);
     // a session grant names the host and the account: also text
     techImpl = async () => ({ success: true, grant: 'session', session: { npcId: 'n', displayName: evil, via: 'technique', access: 'admin' } });
@@ -270,15 +272,16 @@ test('select a finding, select a card, Use: one request through perform with the
     q('[data-finding="f1"] [data-action="select-finding"]').click();
     assert.equal(view().getTestState().selectedFinding, 'f1');
     assert.equal(useBtn().disabled, true, 'a finding alone is not a pair');
-    q('[data-technique="factory_defaults"] [data-action="select-technique"]').click();
+    pickEl('f1', 'factory_defaults').click();
     assert.equal(useBtn().disabled, false);
     assert.equal(view().getTestState().canUse, true);
     assert.equal(q('[data-finding="f1"]').dataset.selected, 'true');
-    assert.equal(q('[data-technique="factory_defaults"]').dataset.selected, 'true');
+    assert.equal(pickEl('f1', 'factory_defaults').getAttribute('aria-pressed'), 'true');
+    assert.equal(pickEl('f2', 'factory_defaults').getAttribute('aria-pressed'), 'false', 'the pick belongs to one finding');
     useBtn().click();
     assert.equal(useBtn().disabled, true, 'disabled in the same tick as the press');
     assert.deepEqual(view().getTestState().pending, ['use:factory_defaults|print01.web.factory_login']);
-    assert.equal(useBtn().textContent, V.USING_TEXT);
+    assert.equal(useBtn().textContent, 'Running...', 'the map’s Run button says the phase');
     useBtn().click();
     await settle();
     assert.deepEqual(techCalls(), [['technique', 'jack_a', { findingId: 'print01.web.factory_login', itemId: 'card_a_item' }]]);
@@ -291,7 +294,7 @@ test('select a finding, select a card, Use: one request through perform with the
 test('the keyboard path: every control of the path is a focusable button and Enter on each works', async () => {
     setup(ENTRY());
     await open();
-    for (const sel of ['[data-finding="f2"] [data-action="select-finding"]', '[data-technique="old_firmware"] [data-action="select-technique"]', '[data-techniques] [data-action="use"]']) {
+    for (const sel of ['[data-finding="f2"] [data-action="select-finding"]', '[data-finding="f2"] [data-technique="old_firmware"] [data-action="select-technique"]', '[data-techniques] [data-action="use"]']) {
         const el = q(sel);
         assert.equal(el.tagName, 'BUTTON', sel);
         assert.equal(el.getAttribute('type'), 'button');
@@ -301,12 +304,15 @@ test('the keyboard path: every control of the path is a focusable button and Ent
     assert.equal(document.activeElement.dataset.action, 'select-finding');
     q(st.rows.find(r => r.id === 'print01').findings[1].select).click();
     assert.equal(document.activeElement.dataset.action, 'select-finding', 'focus stays on the control after the redraw');
-    q(st.techniques[1].select).focus();
-    q(st.techniques[1].select).click();
+    // with a finding picked, the state's select control for a card is the one under it
+    const sel = view().getTestState().techniques[1].select;
+    q(sel).focus();
+    q(sel).click();
     assert.equal(document.activeElement.dataset.action, 'select-technique');
     assert.equal(document.activeElement.closest('[data-technique]').dataset.technique, 'old_firmware');
+    assert.equal(document.activeElement.closest('[data-finding]').dataset.finding, 'f2');
     assert.equal(view().getTestState().selectedTechnique, 'old_firmware');
-    q(st.techniques[1].select).click();
+    q(sel).click();
     assert.equal(view().getTestState().selectedTechnique, null, 'picking again lets it go');
 });
 
@@ -325,23 +331,24 @@ test('a card on an unconfirmed finding is checked, then sent; a different card o
     useBtn().click();
     await settle();
     assert.equal(techCalls().length, 1, 'the same pair again is one call');
-    q('[data-technique="old_firmware"] [data-action="select-technique"]').click();
-    useBtn().click();
-    await settle();
-    assert.equal(techCalls().length, 2, 'another card on the same finding makes its own call');
+    assert.ok(pickEl('f2', 'old_firmware').disabled, 'the finding being run takes no other pick');
     q('[data-finding="f1"] [data-action="select-finding"]').click();
     useBtn().click();
     await settle();
-    assert.equal(techCalls().length, 3, 'the same card on another finding too');
+    assert.equal(techCalls().length, 2, 'the same card on another finding makes its own call');
     d1.resolve({ success: false, reason: 'not_confirmed' });
     await settle();
+    pickEl('f2', 'old_firmware').click();
+    useBtn().click();
+    await settle();
+    assert.equal(techCalls().length, 3, 'another card on the same finding too');
 });
 
 test('a drag of a card onto a finding sends the same request as select-then-Use', async () => {
     setup(ENTRY());
     await open();
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: true });
-    const card = q('[data-technique="factory_defaults"]');
+    const card = attack('f2', 'factory_defaults');
     assert.equal(card.getAttribute('draggable'), 'true');
     card.dispatchEvent(new window.Event('dragstart', { bubbles: true }));
     const over = new window.Event('dragover', { bubbles: true, cancelable: true });
@@ -589,7 +596,7 @@ test('B1: the view lists the cards of the server body shape (top-level technique
     assert.deepEqual(Object.keys(answer).sort(), ['footholds', 'techniques']);
     assert.equal('techniques' in answer.footholds[0], false);
     await open();
-    assert.deepEqual([...document.querySelectorAll('[data-technique]')].map(c => c.dataset.technique), ['factory_defaults', 'old_firmware']);
+    assert.deepEqual(attackIds('f1'), ['factory_defaults', 'old_firmware']);
     assert.deepEqual(Object.keys(window.networkLinks.lastView('jack_a').techniques), ['factory_defaults', 'old_firmware']);
     assert.equal(M.techniqueItemId(window.networkLinks.lastView('jack_a'), 'factory_defaults'), 'card_a_item');
     // a body with no map (no card held) draws no panel, as before
@@ -683,7 +690,7 @@ test('m4: a drop the guard turns away (the pair is already pending) still redraw
     assert.equal(v.selectedFinding, 'print01.web.old_banner');
     assert.notEqual(q('[data-finding="f1"]'), before, 'the list was redrawn');
     assert.equal(q('[data-finding="f2"]').dataset.selected, 'true');
-    assert.equal(q('[data-technique="old_firmware"]').dataset.selected, 'true');
+    assert.equal(pickEl('f2', 'old_firmware').getAttribute('aria-pressed'), 'true');
     d.resolve({ success: false, reason: 'not_found' });
     await settle();
 });
@@ -729,7 +736,15 @@ function stubScroll() {
     window.Element.prototype.scrollIntoView = function (o) { log.push([this, o]); };
     return log;
 }
-test('phone width: picking a finding or a card scrolls the Use control into view; letting a pick go does not', async () => {
+// jsdom lays nothing out: put finding f1 300px down the target panel and read where the panel scrolls to
+function stubRects(t) {
+    const proto = window.Element.prototype, real = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function () { const top = this.dataset?.finding === 'f1' ? 300 : 0; return { top, bottom: top }; };
+    t.after(() => { proto.getBoundingClientRect = real; });
+}
+const target = () => q('.nv-target');
+
+test('phone width: picking a finding or a card scrolls the Use control into view; letting a pick go does not', async (t) => {
     setup(ENTRY());
     await open();
     const log = stubScroll();
@@ -738,14 +753,17 @@ test('phone width: picking a finding or a card scrolls the Use control into view
     assert.equal(log[0][0], useBtn(), 'requested on the Use control');
     assert.equal(log[0][1].block, 'nearest');
     assert.deepEqual(log[0][1], { block: 'nearest' }, 'an instant jump, no smooth');
-    q('[data-technique="factory_defaults"] [data-action="select-technique"]').click();
-    assert.equal(log.length, 2);
-    assert.equal(log[1][0], useBtn());
-    q('[data-technique="factory_defaults"] [data-action="select-technique"]').click(); // lets go
-    q('[data-finding="f1"] [data-action="select-finding"]').click();                   // lets go
-    assert.equal(log.length, 2, 'no scroll when a pick is let go');
+    stubRects(t);
+    target().scrollTop = 0;
+    pickEl('f1', 'factory_defaults').click();
+    assert.equal(target().scrollTop, 296, 'the finding, with its attacks, is brought to the top; Run is pinned below');
+    target().scrollTop = 0;
+    pickEl('f1', 'factory_defaults').click();                                        // lets go
+    q('[data-finding="f1"] [data-action="select-finding"]').click();                 // lets go
+    assert.equal(log.length, 1, 'no scroll when a pick is let go');
+    assert.equal(target().scrollTop, 0);
 });
-test('phone width: the message after Use (a grant and a refusal) and after a scan is scrolled into view; an empty notice is not', async () => {
+test('phone width: the message after Use (a grant and a refusal) and after a scan is scrolled into view; an empty notice is not', async (t) => {
     setup(ENTRY({}, { scanned: false, services: undefined, findings: undefined }));
     await open();
     let log = stubScroll();
@@ -760,12 +778,15 @@ test('phone width: the message after Use (a grant and a refusal) and after a sca
     await open();
     await pick('f1', 'factory_defaults');
     log = stubScroll();
+    stubRects(t);
+    target().scrollTop = 0;
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: true });
     useBtn().click();
     await settle();
     const line = q('[data-finding="f1"] .network-finding-worked');
     assert.ok(line.textContent, 'the grant is worded');
-    assert.ok(log.some(([el, o]) => el === line && o.block === 'nearest'), 'grant message');
+    assert.ok(q('[data-finding="f1"] .nv-result-line').textContent, 'and said in the Run’s result box');
+    assert.ok(target().scrollTop >= 296, 'grant message');
     log.length = 0;
     techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'not_found' } }); };
     useBtn().click();
@@ -788,13 +809,17 @@ const mount = async (entry) => { setup(entry); await open(); };
 const F = (over = {}) => mkFinding({ fits: ['factory_defaults'], ...over });
 const HINTED = (findings, extra = {}) => ENTRY({}, { findings, ...extra });
 const press = async (sel) => { q(sel).click(); await settle(); };
-const askBox = () => q('[data-finding="f1"] .network-finding-ask');
-const pickBtn = (id) => q(`[data-finding="f1"] [data-ask="pick"][data-card="${id}"]`);
+// The map has no closed list: the held attacks sit open under the finding
+const askBox = () => q('[data-finding="f1"] .nv-attacks');
+const pickSel = (id) => `[data-finding="f1"] .nv-attack[data-technique="${id}"] .nv-attack-pick`;
+const pickBtn = (id) => q(pickSel(id));
+// Pick under the finding, then the panel's Run
+const tryCard = async (id) => { await press(pickSel(id)); await press('[data-techniques] [data-action="use"]'); };
 const markup = () => askBox().outerHTML;
 
 hintsTest('unset: nothing is added under a finding, even when the server lists what fits', '', async () => {
     await mount(HINTED([F()]));
-    assert.equal(q('.network-finding-known, .network-finding-ask, [data-known-use], [data-ask]'), null);
+    assert.equal(q('.network-finding-known, .network-finding-ask, [data-known-use], [data-hint]'), null);
     assert.equal(q('.network-technique-mastery, .network-finding-glance'), null);
 });
 
@@ -804,59 +829,51 @@ hintsTest('ask: a row with no severity draws no risk; the hint\'s risk is drawn 
     assert.equal(card().querySelector('.network-finding-severity'), null);
     assert.ok(!/undefined|Low/.test(card().textContent), card().textContent);
     hintSeverity = 'high';
-    await openList();
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.equal(card().querySelector('.network-finding-severity')?.textContent, 'High');
 });
 
-const picks = () => [...askBox().querySelectorAll('[data-ask="pick"]')].map(b => b.dataset.card);
-const openList = () => press('[data-finding="f1"] [data-ask="open"]');
+const picks = () => [...askBox().querySelectorAll('.nv-attack')].map(b => b.dataset.technique);
 
 hintsTest('show: the same closed list; opened, the fitting card is first and marked by icon and words, the rest can be tried', 'show', async () => {
     await mount(HINTED([mkFinding({ status: 'unconfirmed' })]));
-    await openList();
     const plain = picks();
     const last = plain[plain.length - 1];
     await mount(HINTED([mkFinding({ status: 'unconfirmed', fits: [last] })]));
-    assert.equal(askBox().textContent, 'Try a technique');
-    await openList();
     assert.deepEqual(picks(), [last, ...plain.filter(c => c !== last)]);
-    const marks = askBox().querySelectorAll('.network-ask-fit');
+    const marks = askBox().querySelectorAll('.nv-attack-fit');
     assert.equal(marks.length, 1);
     const li = pickBtn(last).parentNode;
-    assert.ok(li.classList.contains('network-ask-fits'));
-    assert.equal(li.querySelector('.network-ask-fit').textContent.trim(), 'Fits this');
-    assert.match(li.querySelector('.network-ask-fit img').getAttribute('src'), /mark-tick\.png$/);
-    assert.equal(askBox().querySelector('[data-ask="hint"], .network-ask-missing, .network-ask-none'), null);
+    assert.equal(li.querySelector('.nv-attack-fit').textContent.trim(), 'Fits this');
+    assert.match(li.querySelector('.nv-attack-fit img').getAttribute('src'), /mark-tick\.png$/);
+    assert.equal(askBox().querySelector('[data-hint], .network-ask-missing, .network-ask-none'), null);
     assert.equal(hintCalls().length, 0);
-    await press(`[data-finding="f1"] [data-ask="pick"][data-card="${plain[0]}"]`);
+    await tryCard(plain[0]);
     assert.equal(techCalls().length, 1);
 });
 
 hintsTest('show: a confirmed finding takes the fitting card from the list', 'show', async () => {
     await mount(HINTED([F()]));
-    await openList();
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: true });
-    await press('[data-finding="f1"] [data-ask="pick"][data-card="factory_defaults"]');
+    await tryCard('factory_defaults');
     assert.deepEqual(techCalls().map(c => c[2]), [{ findingId: F1.id, itemId: 'card_a_item' }]);
 });
 
 hintsTest('show: the missing line, with no card named and nothing marked', 'show', async () => {
     await mount(HINTED([mkFinding({ fits: [], missing: true })]));
-    await openList();
     assert.equal(askBox().querySelector('.network-ask-missing').textContent, 'There\u2019s a technique for this that you don\u2019t have yet.');
-    assert.equal(askBox().querySelector('.network-ask-fit, .network-ask-fits, .network-ask-none, [data-ask="hint"]'), null);
+    assert.equal(askBox().querySelector('.nv-attack-fit, .network-ask-none, [data-hint]'), null);
 });
 
 hintsTest('show: a machine not yet scanned has no findings, so nothing is marked', 'show', async () => {
     await mount(ENTRY({}, { scanned: false, findings: [] }));
-    assert.equal(q('.network-ask-fit, .network-ask-fits, .network-ask-missing, [data-ask]'), null);
+    assert.equal(q('.nv-attack-fit, .network-ask-missing, [data-hint]'), null);
 });
 
 hintsTest('show: nothing to try on a fixed finding or a switched-off host', 'show', async () => {
     for (const entry of [HINTED([F({ fixed: true })]), HINTED([F()], { responding: false })]) {
         await mount(entry);
-        assert.equal(q('[data-ask]'), null);
+        assert.equal(q('.nv-attacks, [data-hint], [data-technique]'), null);
     }
 });
 
@@ -864,33 +881,31 @@ hintsTest('the mode is the server\u2019s, not the scenario file\u2019s; a change
     window.gameScenario = { techniqueHints: 'show' };
     try {
         await mount(HINTED([mkFinding()]));
-        await openList();
-        assert.ok(q('[data-finding="f1"] [data-ask="hint"]'));
+        assert.ok(q('[data-finding="f1"] [data-hint]'));
         answer.techniqueHints = 'show';
         answer.footholds[0].hosts.find(h => h.findings?.length).findings[0].fits = ['factory_defaults'];
         await view().refetch({ sync: false });
         await settle();
-        assert.equal(askBox().querySelector('.network-ask-fit').textContent.trim(), 'Fits this');
-        assert.equal(q('[data-finding="f1"] [data-ask="hint"]'), null);
+        assert.equal(askBox().querySelector('.nv-attack-fit').textContent.trim(), 'Fits this');
+        assert.equal(q('[data-finding="f1"] [data-hint]'), null);
         answer.techniqueHints = 'ask';
         delete answer.footholds[0].hosts.find(h => h.findings?.length).findings[0].fits;
         await view().refetch({ sync: false });
         await settle();
-        assert.equal(askBox().querySelector('.network-ask-fit'), null);
-        assert.ok(q('[data-finding="f1"] [data-ask="hint"]'));
+        assert.equal(askBox().querySelector('.nv-attack-fit'), null);
+        assert.ok(q('[data-finding="f1"] [data-hint]'));
     } finally { window.gameScenario = {}; }
 });
 
 hintsTest('the settings switch makes an open view ask again at once, keeping the list open', 'ask', async () => {
     await mount(HINTED([mkFinding()]));
-    await openList();
     answer.techniqueHints = 'show';
     answer.footholds[0].hosts.find(h => h.findings?.length).findings[0].fits = ['factory_defaults'];
     const before = calls.length;
     window.dispatchEvent(new window.CustomEvent('be:technique-hints-changed'));
     await settle();
     assert.equal(calls.length, before + 1);
-    assert.equal(askBox().querySelector('.network-ask-fit').textContent.trim(), 'Fits this');
+    assert.equal(askBox().querySelector('.nv-attack-fit').textContent.trim(), 'Fits this');
     window.MinigameFramework.endMinigame(false, null);
     window.dispatchEvent(new window.CustomEvent('be:technique-hints-changed'));
     await settle();
@@ -901,10 +916,8 @@ const hintCalls = () => calls.filter(c => c[0] === 'hint');
 
 hintsTest('ask: the page holds no mark, and nothing is asked, before the hint press', 'ask', async () => {
     await mount(HINTED([mkFinding()]));
-    assert.equal(askBox().textContent, 'Try a technique');
-    await press('[data-finding="f1"] [data-ask="open"]');
     assert.ok(!/fit/i.test(markup()), markup());
-    assert.equal(askBox().querySelectorAll('[data-ask="pick"]').length, 2);
+    assert.equal(askBox().querySelectorAll('.nv-attack-pick').length, 2);
     assert.equal(hintCalls().length, 0);
     assert.equal(techCalls().length, 0);
 });
@@ -912,56 +925,53 @@ hintsTest('ask: the page holds no mark, and nothing is asked, before the hint pr
 hintsTest('ask: the hint asks the server about this finding and marks what it says; with none it says so', 'ask', async () => {
     await mount(HINTED([mkFinding()]));
     hintImpl = async () => ['factory_defaults'];
-    await press('[data-finding="f1"] [data-ask="open"]');
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.deepEqual(hintCalls().map(c => c[2]), [F1.id]);
-    assert.equal(askBox().querySelectorAll('.network-ask-fit').length, 1);
-    assert.ok(pickBtn('factory_defaults').parentNode.querySelector('.network-ask-fit'));
-    assert.equal(q('[data-finding="f1"] [data-ask="hint"]'), null);
+    assert.equal(askBox().querySelectorAll('.nv-attack-fit').length, 1);
+    assert.ok(pickBtn('factory_defaults').parentNode.querySelector('.nv-attack-fit'));
+    assert.equal(q('[data-finding="f1"] [data-hint]'), null);
     await mount(HINTED([mkFinding()]));
-    await press('[data-finding="f1"] [data-ask="open"]');
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.match(askBox().textContent, /None of the techniques you hold fits/);
 });
 
 hintsTest('ask: a hint with no reply says so and can be asked again', 'ask', async () => {
     await mount(HINTED([mkFinding()]));
     hintImpl = async () => { throw new Error('offline'); };
-    await press('[data-finding="f1"] [data-ask="open"]');
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.equal(askBox().querySelector('.network-ask-reason').textContent, M.refusalText('no_answer'));
-    assert.ok(q('[data-finding="f1"] [data-ask="hint"]'));
-    assert.equal(askBox().querySelector('.network-ask-fit, .network-ask-none'), null);
+    assert.ok(q('[data-finding="f1"] [data-hint]'));
+    assert.equal(askBox().querySelector('.nv-attack-fit, .network-ask-none'), null);
 });
 
 hintsTest('ask: a wrong pick says why in the list and leaves it open; a right one closes it', 'ask', async () => {
     await mount(HINTED([F({ status: 'unconfirmed' })]));
-    await press('[data-finding="f1"] [data-ask="open"]');
     techImpl = async () => ({ success: false, reason: 'wrong_class' });
-    await press('[data-finding="f1"] [data-ask="pick"][data-card="old_firmware"]');
-    assert.equal(askBox().querySelector('.network-ask-reason').textContent, `${M.refusalText('wrong_class')} Read the finding again, then pick another attack.`);
-    assert.equal(askBox().querySelectorAll('[data-ask="pick"]').length, 2);
-    assert.equal(askBox().querySelector('.network-ask-fit'), null);
+    await tryCard('old_firmware');
+    const said = () => [...document.querySelectorAll('[data-finding="f1"] .nv-result-line')].map(e => e.textContent);
+    assert.ok(said().includes(`${M.refusalText('wrong_class')} Read the finding again, then pick another attack.`), said().join(' | '));
+    assert.equal(askBox().querySelectorAll('.nv-attack-pick').length, 2);
+    assert.equal(askBox().querySelector('.nv-attack-fit'), null);
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: false });
-    await press('[data-finding="f1"] [data-ask="pick"][data-card="factory_defaults"]');
-    assert.equal(q('.network-ask-list'), null);
+    await tryCard('factory_defaults');
+    assert.equal(q('[data-finding="f1"] .nv-result-fail'), null, 'the last refusal goes with the win');
     assert.equal(techCalls().length, 2);
 });
 
 hintsTest('ask: no button on a false or fixed finding, or with no card held', 'ask', async () => {
     for (const entry of [HINTED([F({ status: 'false' })]), HINTED([F({ fixed: true })]), ENTRY({ techniques: {} }, { findings: [F()] })]) {
         await mount(entry);
-        assert.equal(q('.network-finding-ask'), null);
+        assert.equal(q('.nv-attacks .nv-attack, [data-hint]'), null);
     }
 });
 
 hintsTest('the card shows families, machines and progress, and one line once earned', '', async () => {
     const card = { ...CARD_A, families: [{ id: 'shared', name: 'Shared accounts' }], knackAt: 2, knack: false, machines: [{ hostId: 'h', name: 'Desk PC' }] };
-    const lines = () => [...document.querySelectorAll('[data-technique="factory_defaults"] .network-technique-mastery')].map(e => e.textContent);
+    const lines = () => [...document.querySelectorAll('[data-finding="f1"] [data-technique="factory_defaults"] .network-technique-mastery')].map(e => e.textContent);
     await mount(ENTRY({ techniques: { factory_defaults: card } }));
-    assert.deepEqual(lines(), ['Families: Shared accounts', 'Worked on 1 of 2 machines: Desk PC']);
+    assert.deepEqual(lines(), ['Worked on 1 of 2 machines: Desk PC'], 'the map leaves out Families');
     await mount(ENTRY({ techniques: { factory_defaults: { ...card, knack: true, machines: [{ name: 'Desk PC' }, { name: 'Printer' }] } } }));
-    assert.deepEqual(lines(), ['Families: Shared accounts', 'Worked on: Desk PC, Printer', 'Knack: a check now settles what this fits.']);
+    assert.deepEqual(lines(), ['Worked on: Desk PC, Printer', 'Knack: a check now settles what this fits.']);
 });
 
 hintsTest('a knack check says so on the finding and announces it confirmed once', '', async () => {
@@ -994,11 +1004,10 @@ hintsTest('ask: the wrong_family line is shown as text in the list and in the Te
     const F = await imp('minigames/network-view/terminal-format.js');
     await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding({ family: { id: 'left', name: 'Left-behind accounts' } })] }));
     techImpl = async () => ({ success: false, reason: 'wrong_family' });
-    await press('[data-finding="f1"] [data-ask="open"]');
-    await press('[data-finding="f1"] [data-ask="pick"]');
+    await tryCard('factory_defaults');
     const want = 'Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.';
-    assert.equal(askBox().querySelector('.network-ask-reason').textContent, want);
-    assert.equal(askBox().querySelector('b'), null);
+    assert.ok([...document.querySelectorAll('[data-finding="f1"] .nv-result-line')].some(e => e.textContent === want), q('[data-finding="f1"]').textContent);
+    assert.equal(q('[data-finding="f1"] .nv-result b'), null);
     const log = F.logFor('jack_family', { create: true });
     F.recordResult(log, { action: 'use', target: { card: 'factory_defaults', finding: F1.id } }, { success: false, reason: 'wrong_family' }, view().view);
     assert.ok(JSON.stringify(log).includes('This one is: Left-behind accounts. Pick an attack made for this variant.'), JSON.stringify(log));
@@ -1007,10 +1016,8 @@ hintsTest('ask: the wrong_family line is shown as text in the list and in the Te
 hintsTest('"Already worked here" sits beside a card that lists this host', 'show', async () => {
     const at = (hostId) => ENTRY({ techniques: { factory_defaults: { ...CARD_A, machines: [{ hostId, name: 'Desk' }] } } }, { findings: [F()] });
     await mount(at('print01'));
-    await openList();
     assert.equal(q('[data-finding="f1"] .network-ask-worked').textContent, 'Already worked here');
     await mount(at('elsewhere'));
-    await openList();
     assert.equal(q('.network-ask-worked'), null);
 });
 
@@ -1023,10 +1030,9 @@ hintsTest('ask: the kind is nowhere in the page before a wrong pick or a hint, a
     await mount(KINDED());
     assert.ok(!shown().includes(KIND.name), shown());
     q('[data-finding="f1"] [data-action="select-finding"]')?.click();
-    await press('[data-finding="f1"] [data-ask="open"]');
     assert.ok(!shown().includes(KIND.name), shown());
     hintImpl = async () => [];
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
 });
 
@@ -1035,10 +1041,9 @@ const classTag = () => q('[data-finding="f1"] .network-finding-class');
 hintsTest('ask: the class word is left out until a wrong pick or a hint', 'ask', async () => {
     await mount(KINDED());
     assert.equal(classTag(), null);
-    await press('[data-finding="f1"] [data-ask="open"]');
     assert.equal(classTag(), null);
     hintImpl = async () => [];
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.equal(classTag().textContent, M.classWord(F1.class));
 });
 
@@ -1066,8 +1071,7 @@ hintsTest('ask: a row with no class takes it from the hint answer at once', 'ask
         if (opts.hint) body.footholds[0].hosts.find(h => h.findings?.length).findings[0] = EARNED({ kindShown: true, fits: [] });
         return body;
     };
-    await press('[data-finding="f1"] [data-ask="open"]');
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.equal(classTag()?.textContent, M.classWord(F1.class));
     assert.equal(M.findFinding(view().view, F1.id).finding.class, F1.class);
     assert.equal('fits' in M.findFinding(view().view, F1.id).finding, false);
@@ -1076,8 +1080,7 @@ hintsTest('ask: a row with no class takes it from the hint answer at once', 'ask
 hintsTest('ask: the row an opening refusal carries is drawn at once', 'ask', async () => {
     await unearnedMount();
     techImpl = async () => ({ success: false, reason: 'wrong_class', kindShown: true, finding: EARNED({ kindShown: true }) });
-    await press('[data-finding="f1"] [data-ask="open"]');
-    await press('[data-finding="f1"] [data-ask="pick"]');
+    await press('[data-finding="f1"] .nv-attack-pick');
     assert.equal(classTag()?.textContent, M.classWord(F1.class));
 });
 
@@ -1100,24 +1103,22 @@ for (const [name, over, word] of [
 hintsTest('ask: a hint with no reply opens no kind', 'ask', async () => {
     await mount(KINDED());
     hintImpl = async () => null;
-    await press('[data-finding="f1"] [data-ask="open"]');
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.ok(!shown().includes(KIND.name));
 });
 
 hintsTest('ask: the kind is there after a wrong pick, and stays when the list closes; other refusals open nothing', 'ask', async () => {
     await mount(KINDED());
-    await press('[data-finding="f1"] [data-ask="open"]');
     techImpl = async () => ({ success: false, reason: 'need_unmet' });
-    await press('[data-finding="f1"] [data-ask="pick"]');
+    await press('[data-finding="f1"] .nv-attack-pick');
     assert.ok(!shown().includes(KIND.name));
     // The first wrong pick: the server sends nothing about the kind, so nothing opens
     techImpl = async () => ({ success: false, reason: 'wrong_class' });
-    await press('[data-finding="f1"] [data-ask="pick"]');
+    await press('[data-finding="f1"] .nv-attack-pick');
     assert.ok(!shown().includes(KIND.name));
     assert.equal(classTag(), null);
     techImpl = async () => ({ success: false, reason: 'wrong_class', kindShown: true });
-    await press('[data-finding="f1"] [data-ask="pick"]');
+    await press('[data-finding="f1"] .nv-attack-pick');
     await press('[data-finding="f1"] [data-ask="close"]');
     assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
 });
@@ -1125,9 +1126,8 @@ hintsTest('ask: the kind is there after a wrong pick, and stays when the list cl
 hintsTest('ask: a row with no family takes it from the refusal and keeps it over a refetch', 'ask', async () => {
     const bare = () => ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding()] });
     await mount(bare());
-    await press('[data-finding="f1"] [data-ask="open"]');
     techImpl = async () => ({ success: false, reason: 'wrong_family', family: KIND, kindShown: true });
-    await press('[data-finding="f1"] [data-ask="pick"]');
+    await press('[data-finding="f1"] .nv-attack-pick');
     assert.ok(q('[data-finding="f1"] .network-ask-reason').textContent.includes(`This one is: ${KIND.name}.`), markup());
     assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
     const fresh = bare();
@@ -1155,10 +1155,9 @@ hintsTest('a row with workedWith for a card no longer held says that it worked',
 
 hintsTest('ask: a hinted row brings the family and the kind shows', 'ask', async () => {
     await mount(ENTRY({ techniques: { factory_defaults: FAMILY_CARD } }, { findings: [mkFinding()] }));
-    await press('[data-finding="f1"] [data-ask="open"]');
     hintImpl = async () => [];
     hintFamily = KIND;
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.equal(q('[data-finding="f1"] .network-finding-kind').textContent, `Kind: ${KIND.name}`);
 });
 
@@ -1222,13 +1221,12 @@ hintsTest('ask: after the hint the fitting card carries the class and the mark i
     await mount(HINTED([mkFinding()]));
     window.inventory.items = [{ scenarioData: { type: 'technique_card', technique_card: 'factory_defaults', sprite: 'notes1' } }];
     hintImpl = async () => ['factory_defaults'];
-    await openList();
-    assert.equal(askBox().querySelector('.network-ask-fits, .network-ask-fit'), null);
+    assert.equal(askBox().querySelector('.nv-attack-fit'), null);
     assert.match(pickBtn('factory_defaults').querySelector('img.network-card-art').getAttribute('src'), /objects\/notes1\.png$/);
     assert.equal(pickBtn('old_firmware').querySelector('img'), null);
-    await press('[data-finding="f1"] [data-ask="hint"]');
+    await press('[data-finding="f1"] [data-hint]');
     assert.ok(pickBtn('factory_defaults').closest('li').classList.contains('network-ask-fits'));
-    assert.ok(pickBtn('factory_defaults').querySelector('.network-ask-fit'));
+    assert.ok(pickBtn('factory_defaults').querySelector('.nv-attack-fit'));
     assert.equal(pickBtn('old_firmware').closest('li').classList.contains('network-ask-fits'), false);
 });
 
@@ -1243,8 +1241,7 @@ test('a row with a finding is picked out by the rule that gives it the grid\'s w
 hintsTest('confirming a finding clears the refusal its list and the notice were showing', 'ask', async () => {
     await mount(HINTED([mkFinding({ status: 'unconfirmed', needs: undefined })]));
     techImpl = async () => ({ success: false, reason: 'not_confirmed' });
-    await openList();
-    await press('[data-finding="f1"] [data-ask="pick"]');
+    await press('[data-finding="f1"] .nv-attack-pick');
     assert.ok(askBox().querySelector('.network-ask-reason').textContent);
     assert.ok(q('.network-view-notice').textContent);
     confirmImpl = async () => ({ success: true, finding: { id: F1.id, status: 'confirmed' } });
@@ -1270,7 +1267,7 @@ test('a record grant shows in the finding: tag, line, no Try button, nothing in 
         assert.ok(q('[data-finding="f1"] [data-ask="open"]'));
         techImpl = async () => ({ success: true, grant: 'record' });
         q('[data-finding="f1"] [data-ask="open"]').click();
-        q('[data-finding="f1"] [data-ask="pick"][data-card="factory_defaults"]').click();
+        q('[data-finding="f1"] .nv-attack-pick[data-card="factory_defaults"]').click();
         await settle();
         const li = q('[data-finding="f1"]');
         assert.equal(li.querySelector('.network-finding-head .network-finding-worked-tag').textContent, 'WORKED');
@@ -1376,7 +1373,7 @@ const askList = async (mode, cards) => {
         opener.click();
         await settle();
         const box = q('[data-finding="f1"] .network-finding-ask');
-        return { ids: [...box.querySelectorAll('[data-ask="pick"]')].map(b => b.dataset.card), text: box.textContent };
+        return { ids: [...box.querySelectorAll('.nv-attack-pick')].map(b => b.dataset.card), text: box.textContent };
     } finally { serverHints = ''; }
 };
 
