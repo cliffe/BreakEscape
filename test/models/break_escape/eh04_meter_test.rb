@@ -159,7 +159,13 @@ module BreakEscape
         readers = data['rooms'].keys.select { |r| variants(r).any? { |v| door_mark(v['condition']) == m } }
         assert readers.any?, "no lighting variant reads s_door_#{m}"
       end
-      OUTDOOR.each { |r| assert_equal MARKS, variants(r).map { |v| door_mark(v['condition']) }, "room #{r} variants" }
+      (OUTDOOR - ['door_steps']).each { |r| assert_equal MARKS, variants(r).map { |v| door_mark(v['condition']) }, "room #{r} variants" }
+      # The Door Steps' mist also follows doom_level, which can fall: level-and-mark pairs first, then the bare marks.
+      assert_equal [[80, 'gaping'], [55, 'gaping'], [55, 'opening'], [nil, 'gaping'], [nil, 'opening'], [nil, 'ajar']],
+                   variants('door_steps').map { |v| [v['condition'][/doom_level >= (\d+)/, 1]&.to_i, door_mark(v['condition'])] },
+                   'room door_steps variants'
+      assert_equal [true, true, true, false, false, false], variants('door_steps').map { |v| v.key?('fog') },
+                   'the Door Steps mist only while the level holds'
       assert_equal %w[gaping opening], variants('captain_cabin').map { |v| door_mark(v['condition']) }
       variants('captain_cabin').each do |v|
         assert v['panels'], 'the cabin variant turns panels on'

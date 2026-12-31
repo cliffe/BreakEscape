@@ -741,23 +741,23 @@ v_door_marks = [
   { 'condition' => 'globalVars.s_door_ajar', 'ambient' => '#d0f8dc', 'darkAmbient' => '#729699' }
 ]
 v_door_green = v_door_marks.to_json
-# The Door Steps also follow the meter as it stands (doom_level can fall): seam glow, green light on the forecourt
-# and mist. The city's green light stays on the one-way marks, so each variant pairs a level with a mark.
-v_steps_glow = lambda do |x, y, radius, intensity|
-  { 'x' => x, 'y' => y, 'color' => '#5cff9a', 'radius' => radius, 'intensity' => intensity, 'effect' => 'breathe' }
+# The Door Steps also follow the meter as it stands (doom_level can fall): glows on their own conditions, and mist in
+# variants. The city's green light stays on the one-way marks, so each mist variant pairs a level with a mark.
+v_steps_glow = lambda do |level, x, y, radius, intensity|
+  { 'x' => x, 'y' => y, 'color' => '#5cff9a', 'radius' => radius, 'intensity' => intensity, 'effect' => 'breathe',
+    'condition' => "globalVars.doom_level >= #{level}" }
 end
-v_steps_seam = v_steps_glow.call(7.94, 6, 48, 0.6).merge('condition' => 'globalVars.doom_level >= 35')
-v_steps_foot = [5.5, 7.94, 10.4].map { |x| v_steps_glow.call(x, 8.6, 40, 0.45) }
-v_steps_out = [3.5, 6.5, 9.5, 12.5].map { |x| v_steps_glow.call(x, 10.2, 56, 0.35) }
-v_steps_looks = [
-  [80, { 'glow' => [v_steps_seam] + v_steps_foot + v_steps_out, 'fog' => v_door_mist.call(0.22).merge('rects' => [[1, 6, 14, 5]]) }],
-  [55, { 'glow' => [v_steps_seam] + v_steps_foot, 'fog' => v_door_mist.call(0.18).merge('rects' => [[3, 6, 10, 3.5]]) }],
-  [35, { 'glow' => [v_steps_seam] + v_steps_foot }]
-]
+v_door_glow = ([v_steps_glow.call(35, 7.94, 6, 48, 0.6)] +
+               [5.5, 7.94, 10.4].map { |x| v_steps_glow.call(35, x, 8.6, 40, 0.45) } +
+               [3.5, 6.5, 9.5, 12.5].map { |x| v_steps_glow.call(80, x, 10.2, 56, 0.35) }).to_json
 v_marks_light = v_door_marks.map { |m| m.reject { |k, _| k == 'fog' } }
-v_door_steps = (v_steps_looks.each_with_index.flat_map do |(level, look), i|
-  v_marks_light.first(i + 1).map { |m| m.merge(look).merge('condition' => "globalVars.doom_level >= #{level} && #{m['condition']}") }
-end + v_marks_light).to_json
+v_mist_at = lambda do |level, mark, alpha, rects|
+  mark.merge('condition' => "globalVars.doom_level >= #{level} && #{mark['condition']}",
+             'fog' => v_door_mist.call(alpha).merge('rects' => rects))
+end
+v_door_steps = ([v_mist_at.call(80, v_marks_light[0], 0.22, [[1, 6, 14, 5]])] +
+                v_marks_light.first(2).map { |m| v_mist_at.call(55, m, 0.18, [[3, 6, 10, 3.5]]) } +
+                v_marks_light).to_json
 # Captain's cabin from opening: base ambient #aec2ba x0.80 each channel = #8b9b95; one panel flickers.
 v_cabin_fail = { 'panels' => true, 'ambient' => '#8b9b95',
                  'flicker' => { 'dips' => 3, 'dipMs' => [250, 400], 'gapMs' => [2500, 5000], 'depth' => 0.8 } }
@@ -1466,6 +1466,7 @@ end
       "type": "room_eh04m_door_steps", "door_sign": "Door Steps", "doorStyle": "eh_gap",
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false,
         "shimmer": {"rects": [[4.15, 10.4, 1.8, 0.45], [6.7, 12.4, 1.85, 0.45], [13.65, 11.35, 0.9, 0.4]], "color": "#c8d8f0", "alpha": 0.35},
+        "glow": <%= v_door_glow %>,
         "variants": <%= v_door_steps %>},
       "outdoor": { "openSides": ["north", "west"], "surround": [
         { "image": "eh04_surround_door_steps_sea", "x": -16.0, "y": -10.0, "parallax": 0 },
