@@ -149,6 +149,7 @@ end
   "show_scenario_brief": "on_resume",
   "skip_brief_popup_if_global": "pq_finale",
   "startRoom": "lobby",
+  "startScreens": true,
   "narrator": { "id": "narrator", "skipTextValidation": true,
     "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
   <%# The figures on the shingle have no voice; this lets the batch list their narrator lines. %>
@@ -171,18 +172,26 @@ end
     "maker_account": { "name": "Maker's accounts", "about": "accounts a device was shipped with" }
   },
   "techniques": {
-    "no_password": { "name": "No password set",
+    "no_password": { "name": "No password set", "group": "hacking",
       "summary": "Takes over a machine's remote screen when its owner switched it on and never set a password.",
+      "sentence": "Takes over a remote screen on the hotel Wi-Fi when its owner never set a password.",
       "worksOn": { "class": "misconfig", "families": ["open_screens"] } },
-    "default_logins": { "name": "Default logins",
+    "default_logins": { "name": "Default logins", "group": "hacking",
       "summary": "Signs in with the account a service came with from its maker, wherever nobody has changed it.",
+      "sentence": "Signs in to a device on the hotel Wi-Fi with the account its maker shipped and nobody changed.",
       "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
-    "shared_accounts": { "name": "Shared accounts",
+    "shared_accounts": { "name": "Shared accounts", "group": "hacking",
       "summary": "Guesses a password a whole crew shares, on a machine that never limits the tries.",
+      "sentence": "Guesses a password a whole crew shares, on a machine that never limits the tries.",
       "worksOn": { "class": "weak_auth" } },
-    "missing_updates": { "name": "Missing updates",
+    "missing_updates": { "name": "Missing updates", "group": "hacking",
       "summary": "Works when a service runs an old version with a known flaw. The scan names the version, and the maker fixed the flaw in a later one.",
-      "worksOn": { "class": "unpatched" } }
+      "sentence": "Gets in through a known flaw in an old version of a service, one its maker has since fixed.",
+      "worksOn": { "class": "unpatched" } },
+    "favour": { "name": "Favour for a favour", "group": "social",
+      "summary": "People who owe you a favour hand things over.",
+      "sentence": "Find what someone has lost and bring it back. People who owe you hand over things they'd normally keep.",
+      "worksOn": { "class": "talk" } }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": {
@@ -197,16 +206,22 @@ v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogge
              'observations' => 'A small plug that sits between a keyboard and its computer and records what is typed.' }
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
 v_roles = [
-  ['examiner', 'Forensic examiner', 'A pick set for simple locks, and a print kit that shows which keys on a keypad have been pressed.',
+  ['examiner', 'The Forensic Examiner', 'Evidence: reads what people leave behind.',
    [v_pick.merge('id' => 'v_role_pick', 'puzzle_graph_unlocks' => %w[tackle_box kitchen_hatch staff_room]),v_prints.merge('id' => 'v_role_prints')]],
-  ['technician', 'Technician', "Two keyloggers. Plug one into a computer's keyboard lead and it records the next password typed on it.",
-   [v_logger.merge('id' => 'v_role_logger_a'), v_logger.merge('id' => 'v_role_logger_b')]],
-  ['con_artist', 'Con artist', 'A talent for getting staff to hand things over, and a copier for key cards.',
+  ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
+   [v_logger.merge('id' => 'v_role_logger_a'), v_logger.merge('id' => 'v_role_logger_b'),
+    { 'type' => 'pin-cracker', 'id' => 'v_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
+      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
+    { 'type' => 'technique_card', 'id' => 'card_default_logins', 'name' => 'Technique: Default logins', 'technique_card' => 'default_logins',
+      'sprite' => 'technique_icon_password', 'takeable' => true, 'observations' => 'An account the maker set up and nobody changed.' }]],
+  ['con_artist', 'The Con Artist', 'People: more ways to con.',
    [{ 'type' => 'rfid_cloner', 'id' => 'v_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
       'saved_cards' => [], 'observations' => 'A handheld copier for key cards.' }]],
-  ['private_eye', 'Private eye', 'A six-shot revolver that drops someone from across a room, and a print kit.',
+  ['private_eye', 'The Private Eye', 'Reads the scene. Carries a revolver.',
    [v_gun.merge('id' => 'v_role_revolver'), v_prints.merge('id' => 'v_role_prints_pe')]]
 ]
+v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
+                 'private_eye' => 'role_private_eye' }
 # Tool rewards (decisions 3 and 11): each guest holds one, handed over by their ink's #give_item only once the server
 # has set pq_v_<g>_handed (the relic hand-in). The revolver stays in lost property.
 v_gate = ->(g, item) { item.merge('giveRequires' => { 'serverGlobal' => "pq_v_#{g}_handed" }) }
@@ -226,7 +241,7 @@ v_rewards = {
   "playerRoles":<%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "v_role_#{id}" => true }
     start['v_has_copier'] = true if id == 'con_artist'
-    { 'id' => id, 'name' => name, 'summary' => summary, 'items' => items, 'startGlobals' => start } }) %>,
+    { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["v_handler"], "observations": "My number's on speed dial." },
@@ -243,9 +258,7 @@ v_rewards = {
           "minigameData": { "siteIds": ["v_case_pack"], "start": "~tools" } }
       ] },
     <%= [['no_password', 'No password set', 'technique_icon_visible', 'A remote screen nobody set a password on.'],
-         ['default_logins', 'Default logins', 'technique_icon_password', 'An account the maker set up and nobody changed.'],
-         ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette', 'One sign-in that many people use.'],
-         ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation', 'An old version with a flaw the maker has fixed.']].map { |id, name, sprite, obs|
+         ['favour', 'Favour for a favour', 'technique_icon_pc-user-silhouette', 'People who owe you a favour hand things over.']].map { |id, name, sprite, obs|
           { 'type' => 'technique_card', 'id' => "card_#{id}", 'name' => "Technique: #{name}", 'technique_card' => id,
             'sprite' => sprite, 'takeable' => true, 'observations' => obs }.to_json }.join(",\n    ") %>
   ],

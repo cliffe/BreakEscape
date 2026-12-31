@@ -14,7 +14,7 @@ Low season in Innsmouth. Five people are staying at the hotel, or working in it,
 | Physical locks | 24 |
 | AND-gate convergences | 0 |
 | Rooms | 16 |
-| Puzzle graph nodes / edges | 58 / 66 |
+| Puzzle graph nodes / edges | 58 / 65 |
 | Story graph nodes / edges | 5 / 0 |
 
 ## Critical Path
@@ -86,7 +86,7 @@ flowchart TD
   door_promenade["Promenade<br/>Lock"]
   promenade("Promenade")
   lobby("Guest House")
-  pick_set_forensic_examiner_only{"Pick set (Forensic examiner only)"}
+  pick_set_the_forensic_examiner_only{"Pick set (The Forensic Examiner only)"}
   lock_tackle_box["Tackle Box"]
   lock_kitchen_hatch["Kitchen Hatch"]
   lock_samira_bag["Samira's bag<br/>Key lock"]
@@ -126,11 +126,11 @@ flowchart TD
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
   tech_default_logins{"Default logins"}
-  cred_src_card_default_logins{"Technique: Default logins"}
+  cred_src_card_default_logins{"Technique: Default logins (The Hacker only)"}
   tech_shared_accounts{"Shared accounts"}
-  cred_src_card_shared_accounts{"Technique: Shared accounts"}
   tech_missing_updates{"Missing updates"}
-  cred_src_card_missing_updates{"Technique: Missing updates"}
+  tech_favour{"Favour for a favour"}
+  cred_src_card_favour{"Technique: Favour for a favour"}
 
   door_staff_room --> staff_room
   door_room_15 --> room_15
@@ -138,10 +138,10 @@ flowchart TD
   door_room_17 --> room_17
   door_room_18 --> room_18
   door_promenade --> promenade
-  lobby --> pick_set_forensic_examiner_only
-  pick_set_forensic_examiner_only --> lock_tackle_box
-  pick_set_forensic_examiner_only --> lock_kitchen_hatch
-  pick_set_forensic_examiner_only --> door_staff_room
+  lobby --> pick_set_the_forensic_examiner_only
+  pick_set_the_forensic_examiner_only --> lock_tackle_box
+  pick_set_the_forensic_examiner_only --> lock_kitchen_hatch
+  pick_set_the_forensic_examiner_only --> door_staff_room
   lobby --> lock_samira_bag
   back_office --> lock_desk_pc
   back_office --> lock_stills_pc
@@ -192,8 +192,7 @@ flowchart TD
   cred_src_card_default_logins --> tech_default_logins
   tech_default_logins --> weak_rhys_camera_camera_web_cam_login
   tech_default_logins --> weak_samira_mail_remote_support_support_login
-  cred_src_card_shared_accounts --> tech_shared_accounts
-  cred_src_card_missing_updates --> tech_missing_updates
+  cred_src_card_favour --> tech_favour
   weak_colin_finder_screen_finder_screen -->|grants session| lock_colin_finder
   weak_grace_laptop_screen_screen_open -->|grants session| lock_grace_laptop
   weak_rhys_camera_camera_web_cam_login -->|grants session| lock_rhys_camera
@@ -201,8 +200,8 @@ flowchart TD
 
   class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_tackle_box,lock_kitchen_hatch,lock_samira_bag,lock_desk_pc,lock_stills_pc,lock_locked_cabinet,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_rhys_camera,lock_grace_chest,lock_colin_finder,lock_lorna_locker,weak_colin_finder_screen_finder_screen,weak_grace_laptop_screen_screen_open,weak_rhys_camera_camera_web_cam_login,weak_samira_mail_remote_support_support_login,wifiap_hotel_ap lock
   class staff_room,room_15,room_16,room_17,room_18,promenade,lobby,lounge,net_hotel_wifi,landing_1,back_office,kitchen,laundry,landing_2,room_12,landing_3 room
-  class pick_set_forensic_examiner_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates key
-  class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates item
+  class pick_set_the_forensic_examiner_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour key
+  class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_favour item
   class log_door_log,log_camera_stills note
   class node_start start
 ```
@@ -278,7 +277,7 @@ flowchart TD
   door_promenade["Promenade<br/>Lock"]
   promenade("Promenade")
   lobby("Guest House")
-  pick_set_forensic_examiner_only{"Pick set (Forensic examiner only)"}
+  pick_set_the_forensic_examiner_only{"Pick set (The Forensic Examiner only)"}
   lock_tackle_box["Tackle Box"]
   lock_kitchen_hatch["Kitchen Hatch"]
   lock_samira_bag["Samira's bag<br/>Key lock"]
@@ -318,11 +317,11 @@ flowchart TD
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
   tech_default_logins{"Default logins"}
-  cred_src_card_default_logins{"Technique: Default logins"}
+  cred_src_card_default_logins{"Technique: Default logins (The Hacker only)"}
   tech_shared_accounts{"Shared accounts"}
-  cred_src_card_shared_accounts{"Technique: Shared accounts"}
   tech_missing_updates{"Missing updates"}
-  cred_src_card_missing_updates{"Technique: Missing updates"}
+  tech_favour{"Favour for a favour"}
+  cred_src_card_favour{"Technique: Favour for a favour"}
   aim_v_stay{{"A night at the hotel"}}
   aim_v_night{{"Get out to the promenade"}}
   aim_v_verdicts{{"Judge each guest"}}
@@ -335,10 +334,10 @@ flowchart TD
   door_room_17 --> room_17
   door_room_18 --> room_18
   door_promenade --> promenade
-  lobby --> pick_set_forensic_examiner_only
-  pick_set_forensic_examiner_only --> lock_tackle_box
-  pick_set_forensic_examiner_only --> lock_kitchen_hatch
-  pick_set_forensic_examiner_only --> door_staff_room
+  lobby --> pick_set_the_forensic_examiner_only
+  pick_set_the_forensic_examiner_only --> lock_tackle_box
+  pick_set_the_forensic_examiner_only --> lock_kitchen_hatch
+  pick_set_the_forensic_examiner_only --> door_staff_room
   lobby --> lock_samira_bag
   back_office --> lock_desk_pc
   back_office --> lock_stills_pc
@@ -389,8 +388,7 @@ flowchart TD
   cred_src_card_default_logins --> tech_default_logins
   tech_default_logins --> weak_rhys_camera_camera_web_cam_login
   tech_default_logins --> weak_samira_mail_remote_support_support_login
-  cred_src_card_shared_accounts --> tech_shared_accounts
-  cred_src_card_missing_updates --> tech_missing_updates
+  cred_src_card_favour --> tech_favour
   weak_colin_finder_screen_finder_screen -->|grants session| lock_colin_finder
   weak_grace_laptop_screen_screen_open -->|grants session| lock_grace_laptop
   weak_rhys_camera_camera_web_cam_login -->|grants session| lock_rhys_camera
@@ -399,8 +397,8 @@ flowchart TD
 
   class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_tackle_box,lock_kitchen_hatch,lock_samira_bag,lock_desk_pc,lock_stills_pc,lock_locked_cabinet,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_rhys_camera,lock_grace_chest,lock_colin_finder,lock_lorna_locker,weak_colin_finder_screen_finder_screen,weak_grace_laptop_screen_screen_open,weak_rhys_camera_camera_web_cam_login,weak_samira_mail_remote_support_support_login,wifiap_hotel_ap lock
   class staff_room,room_15,room_16,room_17,room_18,promenade,lobby,lounge,net_hotel_wifi,landing_1,back_office,kitchen,laundry,landing_2,room_12,landing_3 room
-  class pick_set_forensic_examiner_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates key
-  class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates item
+  class pick_set_the_forensic_examiner_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour key
+  class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_favour item
   class log_door_log,log_camera_stills note
   class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide aim
   class node_start start

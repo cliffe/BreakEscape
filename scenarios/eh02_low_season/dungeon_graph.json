@@ -81,8 +81,8 @@
       "optional": false
     },
     {
-      "id": "pick_set_forensic_examiner_only",
-      "label": "Pick set (Forensic examiner only)",
+      "id": "pick_set_the_forensic_examiner_only",
+      "label": "Pick set (The Forensic Examiner only)",
       "kind": "key",
       "optional": false
     },
@@ -322,7 +322,7 @@
     },
     {
       "id": "cred_src_card_default_logins",
-      "label": "Technique: Default logins",
+      "label": "Technique: Default logins (The Hacker only)",
       "kind": "item",
       "optional": false
     },
@@ -333,20 +333,20 @@
       "optional": false
     },
     {
-      "id": "cred_src_card_shared_accounts",
-      "label": "Technique: Shared accounts",
-      "kind": "item",
-      "optional": false
-    },
-    {
       "id": "tech_missing_updates",
       "label": "Missing updates",
       "kind": "key",
       "optional": false
     },
     {
-      "id": "cred_src_card_missing_updates",
-      "label": "Technique: Missing updates",
+      "id": "tech_favour",
+      "label": "Favour for a favour",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_favour",
+      "label": "Technique: Favour for a favour",
       "kind": "item",
       "optional": false
     }
@@ -384,21 +384,21 @@
     },
     {
       "from": "lobby",
-      "to": "pick_set_forensic_examiner_only",
+      "to": "pick_set_the_forensic_examiner_only",
       "soft": false
     },
     {
-      "from": "pick_set_forensic_examiner_only",
+      "from": "pick_set_the_forensic_examiner_only",
       "to": "lock_tackle_box",
       "soft": false
     },
     {
-      "from": "pick_set_forensic_examiner_only",
+      "from": "pick_set_the_forensic_examiner_only",
       "to": "lock_kitchen_hatch",
       "soft": false
     },
     {
-      "from": "pick_set_forensic_examiner_only",
+      "from": "pick_set_the_forensic_examiner_only",
       "to": "door_staff_room",
       "soft": false
     },
@@ -663,13 +663,8 @@
       "soft": false
     },
     {
-      "from": "cred_src_card_shared_accounts",
-      "to": "tech_shared_accounts",
-      "soft": false
-    },
-    {
-      "from": "cred_src_card_missing_updates",
-      "to": "tech_missing_updates",
+      "from": "cred_src_card_favour",
+      "to": "tech_favour",
       "soft": false
     },
     {
