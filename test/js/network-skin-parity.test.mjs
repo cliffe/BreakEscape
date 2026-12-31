@@ -199,9 +199,12 @@ const verbLine = (offer, view) => {
 };
 const frameworkLines = (offer, view) => {
     const i = offer.ids || {};
-    const mod = GRAMMAR.modulesOf(view).find(m => m.findingId === i.findingId)?.module;
-    if (offer.action === 'confirm') return ['msfconsole', `use ${mod}`, 'check'];
-    if (offer.action === 'use') return ['msfconsole', `use ${mod}`, `set TECHNIQUE ${i.techniqueId}`, 'run'];
+    // A module is one held attack aimed at one finding, picked by its number (two may share a path)
+    const mods = GRAMMAR.modulesOf(view).filter(m => m.findingId === i.findingId);
+    const mod = mods.find(m => offer.action !== 'use' || m.attackId === i.techniqueId);
+    if (offer.action === 'confirm' && mod) return ['msfconsole', `use ${mod.number}`, 'check'];
+    if (offer.action === 'use' && mod) return ['msfconsole', `use ${mod.number}`, 'run'];
+    // No held attack suits it: no module, so the game's own verb, which the console takes too
     // check <host> <service> is the module check inside the framework console, so the scanner line stands for it there
     return ['msfconsole', offer.action === 'check' ? offer.command : verbLine(offer, view)];
 };
@@ -405,13 +408,19 @@ test('4 use: two cards and four findings, eight pairs, each by every use path, e
     for (const p of pairs) {
         const results = {};
         for (const path of ['select:pointer', 'select:keyboard', 'drag', 'typed:command', 'typed:verb', 'typed:framework', 'quick']) {
-            const h = await mount(richBody(), { params: { skin: skinOfPath(path) } });
+            const h = await mount(richBody(), { params: { skin: skinOfPath(path) }, hold: true });
             const offer = findOffer(h, `use|${p.tech}|${p.finding}`);
             assert.ok(offer, `${p.tech} on ${p.finding} is offered`);
+            // Run on an untested finding sends the test first, and the attack only once it proves real
+            const found = MODEL.findFinding(h.view().view, p.finding).finding;
+            const untested = found.status === 'unconfirmed';
             await press(h, offer, path);
+            if (untested) await h.release({ success: true, finding: { ...found, status: 'confirmed' } });
+            await h.release();
             await settle(2);
             results[path] = h.record();
-            same(sent(results[path]), [['technique', h.view().footholdId, { findingId: p.finding, itemId: CARDS[p.tech].itemId }]],
+            const request = ['technique', h.view().footholdId, { findingId: p.finding, itemId: CARDS[p.tech].itemId }];
+            same(sent(results[path]), untested ? [['confirm', h.view().footholdId, { findingId: p.finding }], request] : [request],
                 `${p.tech} on ${p.finding} by ${path}`, 'sent', 'pair');
             assert.equal(p.item, CARDS[p.tech].itemId);
             h.end();

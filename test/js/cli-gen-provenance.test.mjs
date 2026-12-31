@@ -13,6 +13,8 @@ const NV = join(here, '../../public/break_escape/js/minigames/network-view');
 const load = (f) => import(pathToFileURL(join(NV, f)));
 const REG = await load('cli-gen/registry.js');
 const SC = await load('cli-gen/scanner-output.js');
+const REALISM = await load('realism/index.js');
+const FAILURES = (await load('realism/failures.js')).default;
 const FW = await load('cli-gen/framework-console.js');
 const DEF = await load('cli-gen/defaults.js');
 const OM = await load('ops-model.js');
@@ -63,7 +65,7 @@ function calls(view) {
     add('listing', 'sessions', FW.sessions(view));
     add('listing', 'prompt', [[{ text: FW.promptMark({ prompt: 'msf', module: null }, view) }]]);
     for (const m of mods) {
-        const mode = { prompt: 'msf', module: m.finding.id, technique: null };
+        const mode = { prompt: 'msf', module: m.finding.id, technique: m.attackId };
         add('listing', `info ${m.finding.alias}`, FW.info(view, mode));
         add('listing', `options ${m.finding.alias}`, FW.showOptions(view, mode));
         add('listing', 'prompt', [[{ text: FW.promptMark(mode, view) }]]);
@@ -109,6 +111,8 @@ function atomsFor(view) {
     for (const table of [OM.STATUS_WORDS, OM.CLASS_WORDS, OM.SEVERITY_WORDS, OM.REFUSAL_TEXT]) Object.values(table).forEach(t => set.add(t));
     // A refusal's what-to-try-next tail (ops-model refusalLine)
     Object.values(WORDS.TRY_NEXT).filter(t => t).forEach(t => set.add(t));
+    // The console's next step after an attack worked
+    Object.values(WORDS.SUCCESS_NEXT).filter(t => t).forEach(t => set.add(t));
     [OM.UNKNOWN_REFUSAL_TEXT, OM.FIXED_TEXT, OM.ACCESS_TAG_TEXT, ' Missing: ', 'yes', 'no'].forEach(t => set.add(t));
     // The defaults of unit 06, built from the view
     for (const r of allRows(view)) {
@@ -119,9 +123,25 @@ function atomsFor(view) {
             for (const f of (r.findings || []).filter(x => x.service === s.name)) {
                 const fc = DEF.findingCli(f, OM.rowServices(r).find(x => x.name === s.name) || s);
                 set.add(fc.title); set.add(fc.module); set.add(fc.script);
+                // The advisory id and date every finding carries (generated from its id unless the mission wrote one)
+                for (const a of [...fc.advisories, fc.disclosure]) set.add(a);
                 set.add(OM.findingLabel(f));
                 for (const need of OM.findingNeeds(f)) set.add(OM.needLine(need));
             }
+        }
+    }
+    // The console's modules: path and title built by the realism entry, and the lines it fills for an attack
+    for (const m of GR.modulesOf(view)) {
+        const values = GR.moduleValues(m);
+        // The neutral check lines name the finding by its alias, which is too short to count as an atom on its own
+        for (const t of [` - Checking whether ${m.alias} is real`, ` - ${m.alias} is real.`, ` - ${m.alias} is not real.`]) set.add(t);
+        const e = m.entry || {};
+        [`${m.title} (${m.alias})`, m.module, m.title, m.rank, m.attack?.summary, m.attack?.defence].forEach(t => t && set.add(String(t)));
+        for (const o of GR.moduleOptions(m)) [o.name, o.value, o.required, o.description].forEach(t => set.add(String(t ?? '')));
+        const templates = [...(e.running || []), ...Object.values(e.success || {}), ...Object.values(e.failures || {}), ...Object.values(FAILURES)].flat();
+        for (const t of templates) {
+            const filled = REALISM.fill(String(t), { ...values, session: 1, need: OM.needLine({ label: 'Admin login', met: false }), reason: OM.falseReason(m.finding) || '' });
+            set.add(filled); set.add(filled.replace(/^\[[*+!-]\]\s*/, ''));
         }
     }
     // Sentences composed from fields by the model's own functions
@@ -228,10 +248,11 @@ test('a field shows only where it is printed', () => {
     assert.deepEqual(kinds('MARK_BANNER'), ['scan']);
     assert.deepEqual(kinds('MARK_OUTPUT'), ['check']);
     assert.deepEqual(kinds('mark-script'), ['check']);
-    assert.deepEqual(kinds('MARK_CLISERVICE'), ['check', 'listing', 'scan']);
+    assert.deepEqual(kinds('MARK_CLISERVICE'), ['check', 'scan']);
     assert.deepEqual(kinds('10.9.8.0/24'), ['sweep']);
     assert.deepEqual(kinds('TRN-0000-9999'), ['check', 'listing']);
-    assert.deepEqual(kinds('training/mark/module_path'), ['listing']);
+    // A mission's own module path is not shown: the console's modules are the held attacks
+    assert.deepEqual(kinds('training/mark/module_path'), []);
     assert.ok(seen('MARK_TITLE').every(c => ['check', 'listing'].includes(c.kind)));
     assert.deepEqual([...new Set(seen('MARK_BANNER').map(c => c.label))], [host.id]);
     assert.deepEqual([...new Set(seen('MARK_OUTPUT').map(c => c.label))], [`${host.id}:${svc.name}`]);
