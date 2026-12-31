@@ -46,8 +46,16 @@ export function findingCli(finding, service) {
     const seed = finding?.id ?? alias;
     out.advisories = Array.isArray(cli.advisories) ? cli.advisories.slice() : [advisoryId(seed)];
     out.disclosure = dateFor(out.advisories[0], seed);
-    if (Array.isArray(cli.output)) out.output = cli.output.slice();
+    if (Array.isArray(cli.output)) out.output = cli.output.map(withoutYearZero).filter(l => l !== null);
     return out;
+}
+
+/** A written output line with no year-0000 date: the date and its `Disclosed:` label go; null when nothing is left. */
+function withoutYearZero(line) {
+    const written = String(line ?? '');
+    const cut = written.replace(/(?:\bDisclos(?:ed|ure(?: date)?)\s*:?\s*)?\b0000-\d\d-\d\d\b/gi, '');
+    if (cut === written) return line;
+    return cut.trim() ? cut.trimEnd() : null;
 }
 
 /** A date in the advisory's own year; a year-0000 id (fictional) takes the seeded date; '' for any other written id that names no year. */

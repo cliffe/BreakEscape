@@ -89,3 +89,9 @@ test('no real vendor, public address or CVE number', () => {
     for (const [ip] of src.matchAll(/\b\d{1,3}(\.\d{1,3}){3}\b/g)) assert.match(ip, /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/);
     assert.doesNotMatch(src, /https?:\/\//);
 });
+
+test('a written output line never shows a year-0000 date; the advisory id stays', async () => {
+    const { findingCli } = await import('../../public/break_escape/js/minigames/network-view/cli-gen/defaults.js');
+    const output = ['CVE-0000-31416', 'Disclosed: 0000-08-21', 'Risk: high  Disclosed: 0000-08-21', 'Disclosed: 2023-05-14'];
+    assert.deepEqual(findingCli({ id: 'f', cli: { output } }, {}).output, ['CVE-0000-31416', 'Risk: high', 'Disclosed: 2023-05-14']);
+});
