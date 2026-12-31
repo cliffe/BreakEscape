@@ -330,6 +330,7 @@ export class MapRenderer extends PanelsRenderer {
         const inList = !this.headerBody;
         if (!inList) this.showHeader(headerHtml);
         const blocks = mapBlocks(v);
+        this._panelSeq = 0;
         const panels = blocks.filter(m => !m.down).flatMap(m => displayOrder(m.rows).map(r => this.panelHtml(r, m.block)));
         const empty = !panels.length ? `<section class="nv-panel nv-panel-empty"><p class="nv-next">${escapeHtml(MAP_TEXT.chooseHint)}</p></section>` : '';
         // Each column scrolls itself and is drawn afresh: keep where the player had scrolled to
@@ -482,10 +483,12 @@ export class MapRenderer extends PanelsRenderer {
             workedBy: this.scene?.workedBy
         });
         const runbar = this.runbarHtml(row);
-        return `<section class="nv-panel${chosen ? ' nv-panel-chosen' : ''}" data-panel-host="${escapeHtml(row.id)}"${chosen ? '' : ' hidden'} aria-label="${escapeHtml(name)}">
+        // Named by its title (text), never by an attribute holding mission text
+        const titleId = `nv-panel-title-${this._panelSeq = (this._panelSeq || 0) + 1}`;
+        return `<section class="nv-panel${chosen ? ' nv-panel-chosen' : ''}" data-panel-host="${escapeHtml(row.id)}"${chosen ? '' : ' hidden'} aria-labelledby="${titleId}">
                     <div class="nv-panel-head">
                         <button type="button" class="minigame-button nv-back" data-back>${MAP_TEXT.back}</button>
-                        <h5 class="nv-panel-title" tabindex="-1"><span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span><span>${escapeHtml(name)}</span></h5>
+                        <h5 class="nv-panel-title" id="${titleId}" tabindex="-1"><span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span><span>${escapeHtml(name)}</span></h5>
                     </div>
                     <p class="nv-next" role="status">${escapeHtml(next)}</p>
                     <ul class="network-view-rows nv-panel-rows">${this.rowHtml(row, { block })}</ul>
