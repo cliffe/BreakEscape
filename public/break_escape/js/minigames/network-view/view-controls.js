@@ -40,8 +40,8 @@ const LOOK_LABEL = 'Look';
 export const CONTROLS = Object.freeze({
     sweep: Object.freeze({ label: SWEEP_TEXT, verb: 'sweep', targets: Object.freeze(['network']), title: 'List what answers on this network.' }),
     scan: Object.freeze({ label: SCAN_TEXT, verb: 'scan', targets: Object.freeze(['host']), title: 'Find out which services a host runs.' }),
-    check: Object.freeze({ label: CHECK_TEXT, verb: 'check', targets: Object.freeze(['service']), title: 'Look for weaknesses in one service.' }),
-    confirm: Object.freeze({ label: CONFIRM_TEXT, verb: 'confirm', targets: Object.freeze(['finding']), title: 'Find out whether a possible weakness is real.' }),
+    check: Object.freeze({ label: CHECK_TEXT, verb: 'check', targets: Object.freeze(['service']), title: 'Look for vulnerabilities in one service.' }),
+    confirm: Object.freeze({ label: CONFIRM_TEXT, verb: 'confirm', targets: Object.freeze(['finding']), title: 'Find out whether a possible vulnerability is real.' }),
     use: Object.freeze({ label: USE_TEXT, verb: 'use', targets: Object.freeze(['finding']), title: 'Try a technique you hold on a finding.' }),
     'sign-in': Object.freeze({ label: SIGN_IN_LABEL, verb: 'signin', targets: Object.freeze(['host']), title: 'Sign in to a computer with an account.' }),
     open: Object.freeze({ label: OPEN_LABEL, verb: 'open', targets: Object.freeze(['host', 'share']), title: 'Open a session you hold, or a file share.' }),

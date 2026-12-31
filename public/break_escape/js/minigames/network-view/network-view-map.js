@@ -45,7 +45,7 @@ export const DETAILS_KEY = 'breakEscape.networkView.detailsOpen';
 export const MAP_LABELS = Object.freeze({
     sweep: 'Find machines',
     scan: 'Scan',
-    check: 'Look for weak spots',
+    check: 'Look for vulnerabilities',
     confirm: 'Test',
     use: 'Run'
 });
@@ -57,8 +57,8 @@ export const MAP_TEXT = Object.freeze({
     services: 'Services',
     attacks: 'Attacks that match',
     more: (n) => `Show ${n} more`,
-    noMatch: 'None of the attacks you have match this weak spot.',
-    pickAttack: 'Pick an attack under a weak spot, then Run.',
+    noMatch: 'None of your attacks match this vulnerability.',
+    pickAttack: 'Pick an attack under a vulnerability, then Run.',
     testing: 'Testing...',
     running: 'Running...',
     showDetails: 'Commands \u25b2',
@@ -83,7 +83,7 @@ export const MAP_TEXT = Object.freeze({
 export const BADGES = Object.freeze({
     new: 'New',
     scanned: 'Scanned',
-    weak: 'Weak spot found',
+    weak: 'Vulnerable',
     in: 'Got in',
     off: 'Off'
 });
@@ -122,10 +122,10 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     const worked = findings.find(f => workedOn(view, f, workedBy));
     if (worked && row.kind === 'pc' && hostAction(row) === 'open') return 'Next: open the session to look around.';
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && !workedOn(view, f, workedBy));
-    if (open.length && techniqueList(view).length) return 'Next: read the weak spot, pick the attack that matches it, then Run.';
+    if (open.length && techniqueList(view).length) return 'Next: read about the vulnerability, pick the attack that matches it, then Run.';
     if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
     const unlooked = offersCheck(row) ? rowServices(row).find(s => !checked(s.name) && !rowFindings(row, s.name).length) : null;
-    if (unlooked) return `Next: look for weak spots on ${unlooked.label || unlooked.name}.`;
+    if (unlooked) return `Next: look for vulnerabilities on ${unlooked.label || unlooked.name}.`;
     if (row.kind === 'pc' && hostAction(row) === 'open') return 'Next: open the session to look around.';
     if (row.kind === 'pc' && hostAction(row) === 'sign-in') return 'Next: sign in, if you have an account for it.';
     return 'Nothing more to do here. Choose another machine.';

@@ -158,7 +158,7 @@ const termLines = (h) => [...term(h).querySelectorAll('.network-term-log .networ
 const termStrip = (h) => piecesOf(term(h).querySelector('.network-term-list'));
 // The network map says these controls in its own words; each is read as the control it is
 const MAP_CONTROL_WORDS = Object.freeze({
-    scan: 'Scan', check: 'Look for weak spots', confirm: 'Test', use: 'Run', sweep: 'Find machines', open: 'Open', 'sign-in': 'Sign in'
+    scan: 'Scan', check: 'Look for vulnerabilities', confirm: 'Test', use: 'Run', sweep: 'Find machines', open: 'Open', 'sign-in': 'Sign in'
 });
 // What only the map draws: its machine buttons and badges, the next step, Back and the Run bar's picked-attack line
 const MAP_CHROME = '.nv-badge, .nv-next, .nv-back, .nv-runbar-pick, button.nv-node-btn, .nv-attacks-head, .nv-result-head';
@@ -188,7 +188,7 @@ function mapAsList(game) {
     for (const b of copy.querySelectorAll('button[data-action]')) {
         const action = b.dataset.action;
         const said = collapse(b.textContent);
-        const again = action === 'check' && /^(?:Look again|Look for weak spots)(?: on (.+))?$/.exec(said);
+        const again = action === 'check' && /^(?:Look again|Look for vulnerabilities)(?: on (.+))?$/.exec(said);
         if (again) b.textContent = again[1] ? `Check ${again[1]}` : CONTROLS.check.label;
         else if (said === MAP_CONTROL_WORDS[action]) b.textContent = CONTROLS[action].label;
         else if (action === 'use' && said === 'Running...') b.textContent = 'Using...';

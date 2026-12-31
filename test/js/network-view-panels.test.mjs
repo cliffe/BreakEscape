@@ -169,7 +169,7 @@ const checkLabels = (h) => [...root(h).querySelectorAll('[data-action="check"]')
 
 test('two services on one host: each Check button names its service', async () => {
     const h = await mount(withServices(['web', 'admin']));
-    assert.deepEqual(checkLabels(h), ['Look again on web', 'Look for weak spots on Admin page']);
+    assert.deepEqual(checkLabels(h), ['Look again on web', 'Look for vulnerabilities on Admin page']);
     h.end();
 });
 

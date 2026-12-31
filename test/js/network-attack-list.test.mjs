@@ -30,7 +30,7 @@ for (const [n, shown, more] of [[0, 0, null], [1, 1, null], [3, 3, null], [5, 3,
         assert.equal(moreText(h), more);
         assert.equal(q(h, `${F1} .nv-attacks-head`).textContent, 'Attacks that match');
         const none = q(h, `${F1} .network-ask-none`);
-        assert.equal(none?.textContent ?? null, n ? null : 'None of the attacks you have match this weak spot.');
+        assert.equal(none?.textContent ?? null, n ? null : 'None of your attacks match this vulnerability.');
         h.end();
     });
 }
