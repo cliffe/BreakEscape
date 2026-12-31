@@ -189,3 +189,21 @@ test('postit variant without submitText: refused, falls back to the requiresItem
   assert.equal(started, 0);
   assert.equal(w.alerts.length, 1);
 });
+
+test('busyBlocksFitting: refused while someone uses it (nothing consumed or recorded), accepted once they have gone', () => {
+  const w = setup({ staff_pc_owner_away: true });
+  let busy = 'Occupied.';
+  const asked = [];
+  window.npcNeedsSystem = { refuseFitting: (id, data) => { asked.push([id, data.id]); return busy; } };
+  const sprite = pc();
+  handleObjectInteraction(sprite);
+  assert.deepEqual(asked, [['staff_pc', 'staff_pc']]);
+  assert.equal(w.alerts[0][0], 'Occupied.');
+  assert.equal(globalThis.__applied.length, 0);
+  assert.equal(w.removes.length, 0);
+  assert.equal(w.items.length, 1);
+  busy = null;
+  handleObjectInteraction(sprite);
+  assert.equal(globalThis.__applied.length, 1);
+  assert.equal(w.items.length, 0);
+});
