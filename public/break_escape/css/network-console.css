@@ -6,11 +6,10 @@
     line-height: 18px;
 }
 
-/* The commands list sits above the log as one toggle; unfolded it takes at most two fifths of the height.
-   column-reverse keeps the log first in the page and draws the list above it. */
+/* The commands list sits above the log as one toggle; unfolded it takes at most two fifths of the height. */
 .network-term .network-term-body {
     flex: 1 1 0;
-    flex-direction: column-reverse;
+    flex-direction: column;
     gap: 6px;
 }
 
@@ -91,6 +90,9 @@
 @media (max-height: 460px) {
     .network-term { gap: 4px; padding: 4px; }
     .network-term .network-term-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    /* With the keyboard up there is about 200px: the log, the prompt and the key row only */
+    .network-term:has(.network-term-input:focus) :is(.network-term-suggest, .network-term-practice, .network-term-strip) { display: none; }
+    .network-term:has(.network-term-input:focus) :is(.network-term-body, .network-term-log) { min-height: 76px; } /* three 20px lines */
 }
 
 @media (prefers-reduced-motion: reduce) {

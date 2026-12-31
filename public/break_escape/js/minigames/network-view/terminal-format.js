@@ -32,7 +32,7 @@ import * as framework from './cli-gen/framework-console.js';
 
 export const OPENING_TEXT = 'Type help, or pick a command below.';
 // Shown above the log only where the page asks for it (breakEscapeConfig.practiceNote); never a log line
-export const PRACTICE_TEXT = 'This console is for practice: the tool names are real, but the machines, products and results are made up and nothing touches a real network.';
+export const PRACTICE_TEXT = 'Practice console. The tool names are real; machines, products and results are made up.';
 export const STRIP_LABEL = 'Commands:';
 export const CHANGE_LINE_TEXT = '-- network changed. show lists it again --';
 export const PROMPT_LABEL = 'Type a command';

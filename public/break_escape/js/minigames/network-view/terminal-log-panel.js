@@ -7,6 +7,7 @@
  * not in the log, so here it stays the mask. No input, no storage, no network.
  */
 import { logFor, onLogChange } from './terminal-format.js';
+import { createLineView } from './terminal-log-lines.js';
 
 export function mountLogPanel(el, footholdId) {
     const doc = el.ownerDocument;
@@ -16,46 +17,30 @@ export function mountLogPanel(el, footholdId) {
     panel.setAttribute('aria-live', 'off');
     el.appendChild(panel);
 
-    let drawn = [];
+    const view = createLineView(panel);
     let gone = false;
+    let shown = panel.isConnected;
+    let off = () => {};
+
+    function destroy() {
+        gone = true;
+        off();
+        view.destroy();
+        panel.remove();
+    }
 
     function refresh() {
         if (gone) return;
-        const lines = logFor(footholdId)?.lines || [];
-        while (drawn.length && !lines.includes(drawn[0].spans)) drawn.shift().el.remove();
-        let from = 0;
-        if (drawn.length) {
-            const at = lines.indexOf(drawn[drawn.length - 1].spans);
-            if (at < 0) { drawn = []; panel.textContent = ''; } else from = at + 1;
-        }
-        for (let i = from; i < lines.length; i++) {
-            const row = doc.createElement('div');
-            row.className = lines[i].some(s => s.w !== undefined) ? 'network-term-line-out network-term-row' : 'network-term-line-out';
-            for (const s of lines[i]) {
-                const part = doc.createElement('span');
-                part.className = ['network-term-span', s.w !== undefined ? 'network-term-cell' : '', s.cls || ''].filter(Boolean).join(' ');
-                if (Number.isInteger(s.w)) part.style.minWidth = `${s.w}ch`;
-                part.textContent = s.text;
-                row.appendChild(part);
-            }
-            panel.appendChild(row);
-            drawn.push({ spans: lines[i], el: row });
-        }
-        if (from < lines.length) panel.scrollTop = panel.scrollHeight;
+        // A host taken off the page without destroy(): stop watching
+        if (panel.isConnected) shown = true;
+        else if (shown) { destroy(); return; }
+        view.draw(logFor(footholdId)?.lines || []);
     }
 
-    const off = onLogChange(footholdId, refresh);
+    off = onLogChange(footholdId, refresh);
     refresh();
     // The first fill is silent; lines written after it are read out
     panel.setAttribute('aria-live', 'polite');
 
-    return {
-        refresh,
-        destroy() {
-            gone = true;
-            off();
-            drawn = [];
-            panel.remove();
-        }
-    };
+    return { refresh, destroy };
 }

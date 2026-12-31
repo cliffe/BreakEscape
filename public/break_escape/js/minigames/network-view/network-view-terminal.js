@@ -36,6 +36,7 @@ import { parse, complete } from './terminal-grammar.js';
 import {
     logFor, appendLine, localLines, cleanText, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, PRACTICE_TEXT
 } from './terminal-format.js';
+import { createLineView } from './terminal-log-lines.js';
 import { SUGGEST_BAR_ON, SuggestBar, suggestions } from './terminal-suggest.js';
 import { promptMark, creds as credsListing, MASKED_SECRET } from './cli-gen/framework-console.js';
 
@@ -43,7 +44,6 @@ export const HISTORY_MAX = 50;
 export const BACK_LABEL = 'Back to all commands';
 export const KEYS_LABEL = 'Console keys';
 const KEY_ROW = Object.freeze([['tab', 'Tab'], ['up', 'Up'], ['enter', 'Enter']]);
-const FOLLOW_SLACK = 24; // px
 const BACK_MARK = 'X';
 const PROMPT_AT_START = /^(\$|msf\s*(?:\(.*?\))?\s*>)(?:\s+|$)/i;
 
@@ -64,6 +64,14 @@ let counter = 0;
 // span's text, so it is in no log text, history line, Tab match or test state; it is kept here, by the log line that
 // draws it, and goes when the log drops that line.
 const SECRETS = new WeakMap();
+/** A captured password is drawn as the Captured passwords list draws it: by the stylesheet, from the attribute. */
+function drawSecret(part, s, line) {
+    const secret = SECRETS.get(line);
+    if (!secret || s !== line[secret.at]) return false;
+    part.classList.add('network-term-secret');
+    part.dataset.value = secret.value;
+    return true;
+}
 const MAX_VALUE = 200;
 const MAX_LABEL = 80;
 
@@ -100,13 +108,12 @@ export class TerminalRenderer {
         this.scene = {};
         this.mode = freshMode();
         this.folded = true; // layout C1: the log has the frame; the commands list is one toggle above it
-        this.following = true; // the log follows its newest line until the player scrolls up
+        this.lines = null; // the log's drawer and follow rule (terminal-log-lines.js)
         this.useStep = null;
         this.history = [];
         this.historyAt = null;
         this.draft = '';
         this._listeners = [];
-        this._drawn = [];
         this._cleared = null;
         this._logKey = null;
         this._id = `network-term-${(counter += 1)}`;
@@ -142,7 +149,7 @@ export class TerminalRenderer {
         this.toggle.textContent = STRIP_LABEL;
         this.listEl = make('div', 'network-term-list', { id: `${this._id}-list` });
         this.stripEl.append(this.toggle, this.listEl);
-        body.append(this.logEl, this.stripEl);
+        body.append(this.stripEl, this.logEl);
 
         this.form = make('form', 'network-term-form');
         this.label = make('label', 'network-term-label', { for: `${this._id}-input` });
@@ -170,19 +177,22 @@ export class TerminalRenderer {
         this.wrap.append(body, this.form, this.keysEl);
         if (this.suggest) this.wrap.append(this.suggest.el);
         root.appendChild(this.wrap);
-        this.following = true;
+        this.lines = createLineView(this.logEl, { decorate: drawSecret });
         this.listEl.hidden = this.folded;
         this.toggle.setAttribute('aria-expanded', this.folded ? 'false' : 'true');
-        this._on(this.logEl, 'scroll', () => this._noteScroll());
         // A keyboard coming up shrinks the log: keep the newest line in sight if it was
         const win = doc.defaultView;
         if (win?.addEventListener) this._on(win, 'resize', () => this._scrollLog());
+        // iOS raises its keyboard without resizing the window
+        if (win?.visualViewport?.addEventListener) this._on(win.visualViewport, 'resize', () => this._scrollLog());
 
         this._on(this.toggle, 'click', () => this.fold(!this.folded));
         this._on(this.form, 'submit', (e) => { e.preventDefault(); this._enter(); });
         this._on(this.input, 'keydown', (e) => this._onKey(e));
         this._on(this.input, 'input', () => this._tabAttr());
-        this._on(this.input, 'focus', () => this._soft(this.input));
+        // On a short screen the stylesheet hides the bars while the prompt has focus, so the log changes height
+        this._on(this.input, 'focus', () => { this._soft(this.input); this._scrollLog(); });
+        this._on(this.input, 'blur', () => this._scrollLog());
         this._drawMark();
         this._tabAttr();
         try { window.pauseKeyboardInput?.(); } catch (e) { /* a page with no key pause has nothing to pause */ }
@@ -199,7 +209,8 @@ export class TerminalRenderer {
         this.useStep = null;
         this.draft = '';
         this.historyAt = null;
-        this._drawn = [];
+        this.lines?.destroy();
+        this.lines = null;
         this._cleared = null;
         if (this.wrap?.parentNode) this.wrap.parentNode.removeChild(this.wrap);
         this.wrap = null;
@@ -271,7 +282,7 @@ export class TerminalRenderer {
     testState() {
         return {
             skin: 'cli',
-            log: this._drawn.map(d => d.spans.map(s => s.text).join('')),
+            log: (this.lines?.drawn() || []).map(spans => spans.map(s => s.text).join('')),
             folded: this.folded,
             mode: { ...this.mode }
         };
@@ -285,56 +296,16 @@ export class TerminalRenderer {
         return logFor(key, { create });
     }
 
-    /** Add the log's new lines to the screen. Lines already drawn stay; a line the log dropped at its cap goes. */
+    /** Add the log's new lines to the screen (terminal-log-lines.js). */
     _syncLog() {
-        if (!this.logEl) return;
+        if (!this.lines) return;
         const log = this._log(false);
-        const lines = log ? log.lines : [];
-        while (this._drawn.length && !lines.includes(this._drawn[0].spans)) this._drawn.shift().el.remove();
-        let from = 0;
-        if (this._drawn.length) {
-            const at = lines.indexOf(this._drawn[this._drawn.length - 1].spans);
-            if (at < 0) { this._drawn = []; this.logEl.textContent = ''; } else from = at + 1;
-        }
-        if (!this._drawn.length && this._cleared) from = Math.max(from, lines.indexOf(this._cleared) + 1);
-        const doc = this.root.ownerDocument;
-        let added = false;
-        for (let i = from; i < lines.length; i++) {
-            const secret = SECRETS.get(lines[i]);
-            const el = doc.createElement('div');
-            el.className = lines[i].some(s => s.w !== undefined) ? 'network-term-line-out network-term-row' : 'network-term-line-out';
-            for (const s of lines[i]) {
-                const part = doc.createElement('span');
-                const cls = ['network-term-span'];
-                if (s.w !== undefined) cls.push('network-term-cell');
-                if (s.cls) cls.push(s.cls);
-                part.className = cls.join(' ');
-                if (s.w !== undefined && Number.isInteger(s.w)) part.style.minWidth = `${s.w}ch`;
-                if (secret && s === lines[i][secret.at]) {
-                    // Drawn as the Captured passwords list draws it: by the stylesheet, from the attribute
-                    part.classList.add('network-term-secret');
-                    part.dataset.value = secret.value;
-                } else part.textContent = s.text;
-                el.appendChild(part);
-            }
-            this.logEl.appendChild(el);
-            this._drawn.push({ spans: lines[i], el });
-            added = true;
-        }
-        if (added) this._scrollLog();
+        this.lines.draw(log ? log.lines : [], this._cleared);
     }
 
     /** To the newest line, unless the player has scrolled up to read. */
     _scrollLog() {
-        if (this.logEl && this.following) this.logEl.scrollTop = this.logEl.scrollHeight;
-    }
-
-    /** Within a line or so of the end counts as at the end. */
-    _noteScroll() {
-        const el = this.logEl;
-        if (!el) return;
-        const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
-        this.following = !(gap > FOLLOW_SLACK);
+        this.lines?.toNewest();
     }
 
     /** A key of the touch row, as the keyboard's own key. */
@@ -520,7 +491,7 @@ export class TerminalRenderer {
     // -----------------------------------------------------------------------------------------
 
     _press(offer) {
-        this.following = true;
+        this.lines?.follow();
         if (!this.ctx) return;
         this.ctx.perform(offer, offer.command ?? undefined);
         this.focusPrompt();
@@ -541,7 +512,7 @@ export class TerminalRenderer {
     }
 
     _pressUse(offer) {
-        this.following = true;
+        this.lines?.follow();
         if (!this.ctx) return;
         // The strip stays on the findings while the request is out, so the held one wears "Using..."; the answer ends the step
         this.input.value = '';
@@ -644,7 +615,7 @@ export class TerminalRenderer {
         const text = this.input.value;
         if (text.trim() === '') return;
         this._remember(text);
-        this.following = true; // a line just sent: show what comes of it
+        this.lines?.follow(); // a line just sent: show what comes of it
         this.input.value = '';
         this._tabAttr();
         const result = parse(text, this.offers, this.view, this.mode);
@@ -678,6 +649,7 @@ export class TerminalRenderer {
 
         put(this._echo(text));
         if (result.kind === 'message') {
+            for (const n of (result.notes || [])) putText(n, 'note');
             for (const l of (result.lines || [])) putText(l);
         } else if (result.kind === 'local') {
             for (const r of (result.before || [])) logLocal(r);
@@ -731,7 +703,6 @@ export class TerminalRenderer {
     _clear() {
         const log = this._log(false);
         this._cleared = log && log.lines.length ? log.lines[log.lines.length - 1] : null;
-        this._drawn = [];
-        this.logEl.textContent = '';
+        this.lines?.reset();
     }
 }

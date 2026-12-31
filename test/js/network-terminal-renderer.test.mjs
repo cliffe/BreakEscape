@@ -601,12 +601,49 @@ test('C1 stylesheet: 44px keys and chips on touch, 2px borders, square corners, 
     assert.ok(page.indexOf('network-console.css') > page.indexOf('network-view-minigame.css'));
 });
 
-test('run -j sends the same offer as run, and a dropped option is noted above a listing', () => {
+test('a dropped option is noted above a listing and on an error answer', () => {
     const t = setup(viewOf('swept_hosts'));
     t.enter('msfconsole -q');
     t.enter('hosts -v');
     const at = t.logText().indexOf('Ignored in this simulation: -v');
     assert.ok(at >= 0);
     assert.ok(at < t.logText().length - 1, 'the listing follows the note');
+    t.enter('run -j');
+    assert.ok(t.logText().includes('Ignored in this simulation: -j'));
+    t.enter('run -j RHOSTS=10.20.0.13');
+    assert.ok(t.logText().some(l => l.includes('Not read here: RHOSTS=10.20.0.13')));
     assert.equal(t.calls.length, 0);
+});
+
+test('the commands strip comes before the log, and the visual viewport listener goes on close', () => {
+    const seen = [];
+    const vv = { addEventListener: (n, f) => seen.push(['add', n, f]), removeEventListener: (n, f) => seen.push(['remove', n, f]) };
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: vv });
+    try {
+        const t = setup(viewOf('swept_hosts'));
+        assert.equal(t.root.querySelector('.network-term-body').firstElementChild.className, 'network-term-strip');
+        t.r.unmount();
+        assert.deepEqual(seen.map(x => x.slice(0, 2)), [['add', 'resize'], ['remove', 'resize']]);
+        assert.equal(seen[0][2], seen[1][2]);
+    } finally { delete window.visualViewport; }
+});
+
+test('run -j sends the same offer as run; with an inline target it sends nothing', async () => {
+    const GR = await load('terminal-grammar.js');
+    const view = viewOf('techniques');
+    for (const row of view.hosts) for (const f of row.findings || []) if (f.alias === 'f10') f.status = 'confirmed';
+    const target = GR.modulesOf(view).find(m => m.alias === 'f10');
+    const sent = (line) => {
+        const t = setup(clone(view));
+        t.enter('msfconsole');
+        t.enter(`use ${target.number}`);
+        t.enter(line);
+        return { offers: t.calls.map(c => c[0]), log: t.logText() };
+    };
+    const plain = sent('run').offers;
+    assert.equal(plain.length, 1);
+    const flagged = sent('run -j');
+    assert.deepEqual(flagged.offers, plain);
+    assert.ok(flagged.log.includes('Ignored in this simulation: -j'));
+    for (const line of ['run -j RHOSTS=10.20.0.13', 'exploit -j RHOSTS=10.20.0.13', 'run -z 10.20.0.13']) assert.deepEqual(sent(line).offers, [], line);
 });

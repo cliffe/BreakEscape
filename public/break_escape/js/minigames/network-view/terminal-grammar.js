@@ -57,6 +57,9 @@ const T = Object.freeze({
     NMAP_P_IGNORED: 'The version scan lists every service here; -p is ignored.',
     NMAP_PROTOCOL: '<port> is a <protocol> port here.',
     NMAP_IGNORED: 'Ignored in this simulation: <flag>',
+    NOT_SENT: 'Nothing was sent. Not read here: <words>',
+    ON_ITS_OWN: 'Type <verb> on its own.',
+    PICK_TARGET: 'Type set RHOSTS <host> to pick the target, then <verb> on its own.',
     NMAP_NO_TARGET: 'Name a target: nmap -sV <host>.',
     NAME_PORT: 'Name a port with -p:',
     NAME_SERVICE: 'Name a service or port:',
@@ -157,8 +160,13 @@ const joinIds = (ids) => {
     const list = unique(ids);
     return list.length > 20 ? `${list.slice(0, 20).join(', ')}, ...` : list.join(', ');
 };
-/** Printable echo of a typed flag: no control characters, short. */
+/** Printable echo of a typed word: no control characters, short. */
 const safeEcho = (s) => String(s).replace(/[^ -~]/g, '?').slice(0, 20);
+/** The same for what a line had ignored or refused: long enough that the player sees all of it. */
+const safeWords = (s) => {
+    const text = String(s).replace(/[^ -~]/g, '?');
+    return text.length > 80 ? `${text.slice(0, 77)}...` : text;
+};
 
 const SHELL_MODE = Object.freeze({ prompt: 'shell', module: null, technique: null });
 
@@ -758,7 +766,7 @@ function doNmap(st, args) {
                 continue;
             }
             if (KNOWN_FLAGS.includes(name)) { flags.add(name); continue; }
-            notes.push(fill(T.NMAP_IGNORED, { flag: safeEcho(tok) }));
+            notes.push(fill(T.NMAP_IGNORED, { flag: safeWords(tok) }));
             continue;
         }
         targets.push(tok);
@@ -1021,8 +1029,21 @@ function doHelp(st, args) {
     return { kind: 'local', name: 'help', args: { verb: r.verb } };
 }
 
-// Options the real tools take that change nothing here: dropped, with a note saying so
-const IGNORES_OPTIONS = new Set(['run', 'msfconsole', 'check', 'exit', 'hosts', 'services', 'vulns', 'creds', 'info']);
+// Options the real tools take with no value, which change nothing here: ignored with a note. Any
+// other word on a line that has an option refuses the whole line, so no target is ever guessed.
+const valueless = (...flags) => new Set(flags);
+const MSF_FLAGS = Object.freeze({
+    run: valueless('-j', '-z', '-q'),
+    check: valueless('-j', '-q'),
+    exit: valueless('-y'),
+    hosts: valueless('-v'),
+    services: valueless('-v'),
+    vulns: valueless('-v', '-d'),
+    creds: valueless('-v', '-d'),
+    info: valueless('-d', '-j')
+});
+// `msfconsole` is typed at the shell prompt
+const SHELL_FLAGS = Object.freeze({ msfconsole: valueless('-q') });
 const SEARCH_KEY = /^(type|name|platform|cve|rank):/i;
 
 /** `search type:exploit <word>`: a `type:` filter goes (every module here is one); other keys leave their word. */
@@ -1040,14 +1061,25 @@ function runCommand(tokens, st) {
     if (verb !== 'set' && args.some(a => a === '-h' || a === '--help')) {
         args = [verb];
         verb = 'help';
-    } else if (IGNORES_OPTIONS.has(verb) && args[0]?.startsWith('-')) {
-        // whatever follows the first option is that option's value
-        notes.push(fill(T.NMAP_IGNORED, { flag: safeEcho(args.join(' ')) }));
-        args = [];
+    } else {
+        const flags = (st.mode.prompt === 'msf' ? MSF_FLAGS : SHELL_FLAGS)[verb];
+        if (flags && args.some(a => a.startsWith('-'))) {
+            const ignored = args.filter(a => flags.has(a));
+            const rest = args.filter(a => !flags.has(a));
+            if (ignored.length) notes.push(fill(T.NMAP_IGNORED, { flag: safeWords(ignored.join(' ')) }));
+            if (rest.length) return withNotes(refusal(verb, rest), notes);
+            args = [];
+        }
     }
-    const result = runVerb(verb, args, st);
-    if (!notes.length || result.kind === 'message') return result;
-    return { ...result, notes: [...notes, ...(result.notes || [])] };
+    return withNotes(runVerb(verb, args, st), notes);
+}
+
+/** `notes` first on any result: a message, a local command or an offer. */
+const withNotes = (result, notes) => (notes.length ? { ...result, notes: [...notes, ...(result.notes || [])] } : result);
+
+function refusal(verb, rest) {
+    const next = verb === 'run' || verb === 'check' ? T.PICK_TARGET : T.ON_ITS_OWN;
+    return message(fill(T.NOT_SENT, { words: safeWords(rest.join(' ')) }), fill(next, { verb }));
 }
 
 function runVerb(verb, args, st) {
@@ -1143,7 +1175,8 @@ function parseInner(line, offers, view, mode) {
         const tokens = segment.split(/\s+/).filter(Boolean);
         if (!tokens.length) continue;
         const r = runCommand(tokens, st);
-        if (r.kind === 'message') return r;
+        // A refused line says what earlier commands on it had ignored, too
+        if (r.kind === 'message') return withNotes(r, results.flatMap(x => x.notes || []));
         if (r.kind === 'offer' && ++offerCount > 1) return message(T.ONE_ACTION);
         results.push(r);
     }

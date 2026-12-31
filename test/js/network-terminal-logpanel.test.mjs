@@ -72,8 +72,12 @@ test('a watcher that throws does not stop the log', () => {
     const off = FMT.onLogChange('p4', () => { throw new Error('boom'); });
     const said = console.error;
     console.error = () => {};
+    let second = 0;
+    const off2 = FMT.onLogChange('p4', () => { second += 1; });
     try { assert.equal(FMT.appendLine(log, [{ text: 'still written' }]), true); } finally { console.error = said; }
+    assert.equal(second, 1, 'the watcher after the throwing one still runs');
     off();
+    off2();
 });
 
 test('after the console\'s own `creds`, the password is on the console screen and not in the panel', async () => {
@@ -93,4 +97,40 @@ test('after the console\'s own `creds`, the password is on the console screen an
     assert.equal(side.innerHTML.includes('made-up-secret'), false);
     panel.destroy();
     r.unmount();
+});
+
+test('a player who has scrolled up is left there; at the end it follows again', () => {
+    const log = FMT.logFor('p6', { create: true });
+    const el = host();
+    const panel = mountLogPanel(el, 'p6');
+    const box = el.querySelector('.network-term-logpanel');
+    let top = 0;
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => 1000 });
+    Object.defineProperty(box, 'clientHeight', { configurable: true, get: () => 200 });
+    Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => top, set: (v) => { top = v; } });
+    FMT.appendLine(log, [{ text: 'one' }]);
+    assert.equal(top, 1000);
+    top = 100;
+    box.dispatchEvent(new window.Event('scroll'));
+    FMT.appendLine(log, [{ text: 'two' }]);
+    assert.equal(top, 100);
+    top = 800;
+    box.dispatchEvent(new window.Event('scroll'));
+    FMT.appendLine(log, [{ text: 'three' }]);
+    assert.equal(top, 1000);
+    panel.destroy();
+});
+
+test('a panel taken off the page without destroy() stops watching', () => {
+    const log = FMT.logFor('p7', { create: true });
+    const el = host();
+    mountLogPanel(el, 'p7');
+    const box = el.querySelector('.network-term-logpanel');
+    el.remove();
+    FMT.appendLine(log, [{ text: 'after removal' }]);
+    const rows = box.querySelectorAll('.network-term-line-out').length;
+    document.body.appendChild(el);
+    FMT.appendLine(log, [{ text: 'back on the page' }]);
+    assert.equal(box.querySelectorAll('.network-term-line-out').length, rows);
+    assert.doesNotMatch(box.textContent, /after removal|back on the page/);
 });

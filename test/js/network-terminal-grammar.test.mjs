@@ -543,7 +543,7 @@ test('hostile input returns no offer and never throws; a typed line never yields
     const sw = viewOf('swept_hosts');
     const r = G.parse('nmap -\u202e' + 'z'.repeat(50) + ' print02', offersFor(sw), sw, SHELL);
     assert.equal(r.kind, 'offer');
-    for (const n of r.notes) assert.match(n, /^Ignored in this simulation: [ -~]{1,20}$/);
+    for (const n of r.notes) assert.match(n, /^Ignored in this simulation: [ -~]{1,80}$/);
 });
 
 test('parse is pure: a second call gives an equal answer and the inputs are not changed', () => {
@@ -632,7 +632,7 @@ test('plain use lists the usable words, and signin says the window is opening', 
 test('common options are ignored or work, and a wrong command says one thing to try', () => {
     const view = viewOf('swept_hosts');
     const run = (line, mode = { prompt: 'msf' }) => p(line, view, undefined, mode);
-    for (const line of ['hosts -c address', 'services -p 80', 'vulns -v']) {
+    for (const line of ['hosts -v', 'services -v', 'vulns -v -d']) {
         const r = run(line);
         assert.equal(r.kind, 'local', line);
         assert.match(r.notes[0], /^Ignored in this simulation: -/, line);
@@ -653,4 +653,31 @@ test('common options are ignored or work, and a wrong command says one thing to 
     assert.match(msg(run('ping 192.0.2.1', SHELL)), /nmap -sn/);
     assert.equal(msg(run('frobnicate', SHELL)), 'Unknown command: frobnicate.\nType help to list the commands.');
     assert.match(msg(run('show options', SHELL)), /inside msfconsole/);
+});
+
+test('an option that takes no value is ignored; any other word refuses the line, and nothing is sent', () => {
+    const view = viewOf('swept_hosts');
+    const msf = { prompt: 'msf' };
+    const run = (line, mode = msf) => p(line, view, undefined, mode);
+    for (const line of ['exploit -j RHOSTS=10.20.0.13', 'run -z 10.20.0.13', 'run -x', 'run 10.20.0.13 -j', 'check -j web', 'hosts -c address',
+        'services -p 80', 'hosts -v; run -j RHOSTS=10.20.0.13']) {
+        const r = run(line);
+        assert.equal(r.kind, 'message', line);
+        assert.equal(r.offer, undefined, line);
+        assert.match(r.lines[0], /^Nothing was sent\. Not read here: /, line);
+    }
+    const long = run('exploit -j RHOSTS=10.20.0.13 LHOST=10.20.0.250');
+    assert.match(long.lines[0], /RHOSTS=10\.20\.0\.13 LHOST=10\.20\.0\.250$/);
+    assert.deepEqual(long.notes, ['Ignored in this simulation: -j']);
+    // notes ride on an error answer too
+    const bare = run('run -j');
+    assert.equal(bare.kind, 'message');
+    assert.deepEqual(bare.notes, ['Ignored in this simulation: -j']);
+    assert.ok(run('hosts -v; sweep nowhere').notes.includes('Ignored in this simulation: -v'));
+    // at the shell prompt the operands stay: no option is dropped, and nothing is said to be ignored
+    for (const line of ['check -p 8080 10.20.0.12', 'exit -y']) {
+        const r = run(line, SHELL);
+        assert.equal(r.kind, 'message', line);
+        assert.ok(!(r.notes || []).length && !/Not read here/.test(r.lines.join(' ')), line);
+    }
 });

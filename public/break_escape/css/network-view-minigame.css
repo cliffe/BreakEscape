@@ -985,10 +985,6 @@ button.network-finding-alias:hover { background: #1b3a4d; }
 }
 
 .network-term-suggest[hidden] { display: none; }
-/* Short visible height with the prompt focused (a phone's keyboard up): the log needs the room */
-@media (max-height: 460px) {
-    .network-term-wrap:has(.network-term-input:focus) .network-term-suggest { display: none; }
-}
 
 .network-term-chip {
     flex: 0 0 auto;
