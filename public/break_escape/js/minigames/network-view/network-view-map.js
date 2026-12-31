@@ -29,7 +29,9 @@ import {
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { attacksFor, noUsualFit } from './attack-fit.js';
 import { SUCCESS_NEXT, NO_ATTACK_FITS_TEXT, NO_ATTACKS_TEXT } from './attack-words.js';
-import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING } from './view-texts.js';
+import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
+
+const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
 
 /** Where the details panel's open or closed state is kept between views. */
 export const DETAILS_KEY = 'breakEscape.networkView.detailsOpen';
@@ -123,7 +125,11 @@ export function mapBlocks(view) {
     const own = view?.network?.id ?? null;
     const nets = (Array.isArray(view?.networks) ? view.networks : []).filter(b => b && typeof b === 'object' && b.id);
     const ownBlock = nets.find(b => b.id === own && b.route !== 'down') || null;
-    const out = [{ block: ownBlock, own: true, rows: plain(view?.hosts), down: view?.responding === false }];
+    const down = view?.responding === false;
+    // The own network down with a session kept there: its greyed block says it, not "Nothing answers" as well
+    const hosts = plain(view?.hosts);
+    const ownDown = !down && !hosts.length && nets.some(b => b.id === own && b.route === 'down');
+    const out = ownDown ? [] : [{ block: ownBlock, own: true, rows: hosts, down }];
     for (const b of nets) {
         if (b.id === own && b.route !== 'down') continue;
         out.push({ block: b, own: false, rows: plain(b.hosts), down: b.route === 'down' });
@@ -329,8 +335,9 @@ export class MapRenderer extends PanelsRenderer {
         const s = this.scene || {};
         const status = s.status || '';
         const hint = s.hint ? `<p class="network-view-hint">${escapeHtml(s.hint)}</p>` : '';
+        const icon = v.via === 'wifi' ? `<img class="network-view-title-icon" src="${WIFI_ICON}" alt="">` : '';
         const headerHtml = `
-                    ${status ? `<p class="network-view-status"><span>${escapeHtml(status)}</span></p>` : ''}
+                    ${status ? `<p class="network-view-status">${icon}<span>${escapeHtml(status)}</span></p>` : ''}
                     ${s.message ? `<p class="network-view-message">${escapeHtml(s.message)}</p>` : ''}
                     ${s.stale ? `<p class="network-view-stale">${escapeHtml(STALE_TEXT)}</p>` : ''}${hint}`;
         const inList = !this.headerBody;
@@ -382,6 +389,12 @@ export class MapRenderer extends PanelsRenderer {
         if (!this.titleBar()) return super.unplugHtml();
         const notice = this.scene?.unplugNotice || '';
         return notice ? `<p class="network-view-unplug-notice" aria-live="polite">${escapeHtml(notice)}</p>` : '';
+    }
+
+    /** With no view yet (or no reply), only the header is drawn: Unplug is placed with it. */
+    showHeader(html) {
+        super.showHeader(html);
+        this.placeUnplug();
     }
 
     placeUnplug() {
@@ -486,7 +499,13 @@ export class MapRenderer extends PanelsRenderer {
             + `${sub ? `<span class="nv-node-sub">${escapeHtml(sub)}</span>` : ''}`
             + `${busy ? `<span class="nv-node-sub">${escapeHtml(this.controlText('scan', row.id).text)}</span>` : ''}</span>${badgeHtml}`;
         if (m.down) {
-            return `<li class="nv-node nv-node-down" data-kind="${escapeHtml(row.kind || '')}"><span class="nv-node-btn">${inner}</span>${ds.kept ? '' : ''}</li>`;
+            // A down block has no panel: the node itself says (down), why, and any session kept there
+            const why = (ds.reason ? `<span class="network-row-off">${escapeHtml(ds.reason)}</span>` : '')
+                + (ds.kept ? `<span class="network-row-kept">${escapeHtml(sessionKeptText(ds.kept))}</span>` : '');
+            return `<li class="nv-node nv-node-down" data-kind="${escapeHtml(row.kind || '')}"><span class="nv-node-btn">`
+                + `<span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span><span class="nv-node-text">`
+                + `<span class="nv-node-name">${escapeHtml(name)}${ds.tag ? ` ${this.tagHtml(ds)}` : ''}</span>`
+                + `${sub ? `<span class="nv-node-sub">${escapeHtml(sub)}</span>` : ''}${why}</span>${badgeHtml}</span></li>`;
         }
         return `<li class="nv-node${chosen ? ' nv-node-chosen' : ''}${ds.down ? ' nv-node-down' : ''}" data-kind="${escapeHtml(row.kind || '')}" data-state="${badge || 'none'}">`
             + `<button type="button" class="nv-node-btn" data-choose="${escapeHtml(row.id)}" aria-pressed="${chosen ? 'true' : 'false'}"${busy ? ' aria-busy="true"' : ''}>${inner}</button></li>`;
