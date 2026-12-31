@@ -1383,7 +1383,10 @@ end
       "type": "room_eh04g_open_deck", "door_sign": "Open Deck", "doorStyle": "eh_ship",
 <%# The Door (B3): green light outside at each mark, mist from opening. Same in all four outdoor rooms; strongest first. %>
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
-      "outdoor": { "openSides": ["south"] },
+      "outdoor": { "openSides": ["south"], "surround": [
+        { "image": "eh04_surround_open_deck_sea", "x": -16.0, "y": -10.0, "parallax": 0 },
+        { "image": "eh04_surround_open_deck_ruins", "x": 16.3125, "y": -2.625, "parallax": 0.12 }
+      ] },
       "connections": { "east": "bridge", "west": "basin", "north": "run_deck" },
       "doors": [
         {"connectedRoom": "basin", "direction": "west", "doorStyle": "eh_gap_deck"},
@@ -1402,7 +1405,10 @@ end
     "basin": {
       "type": "room_eh04g_basin", "door_sign": "Basin", "doorStyle": "eh_gap_basin",
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
-      "outdoor": { "openSides": ["west"] },
+      "outdoor": { "openSides": ["west"], "surround": [
+        { "image": "eh04_surround_basin_sea", "x": -16.0, "y": -10.0, "parallax": 0 },
+        { "image": "eh04_surround_basin_ruins", "x": -12.28125, "y": 0.90625, "parallax": 0.12 }
+      ] },
       "connections": { "east": "open_deck", "north": "door_steps", "south": "square" },
       "npcs": [],
 <%# R-N1: the carved stone takes the Tiled-placed eh04h_carved prop in the basin map. %>
@@ -1416,7 +1422,10 @@ end
     "square": {
       "type": "room_eh04j_square", "door_sign": "Square", "doorStyle": "eh_gap_j",
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
-      "outdoor": { "openSides": ["west", "south"] },
+      "outdoor": { "openSides": ["west", "south"], "surround": [
+        { "image": "eh04_surround_square_sea", "x": -16.0, "y": -10.0, "parallax": 0 },
+        { "image": "eh04_surround_square_ruins", "x": -11.1875, "y": 0.0, "parallax": 0.12 }
+      ] },
       "connections": { "north": "basin", "east": "lab_hut" },
       "npcs": [],
       "objects": <%= v_objs["square"].to_json %>
@@ -1433,7 +1442,11 @@ end
     "door_steps": {
       "type": "room_eh04g_door_steps", "door_sign": "Door Steps", "doorStyle": "eh_gap",
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false, "variants": <%= v_door_green %>},
-      "outdoor": { "openSides": ["north", "west"] },
+      "outdoor": { "openSides": ["north", "west"], "surround": [
+        { "image": "eh04_surround_door_steps_sea", "x": -16.0, "y": -10.0, "parallax": 0 },
+        { "image": "eh04_surround_door_steps_city", "x": -19.34375, "y": -12.09375, "parallax": 0.25 },
+        { "image": "eh04_surround_door_steps_ruins", "x": -10.90625, "y": 3.5, "parallax": 0.12 }
+      ] },
       "connections": { "south": "basin" },
       "npcs": [
         <%= v_steps.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 3.5, 10) %>,
@@ -1447,7 +1460,7 @@ end
     "run_deck": {
       "type": "room_eh04k_run_deck", "door_sign": "Run Deck",
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
-      "outdoor": { "openSides": ["north"] },
+      "outdoor": { "openSides": ["north", "west"] },
 <%# A story door: no key or password. The server opens it at the stamp (accusation.finaleRoom), and a reload keeps it open. %>
       "locked": true, "lockType": "story",      "lockedHint": "No key or card opens this door. It opens when you go below: sound the muster alarm on the bridge, then press Go below. Closed that screen? Ask the handler \"What now?\"",
       "connections": { "south": "open_deck" },
