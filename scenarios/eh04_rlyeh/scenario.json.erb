@@ -763,7 +763,7 @@ v_key_lock = ->(id, pins) { { 'lockType' => 'key', 'requires' => id, 'keyPins' =
 # the luggage label) and can also be reached over the ship's Wi-Fi. No loginPicker: the default tile shows Bell met or not.
 v_bell_laptop_lock = {
   'lockType' => 'login', 'access' => { 'people' => ['bell'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
-  'host' => 'mess-survey-laptop', 'codeFoundIn' => %w[luggage_label],
+  'host' => 'mess-survey-laptop', 'codeFoundIn' => %w[luggage_label bell_password_note],
   'services' => [
     { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 5900, 'product' => 'Keelson RemoteView', 'version' => '2.1',
       'weaknesses' => [
@@ -804,7 +804,7 @@ v_recorder_lock = {
 # then closes that way in (fixedIf). The captain's note, the incident card and the keylogger capture open it at the keyboard.
 v_bridge_pc_lock = {
   'lockType' => 'login', 'access' => { 'people' => ['solheim'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
-  'host' => 'bridge-pc', 'codeFoundIn' => %w[incident_card],
+  'host' => 'bridge-pc', 'codeFoundIn' => %w[incident_card bridge_login_note solheim_watch_login],
   'services' => [
     { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 3389, 'product' => 'Orme Bridge Desk', 'version' => '1.0',
       'weaknesses' => [
