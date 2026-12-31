@@ -1,1 +1,1 @@
-[bad|[-]] That host is not responding.
+[bad|[-]] That host is not responding. Find out why it is switched off.

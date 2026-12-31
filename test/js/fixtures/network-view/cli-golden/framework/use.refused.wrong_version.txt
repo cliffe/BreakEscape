@@ -1,1 +1,1 @@
-[bad|[-]] That technique does not work on this version.
+[bad|[-]] This attack does not work on this version. Match the advisory in the scan to the version.

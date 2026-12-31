@@ -29,12 +29,12 @@ export const REFUSAL_TEXT = Object.freeze({
     not_needed: 'There is nothing more to find out here.',
     not_confirmed: 'That finding has not been confirmed yet.',
     false_positive: 'That finding turned out to be false.',
-    no_grant: 'That finding gives nothing to use.',
-    fixed: 'That weakness has been fixed.',
-    wrong_class: 'That technique does not work on this kind of weakness.',
-    wrong_family: 'That technique works on a different kind of this weakness.',
-    wrong_product: 'That technique does not work on this product.',
-    wrong_version: 'That technique does not work on this version.',
+    no_grant: 'The attack worked but gave nothing to use.',
+    fixed: 'That weak spot has been fixed since your scan.',
+    wrong_class: 'This attack is for another kind of weak spot.',
+    wrong_family: 'Right kind of weak spot, but this attack is for another variant.',
+    wrong_product: 'This attack is made for a different product.',
+    wrong_version: 'This attack does not work on this version.',
     need_unmet: 'Something this needs is still missing.',
     no_recipe: 'This hash cannot be cracked.',
     fact_not_held: 'You have not learned that yet.',
@@ -618,7 +618,14 @@ function familyLine(view, target) {
  * and the `use` target, why the card didn't fit (`whyLine`); failing that, for `wrong_family`, both
  * kinds by name when the view holds them. No other part of a body is drawn.
  */
-export function refusalLine(body, view = null, target = null, { findingShown = false } = {}) {
+export function refusalLine(body, view = null, target = null, opts = {}) {
+    const line = refusalWords(body, view, target, opts);
+    // What to try next (attack-words.js TRY_NEXT): a step to take, never the attack that works
+    const next = tryNextText(body ? body.reason : 'no_answer');
+    return next ? `${line}${/[.!?]$/.test(line) ? '' : '.'} ${next}` : line;
+}
+
+function refusalWords(body, view, target, { findingShown = false } = {}) {
     const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target, findingShown) : '';
     if (why) return why;
     const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';

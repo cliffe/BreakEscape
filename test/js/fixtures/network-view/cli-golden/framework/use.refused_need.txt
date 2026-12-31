@@ -1,1 +1,1 @@
-[bad|[-]] Something this needs is still missing. Missing: Admin login
+[bad|[-]] Something this needs is still missing. Missing: Admin login. Get that first, then try again.
