@@ -230,7 +230,7 @@ Handler: When you're done, sound the muster alarm on the bridge. You can't chang
 -> hub
 
 === deck_hint ===
-Handler: The run deck. Out onto the open deck and go north.
+Handler: The run deck. From the bridge, go west onto the open deck, then north.
 -> hub
 
 // The door log (logSources.door_log): it opens one person's entry, once.
