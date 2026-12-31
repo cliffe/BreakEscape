@@ -972,6 +972,43 @@ button.network-finding-alias:hover { background: #1b3a4d; }
 
 .network-term-quick:disabled code { color: #868d93; }
 
+/* The suggestion bar (mock-up C1, terminal-suggest.js): one row of chips in the flow under the output,
+   so it never covers it; a row too long for the screen scrolls sideways instead of growing taller. */
+.network-term-suggest {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-height: 0;
+}
+
+.network-term-suggest[hidden] { display: none; }
+
+.network-term-chip {
+    flex: 0 0 auto;
+    min-height: 40px;
+    min-width: 40px;
+    padding: 0 10px;
+    border: 2px solid #4aa3d8;
+    border-radius: 0;
+    background: #0a0f13;
+    color: #9ee6ff;
+    font-family: 'VT323', monospace;
+    font-size: 16px;
+    white-space: pre;
+    cursor: pointer;
+}
+
+.network-term-chip[data-run="fill"] { border-color: #2d3a44; color: #e8eef2; }
+.network-term-chip:hover,
+.network-term-chip:focus-visible { border-color: #ffe680; outline: 0; }
+
+@media (pointer: coarse) {
+    .network-term-chip { min-height: 44px; }
+}
+
 .network-term-label {
     display: block;
     margin-bottom: 2px;

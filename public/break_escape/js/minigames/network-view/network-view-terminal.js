@@ -36,6 +36,7 @@ import { parse, complete } from './terminal-grammar.js';
 import {
     logFor, appendLine, localLines, cleanText, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL
 } from './terminal-format.js';
+import { SUGGEST_BAR_ON, SuggestBar, suggestions } from './terminal-suggest.js';
 import { promptMark, creds as credsListing, MASKED_SECRET } from './cli-gen/framework-console.js';
 
 export const HISTORY_MAX = 50;
@@ -85,9 +86,14 @@ async function readCapturedPasswords() {
 }
 
 export class TerminalRenderer {
-    /** `options.readCreds()` (tests): resolves to the Captured passwords rows, or throws; default: the real request. */
+    /**
+     * `options.readCreds()` (tests): resolves to the Captured passwords rows, or throws; default: the real request.
+     * `options.suggest` (tests): true or false overrides SUGGEST_BAR_ON for this renderer.
+     */
     constructor(options = {}) {
         this.readCreds = typeof options?.readCreds === 'function' ? options.readCreds : readCapturedPasswords;
+        this.suggestOn = typeof options?.suggest === 'boolean' ? options.suggest : SUGGEST_BAR_ON;
+        this.suggest = null;
         this.root = null;
         this.ctx = null;
         this.view = null;
@@ -142,7 +148,10 @@ export class TerminalRenderer {
         });
         line.append(this.markEl, this.input);
         this.form.append(this.label, line);
-        this.wrap.append(body, this.form);
+        // The suggestion bar sits in the flow under the output (never over it), above the prompt
+        if (this.suggestOn) this.suggest = new SuggestBar(doc, (item) => this._pickSuggestion(item));
+        if (this.suggest) this.wrap.append(body, this.suggest.el, this.form);
+        else this.wrap.append(body, this.form);
         root.appendChild(this.wrap);
 
         this._on(this.toggle, 'click', () => this.fold(!this.folded));
@@ -159,6 +168,8 @@ export class TerminalRenderer {
     unmount() {
         for (const [el, name, fn] of this._listeners) el.removeEventListener(name, fn);
         this._listeners = [];
+        this.suggest?.destroy();
+        this.suggest = null;
         this.ctx = null;
         this.mode = freshMode();
         this.useStep = null;
@@ -193,6 +204,7 @@ export class TerminalRenderer {
         const focusKey = hadFocus ? this._focusKey(active) : null;
         this._drawStrip();
         this._drawMark();
+        this._drawSuggest();
         this._syncLog();
         // The first fill is silent: the lines already on screen are not read out again after a switch or a return
         if (this.logEl.getAttribute('aria-live') !== 'polite') this.logEl.setAttribute('aria-live', 'polite');
@@ -290,6 +302,24 @@ export class TerminalRenderer {
 
     _scrollLog() {
         if (this.logEl) this.logEl.scrollTop = this.logEl.scrollHeight;
+    }
+
+    _drawSuggest() {
+        if (!this.suggest) return;
+        let items = [];
+        try { items = suggestions(this.view || {}, this.offers, this.mode); } catch (e) { items = []; }
+        this.suggest.update(items);
+    }
+
+    /** A chip: a line that sends nothing runs at once; one that sends an offer fills the prompt for Enter. */
+    _pickSuggestion(item) {
+        if (!this.input || !item || typeof item.command !== 'string') return;
+        this.input.value = item.command;
+        this._tabAttr();
+        if (item.run) { this._enter(); return; }
+        this.focusPrompt();
+        const end = this.input.value.length;
+        try { this.input.setSelectionRange?.(end, end); } catch (e) { /* a field with no selection keeps its caret */ }
     }
 
     _drawMark() {
@@ -587,6 +617,7 @@ export class TerminalRenderer {
             for (const n of (result.notes || [])) putText(n, 'note');
             if (result.mode) this.mode = { ...result.mode };
             this._drawMark();
+            this._drawSuggest();
             this._syncLog();
             // An echo in the framework console carries its mark, so the scene's log line reads as typed there
             const echo = before.prompt === 'msf' && !PROMPT_AT_START.test(text) ? `${promptMark(before, this.view || {})} ${text}` : text;
@@ -603,6 +634,7 @@ export class TerminalRenderer {
             this._local(result, logLocal);
         }
         this._drawMark();
+        this._drawSuggest();
         this._syncLog();
         this.focusPrompt();
     }
