@@ -268,3 +268,25 @@ test('with the real mirror: off and not_responding clear access, another reason 
     assert.equal(await run('not_responding', { fromRoute: { fromPcId: 'pc0' } }), undefined);
     assert.equal(await run('unreachable', { fromRoute: { fromPcId: 'pc0' } }), 'admin');
 });
+
+test('busyBlocksFitting: a confirm is checked again when it is confirmed', async () => {
+    let busy = 'Occupied.';
+    for (const options of [{ objectId: 'pc1', objectData: { id: 'pc1' } }, { fitting: { objectId: 'pc1', data: { id: 'pc1' } } }]) {
+        setup([]);
+        busy = 'Occupied.';
+        delete window.gameState.globalVariables.after;
+        const asked = [];
+        window.npcNeedsSystem = { refuseFitting: (id) => { asked.push(id); return busy; } };
+        window.gameConfirm = () => Promise.resolve(true);
+        const confirm = [{ type: 'confirm_action', text: 'Fit it?', onConfirm: [marker] }];
+        await quiet(async () => { applyActions(confirm, options); await tick(); });
+        assert.deepEqual(asked, ['pc1']);
+        assert.equal(window.gameState.globalVariables.after, undefined);
+        assert.equal(alerts[0][0], 'Occupied.');
+        busy = null;
+        await quiet(async () => { applyActions(confirm, options); await tick(); });
+        assert.equal(window.gameState.globalVariables.after, true);
+        delete window.gameState.globalVariables.after;
+    }
+    delete window.npcNeedsSystem;
+});

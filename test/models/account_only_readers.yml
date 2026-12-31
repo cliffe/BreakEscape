@@ -500,6 +500,10 @@ lib/break_escape/access_work.rb#feed_reactions:
   action: keep
   why: reads the authored scenario for tooling, models or the server's own checks,
     never an answer; an account keeps its place
+lib/break_escape/access_work.rb#home_room:
+  action: keep
+  why: reads the authored scenario for tooling, models or the server's own checks,
+    never an answer; an account keeps its place
 lib/break_escape/access_work.rb#reply_target:
   action: keep
   why: reads the authored scenario for tooling, models or the server's own checks,

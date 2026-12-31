@@ -64,6 +64,8 @@ Each row is one beat of office life and the lever that starts it. Most beats als
 | 13 | Parcel and mugs | **Parcel for Amara** and **Dirty Mugs** in your inventory: Drop here, in the office or kitchen | In the office | Amara fetches the parcel and opens it at her desk; Grace takes the mugs to the kitchen washing-up tray. The Activity Board notes both | `see_parcel`, `see_mugs` |
 | 14 | Neil prints by command | Talk to **Neil** in the IT room (north door) and ask him to print the change log, then close the chat | In the IT room | About 6 s later the IT copier runs and a page lands on its tray; Neil never moves | `see_neils_page` |
 | 15 | The staff room's light job | Report the flickering light to **Neil**, close, and walk straight east into the staff room | Mid-room, just north of the east table, between the boiler and the cooler (see "Where to stand" below) | Keith and Jodie meet at the boiler and talk about the light; when the break ends Jodie fetches a spare tube from the lockers and the blinking light holds steady. See "The staff room" below for the whole break tour | `hear_job_called`, `see_light_fixed` |
+| 16 | Salt in the coffee | **Office Coffee Station**: Tip salt in the coffee | By the coffee station, kitchen open | Whoever tries it next says it is salty and goes to the kitchen machine. About 20 s later Sanjay comes over (a red toolbox over his head), sorts it out and, if you are in earshot, says "There. Fresh pot.", unless he is busy or away (then he is tried again a minute later) | none |
+| 17 | The microwave fuse | **Microwave**: Pull out the fuse. Mend it with the **Spare Fuse** beside it | In the kitchen | Whoever tries it says it is dead and uses the fridge. It stays dead until you pick up the fuse and fit it; without the fuse the entry is greyed | none |
 
 **Copying a lever into a mission.** The lever texts here say what reading them does ("Reading it sends Marek to the office machine"), because this is a demo. In a mission the note's own text is in-world only, and the beat it starts is told by the briefing or a hint. Place each lever where its text says it is (a memo on a noticeboard, a rota on the kitchen wall, a notice by the machine it is about), not loose on the floor where every note looks the same.
 
@@ -71,6 +73,10 @@ Each row is one beat of office life and the lever that starts it. Most beats als
 - `"needsDebugOverlay": true` (the bars over each head): leave it off.
 - Task titles written as instructions ("read the Kitchen Rota and..."): write them as in-world objectives.
 - The Activity Board: it is a demo readout that starts beats; a mission starts them from in-world levers.
+
+## Shared staff PC and keylogger
+
+Keith and Jodie share the PC in the staff room (`affordance.shared`), each signing in for their own social media, one at a time. Fit the Hardware Keylogger from your kit on the **Shared PC keyboard**. While either of them is at the PC the fitting is refused (`affordance.busyBlocksFitting` with `of`), and you keep the keylogger. Once fitted, each person's next sign-in gives its own capture. Stay more than a minute after a refused try and they leave the PC alone for a minute after finishing. Engine notes: `docs/NPC_NEEDS_SYSTEM.md` 5.14.
 
 ## How to watch it
 
