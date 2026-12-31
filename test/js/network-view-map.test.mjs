@@ -253,3 +253,102 @@ test('CSS: Test shares the tags\' line, Scan comes first, and the upright title 
     assert.match(CSS, /\.network-row-control > \.network-scan \{\s*order: -1;/);
     assert.match(CSS, /\.console-title \{[^}]*overflow-wrap: normal;/);
 });
+
+// Keyboard: a redraw must leave focus where the player pressed, never drop it on the page
+const press = async (h, selector) => {
+    const el = root(h).querySelector(selector);
+    assert.ok(el, `no ${selector}`);
+    el.focus();
+    el.click();
+    await settle();
+};
+const PHISH = '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]';
+
+test('focus stays on the attack after picking it', async () => {
+    const h = await mount(loadFixture('techniques'));
+    await press(h, PHISH);
+    assert.equal(document.activeElement, root(h).querySelector(PHISH));
+    h.end();
+});
+
+test('focus stays by the finding\'s attacks after the hint', async () => {
+    const h = await mount(askGame());
+    window.ApiClient.network = async (id, { hint } = {}) => {
+        const body = askGame();
+        if (hint) for (const host of body.footholds[0].hosts) for (const f of host.findings || []) if (f.id === hint) f.fits = ['phish'];
+        return body;
+    };
+    await press(h, '[data-finding="f1"] [data-hint]');
+    assert.equal(root(h).querySelector('[data-finding="f1"] [data-hint]'), null);
+    const at = document.activeElement;
+    assert.ok(at.classList.contains('nv-attack-pick') && at.closest('[data-finding="f1"]'), at.outerHTML.slice(0, 120));
+    h.end();
+});
+
+test('a hint with no reply says so by the attacks, not as a failed Run, and can be asked again', async () => {
+    const h = await mount(askGame());
+    window.ApiClient.network = async () => { throw new Error('offline'); };
+    await press(h, '[data-finding="f1"] [data-hint]');
+    const finding = root(h).querySelector('[data-finding="f1"]');
+    assert.match(finding.querySelector('.network-ask-reason').textContent, /\S/);
+    assert.equal(finding.querySelector('.nv-result'), null);
+    assert.equal(document.activeElement, finding.querySelector('[data-hint]'));
+    h.end();
+});
+
+test('focus moves to a found machine after a sweep', async () => {
+    const body = loadFixture('techniques');
+    const [net] = body.footholds[0].networks;
+    const found = net.hosts;
+    net.hosts = []; net.swept = false; body.footholds[0].hosts = [];
+    const h = await mount(body);
+    window.ApiClient.networkScan = async () => {
+        net.hosts = found; net.swept = true; body.footholds[0].hosts = found;
+        return { success: true, network: { id: net.id, swept: true, hosts: found } };
+    };
+    await press(h, '[data-action="sweep"]');
+    assert.equal(root(h).querySelector('[data-action="sweep"]'), null);
+    const at = document.activeElement;
+    assert.ok(root(h).contains(at) && at !== root(h), 'focus is kept in the view');
+    assert.ok(at.closest('[data-host-id], [data-panel-host], [data-choose]'), at.outerHTML.slice(0, 120));
+    h.end();
+});
+
+test('the bridge\'s attack selector is the one under the picked finding', async () => {
+    const h = await mount(loadFixture('techniques'));
+    await click(h, '[data-choose="web01"]');
+    await click(h, '[data-finding="f10"] [data-action="select-finding"]');
+    const card = h.view().getTestState().techniques.find(t => t.id === 'phish');
+    assert.ok(card.select.startsWith('[data-finding="f10"] '), card.select);
+    await click(h, card.select);
+    assert.equal(h.view().getTestState().selectedFinding, 'f10');
+    h.end();
+});
+
+test('ASK GAME: a wrong pick that opens the kind of weak spot shows it on the map', async () => {
+    const h = await mount(askGame());
+    window.ApiClient.networkTechnique = async () => ({ success: false, reason: 'wrong_class', kindShown: true });
+    const word = () => root(h).querySelector('[data-finding="f1"] .network-finding-class')?.textContent;
+    assert.equal(word(), undefined);
+    await click(h, PHISH);
+    await click(h, '[data-techniques] [data-action="use"]');
+    assert.ok(Object.values(CLASS_WORDS).includes(word()), String(word()));
+    h.end();
+});
+
+test('a pick on another finding moves the pick, and Run acts on the finding the Run bar names', async () => {
+    const h = await mount(loadFixture('techniques'));
+    const bar = () => root(h).querySelector('[data-techniques] .nv-runbar-pick').textContent;
+    await click(h, PHISH);
+    await click(h, '[data-choose="web01"]');
+    await click(h, '[data-finding="f10"] [data-technique="phish"] [data-action="select-technique"]');
+    assert.equal(root(h).querySelector(PHISH).getAttribute('aria-pressed'), 'false');
+    assert.match(bar(), /\(f10\)$/);
+    await click(h, '[data-choose="web"]');
+    assert.equal(root(h).querySelector('[data-techniques] [data-action="use"]').disabled, true, 'the pick is not this machine\'s');
+    await click(h, '[data-choose="web01"]');
+    assert.match(bar(), /\(f10\)$/);
+    await click(h, '[data-techniques] [data-action="use"]');
+    assert.deepEqual(h.calls.filter(c => c[0] === 'technique').map(c => c[2].findingId), ['web01.web.old_banner']);
+    h.end();
+});
