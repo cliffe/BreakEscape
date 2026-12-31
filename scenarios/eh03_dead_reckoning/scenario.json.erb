@@ -187,7 +187,7 @@ v_gifts = {
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default logins', 'technique_icon_password'],
     ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette'], ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation']].each_with_index do |(t, n, sp), i| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
-      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your technique cards. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
+      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your techniques. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
 <% end %>
   ],
   "globalVariables": {
@@ -1556,7 +1556,7 @@ end
       "tasks": [
         { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_find_changer", "title": "Before you sign: stop anyone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
-        { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
+        { "taskId": "s_sign_off", "title": "When you're sure, sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
         { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your Handler)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2, "scored": false,
