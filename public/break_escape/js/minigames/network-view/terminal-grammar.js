@@ -100,7 +100,7 @@ const T = Object.freeze({
     HELP_NMAP_VALUE: 'Flags that take a value: -p, --script, -oN, -oX, -oG, -oA, --top-ports, --min-rate, --max-retries, -e.',
     HELP_NMAP_KNOWN: 'Flags accepted and ignored: -sS, -sT, -sU, -sV, -sC, -A, -O, -Pn, -n, -v, -vv, -T0 to -T5, -sn.',
     HELP_CHECK_SHELL: 'check <host> <service or port>: look for weaknesses in one service. Inside msfconsole, check finds out whether the selected module is real.',
-    HELP_CHECK_MSF: 'check: find out whether the selected module\'s finding is real (the game verb confirm does the same). It tests the finding, not the attack. Outside msfconsole, check <host> <service or port> looks for weaknesses in one service.',
+    HELP_CHECK_MSF: 'check: find out whether the selected module\'s finding is real (the game verb confirm does the same). In this console, check tests the finding; a real module\'s check looks for its own flaw. Outside msfconsole, check <host> <service or port> looks for weaknesses in one service.',
     HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s name, as the techniques list shows it. Inside msfconsole, use selects a module.',
     HELP_USE_MSF: 'use <module or number>: select a module (one of your attacks aimed at one finding). Outside msfconsole, use <technique> on <alias> tries a technique.',
     HELP_RUN: 'run (or exploit): run the selected module. An untested finding is checked first; a false one stops there.',
@@ -216,7 +216,7 @@ export function moduleValues(m, user = null) {
     const s = m.service || {};
     return {
         host: hostTarget(m.row), port: s.port, product: s.product, version: s.version,
-        kind: serviceKind(s, m.row), advisory: m.advisory, user: user ?? m.user
+        kind: serviceKind(s, m.row), advisory: m.advisory, user: user ?? m.user, iface: m.iface
     };
 }
 
@@ -240,6 +240,8 @@ export function modulesOf(view) {
             const userOption = (entry?.options || []).find(o => o.name === 'USERNAME');
             const base = { findingId: f.finding.id, alias: f.alias, finding: f.finding, row: f.row, service: f.service,
                 attackId: id, attack, entry, advisory, disclosure: cli.disclosure || '',
+                // A wired box listens on its wired interface
+                iface: view?.via === 'wifi' ? 'wlan0' : 'eth0',
                 // An option value that is itself a placeholder names no account: the fill's plain word stands
                 user: userOption && !/[{}]/.test(userOption.value) ? userOption.value : null };
             const values = moduleValues(base);

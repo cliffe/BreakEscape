@@ -6,7 +6,7 @@ export default Object.freeze({
     title: '{product} unencrypted sign-in capture',
     rank: 'normal',
     options: [
-        { name: 'INTERFACE', value: 'wlan0', required: 'yes', description: 'Adapter to listen with' },
+        { name: 'INTERFACE', value: '{iface}', required: 'yes', description: 'Adapter to listen with' },
         { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host' },
         { name: 'RPORT', value: '{port}', required: 'yes', description: 'The target port' }
     ],
@@ -14,7 +14,7 @@ export default Object.freeze({
         '[*] {host}:{port} - Checking whether {product} encrypts sign-ins'
     ],
     running: [
-        '[*] Listening on wlan0',
+        '[*] Listening on {iface}',
         '[*] {host}:{port} - Waiting for someone to sign in',
         '[*] {host}:{port} - Sign-in form seen in plain text'
     ],

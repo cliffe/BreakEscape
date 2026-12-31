@@ -1,0 +1,5 @@
+[note|[*]] Second floor printer:80 - Factory login not changed
+[ok|[+]] Second floor printer:80 - Signed in as admin
+[ok|[+]] Second floor printer:80 - Command shell session 1 opened
+[ok|[+]] You now hold a session on Second floor printer as Sam.
+[note|Type open print01 to look around.]

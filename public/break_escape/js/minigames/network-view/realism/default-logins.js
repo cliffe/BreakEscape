@@ -2,7 +2,7 @@
 export default Object.freeze({
     id: 'default_logins',
     console: true,
-    module: 'exploit/multi/{proto}/{product_slug}_default_login',
+    module: 'auxiliary/scanner/{proto}/{product_slug}_login',
     title: '{product} factory account sign-in',
     rank: 'excellent',
     options: [

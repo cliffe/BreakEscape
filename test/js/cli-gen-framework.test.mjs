@@ -86,7 +86,18 @@ test('use: started and each outcome', () => {
     golden('use.already', F.result(o, { success: true, grant: 'session', already: true, session: { displayName: 'Sam' } }, states));
     golden('use.null', F.result(o, null, states));
     golden('use.refused_need', F.result(o, { success: false, reason: 'need_unmet', need: { label: 'Admin login' } }, states));
-    for (const code of CODES) golden(`use.refused.${code}`, F.result(o, { success: false, reason: code }, states));
+    // need_unmet is served with the need it lacks
+    for (const code of CODES) golden(`use.refused.${code}`, F.result(o, { success: false, reason: code, ...(code === 'need_unmet' ? { need: { label: 'Admin login' } } : {}) }, states));
+});
+
+// A card with a realism entry: the lines a player sees while it runs, when it works and when it does not
+test('use: a realism card running, succeeding and failing', () => {
+    const view = { ...states, techniques: { default_logins: { name: 'Default logins', itemId: 'card_default_logins', worksOn: { class: 'default_creds' } } } };
+    const o = offer('use', fid('f1'), 'default_logins');
+    golden('realism.info', F.info(view, { prompt: 'msf', module: fid('f1'), technique: 'default_logins' }));
+    golden('realism.running', F.started(o, view));
+    golden('realism.success', F.result(o, { success: true, grant: 'session', session: { displayName: 'Sam', username: 'sam' } }, view));
+    golden('realism.failure', F.result(o, { success: false, reason: 'wrong_class' }, view));
 });
 
 test('refusal words are the shared ones', () => {
@@ -133,6 +144,7 @@ test('the built finding id is never printed', () => {
 });
 
 // ---------------------------------------------------------------------------------------------
+// The *.before-confirm goldens cover the generator only: in play `run` checks an untested finding first.
 // The authored `cli` fixtures (Ops S6 unit 24): golden files over a view with every `cli` field served. A confirm
 // and a use are written as the Terminal logs them (the echo, the `started` lines, the result). New files only.
 // ---------------------------------------------------------------------------------------------

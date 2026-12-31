@@ -1,6 +1,6 @@
 /**
  * Fills `{host}`, `{port}`, `{product}`, `{product_slug}`, `{version}`, `{advisory}`, `{user}`,
- * `{session}`, `{reason}`, `{need}` and `{proto}` (from `proto`, else the service `kind`) in a line. A missing or unusable value becomes the
+ * `{session}`, `{reason}`, `{need}`, `{iface}` and `{proto}` (from `proto`, else the service `kind`) in a line. A missing or unusable value becomes the
  * plain word below, so no line ever shows a bare placeholder. Never throws.
  */
 export const FALLBACKS = Object.freeze({
@@ -14,13 +14,14 @@ export const FALLBACKS = Object.freeze({
     session: '1',
     reason: '',
     need: 'something is still missing.',
-    proto: 'misc'
+    proto: 'misc',
+    iface: 'eth0'
 });
 
 // The protocol segment of a module path for each kind of service (attack-fit.js SERVICE_KINDS)
 const KIND_PROTOS = Object.freeze({
-    web: 'http', files: 'smb', print: 'printer', camera: 'rtsp', remote: 'remote', mail: 'smtp',
-    db: 'db', router: 'http', pairing: 'bluetooth', pc: 'smb'
+    web: 'http', files: 'smb', print: 'printer', camera: 'rtsp', remote: 'ssh', mail: 'smtp',
+    db: 'db', router: 'http', pairing: 'misc', pc: 'smb'
 });
 
 function text(value) {

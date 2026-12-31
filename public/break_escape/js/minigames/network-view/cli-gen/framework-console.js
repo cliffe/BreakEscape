@@ -33,7 +33,7 @@ const NO_MODULES_TEXT = 'No modules match.';
 const NO_SESSIONS_TEXT = 'No sessions held.';
 const REFERENCES_TEXT = 'References:';
 const CHECK_YES_TEXT = 'Yes';
-const CHECK_NOTE_TEXT = 'The check tests the finding, not the attack.';
+const CHECK_NOTE_TEXT = "In this console, check tests the finding; a real module's check looks for its own flaw.";
 
 const SEARCH_HEAD = ['#', 'Name', 'Disclosure Date', 'Rank', 'Check', 'Description'];
 const OPTIONS_HEAD = ['Name', 'Current Setting', 'Required', 'Description'];
