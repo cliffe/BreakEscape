@@ -60,6 +60,8 @@ function watchLeaves(sys) {
     leaves = [];
     // Anyone already away when the count starts: their last leave
     for (const o of sys.states.values()) if (!o.atPost && o.leaveCount > 0 && o.leftAtMs > 0) leaves.push(o.leftAtMs);
+    // In time order (the states are in Map order): the prune below drops a stale prefix only
+    leaves.sort((a, b) => a - b);
     const orig = sys._leavePost;
     sys._leavePost = function (s, ...rest) {
         const was = !!s.atPost;

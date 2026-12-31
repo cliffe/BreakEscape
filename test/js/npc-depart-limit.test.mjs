@@ -170,6 +170,17 @@ test('never held: tempted, borrowed, phone, self, own post object, no need, a bo
     assert.equal(departWaits(o.sys, s, base, {}), false, 'setting off');
 });
 
+test('the first count takes the people already away in time order, so a stale leave never counts (2F)', () => {
+    // Map order puts the recent leave first and the stale one second: unsorted, the prune would keep both
+    const away = (leftAtMs) => ({ atPost: false, leaveCount: 1, leftAtMs, mode: 'walking' });
+    const s = { npcId: 'dev', mode: 'idle', atPost: true, needs: coffee(), levels: { caffeine: 5 } };
+    const sys = { states: new Map([['amara', away(9000)], ['ben', away(1000)], ['dev', s]]), clockMs: 10000, tickCount: 40,
+        _leavePost() {} };
+    const pick = { need: 'caffeine', kind: 'object', targetId: 'kitchen_coffee' };
+    assert.equal(departWaits(sys, s, pick, { needsDepartLimit: { count: 2, windowS: 5 } }), false,
+        'one leave inside the 5 s window, the stale one dropped: no wait');
+});
+
 test('a reload (a new system) starts the count again', () => {
     const o = oneGone();
     o.urge('ben');
