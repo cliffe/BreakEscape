@@ -979,11 +979,11 @@ body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::aft
 }
 
 /* Techniques button (ui/techniques-button.js) reuses .vm-controls-hud-btn for its frame, hover and theme skin.
-   technique_card.png is 22x22, shown at exactly 2x. Row order: VM, music, Techniques, menu. */
+   technique_social.png is 32x32, shown at exactly 2x like the music icon. Row order: VM, music, Techniques, menu. */
 .hud-techniques-icon {
     display: block;
-    width: 44px;
-    height: 44px;
+    width: 64px;
+    height: 64px;
     image-rendering: pixelated;
     image-rendering: crisp-edges;
     pointer-events: none;
@@ -1631,4 +1631,41 @@ html body:has(> .rite-overlay) #npc-speech-container[id] {
     top: auto;
     bottom: 0;
   }
+}
+
+/* Item flash (ui/item-flash.js, ink #show_item:<item>): an item's icon for a moment at the top of the
+   conversation, clear of the caption and replies at its foot. Whole-number scale is set in JS. */
+.item-flash {
+    position: absolute;
+    top: 48px;
+    left: 16px;
+    z-index: 15;
+    padding: 8px;
+    background: rgba(12, 14, 20, 0.85);
+    border: 2px solid #c9b77a;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.4s steps(4), transform 0.4s steps(4);
+}
+/* In a video call, beside the caller's webcam box (.person-chat-pip: left 16px, 176px wide) */
+.video-call-mode .item-flash {
+    left: 208px;
+}
+.item-flash--in {
+    opacity: 1;
+    transform: translateY(0);
+}
+.item-flash--calm,
+.item-flash--calm.item-flash--in {
+    transform: none;
+    transition: opacity 0.8s linear;
+}
+.item-flash-icon {
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+}
+@media (prefers-reduced-motion: reduce) {
+    .item-flash, .item-flash--in { transform: none; transition: opacity 0.8s linear; }
 }

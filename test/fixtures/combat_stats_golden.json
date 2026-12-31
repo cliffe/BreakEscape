@@ -9850,6 +9850,13 @@
     "ded_pq_vale"
    ]
   },
+  "test_show_item": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk"
+   ]
+  },
   "test_side_door_gate": {
    "fightDifficulty": "story",
    "hostile": {},
