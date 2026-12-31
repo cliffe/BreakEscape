@@ -212,7 +212,7 @@ test('authored fixtures: a decoy and a weakness with entries of equal form read 
         const flat = (f) => (text) => {
             let out = text;
             for (const t of [...AU.entryTexts(f), f.summary].sort((x, y) => y.length - x.length)) out = out.split(t).join('TEXT');
-            return out.replace(/\b\d{4}-\d\d-\d\d\b/g, 'DATE').replace(/use \d+;/g, 'use N;').replace(new RegExp(`\\b${f.alias}\\b`, 'g'), 'fX').replace(/^\d+ /gm, 'N ').replace(/[ ]+/g, ' ');
+            return out.replace(/\b\d{4}-\d\d-\d\d\b/g, 'DATE').replace(/use \d+;/g, 'use N;').replace(/VDB-\d{4}-\d+/g, 'ADV').replace(new RegExp(`\\b${f.alias}\\b`, 'g'), 'fX').replace(/^\d+ /gm, 'N ').replace(/[ ]+/g, ' ');
         };
         const lines = (f) => {
             const m = () => ({ prompt: 'msf', module: f.id, technique: 'update_notes' });
