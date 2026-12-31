@@ -52,6 +52,7 @@ require_relative 'validate_hostile_phases'
 require_relative 'validate_wearable'
 require_relative 'validate_plant_hiding'
 require_relative 'validate_unplaced_objects'
+require_relative '../lib/break_escape/object_reference_tokens' # inert_scenario_object_paths: the server's referenced rule
 require_relative 'validate_phone_calls'
 require_relative 'validate_cracking'
 require_relative 'validate_room_preload'
@@ -7105,27 +7106,15 @@ end
 # else in the scenario), as "rooms/<room>/objects[<i>]" paths. The rule is the engine's own: this asks
 # js utils/inert-object.js isInertScenarioObject through node rather than copying its type list, and
 # sets `referenced: true` the way the server does (ReferencedObjects: an object id that appears as a
-# token in a string or key anywhere outside an "id" value; ink text is not read here). Empty when node
+# token in a string or key outside an "id" value and outside character-use data, ObjectReferenceTokens;
+# ink text is not read here). Empty when node
 # is not available, so the observations warning then stays on.
 INERT_OBJECT_JS = File.expand_path('../public/break_escape/js/utils/inert-object.js', __dir__)
 
 def inert_scenario_object_paths(json_data, node_finder: method(:dialogue_lint_node))
   rooms = json_data['rooms']
   return [] unless rooms.is_a?(Hash) && File.file?(INERT_OBJECT_JS)
-  tokens = Set.new
-  walk = lambda do |v|
-    case v
-    when String then v.scan(/[A-Za-z0-9_-]+/) { |t| tokens << t }
-    when Array then v.each { |x| walk.call(x) }
-    when Hash
-      v.each do |k, x|
-        next if k == 'id'
-        walk.call(k)
-        walk.call(x)
-      end
-    end
-  end
-  walk.call(json_data)
+  tokens = BreakEscape::ObjectReferenceTokens.player_tokens(json_data)
   paths = []
   datas = []
   rooms.each do |room_id, room|

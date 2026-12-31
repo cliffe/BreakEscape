@@ -85,6 +85,16 @@ export function kindForName(name) {
     return null;
 }
 
+/**
+ * The kind a scenario object's data names: `dispenses` wins (a kind, or false), then its sprite, type and officeType.
+ * utils/inert-object.js uses the same test to keep a dispenser live.
+ */
+export function kindForData(d) {
+    if (!d || d.dispenses === false) return null;
+    if (typeof d.dispenses === 'string' && DISPENSER_KINDS[d.dispenses]) return d.dispenses;
+    return kindForName(d.sprite) || kindForName(d.type) || OFFICE_TYPE_KINDS[String(d.officeType || '')] || null;
+}
+
 /** Whether a role field is set: a non-empty list, or anything but undefined, null, false and ''. */
 function roleSet(v) {
     if (Array.isArray(v)) return v.length > 0;
@@ -112,9 +122,7 @@ export function kindOf(sprite) {
         if (!d || typeof d.id !== 'string' || !d.id) return null;
         if (d.takeable === true || d.locked === true || typeof d.lockType === 'string') return null;
         if (OUT_OF_PLAY_FIELDS.some(f => d[f] === false)) return null;
-        if (d.dispenses === false) return null;
-        if (typeof d.dispenses === 'string' && DISPENSER_KINDS[d.dispenses]) return d.dispenses;
-        return kindForName(d.sprite) || kindForName(d.type) || OFFICE_TYPE_KINDS[String(d.officeType || '')] || null;
+        return kindForData(d);
     }
     if (typeof sprite.objectId !== 'string' || !sprite.objectId || sprite.objectId.startsWith('inventory_')) return null;
     // Scenery only when the scenario says ambientConsumables: false (a mystery whose map props are not leads)
