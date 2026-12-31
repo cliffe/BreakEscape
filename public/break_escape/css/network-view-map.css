@@ -895,6 +895,12 @@
     .network-view-minigame .nv-back {
         min-height: 44px;
     }
+
+    /* The weak spot's short name is a button too */
+    .nv-target .network-finding-head button.network-finding-alias {
+        min-height: 44px;
+        min-width: 44px;
+    }
 }
 
 /* ------------------------------------- short landscape (844x390, 667x375) */
@@ -965,7 +971,7 @@
     }
 
     .nv-node-btn {
-        min-height: 40px;
+        min-height: 44px;
         padding: 2px 4px;
     }
 

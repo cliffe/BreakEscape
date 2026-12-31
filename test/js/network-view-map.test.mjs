@@ -429,3 +429,8 @@ test('a result left above the view is scrolled back down to, its first line show
 test('CSS: on an upright phone the panel head, with Back in it, stays at the top of the panel', () => {
     assert.match(CSS, /\.nv-target \.nv-panel-head \{\s*position: sticky;\s*top: 0;/);
 });
+
+test('CSS: on touch screens the weak spot name and the landscape machine buttons are 44px', () => {
+    assert.match(CSS, /button\.network-finding-alias \{\s*min-height: 44px;\s*min-width: 44px;/);
+    assert.match(CSS, /\.nv-node-btn \{\s*min-height: 44px;\s*padding: 2px 4px;/);
+});
