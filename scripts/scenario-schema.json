@@ -2983,6 +2983,7 @@
         "character": {"type": "string", "description": "Sprite key of the character whose headshot (assets/characters/<key>_headshot.png) the OSINT profile and posts show"},
         "name": {"type": "string"},
         "role": {"type": "string"},
+        "usualPlace": {"type": "string", "minLength": 1, "maxLength": 60, "description": "Public, like name and role: the casebook person page shows 'Usually in: <text>'."},
         "forms": {
           "type": "object",
           "properties": {
@@ -3423,6 +3424,7 @@
             "bookNotYet": {"type": "string", "minLength": 1, "description": "Casebook book: an empty clue on the person page; <topic>"},
             "bookNotYetHow": {"type": "string", "minLength": 1, "description": "Casebook book: the line under an empty clue"},
             "bookCluesOf": {"type": "string", "minLength": 1, "description": "Casebook book: the clue count; <found>, <total>"},
+            "bookUsualPlace": {"type": "string", "minLength": 1, "description": "Casebook person page: the line for social.people[].usualPlace; <usual>"},
             "bookCopies": {"type": "string", "minLength": 1, "description": "Casebook book: copies of a key clue in play; <n>"},
             "bookInk": {"type": "string", "minLength": 1, "description": "Casebook book: the ink legend"},
             "bookPencil": {"type": "string", "minLength": 1, "description": "Casebook book: the pencil legend"},
@@ -8805,7 +8807,7 @@
           "type": "array",
           "items": { "type": "integer" }
         },
-        "codeFoundIn": { "x-serverOnly": true, "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Captured passwords button: ids of the readable objects that state this PIN or password lock's code (requires) outright. The server lists the code once the player has read one; never a code the player must work out. Server-only: never sent to the browser. Checked by scripts/validate_found_codes.rb." },
+        "codeFoundIn": { "x-serverOnly": true, "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Captured passwords button: ids of the readable objects that state this PIN or password lock's code (requires) outright, or, on a sign-in PC (lockType login), the password of an account it admits. The server lists the code once the player has read one; never a code the player must work out. A sign-in note lists the password the note states, and only while the account signs in with that password now (a note with the old password stops at a desk reset; a note with the issued one starts then), and a PIN or password lock's code is never offered at a sign-in. Server-only: never sent to the browser. Checked by scripts/validate_found_codes.rb." },
         "lockedHint": { "type": "string", "minLength": 1, "description": "Opt-in: appended to the Requires key and wrong-key alerts of a locked key lock, to say where the key comes from (utils/locked-hint.js). Linted by scripts/validate_social/options.rb" },
         "wrongPinHint": { "type": "string", "minLength": 1, "description": "Opt-in: PIN keypad only; shown on its own line under each \"Incorrect PIN\" message (not the final lockout), to say where the code can be found. Absent means no extra line." },
         "accessDeniedLine": { "type": "string", "minLength": 1, "maxLength": 199, "description": "Opt-in, on an object with lockType rfid and an access list: the reader's refusal line in the world's terms, in place of the engine's sentence. Shown in the refusal toast when no held card is on the list, and in the card copier when a tapped card or a played-back copy is refused (after 'The clone works.' for a copy). Not read on doors or rooms. Plain text, one or two short sentences, no line breaks, under 200 characters; UI only, not voiced. It ships to the client with the room, so describe the reader, never name the people on its list (a role or kind of badge is fine). Linted by scripts/validate_social/options.rb" },
@@ -9051,7 +9053,7 @@
           },
           "additionalProperties": false
         },
-        "officeType": { "type": "string", "enum": ["desk_pc", "coffee", "kettle", "cooler", "fridge", "microwave", "sofa", "copier", "shredder", "filing", "post_tray", "desk_phone"], "description": "With officePresets: the affordance preset this object takes, by role instead of by type (wins over type). filing, post_tray and desk_phone are reached only this way." },
+        "officeType": { "type": "string", "enum": ["desk_pc", "coffee", "kettle", "cooler", "fridge", "microwave", "sofa", "copier", "shredder", "filing", "post_tray", "desk_phone", "window", "fire", "stove", "sink", "washer", "bed"], "description": "With officePresets: the affordance preset this object takes, by role instead of by type (wins over type). filing, post_tray, desk_phone and the household presets (window: fresh_air, fire: warmth, stove: hunger, sink: thirst, washer: chores, bed: rest) are reached only this way." },
         "receptacle": {
           "type": "object",
           "description": "A place a held droppable item can be put ('Put in <label>' in the bag menu, systems/receptacle-drop.js) instead of dropped on the floor. The put emits item_dropped:<itemId> with data.into = this object's id.",

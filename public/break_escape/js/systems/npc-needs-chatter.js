@@ -95,6 +95,21 @@ export function syncGlobalsInto(story, globals) {
     }
 }
 
+/**
+ * ink refuses to run a story with an unbound EXTERNAL, so give each one the compiled story calls
+ * a function that does nothing (0, as the ink engine's look-ahead stubs do).
+ */
+function bindInertExternals(story, json) {
+    const names = new Set();
+    const walk = (node) => {
+        if (!node || typeof node !== 'object') return;
+        if (typeof node['x()'] === 'string') names.add(node['x()']);
+        Object.values(node).forEach(walk);
+    };
+    walk(typeof json === 'string' ? JSON.parse(json.replace(/^\uFEFF/, '')) : json);
+    for (const name of names) story.BindExternalFunction(name, () => 0, true);
+}
+
 export class NpcChatterVoice {
     /**
      * @param {Object} [deps] injectable for tests: { inkjs, getNpc, allNpcs, storyJson(npc) -> json|null,
@@ -191,6 +206,7 @@ export class NpcChatterVoice {
         try {
             // A fresh instance every time: never the NPC's conversation engine or its saved state
             const story = new ink.Story(typeof json === 'string' ? json : JSON.stringify(json));
+            bindInertExternals(story, json);
             syncGlobalsInto(story, this.deps.globals ? this.deps.globals() : win().gameState?.globalVariables);
             return exchangeLinesFromStory(story, knot, ownerId, this._allNpcs());
         } catch (e) {

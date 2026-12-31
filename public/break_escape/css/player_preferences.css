@@ -1060,6 +1060,7 @@ body.role-pick-page {
   width: 48px;
   height: 48px;
   image-rendering: pixelated;
+  object-fit: contain;
   flex: none;
 }
 
@@ -1094,6 +1095,7 @@ body.role-pick-page {
   width: 24px;
   height: 24px;
   image-rendering: pixelated;
+  object-fit: contain;
 }
 
 .role-pick-bar {
