@@ -52,3 +52,17 @@ test('the unplug notice\'s live region is in the page before there is anything t
     assert.equal(first.textContent, 'The port did not respond.');
     h.end();
 });
+
+test('a Run\'s result is still on the map after the full console and back', async () => {
+    const h = await mount(loadFixture('techniques'), { params: { skin: 'gui' } });
+    await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
+    await click(h, '[data-techniques] [data-action="use"]');
+    const box = () => h.view().container.querySelector('[data-finding="f1"] .nv-result')?.textContent;
+    const before = box();
+    assert.ok(before, 'a result box');
+    await click(h, '[data-skin-switch]');
+    assert.equal(box(), undefined, 'the console is up');
+    await click(h, '[data-skin-switch]');
+    assert.equal(box(), before);
+    h.end();
+});

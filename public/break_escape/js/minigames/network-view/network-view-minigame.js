@@ -787,6 +787,11 @@ export class NetworkViewMinigame extends MinigameScene {
         if (want === this.mounted || !this.gameContainer) return;
         // The machine open on the map is the player's place, not a pick: it is still open on the way back
         if (this.renderer.chosen) this.openMachine = this.renderer.chosen;
+        // What the map's Runs left, and the lists the player opened or asked about, come back with it
+        if (this.renderer.results) {
+            const { results, hintFitsBy, moreOpen, moreHost } = this.renderer;
+            this.mapMemory = { results, hintFitsBy, moreOpen, moreHost };
+        }
         this.renderer.unmount();
         if (want === 'cli') {
             // Panels' header lines (status, message, stale, hint, Unplug) are not the Terminal's
@@ -798,6 +803,7 @@ export class NetworkViewMinigame extends MinigameScene {
         } else {
             this.renderer = this.newPanels();
             this.renderer.chosen = this.openMachine ?? null;
+            Object.assign(this.renderer, this.mapMemory);
             this.renderer.mount(this.gameContainer, this.rendererCtx());
         }
         this.mounted = want;
