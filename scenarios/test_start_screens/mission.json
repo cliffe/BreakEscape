@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: start screens",
+  "description": "Demo and test of the You, Difficulty and role screens asked before a new game.",
+  "difficulty_level": 1,
+  "collection": "feature_demos",
+  "estimated_duration_minutes": 4,
+  "test_type": "start_screens",
+  "test_objective": "Go through the three start screens with each difficulty and role, then feel the difference in the fight and the hints"
+}

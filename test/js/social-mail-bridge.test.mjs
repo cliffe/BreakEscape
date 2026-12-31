@@ -188,6 +188,24 @@ test('N4: renderChecklist shows the escalating hint only on a failed send that c
     assert.equal(hintOf(bridge.renderChecklist(result({ landed: true, hint: 'x' }), { id: 'pierce' }, {})), null);
 });
 
+test('Tough (window.beHintLayers false) leaves the checklist "Hint:" line out, and nothing else', () => {
+    const result = {
+        landed: false, open: { opened: true, via: 'subject' }, openLine: '✓ opened',
+        factors: [{ id: 'senderTrust', mode: 'required', pass: false, line: 'Who is this?' }],
+        hint: 'What does she expect to receive?'
+    };
+    globalThis.beHintLayers = false;
+    try {
+        const panel = bridge.renderChecklist(result, { id: 'pierce' }, {});
+        assert.equal(panel.querySelector('.mail-checklist-hint'), null);
+        assert.match(panel.textContent, /Who is this\?/);
+        assert.match(panel.textContent, /Edit & resend/);
+    } finally {
+        delete globalThis.beHintLayers;
+    }
+    assert.ok(bridge.renderChecklist(result, { id: 'pierce' }, {}).querySelector('.mail-checklist-hint'));
+});
+
 // ── end-to-end send through the shell + scheduler ────────────────────────────
 
 // First scene-creating test in this file: its overlay's capture-phase Esc handler is the only

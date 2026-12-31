@@ -33,6 +33,7 @@ put('systems/player-combat.js', 'export function attacksDisabled() { return fals
 put('systems/player-health.js', 'export function markRespawn() { return false; }\n');
 put('ui/display-settings.js',
     'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [], ATMOSPHERE_LEVELS = [], TEXT_ADVANCE_MODES = [], ROOM_LIGHTING_MODES = [], DEFAULTS = {};\n' +
+    'export function hasGameSettings() { return false; }\nexport function resetGameSettings() {}\n' +
     'export function textAdvanceMode() { return "auto"; }\n' +
     'export function roomLightingMode() { return "full"; }\n' +
     'export function getDisplaySettings() { return {}; }\nexport function updateDisplaySettings() {}\nexport function missionTheme() { return null; }\n');

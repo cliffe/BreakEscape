@@ -179,6 +179,7 @@ A lock may carry `requires`, `access`, or both. The validator rejects an rfid lo
 | `postitNote` | object | authored sticky note; wins over a derived one (schema 5314) | none |
 | `showPostit` | object | `false` suppresses the derived note (`game.rb:3407`) | true |
 | `owner` | object | the NPC who owns the PC (schema 5510) | none |
+| `codeFoundIn` | object | Captured passwords button: a list of object ids, e.g. `["desk_jotter"]`. Each names a note that states, word for word, the password of an account this PC admits. Once the player has read that very note it lists the password the note states at sign-in screens, and only while the account signs in with that password now (a note with the old password stops at a desk reset; a note with the issued one starts then). Server only, stripped at every depth (`found_codes.rb`, validator `validate_found_codes.rb`). A PIN or password lock's own `codeFoundIn` code is never offered at a sign-in, unless the player also holds it as a password from another source. | none |
 | `habits.writesDown` | npc | `true`: owner's "username / password" is on a note at their PC; also set by a done `writes_down` workaround (`game.rb:3392`) | false |
 
 Tile contents: `username`, `displayName`, `portrait`, `avatar` only (`game.rb:3853`).
@@ -695,6 +696,17 @@ Client only:
 **Known limits.** A reload keeps the proof (server state); taking a planted device back does not undo it. No backlog entry found.
 **Plan vs code.** None found.
 **Unverified.** `docs/achitechture/PHYSICAL_PENTEST_FEEDBACK_PLAN_ENGINE.md` section 6 not re-read.
+
+**Recipe: keylogger on a password PC (owner with no account).** Working copy: `scenarios/test_plain_pc_keylogger`.
+- PC: `lockType: "password"`, `locked: true`, `requires`, `owner: <npc id>`, `workstation: true` (without it the return is never announced).
+- Owner NPC: `needs` and `needsHome: <pc id>`, plus `needsKnownRooms` for a need met next door, so they leave and come back unprompted.
+- Kit: a `takeable` item with an `id` in `startItemsInInventory`.
+- Plant point: a room object with `id`, `requiresItem: <item id>`, `consumesItem: true`, `triggerOnInteract: [{ "type": "set_global", "key": "logger_planted", "value": true }]`; declare that global.
+- On the owner: `eventMappings` with `eventPattern: "workstation_owner_returned:<pc id>"`, `condition: "globalVars.logger_planted"`, `onceOnly: true`, `cooldown: 0`.
+- Its `addCapture`: `targetId`, `kind: "credential"`, `address`, `host`, `secret` (same as the PC's `requires`), `proof: { "planted": <item id>, "on": <plant point id> }`.
+- Tell the player, or both moments pass unseen: a `hint` action after the `set_global`, an `observationVariants` entry on the plant point for `globalVars.logger_planted`, and `"actions": [{ "type": "hint", ... }]` on the capture mapping. Never put the password in them.
+- Scenario: `social.captures.revealSecret: true`. A lock's password with no `proof` is never served.
+- The password then appears under Captured passwords on every password screen; the "available" hint and the lock itself are per PC.
 
 ### A17 Item plants, hiding spots and holder items
 **One line.** A `requiresItem` object takes a kit item the player carries; a `hideable` item can be tucked into any plant in listed rooms; a holder item (`holds`) files captured sessions and findings out of the tray.

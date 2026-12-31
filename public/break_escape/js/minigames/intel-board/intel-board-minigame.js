@@ -667,7 +667,8 @@ export class IntelBoardMinigame extends SocialOverlayScene {
                     // where-to-look pointer (goalString) hides behind a "Stuck?" disclosure, so a
                     // capable student works recon out and a stuck one still has the net one click away.
                     li.appendChild(h('span', { class: 'ib-slot-text', text: s.gapString }));
-                    li.appendChild(h('details', { class: 'ib-slot-stuck' },
+                    // Tough (EH start screens) hides this hint layer: window.beHintLayers is false
+                    if (globalThis.beHintLayers !== false) li.appendChild(h('details', { class: 'ib-slot-stuck' },
                         h('summary', { class: 'ib-slot-stuck-summary', text: 'Stuck? Show me where to look' }),
                         h('span', { class: 'ib-slot-goal', text: s.goalString })));
                 } else {

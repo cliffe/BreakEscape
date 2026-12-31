@@ -194,3 +194,93 @@ module PlayerRoleReach
     [issues, lines]
   end
 end
+
+# EH start screens (`startScreens: true`): the role card shows every STARTING technique (a
+# technique_card in the shared start items or in a role's items) in its group with one sentence.
+# Only a mission that opts in is checked, so every mission without the field validates as before.
+module StartScreensCheck
+  module_function
+
+  GROUPS = %w[hacking social].freeze
+  ART_NAME = /\A[A-Za-z0-9_-]{1,80}\z/.freeze
+
+  # Technique ids carried by starting cards, in order: shared start items, then each role's.
+  def starting_technique_ids(data)
+    roles = data['playerRoles'].is_a?(Array) ? data['playerRoles'].grep(Hash) : []
+    items = Array(data['startItemsInInventory']) + roles.flat_map { |r| Array(r['items']) }
+    items.grep(Hash).select { |i| i['type'] == 'technique_card' && i['technique_card'].is_a?(String) }
+         .map { |i| i['technique_card'] }.uniq
+  end
+
+  # The role card marks a group "++" when the role adds a starting technique of it beyond the shared
+  # kit (Game#role_technique_view). The mark reads as "the one for this", so warn when two roles get it.
+  def boost_warnings(data, registry)
+    cards = ->(items) { Array(items).grep(Hash).select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] } }
+    shared = cards.call(data['startItemsInInventory'])
+    roles = data['playerRoles'].is_a?(Array) ? data['playerRoles'].grep(Hash) : []
+    GROUPS.filter_map do |group|
+      boosted = roles.select do |role|
+        (cards.call(role['items']) - shared).any? { |id| registry[id].is_a?(Hash) && group_of(registry[id]) == group }
+      end
+      next if boosted.size < 2
+
+      "⚠️ WARNING: roles #{boosted.map { |r| "'#{r['id']}'" }.join(', ')} all get \"++\" in the #{group} group on the role page " \
+        "(each adds a #{group} technique beyond the shared kit). Meant for one role: move the extras into the shared kit or out of technique cards."
+    end
+  end
+
+  # As Game#technique_group: a technique with no group is placed by its class (talk is social).
+  def group_of(entry)
+    return entry['group'] if GROUPS.include?(entry['group'])
+
+    entry['worksOn'].is_a?(Hash) && entry['worksOn']['class'] == 'talk' ? 'social' : 'hacking'
+  end
+
+  def art?(repo_root, name)
+    return true unless repo_root
+
+    File.file?(File.join(repo_root, 'public', 'break_escape', 'assets', 'objects', "#{name}.png"))
+  end
+
+  def check(data, repo_root)
+    return [] unless data.is_a?(Hash) && data.key?('startScreens')
+
+    flag = data['startScreens']
+    return ["❌ ERROR: 'startScreens' must be true or false."] unless [true, false].include?(flag)
+    return [] unless flag
+
+    issues = []
+    registry = data['techniques'].is_a?(Hash) ? data['techniques'] : {}
+    starting_technique_ids(data).each do |id|
+      entry = registry[id]
+      next unless entry.is_a?(Hash) # an unknown card id is the ops validator's error
+
+      at = "techniques/#{id}"
+      unless GROUPS.include?(entry['group'])
+        issues << "❌ ERROR: '#{at}' is a starting technique on the role page and needs 'group': \"hacking\" or \"social\"" \
+                  "#{entry.key?('group') ? " (it has #{entry['group'].inspect})" : ''}."
+      end
+      sentence = entry['sentence']
+      unless sentence.is_a?(String) && !sentence.strip.empty?
+        issues << "❌ ERROR: '#{at}' is a starting technique on the role page and needs a 'sentence': what it does, in one plain sentence."
+      end
+      pic = entry['picture']
+      next if pic.nil?
+
+      if !pic.is_a?(String) || !pic.match?(ART_NAME)
+        issues << "❌ ERROR: '#{at}/picture' must be an object art name (letters, digits, _ and -)."
+      elsif !art?(repo_root, pic)
+        issues << "⚠️ WARNING: '#{at}/picture' names assets/objects/#{pic}.png, which does not exist; the role page shows the group picture or the card's art."
+      end
+    end
+    issues.concat(boost_warnings(data, registry))
+    roles = data['playerRoles'].is_a?(Array) ? data['playerRoles'].grep(Hash) : []
+    roles.each_with_index do |role, idx|
+      icon = role['icon']
+      next unless icon.is_a?(String) && icon.match?(ART_NAME) && !art?(repo_root, icon)
+
+      issues << "⚠️ WARNING: 'playerRoles[#{idx}]/icon' names assets/objects/#{icon}.png, which does not exist; the role page shows the first item's art."
+    end
+    issues
+  end
+end

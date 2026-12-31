@@ -31,7 +31,7 @@ function makeForm() {
         message, confirm, cont, final, cards, listeners,
         dataset: { url: '/games/1/role' },
         addEventListener: (name, fn) => { listeners[name] = fn; },
-        querySelectorAll: () => cards,
+        querySelectorAll: sel => sel === 'button.ss-tech' ? [] : cards,
         querySelector: sel => {
             if (sel === '#role-pick-message') return message;
             if (sel === '#role-pick-confirm') return confirm;
