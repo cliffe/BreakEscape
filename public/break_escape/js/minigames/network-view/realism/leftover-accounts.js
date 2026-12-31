@@ -1,32 +1,34 @@
-/** Left-open session module. Display text only: a simulation, nothing is sent anywhere. */
+/** Leaver-account sign-in module. Display text only: a simulation, nothing is sent anywhere. */
 export default Object.freeze({
     id: 'leftover_accounts',
     console: true,
-    module: 'post/multi/gather/{product_slug}_open_session',
-    title: '{product} signed-in session takeover',
+    module: 'auxiliary/scanner/http/{product_slug}_leaver_login',
+    title: '{product} leaver account sign-in',
     rank: 'normal',
     options: [
         { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host' },
-        { name: 'RPORT', value: '{port}', required: 'yes', description: 'The target port' }
+        { name: 'RPORT', value: '{port}', required: 'yes', description: 'The target port' },
+        { name: 'USERNAME', value: '{user}', required: 'yes', description: 'Account to sign in as' }
     ],
     checking: [
-        '[*] {host}:{port} - Listing sessions on {product}',
-        '[*] {host}:{port} - Looking for one with nobody at it'
+        '[*] {host}:{port} - Reading the account list of {product}',
+        '[*] {host}:{port} - Looking for someone who has left'
     ],
     running: [
-        '[*] {host}:{port} - Attaching to the idle session of {user}'
+        '[*] {host}:{port} - Signing in as {user}',
+        '[*] {host}:{port} - This person has left, but the account was never closed'
     ],
     success: {
         session: [
-            '[+] {host}:{port} - Now acting as {user}',
+            '[+] {host}:{port} - Signed in as {user}',
             '[+] {host}:{port} - Command shell session {session} opened'
         ],
         credential: [
-            '[+] {host}:{port} - Found a saved sign-in for {user}',
+            '[+] {host}:{port} - Sign-in accepted for {user}',
             '[*] Saved to creds.'
         ],
         record: [
-            '[+] {host}:{port} - Record open in the session'
+            '[+] {host}:{port} - Record opened as {user}'
         ]
     }
 });
