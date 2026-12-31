@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "Nothing is at stake in this test. Read the rota and the key log, ask the three people what they know, then open the casebook. Refer: Was in the back corridor and had the store-room key. Anyone you don't name is cleared.",
+  "scenario_brief": "Nothing is at stake in this test. Each thing in the room is named for what it tests: read them, ask the three people what they know, then open the casebook. Refer: Was in the back corridor and had the store-room key. Anyone you don't name is cleared.",
   "show_scenario_brief": "on_resume",
   "endGoal": "Nothing to solve. A test of the casebook drawn as a book.",
   "startRoom": "desk_office",
@@ -44,7 +44,9 @@
     "deduction_decidable_ok_marlow": false,
     "deduction_verdict_ok_sethi": "",
     "deduction_outcome_ok_sethi": "",
-    "deduction_decidable_ok_sethi": false
+    "deduction_decidable_ok_sethi": false,
+    "se_intel_ok_sethi_has_2": false,
+    "se_intel_ok_marlow_has_2": false
   },
   "objectives": [
     {
@@ -67,9 +69,16 @@
     {
       "id": "t_ok_casebook_opened",
       "on": "object_interacted",
-      "where": { "objectType": "case-file" },
+      "where": {
+        "objectType": "case-file"
+      },
       "once": true,
-      "actions": [ { "type": "complete_task", "taskId": "ok_look" } ]
+      "actions": [
+        {
+          "type": "complete_task",
+          "taskId": "ok_look"
+        }
+      ]
     }
   ],
   "rooms": {
@@ -80,52 +89,98 @@
       "objects": [
         {
           "type": "notes",
-          "id": "ok_rota",
-          "name": "Corridor rota",
+          "id": "ok_note_one",
+          "name": "Note, one clue",
           "position": {
             "x": 2,
             "y": 5
           },
           "takeable": false,
+          "readable": true,
+          "text": "Ravi Sethi: front desk, in the hall, all evening.",
           "triggerOnInteract": [
             {
               "type": "grant_facts",
               "facts": [
-                "ok_marlow_where",
                 "ok_sethi_where"
               ]
-            },
-            {
-              "type": "hint",
-              "display": "panel",
-              "message": "Corridor rota. Back corridor, seven o'clock: Jude Marlow. Front desk, hall, all evening: Ravi Sethi."
             }
           ],
-          "observations": "The corridor rota for last night."
+          "observations": "Note, one clue."
         },
         {
           "type": "notes",
-          "id": "ok_key_log",
-          "name": "Key log",
+          "id": "ok_note_two",
+          "name": "Note, two clues",
           "position": {
             "x": 3,
             "y": 4
           },
           "takeable": false,
+          "readable": true,
+          "text": "Jude Marlow: back corridor at seven. Work phone on them, nothing else.",
           "triggerOnInteract": [
             {
               "type": "grant_facts",
               "facts": [
+                "ok_marlow_where",
                 "ok_marlow_has"
               ]
-            },
-            {
-              "type": "hint",
-              "display": "panel",
-              "message": "Key log. Jude Marlow: work phone only, nothing signed out."
             }
           ],
-          "observations": "The key log for last night."
+          "observations": "Note, two clues."
+        },
+        {
+          "type": "notes4",
+          "id": "ok_page",
+          "name": "Notebook page, one clue",
+          "position": {
+            "x": 6,
+            "y": 7
+          },
+          "takeable": false,
+          "readable": true,
+          "text": "Ravi Sethi had a sealed envelope.",
+          "triggerOnInteract": [
+            {
+              "type": "grant_facts",
+              "facts": [
+                "ok_sethi_has_2"
+              ]
+            }
+          ],
+          "observations": "Notebook page, one clue."
+        },
+        {
+          "type": "suitcase",
+          "id": "ok_case",
+          "name": "Suitcase, clue inside",
+          "position": {
+            "x": 3,
+            "y": 6
+          },
+          "takeable": false,
+          "locked": false,
+          "observations": "An unlocked suitcase.",
+          "contents": [
+            {
+              "type": "notes",
+              "id": "ok_case_note",
+              "name": "Note in the suitcase",
+              "takeable": false,
+              "readable": true,
+              "text": "Jude Marlow carried a flask.",
+              "triggerOnInteract": [
+                {
+                  "type": "grant_facts",
+                  "facts": [
+                    "ok_marlow_has_2"
+                  ]
+                }
+              ],
+              "observations": "Note in the suitcase."
+            }
+          ]
         },
         {
           "type": "case-file",
@@ -247,8 +302,8 @@
           "routes": [
             {
               "via": "object",
-              "id": "ok_rota",
-              "place": "the corridor rota"
+              "id": "ok_note_two",
+              "place": "the two-clue note"
             }
           ]
         }
@@ -263,8 +318,8 @@
           "routes": [
             {
               "via": "object",
-              "id": "ok_rota",
-              "place": "the corridor rota"
+              "id": "ok_note_one",
+              "place": "the one-clue note"
             }
           ]
         }
@@ -279,8 +334,8 @@
           "routes": [
             {
               "via": "object",
-              "id": "ok_key_log",
-              "place": "the key log"
+              "id": "ok_note_two",
+              "place": "the two-clue note"
             }
           ]
         }
@@ -303,7 +358,7 @@
       "ok_hs_marlow_hall": {
         "text": "Ravi reckons Jude Marlow was in the front hall all evening.",
         "label": "Ravi reckons Jude was in the front hall",
-        "debriefText": "Ravi put Jude Marlow in the front hall. The rota has Jude in the back corridor.",
+        "debriefText": "Ravi put Jude Marlow in the front hall. The note has Jude in the back corridor.",
         "subject": "ok_marlow",
         "source": "ok_sethi",
         "hearsay": {
@@ -323,6 +378,38 @@
           "clue": "clue_key",
           "slot": "has",
           "source": "ok_marlow"
+        }
+      },
+      "ok_sethi_has_2": {
+        "text": "Ravi Sethi had a sealed envelope.",
+        "label": "Ravi Sethi: envelope",
+        "subject": "ok_sethi",
+        "deduction": {
+          "suspect": "ok_sethi",
+          "clue": "clue_envelope",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ok_page",
+              "place": "the notebook page"
+            }
+          ]
+        }
+      },
+      "ok_marlow_has_2": {
+        "text": "Jude Marlow carried a flask.",
+        "label": "Jude Marlow: flask",
+        "subject": "ok_marlow",
+        "deduction": {
+          "suspect": "ok_marlow",
+          "clue": "clue_flask",
+          "routes": [
+            {
+              "via": "object",
+              "id": "ok_case_note",
+              "place": "the note in the suitcase"
+            }
+          ]
         }
       }
     },
@@ -378,6 +465,18 @@
           "label": "Work phone",
           "count": 1,
           "icon": "phone"
+        },
+        "clue_flask": {
+          "slot": "has",
+          "label": "Flask",
+          "count": 1,
+          "icon": "flask"
+        },
+        "clue_envelope": {
+          "slot": "has",
+          "label": "Envelope",
+          "count": 1,
+          "icon": "envelope-out"
         }
       },
       "profiles": [
@@ -425,7 +524,8 @@
       "allowEarly": [
         "ok_marlow",
         "ok_sethi"
-      ]
+      ],
+      "cluePopup": true
     }
   },
   "disableAttacks": true

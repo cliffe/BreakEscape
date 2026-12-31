@@ -1305,7 +1305,7 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
     top: 72px;
     right: 12px;
     z-index: 2001;
-    width: min(340px, calc(100vw - 24px));
+    width: min(408px, calc(100vw - 24px));
     pointer-events: none;
     image-rendering: pixelated;
 }
@@ -1337,7 +1337,9 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
 @media (prefers-reduced-motion: reduce) {
     .clue-popup-card { animation: none; }
 }
+/* The headshot's frame and the picture's: the same outer size, 64px inside a 2px border, so neither art is resized or cut */
 .clue-popup-frame {
+    box-sizing: content-box;
     flex: none;
     display: block;
     width: 64px;
@@ -1355,6 +1357,36 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
     image-rendering: pixelated;
     background-repeat: no-repeat;
 }
+/* A card with a clue picture is wider by the picture and its gap, so the text keeps today's width where there is room */
+.clue-popup-card:has(> .clue-popup-pic:not([hidden])) { width: min(408px, 100%); }
+/* The clue's casebook picture (sized in clue-popup.js: a whole number of screen pixels per art pixel), on the casebook's paper */
+.clue-popup-pic {
+    box-sizing: content-box;
+    width: 64px;
+    height: 64px;
+    flex: none;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #5fcf69;
+    background: #f1e6cd;
+}
+.clue-popup-pic[hidden] { display: none; }
+.clue-popup-pic-img,
+.clue-popup-pic-slash { display: block; image-rendering: pixelated; }
+.clue-popup-pic-slash { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+/* Only told (HEARD): the casebook's pencil frame, faded colour and pencil mark, as on its .ded-book-told tile */
+.clue-popup-told .clue-popup-pic { border-color: transparent; }
+.clue-popup-told .clue-popup-pic::after { content: ''; position: absolute; inset: -2px; border: 6px solid transparent; pointer-events: none;
+    border-image: url('../assets/ui/casebook_frame_pencil.png') 6 repeat; image-rendering: pixelated; }
+.clue-popup-told .clue-popup-pic-img { filter: saturate(0.35); }
+.clue-popup-pencil { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; z-index: 1; image-rendering: pixelated; }
+/* Below 360px wide there is no room for the picture: it goes, and the text keeps the plain card's width */
+@media (max-width: 359.98px) {
+    .clue-popup-card:has(> .clue-popup-pic:not([hidden])) { width: min(340px, 100%); }
+    .clue-popup-card > .clue-popup-pic { display: none; }
+}
 .clue-popup-text { min-width: 0; flex: 1; }
 .clue-popup-kind {
     font-family: 'Press Start 2P', monospace;
@@ -1367,6 +1399,13 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
     font-size: 20px;
     line-height: 20px;
     margin: 3px 0;
+    overflow-wrap: anywhere;
+}
+.clue-popup-from {
+    font-family: 'VT323', monospace;
+    font-size: 16px;
+    line-height: 16px;
+    color: #cfc6a8;
     overflow-wrap: anywhere;
 }
 .clue-popup-count {
