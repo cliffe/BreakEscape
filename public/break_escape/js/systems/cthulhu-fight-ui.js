@@ -17,7 +17,7 @@ import { COMPACT_MAX_HEIGHT } from '../ui/hud-lanes.js';
  */
 export const SHORT_PAGE_QUERY = `(orientation: landscape) and (max-height: ${COMPACT_MAX_HEIGHT}px)`;
 /** The top row of the HUD (and the phone button): the call-out at the top goes below whichever would cover it. */
-const TOP_ROW = ['.objectives-panel:not(.objectives-sheet)', '#toggle-buttons-container', '#hud-menu-button',
+const TOP_ROW = ['.objectives-panel:not(.objectives-sheet)', '#toggle-buttons-container', '#hud-menu-button', '#hud-torch-button',
     '#music-widget-btn-anchor', '#scenario-timer-display', '#doom-bar:not(.doom-bar--rail)', '.phone-access-button'];
 /** CSS px between the top row and the call-out. */
 export const CALLOUT_GAP_PX = 4;

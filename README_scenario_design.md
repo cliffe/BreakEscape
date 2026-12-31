@@ -550,7 +550,15 @@ The continuous effects stay under one cycle a second (the fastest is the 0.83 Hz
 
 **The player's phone light.** In a dark room the player holds a small light, walking and standing, and the torch beam starts from it. After standing still for 0.7 s the phone is held out in the use pose (in the lowered hand if the look has no usable pose). A chat, desk, minigame, drink, phone call, fight or knock-out takes the hand back and the light hides. It also hides behind solid furniture, walls and people drawn in front (not fog, rain, dust, floor shadows or a faded wall), and goes with the player through a hop or jump.
 
-It shows only where the torch does (the room's lights are off) and never in a `playerLantern` room. There is nothing to add to a scenario, and it is visual only: sight and stealth don't read it. Code: `public/break_escape/js/systems/player-torch.js`.
+It shows only where the torch does and never in a `playerLantern` room. There is nothing to add to a scenario, and it is visual only: sight and stealth don't read it. Code: `public/break_escape/js/systems/player-torch.js`.
+
+**The player's torch switch.** The player can switch the torch on and off with the T key or the torch button in the HUD (`ui/torch-button.js`; top-right row, under Menu on narrow phones). The torch is offered in any room with its lights off, and in any room whose lit `ambient` is noticeably dimmer than a normal lit room's (luma under `TORCH_DIM_LUMA` in `lighting.js`: the default `#c4cad8`, about 0.79, less 0.04); anywhere brighter the button is greyed with the hint "It's bright enough here". A mission with such a room (in any room or variant) has the button throughout, and a mission with none has no button. The switch is off until the player presses it. Until then the game behaves as if there were no switch: a beam in a room whose lights are off, none in a lit room however dim, and a lantern room has only its lantern. Once they choose, on or off applies everywhere the torch is offered in that game (browser storage `be_torch`, by game id):
+
+- **Dark room** (lights off): on gives the usual beam; off leaves only the small pool of light round the player.
+- **Dim room** (lights on): on adds a warm beam and pool that brighten what they fall on, each pixel to about 1.6 times its lit value in the middle of the beam (a layer over the light map, `drawTorchBeamLayer`; black stays black and textures stay visible). The beam stays in the player's room. Off adds nothing.
+- **`playerLantern` room**: on adds a beam and pool to the lantern that lift what they fall on to a lit office's brightness and no further; off leaves the lantern alone.
+
+NPC sight and stealth never read the torch, and it never reveals anything: no object, clue or interaction depends on it, so never write a puzzle that needs it.
 
 Hand positions, one per look and per walk or idle frame, are in `public/break_escape/assets/characters/torch_anchors.json`. `tools/torch_anchors.py` writes that file from the sprites, plus your fixes in `tools/torch_anchor_corrections.json`. Never edit the JSON by hand. The standing pose uses `gun_anchors.json`.
 
