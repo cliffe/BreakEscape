@@ -229,6 +229,22 @@ test('Go below is not offered before any member is public or a way is open; Repo
     assert.ok(!menu.includes('Report in') && !menu.includes("I'm ready to go below."));
 });
 
+// The tracker and the undercroft door both send the player to the handler: asked too early, he says what is still needed
+test('before Go below is offered, "How do I get below?" stands last in its place and says what to do first', () => {
+    const { story, menu } = hubStory();
+    assert.equal(menu.at(-1), 'How do I get below?');
+    const said = pick(story, 'How do I get below?').join(' ');
+    assert.match(said, /accuse them and win the fight/);
+    assert.match(said, /ask me again/);
+    assert.ok(NAMES.every((n) => !said.includes(n)));
+    assert.equal(story.variablesState.pq_last_bell, false);
+    assert.equal(story.variablesState.rite_call, 0);
+    assert.equal(story.currentChoices.at(-1).text, 'How do I get below?', 'still there to ask again');
+    for (const vars of [{ pq_ded_l_oduya_wronged: true }, ...WAYS.map((g) => ({ [g]: true }))]) {
+        assert.ok(!hubStory(vars).menu.includes('How do I get below?'), JSON.stringify(vars));
+    }
+});
+
 test('Go below is offered, last, once any member is public or any way is open', () => {
     for (const m of MEMBERS) for (const a of ACTS) {
         const { menu } = hubStory({ [`pq_ded_l_${m}_${a}`]: true });
@@ -302,7 +318,7 @@ test('lodge_open_way is a required active task placed before the go-below task',
     const t = aim.tasks[ids.indexOf(OPEN_WAY)];
     assert.equal(t.status, 'active');
     assert.notEqual(t.optional, true);
-    assert.equal(t.title, 'Open the way down (no card or key opens it): do an errand for an honest member, or ask your handler');
+    assert.equal(t.title, 'Open the way down (no card or key opens it): ask your handler');
 });
 
 // Owner, 29 Dec: the undercroft door looked like a card reader, so players hunted for a card. It is a story lock: its message says

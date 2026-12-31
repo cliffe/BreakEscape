@@ -33,7 +33,7 @@ We need to work out who's in it before the water comes up.
 * [How do I spot them?]
     They look like everyone else. You won't pick them out by their faces.
 - Our research turned up the signs that give them away. Check what you find on each member against them.
-Open your casebook any time to see what clues you've found.
+Open your casebook any time to see what clues you've found. #show_item:casebook
 The foyer's north, through the porch. That door bolts behind you, so look around out here first.
 As far as they know, you're hoping to join. Here's the key. Read it, then go and be charming.
 # set_global:ded_l_opening_done:true # set_global:eh_briefing_done:true # set_global:lodge_evening_started:true # exit_conversation

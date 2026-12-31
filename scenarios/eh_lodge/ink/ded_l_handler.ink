@@ -10,7 +10,8 @@
 //   (also last on the kit menu, where a thread may be left), shown once any member is public (any_public, a public act,
 //   so the menu leaks nothing) or a way is open (way_open). It asks the same question every time and never checks who
 //   is left. Yes with a way open bumps rite_call; yes with none open asks the lodge for last bell early (pq_last_bell,
-//   whose trigger opens the rite). Once pq_finale is set the menu is gone: one line, then the thread ends.
+//   whose trigger opens the rite). Until it shows, "How do I get below?" stands in its place and says what is still
+//   needed (below_how). Once pq_finale is set the menu is gone: one line, then the thread ends.
 // - The seal and the last bell open the rite themselves (scenario triggers, open_rite auto) and send a text from this
 //   contact; Go below reopens the rite after its X (rite_call + 1; the open_rite trigger is not onceOnly).
 // - Tool knots (tool_*) and circle_warned are also entry knots for eventMappings on this phone
@@ -361,6 +362,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 + { not pq_finale and not anyone_fought() } [How do I accuse someone? #kind:ask] -> accuse_how
 + { not pq_finale } [The tide? #kind:ask] -> tide_how
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask] -> kit_menu
++ { not below_offered() } [How do I get below? #kind:ask] -> below_how
 + { below_offered() } [Go below #kind:say] -> go_below
 
 = late_opt_in
@@ -418,6 +420,12 @@ I'll ring the desk as the coastguard with a storm warning. They'll ring last bel
 Opening the way down. Go when you're ready, and not before. #exit_conversation
 ~ rite_call = rite_call + 1
 -> END
+
+=== below_how ===
+// Hub only, until Go below takes its place in the menu. The tracker and the undercroft door both send the player here.
+You don't, yet. Catch someone who's in on it first. When they match a line of the key, accuse them and win the fight.
+Then ask me again and I'll get the way opened.
+-> hub.choices
 
 === tips ===
 // Follows progress: the tips run in order, but once any member has been handed in, revealed or fought, the

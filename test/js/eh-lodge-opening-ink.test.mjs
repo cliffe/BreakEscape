@@ -88,6 +88,15 @@ test('the closing step also sets what the old phone brief set at its end (task, 
   }
 });
 
+test('the casebook picture shows once, on the line that introduces the casebook', () => {
+  for (const pick of [0, 1]) {
+    const shown = play(pick).lines.filter((l) => l.tags.some((t) => /^show_item\b/.test(t)));
+    assert.equal(shown.length, 1);
+    assert.ok(shown[0].tags.includes('show_item:casebook'));
+    assert.match(shown[0].text, /casebook/);
+  }
+});
+
 test('a re-talk after the opening does not replay it', () => {
   const story = new Story(compiled);
   story.variablesState.ded_l_opening_done = true;
