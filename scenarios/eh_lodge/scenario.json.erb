@@ -2326,7 +2326,7 @@
           "fingerprintDifficulty": "easy"
         },
         {
-          "type": "table",
+          "type": "lectern",
           "id": "lodge_lectern",
           "name": "Lectern",
           "takeable": false,
@@ -3307,7 +3307,7 @@
           "sprite": "undercounter_fridge1"
         },
         {
-          "type": "table",
+          "type": "coffee_cups",
           "id": "lodge_bar_nibbles",
           "_comment": "Placeholder hunger source (plan 5.3 condition 11): the validator wants a source for the hunger need, but dropped food is the only real one. offWhen keys on lodge_snacks_out, which nothing sets, so the dish stays off for the whole mission (it used to key on deduction_closed and switched on at the close). The validator's 'nothing sets it' warning for this key is expected.",
           "name": "Empty snack dish",
@@ -3864,7 +3864,7 @@
           "sprite": "lodge_loose_sheet1"
         },
         {
-          "type": "table",
+          "type": "lodge_gb_bench",
           "id": "lodge_smokers_bench",
           "name": "Smokers' bench",
           "takeable": false,
@@ -4313,9 +4313,9 @@
           "observations": "A second printout in the catalogue PC's tray."
         },
         {
-          "type": "table",
+          "type": "notes_ledger",
           "id": "lodge_loan_register",
-          "_why": "set dressing only (owner, 31 Dec: decoration carries no description, so nothing to click)",
+          "_comment":"set dressing only (owner, 31 Dec: decoration carries no description, so nothing to click)",
           "name": "Loan register",
           "takeable": false,
           "position": { "x": 4.34375, "y": 6.21875, "elevation": 32 },
@@ -5545,7 +5545,7 @@
           },
           {
             "condition": "globalVars.eh_lodge_solved === true",
-            "ambient": "#4e5470",
+            "ambient": "#575f7e",
             "lights": [
           { "x": 10.0, "y": 6.0, "color": "#4fbf9a", "radius": 90, "intensity": 0.3 },
           { "x": 1.6, "y": 4.8, "color": "#ffc080", "radius": 90, "intensity": 0.45 },

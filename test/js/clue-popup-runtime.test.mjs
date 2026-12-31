@@ -152,9 +152,9 @@ test('the board grantFact path shows no Noted toast for a covered clue, and stil
     off.rt.uninstall();
 });
 
-test('lodge unchanged: eh_lodge does not opt in, so its "Noted" toast stays as it is', () => {
+test('eh_lodge opts in to the clue popup', () => {
     const lodge = readFileSync(join(here, '../../scenarios/eh_lodge/scenario.json.erb'), 'utf8');
-    assert.ok(!/cluePopup/.test(lodge));
+    assert.ok(/"cluePopup":\s*true/.test(lodge));
 });
 
 test('the real grant path: social-intel grantFact writes the global, then emits intel_collected, so clueCard counts the clue just earned', async () => {
