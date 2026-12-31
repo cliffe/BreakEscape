@@ -79,6 +79,11 @@ export async function notifyServerUnlock(lockable, type, method, sample, extra) 
             if (method === 'biometric' && sample && (!error || error.status == null || error.status >= 500) && lockRequiresSample(lockable)) {
                 return { success: false, networkError: true };
             }
+            // A door only: a timeout, or a 4xx whose reply could not be read (ApiClient's stand-in
+            // body), says nothing about the lock, so it is not a refusal
+            if (type === 'door' && (error?.status === 408 || error?.body?.error === 'Unknown error')) {
+                return { success: false, networkError: true };
+            }
             // A plain refusal (4xx, e.g. 422 key not held / 403): the callers must not unlock locally
             if (error && error.status >= 400 && error.status < 500) return { success: false, refused: true, reason: error.body?.reason, error };
             // No HTTP answer at all (network error) or a 5xx: nothing was granted, so nothing opens locally
@@ -108,6 +113,13 @@ export function noAnswerAlert(line = "Couldn't reach the lock. Try again.") {
 // The same for a door or container that isn't locked: opening it still asks the server, but there is
 // no lock for the player to have failed to reach.
 const NOT_LOCKED_NO_ANSWER = "Couldn't open it. Try again.";
+
+// The same for a door that isn't locked, in the words a door uses when its far room fails to load
+// (doors.js failDoorOpen)
+function noAnswerOpening(type) {
+    if (type !== 'door') return noAnswerAlert(NOT_LOCKED_NO_ANSWER);
+    window.gameAlert?.("The door won't open just now. Try again.", 'error', 'Door', 3000);
+}
 
 // The key or pick attempt was refused by the server (or never answered): say so in plain words.
 function refusedAttemptAlert(serverResponse, method, lockable) {
@@ -1331,7 +1343,7 @@ function verifyAndOpen(lockable, type) {
         } else {
             done();
             if (serverResponse?.networkError) {   // no answer or a 5xx: not a refusal, so no hint
-                noAnswerAlert(NOT_LOCKED_NO_ANSWER);
+                noAnswerOpening(type);
             } else if (!serverResponse?.secondStepCancelled) {  // S8c: a cancelled second step is silent
                 window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
             }
@@ -1395,7 +1407,7 @@ export function handleUnlock(lockable, type, opts = {}) {
         if (resp && resp.success) {
             unlockTarget(lockable, type, lockable.layer, resp, { method: 'unlocked' });
         } else if (resp?.networkError) {
-            noAnswerAlert(NOT_LOCKED_NO_ANSWER);
+            noAnswerOpening(type);
         } else if (!resp?.secondStepCancelled) {
             window.gameAlert('Access denied', 'error', 'Error', lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
         }
