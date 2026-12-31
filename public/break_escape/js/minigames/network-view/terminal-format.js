@@ -84,6 +84,25 @@ const str = (v) => String(v ?? '');
 const isObj = (o) => o !== null && typeof o === 'object';
 
 const LOGS = new Map();
+const WATCHERS = new Map();
+
+/** Call `fn` after a foothold's log gains a line or is dropped. Returns the function that stops it. */
+export function onLogChange(footholdId, fn) {
+    let set = WATCHERS.get(footholdId);
+    if (!set) WATCHERS.set(footholdId, set = new Set());
+    set.add(fn);
+    return () => {
+        set.delete(fn);
+        if (!set.size && WATCHERS.get(footholdId) === set) WATCHERS.delete(footholdId);
+    };
+}
+
+// A watcher that throws must not stop the console writing its own log
+function changed(footholdId) {
+    for (const fn of [...(WATCHERS.get(footholdId) || [])]) {
+        try { fn(); } catch (e) { console.error('network log watcher failed', e); }
+    }
+}
 
 /** The log for a foothold, or null; with `create` a missing one is made, holding the opening line. */
 export function logFor(footholdId, { create = false } = {}) {
@@ -100,7 +119,7 @@ export function logFor(footholdId, { create = false } = {}) {
 /** End a foothold's log. A holder of that log object can no longer write to it. */
 export function dropLog(footholdId) {
     const log = LOGS.get(footholdId);
-    if (log) { log.dropped = true; LOGS.delete(footholdId); }
+    if (log) { log.dropped = true; LOGS.delete(footholdId); changed(footholdId); }
 }
 
 const alive = (log) => isObj(log) && log.dropped !== true && Array.isArray(log.lines);
@@ -128,6 +147,7 @@ export function appendLine(log, spans) {
     // Whole commands: the cap never cuts into the newest command, so its echo and its output stay together
     while (log.lines.length > LOG_CAP && log.lines[0] !== log.lastEcho) log.lines.shift();
     while (log.lines.length > LOG_HARD_CAP) log.lines.shift();
+    changed(log.footholdId);
     return true;
 }
 
