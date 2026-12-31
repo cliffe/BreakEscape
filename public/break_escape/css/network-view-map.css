@@ -1003,6 +1003,15 @@
         align-items: center;
         min-height: 44px;
     }
+
+    /* Back stays in reach: the panel's head is stuck to the top while the weak spots scroll under it */
+    .nv-target .nv-panel-head {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        padding: 4px 0;
+        background: #0e151b;
+    }
 }
 
 /* Phones (upright and short landscape): a low log, in the page's flow, so it covers neither Run nor the answer */
