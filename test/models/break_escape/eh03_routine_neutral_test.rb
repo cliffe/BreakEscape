@@ -25,6 +25,8 @@ module BreakEscape
     SUSPECT_KEYS = %w[needs needsAvoidRooms needsHome needsMinHomeS position].freeze
     # Follows from where a person starts (those outside the mess are told it has tea), so it may differ between people.
     BY_STATION = %w[needsKnownRooms].freeze
+    # A trait of the person, so it may differ between people; the deal test still holds it the same in every deal.
+    BY_PERSON = %w[habits].freeze
     # Never readable by a routine condition, whether or not a deal in these seeds happens to change it.
     FORBIDDEN_READS = /pq_\w+_revealed|pq_finale|\btc_\w+|deduction_|guilty|\brole/i
 
@@ -126,7 +128,7 @@ module BreakEscape
         missing = SUSPECT_KEYS.reject { |k| people[id]&.key?(k) }
         assert missing.empty?, "#{id} lacks #{missing.join(', ')}"
       end
-      keys = SUSPECTS.map { |id| (people[id].keys & (NPC_FIELDS - BY_STATION)).sort }
+      keys = SUSPECTS.map { |id| (people[id].keys & (NPC_FIELDS - BY_STATION - BY_PERSON)).sort }
       odd = SUSPECTS.zip(keys).reject { |_, k| k == keys.first }
       assert odd.empty?, "routine keys differ from #{SUSPECTS.first}'s: " +
                          odd.map { |id, k| "#{id} (#{((k - keys.first) | (keys.first - k)).join(', ')})" }.join(', ')

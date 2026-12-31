@@ -82,7 +82,9 @@ function sourcesFor(s, id, need) {
 // ---- the rows each person should carry, in order (OLB3_REPORT "Rows added to each person") ----
 const NIGHT = 'globalVars.s_evening_started === true';
 const forwardFlags = (id) => (id === 'kit' ? ['s_cap_forward'] : [`s_${id}_forward`, 's_cap_forward']);
-const awake = (id) => [NIGHT, 'globalVars.pq_last_bell !== true', ...forwardFlags(id).map((f) => `globalVars.${f} !== true`)];
+const NOT_ALL_HANDS = 'globalVars.s_all_hands !== true';
+const STARTING = [NIGHT, NOT_ALL_HANDS];   // the level-setting rows
+const awake = (id) => [NIGHT, 'globalVars.pq_last_bell !== true', NOT_ALL_HANDS, ...forwardFlags(id).map((f) => `globalVars.${f} !== true`)];
 
 function wantedRows(id) {
     const { room, needs } = PEOPLE[id];
@@ -94,19 +96,19 @@ function wantedRows(id) {
     let rows;
     if (id === 'joan') {
         rows = [
-            row(entered, NIGHT, set, { onceOnly: true, joanOn: true }),
+            row(entered, STARTING, set, { onceOnly: true, joanOn: true }),
             row(entered, awake(id), 'resume'),
             row('game_loaded', [...awake(id), 'globalVars.s_joan_routine_on === true'], 'resume', { loaded: true })
         ];
     } else {
         rows = [
-            row('global_variable_changed:s_evening_started', NIGHT, set),
+            row('global_variable_changed:s_evening_started', STARTING, set),
             row('global_variable_changed:s_evening_started', NIGHT, 'resume'),
             row('game_loaded', awake(id), 'resume', { loaded: offBridge }),
-            ...(offBridge ? [row(entered, NIGHT, set, { onceOnly: true }), row(entered, awake(id), 'resume')] : [])
+            ...(offBridge ? [row(entered, STARTING, set, { onceOnly: true }), row(entered, awake(id), 'resume')] : [])
         ];
     }
-    for (const g of [...forwardFlags(id), 'pq_last_bell']) {
+    for (const g of [...forwardFlags(id), 'pq_last_bell', 's_all_hands']) {
         const cond = `globalVars.${g} === true`;
         rows.push(row(`global_variable_changed:${g}`, cond, 'suspend_at_post'));
         rows.push(row('game_loaded', cond, 'suspend_at_post', { loaded: offBridge }));
@@ -142,6 +144,7 @@ const RULES = {
             }
             for (const [id, { n }] of Object.entries(npcs)) if (n.needs && !WALKERS.includes(id)) out.push(`${id} has needs but is not in the table`);
             if (s.globalVariables?.s_joan_routine_on !== false) out.push('s_joan_routine_on global');
+            if (s.globalVariables?.s_all_hands !== false) out.push('s_all_hands global');
             if (s.officePresets !== true) out.push('mission officePresets');
             return out;
         },

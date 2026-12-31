@@ -238,6 +238,7 @@ v_gifts = {
     "s_fight_hold": true,
 <% %w[dev joan conor luis beatrix kit].each do |s| %>    "needs_hold_<%= s %>": true,
 <% end %>    "s_joan_routine_on": false,
+    "s_all_hands": false,
     "s_call_answered": false,
     "s_water_told": false,
     "s_entropy_told": false,
@@ -1172,25 +1173,28 @@ v_rows = lambda do |id, home|
   night = 'globalVars.s_evening_started === true'
   # Kit is no suspect, so has no forward flag of their own.
   forward = (id == 'kit' ? [] : ["s_#{id}_forward"]) + ['s_cap_forward']
-  awake = ([night, 'globalVars.pq_last_bell !== true'] + forward.map { |g| "globalVars.#{g} !== true" }).join(' && ')
+  awake = ([night, 'globalVars.pq_last_bell !== true', 'globalVars.s_all_hands !== true'] +
+           forward.map { |g| "globalVars.#{g} !== true" }).join(' && ')
+  # Once all hands are called, no level is set either.
+  starting = "#{night} && globalVars.s_all_hands !== true"
   loaded = home == 'bridge' ? {} : { 'fireOnlyWhenLoaded' => true } # the room_entered twin covers a later load
   set ={ 'set' => v_levels.fetch(id).map { |need, (level, _)| [need, level] }.to_h }
   away = home != 'bridge'
   rows = []
   if id == 'joan'
-    rows << row.call("room_entered:#{home}", night, set, 'onceOnly' => true, 'setGlobal' => { 's_joan_routine_on' => true })
+    rows << row.call("room_entered:#{home}", starting, set, 'onceOnly' => true, 'setGlobal' => { 's_joan_routine_on' => true })
     rows << row.call("room_entered:#{home}", awake, 'resume')
     rows << row.call('game_loaded', "#{awake} && globalVars.s_joan_routine_on === true", 'resume', loaded)
   else
-    rows << row.call('global_variable_changed:s_evening_started', night, set)
+    rows << row.call('global_variable_changed:s_evening_started', starting, set)
     rows << row.call('global_variable_changed:s_evening_started', night, 'resume')
     rows << row.call('game_loaded', awake, 'resume', loaded)
     if away
-      rows << row.call("room_entered:#{home}", night, set, 'onceOnly' => true)
+      rows << row.call("room_entered:#{home}", starting, set, 'onceOnly' => true)
       rows << row.call("room_entered:#{home}", awake, 'resume')
     end
   end
-  (forward + ['pq_last_bell']).each do |g|
+  (forward + ['pq_last_bell', 's_all_hands']).each do |g|
     held = "globalVars.#{g} === true"
     rows << row.call("global_variable_changed:#{g}", held, 'suspend_at_post')
     rows << row.call('game_loaded', held, 'suspend_at_post', loaded)
@@ -1352,7 +1356,13 @@ end
             { "eventPattern": "npc_ko:conor", "onceOnly": true, "setGlobal": { "s_down_conor": true } },
 <%# SH31, appended last (check_mapping_index_drift): once GO FORWARD opens the foredeck, say where it is and how to get there. %>
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && globalVars.s_on_foredeck !== true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "The foredeck's open. From the bridge go south to the mess, out of its east door and across the open deck." } }
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "The foredeck's open. From the bridge go south to the mess, out of its east door and across the open deck." } },
+<%# Office life, appended last (check_mapping_index_drift): all hands for the ending, by either route (the bar can bring
+    pq_finale without pq_last_bell). The phone is always loaded, so this also saves the hold for people whose rooms are not. %>
+            <%= ['pq_last_bell', 'pq_finale'].map { |g|
+                  { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true",
+                    'setGlobal' => { 's_all_hands' => true }.merge(%w[dev joan conor luis beatrix kit].map { |s| ["needs_hold_#{s}", true] }.to_h) }.to_json
+                }.join(",\n            ") %>
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
