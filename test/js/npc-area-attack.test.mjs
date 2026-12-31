@@ -1059,3 +1059,223 @@ test('the oval under him lies over the cracks and the inner disc, and under the 
     assert.ok(cracks.depth < fill.depth && fill.depth < oval.depth && oval.depth < sp.depth, `${cracks.depth} ${fill.depth} ${oval.depth}`);
     delete globalThis.window.roomLayerDepthsFor;
 });
+
+// ---- The rest after a stomp (areaAttack.restMs) --------------------------------------------
+
+const { stompCrouchAt, STOMP_REST_MS } = stompMod;
+const REST_SPEC = { ...SPEC, tell: 'stomp' };
+// A landed stomp: the player in the ring, the wind-up run out
+function landed(spec = REST_SPEC, opts = {}) {
+    const r = rig({ player: { x: 10, y: 0 }, ...opts });
+    const rested = [];
+    r.deps.openForRest = (id, ms) => rested.push([id, ms]);
+    r.deps.view.endRest = (id) => r.log.push(['end-rest', id]);
+    r.deps.view.impact = (id, s, c, sp) => r.log.push(['impact', id, sp.restMs]);
+    const s = sprite();
+    r.sys.tryStart('d', s, spec);
+    r.advance(1500);
+    return { ...r, s, rested, ends: () => r.log.filter(e => e[0] === 'end-rest').length };
+}
+
+test('restMs: 1000 by default for a stomp, 0 for other tells, kept within 0 to 3000', () => {
+    assert.equal(STOMP_REST_MS, 1000);
+    assert.equal(normaliseAreaAttack(REST_SPEC).restMs, 1000);
+    assert.equal(normaliseAreaAttack(SPEC).restMs, 0);
+    assert.equal(normaliseAreaAttack({ ...SPEC, tell: 'roar' }).restMs, 0);
+    assert.equal(normaliseAreaAttack({ ...REST_SPEC, restMs: 0 }).restMs, 0);
+    assert.equal(normaliseAreaAttack({ ...SPEC, restMs: 500 }).restMs, 500);
+    assert.equal(normaliseAreaAttack({ ...REST_SPEC, restMs: 9000 }).restMs, 3000);
+    assert.equal(normaliseAreaAttack({ ...REST_SPEC, restMs: -5 }).restMs, 0);
+});
+
+test('rest: held for exactly restMs after the landing, open for that long, and no new wave inside it', () => {
+    const r = landed();
+    assert.deepEqual(r.rested, [['d', 1000]]);
+    assert.equal(r.sys.holding('d', r.s), true);
+    r.sys.state.get('d').lastLandedAt = null;               // even with no cooldown in the way
+    assert.equal(r.sys.tryStart('d', r.s, REST_SPEC), false);
+    r.advance(999);
+    assert.equal(r.sys.holding('d', r.s), true);
+    r.advance(1);
+    assert.equal(r.sys.holding('d', r.s), false);
+    assert.equal(r.ends(), 1);
+    r.advance(10000);
+    assert.equal(r.ends(), 1, 'no left-over timer');
+});
+
+test('rest: reduced motion is the same length; other tells have none; two rings rest after the second only', () => {
+    const q = landed(REST_SPEC, { reduced: true });
+    q.advance(999);
+    assert.equal(q.sys.isResting('d'), true);
+    q.advance(1);
+    assert.equal(q.sys.isResting('d'), false);
+    const ring = landed(SPEC);
+    assert.equal(ring.sys.holding('d', ring.s), false);
+    assert.deepEqual(ring.rested, []);
+    const two = landed({ ...REST_SPEC, rings: 2 });
+    assert.equal(two.sys.isResting('d'), false, 'the second ring winds up at once');
+    assert.deepEqual(two.log.filter(e => e[0] === 'impact'), [['impact', 'd', 0]]);
+    two.advance(1500);
+    assert.equal(two.sys.isResting('d'), true);
+});
+
+test('rest: cancel (KO, phase change, hide, wake hold), a pause or conversation, and a gone sprite each end it once', () => {
+    const ways = {
+        cancel: (r) => r.sys.cancel('d', r.s),
+        phase: (r) => r.sys.cancel('d', r.s, { restartCooldown: true }),
+        paused: (r) => { r.deps.interrupted = () => true; assert.equal(r.sys.holding('d', r.s), false); },
+        unloaded: (r) => { r.s.active = false; assert.equal(r.sys.holding('d', r.s), false); }
+    };
+    for (const [name, end] of Object.entries(ways)) {
+        const r = landed();
+        end(r);
+        assert.equal(r.sys.isResting('d'), false, name);
+        r.advance(5000);
+        assert.equal(r.ends(), 1, name);
+    }
+    for (const [event, data] of [['npc_ko', {}], ['npc_hostile_state_changed', { isHostile: false }], ['npc_hidden', {}]]) {
+        const r = landed();
+        const on = {};
+        r.sys.watch({ on: (n, f) => { on[n] = f; } });
+        on[event]({ npcId: 'd', ...data });
+        assert.equal(r.sys.isResting('d'), false, event);
+    }
+    const beat = landed(REST_SPEC);
+    beat.sys.cancel('d');
+    beat.deps.inBeat = () => true;
+    beat.sys.windUp('d', beat.s, normaliseAreaAttack(REST_SPEC), { x: 0, y: 0 }, 1);
+    beat.advance(1500);
+    assert.equal(beat.sys.isResting('d'), false, 'a phase beat holds him instead');
+});
+
+test('rest: the player leaving does not strand him; the timer ends it with nobody asking', () => {
+    const r = landed();
+    r.rigState.player = { x: 5000, y: 0 };
+    r.advance(1000);
+    assert.equal(r.sys.isResting('d'), false);
+    assert.equal(r.ends(), 1);
+});
+
+test('crouch curve: down, held, and up over 200 ms, finished before the rest ends', () => {
+    assert.equal(stompCrouchAt(0, 1000), 0);
+    assert.equal(stompCrouchAt(70, 1000), 1);
+    assert.equal(stompCrouchAt(760, 1000), 1);
+    assert.ok(Math.abs(stompCrouchAt(860, 1000) - 0.5) < 1e-9);
+    assert.equal(stompCrouchAt(960, 1000), 0);
+    for (const rest of [1, 30, 100, 250, 3000]) {
+        for (let ms = 0; ms <= rest; ms++) assert.ok(stompCrouchAt(ms, rest) >= 0 && stompCrouchAt(ms, rest) <= 1, `${rest}@${ms}`);
+        assert.equal(stompCrouchAt(rest, rest), 0);
+    }
+});
+
+// A sprite applyStompSquash can work on, 160 px square
+function squashSprite() {
+    const sp = fakeSprite();
+    Object.assign(sp, { x: 100, y: 200, width: 160, height: 160, scaleX: 1, scaleY: 1, originX: 0.5, originY: 0.5, displayHeight: 160,
+        body: { offset: { x: 60, y: 120 }, sourceWidth: 40, sourceHeight: 30 } });
+    sp.setScale = (x, y) => { sp.scaleX = x; sp.scaleY = y; };
+    sp.setOrigin = (x, y) => { sp.originX = x; sp.originY = y; };
+    sp.anims = { currentAnim: null, play() {}, stop() {} };
+    return sp;
+}
+const drawn = (sp) => ({ top: sp.y - sp.originY * sp.height * sp.scaleY, width: sp.width * sp.scaleX });
+
+test('rest squash: crouch held, a smooth rise with no size or position jump, everything restored', () => {
+    const sc = stompScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = squashSprite();
+    const before = JSON.stringify([drawn(sp), sp.originY, sp.body]);
+    v.impact('d', sp, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), false, 'miss');
+    const t = sc.made_tweens.filter(x => x.counter).find(x => x.cfg.duration === 1000);
+    assert.ok(t, 'a squash tween as long as the rest');
+    let last = null;
+    for (let ms = 0; ms <= 1000; ms += 16) {
+        t.cfg.onUpdate({ getValue: () => ms / 1000 });
+        const now = drawn(sp);
+        if (ms >= 500 && ms <= 760) assert.ok(now.top - drawn(squashSprite()).top > 10, 'still crouched');
+        if (ms > 100) {
+            assert.ok(Math.abs(now.top - last.top) <= 3, `top ${ms}`);
+            assert.ok(Math.abs(now.width - last.width) <= 3, `width ${ms}`);
+        }
+        last = now;
+    }
+    assert.deepEqual(last, drawn(squashSprite()), 'standing before the rest ends: nothing to snap back');
+    v.endRest('d');
+    assert.equal(JSON.stringify([drawn(sp), sp.originY, sp.body]), before);
+});
+
+test('rest view: cut short mid-crouch it stands him up; reduced motion never squashes', () => {
+    const sc = stompScene();
+    const v = new AreaTellView(sc, () => {});
+    const sp = squashSprite();
+    v.impact('d', sp, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), false, 'miss');
+    const t = sc.made_tweens.filter(x => x.counter).find(x => x.cfg.duration === 1000);
+    t.cfg.onUpdate({ getValue: () => 0.5 });
+    v.endRest('d');
+    assert.equal(sp.scaleY, 1);
+    assert.equal(t.removed, true);
+    const calm = squashSprite();
+    const sc2 = stompScene();
+    new AreaTellView(sc2, () => {}).impact('d', calm, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), true, 'miss');
+    assert.equal(calm.scaleY, 1);
+    assert.equal(sc2.made_tweens.length, 0);
+});
+
+test('rest view with stomp frames: the last frame is held until the rest ends, then the idle replays', () => {
+    const behaviour = { direction: 'down', lastAnimationKey: 'x' };
+    globalThis.window.npcBehaviorManager = { getBehavior: () => behaviour };
+    const sc = stompScene({ anims: { 'npc-d-stomp-down': { frames: [1, 2, 3] } } });
+    const v = new AreaTellView(sc, () => {});
+    const sp = stompSprite();
+    let frame = null;
+    sp.anims.play = function (cfg) { this.currentAnim = { key: cfg.key, frames: ['f1', 'f2', 'last'] }; };
+    sp.anims.stop = () => {};
+    sp.anims.setCurrentFrame = (f) => { frame = f; };
+    v.tell('d', sp, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), false);
+    v.impact('d', sp, { x: 100, y: 220 }, normaliseAreaAttack(REST_SPEC), false, 'miss');
+    assert.equal(frame, 'last');
+    assert.equal(behaviour.lastAnimationKey, 'x', 'still held');
+    v.endRest('d');
+    assert.equal(behaviour.lastAnimationKey, null);
+    delete globalThis.window.npcBehaviorManager;
+});
+
+test('rest in combat: no swing or counter, no guard, open at least as long as the rest, and it ends with a reset', async () => {
+    const maths = { Distance: { Between: (a, b, c, d) => Math.hypot(c - a, d - b) } };
+    const anything = () => new Proxy(function () {}, { get: () => anything() });
+    globalThis.Phaser ??= new Proxy({ Math: maths }, { get: (t, k) => (k in t ? t[k] : anything()) });
+    const { NPCCombat } = await import(join(js, 'systems/npc-combat.js'));
+    const saved = { hostile: window.npcHostileSystem, area: window.npcAreaAttacks, behaviour: window.npcBehaviorManager };
+    const scene = { time: { now: 1000 } };
+    const combat = new NPCCombat(scene);
+    let resting = true;
+    window.npcAreaAttacks = { isResting: () => resting, isWindingUp: () => false };
+    window.npcHostileSystem = { getState: () => ({ isHostile: true, isKO: false, attackRange: 40, bystander: false }) };
+    window.npcBehaviorManager = { getBehavior: () => ({ config: { hostile: { fightStyle: 'brawler', openAfterSwingMs: 0 } } }) };
+    combat.reactiveGuardUntil.set('d', 99999);
+    combat.counterDueAt.set('d', 1000);
+    combat.openForRest('d', 3000);
+    assert.equal(combat.canAttack('d'), false);
+    assert.equal(combat.canAttack('d', { counter: true }), false);
+    assert.equal(combat.isGuarding('d'), false);
+    assert.equal(combat.counterDueAt.has('d'), false);
+    scene.time.now = 3999;
+    assert.equal(combat.isOpenNow('d'), true);
+    scene.time.now = 4000;
+    assert.equal(combat.isOpenNow('d'), false);
+    scene.time.now = 2000;
+    combat.resetGlancing('d');
+    assert.equal(combat.isOpenNow('d'), false);
+    Object.assign(window, { npcHostileSystem: saved.hostile, npcAreaAttacks: saved.area, npcBehaviorManager: saved.behaviour });
+});
+
+test('rest wiring: a leashed boss is not pulled back, the body may still be pushed, a flinch keeps the held frame', () => {
+    const behavior = readFileSync(join(js, 'systems/npc-behavior.js'), 'utf8');
+    const early = behavior.indexOf("if (isHostile && window.npcAreaAttacks?.isResting?.(this.npcId)) return 'chase';");
+    assert.ok(early > behavior.indexOf('followKeepsChase({ tether'), 'after the follow tether: followers as before');
+    assert.ok(early < behavior.indexOf('this._stepLeashCalm(isHostile, playerPos)) {'), 'before any calm-down or pull back');
+    assert.match(behavior, /!\(this\.sprite\.knockbackTimer && window\.npcAreaAttacks\.isResting/);
+    const player = readFileSync(join(js, 'systems/player-combat.js'), 'utf8');
+    assert.match(player, /sprite\.anims\?\.isPlaying \|\| window\.npcAreaAttacks\?\.isResting/);
+    assert.match(readFileSync(join(js, 'systems/npc-area-attack.js'), 'utf8'), /openForRest\?\.\(npcId, ms\)/);
+});

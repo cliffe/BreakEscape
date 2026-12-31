@@ -1543,7 +1543,8 @@ export class PlayerCombat {
   playHitAnimation(sprite, npcId) {
     if (!sprite || !sprite.scene || !npcId) return false;
     // A hit during an area attack's stomp wind-up leaves the stomp frames playing (npc-area-attack.js)
-    if (sprite.anims?.isPlaying && sprite.anims.currentAnim?.key?.startsWith(`npc-${npcId}-stomp-`)) return false;
+    // (and the last of them, held while he rests after the landing)
+    if ((sprite.anims?.isPlaying || window.npcAreaAttacks?.isResting?.(npcId)) && sprite.anims?.currentAnim?.key?.startsWith(`npc-${npcId}-stomp-`)) return false;
 
     // Get NPC's current direction from behavior or animation
     let direction = 'down';

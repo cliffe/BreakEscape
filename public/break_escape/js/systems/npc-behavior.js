@@ -669,7 +669,7 @@ export class NPCBehaviorManager {
                 window.npcCombat?.cancelAttack?.(npcId, 'phase');
                 window.npcCombat?.clearHold?.(npcId);
                 const hidingSprite = this.behaviors.get(npcId)?.sprite;
-                if (window.npcAreaAttacks?.isWindingUp?.(npcId)) window.npcAreaAttacks.cancel(npcId, hidingSprite);
+                window.npcAreaAttacks?.cancel?.(npcId, hidingSprite);
             } else if (wasHidden) {
                 hostileSys.announceRestoredHostile?.(npcId, this.behaviors.get(npcId)?.config?.hostile);
             }
@@ -1620,6 +1620,9 @@ export class NPCBehavior {
                 return 'chase';
             }
         }
+
+        // A rest after an area attack is finished before any calm-down or pull back to its room
+        if (isHostile && window.npcAreaAttacks?.isResting?.(this.npcId)) return 'chase';
 
         // Opt-in calm-down (hostile.calmAfterLeashMs): a leashed hostile that the player has stayed away
         // from long enough turns calm and walks home. Off unless the scenario sets it.
@@ -3774,7 +3777,7 @@ export class NPCBehavior {
         if (!began) return false;
         // a KO'd NPC is already down: do not leave returningHome / patrol flags on it
         if (window.npcHostileSystem?.isNPCKO?.(this.npcId)) return false;
-        if (window.npcAreaAttacks?.isWindingUp?.(this.npcId)) window.npcAreaAttacks.cancel(this.npcId, this.sprite);
+        window.npcAreaAttacks?.cancel?.(this.npcId, this.sprite);
         this._chaseAnchor = null;
         this._gaveUpChase = false;
         this.chasePath = [];
@@ -3818,10 +3821,16 @@ export class NPCBehavior {
         if (this.config.hostile.areaAttack && window.npcAreaAttacks &&
             (window.npcAreaAttacks.holding(this.npcId, this.sprite) ||
              window.npcAreaAttacks.tryStart(this.npcId, this.sprite, this.config.hostile.areaAttack))) {
-            this.sprite.body.setVelocity(0, 0);
+            // A punch landed while he rests may still push him (a wind-up holds its ground)
+            if (!(this.sprite.knockbackTimer && window.npcAreaAttacks.isResting?.(this.npcId))) this.sprite.body.setVelocity(0, 0);
             this.isMoving = false;
             this.chasePath = [];
             this.chasePathIndex = 0;
+            // Resting, he stands (facing as he was) rather than walking on the spot; a held stomp frame stays
+            if (window.npcAreaAttacks.isResting?.(this.npcId) &&
+                !this.sprite.anims?.currentAnim?.key?.startsWith(`npc-${this.npcId}-stomp-`)) {
+                this.playAnimation('idle', this.direction);
+            }
             return true;
         }
 

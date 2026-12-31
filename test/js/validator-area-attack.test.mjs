@@ -142,3 +142,14 @@ test('schema (point 32): tell is ring or stomp; cracks is a png path with no ..'
     assert.match(schema, /"tell": \{"type": "string", "enum": \["ring", "stomp"\]/);
     assert.match(schema, /"cracks": \{"type": "string", "pattern"/);
 });
+
+test('AA8: restMs is a number from 0 to 3000', { skip }, () => {
+    for (const restMs of [0, 1000, 3000]) assert.deepEqual(check(base({ ...OK, restMs })), [], String(restMs));
+    for (const restMs of [-1, 3001, '1000', null]) {
+        const list = check(base({ ...OK, restMs }));
+        assert.deepEqual(codes(list), ['AA8'], String(restMs));
+        assert.ok(list[0].startsWith('❌'));
+    }
+    const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
+    assert.match(JSON.stringify(schema), /"restMs":\{"type":"number","minimum":0,"maximum":3000,/);
+});
