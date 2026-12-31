@@ -1818,7 +1818,6 @@
             "x": 2.5,
             "y": 6.45
           },
-          "observations": "A brass raffle drum for Members' Night.",
           "sprite": "lodge_raffle_drum1",
           "affordance": {
             "accepts": [
@@ -1872,7 +1871,6 @@
             "x": 6.1,
             "y": 6.52
           },
-          "observations": "The visitors' book stands by the door.",
           "sprite": "lectern1",
           "affordance": {
             "accepts": [
@@ -1929,7 +1927,6 @@
             "x": 8.5,
             "y": 6.25
           },
-          "observations": "A shelf of lecture kit: cables, a clicker, a spare bulb for the projector.",
           "sprite": "comms_cabinet1",
           "affordance": {
             "accepts": [
@@ -1991,7 +1988,6 @@
           "name": "Kettle",
           "takeable": false,
           "position": { "x": 7.75, "y": 4.15625, "elevation": 14 },
-          "observations": "A kettle for tea.",
           "sprite": "kettle1",
           "affordance": {
             "satisfies": ["tea"],
@@ -2329,12 +2325,11 @@
           "fingerprintDifficulty": "easy"
         },
         {
-          "type": "notes",
-          "id": "lodge_lectern", "noticeStyle": "panel",
+          "type": "table",
+          "id": "lodge_lectern",
           "name": "Lectern",
           "takeable": false,
           "position": "as-type:lectern",
-          "observations": "The lectern. The lecture is a recording; the slides run themselves.",
           "sprite": "lectern1"
         },
         {
@@ -2343,7 +2338,6 @@
           "name": "Side table by the lectern",
           "takeable": false,
           "position": "as-type:sideboard",
-          "observations": "A side table by the lectern.",
           "sprite": "sideboard1",
           "affordance": {
             "accepts": [
@@ -2362,7 +2356,6 @@
           "name": "Signing table",
           "takeable": false,
           "position": "as-type:lw_credenza",
-          "observations": "Two pens, a blotter and a ribbon-bound register. Someone has squared everything to the table's edge, as if for an inspection.",
           "sprite": "lw_credenza1",
           "affordance": {
             "accepts": [
@@ -2416,7 +2409,6 @@
           "name": "Pilots' tide clock",
           "takeable": false,
           "position": "as-type:lodge_gb_longcase",
-          "observations": "A tall clock with a tide dial instead of hours. Its pendulum ticks slowly, and the damp seems to cling to the case.",
           "sprite": "lodge_gb_longcase1",
           "affordance": {
             "accepts": [
@@ -3310,8 +3302,8 @@
           "sprite": "undercounter_fridge1"
         },
         {
-          "type": "notes",
-          "id": "lodge_bar_nibbles", "noticeStyle": "panel",
+          "type": "table",
+          "id": "lodge_bar_nibbles",
           "_comment": "Placeholder hunger source (plan 5.3 condition 11): the validator wants a source for the hunger need, but dropped food is the only real one. offWhen keys on lodge_snacks_out, which nothing sets, so the dish stays off for the whole mission (it used to key on deduction_closed and switched on at the close). The validator's 'nothing sets it' warning for this key is expected.",
           "name": "Empty snack dish",
           "takeable": false,
@@ -3319,7 +3311,6 @@
             "x": 4.6,
             "y": 5.75, "elevation": 14
           },
-          "observations": "Nothing left in it. The fridge is the only food tonight.",
           "sprite": "coffee_cups1",
           "affordance": {
             "satisfies": [
@@ -3345,7 +3336,6 @@
             "x": 3.09375,
             "y": 1.6875
           },
-          "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
           "affordance": {
             "satisfies": [
@@ -3867,15 +3857,14 @@
           "sprite": "lodge_loose_sheet1"
         },
         {
-          "type": "notes",
-          "id": "lodge_smokers_bench", "noticeStyle": "panel",
+          "type": "table",
+          "id": "lodge_smokers_bench",
           "name": "Smokers' bench",
           "takeable": false,
           "position": {
             "x": 4,
             "y": 5
           },
-          "observations": "The smokers' bench, facing the harbour.",
           "sprite": "lodge_gb_bench1",
           "affordance": {
             "satisfies": [
@@ -4315,16 +4304,13 @@
           "observations": "A second printout in the catalogue PC's tray."
         },
         {
-          "type": "notes",
+          "type": "table",
           "id": "lodge_loan_register",
-          "_why": "set dressing: a plain list, the same in every deal, with no clue in it",
+          "_why": "set dressing only (owner, 31 Dec: decoration carries no description, so nothing to click)",
           "name": "Loan register",
           "takeable": false,
-          "readable": true,
-          "addToNotes": false,
           "position": { "x": 4.34375, "y": 6.21875, "elevation": 32 },
-          "observations": "The restricted shelf's loan register, left open on the reading table.",
-          "text": "RESTRICTED SHELF: VOLUMES OUT ON LOAN\n\nHarbour Ledgers, 1840 to 1862: out\nAnnotated Plates of the Wreck Charts: out\nParish Burial Registers, vol. 2: out\n\nMembers only. Return to the reading table."
+          "sprite": "notes_ledger1"
         },
         {
           "type": "notes",
@@ -4510,7 +4496,6 @@
             "x": 1.12,
             "y": 6
           },
-          "observations": "The library copier.",
           "sprite": "photocopier1",
           "affordance": {
             "satisfies": [
@@ -5029,7 +5014,6 @@
             "y": 4.34375,
             "elevation": 54
           },
-          "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
           "affordance": {
             "satisfies": [
