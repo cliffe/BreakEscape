@@ -41,6 +41,9 @@ import { promptMark, creds as credsListing, MASKED_SECRET } from './cli-gen/fram
 
 export const HISTORY_MAX = 50;
 export const BACK_LABEL = 'Back to all commands';
+export const KEYS_LABEL = 'Console keys';
+const KEY_ROW = Object.freeze([['tab', 'Tab'], ['up', 'Up'], ['enter', 'Enter']]);
+const FOLLOW_SLACK = 24; // px
 const BACK_MARK = 'X';
 const PROMPT_AT_START = /^(\$|msf\s*(?:\(.*?\))?\s*>)(?:\s+|$)/i;
 
@@ -96,7 +99,8 @@ export class TerminalRenderer {
         this.offers = [];
         this.scene = {};
         this.mode = freshMode();
-        this.folded = false;
+        this.folded = true; // layout C1: the log has the frame; the commands list is one toggle above it
+        this.following = true; // the log follows its newest line until the player scrolls up
         this.useStep = null;
         this.history = [];
         this.historyAt = null;
@@ -150,11 +154,29 @@ export class TerminalRenderer {
         });
         line.append(this.markEl, this.input);
         this.form.append(this.label, line);
-        // The suggestion bar sits in the flow under the output (never over it), above the prompt
+        // Layout C1: output, prompt, then the suggestion bar in the flow under it (never over anything)
+        // The keys a touch keyboard lacks (the stylesheet shows them on coarse pointers only)
+        this.keysEl = make('div', 'network-term-keys', { role: 'group', 'aria-label': KEYS_LABEL });
+        for (const [key, label] of KEY_ROW) {
+            const btn = make('button', 'network-term-key', { type: 'button', 'data-key': key });
+            btn.textContent = label;
+            // The prompt keeps the focus, so the on-screen keyboard stays up
+            this._on(btn, 'pointerdown', (e) => e.preventDefault());
+            this._on(btn, 'mousedown', (e) => e.preventDefault());
+            this._on(btn, 'click', (e) => { e.preventDefault(); this._key(key); });
+            this.keysEl.append(btn);
+        }
         if (this.suggestOn) this.suggest = new SuggestBar(doc, (item) => this._pickSuggestion(item));
-        if (this.suggest) this.wrap.append(body, this.suggest.el, this.form);
-        else this.wrap.append(body, this.form);
+        this.wrap.append(body, this.form, this.keysEl);
+        if (this.suggest) this.wrap.append(this.suggest.el);
         root.appendChild(this.wrap);
+        this.following = true;
+        this.listEl.hidden = this.folded;
+        this.toggle.setAttribute('aria-expanded', this.folded ? 'false' : 'true');
+        this._on(this.logEl, 'scroll', () => this._noteScroll());
+        // A keyboard coming up shrinks the log: keep the newest line in sight if it was
+        const win = doc.defaultView;
+        if (win?.addEventListener) this._on(win, 'resize', () => this._scrollLog());
 
         this._on(this.toggle, 'click', () => this.fold(!this.folded));
         this._on(this.form, 'submit', (e) => { e.preventDefault(); this._enter(); });
@@ -302,8 +324,26 @@ export class TerminalRenderer {
         if (added) this._scrollLog();
     }
 
+    /** To the newest line, unless the player has scrolled up to read. */
     _scrollLog() {
-        if (this.logEl) this.logEl.scrollTop = this.logEl.scrollHeight;
+        if (this.logEl && this.following) this.logEl.scrollTop = this.logEl.scrollHeight;
+    }
+
+    /** Within a line or so of the end counts as at the end. */
+    _noteScroll() {
+        const el = this.logEl;
+        if (!el) return;
+        const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+        this.following = !(gap > FOLLOW_SLACK);
+    }
+
+    /** A key of the touch row, as the keyboard's own key. */
+    _key(key) {
+        if (!this.input) return;
+        if (key === 'tab') this._onKey({ key: 'Tab', shiftKey: false, preventDefault() {} });
+        else if (key === 'up') this._walk(-1);
+        else this._enter();
+        this.focusPrompt();
     }
 
     _drawSuggest() {
@@ -480,6 +520,7 @@ export class TerminalRenderer {
     // -----------------------------------------------------------------------------------------
 
     _press(offer) {
+        this.following = true;
         if (!this.ctx) return;
         this.ctx.perform(offer, offer.command ?? undefined);
         this.focusPrompt();
@@ -500,6 +541,7 @@ export class TerminalRenderer {
     }
 
     _pressUse(offer) {
+        this.following = true;
         if (!this.ctx) return;
         // The strip stays on the findings while the request is out, so the held one wears "Using..."; the answer ends the step
         this.input.value = '';
@@ -602,6 +644,7 @@ export class TerminalRenderer {
         const text = this.input.value;
         if (text.trim() === '') return;
         this._remember(text);
+        this.following = true; // a line just sent: show what comes of it
         this.input.value = '';
         this._tabAttr();
         const result = parse(text, this.offers, this.view, this.mode);

@@ -225,7 +225,9 @@ test('a pending offer shows disabled with the Panels pending label', () => {
 test('folding uses the hidden attribute only', () => {
     const t = setup(viewOf('swept_hosts'));
     const list = t.root.querySelector('.network-term-list');
-    assert.equal(list.hidden, false);
+    assert.equal(list.hidden, true, 'layout C1: the list starts folded');
+    t.root.querySelector('.network-term-fold').click();
+    assert.equal(list.hasAttribute('hidden'), false);
     t.root.querySelector('.network-term-fold').click();
     assert.equal(list.hasAttribute('hidden'), true);
     assert.equal(t.r.testState().folded, true);
@@ -347,7 +349,7 @@ test('testState has the skin, the log lines, the fold and the mode', () => {
     const s = t.r.testState();
     assert.equal(s.skin, 'cli');
     assert.deepEqual(s.log, t.logText());
-    assert.equal(s.folded, false);
+    assert.equal(s.folded, true);
     assert.deepEqual(s.mode, { prompt: 'shell', module: null, technique: null });
 });
 
@@ -535,4 +537,66 @@ test('the practice line shows above the log only when the page says so, and is n
         assert.equal(drawn({ practiceNote: 'true' }), null);
         assert.equal(drawn(undefined), null);
     } finally { window.breakEscapeConfig = before; }
+});
+
+// ----- layout C1 -----
+
+test('C1: log, then prompt, then the key row, then the suggestion bar', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const order = [...t.root.querySelector('.network-term').children].map(c => c.className).filter(c => c !== 'network-term-practice');
+    assert.deepEqual(order, ['network-term-body', 'network-term-form', 'network-term-keys', 'network-term-suggest']);
+});
+
+test('C1: the log follows its newest line, but not while the player has scrolled up', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const el = t.r.logEl;
+    let top = 0;
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 1000 });
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 200 });
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v) => { top = v; } });
+    const line = (text) => { FMT.appendLine(t.log, [{ text }]); t.draw(); };
+    line('one');
+    assert.equal(top, 1000);
+    top = 100;
+    el.dispatchEvent(new window.Event('scroll'));
+    line('two');
+    assert.equal(top, 100, 'reading: left where they are');
+    top = 790;
+    el.dispatchEvent(new window.Event('scroll'));
+    line('three');
+    assert.equal(top, 1000, 'back at the end: following again');
+    top = 100;
+    el.dispatchEvent(new window.Event('scroll'));
+    t.enter('help');
+    assert.equal(top, 1000, 'a line just sent shows its answer');
+});
+
+test('C1: the touch keys Tab, Up and Enter act on the prompt and keep it focused', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const key = (k) => t.root.querySelector(`.network-term-key[data-key="${k}"]`);
+    for (const k of ['tab', 'up', 'enter']) {
+        assert.equal(key(k).type, 'button');
+        const down = new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+        key(k).dispatchEvent(down);
+        assert.equal(down.defaultPrevented, true);
+    }
+    t.input.value = 'hel';
+    key('tab').click();
+    assert.equal(t.input.value, 'help ');
+    key('enter').click();
+    assert.equal(t.input.value, '');
+    assert.equal(document.activeElement, t.input);
+    key('up').click();
+    assert.equal(t.input.value, 'help '); // the line as it was sent
+});
+
+test('C1 stylesheet: 44px keys and chips on touch, 2px borders, square corners, reduced motion', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/network-console.css', import.meta.url), 'utf8');
+    assert.match(css, /\.network-term \.network-term-key \{[^}]*min-height: 44px;[^}]*min-width: 44px;/);
+    assert.match(css, /@media \(pointer: coarse\) \{\s*\.network-term \.network-term-keys \{\s*display: flex;/);
+    assert.match(css, /prefers-reduced-motion: reduce/);
+    assert.doesNotMatch(css, /border-radius: (?!0)/);
+    assert.doesNotMatch(css, /border(-width)?: [13-9]px/);
+    const page = readFileSync(new URL('../../app/views/break_escape/games/show.html.erb', import.meta.url), 'utf8');
+    assert.ok(page.indexOf('network-console.css') > page.indexOf('network-view-minigame.css'));
 });

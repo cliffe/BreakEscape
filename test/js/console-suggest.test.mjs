@@ -131,13 +131,14 @@ function setup(options = {}) {
     return t;
 }
 
-test('the bar sits in the flow between the output and the prompt; the switch off draws none', () => {
+test('the bar sits in the flow under the prompt; the switch off draws none', () => {
     const t = setup();
     const bar = t.root.querySelector('.network-term-suggest');
     assert.ok(bar);
     assert.equal(bar.getAttribute('role'), 'toolbar');
-    assert.equal(bar.previousElementSibling.className, 'network-term-body');
-    assert.ok(bar.nextElementSibling.classList.contains('network-term-form'));
+    assert.equal(bar.previousElementSibling.className, 'network-term-keys');
+    assert.ok(bar.previousElementSibling.previousElementSibling.classList.contains('network-term-form'));
+    assert.equal(bar.nextElementSibling, null);
     assert.equal(setup({ suggest: false }).root.querySelector('.network-term-suggest'), null);
 });
 
@@ -175,9 +176,10 @@ test('on a touch screen a running chip does not focus the prompt; a filling chip
     assert.equal(document.activeElement, fine.input);
 });
 
-test('the bar hides while the prompt has focus on a short screen', () => {
-    const css = readFileSync(join(here, '../../public/break_escape/css/network-view-minigame.css'), 'utf8');
-    assert.match(css, /@media \(max-height: 460px\) \{\s*\.network-term-wrap:has\(\.network-term-input:focus\) \.network-term-suggest \{ display: none; \}/);
+test('the bar stays put while the prompt has focus: the console sheet wraps it and hides nothing', () => {
+    const css = readFileSync(join(here, '../../public/break_escape/css/network-console.css'), 'utf8');
+    assert.match(css, /\.network-term \.network-term-suggest \{[^}]*flex-wrap: wrap;[^}]*overflow: visible;/);
+    assert.match(css, /\.network-term \.network-term-chip \{[^}]*min-height: 44px;/);
 });
 
 test('chips are buttons, and Left/Right move between them', () => {
