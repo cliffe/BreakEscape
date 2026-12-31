@@ -503,6 +503,11 @@ export function localLines(result, view, mode, scene = {}) {
         case 'msf.info': return framework.info(view, inMode);
         case 'msf.options': return framework.showOptions(view, inMode);
         case 'msf.sessions': return framework.sessions(view);
+        case 'msf.hosts': return framework.hosts(view);
+        case 'msf.services': return framework.services(view);
+        case 'msf.vulns': return framework.vulns(view);
+        // The store is read by the renderer (network-view-terminal.js); this is the line while it is out
+        case 'msf.creds': return framework.credsLoading();
         case 'msf.set': return [[span(SET_TEXT.replace('<name>', () => str(args.name)).replace('<value>', () => str(args.value)))]];
         case 'msf.unset': return [[span(UNSET_TEXT.replace('<name>', str(args.name)), 'note')]];
         case 'sweep.listed': return sweepListed(args, view);

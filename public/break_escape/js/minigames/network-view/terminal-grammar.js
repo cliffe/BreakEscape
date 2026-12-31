@@ -28,6 +28,7 @@
  *   msf.info { findingId, alias }         msf.options { findingId, alias }
  *   msf.set { name: 'TECHNIQUE', value }  msf.unset { name: 'TECHNIQUE' }
  *   msf.sessions {}                       sweep.listed { networkId, block, rows }
+ *   msf.hosts {}  msf.services {}  msf.vulns {}  msf.creds {}   (listings of what was found; creds is read by the renderer)
  */
 import {
     findFinding, rowFindings, techniqueList, isHostRow, refusalText
@@ -116,7 +117,15 @@ const T = Object.freeze({
     HELP_PANELS: 'panels: switch to the Panels look.',
     HELP_HELP: 'help [verb]: list the commands, or describe one.',
     HELP_MSFCONSOLE: 'msfconsole: start the framework console.',
-    HELP_NMAP: 'nmap: the scanner. Type help nmap for its flags.'
+    HELP_NMAP: 'nmap: the scanner. Type help nmap for its flags.',
+    HELP_DB_NMAP: 'db_nmap: nmap from inside the console, same flags.',
+    HELP_HOSTS: 'hosts: the machines you have found.',
+    HELP_SERVICES: 'services: the services your scans listed.',
+    HELP_VULNS: 'vulns: the weak spots your checks found.',
+    HELP_CREDS: 'creds: the passwords you hold (never shown).',
+    HELP_DESKTOP: 'desktop [n]: open the desktop of session n.',
+    NO_SESSION_YET: 'No session held yet. Run a module that opens one.',
+    WHICH_SESSION: 'More than one session. Name one: desktop <ids>'
 });
 
 /** Every fixed answer and note this grammar can return (templates keep `<...>` markers). */
@@ -316,7 +325,8 @@ function lookup(token, ents, verbWord, names = null) {
 
 const GAME_VERBS = ['sweep', 'scan', 'confirm', 'signin', 'open', 'look', 'unplug'];
 const SHELL_VERBS = Object.freeze([...GAME_VERBS.slice(0, 2), 'check', ...GAME_VERBS.slice(2), 'use', 'nmap', 'msfconsole', 'help', 'show', 'clear', 'exit', 'panels']);
-const MSF_VERBS = Object.freeze([...GAME_VERBS, 'nmap', 'check', 'use', 'run', 'search', 'info', 'set', 'unset', 'sessions', 'show', 'back', 'help', 'clear', 'exit', 'panels']);
+const MSF_VERBS = Object.freeze([...GAME_VERBS, 'nmap', 'db_nmap', 'hosts', 'services', 'vulns', 'check', 'use', 'run', 'search', 'info', 'set', 'unset',
+    'sessions', 'desktop', 'creds', 'show', 'back', 'help', 'clear', 'exit', 'panels']);
 const ALIASES = Object.freeze({
     shell: Object.freeze({ login: 'signin', connect: 'signin', ls: 'show', run: 'use', quit: 'exit' }),
     msf: Object.freeze({ login: 'signin', connect: 'signin', ls: 'show', exploit: 'run', quit: 'exit' })
@@ -548,12 +558,13 @@ export function helpFor(verb, mode) {
         run: T.HELP_RUN, search: T.HELP_SEARCH, info: T.HELP_INFO, set: T.HELP_SET, unset: T.HELP_UNSET,
         sessions: T.HELP_SESSIONS, back: T.HELP_BACK, show: prompt === 'msf' ? T.HELP_SHOW_MSF : T.HELP_SHOW_SHELL,
         clear: T.HELP_CLEAR, exit: T.HELP_EXIT, panels: T.HELP_PANELS, help: T.HELP_HELP,
-        msfconsole: T.HELP_MSFCONSOLE, nmap: T.HELP_NMAP
+        msfconsole: T.HELP_MSFCONSOLE, nmap: T.HELP_NMAP, db_nmap: T.HELP_DB_NMAP, hosts: T.HELP_HOSTS,
+        services: T.HELP_SERVICES, vulns: T.HELP_VULNS, creds: T.HELP_CREDS, desktop: T.HELP_DESKTOP
     };
     if (v === null) {
         return [prompt === 'msf' ? T.HELP_HEAD_MSF : T.HELP_HEAD_SHELL, ...verbsOf(prompt).map(x => byVerb[x])];
     }
-    if (v === 'nmap') return [T.HELP_NMAP_FORMS, T.HELP_NMAP_VALUE, T.HELP_NMAP_KNOWN];
+    if (v === 'nmap' || v === 'db_nmap') return [T.HELP_NMAP_FORMS, T.HELP_NMAP_VALUE, T.HELP_NMAP_KNOWN];
     return byVerb[v] ? [byVerb[v]] : [];
 }
 
@@ -881,6 +892,32 @@ function doSessions(st, args) {
     return doHostVerb(st, 'open', 'open', [row.id], isOpenable);
 }
 
+/**
+ * `desktop [n]`: the Open offer of a session, as `sessions -i <n>` sends it. With no number: the session
+ * SESSION names, else the only one; a number or a host id picks one.
+ */
+function doDesktop(st, args) {
+    if (args.length > 1) return message(T.ONE_TARGET);
+    const rows = sessionRows(st.view);
+    if (!rows.length) return message(T.NO_SESSION_YET);
+    let row = null;
+    if (args.length) {
+        const n = Number(args[0]);
+        row = Number.isInteger(n) ? rows[n - 1] : rows.find(r => [r.id, r.address].some(k => k && norm(k) === norm(args[0])));
+        if (!row) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(args[0]) }));
+    } else if (st.mode.session && rows[Number(st.mode.session) - 1]) {
+        row = rows[Number(st.mode.session) - 1];
+    } else if (rows.length === 1) {
+        row = rows[0];
+    } else {
+        return message(fill(T.WHICH_SESSION, { ids: rows.map((r, i) => String(i + 1)).join(', ') }));
+    }
+    return doHostVerb(st, 'open', 'open', [row.id], isOpenable);
+}
+
+/** A listing command (hosts, services, vulns, creds): no argument, sends nothing; another module draws it. */
+const listing = (name, args) => needNoMore(args) || { kind: 'local', name, args: {} };
+
 const OPTION_VALUE_MAX = 40;
 
 /** Move the module to the same attack on another host or port (RHOSTS, RPORT): sends nothing. */
@@ -980,7 +1017,12 @@ function runCommand(tokens, st) {
         case 'check': return msf ? doModuleCheck(st, args) : doCheck(st, args);
         case 'use': return msf ? doModuleUse(st, args) : doUseGame(st, args);
         case 'run': return doRun(st, args);
-        case 'nmap': return doNmap(st, args);
+        case 'nmap': case 'db_nmap': return doNmap(st, args);
+        case 'hosts': return listing('msf.hosts', args);
+        case 'services': return listing('msf.services', args);
+        case 'vulns': return listing('msf.vulns', args);
+        case 'creds': return listing('msf.creds', args);
+        case 'desktop': return doDesktop(st, args);
         case 'search': return { kind: 'local', name: 'msf.search', args: { word: args.join(' ') } };
         case 'info': return doInfo(st, args);
         case 'set': return doSet(st, args);
@@ -1119,7 +1161,8 @@ function argumentCandidates(st, verb, index, before) {
             if (index === 1) return ['on', ...findingEnts(st, 'use').map(e => e.ids[0])];
             return index === 2 ? findingEnts(st, 'use').map(e => e.ids[0]) : [];
         }
-        case 'nmap': return unique([...names(networkEnts(st)), ...names(hostEnts(st, 'scan', 'scan', isHostRow))]);
+        case 'nmap': case 'db_nmap': return unique([...names(networkEnts(st)), ...names(hostEnts(st, 'scan', 'scan', isHostRow))]);
+        case 'desktop': return index === 0 ? sessionRows(st.view).map((r, i) => String(i + 1)) : [];
         case 'set': case 'unset': {
             const m = currentModule(st);
             if (!m) return [];
@@ -1133,7 +1176,7 @@ function argumentCandidates(st, verb, index, before) {
         }
         case 'search': return index === 0 ? unique(st.modules.flatMap(m => [m.alias, m.row.id, slug(m.service?.product)].filter(Boolean))) : [];
         case 'show': return index === 0 && st.mode.prompt === 'msf' ? ['options'] : [];
-        case 'help': return index === 0 ? [...verbsOf(st.mode.prompt), 'nmap'] : [];
+        case 'help': return index === 0 ? unique([...verbsOf(st.mode.prompt), 'nmap']) : [];
         default: return [];
     }
 }
@@ -1169,7 +1212,7 @@ export function complete(line, offers, view, mode) {
             const v = resolveVerb(done[0], st.mode.prompt);
             if (v.msg) return none;
             const rest = done.slice(1);
-            candidates = token.startsWith('-') && v.verb === 'nmap' ? FLAG_WORDS : argumentCandidates(st, v.verb, rest.length, rest);
+            candidates = token.startsWith('-') && (v.verb === 'nmap' || v.verb === 'db_nmap') ? FLAG_WORDS : argumentCandidates(st, v.verb, rest.length, rest);
         }
         const t = norm(token);
         const matches = unique(candidates.filter(c => norm(c).startsWith(t))).sort();

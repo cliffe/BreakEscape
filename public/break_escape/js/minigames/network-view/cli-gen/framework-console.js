@@ -13,11 +13,12 @@
  */
 import {
     findFinding, rowServices, severityWord, falseReason, findingNeeds, needLine,
-    isFixed, FIXED_TEXT, statusWord, sessionWho, accessTag, useResultText, refusalLine
+    isFixed, FIXED_TEXT, statusWord, sessionWho, accessTag, useResultText, refusalLine,
+    rowFindings, findingClassWord, isHostRow
 } from '../ops-model.js';
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL } from '../view-texts.js';
 import { modulesOf, moduleOf, moduleOptions, moduleValues, sessionRows } from '../terminal-grammar.js';
-import { hostTarget, sessionShown } from './defaults.js';
+import { hostTarget, sessionShown, findingCli, serviceCli } from './defaults.js';
 import { serviceKind, noUsualFit } from '../attack-fit.js';
 import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NO_ATTACK_FITS_TEXT } from '../attack-words.js';
 import { realismFor, fill as fillRealism } from '../realism/index.js';
@@ -37,6 +38,23 @@ const CHECK_NOTE_TEXT = 'The check tests the finding, not the attack.';
 const SEARCH_HEAD = ['#', 'Name', 'Disclosure Date', 'Rank', 'Check', 'Description'];
 const OPTIONS_HEAD = ['Name', 'Current Setting', 'Required', 'Description'];
 const SESSIONS_HEAD = ['Id', 'Host', 'Account', 'Access'];
+const HOSTS_HEAD = ['address', 'name', 'purpose'];
+const SERVICES_HEAD = ['host', 'port', 'proto', 'name', 'info'];
+const VULNS_HEAD = ['host', 'name', 'status'];
+const CREDS_HEAD = ['user', 'private', 'origin', 'where'];
+const LIST_TITLES = Object.freeze({ hosts: 'Hosts', services: 'Services', vulns: 'Vulnerabilities', creds: 'Credentials' });
+const HOSTS_EMPTY_TEXT = 'No hosts found yet. Sweep the network first: db_nmap -sn <range>';
+const SERVICES_EMPTY_TEXT = 'No services found yet. Scan a host first: db_nmap -sV <host>';
+const VULNS_EMPTY_TEXT = 'No weak spots found yet. Check a service first: db_nmap -sV --script vuln -p <port> <host>';
+const CREDS_EMPTY_TEXT = 'No passwords held yet. Capture or find one, then type creds again.';
+const CREDS_FAILED_TEXT = 'Could not load your passwords. Type creds to try again.';
+const CREDS_LOADING_TEXT = '[*] Reading the credentials store...';
+const WEAKNESS_TEXT = 'Possible weakness';
+/** A held password is never printed: every one shows as the same mask, whatever its length. */
+export const MASKED_SECRET = '********';
+const PURPOSES = Object.freeze({ pc: 'client', device: 'device' });
+const ORIGINS = Object.freeze({ captured: 'captured', cracked: 'cracked', reset: 'reset', wifi: 'wifi', found: 'found' });
+const WHERE_MAX = 24;
 const INFO_LABELS = Object.freeze({
     module: 'Module: ', name: 'Name: ', rank: 'Rank: ', disclosed: 'Disclosed: ', check: 'Check: ',
     description: 'Description: ', target: 'Target: ', port: 'Port: ', finding: 'Finding: ', status: 'Status: ',
@@ -46,7 +64,9 @@ const INFO_LABELS = Object.freeze({
 /** Every fixed string this generator can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
     BANNER_TEXT, BANNER_HINT, SELECT_FIRST_TEXT, NO_MODULES_TEXT, NO_SESSIONS_TEXT, REFERENCES_TEXT, CHECK_YES_TEXT,
-    CHECK_NOTE_TEXT, DEFENCE_LABEL, NO_ATTACK_FITS_TEXT, ...SEARCH_HEAD, ...OPTIONS_HEAD, ...SESSIONS_HEAD, ...Object.values(INFO_LABELS),
+    CHECK_NOTE_TEXT, ...HOSTS_HEAD, ...SERVICES_HEAD, ...VULNS_HEAD, ...CREDS_HEAD, ...Object.values(LIST_TITLES),
+    HOSTS_EMPTY_TEXT, SERVICES_EMPTY_TEXT, VULNS_EMPTY_TEXT, CREDS_EMPTY_TEXT, CREDS_FAILED_TEXT, CREDS_LOADING_TEXT,
+    WEAKNESS_TEXT, MASKED_SECRET, '<class> on <service>', '<host>:<port>', DEFENCE_LABEL, NO_ATTACK_FITS_TEXT, ...SEARCH_HEAD, ...OPTIONS_HEAD, ...SESSIONS_HEAD, ...Object.values(INFO_LABELS),
     '<description> (<alias>)', '<host id> (<address>)',
     '[*] <host>:<port> - Checking whether <alias> is real',
     '[+] <host>:<port> - <alias> is real.', '[-] <host>:<port> - <alias> is not real. <reason>',
@@ -172,6 +192,95 @@ export function sessions(view) {
     });
     if (!rows.length) return [note(NO_SESSIONS_TEXT)];
     return table(SESSIONS_HEAD, rows);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The database listings: hosts, services, vulns, creds. Each lists only what the (masked) view
+// already holds, in the real tool's layout (a title, its underline, a table with a dashed rule),
+// with a few short columns so a phone shows a row on one line. An empty one says what to do next.
+// ---------------------------------------------------------------------------------------------
+
+const isObj = (o) => o !== null && typeof o === 'object';
+const plainRows = (list) => (Array.isArray(list) ? list : []).filter(r => isObj(r) && typeof r.id === 'string' && r.id !== '');
+
+/** Every host row the view lists, once each, in view order (own network first, then the others). */
+function foundRows(view) {
+    const v = isObj(view) ? view : {};
+    const out = [];
+    const add = (r) => { if (!out.some(x => x.id === r.id)) out.push(r); };
+    for (const r of plainRows(v.hosts)) add(r);
+    for (const b of (Array.isArray(v.networks) ? v.networks : [])) if (isObj(b) && b.route !== 'down') for (const r of plainRows(b.hosts)) add(r);
+    return out.filter(r => isHostRow(r));
+}
+
+/** The listing's title, underlined, then its table with the dashed rule under the head. */
+function listing(key, head, rows) {
+    const title = LIST_TITLES[key];
+    const [h, ...body] = table(head, [head.map(x => '-'.repeat(x.length)), ...rows]);
+    return [[span(title, 'head')], [span('='.repeat(title.length), 'head')], [span('')], h, ...body];
+}
+
+const empty = (key, text) => [[span(LIST_TITLES[key], 'head')], [span('='.repeat(LIST_TITLES[key].length), 'head')], note(text)];
+
+/** `hosts`: the machines found so far, as `address name purpose`. */
+export function hosts(view) {
+    const rows = foundRows(view).map(r => [str(r.address), str(r.id), PURPOSES[r.kind] || 'device']);
+    return rows.length ? listing('hosts', HOSTS_HEAD, rows) : empty('hosts', HOSTS_EMPTY_TEXT);
+}
+
+/** `services`: the services of each scanned host, as `host port proto name info`. */
+export function services(view) {
+    const rows = [];
+    for (const r of foundRows(view)) {
+        const raw = Array.isArray(r.services) ? r.services : [];
+        for (const s of rowServices(r)) {
+            const cli = serviceCli(raw.find(x => x && x.name === s.name) || s);
+            rows.push([hostTarget(r), str(s.port ?? ''), cli.protocol, cli.service || s.name, [s.product, s.version].filter(Boolean).join(' ')]);
+        }
+    }
+    return rows.length ? listing('services', SERVICES_HEAD, rows) : empty('services', SERVICES_EMPTY_TEXT);
+}
+
+/**
+ * `vulns`: each finding listed so far, as `host name status`, then one line with what it is (its class word as the
+ * scan shows it, so a masked one stays masked) and its reference id. The reference is the one `info` shows; it says
+ * nothing about which attack fits.
+ */
+export function vulns(view) {
+    const lines = [];
+    const rows = [];
+    for (const r of foundRows(view)) {
+        const list = Array.isArray(r.services) ? r.services : [];
+        for (const f of rowFindings(r)) {
+            const service = list.find(s => s && s.name === f.service) || { name: f.service };
+            const port = service.port ?? '';
+            const what = `${findingClassWord(view, f) || WEAKNESS_TEXT} on ${str(service.label || service.name)}`;
+            const ref = findingCli(f, service).advisories[0];
+            rows.push({ cells: [port !== '' ? `${hostTarget(r)}:${port}` : hostTarget(r), str(f.alias ?? f.id), statusWord(f.status || 'unconfirmed')], what, ref });
+        }
+    }
+    if (!rows.length) return empty('vulns', VULNS_EMPTY_TEXT);
+    const [title, rule, gap, h, dashes, ...body] = listing('vulns', VULNS_HEAD, rows.map(x => x.cells));
+    lines.push(title, rule, gap, h, dashes);
+    body.forEach((l, i) => {
+        lines.push(l, [span(`  ${rows[i].what}`, 'note'), ...(rows[i].ref ? [span(`  ${str(rows[i].ref)}`, 'note')] : [])]);
+    });
+    return lines;
+}
+
+/** What `creds` prints while the store is read. */
+export function credsLoading() { return [note(CREDS_LOADING_TEXT)]; }
+
+/**
+ * `creds`: the passwords the player holds, as the Captured passwords list has them (`rows` of `{ owner, source,
+ * where }`; any `value` is ignored), each with the same mask for its secret. `rows` null: the read failed.
+ */
+export function creds(rows) {
+    if (rows === null || rows === undefined) return [lineOf(span('[-]', 'bad'), span(` ${CREDS_FAILED_TEXT}`))];
+    const list = (Array.isArray(rows) ? rows : []).filter(isObj).map(r => [
+        str(r.owner) || '-', MASKED_SECRET, ORIGINS[r.source] || 'found', str(r.where).slice(0, WHERE_MAX)
+    ]);
+    return list.length ? listing('creds', CREDS_HEAD, list) : empty('creds', CREDS_EMPTY_TEXT);
 }
 
 /** The prompt mark for a mode: `$`, `msf >` or `msf (<module path>) >`. */
