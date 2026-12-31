@@ -96,3 +96,9 @@ test('owner point 3: every ending\'s credits close on play again, then the next 
         assert.equal(e.endChoices, undefined, e.trigger);
     }
 });
+
+test('owner point 14: the last fight is one small step lighter, base and high tide', () => {
+    const l = sc.rooms.lodge_undercroft.lighting;
+    assert.equal(l.ambient, '#535c7b');
+    assert.equal(l.variants.find((v) => /eh_lodge_tide >= 3/.test(v.condition)).ambient, '#4c5780');
+});
