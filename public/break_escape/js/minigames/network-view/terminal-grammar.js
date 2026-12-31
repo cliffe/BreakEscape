@@ -803,6 +803,8 @@ function selectModule(st, m) {
 const numberList = (mods) => joinIds(mods.map(m => `${m.number} (${m.module})`));
 
 function doModuleUse(st, args) {
+    // "use <attack> on <finding>" is the game verb in either mode: commandFor writes it for an attack with no module
+    if (args.length === 3 && norm(args[1]) === 'on') return doUseGame(st, args);
     if (args.length > 1) return message(T.ONE_TARGET);
     if (!args.length) return message(T.SELECT_MODULE);
     // A finding alias picks its module when it has one; with several, the player picks by number
