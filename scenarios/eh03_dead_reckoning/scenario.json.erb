@@ -1082,6 +1082,7 @@ end
     "bridge": {
       "type": "room_eh03_bridge", "door_sign": "Bridge",
       "connections": { "west": "captain_cabin", "east": "radio_room", "south": "mess" },
+      "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03_bridge.png",
       "lighting": {"mode": "on", "panels": false, "ambient": "#6c7294", "darkAmbient": "#424a6c", "lights": [{"x": 4.53, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 1.7, "y": 4.95, "color": "#ffd9a0", "radius": 85, "intensity": 0.7}, {"x": 2.2, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 7.8, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 5.2, "y": 7.6, "color": "#8ca4d8", "radius": 140, "intensity": 0.3, "switched": true}, {"x": 3.5, "y": 6.6, "color": "#8ca4d8", "radius": 60, "intensity": 0.4, "switched": true}, {"x": 8.5, "y": 5.3, "color": "#a0a898", "radius": 64, "intensity": 0.4, "switched": true}], "glow": [{"x": 3.56, "y": 1.75, "color": "#5cff9a", "radius": 18, "intensity": 0.6, "effect": "breathe"}, {"x": 6.4, "y": 1.75, "color": "#ffb060", "radius": 16, "intensity": 0.45}, {"x": 4.53, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 1.75, "y": 5.05, "color": "#ffd9a0", "radius": 30, "intensity": 0.25}, {"x": 3.0, "y": 1.7, "color": "#e8a860", "radius": 20, "intensity": 0.3}], "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[1.45, 0.68, 7.1, 0.65]]},
         "variants": [
           {"condition": "globalVars.s_sea_lost === true", "ambient": "#636988", "darkAmbient": "#3d4463", "fog": {"color": "#7890a8", "alpha": 0.3, "speed": 10, "direction": 170, "rects": [[1.45, 0.68, 7.1, 0.65]]}, "lights": [{"x": 4.53, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.85}, {"x": 5.34, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.85}, {"x": 1.7, "y": 4.95, "color": "#ffd9a0", "radius": 85, "intensity": 0.7}, {"x": 2.2, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 7.8, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 5.2, "y": 7.6, "color": "#8ca4d8", "radius": 140, "intensity": 0.3, "switched": true}, {"x": 3.5, "y": 6.6, "color": "#8ca4d8", "radius": 60, "intensity": 0.4, "switched": true}, {"x": 8.5, "y": 5.3, "color": "#a0a898", "radius": 64, "intensity": 0.4, "switched": true}]},
@@ -1241,6 +1242,7 @@ end
     "captain_cabin": {
       "type": "room_eh03a_captain_cabin", "door_sign": "Captain",
       "connections": { "east": "bridge" },
+      "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_captain_cabin.png",
       "lighting": {"mode": "on", "panels": false, "ambient": "#666a86", "darkAmbient": "#424864", "lights": [{"x": 2.3, "y": 3.3, "color": "#ffc078", "radius": 105, "intensity": 0.85, "switched": true}, {"x": 5.0, "y": 2.3, "color": "#ffd9a0", "radius": 90, "intensity": 0.7, "switched": true}, {"x": 3.6, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 6.4, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 8.3, "y": 6.6, "color": "#ff9a60", "radius": 85, "intensity": 0.5, "switched": true}, {"x": 4.0, "y": 8.0, "color": "#8ca4d8", "radius": 130, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.6, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 6.4, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}]},
       "npcs": [
         { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5.0, "y": 4.7 },
@@ -1262,6 +1264,7 @@ end
     "radio_room": {
       "type": "room_eh03a_radio_room", "door_sign": "Radio Room",
       "connections": { "west": "bridge" },
+      "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_radio_room.png",
       "lighting": {"mode": "on", "panels": false, "ambient": "#62707e", "darkAmbient": "#424a62", "lights": [{"x": 3.2, "y": 2.6, "color": "#ffcf90", "radius": 100, "intensity": 0.8}, {"x": 6.7, "y": 2.3, "color": "#68d098", "radius": 70, "intensity": 0.45}, {"x": 8.2, "y": 4.2, "color": "#ffd9a0", "radius": 80, "intensity": 0.6, "switched": true}, {"x": 1.8, "y": 3.9, "color": "#ffb070", "radius": 70, "intensity": 0.4, "switched": true}, {"x": 5.0, "y": 4.6, "color": "#8ca4d8", "radius": 120, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.2, "y": 1.9, "color": "#d8b878", "radius": 34, "intensity": 0.26}, {"x": 6.65, "y": 2.0, "color": "#60c890", "radius": 26, "intensity": 0.3}]},
       "npcs": [
         <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 3.5, v_gifts['conor'])) %>,
