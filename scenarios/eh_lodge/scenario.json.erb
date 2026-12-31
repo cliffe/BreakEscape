@@ -5402,9 +5402,10 @@
       },
       "door_sign": "Sea steps",
       "locked": true,
-      "lockType": "rfid",
-      "requires": "lodge_sea_bar",
-      "lockedHint": "Barred from the far side. Somebody would have to leave it open for you.",
+      <%# Owner, 30 Dec: a story lock like the undercroft's. No item ever opened it (lodge_sea_bar was a card that exists nowhere);
+          onGoBelow unlocks it when Wrona's favour is done. %>
+      "lockType": "story",
+      "lockedHint": "Barred from the far side: no card or key opens it. Somebody would have to leave it open for you.",
       "connections": {
         "west": "lodge_terrace",
         "north": "lodge_culvert"
@@ -5549,7 +5550,6 @@
       "door_sign": "Undercroft",
       "locked": true,
       "lockType": "story",
-      "requires": "lodge_rite_seal",
       "lockedHint": "No card or key opens this door. When you're ready to go below, talk to your handler.",
       "connections": {
         "west": "lodge_vestry",
@@ -6695,6 +6695,7 @@ CREDITS
     },
     "deduction": {
       "title": "Members' Night",
+      "cluePopup": true,
       "casebook": "book",
       "verdictBeat": "ink",
       "verdictNoun": {

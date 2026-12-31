@@ -29,7 +29,8 @@ test('M1: the sea steps open on go-below only with Wrona\'s tool, and the lamp e
     assert.equal(evalCond(unlocks[0].condition, {}), false);
     const room = sc.rooms.lodge_sea_steps;
     assert.notEqual(room.requires, 'lodge_gwen_card');
-    assert.ok(room.locked && room.requires, 'the sea steps stay shut until go-below');
+    assert.ok(room.locked && room.lockType === 'story', 'the sea steps stay shut until go-below: no card or key opens them');
+    assert.match(room.lockedHint, /no card or key opens it/);
     const wrona = JSON.stringify(sc.rooms).match(/"id":"lodge_harbour_lamp"/) || JSON.stringify(sc).includes('"id":"lodge_harbour_lamp"');
     assert.ok(wrona, 'the lamp exists in the scenario');
     const quest = sc.social.deduction.quests.ded_l_wrona;
