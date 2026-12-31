@@ -13716,6 +13716,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   role_reach_issues, role_reach_lines = role_reach || [[], []]
   player_role_issues += role_reach_issues
   player_role_issues += report.run_check('common', 'check_carried_record') { check_carried_record(json_data) }
+  player_role_issues += report.run_check('common', 'check_start_screens') { StartScreensCheck.check(json_data, repo_root) }
   # Only for the "is this item known" checks: any one role's kit may be in the game.
   report.run_check('common', 'fold_in_player_role_items', fallback: nil) { fold_in_player_role_items!(json_data) }
   writable_card_issues = report.run_check('common', 'check_writable_cards') { check_writable_cards(json_data) }

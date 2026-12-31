@@ -174,6 +174,20 @@ const PICTURE_DEFAULT = Object.freeze(['social']);
 // the test harness copy lists stay as they are)
 const NEED_ICONS = Object.freeze(['caffeine', 'thirst', 'hunger', 'rest', 'social', 'work']);
 /**
+ * Pure (thought pictures for a scenario's own needs): the picture-chat name for `need`. A built-in
+ * need (NEED_ICONS) keeps its own icon. Any other need uses the scenario's actionIcons[need] when
+ * that is a texture: "icon:<name>" stays as it is (assets/icons/<name>.png) and { "sprite": "x" }
+ * becomes "sprite:x" (assets/objects/x.png). A text glyph or nothing gives null, so the caller
+ * keeps today's picture. npc-world-bubbles.js pictureTexture reads the same three forms.
+ */
+export function needPicture(need, actionIcons = null) {
+    if (NEED_ICONS.includes(need)) return need;
+    const v = actionIcons && typeof actionIcons === 'object' ? actionIcons[need] : null;
+    if (typeof v === 'string' && v.startsWith('icon:') && v.length > 5) return v;
+    if (v && typeof v === 'object' && typeof v.sprite === 'string' && v.sprite) return `sprite:${v.sprite}`;
+    return null;
+}
+/**
  * Turn-back reasons (slice 18a, OFFICE_LIFE_PLAN 12.4). mindChanged: stops a second avoidance
  * turn-back in this need episode (only `avoid`). grumble: says a line or shows a picture.
  * fallback: re-selects for the same need with the target left out. parks: a fallback that finds
@@ -1212,7 +1226,8 @@ export class NPCNeedsSystem {
             if (!hearers.length) continue;   // nobody would learn: no line, no picture, no TTS request
             const topic = m.cfg.announce || 'news';
             const waited = s.newsWait?.id === id ? this.clockMs - s.newsWait.since : 0;
-            const first = m.satisfies.find(n => NEED_ICONS.includes(n));
+            const icons = this._actionIcons();
+            const first = m.satisfies.map(n => needPicture(n, icons)).find(Boolean);
             // SIMS-5 design R2 m7 (E7 for announces): with the player out of earshot of the teller the
             // telling still happens, as a picture; no line is taken from the bag, so none is voiced unheard
             const radius = chatterPool(topic, this._scenarioChatter(), this._rec(s).chatter, this._thoughtsOn(), this._holds).overhearRadius || OVERHEAR_RADIUS;
@@ -2751,7 +2766,8 @@ export class NPCNeedsSystem {
         const topic = chosen || this._grumbleTopic(s, reason);
         const need = s.job?.need;
         // Access 9.2: a caller's options ({ ignoreCooldown, icons }) win; icons: null is the topic's own picture
-        const icons = opts && 'icons' in opts ? opts.icons : (reason !== 'avoid' && NEED_ICONS.includes(need) ? [need] : null);
+        const own = reason !== 'avoid' && need ? needPicture(need, this._actionIcons()) : null;
+        const icons = opts && 'icons' in opts ? opts.icons : (own ? [own] : null);
         // SIMS-5 design R3 m1 (E7 for grumbles, as chatter and announces): with the player out of
         // earshot the grumble still shows, as a picture; no line is taken from the bag, so none is
         // voiced unheard. Mutters follow the same rule (a workaround's start line is as ambient as
@@ -5263,6 +5279,11 @@ export class NPCNeedsSystem {
         return typeof this.world.chatterConfig === 'function' ? this.world.chatterConfig() : undefined;
     }
 
+    /** The scenario's actionIcons (thought pictures for its own needs); null when the world has none. */
+    _actionIcons() {
+        return typeof this.world.actionIcons === 'function' ? (this.world.actionIcons() || null) : null;
+    }
+
     _tickChats() {
         for (const oid of [...this._chats.keys()].sort()) {
             const c = this._chats.get(oid);
@@ -6711,6 +6732,8 @@ export function createEngineWorld() {
         },
         // Scenario chatter pools (object, false, or undefined for the built-ins)
         chatterConfig: () => W().gameScenario?.chatter,
+        // Thought pictures for a scenario's own needs (needPicture above)
+        actionIcons: () => W().gameScenario?.actionIcons || null,
         // `"npcThoughts": false` (D77): picture chat is off too (same flag as npcThoughtsOn in npc-action-icons.js)
         npcThoughtsOn: () => W().gameScenario?.npcThoughts !== false,
         // Voiced chatter (slice 15): npc-needs-chatter.js speaks lines and runs exchange knots on

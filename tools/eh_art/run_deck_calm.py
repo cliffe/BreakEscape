@@ -30,20 +30,21 @@ SPRAY_ROWS = 112        # above this row the bow wave throws spray onto the bulw
 SPRAY = {(205, 218, 216), (186, 201, 199), (167, 181, 176), (161, 177, 170), (155, 171, 165), (149, 167, 160),
          (145, 163, 157)}
 
-# R'lyeh water, from rlyeh_joins.py (13, 20, 19), (22, 30, 29), (10, 14, 14), lifted in steps towards the horizon
-DEEP = (13, 20, 19)
+# Pass 6: the shared morning sea renders as (36, 54, 56) beside the rooms; this sheet renders as 1.02 * paint - 8, so
+# the open water nearest the ship is painted (43, 61, 63), and it pales in steps towards the horizon
+DEEP = (43, 61, 63)
 BANDS = [           # (first row, colour): the morning light on the water fades from the horizon down
-    (24, (58, 74, 72)),
-    (25, (40, 55, 54)),
-    (28, (32, 45, 44)),
-    (36, (26, 37, 36)),
-    (54, (22, 30, 29)),
-    (84, (17, 25, 24)),
+    (24, (88, 102, 100)),
+    (25, (72, 88, 88)),
+    (28, (63, 79, 80)),
+    (36, (57, 73, 74)),
+    (54, (52, 69, 70)),
+    (84, (47, 65, 67)),
     (130, DEEP),
 ]
-WATERLINE = (10, 14, 14)                    # the dark line where the hull meets still water
-REFLECT = ((23, 28, 28), (27, 32, 32))      # the grey hull mirrored in the water, with faint ripple rows
-RAIL_GLEAM = (38, 45, 44)                   # the light top rail, mirrored further out
+WATERLINE = (24, 33, 35)                    # the dark line where the hull meets still water
+REFLECT = ((52, 62, 64), (58, 68, 70))      # the grey hull mirrored in the water, with faint ripple rows
+RAIL_GLEAM = (74, 86, 86)                   # the light top rail, mirrored further out
 
 
 def sheet(path):

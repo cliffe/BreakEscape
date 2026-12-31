@@ -369,6 +369,10 @@ export const ART_SETS = {
         files: [
             tilemapTiledJSON('room_eh04k_run_deck', 'rooms/room_eh04k_run_deck.json'),
             image('eh04k_run_deck', 'art_holding/eh04k/room_eh04k_run_deck.png'),
+            // the Cthulhu fight: its own sea, then the bow waves (only while the ship runs), then the ship cut out
+            image('eh04k_run_deck_wake', 'art_holding/eh04k/room_eh04k_run_deck_wake.png'),
+            image('eh04k_run_deck_hull', 'art_holding/eh04k/room_eh04k_run_deck_hull.png'),
+            image('eh04k_run_deck_city', 'art_holding/eh04k/room_eh04k_run_deck_city.png'),   // the night city on the fight's horizon
             image('eh04k_lookout', 'art_holding/eh04k/objects/eh04k_lookout.png'),
             image('eh04k_sonar', 'art_holding/eh04k/objects/eh04k_sonar.png'),
             image('eh04k_radio', 'art_holding/eh04k/objects/eh04k_radio.png'),
@@ -956,6 +960,23 @@ export const ART_SETS = {
             image('eh04b_sensor', 'art_holding/eh04/objects/eh04b_sensor.png'),
             image('eh04b_strips', 'art_holding/eh04/objects/eh04b_strips.png'),
             image('room_eh04_lab_hut', 'art_holding/eh04/rooms/room_eh04_lab_hut.png'),
+        ],
+    },
+    // eh04 R'lyeh outdoor scenery; loaded when a room's outdoor.surround names one of them
+    eh04_surround: {
+        note: 'eh04 outdoor.surround layers (tools/eh_art/rlyeh_surround.py)',
+        files: [
+            image('eh04_surround_door_steps_sea', 'art_holding/eh04_surround/eh04_surround_door_steps_sea.png'),
+            image('eh04_surround_door_steps_city', 'art_holding/eh04_surround/eh04_surround_door_steps_city.png'),
+            image('eh04_surround_door_steps_ruins', 'art_holding/eh04_surround/eh04_surround_door_steps_ruins.png'),
+            image('eh04_surround_basin_sea', 'art_holding/eh04_surround/eh04_surround_basin_sea.png'),
+            image('eh04_surround_basin_ruins', 'art_holding/eh04_surround/eh04_surround_basin_ruins.png'),
+            image('eh04_surround_square_sea', 'art_holding/eh04_surround/eh04_surround_square_sea.png'),
+            image('eh04_surround_square_ruins', 'art_holding/eh04_surround/eh04_surround_square_ruins.png'),
+            image('eh04_surround_run_deck_sea', 'art_holding/eh04_surround/eh04_surround_run_deck_sea.png'),
+            image('eh04_surround_run_deck_city', 'art_holding/eh04_surround/eh04_surround_run_deck_city.png'),
+            image('eh04_surround_open_deck_sea', 'art_holding/eh04_surround/eh04_surround_open_deck_sea.png'),
+            image('eh04_surround_open_deck_ruins', 'art_holding/eh04_surround/eh04_surround_open_deck_ruins.png'),
         ],
     },
     // outdoor.surround engine test: script-drawn placeholders (tools/make_surround_placeholders.py), loaded when a
