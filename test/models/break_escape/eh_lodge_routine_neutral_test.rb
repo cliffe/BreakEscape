@@ -75,6 +75,10 @@ module BreakEscape
         assert_empty diff, "seed #{seed}: routine fields differ for #{diff.join(', ')}"
         # needsDepartLimit holds people at their posts by timing alone; the deal never changes it
         assert_equal self.class.lodge_data['needsDepartLimit'], data['needsDepartLimit'], "seed #{seed}: needsDepartLimit differs"
+        # Only the five suspects can be dealt the role; nobody else ever is. The message names nobody.
+        guilty = Array(data.dig('social', 'deduction', 'topicClues', 'dealt', 'guilty'))
+        refute_empty guilty, "seed #{seed}: the deal gives the role to someone"
+        assert_empty guilty - SUSPECTS, "seed #{seed}: someone outside the five suspects was dealt the role"
         (data['globalVariables'] || {}).each { |k, v| changed_globals << k unless base_globals.key?(k) && base_globals[k] == v }
       end
       assert_operator deal_ids.size, :>, 10, 'the seeds give many different deals'
@@ -116,9 +120,21 @@ module BreakEscape
           assert_includes [0, 12], v['jitterPct'], "#{n['id']} #{need} jitterPct"
         end
         first = n['needs'].values.first
-        # Suspects only: slice 2D7 gave the staff jitter 12 on every need, to spread their first trips across seeds
-        assert_equal 0, first['jitterPct'], "#{n['id']}: the first need has jitterPct 0" if first.is_a?(Hash) && SUSPECTS.include?(n['id'])
+        # Everybody with needs: the first need starts at the same level in every seed
+        assert_equal 0, first['jitterPct'], 'an NPC\'s first need has jitterPct 0' if first.is_a?(Hash)
       end
+    end
+
+    # The condition this file holds: all five suspects are treated exactly alike. The same rules and the same limits
+    # apply to each of them, nothing in anyone's routine is keyed to the role the deal hands out (the deal test above),
+    # and nobody outside the five can be dealt that role (also above). Failure messages name nobody.
+    test 'the five suspects share one rule set: the same social media rates, home hold and away timing' do
+      npcs = self.class.lodge_data['rooms'].values.flat_map { |r| r['npcs'] || [] }.index_by { |n| n['id'] }
+      five = SUSPECTS.map { |id| npcs.fetch(id) }
+      assert_equal 1, five.map { |n| n.dig('needs', 'social_media')&.slice('decayPerMin', 'urgentAt', 'jitterPct') }.uniq.size,
+                   'the five suspects have the same social media rates'
+      assert_equal 1, five.map { |n| n['needsMinHomeS'] }.uniq.size, 'the five suspects have the same home hold'
+      assert_equal 1, five.map { |n| n['awayTiming'] }.uniq.size, 'the five suspects have the same away timing'
     end
   end
 end
