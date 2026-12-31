@@ -43,7 +43,7 @@ VAR pq_ito_wants = ""
 { ito_met or ito_done(): -> hub }
 ~ ito_met = true
 { pq_ito_lost: -> hub }
-Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
+Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 -> hub
 
 === hub ===
@@ -71,7 +71,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I've got one ear on the set. Go ahead.
     Jun Ito: Yes?
 - back == 2:
     ~ back = 0
-    Jun Ito: {&Hello again. What's up?|Hi. One ear on the set, sorry. Yes?|Oh, hi. Go ahead.}
+    Jun Ito: {&Hello again. What's up?|Hi. Sorry, miles away. Yes?|Oh, hi. Go ahead.}
 - back == 1:
     ~ back = 2
 }
