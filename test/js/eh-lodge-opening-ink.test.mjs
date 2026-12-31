@@ -97,9 +97,12 @@ test('a re-talk after the opening does not replay it', () => {
   assert.ok(!said.join(' ').includes('SAFETYNET'));
 });
 
-test('the opening tells the player what the old call did: the bell, the vestry door and who they pass for', () => {
+test('the opening says what the job is: a cult in the club, a rite at high tide, find who is in it, and who they pass for', () => {
   const text = play(0).lines.map((l) => l.text).join('\n');
-  assert.match(text, /nine-thirteen the tide bell rang/);
-  assert.match(text, /vestry door/);
+  assert.match(text, /cult hiding inside this club/);
+  assert.match(text, /rite at high tide tonight/);
+  assert.match(text, /work out who's in it/);
   assert.match(text, /hoping to join/);
+  // Owner, 29 Dec: the tide bell and vestry door line was riddle-speak; it is gone from the opening
+  assert.doesNotMatch(text, /nine-thirteen|vestry door|tide bell/);
 });

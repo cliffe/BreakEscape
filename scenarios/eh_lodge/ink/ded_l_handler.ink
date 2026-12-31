@@ -158,18 +158,14 @@ This case's progress won't carry over. Start over won't help.
 === brief_call ===
 // lint: call-knot
 {
-- call_is_callback: You called back. Good. The tide bell rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
-- call_answer_seconds > 10: Took your sweet time. The tide bell didn't. It rang at nine-thirteen, and my sensor saw the vestry door open. #complete_task:lodge_answer_handler
-- else: The tide bell rang at nine-thirteen. The same minute, my sensor saw the vestry door open. #complete_task:lodge_answer_handler
+- call_is_callback: You called back. Good.
+- call_answer_seconds > 10: Took your sweet time.
 }
-+ [Who opened it? #kind:ask]
-    The sensor only saw the door move, and the bell rang with it. That's what you're there to find out.
-+ [Go on. #kind:say]
-- I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them.
+I run the small SAFETYNET desk that gets the cases nobody else wants. This is one of them. #complete_task:lodge_answer_handler
 We've traced what looks like ENTROPY activity to the Athenaeum. One or two of the five members are dealing with them.
 Find out who, and what for. As far as the lodge knows, you're a hopeful new member.
 The staff aren't involved. Leave them out of it.
-Each member has five cards in your casebook: where they were when the bell rang, two interests and two belongings.
+Each member has five cards in your casebook: where they were earlier tonight, two interests and two belongings.
 What people tell you may not be true. What you find yourself is.
 -> brief_key ->
 // A game made before the turn call (no lodge_turn_on in its scenario) never rings it: the rules it carries are said here, as before
@@ -201,7 +197,7 @@ What people tell you may not be true. What you find yourself is.
 + [Go on. #kind:say]
 - The key has three lines. Match one and they're in on it.
 One: a pendant of pale gold.
-Two: at the quay steps when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
+Two: down at the quay steps tonight, and keen on drowned bells. A lifeboat medal rules it out.
 Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo. #delivery: slow, dry
 ->->
 
@@ -453,7 +449,7 @@ Win people over and they'll take your questions.
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
 Read the key on the board closely. It has three lines.
 One: a pendant of pale gold.
-Two: at the quay steps when the bell rang, and keen on drowned bells. A lifeboat medal rules it out.
+Two: down at the quay steps tonight, and keen on drowned bells. A lifeboat medal rules it out.
 Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo.
 -> hub.choices
 

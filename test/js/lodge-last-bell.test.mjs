@@ -156,10 +156,12 @@ test('a call ended early still leaves both opening tasks doable: the pick-up lin
     const board = lodge.triggers.find((t) => t.id === 't_lodge_board_read');
     assert.equal(board.condition, undefined);
     const ink = readFileSync(new URL('../../scenarios/eh_lodge/ink/ded_l_handler.ink', import.meta.url), 'utf8');
-    const opening = ink.split('=== brief_call ===')[1].split('+ [')[0];
-    const lines = opening.split('\n').filter((l) => /vestry door open/.test(l));
-    assert.equal(lines.length, 3);
-    for (const l of lines) assert.match(l, /#complete_task:lodge_answer_handler$/);
+    const opening = ink.split('=== brief_call ===')[1].split('-> brief_key ->')[0];
+    // The pick-up line: one line every caller hears, before any choice, ticks the task
+    assert.ok(!opening.includes('+ ['), 'no choice before the pick-up line');
+    const lines = opening.split('\n').filter((l) => /#complete_task:lodge_answer_handler/.test(l));
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /^I run the small SAFETYNET desk.*#complete_task:lodge_answer_handler$/);
 });
 
 async function openRoute(sim, g) {
