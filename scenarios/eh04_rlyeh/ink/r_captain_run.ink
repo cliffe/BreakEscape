@@ -117,7 +117,7 @@ Captain Abena Owusu: He's coming up. We ram him. Take the wheel, head straight a
     ~ v_lamp_wheel = "green"
 }
 ~ v_turned = true
-Captain Abena Owusu: Go. #set_global:v_turned:true #exit_conversation
+Captain Abena Owusu: Good. Now go. #set_global:v_turned:true #exit_conversation
 -> start
 
 // RY37: offered only when nobody was stopped and the lost ram has played. Opened by the captain's own mapping on the
