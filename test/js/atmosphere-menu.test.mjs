@@ -22,10 +22,11 @@ put('music/music-controller.js', 'export default { getState() { return {}; } };\
 put('ui/info-label.js', 'export function setHudLabel() {}\nexport function clearHudLabel() {}\n');
 put('systems/player-combat.js', 'export function attacksDisabled() { return false; }\n');
 put('ui/display-settings.js',
-    'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [], ATMOSPHERE_LEVELS = [], TEXT_ADVANCE_MODES = [], ROOM_LIGHTING_MODES = [], DEFAULTS = {};\n' +
+    'export const UI_THEMES = [], SIZE_STEPS = [], HEALTH_STYLES = [], ATMOSPHERE_LEVELS = [], TEXT_ADVANCE_MODES = [], ROOM_LIGHTING_MODES = [], SHADOW_STYLES = [], DEFAULTS = {};\n' +
     'export function hasGameSettings() { return false; }\nexport function resetGameSettings() {}\n' +
     'export function textAdvanceMode() { return "auto"; }\n' +
     'export function roomLightingMode() { return "full"; }\n' +
+    'export function shadowStyleMode() { return "gradient"; }\n' +
     'export function getDisplaySettings() { return globalThis.__ds; }\n' +
     'export function updateDisplaySettings(c) { globalThis.__ds = { ...globalThis.__ds, ...c }; globalThis.__dsCalls.push(c); }\n' +
     'export function missionTheme() { return null; }\n');
@@ -126,4 +127,18 @@ test('Reset lifts the governor cap as well as restoring the defaults', () => {
     const reset = src.slice(src.indexOf("'.game-menu-reset'"), src.indexOf('_renderAtmosphereRows(page, s) {'));
     assert.match(reset, /updateDisplaySettings\(\{ \.\.\.DEFAULTS, atmosphereOff: \[\] \}\)/);
     assert.match(reset, /window\.atmosphere\?\.clearAutoCap\?\.\(\)/);
+});
+
+test('the Shadows select is disabled while no drop shadows are drawn', () => {
+    const { reg, menu, page } = setup({ sc: { atmosphere: { dropShadows: true, dust: true } } });
+    reg.registerEffect('dropShadows', { build: () => ({}) });
+    const select = {};
+    const withSelect = { querySelector: (sel) => (sel.includes('shadowStyle') ? select : page.querySelector(sel)) };
+    const sync = (level, off = []) => { reg.setLevel(level); globalThis.__ds = { atmosphereOff: off }; menu._renderAtmosphereRows(withSelect, globalThis.__ds); return select.disabled; };
+    assert.equal(sync('full'), false);
+    assert.equal(sync('reduced'), false, 'drop shadows are cheap: they run at Reduced');
+    assert.equal(sync('off'), true);
+    assert.equal(sync('full', ['dropShadows']), true);
+    window.gameScenario = scenario;   // a mission with no dropShadows
+    assert.equal(sync('full'), true);
 });
