@@ -352,3 +352,37 @@ test('a pick on another finding moves the pick, and Run acts on the finding the 
     assert.deepEqual(h.calls.filter(c => c[0] === 'technique').map(c => c[2].findingId), ['web01.web.old_banner']);
     h.end();
 });
+
+test('the commands panel is the console\'s own log: read-only, followed live, gone when closed', async () => {
+    store.clear();
+    const h = await mount(loadFixture('techniques'), { params: { skin: 'gui' } });
+    const panel = () => root(h).querySelector('.nv-details .network-term-logpanel');
+    const F = await imp('minigames/network-view/terminal-format.js');
+    assert.equal(panel(), null, 'nothing drawn while hidden');
+    await click(h, '[data-details-toggle]');
+    const rows = () => panel().querySelectorAll('.network-term-line-out').length;
+    const id = loadFixture('techniques').footholds[0].id;
+    assert.ok(panel(), 'the log panel');
+    assert.equal(panel().getAttribute('role'), 'log');
+    assert.equal(panel().querySelector('input, button, textarea'), null, 'read-only');
+    assert.equal(rows(), F.logFor(id).lines.length);
+    F.appendLine(F.logFor(id), [{ text: 'a later <b>line</b>' }]);
+    assert.equal(rows(), F.logFor(id).lines.length, 'follows the log');
+    assert.ok(panel().textContent.includes('a later <b>line</b>'), 'as text');
+    assert.equal(root(h).querySelector('[data-details-console]').hidden, false, 'a way to the full console');
+    const old = panel();
+    await click(h, '[data-details-close]');
+    assert.equal(panel(), null);
+    assert.equal(old.isConnected, false);
+    await click(h, '[data-details-toggle]');
+    await click(h, '[data-details-console]');
+    assert.ok(root(h).querySelector('.network-term'), 'the full console');
+    assert.equal(panel(), null, 'the map and its panel are gone');
+    h.end();
+    store.clear();
+});
+
+test('CSS: on a phone the open commands stay in the flow, over neither Run nor the result', () => {
+    assert.doesNotMatch(CSS, /\.nv-details\[data-open="true"\] \{[^}]*position: absolute/);
+    assert.match(CSS, /\.nv-details \.network-term-log \{\s*height: clamp\(60px, 16vh, 140px\);/);
+});

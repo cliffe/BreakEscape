@@ -285,6 +285,8 @@ export class NetworkViewMinigame extends MinigameScene {
             maskedView: () => this.terminalView(),
             // The map layout's details panel: the console's own log, read-only, and whether the console can open
             readLog: () => this.opsLog(false),
+            // The key the read-only panel follows the log by: none until there is a log
+            logKey: () => (this.opsLog(false) ? (this.footholdId || this.view?.id) : null),
             canConsole: () => this.canSwitch('cli'),
             requestClose: () => { later(() => this.complete(false)); },
             requestSkin: (name) => {

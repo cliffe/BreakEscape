@@ -26,6 +26,7 @@ import {
     techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
     refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines
 } from './ops-model.js';
+import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
@@ -58,7 +59,7 @@ export const MAP_TEXT = Object.freeze({
     detailsTitle: 'Commands this screen runs',
     closeDetails: 'Close commands',
     lookAgain: 'Look again',
-    noCommands: 'No commands yet.',
+    fullConsole: 'Open the full console',
     noItem: 'Not in your bag right now.',
     worked: 'Worked',
     failed: 'Did not work',
@@ -160,7 +161,8 @@ export class MapRenderer extends PanelsRenderer {
         this.hintError = new Map();
         this.detailsOpen = readDetailsOpen();
         this.details = null;
-        this._logShown = null;
+        this.logPanel = null;
+        this.logPanelKey = null;
     }
 
     mount(root, ctx) {
@@ -172,6 +174,7 @@ export class MapRenderer extends PanelsRenderer {
 
     unmount() {
         this.game?.classList?.remove('nv-game');
+        this.closeLog();
         if (this.details?.parentNode) this.details.parentNode.removeChild(this.details);
         this.details = null;
         this.titleUnplug?.remove?.();
@@ -704,7 +707,7 @@ export class MapRenderer extends PanelsRenderer {
     // -----------------------------------------------------------------------------------------
 
     buildDetails() {
-        if (typeof document === 'undefined' || !this.ctx?.readLog) return;
+        if (typeof document === 'undefined' || !this.ctx?.logKey) return;
         const host = this.frame && this.frame !== this.game ? this.frame : this.game?.parentNode;
         if (!host) return;
         const doc = host.ownerDocument || document;
@@ -713,62 +716,63 @@ export class MapRenderer extends PanelsRenderer {
         box.hidden = true;
         box.innerHTML = `<div class="nv-details-bar">`
             + `<button type="button" class="nv-details-toggle" data-details-toggle aria-expanded="false" aria-controls="nv-details-log"></button>`
+            + `<button type="button" class="nv-details-console" data-details-console>${MAP_TEXT.fullConsole}</button>`
             + `<button type="button" class="nv-details-close" data-details-close aria-label="${MAP_TEXT.closeDetails}">\u00d7</button></div>`
-            + `<div class="nv-details-log pixel-scroll" id="nv-details-log" role="log" aria-label="${MAP_TEXT.detailsTitle}" tabindex="0"></div>`;
+            + `<div class="nv-details-log" id="nv-details-log" role="region" aria-label="${MAP_TEXT.detailsTitle}"></div>`;
         host.appendChild(box);
         this.details = box;
         this._on(box, 'click', (e) => {
+            if (e.target?.closest?.('[data-details-console]')) {
+                e.preventDefault?.();
+                // After this press is over: the switch takes this whole layout down
+                Promise.resolve().then(() => this.ctx?.requestSkin?.('cli'));
+                return;
+            }
             const toggle = e.target?.closest?.('[data-details-toggle]');
             if (toggle || e.target?.closest?.('[data-details-close]')) {
                 e.preventDefault?.();
                 this.detailsOpen = toggle ? !this.detailsOpen : false;
                 writeDetailsOpen(this.detailsOpen);
-                this._logShown = null;
                 this.updateDetails();
+                this.keepResultInView();
             }
         });
         this.updateDetails();
     }
 
-    /** Draw the details panel from the log: hidden with no log (a view with no ops), lines only while open. */
+    /** The commands take room from the map and panel: a Run's answer stays in view. */
+    keepResultInView() {
+        const said = this.panelElement(this.chosen)?.querySelector?.('.nv-result');
+        if (said) this.showResultBox(said.closest('[data-finding]'));
+    }
+
+    /** The panel is hidden with no log (a view with no ops); the log is drawn only while it is open. */
     updateDetails() {
         const box = this.details;
         if (!box) return;
-        const log = this.ctx?.readLog?.() || null;
-        box.hidden = !log;
-        if (!log) return;
+        const key = this.ctx?.logKey?.() || null;
+        box.hidden = !key;
+        const open = !!key && this.detailsOpen;
         const toggle = box.querySelector('[data-details-toggle]');
         toggle.textContent = this.detailsOpen ? MAP_TEXT.hideDetails : MAP_TEXT.showDetails;
-        toggle.setAttribute('aria-expanded', this.detailsOpen ? 'true' : 'false');
-        box.dataset.open = this.detailsOpen ? 'true' : 'false';
-        box.querySelector('[data-details-close]').hidden = !this.detailsOpen;
+        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+        box.dataset.open = open ? 'true' : 'false';
+        box.querySelector('[data-details-close]').hidden = !open;
+        box.querySelector('[data-details-console]').hidden = !open || this.ctx?.canConsole?.() !== true;
         const pane = box.querySelector('.nv-details-log');
-        pane.hidden = !this.detailsOpen;
-        if (!this.detailsOpen) return;
-        const lines = Array.isArray(log.lines) ? log.lines : [];
-        const stamp = `${lines.length}:${lines.length ? lines[lines.length - 1].map(s => s.text).join('') : ''}`;
-        if (stamp === this._logShown) return;
-        this._logShown = stamp;
-        const doc = pane.ownerDocument;
-        pane.textContent = '';
-        if (!lines.length) {
-            const p = doc.createElement('div');
-            p.className = 'nv-log-line nv-log-note';
-            p.textContent = MAP_TEXT.noCommands;
-            pane.appendChild(p);
-        }
-        for (const line of lines) {
-            const div = doc.createElement('div');
-            div.className = 'nv-log-line';
-            for (const s of line) {
-                const span = doc.createElement('span');
-                if (s.cls) span.className = `nv-log-${s.cls}`;
-                span.textContent = s.text;
-                div.appendChild(span);
-            }
-            pane.appendChild(div);
-        }
-        pane.scrollTop = pane.scrollHeight;
+        pane.hidden = !open;
+        if (!open || this.logPanelKey !== key) this.closeLog();
+        if (!open) return;
+        if (this.logPanel) { this.logPanel.refresh(); return; }
+        this.logPanel = mountLogPanel(pane, key);
+        this.logPanelKey = key;
+        pane.querySelector('.network-term-logpanel')?.setAttribute('tabindex', '0');
+    }
+
+    closeLog() {
+        this.logPanel?.destroy();
+        this.logPanel = null;
+        this.logPanelKey = null;
     }
 
     testState() {

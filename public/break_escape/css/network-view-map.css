@@ -686,32 +686,59 @@
     display: none;
 }
 
-/* Open, at most a third of the window's height */
-.nv-details-log,
-.nv-details .network-term-log {
-    height: clamp(72px, 24vh, 180px);
-    margin: 0 8px 8px;
-    padding: 4px 6px;
-    overflow-y: auto;
+.nv-details-console {
+    min-height: 32px;
+    margin-left: auto;
+    padding: 0 8px;
     border: 2px solid #2d3a44;
-    background: #0a0f13;
-    color: #e8eef2;
-    font-family: 'VT323', monospace;
+    border-radius: 0;
+    background: none;
+    color: #9ee6ff;
+    font: inherit;
     font-size: 16px;
-    line-height: 20px;
+    cursor: pointer;
+}
+
+.nv-details-console:hover {
+    color: #ffe680;
+}
+
+.nv-details-console:focus-visible {
+    outline: 2px solid #ffe680;
+    outline-offset: -2px;
+}
+
+.nv-details-console[hidden] + .nv-details-close {
+    margin-left: auto;
+}
+
+.nv-details-console[hidden] {
+    display: none;
+}
+
+.nv-details-console:not([hidden]) + .nv-details-close {
+    margin-left: 0;
+}
+
+/* The console's own log, read-only: open, at most a quarter of the window's height */
+.nv-details-log {
+    display: flex;
+    flex-direction: column;
 }
 
 .nv-details-log[hidden] {
     display: none;
 }
 
-.nv-log-line {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-}
-
-.nv-log-note {
-    color: #868d93;
+.nv-details .network-term-log {
+    flex: none;
+    height: clamp(72px, 24vh, 180px);
+    margin: 0 8px 8px;
+    padding: 4px 6px;
+    color: #e8eef2;
+    font-family: 'VT323', monospace;
+    font-size: 16px;
+    line-height: 20px;
 }
 
 /* Unplug in the title bar, beside the switch, at every size, the same size as the switch */
@@ -851,6 +878,7 @@
 
 @media (pointer: coarse) {
     .nv-details-toggle,
+    .nv-details-console,
     .nv-details-close,
     .network-view-minigame .nv-back {
         min-height: 44px;
@@ -965,25 +993,11 @@
     }
 }
 
-/* Phones (upright and short landscape): open commands are a sheet over the panel, never squeezing it */
+/* Phones (upright and short landscape): a low log, in the page's flow, so it covers neither Run nor the answer */
 @media (max-width: 600px) and (min-height: 500.02px), (orientation: landscape) and (max-height: 460px) {
-    .nv-details[data-open="true"] {
-        position: absolute;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 5;
-        max-height: 70%;
-        border: 2px solid #4aa3d8;
-        box-shadow: 0 -4px 0 rgba(0, 0, 0, 0.5);
-    }
-
-    .nv-details[data-open="true"] .nv-details-log,
-    .nv-details[data-open="true"] .network-term-log {
-        height: auto;
-        min-height: 120px;
-        max-height: calc(70vh - 60px);
-        flex: 1 1 auto;
+    .nv-details .network-term-log {
+        height: clamp(60px, 16vh, 140px);
+        margin-bottom: 4px;
     }
 }
 
