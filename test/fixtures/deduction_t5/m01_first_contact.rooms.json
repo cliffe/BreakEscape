@@ -1514,8 +1514,7 @@
                 ],
                 "useSeconds": 15
               },
-              "observations": "A water cooler with a stack of paper cups beside it.",
-              "referenced": true
+              "observations": "A water cooler with a stack of paper cups beside it."
             },
             {
               "id": "graham_pc",
@@ -1549,8 +1548,7 @@
                 "useSeconds": 40
               },
               "observations": "A recruitment tracker, half full of candidate names.",
-              "locked": false,
-              "referenced": true
+              "locked": false
             },
             {
               "id": "main_office_area_safe_3",
