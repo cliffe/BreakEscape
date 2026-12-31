@@ -36,7 +36,7 @@ import { parse, complete } from './terminal-grammar.js';
 import {
     logFor, appendLine, localLines, cleanText, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL
 } from './terminal-format.js';
-import { promptMark } from './cli-gen/framework-console.js';
+import { promptMark, creds as credsListing, MASKED_SECRET } from './cli-gen/framework-console.js';
 
 export const HISTORY_MAX = 50;
 export const BACK_LABEL = 'Back to all commands';
@@ -55,8 +55,39 @@ const span = (text, cls) => (cls ? { text: String(text), cls } : { text: String(
 
 let counter = 0;
 
+// `creds` shows a held password exactly where the Captured passwords list shows it (ui/captured-passwords.js): every
+// row that list would draw, drawn the same way, by the stylesheet from a data-value attribute. The value is never a
+// span's text, so it is in no log text, history line, Tab match or test state; it is kept here, by the log line that
+// draws it, and goes when the log drops that line.
+const SECRETS = new WeakMap();
+const MAX_VALUE = 200;
+const MAX_LABEL = 80;
+const CREDS_SCREEN = 'signin';
+
+/** The rows the Captured passwords list would draw for a sign-in screen, as `{ owner, source, where, value }`. */
+export function credsRows(rows) {
+    const text = (v) => (typeof v === 'string' ? v.slice(0, MAX_LABEL) : '');
+    const out = [];
+    for (const row of (Array.isArray(rows) ? rows : [])) {
+        const value = isObj(row) ? row.value : null;
+        if (typeof value !== 'string' || !value || value.length > MAX_VALUE) continue;
+        out.push({ owner: text(row.owner), source: text(row.source), where: text(row.where), value });
+    }
+    return out;
+}
+
+/** The default reader: the Captured passwords request a sign-in screen makes. No list on this mission: none held. */
+async function readCapturedPasswords() {
+    const mod = await import('../../ui/captured-passwords.js');
+    if (!mod.capturedPasswordsEnabled(CREDS_SCREEN)) return [];
+    const answer = await mod.loadCapturedPasswords({ screen: CREDS_SCREEN });
+    return answer.rows;
+}
+
 export class TerminalRenderer {
-    constructor() {
+    /** `options.readCreds()` (tests): resolves to the Captured passwords rows, or throws; default: the real request. */
+    constructor(options = {}) {
+        this.readCreds = typeof options?.readCreds === 'function' ? options.readCreds : readCapturedPasswords;
         this.root = null;
         this.ctx = null;
         this.view = null;
@@ -233,6 +264,7 @@ export class TerminalRenderer {
         const doc = this.root.ownerDocument;
         let added = false;
         for (let i = from; i < lines.length; i++) {
+            const secret = SECRETS.get(lines[i]);
             const el = doc.createElement('div');
             el.className = lines[i].some(s => s.w !== undefined) ? 'network-term-line-out network-term-row' : 'network-term-line-out';
             for (const s of lines[i]) {
@@ -242,7 +274,11 @@ export class TerminalRenderer {
                 if (s.cls) cls.push(s.cls);
                 part.className = cls.join(' ');
                 if (s.w !== undefined && Number.isInteger(s.w)) part.style.minWidth = `${s.w}ch`;
-                part.textContent = s.text;
+                if (secret && s === lines[i][secret.at]) {
+                    // Drawn as the Captured passwords list draws it: by the stylesheet, from the attribute
+                    part.classList.add('network-term-secret');
+                    part.dataset.value = secret.value;
+                } else part.textContent = s.text;
                 el.appendChild(part);
             }
             this.logEl.appendChild(el);
@@ -582,8 +618,31 @@ export class TerminalRenderer {
             case 'back':
                 if (result.mode) this.mode = { ...result.mode };
                 return;
+            case 'msf.creds':
+                logLocal(result);
+                this._readCreds();
+                return;
             default: logLocal(result);
         }
+    }
+
+    /** `creds`: after the loading line, the held passwords as the Captured passwords list has them, or what to do next. */
+    async _readCreds() {
+        const log = this._log(true);
+        if (!log) return;
+        let rows = null;
+        try { rows = credsRows(await this.readCreds()); } catch (e) { rows = null; }
+        const lines = credsListing(rows);
+        const first = rows ? lines.length - rows.length : lines.length;
+        lines.forEach((spans, i) => {
+            if (!appendLine(log, spans)) return;
+            const row = i >= first ? rows[i - first] : null;
+            if (!row) return;
+            const line = log.lines[log.lines.length - 1];
+            const at = line.findIndex(s => s.text.trim() === MASKED_SECRET);
+            if (at >= 0) SECRETS.set(line, { at, value: row.value });
+        });
+        if (this.root) this._syncLog();
     }
 
     /** `clear`: the screen empties; the log keeps its lines (a later skin switch draws from here on). */

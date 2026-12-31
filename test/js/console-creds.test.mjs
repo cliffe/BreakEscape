@@ -1,0 +1,135 @@
+// `creds` in the Terminal: the Captured passwords rows, shown where that list shows them, never as text.
+// Run with: node test/js/console-creds.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadFixture } from './support/network-view-harness.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const tmp = mkdtempSync(join(tmpdir(), 'console-creds-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
+writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
+const copyFolder = (rel) => {
+    for (const name of readdirSync(join(js, rel))) {
+        const sub = `${rel}/${name}`;
+        if (statSync(join(js, sub)).isDirectory()) copyFolder(sub);
+        else if (name.endsWith('.js')) { mkdirSync(dirname(join(tmp, sub)), { recursive: true }); writeFileSync(join(tmp, sub), readFileSync(join(js, sub), 'utf8')); }
+    }
+};
+copyFolder('minigames/network-view');
+const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
+const { TerminalRenderer, credsRows } = await load('network-view-terminal.js');
+const { offers: offersOf } = await load('view-controls.js');
+const { commandFor } = await load('terminal-grammar.js');
+const FMT = await load('terminal-format.js');
+const { MASKED_SECRET } = await load('cli-gen/framework-console.js');
+
+const SECRET = 'Tr0ub4dor&3';
+const HOSTILE = '<img src=x onerror="window.__pwned=1">';
+const view = () => JSON.parse(JSON.stringify({ ...loadFixture('swept_hosts').footholds[0], techniques: loadFixture('techniques').techniques }));
+let n = 0;
+const flush = () => new Promise(r => setTimeout(r, 0));
+
+function setup(readCreds) {
+    document.body.innerHTML = '';
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    window.pauseKeyboardInput = () => {};
+    const footholdId = `creds_${(n += 1)}`;
+    FMT.logFor(footholdId, { create: true });
+    const t = { root, footholdId, calls: [] };
+    const v = view();
+    t.r = new TerminalRenderer({ readCreds });
+    t.r.mount(root, { perform: (o) => t.calls.push(o), requestClose() {}, requestSkin() { return false; } });
+    t.r.render(v, offersOf(v, {}).map(o => ({ ...o, command: commandFor(o, v) })), { footholdId });
+    t.input = root.querySelector('input');
+    t.enter = async (text) => {
+        t.input.value = text;
+        t.input.form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        await flush();
+        await flush();
+    };
+    t.lines = () => [...root.querySelectorAll('.network-term-line-out')];
+    t.text = () => t.lines().map(e => e.textContent).join('\n');
+    return t;
+}
+
+const rows = [
+    { id: 'a', value: SECRET, source: 'captured', where: 'Phish page', owner: 'R. Patel' },
+    { id: 'b', value: 'x'.repeat(201), source: 'found', where: 'Too long' },
+    { id: 'c', value: '', source: 'found', where: 'Empty' },
+    { id: 'd', value: 'pw2', source: 'cracked', where: HOSTILE, owner: HOSTILE }
+];
+
+test('creds rows are the ones the Captured passwords list draws', () => {
+    const out = credsRows(rows);
+    assert.deepEqual(out.map(r => r.where), ['Phish page', HOSTILE]);
+    assert.deepEqual(credsRows(null), []);
+});
+
+test('creds reads the store once and draws each row its list shows, the value by attribute only', async () => {
+    let asked = 0;
+    const t = setup(async () => { asked += 1; return rows; });
+    await t.enter('msfconsole');
+    await t.enter('creds');
+    assert.equal(asked, 1);
+    assert.equal(t.calls.length, 0, 'creds sends no offer');
+    const cells = [...t.root.querySelectorAll('.network-term-secret')];
+    assert.deepEqual(cells.map(c => c.dataset.value), [SECRET, 'pw2'], 'readable where the list shows it');
+    for (const c of cells) assert.equal(c.textContent, '', 'never as text');
+    const text = t.text();
+    assert.ok(!text.includes(SECRET), 'not in the page text');
+    assert.ok(text.includes('R. Patel') && text.includes('Phish page'));
+    assert.ok(!text.includes('Too long') && !text.includes('Empty'), 'rows the list drops are dropped');
+    // the log, the test state and the history hold no value
+    const log = FMT.logFor(t.footholdId);
+    assert.ok(!JSON.stringify(log.lines).includes(SECRET));
+    assert.ok(JSON.stringify(log.lines).includes(MASKED_SECRET));
+    assert.ok(!JSON.stringify(t.r.testState()).includes(SECRET));
+    assert.deepEqual(t.r.history, ['msfconsole', 'creds']);
+});
+
+test('a hostile owner or where is drawn as text only', async () => {
+    window.__pwned = 0;
+    const t = setup(async () => rows);
+    await t.enter('msfconsole');
+    await t.enter('creds');
+    assert.equal(t.root.querySelectorAll('img').length, 0);
+    assert.ok(t.text().includes('<img'), t.text());
+    assert.equal(window.__pwned, 0);
+});
+
+test('empty and failed each say what to do next; loading comes first', async () => {
+    const e = setup(async () => []);
+    await e.enter('msfconsole');
+    await e.enter('creds');
+    const et = e.text();
+    assert.match(et, /Reading the credentials store/);
+    assert.match(et, /type creds again/);
+    const f = setup(async () => { throw new Error('offline'); });
+    await f.enter('msfconsole');
+    await f.enter('creds');
+    assert.match(f.text(), /Type creds to try again/);
+    assert.equal(f.root.querySelectorAll('.network-term-secret').length, 0);
+});
+
+test('a redraw after a skin switch draws the same value from the kept log line', async () => {
+    const t = setup(async () => rows.slice(0, 1));
+    await t.enter('msfconsole');
+    await t.enter('creds');
+    t.r.unmount();
+    const again = new TerminalRenderer({ readCreds: async () => [] });
+    again.mount(t.root, { perform() {}, requestClose() {}, requestSkin() { return false; } });
+    const v = view();
+    again.render(v, offersOf(v, {}), { footholdId: t.footholdId });
+    assert.deepEqual([...t.root.querySelectorAll('.network-term-secret')].map(c => c.dataset.value), [SECRET]);
+});
+
+test('the stylesheet draws the value from the attribute', () => {
+    const css = readFileSync(join(here, '../../public/break_escape/css/network-view-minigame.css'), 'utf8');
+    assert.match(css, /\.network-term-secret::before\s*\{\s*content:\s*attr\(data-value\)/);
+});
