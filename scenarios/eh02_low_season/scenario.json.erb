@@ -178,11 +178,11 @@ end
       "worksOn": { "class": "misconfig", "families": ["open_screens"] } },
     "default_logins": { "name": "Default logins", "group": "hacking",
       "summary": "Signs in with the account a service came with from its maker, wherever nobody has changed it.",
-      "sentence": "Signs in to a device on the hotel Wi-Fi with the account its maker shipped and nobody changed.",
+      "sentence": "Signs in to a device on the hotel Wi-Fi with the maker's account nobody changed.",
       "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
     "borrowed_authority": { "name": "Borrowed authority", "group": "social",
-      "summary": "Uses the name of someone in charge, so staff do what you ask.",
-      "sentence": "Uses the name of someone in charge, so staff do what you ask without checking.",
+      "summary": "Uses the name of someone in charge, so people do what you ask.",
+      "sentence": "Uses the name of someone in charge, so people do what you ask without checking.",
       "worksOn": { "class": "talk" } },
     "favour": { "name": "Favour for a favour", "group": "social",
       "summary": "People who owe you a favour hand things over.",
@@ -215,7 +215,7 @@ v_roles = [
       'saved_cards' => [], 'observations' => 'A handheld copier for key cards.' },
     { 'type' => 'technique_card', 'id' => 'card_borrowed_authority', 'name' => 'Technique: Borrowed authority',
       'technique_card' => 'borrowed_authority', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
-      'observations' => 'Use the name of someone in charge, and staff do what you ask.' }]],
+      'observations' => 'Use the name of someone in charge, and people do what you ask.' }]],
   ['private_eye', 'The Private Eye', 'Reads the scene. Carries a revolver.',
    [v_gun.merge('id' => 'v_role_revolver'), v_prints.merge('id' => 'v_role_prints_pe')]]
 ]
