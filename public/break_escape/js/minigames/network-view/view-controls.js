@@ -269,6 +269,9 @@ export async function runAttack(useOffer, list, view, send) {
     let out = { sent: false };
     for (let i = 0; i < steps.length; i++) {
         out = await send(steps[i], i);
+        // The use turned away after its check: the caller says so (`turnedAway`)
+        if (i > 0 && out?.sent === false) return { ...out, turnedAway: 'after-check' };
+        if (i === 0 && out?.sent === false && steps.length > 1) return { ...out, turnedAway: 'before-check' };
         if (i < steps.length - 1 && !(out?.sent && runGoesOn(out.answer))) return out;
     }
     return out;

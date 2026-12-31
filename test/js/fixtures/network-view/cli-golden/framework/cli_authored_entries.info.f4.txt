@@ -1,7 +1,6 @@
 [head|Module: ]exploit/multi/rtsp/tarnwick_viewline_settings_review
 [head|Name: ]Settings review
 [head|Rank: ]normal
-[head|Disclosed: ]2024-06-25
 [head|Check: ]Yes
 [head|Description: ]For a setting somebody left open by mistake.
 [head|References:]

@@ -419,7 +419,13 @@ const classOpen = (finding, shown) => (finding?.status === 'confirmed' && findin
 const CLI_KIND_KEYS = ['title', 'module', 'script', 'advisories', 'output'];
 
 function maskFinding(f, shown) {
-    if (!f || typeof f !== 'object' || classOpen(f, shown)) return f;
+    if (!f || typeof f !== 'object') return f;
+    if (classOpen(f, shown)) {
+        // The server sends a written advisory only once the kind shows: an id already on screen must not change
+        if (!f.cli || !f.cli.advisories) return f;
+        const { advisories, ...cli } = f.cli;
+        return { ...f, cli };
+    }
     const out = { ...f, kindHidden: true };
     delete out.class;
     if (out.cli && typeof out.cli === 'object') {

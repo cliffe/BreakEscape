@@ -45,9 +45,17 @@ export function findingCli(finding, service) {
     };
     const seed = finding?.id ?? alias;
     out.advisories = Array.isArray(cli.advisories) ? cli.advisories.slice() : [advisoryId(seed)];
-    out.disclosure = disclosureDate(seed);
+    out.disclosure = dateFor(out.advisories[0], seed);
     if (Array.isArray(cli.output)) out.output = cli.output.slice();
     return out;
+}
+
+/** A date in the advisory's own year; '' for a written id that names no year. */
+function dateFor(advisory, seed) {
+    const date = disclosureDate(seed);
+    if (advisory === advisoryId(seed)) return date;
+    const year = /(?:^|\D)((?:19|20)\d\d)-/.exec(word(advisory));
+    return year ? `${year[1]}${date.slice(4)}` : '';
 }
 
 /** The address a command names for a host row: its `address`, else its id. */

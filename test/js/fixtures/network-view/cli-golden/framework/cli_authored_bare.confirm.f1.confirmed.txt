@@ -1,4 +1,4 @@
 [prompt|msf > ]use 1; check
-[note|[*]] 10.20.0.10:445 - Checking whether f1 is real
-[ok|[+]] 10.20.0.10:445 - f1 is real.
+[note|[*]] File server:445 - Checking whether f1 is real
+[ok|[+]] File server:445 - f1 is real.
 [note|The check tests the finding, not the attack.]

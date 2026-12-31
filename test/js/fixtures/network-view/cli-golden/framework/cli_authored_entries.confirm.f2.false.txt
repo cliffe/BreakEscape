@@ -1,4 +1,4 @@
 [prompt|msf > ]use 3; check
-[note|[*]] 10.20.0.10:445 - Checking whether f2 is real
-[bad|[-]] 10.20.0.10:445 - f2 is not real. The build number is only a label.
+[note|[*]] File server:445 - Checking whether f2 is real
+[bad|[-]] File server:445 - f2 is not real. The build number is only a label.
 [note|Try another finding.]

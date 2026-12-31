@@ -1,2 +1,2 @@
 [head|# ][head|Name ][head|Disclosure Date ][head|Rank ][head|Check ][head|Description]
-7 exploit/multi/rtsp/tarnwick_viewline_settings_review 2024-06-25 normal Yes Settings review (f4)
+7 exploit/multi/rtsp/tarnwick_viewline_settings_review  normal Yes Settings review (f4)

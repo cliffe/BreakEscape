@@ -1,7 +1,6 @@
 [head|Module: ]exploit/multi/http/brackley_printpanel_phish
 [head|Name: ]Phishing note
 [head|Rank: ]normal
-[head|Disclosed: ]2023-09-03
 [head|Check: ]Yes
 [head|Description: ]Phishing note: a note.
 [head|References:]

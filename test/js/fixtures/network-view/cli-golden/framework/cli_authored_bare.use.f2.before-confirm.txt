@@ -1,3 +1,4 @@
 [prompt|msf > ]use 4; run
+[note|[*]] File server:445 - Running exploit/multi/smb/tarnwick_filehold_update_notes
 [bad|[-]] Target not verified. Run check first.
 [bad|That finding has not been confirmed yet. Confirm it first.]

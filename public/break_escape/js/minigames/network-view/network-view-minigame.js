@@ -96,7 +96,7 @@ import {
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
 import { TerminalRenderer } from './network-view-terminal.js';
-import { logFor, dropLog, recordSent, recordResult, recordEarlier } from './terminal-format.js';
+import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
@@ -664,6 +664,7 @@ export class NetworkViewMinigame extends MinigameScene {
     /** What the scene knows that is neither the view nor an offer, for the renderer's drawing. */
     sceneState() {
         return {
+            ...(this.running ? { running: this.running } : {}),
             knackBy: this.knackBy,
             // What worked on which finding, while this screen is open (the server sends no such mark)
             workedBy: (this.workedBy ??= new Map()),
@@ -726,14 +727,17 @@ export class NetworkViewMinigame extends MinigameScene {
 
     logSent(offer, echo) {
         const log = this.opsLog(true);
-        if (log) recordSent(log, offer, echo, this.terminalView(), this.renderer?.mode);
+        // The options as they were when this was sent: the answer is written with these, not later ones
+        const mode = this.renderer?.mode;
+        (this.sentModes ??= new Map()).set(pendingKey(offer?.action, offer?.target), mode ? { ...mode, opts: { ...(mode.opts || {}) } } : mode);
+        if (log) recordSent(log, offer, echo, this.terminalView(), mode);
     }
 
     logEnded(offer, answer) {
         const log = this.opsLog(true);
         if (!log) return;
         const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
-        recordResult(log, offer, said, this.terminalView(), { askMode: !!hintMode(this.view), mode: this.renderer?.mode });
+        recordResult(log, offer, said, this.terminalView(), { askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode });
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
@@ -1161,7 +1165,16 @@ export class NetworkViewMinigame extends MinigameScene {
         if (action === 'use') {
             // Run tests first, then runs (view-controls.js runAttack): the typed line is echoed once, on the first request
             this.noteActivity();
-            return runAttack(offer, this.currentOffers(), this.view, (o, i) => this.perform(o, { echo: i === 0 || echo === undefined ? echo : '' }));
+            // One press, one command line, naming the attack really run: the typed line, else this offer's
+            const said = echo ?? commandFor(offer, this.terminalView()) ?? undefined;
+            // While set, Panels keep the Use button busy through the check this press sends
+            this.running = offer.ids?.findingId ?? parseUseTarget(offer.target)?.finding ?? null;
+            return runAttack(offer, this.currentOffers(), this.view, (o, i) => this.perform(o, { echo: i === 0 ? said : '' }))
+                .then((out) => {
+                    this.running = null;
+                    if (out?.turnedAway) this.sayTurnedAway(offer, out.turnedAway);
+                    return out;
+                });
         }
         if (OPS_ACTIONS.includes(action)) {
             this.noteActivity();
@@ -1179,6 +1192,26 @@ export class NetworkViewMinigame extends MinigameScene {
             this.resyncTerminal();
         }
         return done;
+    }
+
+    /** A Run the guard turned away (no request for the attack went out): said in the log and on the screen, with what to do. */
+    sayTurnedAway(offer, when) {
+        if (!this.gameState?.isActive || this._reported || this._ending) return;
+        const use = parseUseTarget(offer.target);
+        const finding = findFinding(this.view, use?.finding)?.finding;
+        const alias = finding?.alias ?? 'the finding';
+        const busy = [...this.pending].some(k => k.startsWith('confirm') || k.startsWith('use'));
+        // A second press while this Run's own attack is out needs no line
+        if (this.pending.has(pendingKey('use', offer.target))) return;
+        let text;
+        if (!finding) text = 'The attack did not run: that finding is no longer listed. Scan the machine again.';
+        else if (!techniqueItemId(this.view, use.card)) text = 'The attack did not run: you no longer have it. Pick another attack.';
+        else if (busy) text = `Still checking ${alias}. Wait for it, then run.`;
+        else text = `The attack did not run${when === 'after-check' ? ' after the check' : ''}. Run it again.`;
+        const log = this.opsLog(true);
+        if (log) appendLine(log, [{ text, cls: 'note' }]);
+        this.showNotice(text, this.hostOfOffer(offer));
+        this.resyncTerminal();
     }
 
     /** The host row an ops offer is about: a scan's target, a check's host, a confirm's finding's host. */

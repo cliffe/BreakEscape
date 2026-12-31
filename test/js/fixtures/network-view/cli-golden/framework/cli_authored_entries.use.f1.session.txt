@@ -1,3 +1,4 @@
 [prompt|msf > ]use 2; run
+[note|[*]] File server:445 - Running exploit/multi/smb/tarnwick_filehold_update_notes
 [ok|[+]] You now hold a session on FILES01 as Ian Okafor.
 [note|Type open files01 to look around.]

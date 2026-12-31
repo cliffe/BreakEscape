@@ -1,7 +1,6 @@
 [head|Module: ]exploit/multi/smb/tarnwick_filehold_settings_review
 [head|Name: ]Settings review
 [head|Rank: ]normal
-[head|Disclosed: ]2019-02-12
 [head|Check: ]Yes
 [head|Description: ]For a setting somebody left open by mistake.
 [head|References:]

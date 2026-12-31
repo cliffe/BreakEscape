@@ -51,6 +51,7 @@ export const TEMPLATES = Object.freeze([
     '[*] <host>:<port> - Checking whether <alias> is real',
     '[+] <host>:<port> - <alias> is real.', '[-] <host>:<port> - <alias> is not real. <reason>',
     'Type open <host> to look around.', 'Type sessions -i <n> (or open <host>) to look around.',
+    '[*] <host>:<port> - Running <module>', 'the attack',
     'msf >', 'msf (<module>) >', '$'
 ]);
 
@@ -96,7 +97,9 @@ function aimOf(offer, view, mode = null) {
     return { m, row: hit.row, finding: hit.finding, service, entry: attackId ? realismFor(attackId) : null, values };
 }
 
-const target = (aim) => `${hostTarget(aim.row)}:${aim.values.port ?? ''}`;
+/** A machine's one name through a run: the name the shared result sentence uses, else `hostName`. */
+const runName = (row) => (typeof row?.name === 'string' && row.name !== '' ? row.name : hostName(row));
+const target = (aim) => `${runName(aim.row)}:${aim.values.port ?? ''}`;
 
 /** A table as lines: a head line and one line per row, a span per cell, one span per cell with its width `w`. */
 function table(head, rows) {
@@ -134,7 +137,7 @@ export function info(view, mode) {
         labelled('module', m.module),
         labelled('name', m.title),
         labelled('rank', m.rank),
-        labelled('disclosed', m.disclosure),
+        ...(m.disclosure ? [labelled('disclosed', m.disclosure)] : []),
         labelled('check', CHECK_YES_TEXT)
     ];
     if (m.attack?.summary) lines.push(labelled('description', m.attack.summary));
@@ -180,7 +183,7 @@ export function promptMark(mode, view) {
 
 /** The running lines of an attack, filled: all but the last before it runs, the last once it has worked. */
 function runningLines(aim) {
-    return (aim?.entry?.running || []).map(l => fillRealism(l, aim.values));
+    return (aim?.entry?.running || []).map(l => fillRealism(l, { ...aim.values, host: runName(aim.row) }));
 }
 
 const bracketed = (text, fallback = 'note') => {
@@ -196,7 +199,11 @@ export function started(offer, view, mode = null) {
     if (offer.action === 'confirm') {
         return [lineOf(span('[*]', 'note'), span(` ${target(aim)} - Checking whether ${str(aim.finding.alias)} is real`))];
     }
-    if (offer.action === 'use') return runningLines(aim).slice(0, -1).map(l => bracketed(l));
+    if (offer.action === 'use') {
+        // An attack with no realism entry still says it is running
+        if (!aim.entry) return [bracketed(`[*] ${target(aim)} - Running ${aim.m?.module || 'the attack'}`)];
+        return runningLines(aim).slice(0, -1).map(l => bracketed(l));
+    }
     return [];
 }
 
@@ -234,9 +241,10 @@ function useSuccess(offer, answer, view, mode) {
     if (!aim || answer.already === true) return [last];
     const values = { ...aim.values, session: String(sessionNumber(view, aim.row)) };
     const user = answer.session && typeof answer.session === 'object' ? (answer.session.username || '') : '';
-    if (user) values.user = user;
+    // The account the attack signed in as (USERNAME) stays the one named; an attack with none names the one it got
+    if (user && !values.user) values.user = user;
     const running = runningLines({ ...aim, values });
-    const success = (aim.entry?.success?.[answer.grant] || []).map(l => fillRealism(l, values));
+    const success = (aim.entry?.success?.[answer.grant] || []).map(l => fillRealism(l, { ...values, host: runName(aim.row) }));
     const lines = [...running.slice(-1), ...success].map(l => bracketed(l));
     lines.push(last);
     const next = Object.prototype.hasOwnProperty.call(SUCCESS_NEXT, answer.grant) ? SUCCESS_NEXT[answer.grant] : '';
@@ -263,7 +271,7 @@ function refusal(offer, answer, view, mode) {
     if (!template) return [lineOf(span('[-]', 'bad'), span(` ${shared}`))];
     const finding = answer.finding && typeof answer.finding === 'object' ? answer.finding : aim?.finding;
     const need = answer.need && typeof answer.need === 'object' ? needLine({ label: answer.need.label, met: false }) : '';
-    const values = { ...(aim?.values || {}), reason: falseReason(finding) || '', need };
+    const values = { ...(aim?.values || {}), ...(aim ? { host: runName(aim.row) } : {}), reason: falseReason(finding) || '', need };
     const own = fillRealism(template, values);
     const lines = [bracketed(own)];
     if (!own.includes(shared)) lines.push([span(shared, 'bad')]);

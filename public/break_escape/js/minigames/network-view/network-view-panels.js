@@ -846,7 +846,9 @@ export class PanelsRenderer {
         const card = cards.find(t => t.id === this.selectedTechnique) || null;
         const ready = !!hit && !!card;
         const use = ready ? this.controlText('use', useTarget(card.id, hit.finding.id)) : { busy: false, text: CONTROLS.use.label };
-        const busy = ready && use.busy;
+        // The check a Run sends first counts as this button's work
+        const checking = ready && this.scene?.running === hit.finding.id && this.isPending('confirm', hit.finding.id);
+        const busy = ready && (use.busy || checking);
         // A talk technique never works on a machine: say so in place of the bare class word
         const works = (t) => (hintMode(this.view) && this.view.techniques[t.id].worksOn?.class === 'talk' ? TALK_WORKS_TEXT : t.worksOn);
         const list = cards.map(t => {
@@ -867,7 +869,7 @@ export class PanelsRenderer {
         return `<div class="network-block network-techniques" data-techniques><h5 class="network-block-title">${TECHNIQUES_HEADING}</h5>`
             + `<ul class="network-technique-list">${list}</ul>`
             + `<div class="network-technique-use"><span class="network-technique-pick">${ready ? escapeHtml(pickedText(hit.finding.alias ?? '', card.name)) : PICK_HINT_TEXT}</span>`
-            + `<button type="button" class="minigame-button network-row-action network-use" data-action="use"${ready && !busy ? '' : ' disabled'}>${use.text}</button></div>${grant}</div>`;
+            + `<button type="button" class="minigame-button network-row-action network-use" data-action="use"${ready && !busy ? '' : ' disabled'}>${checking ? CONFIRMING_TEXT : use.text}</button></div>${grant}</div>`;
     }
 
     /** The icon of a device row: its sprite when it names a plain object file, else a plain device icon. */

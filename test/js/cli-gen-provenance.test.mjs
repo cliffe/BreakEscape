@@ -132,7 +132,7 @@ function atomsFor(view) {
     }
     // The console's modules: path and title built by the realism entry, and the lines it fills for an attack
     for (const m of GR.modulesOf(view)) {
-        const values = GR.moduleValues(m);
+        const values = { ...GR.moduleValues(m), host: m.row.name || FW.hostName(m.row) };
         // The neutral check lines name the finding by its alias, which is too short to count as an atom on its own
         for (const t of [` - Checking whether ${m.alias} is real`, ` - ${m.alias} is real.`, ` - ${m.alias} is not real.`]) set.add(t);
         const e = m.entry || {};

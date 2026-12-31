@@ -503,7 +503,7 @@ export function localLines(result, view, mode, scene = {}) {
         case 'msf.info': return framework.info(view, inMode);
         case 'msf.options': return framework.showOptions(view, inMode);
         case 'msf.sessions': return framework.sessions(view);
-        case 'msf.set': return [[span(SET_TEXT.replace('<name>', str(args.name)).replace('<value>', str(args.value)))]];
+        case 'msf.set': return [[span(SET_TEXT.replace('<name>', () => str(args.name)).replace('<value>', () => str(args.value)))]];
         case 'msf.unset': return [[span(UNSET_TEXT.replace('<name>', str(args.name)), 'note')]];
         case 'sweep.listed': return sweepListed(args, view);
         default: return [];

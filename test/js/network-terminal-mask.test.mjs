@@ -87,7 +87,7 @@ test('with attacks held, the console says the same whatever a finding\'s kind is
         const all = new Set(G.modulesOf(w).map(m => m.findingId));
         const before = consoleText(M.maskKinds(w, new Set()));
         assert.equal(consoleText(M.maskKinds(other, new Set())), before, `${name}: the kind changes what is drawn`);
-        // Only the advisory id may differ: a mission's written id is held back until the finding is shown
+        // Only the advisory id may differ: a mission's written id is never shown in ask mode, so an id on screen does not change
         const bare = (text) => text.replace(/VDB-\d{4}-\d+|unpatched/g, 'ID');
         assert.equal(bare(consoleText(M.maskKinds(w, all))), bare(before), name);
         assert.ok(!before.includes('admin_page/default_creds_x'), `${name}: a mission's own module is not shown`);
@@ -101,7 +101,9 @@ test('a shown finding gets its real words back, and only that one', () => {
     const ids = [...new Set(G.modulesOf(armed(v)).map(m => m.findingId))];
     const find = (w, id) => [...(w.hosts || []), ...(w.networks || []).flatMap(b => b.hosts || [])].flatMap(r => r.findings || []).find(f => f.id === id);
     const seen = M.maskKinds(v, new Set([ids[0]]));
-    assert.deepEqual(find(seen, ids[0]), find(v, ids[0]), 'the shown finding is as served');
+    const served = find(v, ids[0]);
+    const { advisories, ...cli } = served.cli;
+    assert.deepEqual(find(seen, ids[0]), { ...served, cli }, 'the shown finding is as served, but for the advisory id');
     assert.equal(find(seen, ids[1]).class, undefined, 'the other keeps its kind hidden');
     assert.notDeepEqual(find(seen, ids[1]), find(v, ids[1]));
 });

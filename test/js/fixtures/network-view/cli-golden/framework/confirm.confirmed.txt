@@ -1,3 +1,3 @@
-[ok|[+]] print01:80 - f2 is real.
+[ok|[+]] Second floor printer:80 - f2 is real.
 [note|The check tests the finding, not the attack.]
 [ok|  Admin login: yes]

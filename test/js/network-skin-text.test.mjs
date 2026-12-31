@@ -401,7 +401,7 @@ function context(h) {
     for (const m of GRAMMAR.modulesOf(view.view)) {
         const e = m.entry || {};
         const need = view.allRows().flatMap(r => r.findings || []).length ? NEED_LINE : '';
-        const values = { ...GRAMMAR.moduleValues(m), session: 1, need, reason: model.falseReason(m.finding) || '' };
+        const values = { ...GRAMMAR.moduleValues(m), ...(m.row.name ? { host: m.row.name } : {}), session: 1, need, reason: model.falseReason(m.finding) || '' };
         for (const t of [...(e.running || []), ...Object.values(e.success || {}).flat(), ...Object.values(e.failures || FAILURES)]) {
             const filled = collapse(REALISM.fill(String(t), values));
             modules.add(filled);
