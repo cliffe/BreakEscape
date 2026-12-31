@@ -158,7 +158,7 @@ Room twelve. The evening ends when you lie down. After that you can't knock anyo
 -> hub
 
 === night_hint ===
-From the lobby, take the east door and keep going east along the landings. The back stairs are by the green EXIT sign.
+The promenade. From the lobby, go east along the landings. The back stairs are by the green EXIT sign.
 -> hub
 
 === bed_call ===
@@ -178,7 +178,7 @@ From the lobby, take the east door and keep going east along the landings. The b
 - else:
     Handler: The storm's come ashore early, and the night has started. You need to be out of that hotel.
 }
-Handler: From the lobby, take the east door and keep going east along the landings. The back stairs are by the green EXIT sign.
+Handler: Get down to the promenade. From the lobby, go east along the landings. The back stairs are by the green EXIT sign.
 #exit_conversation
 -> DONE
 

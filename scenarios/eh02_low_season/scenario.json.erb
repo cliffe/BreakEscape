@@ -776,8 +776,8 @@ v_case = {
     # Each shot brings the storm in (shot_noise, repeat 6 = one per round).
     'shot' => { 'roundsGlobal' => 'v_rounds', 'rounds' => 6, 'warnGlobal' => 'v_gun_warned', 'noiseSource' => 'shot_noise', 'accuses' => 'target' },
     'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Knock out the cultists. Leave the rest alone.', 'retry' => 0 },
-    'closeHint' => 'Knock out anyone you are sure of, then go to bed in room 12 and go below from your phone.',
-    'closeRoute' => 'Go to bed in room 12 when you are ready, then go below from your phone. Anyone you have not knocked out is left alone.',
+    'closeHint' => 'Knock out anyone you are sure of, then go to bed in room 12 and choose GO BELOW.',
+    'closeRoute' => 'Go to bed in room 12 when you are ready, then choose GO BELOW. Anyone you have not knocked out is left alone.',
     'strings' => {
       'callWaiting' => "You can go to bed whenever you like. Any cultist you haven't caught by then stays free.",
       'goBelowNote' => 'This ends the case.',
@@ -1369,7 +1369,7 @@ end
       ] },
       "outdoor": { "openSides": ["east", "west"] },
       "locked": true, "lockType": "story",
-      "lockedHint": "Shut for the night. Finish with the guests, go to bed in room 12, then go below from your phone.",      "connections": { "south": "landing_3" },
+      "lockedHint": "No key, card or code opens this door, so there's nothing to look for. It opens once you go below: go to bed in room 12, then choose GO BELOW.",      "connections": { "south": "landing_3" },
       "npcs": [
 <% [1, 2].each do |n| %>
         { "id": "v_deep_<%= n %>", "displayName": "Figure on the shingle", "npcType": "person",
@@ -1509,13 +1509,13 @@ end
     { "aimId": "v_stay", "title": "A night at the hotel", "description": "Find out about the five guests, then turn in.", "status": "active", "order": 1, "scored": false,
       "tasks": [
         { "taskId": "v_go_to_bed", "title": "Find out about the five guests, then go to bed (room 12, south of the landing by the lobby)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_go_below" } },
-        { "taskId": "v_go_below", "title": "Go below (tell your handler: \"I'm ready. Take me below.\")", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "v_go_below", "title": "Go below (choose GO BELOW, or tell your handler: \"I'm ready. Take me below.\")", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "v_night", "title": "Get out to the promenade", "description": "Something is at your door. Leave by the back stairs.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "v_reach_promenade", "title": "Go east from the lobby, along the landings, to the EXIT sign", "type": "enter_room", "targetRoom": "promenade", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_take_debrief" } },
+        { "taskId": "v_reach_promenade", "title": "Go east from the lobby, along the landings, to the EXIT sign and down to the promenade", "type": "enter_room", "targetRoom": "promenade", "status": "active", "scored": false, "onComplete": { "unlockTask": "v_take_debrief" } },
         { "taskId": "v_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "v_verdicts", "title": "Judge each guest", "description": "Knock out the cultists. Leave the rest alone.", "status": "active", "order": 3, "scored": false,
