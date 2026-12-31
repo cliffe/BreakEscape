@@ -24,6 +24,7 @@ put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
     'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
+    'minigames/network-view/attack-order.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js', 'minigames/network-view/network-view-panels.js', 'minigames/network-view/network-view-map.js',
     'minigames/network-view/terminal-grammar.js',
     'minigames/network-view/terminal-format.js',
@@ -221,7 +222,8 @@ test('held cards but no machine answering: no Techniques panel', async () => {
 test('the panel lists held cards with name and summary, no works-on line, and nothing says which card fits which finding', async () => {
     setup(ENTRY());
     await open();
-    for (const alias of ['f1', 'f2']) assert.deepEqual(attackIds(alias), ['factory_defaults', 'old_firmware']);
+    // The card naming the product and version comes first
+    for (const alias of ['f1', 'f2']) assert.deepEqual(attackIds(alias), ['old_firmware', 'factory_defaults']);
     const a = attack('f1', 'factory_defaults');
     assert.equal(a.querySelector('.nv-attack-name').textContent, 'Factory defaults page');
     assert.equal(a.querySelector('.nv-attack-summary').textContent, 'A page of factory sign-ins.');
@@ -617,7 +619,7 @@ test('B1: the view lists the cards of the server body shape (top-level technique
     assert.deepEqual(Object.keys(answer).sort(), ['footholds', 'techniques']);
     assert.equal('techniques' in answer.footholds[0], false);
     await open();
-    assert.deepEqual(attackIds('f1'), ['factory_defaults', 'old_firmware']);
+    assert.deepEqual(attackIds('f1'), ['old_firmware', 'factory_defaults']);
     assert.deepEqual(Object.keys(window.networkLinks.lastView('jack_a').techniques), ['factory_defaults', 'old_firmware']);
     assert.equal(M.techniqueItemId(window.networkLinks.lastView('jack_a'), 'factory_defaults'), 'card_a_item');
     // a body with no map (no card held) draws no panel, as before
@@ -859,12 +861,12 @@ hintsTest('ask: a row with no severity draws no risk; the hint\'s risk is drawn 
 
 const picks = () => [...askBox().querySelectorAll('.nv-attack')].map(b => b.dataset.technique);
 
-hintsTest('show: the same closed list; opened, the fitting card is first and marked by icon and words, the rest can be tried', 'show', async () => {
+hintsTest('show: the same closed list; opened, the fitting card keeps its place and is marked by icon and words, the rest can be tried', 'show', async () => {
     await mount(HINTED([mkFinding({ status: 'unconfirmed' })]));
     const plain = picks();
     const last = plain[plain.length - 1];
     await mount(HINTED([mkFinding({ status: 'unconfirmed', fits: [last] })]));
-    assert.deepEqual(picks(), [last, ...plain.filter(c => c !== last)]);
+    assert.deepEqual(picks(), plain);
     const marks = askBox().querySelectorAll('.nv-attack-fit');
     assert.equal(marks.length, 1);
     const li = pickBtn(last).parentNode;
@@ -1195,7 +1197,7 @@ hintsTest('a hinted card does not repeat its own name, and the map says nothing 
     assert.deepEqual(at('factory_defaults', '.network-technique-works'), []);
     assert.deepEqual(at('old_firmware', '.network-technique-works'), []);
     assert.deepEqual(at('old_firmware', '.network-technique-mastery'), []);
-    assert.deepEqual(at('old_firmware', '.nv-attack-name'), [CARD_B.name], 'listed, though a talk card is no attack on a web service');
+    assert.deepEqual(at('old_firmware', '.nv-attack-name'), [], 'a talk card is no attack on a web service');
     assert.ok(!/For talking to people|Families:|Something else/.test(document.body.textContent));
 });
 
@@ -1405,29 +1407,21 @@ const ALIKE = Object.fromEntries(Object.entries(FIT_CARDS).map(([id, c]) => [id,
 const anonymous = (li) => li.outerHTML.split(li.dataset.technique).join('ID');
 const HELD = ['defaults', 'module', 'phish', 'sniff'];    // 'defaults' alone suits the database
 
-test('show: every held attack is listed, the server\u2019s fits first and alone marked', async () => {
-    const list = await mapList('show', ALIKE, ['sniff']);
-    assert.deepEqual(list.ids, ['sniff', 'defaults', 'module', 'phish']);
-    assert.deepEqual(list.items.map(li => !!li.querySelector('.nv-attack-fit')), [true, false, false, false]);
-    assert.equal(new Set(list.items.slice(1).map(anonymous)).size, 1);
+test('show: only the attacks that match are listed, the server\u2019s fit marked', async () => {
+    const list = await mapList('show', ALIKE, ['defaults']);
+    assert.deepEqual(list.ids, ['defaults']);
+    assert.deepEqual(list.items.map(li => !!li.querySelector('.nv-attack-fit')), [true]);
     assert.ok(!list.box.textContent.includes(NONE), list.box.textContent);
 });
 
 for (const mode of ['ask', '']) {
-    test(`${mode || 'unset'}: every held attack is listed, and nothing tells a suited one from the rest`, async () => {
-        // The server's fits are in the answer and must not show; nor may the page's own rules
-        const list = await mapList(mode, ALIKE, ['sniff']);
-        assert.deepEqual(list.ids, HELD);
-        assert.equal(new Set(list.items.map(anonymous)).size, 1, list.box.outerHTML);
+    test(`${mode || 'unset'}: only the attacks that match are listed, none marked`, async () => {
+        // The server's fits are in the answer and must not be marked
+        const list = await mapList(mode, ALIKE, ['defaults']);
+        assert.deepEqual(list.ids, ['defaults']);
         assert.equal(list.box.querySelector('.nv-attack-fit, .network-ask-missing, .network-ask-none, .network-technique-works'), null);
         assert.equal(!!list.box.querySelector('[data-hint]'), mode === 'ask');
         assert.ok(!/works on|family|families|usual fit/i.test(list.box.outerHTML), list.box.outerHTML);
-        // With the suited card gone the others are drawn exactly as before
-        const { defaults, ...others } = ALIKE;
-        const none = await mapList(mode, others);
-        assert.deepEqual(none.ids, HELD.slice(1));
-        assert.deepEqual(none.items.map(li => li.outerHTML), list.items.slice(1).map(li => li.outerHTML));
-        assert.ok(!none.box.textContent.includes(NONE), none.box.textContent);
     });
 }
 

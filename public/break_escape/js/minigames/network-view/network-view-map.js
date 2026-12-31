@@ -17,6 +17,9 @@
  * ask game); an attack is shown by its name and summary only, never by what it works on, and in an ask game
  * attacks are never marked or ordered by fit until the player asks for a hint. Names from missions or
  * players are escaped text.
+ *
+ * A weak spot lists the attacks that match it (attack-order.js, from what the page shows): three, then
+ * "Show N more", which stays open while that machine is open.
  */
 
 import { escapeHtml } from '../../utils/escape-html.js';
@@ -29,6 +32,7 @@ import {
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
+import { orderedAttacks } from './attack-order.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
@@ -50,7 +54,9 @@ export const MAP_TEXT = Object.freeze({
     chooseHint: 'Choose a machine on the map.',
     back: 'Back to map',
     services: 'Services',
-    attacks: 'Attacks you hold',
+    attacks: 'Attacks that match',
+    more: (n) => `Show ${n} more`,
+    noMatch: 'None of the attacks you have match this weak spot.',
     pickAttack: 'Pick an attack under a weak spot, then Run.',
     testing: 'Testing...',
     running: 'Running...',
@@ -162,6 +168,9 @@ export class MapRenderer extends PanelsRenderer {
         this.hintAsking = new Set();
         // A hint that got no reply, by finding id: said by the attacks until it is asked again
         this.hintError = new Map();
+        // Weak spots whose full list the player opened, cleared when another machine is opened
+        this.moreOpen = new Set();
+        this.moreHost = null;
         this.wonAt = 0;
         this.lastResultId = null;
         this.detailsOpen = readDetailsOpen();
@@ -203,6 +212,12 @@ export class MapRenderer extends PanelsRenderer {
         if (t?.closest?.('[data-back]') && game.contains(t.closest('[data-back]'))) {
             e.preventDefault?.();
             this.back();
+            return;
+        }
+        const more = t?.closest?.('[data-more]');
+        if (more && game.contains(more)) {
+            e.preventDefault?.();
+            this.showMore(more.closest('[data-finding]')?.dataset.finding);
             return;
         }
         const hint = t?.closest?.('[data-hint]');
@@ -301,6 +316,33 @@ export class MapRenderer extends PanelsRenderer {
         return super.selectFinding(aliasOrId);
     }
 
+    /** "Show N more": the rest of a weak spot's matching attacks, in place. */
+    showMore(alias) {
+        const hit = findFinding(this.view, alias);
+        if (!hit) return false;
+        if (this.chosen !== hit.row.id) { this.chosen = hit.row.id; this.panelOpen = true; }
+        const before = this.listedAttacks(hit.row, hit.finding).more;
+        this.moreHost = hit.row.id;
+        this.moreOpen.add(hit.finding.id);
+        this.redraw();
+        // The button has gone: focus the first attack it opened
+        const el = this.findingElement(alias);
+        [...(el?.querySelectorAll?.('.nv-attack-pick:not([disabled])') || [])]
+            .find(b => before.includes(b.closest('[data-technique]')?.dataset.technique))?.focus?.();
+        return true;
+    }
+
+    /** The ids listed for a weak spot, and those still behind "Show N more". */
+    listedAttacks(row, f) {
+        const { shown, more } = orderedAttacks(this.view, row, f);
+        // The player opened the list, or a hint names an attack that is behind the button
+        const hinted = this.hintFitsBy.get(f.id);
+        if (this.moreOpen.has(f.id) || hinted?.some(id => more.includes(id))) return { shown: [...shown, ...more], more: [] };
+        const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
+        if (picked && more.includes(picked)) return { shown: [...shown, picked], more: more.filter(id => id !== picked) };
+        return { shown, more };
+    }
+
     /** Ask mode: "Need a hint?" asks the server which held attacks fit, then marks them (and the kind opens). */
     async askHintFor(alias) {
         const id = findFinding(this.view, alias)?.finding.id;
@@ -343,6 +385,7 @@ export class MapRenderer extends PanelsRenderer {
 
     pruneSelection() {
         super.pruneSelection();
+        if (this.moreHost && this.chosen !== this.moreHost) { this.moreHost = null; this.moreOpen.clear(); }
         if (this.chosen && !this.rowOf(this.chosen)) { this.chosen = null; this.panelOpen = false; }
         if (!this.chosen) {
             // The first machine that has something to do, else the first listed
@@ -607,10 +650,9 @@ export class MapRenderer extends PanelsRenderer {
         const show = mode === 'show';
         const asked = this.hintFitsBy.get(f.id) || null;
         const fits = show ? fitsOf(this.view, f).map(t => t.id) : (asked || []);
-        // Every held attack, as on origin/main: leaving one out because it does not suit would give the answer away
         const held = techniqueList(this.view);
-        // Only where the server's fits are already shown are they put first
-        const cards = show ? [...held.filter(t => fits.includes(t.id)), ...held.filter(t => !fits.includes(t.id))] : held;
+        const listed = this.listedAttacks(row, f);
+        const cards = listed.shown.map(id => held.find(t => t.id === id)).filter(Boolean);
         const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
         const phase = runPhase(this.offers, f.id, this.scene?.running);
         const busy = !!phase;
@@ -636,13 +678,16 @@ export class MapRenderer extends PanelsRenderer {
                 + '</li>';
         }).join('');
         const none = !held.length ? `<p class="network-ask-none">${NO_ATTACKS_TEXT}</p>`
+            : !cards.length ? `<p class="network-ask-none">${MAP_TEXT.noMatch}</p>`
             : (asked && !asked.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '');
+        const moreBtn = listed.more.length
+            ? `<button type="button" class="minigame-button network-row-action nv-more" data-more>${MAP_TEXT.more(listed.more.length)}</button>` : '';
         const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
-        const hintBtn = mode === 'ask' && !asked && held.length
+        const hintBtn = mode === 'ask' && !asked && cards.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';
         return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${MAP_TEXT.attacks}</p>${failed}${missing}`
-            + `<ul class="nv-attack-list">${items}</ul>${none}${hintBtn}</div>`;
+            + `<ul class="nv-attack-list">${items}</ul>${moreBtn}${none}${hintBtn}</div>`;
     }
 
     /** The result box holds the gain sentence while it stands (a record grant's box holds none: the finding keeps it). */

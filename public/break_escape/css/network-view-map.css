@@ -437,7 +437,8 @@
     opacity: 0.6;
 }
 
-.network-view-minigame .nv-hint {
+.network-view-minigame .nv-hint,
+.network-view-minigame .nv-more {
     align-self: flex-start;
     min-height: 44px;
 }
