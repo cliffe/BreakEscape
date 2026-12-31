@@ -50,6 +50,31 @@ module BreakEscape
     # The other generics unlock only as NPC avatars of completed missions (see AvatarUnlocks).
     HOOD_STARTERS = %w[female_hacker_hood_v2 male_hacker_hood_v2].freeze
 
+    # The eight noir spies: Licence to Hack's own starting characters (no NPC wears them).
+    NOIR_STARTERS = %w[vivian_ashby mei_lin_chow lucia_moreno ngozi_adeyemi
+                       daniel_seo frank_callahan marcus_hale harjit_singh].freeze
+
+    # The spy starting set (the noir spies, then the hood-up hackers), shared by Licence to Hack
+    # and Eldritch Hacker. A validSprites entry may name a set instead of listing its keys:
+    # "validSprites": ["@spy_starters"]. A saved character outside the set still loads: a dropped
+    # starter wears the first spy (sprite_for_scenario), an unlocked one stays choosable.
+    SPY_STARTERS = (NOIR_STARTERS + HOOD_STARTERS).freeze
+    # Set names are permanent: each game stores the name in its scenario_data.
+    STARTER_SETS = { '@spy_starters' => SPY_STARTERS }.freeze
+
+    # validSprites with each named set replaced by its keys, in order; other entries unchanged.
+    # An unknown "@..." name (a game stored by a newer build) stands for the default starters.
+    def self.expand_sprite_patterns(patterns)
+      Array(patterns).flat_map do |p|
+        STARTER_SETS.fetch(p) do
+          next [p] unless p.is_a?(String) && p.start_with?('@')
+
+          Rails.logger.warn("[BreakEscape] unknown validSprites set #{p.inspect}: using the default starters")
+          AVAILABLE_SPRITES
+        end
+      end
+    end
+
     # Map a legacy sprite key to its v2 replacement; other keys pass through unchanged.
     def self.current_sprite(sprite_name)
       return RETIRED_FALLBACK_SPRITE if RETIRED_SPRITES.include?(sprite_name)
