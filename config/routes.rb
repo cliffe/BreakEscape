@@ -61,6 +61,8 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/finish', to: 'games#deduction_finish', as: 'deduction_finish'    # The debrief's Finish (P10-S3, §5.14)
       get  'role', to: 'games#role_page', as: 'role_page'     # EH1: "What do you bring?" (read-only once chosen)
       post 'role', to: 'games#choose_role', as: 'choose_role' # EH1: pick the game's role, once, before any progress
+      get  'difficulty', to: 'games#difficulty_page', as: 'difficulty_page'      # EH start screens: Easy, Normal, Tough
+      post 'difficulty', to: 'games#choose_difficulty', as: 'choose_difficulty' # EH start screens: save it, before any progress
       get  'writable_cards', to: 'games#writable_cards', as: 'writable_cards' # EH1: the blank card's member list
       post 'writable_cards', to: 'games#make_writable_card', as: 'make_writable_card' # EH1: write or print a member's card
       get  'technique_deductions', to: 'games#technique_deductions', as: 'technique_deductions' # EH1: open questions

@@ -1,5 +1,5 @@
 {
-  "_comment": "Office-life affordance presets (OFFICE_LIFE_PLAN 2.1, slice 4). Read by systems/office-presets.js (fetched at install) and scripts/validate_npc_needs.rb. A scenario with \"officePresets\": true gives each declared object (one with an id in rooms[*].objects) the preset for its exact type, or for its officeType; the object's own affordance fields win field by field. Never preset: takeable, lockType, affordance: false, no id, decor: true. startSound and outputSound (slice 20) play only in a scenario with \"roomTone\": true. Presets set no seat, except desk_phone's seat: stand (slice 19: a colleague answering stands, never in the owner's chair), and never make a workstation.",
+  "_comment": "Office-life affordance presets (OFFICE_LIFE_PLAN 2.1, slice 4). Read by systems/office-presets.js (fetched at install) and scripts/validate_npc_needs.rb. A scenario with \"officePresets\": true gives each declared object (one with an id in rooms[*].objects) the preset for its exact type, or for its officeType; the object's own affordance fields win field by field. Never preset: takeable, lockType, affordance: false, no id, decor: true. startSound and outputSound (slice 20) play only in a scenario with \"roomTone\": true. Presets set no seat, except desk_phone's seat: stand (slice 19: a colleague answering stands, never in the owner's chair), and never make a workstation. The household presets (window, fire, stove, sink, washer, bed) are reached only by officeType.",
   "presets": {
     "desk_pc":    { "types": ["pc", "pc3", "pc10", "laptop", "workstation"], "affordance": { "satisfies": "work", "restores": 60, "useSeconds": 10, "capacity": 1 } },
     "coffee":     { "types": ["coffee_station", "coffee_station1"], "affordance": { "satisfies": "caffeine", "restores": 70, "useSeconds": 12, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "drink_gulp", "startSound": "coffee_machine", "queue": { "cells": [{ "dx": -1, "dy": 1 }, { "dx": -2, "dy": 1 }] } } },
@@ -12,6 +12,12 @@
     "shredder":   { "types": ["shredder", "shredder1"], "affordance": { "useSeconds": 6, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "accepts": ["to_shred"] } },
     "filing":     { "types": [], "affordance": { "useSeconds": 12, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "drawer_open" } },
     "post_tray":  { "types": [], "affordance": { "useSeconds": 5, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 } } },
-    "desk_phone": { "types": [], "affordance": { "useSeconds": 0, "capacity": 1, "seat": "stand" } }
+    "desk_phone": { "types": [], "affordance": { "useSeconds": 0, "capacity": 1, "seat": "stand" } },
+    "window":     { "types": [], "affordance": { "satisfies": "fresh_air", "restores": 60, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 } } },
+    "fire":       { "types": [], "affordance": { "satisfies": "warmth", "restores": 70, "useSeconds": 20, "capacity": 2, "useFrom": { "dx": 0, "dy": 1 } } },
+    "stove":      { "types": [], "affordance": { "satisfies": "hunger", "restores": 80, "useSeconds": 20, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "eat_snack" } },
+    "sink":       { "types": [], "affordance": { "satisfies": "thirst", "restores": 60, "useSeconds": 8, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 }, "useSound": "drink_gulp" } },
+    "washer":     { "types": [], "affordance": { "satisfies": "chores", "restores": 70, "useSeconds": 15, "capacity": 1, "useFrom": { "dx": 0, "dy": 1 } } },
+    "bed":        { "types": [], "affordance": { "satisfies": "rest", "restores": 90, "useSeconds": 30, "capacity": 1 } }
   }
 }

@@ -208,3 +208,23 @@ test('pending text comes from the scenario and shows as text', () => {
     assert.equal($('#mg u, #mg img'), null);
     assert.equal(window.__pwned, undefined);
 });
+
+test('Tough (window.beHintLayers false) offers no on-request Hint; a hint that is always shown stays', () => {
+    fresh();
+    globalThis.beHintLayers = false;
+    try {
+        open(rich());
+        assert.equal($('.wcc-hint-btn'), null);
+        assert.equal($('.wcc-hint'), null);
+        fresh();
+        globalThis.beHintLayers = false;
+        open(plain());
+        assert.equal($$('.wcc-hint').length, 2);
+        globalThis.beHintLayers = true;
+        fresh();
+        open(rich());
+        assert.equal($$('.wcc-hint-btn').length, 2);
+    } finally {
+        delete globalThis.beHintLayers;
+    }
+});

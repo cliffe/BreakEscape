@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<%# EH start screens, step 2 of 3: Easy, Normal or Tough (StartScreens). Native radios, so the
+    keyboard works as a radio group; the script sends only the chosen word. %>
+<% ui_theme = @mission&.ui_theme %>
+<% cards = [
+     ['easy', 'Easy', "Easier fights, and hints when you're stuck."],
+     ['normal', 'Normal', "Hints when you're stuck."],
+     ['tough', 'Tough', 'No hints. Fights at full strength.']
+   ] %>
+<html lang="en-GB"<% if ui_theme %> data-ui-theme="<%= ui_theme %>"<% end %>>
+<head>
+  <title>Difficulty - BreakEscape</title>
+  <%= csrf_meta_tags %>
+  <%= csp_meta_tag %>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/fonts.css') %>">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/player_preferences.css') %>">
+</head>
+<body class="configuration-page role-pick-page difficulty-pick-page ss-pick-page">
+  <main class="role-pick">
+    <h1 class="role-pick-title">Difficulty</h1>
+    <% if @can_choose %>
+      <form id="difficulty-form" class="role-pick-form" data-url="<%= choose_difficulty_game_path(@game) %>">
+        <fieldset class="ss-diff-cards">
+          <legend class="role-pick-legend">Choose how hard this game is. You can change Story mode and hints in the Menu later.</legend>
+          <% cards.each do |value, name, line| %>
+            <label class="role-card ss-diff-card<%= ' selected' if value == @difficulty %>">
+              <input type="radio" name="difficulty" value="<%= value %>" class="role-card-radio"<%= ' checked' if value == @difficulty %>>
+              <span class="ss-diff-name"><%= name %></span>
+              <span class="role-card-tag" aria-hidden="true"></span>
+              <span class="role-card-summary"><%= line %></span>
+            </label>
+          <% end %>
+        </fieldset>
+        <div class="role-pick-bar">
+          <p id="difficulty-message" class="role-pick-message" role="alert" aria-live="assertive"></p>
+          <a id="difficulty-back" class="btn btn-secondary role-pick-back" href="<%= @back_url %>">Back</a>
+          <button type="submit" id="difficulty-next" class="btn btn-primary role-pick-confirm">Next</button>
+          <a id="difficulty-continue" class="btn btn-secondary role-pick-continue" href="<%= @game_url %>" hidden>Go to the game</a>
+        </div>
+      </form>
+    <% elsif @waiting %>
+      <p class="role-pick-note">No difficulty chosen yet. The player chooses before the game starts.</p>
+      <div class="role-pick-bar"><a id="start-viewer-back" class="btn btn-primary role-pick-confirm" href="<%= @viewer_back_url %>"><%= @viewer_back_label %></a></div>
+    <% else %>
+      <% chosen = cards.find { |c| c.first == @game.player_difficulty } %>
+      <p class="role-pick-note"><%= chosen ? "This game is set to #{chosen[1]}. #{chosen[2]}" : 'This game started without a difficulty, so it uses your Menu settings.' %></p>
+      <div class="role-pick-bar"><a class="btn btn-primary role-pick-confirm" href="<%= @game_url %>">Go to the game</a></div>
+    <% end %>
+  </main>
+  <% if @can_choose %>
+  <script type="module" nonce="<%= content_security_policy_nonce %>">
+    import { initDifficultyPick } from '<%= be_asset_path('/break_escape/js/ui/difficulty-pick.js') %>';
+    initDifficultyPick(document.getElementById('difficulty-form'));
+  </script>
+  <% end %>
+</body>
+</html>

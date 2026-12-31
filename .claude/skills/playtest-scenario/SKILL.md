@@ -416,6 +416,17 @@ Speed changes pacing only. Waits stay deterministic in both, so `fast` is not le
 {"cmd":"interact","id":"derek_cabinet"}
 ```
 
+**When people walk about, use `walkTo`.** It re-aims while a character moves, goes through unlocked doors one room at a time, and never tries a locked one. For missions with needs, `sendTo` sends a character to an object through the mission's own routine (no teleport), `waitUntilUsing` waits until they are using it, and `where` says where they are:
+
+```
+{"cmd":"walkTo","id":"<npc or object>","interact":true}
+{"cmd":"sendTo","npc":"<npc>","id":"<object>","useSeconds":20}
+{"cmd":"waitUntilUsing","npc":"<npc>","id":"<object>","timeoutMs":60000}
+{"cmd":"where","npc":"<npc>"}
+```
+
+An untold playtest uses `walkTo` only: sending people about is for proofs and scripted checks. Reasons for each refusal are in `docs/test-bridge.md`.
+
 `getState().nearby` reports `distance` (plain) and `interactDistance` (the engine's actual measure). **`inRange` follows `interactDistance`.** If you see a small `distance` but `inRange:false`, that is the offset, not a bug — call `moveToNear`. Full mechanism in `docs/test-bridge.md`.
 
 ### Locks and doors: `lock` and `enter`
