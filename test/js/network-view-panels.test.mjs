@@ -39,7 +39,11 @@ test('a pending scan: the bar is in that host row, which is busy, and no other',
     const row = bars[0].closest('[data-host-id]');
     assert.equal(row.dataset.hostId, 'print02');
     assert.equal(row.getAttribute('aria-busy'), 'true');
-    assert.equal(root(h).querySelectorAll('[aria-busy]').length, 1);
+    // The machine shows twice (its map node and its panel row): both are busy, and nothing else is
+    const busy = [...root(h).querySelectorAll('[aria-busy]')];
+    assert.equal(busy.length, 2);
+    assert.ok(busy.includes(row));
+    assert.ok(busy.includes(root(h).querySelector('[data-choose="print02"]')));
     assert.equal(root(h).querySelectorAll('.network-block-ops[aria-busy]').length, 0);
     h.end();
 });
@@ -165,13 +169,13 @@ const checkLabels = (h) => [...root(h).querySelectorAll('[data-action="check"]')
 
 test('two services on one host: each Check button names its service', async () => {
     const h = await mount(withServices(['web', 'admin']));
-    assert.deepEqual(checkLabels(h), ['Check web', 'Check Admin page']);
+    assert.deepEqual(checkLabels(h), ['Look again on web', 'Look for weak spots on Admin page']);
     h.end();
 });
 
 test('one service on a host: the Check button stays bare', async () => {
     const h = await mount(withServices(['web']));
-    assert.deepEqual(checkLabels(h), ['Check']);
+    assert.deepEqual(checkLabels(h), ['Look again']);
     h.end();
 });
 

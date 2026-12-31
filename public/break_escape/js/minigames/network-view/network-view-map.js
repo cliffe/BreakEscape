@@ -516,7 +516,7 @@ export class MapRenderer extends PanelsRenderer {
             const { busy, text } = this.controlText('check', checkTarget(row.id, s.name));
             const again = !busy && findings.length > 0;
             const word = again ? MAP_TEXT.lookAgain : text;
-            const named = !busy && !again && rowServices(row).length > 1 ? `${word} on ${escapeHtml(s.label || s.name)}` : word;
+            const named = !busy && rowServices(row).length > 1 ? `${word} on ${escapeHtml(s.label || s.name)}` : word;
             check = `<button type="button" class="minigame-button network-row-action network-check${again ? ' nv-quiet' : ''}" data-action="check"${busy ? ' disabled' : ''}>${named}</button>`;
         }
         return `<li class="network-service${findings.length ? ' network-service-with-findings' : ''}" data-service="${escapeHtml(s.name)}"><span class="network-service-line">${escapeHtml(serviceLine(s))}</span>${check}${this.checkedHtml(row, s)}${findings.length ? `<ul class="network-findings">${findings.map(f => this.findingHtml(row, f)).join('')}</ul>` : ''}</li>`;

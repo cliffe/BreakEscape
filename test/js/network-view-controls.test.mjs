@@ -78,7 +78,10 @@ for (const { name, view, jack, domKeys } of views) {
         const list = offers(view, { unplugJack: jack });
         const mine = list.map(o => keyOf(o, view)).filter(k => k !== 'use');
         const dom = domKeys.filter(k => !/^select-(finding|technique)\b/.test(k) && k !== 'use');
-        assert.deepEqual(mine, dom);
+        // The map draws every network's Find machines in its own column, ahead of the machines' panels
+        const sweepsFirst = [...mine.filter(k => k === 'unplug' || k.startsWith('unplug|')), ...mine.filter(k => k.startsWith('sweep|')),
+            ...mine.filter(k => !k.startsWith('unplug') && !k.startsWith('sweep|'))];
+        assert.deepEqual(sweepsFirst, dom);
         for (const o of list) {
             assert.ok(CONTROLS[o.action], o.action);
             assert.equal(o.label, CONTROLS[o.action].label);

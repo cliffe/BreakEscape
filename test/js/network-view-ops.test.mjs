@@ -164,7 +164,7 @@ test('an unswept discovery network opens empty with Sweep, and a sweep lists the
     setup(DISCOVERY());
     await open();
     assert.ok(sweepBtn(), 'Sweep is offered');
-    assert.equal(sweepBtn().textContent, V.SWEEP_TEXT);
+    assert.equal(sweepBtn().textContent, 'Find machines');
     assert.equal(document.querySelectorAll('[data-host-id]').length, 0);
     assert.equal(document.querySelectorAll('[data-action="scan"]').length, 0, 'no Scan before a sweep');
     scanImpl = async () => { answer.footholds[0] = { ...answer.footholds[0], ...SWEPT([PRINTER, PC]) };
@@ -440,7 +440,9 @@ test('a further network block offers its own Sweep and Scan, found by the block 
     btn.click();
     await settle();
     assert.deepEqual(calls.filter(c => c[0] === 'scan')[0], ['scan', 'jack_a', { networkId: 'far_net' }]);
-    assert.ok(q('[data-network-id="far_net"] [data-host-id="print01"] [data-action="scan"]'));
+    // The map lists the machine under its network; its controls are in its own panel
+    assert.ok(q('[data-network-id="far_net"] [data-choose="print01"]'));
+    assert.ok(q('[data-panel-host="print01"] [data-host-id="print01"] [data-action="scan"]'));
     assert.equal(view().getTestState().networks.length, 1, 'the own block is not a further block');
     assert.equal(view().getTestState().networks[0].swept, true);
     assert.equal('swept' in view().getTestState().rows[0] || 'ownNetwork' in view().getTestState(), false, 'the plain own block adds no ops key');
@@ -556,11 +558,14 @@ test('m4: after a successful scan focus stays in the row or moves to the next co
     assert.equal(view().gameContainer.scrollTop, top);
 });
 
-test('m5: device rows get their own group after the computers and before the shares', async () => {
+test('m5: devices are listed after the computers and before the shares', async () => {
     setup(SWEPT([{ id: 'share1', kind: 'file_share', name: 'Docs', host: 'LAB-01', open: true }, PRINTER, PC]));
     await open();
-    const heads = [...document.querySelectorAll('.network-row-group')].map(e => e.textContent);
-    assert.deepEqual(heads, ['Computers', 'Devices', 'File shares']);
+    // No group headings on the map: each node has its kind's picture, in the same order
+    const nodes = [...document.querySelectorAll('.nv-map .nv-node')];
+    assert.deepEqual(nodes.map(n => n.dataset.kind), ['pc', 'device', 'file_share']);
+    assert.deepEqual(nodes.map(n => n.querySelector('.nv-pic').className), ['nv-pic nv-pic-pc', 'nv-pic nv-pic-device', 'nv-pic nv-pic-share']);
+    assert.deepEqual([...document.querySelectorAll('[data-panel-host]')].map(p => p.dataset.panelHost), ['desk_pc', 'print01', 'share1']);
 });
 
 test('m6: a refusal key is dropped when another notice replaces it, and when the refetch no longer lists its target', async () => {
