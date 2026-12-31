@@ -1525,6 +1525,7 @@
                 "satisfies": "work",
                 "useSeconds": 40
               },
+              "observations": "A spreadsheet with more tabs than anyone could need.",
               "locked": false
             },
             {
@@ -1541,6 +1542,7 @@
                 "satisfies": "work",
                 "useSeconds": 40
               },
+              "observations": "A recruitment tracker, half full of candidate names.",
               "locked": false
             },
             {
