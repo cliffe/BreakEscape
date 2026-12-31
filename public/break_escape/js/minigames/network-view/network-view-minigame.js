@@ -95,6 +95,7 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { PanelsRenderer } from './network-view-panels.js';
+import { MapRenderer } from './network-view-map.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
@@ -266,7 +267,11 @@ export class NetworkViewMinigame extends MinigameScene {
         this.onEnded = (offer, answer) => this.logEnded(offer, answer);
     }
 
-    newPanels() { return new PanelsRenderer({ labels: KIND_LABELS, icons: KIND_ICONS, groups: KIND_GROUPS }); }
+    // Layout B (the network map, DESIGN.md s3) unless the scene is given `layout: 'rows'` (the earlier list, kept for its pinned tests)
+    newPanels() {
+        const kinds = { labels: KIND_LABELS, icons: KIND_ICONS, groups: KIND_GROUPS };
+        return this.params?.layout === 'rows' ? new PanelsRenderer(kinds) : new MapRenderer(kinds);
+    }
 
     get selectedFinding() { return this.renderer.selectedFinding ?? null; }
     get selectedTechnique() { return this.renderer.selectedTechnique ?? null; }
@@ -280,6 +285,9 @@ export class NetworkViewMinigame extends MinigameScene {
             showKind: (findingId) => this.showKind(findingId),
             // `render` is handed the raw view: a layout that names a finding's class reads this one
             maskedView: () => this.terminalView(),
+            // The map layout's details panel: the console's own log, read-only, and whether the console can open
+            readLog: () => this.opsLog(false),
+            canConsole: () => this.canSwitch('cli'),
             requestClose: () => { later(() => this.complete(false)); },
             requestSkin: (name) => {
                 if (!this.canSwitch(name)) return false;

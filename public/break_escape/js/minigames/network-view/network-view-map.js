@@ -1,0 +1,638 @@
+/**
+ * NETWORK VIEW: THE MAP LAYOUT (hack redesign, layout B; DESIGN.md sections 3 and 8, owner's picks 31 Dec)
+ * =========================================================================================================
+ *
+ * The friendly view's look: machines drawn on a network map (grouped by network, joined by lines, each
+ * with a small picture, its name and a state badge), a target panel for the chosen machine, and along the
+ * bottom a details panel the player can hide, showing the commands this screen runs and their output (the
+ * same log the full console keeps, read-only), with a button to open the full console.
+ *
+ * It is a PanelsRenderer with a different arrangement: every control keeps the hooks the rows layout uses
+ * (`data-host-id`, `data-service`, `data-finding`, `data-action`, `data-technique`, `data-techniques`), so
+ * the scene, the test bridge and the parity runner press the same controls and send the same requests.
+ * Every machine's panel is in the page; only the chosen one is shown. A press inside a panel chooses that
+ * machine. Choosing a machine not yet scanned sends its scan (DESIGN.md s2: "Choose (sends scan)").
+ *
+ * Nothing here gives the answer away. A finding's kind is drawn only through `findingClassWord` (masked in an
+ * ask game); an attack is shown by its name and summary only, never by what it works on, and in an ask game
+ * attacks are never marked or ordered by fit until the player asks for a hint. Names from missions or
+ * players are escaped text.
+ */
+
+import { escapeHtml } from '../../utils/escape-html.js';
+import { PanelsRenderer } from './network-view-panels.js';
+import {
+    isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, rowFindings, findFinding,
+    techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
+    refusalLine, refusalText, useResultText, checkTarget, isFixed
+} from './ops-model.js';
+import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
+import { attacksFor, noUsualFit } from './attack-fit.js';
+import { SUCCESS_NEXT, NO_ATTACK_FITS_TEXT, NO_ATTACKS_TEXT } from './attack-words.js';
+import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING } from './view-texts.js';
+
+/** Where the details panel's open or closed state is kept between views. */
+export const DETAILS_KEY = 'breakEscape.networkView.detailsOpen';
+
+/** The map layout's own button words (the offers keep their labels; the Terminal its verbs). */
+export const MAP_LABELS = Object.freeze({
+    sweep: 'Find machines',
+    scan: 'Scan',
+    check: 'Look for weak spots',
+    confirm: 'Test',
+    use: 'Run'
+});
+
+export const MAP_TEXT = Object.freeze({
+    mapHeading: 'Network map',
+    chooseHint: 'Choose a machine on the map.',
+    back: 'Back to map',
+    services: 'Services',
+    attacks: 'Attacks you hold',
+    pickAttack: 'Pick an attack under a weak spot, then Run.',
+    testing: 'Testing...',
+    running: 'Running...',
+    showDetails: 'Show commands',
+    hideDetails: 'Hide commands',
+    detailsTitle: 'Commands this screen runs',
+    openConsole: 'Open console',
+    noCommands: 'No commands yet.',
+    noItem: 'Not in your bag right now.',
+    worked: 'Worked',
+    failed: 'Did not work',
+    through: (host) => `through ${host}`
+});
+
+/** A machine's badge on the map: its word and its state key. */
+export const BADGES = Object.freeze({
+    new: 'New',
+    scanned: 'Scanned',
+    weak: 'Weak spot found',
+    in: 'Got in',
+    off: 'Off'
+});
+
+/** The badge key of a row, from what the view says about it. */
+export function badgeOf(row, block, workedBy = null, view = null) {
+    if (!row) return null;
+    if (downState(row).down) return 'off';
+    if (isTechniqueSession(row.session)) return 'in';
+    const findings = rowFindings(row);
+    if (findings.some(f => workedOn(view, f, workedBy))) return 'in';
+    if (row.kind === 'pc' && hostAction(row) === 'open') return 'in';
+    if (findings.some(f => f.status !== 'false' && !isFixed(f))) return 'weak';
+    if (rowServices(row).length) return 'scanned';
+    if (block && isOpsBlock(block) && offersScan(row, block)) return 'new';
+    return null;
+}
+
+/**
+ * The next step for the chosen machine, in plain words. Never names an attack or a finding's kind.
+ * `checked(service)` says whether that service has been looked at this visit.
+ */
+export function nextStep(view, row, block, { checked = () => false, workedBy = null } = {}) {
+    if (!row) return MAP_TEXT.chooseHint;
+    const name = row.kind === 'pc' ? (row.host || row.name || row.id) : (row.name || row.id);
+    const ds = downState(row);
+    if (ds.down) return ds.reason ? `${ds.reason}. Try another machine.` : 'It is not answering. Try another machine.';
+    if (row.kind !== 'pc' && row.kind !== 'device') {
+        const act = resourceAction(row);
+        if (act === 'open') return `Next: open ${name}.`;
+        if (act === 'locked') return 'Needs an account with access. It opens from that account\u2019s desktop.';
+        return `Next: look at ${name}.`;
+    }
+    if (block && isOpsBlock(block) && offersScan(row, block)) return `Next: scan ${name} to see what it runs.`;
+    const findings = rowFindings(row);
+    const worked = findings.find(f => workedOn(view, f, workedBy));
+    if (worked && row.kind === 'pc' && hostAction(row) === 'open') return 'Next: open the session to look around.';
+    const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && !workedOn(view, f, workedBy));
+    if (open.length && techniqueList(view).length) return 'Next: read the weak spot, pick the attack that matches it, then Run.';
+    if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
+    const unlooked = offersCheck(row) ? rowServices(row).find(s => !checked(s.name) && !rowFindings(row, s.name).length) : null;
+    if (unlooked) return `Next: look for weak spots on ${unlooked.label || unlooked.name}.`;
+    if (row.kind === 'pc' && hostAction(row) === 'open') return 'Next: open the session to look around.';
+    if (row.kind === 'pc' && hostAction(row) === 'sign-in') return 'Next: sign in, if you have an account for it.';
+    return 'Nothing more to do here. Choose another machine.';
+}
+
+const plain = (list) => (Array.isArray(list) ? list : []).filter(r => r && typeof r === 'object' && r.id);
+
+/** The networks of a view, in drawing order: the own one first, then each further one. */
+export function mapBlocks(view) {
+    const own = view?.network?.id ?? null;
+    const nets = (Array.isArray(view?.networks) ? view.networks : []).filter(b => b && typeof b === 'object' && b.id);
+    const ownBlock = nets.find(b => b.id === own && b.route !== 'down') || null;
+    const out = [{ block: ownBlock, own: true, rows: plain(view?.hosts), down: view?.responding === false }];
+    for (const b of nets) {
+        if (b.id === own && b.route !== 'down') continue;
+        out.push({ block: b, own: false, rows: plain(b.hosts), down: b.route === 'down' });
+    }
+    return out;
+}
+
+function readDetailsOpen() {
+    try { return window.localStorage?.getItem(DETAILS_KEY) === 'open'; } catch (e) { return false; }
+}
+
+function writeDetailsOpen(open) {
+    try { window.localStorage?.setItem(DETAILS_KEY, open ? 'open' : 'closed'); } catch (e) { /* private mode: kept for this view only */ }
+}
+
+export class MapRenderer extends PanelsRenderer {
+    constructor(kinds) {
+        super(kinds);
+        this.layout = 'map';
+        // The machine whose panel shows (a row id), and whether the panel is slid over the map on a phone
+        this.chosen = null;
+        this.panelOpen = false;
+        // What a Run left under each finding (finding id -> { ok, lines }), kept until the next Run on it
+        this.results = new Map();
+        // Ask mode: the fits the player asked for, by finding id
+        this.hintFitsBy = new Map();
+        this.hintAsking = new Set();
+        this.detailsOpen = readDetailsOpen();
+        this.details = null;
+        this._logShown = null;
+    }
+
+    mount(root, ctx) {
+        super.mount(root, ctx);
+        if (!root) return;
+        root.classList?.add('nv-game');
+        this.buildDetails();
+    }
+
+    unmount() {
+        this.game?.classList?.remove('nv-game');
+        if (this.details?.parentNode) this.details.parentNode.removeChild(this.details);
+        this.details = null;
+        super.unmount();
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Presses
+    // -----------------------------------------------------------------------------------------
+
+    _onClick(e) {
+        const game = this.game;
+        const t = e.target;
+        const node = t?.closest?.('[data-choose]');
+        if (node && game.contains(node)) {
+            e.preventDefault?.();
+            this.choose(node.dataset.choose, { press: true });
+            return;
+        }
+        if (t?.closest?.('[data-back]') && game.contains(t.closest('[data-back]'))) {
+            e.preventDefault?.();
+            this.back();
+            return;
+        }
+        const hint = t?.closest?.('[data-hint]');
+        if (hint && game.contains(hint)) {
+            e.preventDefault?.();
+            this.askHintFor(hint.closest('[data-finding]')?.dataset.finding);
+            return;
+        }
+        // Any press inside a machine's panel chooses that machine (a scripted press on a hidden panel shows it)
+        const panel = t?.closest?.('[data-panel-host]');
+        if (panel && game.contains(panel) && panel.dataset.panelHost !== this.chosen) {
+            this.chosen = panel.dataset.panelHost;
+            this.panelOpen = true;
+        }
+        const btn = t?.closest?.('[data-action]');
+        if (btn && game.contains(btn) && btn.dataset.action === 'select-technique') {
+            e.preventDefault?.();
+            const alias = btn.closest('[data-finding]')?.dataset.finding;
+            this.pickAttack(btn.closest('[data-technique]')?.dataset.technique, alias);
+            return;
+        }
+        // A sweep that finds machines: the first one found is chosen when its answer comes back
+        super._onClick(e);
+    }
+
+    /** Choose a machine: its panel shows; on a phone it slides over the map. A press on one not scanned scans it. */
+    choose(rowId, { press = false } = {}) {
+        const hit = this.rowOf(rowId);
+        if (!hit) return false;
+        this.chosen = hit.row.id;
+        this.panelOpen = true;
+        this.redraw();
+        if (press && offersScan(hit.row, hit.block) && !this.isPending('scan', hit.row.id)) {
+            this._send(this.offerFor('scan', hit.row.id));
+        }
+        this.focusPanel();
+        return true;
+    }
+
+    back() {
+        this.panelOpen = false;
+        const id = this.chosen;
+        this.redraw();
+        const node = [...(this.game?.querySelectorAll?.('[data-choose]') || [])].find(b => b.dataset.choose === id);
+        node?.focus?.();
+    }
+
+    focusPanel() {
+        const panel = this.panelElement(this.chosen);
+        const first = panel?.querySelector?.('[data-back]:not([hidden]), .nv-panel-title');
+        if (first && typeof first.focus === 'function') first.focus();
+    }
+
+    panelElement(rowId) {
+        return [...(this.game?.querySelectorAll?.('[data-panel-host]') || [])].find(p => p.dataset.panelHost === rowId) || null;
+    }
+
+    /** An attack picked under a finding picks that finding too (one Run sends both). */
+    pickAttack(cardId, alias) {
+        if (!techniqueList(this.view).some(t => t.id === cardId)) return false;
+        const hit = alias ? findFinding(this.view, alias) : null;
+        if (hit) {
+            this.selectedFinding = hit.finding.id;
+            this.chosen = hit.row.id;
+            this.selectedTechnique = cardId;
+            this.panelOpen = true;
+        } else {
+            this.selectedTechnique = this.selectedTechnique === cardId ? null : cardId;
+        }
+        this.redraw();
+        this.scrollIntoViewSoft(this.game?.querySelector?.('[data-techniques] [data-action="use"]'));
+        return true;
+    }
+
+    /** Picking a finding (its alias chip) chooses its machine and keeps the attack picked. */
+    selectFinding(aliasOrId) {
+        const hit = findFinding(this.view, aliasOrId);
+        if (!hit) return false;
+        this.chosen = hit.row.id;
+        this.panelOpen = true;
+        return super.selectFinding(aliasOrId);
+    }
+
+    /** Ask mode: "Need a hint?" asks the server which held attacks fit, then marks them (and the kind opens). */
+    async askHintFor(alias) {
+        const id = findFinding(this.view, alias)?.finding.id;
+        if (!id || this.hintFitsBy.has(id) || this.hintAsking.has(id)) return;
+        this.hintAsking.add(id);
+        const fits = await this.ctx?.hintFits?.(id);
+        this.hintAsking.delete(id);
+        if (fits) {
+            this.hintFitsBy.set(id, fits);
+            this.ctx?.showKind?.(id);
+        } else {
+            this.results.set(id, { ok: false, lines: [refusalText('no_answer')] });
+        }
+        this.redraw();
+    }
+
+    rowOf(rowId) {
+        for (const m of mapBlocks(this.view)) {
+            if (m.down) continue;
+            const row = m.rows.find(r => r.id === rowId);
+            if (row) return { row, block: m.block };
+        }
+        return null;
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Drawing
+    // -----------------------------------------------------------------------------------------
+
+    /** The words a control wears: the map's own label, or the pending label while its request is out. */
+    controlText(action, target) {
+        const out = super.controlText(action, target);
+        if (!out.busy && MAP_LABELS[action] && action !== 'use') return { busy: false, text: MAP_LABELS[action] };
+        return out;
+    }
+
+    pruneSelection() {
+        super.pruneSelection();
+        if (this.chosen && !this.rowOf(this.chosen)) { this.chosen = null; this.panelOpen = false; }
+        if (!this.chosen) {
+            // The first machine that has something to do, else the first listed
+            const all = mapBlocks(this.view).filter(m => !m.down).flatMap(m => displayOrder(m.rows));
+            this.chosen = all[0]?.id ?? null;
+        }
+    }
+
+    draw(view) {
+        const v = view || {};
+        const s = this.scene || {};
+        const status = s.status || '';
+        const hint = s.hint ? `<p class="network-view-hint">${escapeHtml(s.hint)}</p>` : '';
+        const headerHtml = `
+                    ${status ? `<p class="network-view-status"><span>${escapeHtml(status)}</span></p>` : ''}
+                    ${s.message ? `<p class="network-view-message">${escapeHtml(s.message)}</p>` : ''}
+                    ${s.stale ? `<p class="network-view-stale">${escapeHtml(STALE_TEXT)}</p>` : ''}${hint}`;
+        const inList = !this.headerBody;
+        if (!inList) this.showHeader(headerHtml);
+        const blocks = mapBlocks(v);
+        const panels = blocks.filter(m => !m.down).flatMap(m => displayOrder(m.rows).map(r => this.panelHtml(r, m.block)));
+        const empty = !panels.length ? `<section class="nv-panel nv-panel-empty"><p class="nv-next">${escapeHtml(MAP_TEXT.chooseHint)}</p></section>` : '';
+        this.game.innerHTML = `
+            <div class="network-view nv-layout${v.via ? ` network-view-${escapeHtml(v.via)}` : ''}" data-layout="map" data-panel-open="${this.panelOpen ? 'true' : 'false'}">
+                ${inList ? `<div class="network-view-header">${headerHtml}${this.unplugHtml()}</div>` : ''}
+                <nav class="nv-map pixel-scroll" aria-label="${MAP_TEXT.mapHeading}">
+                    ${blocks.map((m, i) => this.netHtml(m, i)).join('')}
+                </nav>
+                <div class="nv-target pixel-scroll">
+                    ${panels.join('')}${empty}
+                    <div class="network-view-notice" aria-live="polite">${escapeHtml(s.notice || '')}</div>
+                </div>
+            </div>`;
+        this.paintBolts();
+        this.updateDetails();
+    }
+
+    /** One network on the map: its name, Find machines while unswept, and its machines joined to a line. */
+    netHtml(m, index) {
+        const b = m.block;
+        const title = m.own ? OWN_HEADING : (b?.name || b?.id || '');
+        const via = !m.own && b?.via ? ` <span class="nv-net-via">(${escapeHtml(MAP_TEXT.through(b.via.host || b.via.hostId || ''))}${b.via.locked ? ', locked' : ''})</span>` : '';
+        const tag = m.down ? ` ${this.tagHtml(downState(m.own ? this.view : b))}` : '';
+        let body;
+        if (m.down && m.own && this.view?.responding === false) {
+            body = `<p class="nv-net-empty">${escapeHtml(downState(this.view).reason || '')}</p>`;
+        } else if (m.rows.length) {
+            body = `<ul class="nv-nodes">${displayOrder(m.rows).map(r => this.nodeHtml(r, m)).join('')}</ul>`;
+        } else {
+            body = `<p class="nv-net-empty">${offersSweep(b) ? SWEEP_HINT_TEXT : 'Nothing answers on this network.'}</p>`;
+        }
+        const sweep = m.down ? '' : this.sweepHtml(b);
+        const id = b && isOpsBlock(b) && !m.down ? ` data-network-id="${escapeHtml(b.id)}"` : '';
+        return `<section class="nv-net${m.down ? ' nv-net-down' : ''}${index ? ' nv-net-further' : ''}"${id}>
+                    <h5 class="network-block-title nv-net-title">${escapeHtml(title)}${via}${tag}</h5>${sweep}${body}
+                </section>`;
+    }
+
+    /** The picture key of a row: a pixel shape drawn in CSS, never a resized sprite. */
+    pictureOf(row) {
+        if (row.kind === 'pc') return 'pc';
+        if (row.kind === 'device') return 'device';
+        if (row.kind === 'printer') return 'printer';
+        if (row.kind === 'phone') return 'phone';
+        return 'share';
+    }
+
+    nodeHtml(row, m) {
+        const chosen = row.id === this.chosen;
+        const name = row.kind === 'pc' ? (row.host || row.id) : (row.name || row.id);
+        const sub = row.kind === 'pc' ? (row.name || '') : (row.host ? `on ${row.host}` : (this.kindLabels[row.kind] || ''));
+        const badge = m.down ? 'off' : badgeOf(row, m.block, this.scene?.workedBy, this.view);
+        const ds = downState(row, { inDownBlock: m.down });
+        const badgeHtml = badge ? `<span class="nv-badge nv-badge-${badge}">${BADGES[badge]}</span>` : '';
+        const busy = this.isPending('scan', row.id);
+        const inner = `<span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span>`
+            + `<span class="nv-node-text"><span class="nv-node-name">${escapeHtml(name)}</span>`
+            + `${sub ? `<span class="nv-node-sub">${escapeHtml(sub)}</span>` : ''}`
+            + `${busy ? `<span class="nv-node-sub">${escapeHtml(this.controlText('scan', row.id).text)}</span>` : ''}</span>${badgeHtml}`;
+        if (m.down) {
+            return `<li class="nv-node nv-node-down" data-kind="${escapeHtml(row.kind || '')}"><span class="nv-node-btn">${inner}</span>${ds.kept ? '' : ''}</li>`;
+        }
+        return `<li class="nv-node${chosen ? ' nv-node-chosen' : ''}${ds.down ? ' nv-node-down' : ''}" data-kind="${escapeHtml(row.kind || '')}" data-state="${badge || 'none'}">`
+            + `<button type="button" class="nv-node-btn" data-choose="${escapeHtml(row.id)}" aria-pressed="${chosen ? 'true' : 'false'}"${busy ? ' aria-busy="true"' : ''}>${inner}</button></li>`;
+    }
+
+    /** One machine's target panel: Back, its name, the next step, then its own controls, services and weak spots. */
+    panelHtml(row, block) {
+        const chosen = row.id === this.chosen;
+        const name = row.kind === 'pc' ? (row.host || row.id) : (row.name || row.id);
+        const next = nextStep(this.view, row, block, {
+            checked: (svc) => !!this.checked?.has(`${row.id}\n${svc}`),
+            workedBy: this.scene?.workedBy
+        });
+        const runbar = this.runbarHtml(row);
+        return `<section class="nv-panel${chosen ? ' nv-panel-chosen' : ''}" data-panel-host="${escapeHtml(row.id)}"${chosen ? '' : ' hidden'} aria-label="${escapeHtml(name)}">
+                    <div class="nv-panel-head">
+                        <button type="button" class="minigame-button nv-back" data-back>${MAP_TEXT.back}</button>
+                        <h5 class="nv-panel-title" tabindex="-1"><span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span><span>${escapeHtml(name)}</span></h5>
+                    </div>
+                    <p class="nv-next" role="status">${escapeHtml(next)}</p>
+                    <ul class="network-view-rows nv-panel-rows">${this.rowHtml(row, { block })}</ul>
+                    ${runbar}
+                </section>`;
+    }
+
+    /** A service, its Look for weak spots button (named when the machine has several) and the findings under it. */
+    tileHtml(row, s) {
+        const findings = rowFindings(row, s.name);
+        let check = '';
+        if (offersCheck(row)) {
+            const { busy, text } = this.controlText('check', checkTarget(row.id, s.name));
+            const named = !busy && rowServices(row).length > 1 ? `${text} on ${escapeHtml(s.label || s.name)}` : text;
+            check = `<button type="button" class="minigame-button network-row-action network-check" data-action="check"${busy ? ' disabled' : ''}>${named}</button>`;
+        }
+        return `<li class="network-service${findings.length ? ' network-service-with-findings' : ''}" data-service="${escapeHtml(s.name)}"><span class="network-service-line">${escapeHtml(serviceLine(s))}</span>${check}${this.checkedHtml(row, s)}${findings.length ? `<ul class="network-findings">${findings.map(f => this.findingHtml(row, f)).join('')}</ul>` : ''}</li>`;
+    }
+
+    /** Under a finding: the knack's note, then the attacks for it (no separate tray), then what the last Run left. */
+    knownHtml(row, f) {
+        const by = this.scene?.knackBy;
+        const glance = by && Object.prototype.hasOwnProperty.call(by, f.id)
+            ? `<p class="network-finding-glance">${escapeHtml(glanceText(by[f.id]))}</p>` : '';
+        return glance + this.kindHtml(f) + this.attacksHtml(row, f) + this.resultHtml(row, f);
+    }
+
+    /** The held attacks that suit this finding's service, as picks (one is chosen; the panel's Run runs it). */
+    attacksHtml(row, f) {
+        if (!canTryOn(this.view, row, f)) return '';
+        const worked = workedOn(this.view, f, this.scene?.workedBy);
+        if (worked && (worked.grant !== 'session' || isTechniqueSession(row.session))) return '';
+        const mode = hintMode(this.view);
+        const show = mode === 'show';
+        const asked = this.hintFitsBy.get(f.id) || null;
+        const fits = show ? fitsOf(this.view, f).map(t => t.id) : (asked || []);
+        const listed = attacksFor(this.view, row, f);
+        const held = techniqueList(this.view).filter(t => listed.includes(t.id) || fits.includes(t.id));
+        // Only where the server's fits are already shown are they put first
+        const cards = show ? [...held.filter(t => fits.includes(t.id)), ...held.filter(t => !fits.includes(t.id))] : held;
+        const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
+        const phase = runPhase(this.offers, f.id, this.scene?.running);
+        const busy = !!phase;
+        const mark = show ? FITS_THIS_TEXT : HINT_MARK_TEXT.replace(/^\u2713\s*/, '');
+        const items = cards.map(t => {
+            const on = picked === t.id;
+            const fit = fits.includes(t.id) && (show || asked);
+            const noItem = !t.itemId;
+            return `<li class="nv-attack${on ? ' nv-attack-picked' : ''}${noItem ? ' nv-attack-greyed' : ''}" data-technique="${escapeHtml(t.id)}">`
+                + `<button type="button" class="minigame-button network-row-action nv-attack-pick" data-action="select-technique" aria-pressed="${on ? 'true' : 'false'}"${busy || noItem ? ' disabled' : ''}>`
+                + `<span class="nv-attack-name">${escapeHtml(t.name)}</span>${fit ? ` <span class="nv-attack-fit">${escapeHtml(mark)}</span>` : ''}</button>`
+                + (t.summary ? `<span class="nv-attack-summary">${escapeHtml(t.summary)}</span>` : '')
+                + (noItem ? `<span class="nv-attack-why">${MAP_TEXT.noItem}</span>` : '')
+                + this.workedHtml(t.id, row.id)
+                + '</li>';
+        }).join('');
+        const unusual = noUsualFit(this.view, row, f) ? `<p class="network-ask-none">${NO_ATTACK_FITS_TEXT}</p>` : '';
+        const none = !held.length ? `<p class="network-ask-none">${NO_ATTACKS_TEXT}</p>`
+            : (asked && !asked.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '');
+        const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
+        const hintBtn = mode === 'ask' && !asked && held.length
+            ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
+        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${MAP_TEXT.attacks}</p>${missing}${unusual}`
+            + `<ul class="nv-attack-list">${items}</ul>${none}${hintBtn}</div>`;
+    }
+
+    /** What the last Run on this finding left: a red box with what to try next, or what it opened. Stays until the next Run. */
+    resultHtml(row, f) {
+        const r = this.results.get(f.id);
+        if (!r) return '';
+        const open = r.ok && row.kind === 'pc' && hostAction(row) === 'open'
+            ? `<button type="button" class="minigame-button network-row-action nv-result-open" data-action="open">${escapeHtml(this.controlText('open', row.id).text)}</button>` : '';
+        return `<div class="nv-result nv-result-${r.ok ? 'ok' : 'fail'}" role="status" data-result="${r.ok ? 'ok' : 'fail'}">`
+            + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : MAP_TEXT.failed}</p>`
+            + r.lines.filter(Boolean).map(l => `<p class="nv-result-line">${escapeHtml(l)}</p>`).join('')
+            + open + '</div>';
+    }
+
+    /**
+     * The panel's Run bar, pinned to its bottom edge so Run is on screen at every size: the picked attack and
+     * weak spot, the one Run button (it tests first, then runs), and the phase while it is out.
+     */
+    runbarHtml(row) {
+        const findings = rowFindings(row).filter(f => canTryOn(this.view, row, f));
+        if (!findings.length) return '';
+        const hit = this.selectedFinding ? findFinding(this.view, this.selectedFinding) : null;
+        const mine = hit && hit.row.id === row.id ? hit : null;
+        const card = mine ? techniqueList(this.view).find(t => t.id === this.selectedTechnique) : null;
+        const phase = mine ? runPhase(this.offers, mine.finding.id, this.scene?.running) : null;
+        const pending = mine && card ? this.isPending('use', useTarget(card.id, mine.finding.id)) : false;
+        const ready = !!mine && !!card && !phase && !pending;
+        const say = phase === 'testing' ? MAP_TEXT.testing : (phase === 'running' || pending) ? MAP_TEXT.running : MAP_LABELS.use;
+        const line = mine && card ? `${card.name} on ${mine.finding.alias ?? ''}` : MAP_TEXT.pickAttack;
+        const r = mine ? this.results.get(mine.finding.id) : null;
+        const last = r ? `<span class="nv-runbar-result nv-result-${r.ok ? 'ok' : 'fail'}">${escapeHtml(r.lines[0] || '')}</span>` : '';
+        // The bridge and the scene look for the one Use control under [data-techniques]: only the chosen panel has it
+        const hook = row.id === this.chosen ? ' data-techniques' : '';
+        return `<div class="nv-runbar"${hook}${phase ? ' aria-busy="true"' : ''}>`
+            + `<span class="nv-runbar-pick">${escapeHtml(line)}</span>${last}`
+            + `<button type="button" class="minigame-button network-row-action network-use nv-run" data-action="use"${ready ? '' : ' disabled'}>${escapeHtml(say)}</button></div>`;
+    }
+
+    /** No separate tray in this layout: attacks sit under their finding. */
+    techniquesHtml() { return ''; }
+
+    // -----------------------------------------------------------------------------------------
+    // Results
+    // -----------------------------------------------------------------------------------------
+
+    showResult(offer, answer, scene) {
+        if (scene) this.scene = scene;
+        const action = offer?.action;
+        const seen = this.ctx?.maskedView?.() || this.view;
+        if (action === 'use' || action === 'confirm') {
+            const findingId = action === 'use' ? parseUseTarget(offer.target)?.finding : offer.target;
+            if (findingId) this.noteRunResult(action, offer, answer, findingId, seen);
+        }
+        if (action === 'scan' && answer && answer.success !== false && !this.chosen) this.chosen = offer.target;
+        super.showResult(offer, answer, scene);
+        if (action === 'use' || action === 'confirm') {
+            this.redraw();
+            const findingId = action === 'use' ? parseUseTarget(offer.target)?.finding : offer.target;
+            const el = this.findingElement(findFinding(this.view, findingId)?.finding.alias);
+            this.scrollIntoViewSoft(el?.querySelector?.('.nv-result'));
+        }
+        this.updateDetails();
+    }
+
+    /** A Run's answer, kept under its finding: what it got and what next, or why not and what to try. */
+    noteRunResult(action, offer, answer, findingId, seen) {
+        const hostId = findFinding(this.view, findingId)?.row.id ?? null;
+        if (action === 'confirm') {
+            // A test that passed says nothing here (the Run goes on); a test that failed is the Run's answer
+            if (answer && answer.success !== false && answer.finding?.status !== 'false') { this.results.delete(findingId); return; }
+            const lines = answer?.finding?.status === 'false'
+                ? [refusalLine({ success: false, reason: 'false_positive', falseBecause: answer.finding.falseBecause ?? answer.falseBecause }, seen, findingId)]
+                : [refusalLine(answer, seen, findingId)];
+            this.results.set(findingId, { ok: false, lines });
+            return;
+        }
+        if (answer && answer.success !== false) {
+            this.results.set(findingId, { ok: true, lines: [useResultText(answer, seen, hostId), SUCCESS_NEXT[answer.grant] || ''] });
+            return;
+        }
+        this.results.set(findingId, { ok: false, lines: [refusalLine(answer, seen, offer.target)] });
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // The details panel: the commands this screen runs (the console's own log, read-only)
+    // -----------------------------------------------------------------------------------------
+
+    buildDetails() {
+        if (typeof document === 'undefined' || !this.ctx?.readLog) return;
+        const host = this.frame && this.frame !== this.game ? this.frame : this.game?.parentNode;
+        if (!host) return;
+        const doc = host.ownerDocument || document;
+        const box = doc.createElement('div');
+        box.className = 'nv-details';
+        box.hidden = true;
+        box.innerHTML = `<div class="nv-details-bar">`
+            + `<button type="button" class="minigame-button nv-details-toggle" data-details-toggle aria-expanded="false" aria-controls="nv-details-log"></button>`
+            + `<span class="nv-details-title">${MAP_TEXT.detailsTitle}</span>`
+            + `<button type="button" class="minigame-button nv-details-console" data-open-console>${MAP_TEXT.openConsole}</button></div>`
+            + `<div class="nv-details-log pixel-scroll" id="nv-details-log" role="log" aria-label="${MAP_TEXT.detailsTitle}" tabindex="0"></div>`;
+        host.appendChild(box);
+        this.details = box;
+        this._on(box, 'click', (e) => {
+            if (e.target?.closest?.('[data-details-toggle]')) {
+                e.preventDefault?.();
+                this.detailsOpen = !this.detailsOpen;
+                writeDetailsOpen(this.detailsOpen);
+                this._logShown = null;
+                this.updateDetails();
+                return;
+            }
+            if (e.target?.closest?.('[data-open-console]')) {
+                e.preventDefault?.();
+                this.ctx?.requestSkin?.('cli');
+            }
+        });
+        this.updateDetails();
+    }
+
+    /** Draw the details panel from the log: hidden with no log (a view with no ops), lines only while open. */
+    updateDetails() {
+        const box = this.details;
+        if (!box) return;
+        const log = this.ctx?.readLog?.() || null;
+        box.hidden = !log;
+        if (!log) return;
+        const toggle = box.querySelector('[data-details-toggle]');
+        toggle.textContent = this.detailsOpen ? MAP_TEXT.hideDetails : MAP_TEXT.showDetails;
+        toggle.setAttribute('aria-expanded', this.detailsOpen ? 'true' : 'false');
+        box.dataset.open = this.detailsOpen ? 'true' : 'false';
+        const consoleBtn = box.querySelector('[data-open-console]');
+        consoleBtn.hidden = !(this.ctx?.canConsole?.() ?? false);
+        const pane = box.querySelector('.nv-details-log');
+        pane.hidden = !this.detailsOpen;
+        if (!this.detailsOpen) return;
+        const lines = Array.isArray(log.lines) ? log.lines : [];
+        const stamp = `${lines.length}:${lines.length ? lines[lines.length - 1].map(s => s.text).join('') : ''}`;
+        if (stamp === this._logShown) return;
+        this._logShown = stamp;
+        const doc = pane.ownerDocument;
+        pane.textContent = '';
+        if (!lines.length) {
+            const p = doc.createElement('div');
+            p.className = 'nv-log-line nv-log-note';
+            p.textContent = MAP_TEXT.noCommands;
+            pane.appendChild(p);
+        }
+        for (const line of lines) {
+            const div = doc.createElement('div');
+            div.className = 'nv-log-line';
+            for (const s of line) {
+                const span = doc.createElement('span');
+                if (s.cls) span.className = `nv-log-${s.cls}`;
+                span.textContent = s.text;
+                div.appendChild(span);
+            }
+            pane.appendChild(div);
+        }
+        pane.scrollTop = pane.scrollHeight;
+    }
+
+    testState() {
+        return { ...super.testState(), layout: 'map', chosen: this.chosen, detailsOpen: this.detailsOpen };
+    }
+}
+
+export { CONTROLS };
