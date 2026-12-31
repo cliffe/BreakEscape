@@ -5560,11 +5560,13 @@
           }
         ]
       },
+      <%# Owner, 29 Dec: a card reader here sent players hunting for a card. A story lock: no card, key or tool opens it, the
+          lockedHint is the whole message, and onGoBelow (the Handler's Go below) unlocks it, from the vestry and the culvert alike. %>
       "door_sign": "Undercroft",
       "locked": true,
-      "lockType": "rfid",
+      "lockType": "story",
       "requires": "lodge_rite_seal",
-      "lockedHint": "Members of the inner circle only.",
+      "lockedHint": "No card or key opens this door. When you're ready to go below, talk to your handler.",
       "connections": {
         "west": "lodge_vestry",
         "east": "lodge_culvert"
@@ -8949,7 +8951,7 @@ CREDITS
         {
           "taskId": "lodge_open_way",
           "scored": false,
-          "title": "Open the way down: do an errand for an honest member, or ask your handler",
+          "title": "Open the way down (no card or key opens it): do an errand for an honest member, or ask your handler",
           "type": "manual",
           "status": "active"
         },

@@ -302,7 +302,17 @@ test('lodge_open_way is a required active task placed before the go-below task',
     const t = aim.tasks[ids.indexOf(OPEN_WAY)];
     assert.equal(t.status, 'active');
     assert.notEqual(t.optional, true);
-    assert.equal(t.title, 'Open the way down: do an errand for an honest member, or ask your handler');
+    assert.equal(t.title, 'Open the way down (no card or key opens it): do an errand for an honest member, or ask your handler');
+});
+
+// Owner, 29 Dec: the undercroft door looked like a card reader, so players hunted for a card. It is a story lock: its message says
+// no card or key opens it and to talk to the handler, and the Handler's Go below (onGoBelow) is what unlocks it.
+test('the way down says plainly that no card opens it, and Go below unlocks it', () => {
+    const room = lodge.rooms.lodge_undercroft;
+    assert.equal(room.locked, true);
+    assert.equal(room.lockType, 'story');
+    assert.match(room.lockedHint, /^No card or key opens this door\..*talk to your handler\.$/);
+    assert.ok(JSON.stringify(lodge).includes('{"type":"unlock_door","room_id":"lodge_undercroft"}'), 'onGoBelow unlocks the undercroft');
 });
 
 async function doEarlyTasks(sim) {
