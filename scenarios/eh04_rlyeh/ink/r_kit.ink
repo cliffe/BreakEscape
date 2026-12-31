@@ -23,7 +23,7 @@ VAR r_role_examiner = false
 {
 - back == 2:
     ~ back = 0
-    Kit Barlow: {&Hiya. Back again?|Back again? This pump's still not fixed.|Hi. Hands still greasy, sorry. What can I do?}
+    Kit Barlow: {&Hiya. Back again?|Back again? That pump still won't fix itself.|Hi. Hands still greasy, sorry. What can I do?}
 - back == 1:
     ~ back = 2
 }
