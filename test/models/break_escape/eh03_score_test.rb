@@ -309,8 +309,8 @@ module BreakEscape
       hint = @sc['rooms']['foredeck']['lockedHint']
       task = @sc['objectives'].flat_map { |aim| aim['tasks'] }.find { |t| t['taskId'] == 's_go_below' }
       [hint, task['title']].each { |text| assert_includes text, button }
-      assert_match(/handler/, hint)
-      assert_match(/handler/, task['title'])
+      assert_match(/Handler/, hint)
+      assert_match(/Handler/, task['title'])
       assert_includes File.read(File.join(DIR, 'ink', 's_handler.json')), "Show me #{button}."
     end
 
