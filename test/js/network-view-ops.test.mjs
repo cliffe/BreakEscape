@@ -269,7 +269,7 @@ test('a refusal is drawn from REFUSAL_TEXT, the control comes back, and no event
         const before = calls.filter(c => c[0] === 'network').length;
         scanBtn('print01').click();
         await settle();
-        const next = { not_responding: ' Find out why it is switched off.', not_found: ' Look for machines again.' }[reason] || '';
+        const next = { not_responding: ' Find out why it is switched off.', not_found: ' Check the name and try again.' }[reason] || '';
         assert.equal(q('.network-view-notice').textContent, `${M.REFUSAL_TEXT[reason]}${next}`, reason);
         assert.equal(scanBtn('print01').disabled, false);
         assert.equal(scanBtn('print01').textContent, V.SCAN_TEXT);

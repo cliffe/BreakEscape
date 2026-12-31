@@ -2,7 +2,7 @@
 export default Object.freeze({
     id: 'shared_accounts',
     console: true,
-    module: 'auxiliary/scanner/http/{product_slug}_team_login',
+    module: 'auxiliary/scanner/{proto}/{product_slug}_team_login',
     title: '{product} team account sign-in',
     rank: 'normal',
     options: [

@@ -341,7 +341,7 @@ test('every code in ops_refusal_codes.json has words; a use refusal shows them f
     await pick('f1', 'factory_defaults');
     // Each refusal ends with what to try next, and none names the attack that would work
     const next = {
-        not_found: 'Look for machines again.', not_responding: 'Find out why it is switched off.', not_confirmed: 'Test it first.',
+        not_found: 'Check the name and try again.', not_responding: 'Find out why it is switched off.', not_confirmed: 'Confirm it first.',
         false_positive: 'Try another finding.', no_grant: 'Try another finding.', fixed: 'Look for another way in.',
         wrong_class: 'Read the finding again, then pick another attack.', wrong_product: 'Pick an attack made for this product.',
         wrong_version: 'Match the advisory in the scan to the version.', need_unmet: 'Get that first, then try again.'

@@ -40,7 +40,9 @@ const SERVICES = [
     ...WORDS.flatMap(w => [{ name: w }, { name: 'x', label: w }, { name: 'x', cli: { service: w } },
         { name: 'x', port: 3389, cli: { protocol: w } }]),
     ...PORTS.map(port => ({ name: 'x', port })),
-    { name: 'db', product: 'Ledger', version: '9' }, { name: 'rdp', version: '2' }, { name: 'web', product: 'Forum' }
+    { name: 'db', product: 'Ledger', version: '9' }, { name: 'rdp', version: '2' }, { name: 'web', product: 'Forum' },
+    ...['80', '0x50', '80.0', ' 80', [80], 80.5].map(port => ({ name: 'x', port })),
+    { name: 'web', version: 9 }, { name: 'web', product: 7 }, { name: 'rdp', version: 9 }
 ];
 const CARDS = [
     ['a', { worksOn: { class: 'default_creds' } }], ['b', { worksOn: { class: 'unpatched' } }],
@@ -107,8 +109,11 @@ test('ordinary prose, author notes and new names are left alone', { skip }, () =
     assert.deepEqual(run(OLD, {
         _comment: 'Fake sign-in page',
         text: 'Urgency matters: default logins and shared accounts are common. Your cover story holds.',
-        name: 'Pretexting'
+        name: 'Pretexting',
+        techniqueFamilies: { cleartext: 'Read in the clear', fixed: { name: 'Missing updates' } },
+        rooms: { hall: { objects: [{ type: 'notes', name: 'Cover story' }] } }
     }), []);
+    assert.equal(run(OLD, { rooms: { hall: { objects: [{ type: 'technique_card', name: 'Cover story' }] } } }).length, 1);
 });
 
 test('ink lines are checked too, comments aside', { skip }, () => {

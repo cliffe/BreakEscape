@@ -2,7 +2,7 @@
 export default Object.freeze({
     id: 'leftover_accounts',
     console: true,
-    module: 'auxiliary/scanner/http/{product_slug}_leaver_login',
+    module: 'auxiliary/scanner/{proto}/{product_slug}_leaver_login',
     title: '{product} leaver account sign-in',
     rank: 'normal',
     options: [

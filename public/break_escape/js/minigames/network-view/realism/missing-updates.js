@@ -2,7 +2,7 @@
 export default Object.freeze({
     id: 'missing_updates',
     console: true,
-    module: 'exploit/linux/http/{product_slug}_published_flaw',
+    module: 'exploit/multi/{proto}/{product_slug}_published_flaw',
     title: '{product} {version} published flaw ({advisory})',
     rank: 'great',
     options: [

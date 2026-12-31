@@ -46,7 +46,11 @@ module AttackFitRules
   end
 
   def port_of(service)
-    Integer(service['port'].to_s, 10, exception: false)
+    # A whole number, or a string of digits, as attack-fit.js reads it
+    port = service['port']
+    return port if port.is_a?(Integer)
+
+    Integer(port, 10) if port.is_a?(String) && port.match?(/\A\d+\z/)
   end
 
   def service_kind(service, pc_host: false)
@@ -83,7 +87,7 @@ module AttackFitRules
   def remedy(weakness_class, kind)
     case weakness_class
     when 'unpatched'
-      "Set the service's `product` and `version` to what is running."
+      "Set the service's `product` and `version` (as text) to what is running."
     when 'cleartext'
       "The service reads as kind '#{kind}', which sends no plain sign-ins: set its `cli.protocol` to the " \
       'plain-text protocol it uses (http, ftp, telnet, vnc), or its `cli.service` to the kind it is ' \
@@ -107,7 +111,7 @@ def check_attack_fit(json_data)
     id, card = cards.first
     remedy = AttackFitRules.remedy(card['worksOn']['class'], AttackFitRules.service_kind(rec[:service], pc_host: pc))
     "⚠️ WARNING: attack fit: service '#{rec[:service_name]}' finding '#{rec[:finding_id]}': the attack that " \
-      "works on it ('#{id}') is not listed for this service, so on Tough the player cannot pick it. #{remedy}"
+      "works on it ('#{id}') is not listed for this service while the player holds one that is a usual fit. #{remedy}"
   end
 end
 
@@ -150,12 +154,15 @@ def check_old_attack_names(json_data)
     when Array then node.each_with_index { |child, i| walk.call(child, "#{path}[#{i}]", key) }
     when Hash
       node.each do |k, child|
-        next if k.to_s.start_with?('_')
+        # Family names are findings, named as states: the catalog names those
+        next if k.to_s.start_with?('_') || (path.empty? && k.to_s == 'techniqueFamilies')
 
-        walk.call(child, path.empty? ? k.to_s : "#{path}.#{k}", k.to_s)
+        # A bare ordinary word is an old name only where the field is a card's own name
+        card_name = k.to_s == 'name' && (path.match?(/\Atechniques\.[^.]+\z/) || node['type'] == 'technique_card')
+        walk.call(child, path.empty? ? k.to_s : "#{path}.#{k}", card_name ? 'card_name' : k.to_s)
       end
     when String
-      old_attack_names_in(node, whole_name: key == 'name').each do |old, id|
+      old_attack_names_in(node, whole_name: key == 'card_name').each do |old, id|
         issues << old_attack_name_warning("scenario.json.erb '#{path}'", old, id)
       end
     end

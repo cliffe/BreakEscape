@@ -29,9 +29,9 @@ export const DEFENCE_LABEL = 'Defence:';
  * None names an attack, a class or a family the player has not been told.
  */
 export const TRY_NEXT = Object.freeze({
-    not_found: 'Look for machines again.',
+    not_found: 'Check the name and try again.',
     not_responding: 'Find out why it is switched off.',
-    not_confirmed: 'Test it first.',
+    not_confirmed: 'Confirm it first.',
     false_positive: 'Try another finding.',
     no_grant: 'Try another finding.',
     fixed: 'Look for another way in.',

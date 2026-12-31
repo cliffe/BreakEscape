@@ -1,1 +1,1 @@
-[bad|[-]] Nothing answers there. Look for machines again.
+[bad|[-]] Nothing answers there. Check the name and try again.

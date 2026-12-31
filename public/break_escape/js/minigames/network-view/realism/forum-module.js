@@ -2,7 +2,7 @@
 export default Object.freeze({
     id: 'forum_module',
     console: true,
-    module: 'exploit/linux/http/{product_slug}_recovery_bypass',
+    module: 'exploit/multi/{proto}/{product_slug}_recovery_bypass',
     title: '{product} {version} account recovery bypass ({advisory})',
     rank: 'good',
     options: [

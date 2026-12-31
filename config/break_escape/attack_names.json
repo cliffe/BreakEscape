@@ -24,7 +24,7 @@
     "read_in_clear": {
       "name": "Sniff sign-ins",
       "summary": "Listens on the network and reads sign-ins sent without encryption.",
-      "defence": "Only sign in on pages that encrypt (HTTPS)."
+      "defence": "Turn on encryption for every sign-in (HTTPS, SSH)."
     },
     "forum_module": {
       "name": "Password-reset bypass: {product}",
@@ -44,7 +44,7 @@
     },
     "cover_story": {
       "name": "Pretexting",
-      "summary": "A vest and a reason: you look like you belong and have a story for being there.",
+      "summary": "A believable reason for being there or for asking, so you look like you belong.",
       "defence": "Ask who sent them, and ring to check."
     },
     "borrowed_authority": {

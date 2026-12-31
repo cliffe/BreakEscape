@@ -61,9 +61,11 @@ const words = (service) => {
     const cli = s.cli && typeof s.cli === 'object' ? s.cli : {};
     return [str(cli.service), str(s.name), str(s.label), str(cli.protocol)].filter(Boolean);
 };
+// A whole number, or a string of digits; the validator's Ruby copy reads ports the same way
 const portOf = (service) => {
-    const n = Number(service?.port);
-    return Number.isInteger(n) ? n : null;
+    const p = service?.port;
+    if (Number.isInteger(p)) return p;
+    return typeof p === 'string' && /^\d+$/.test(p) ? Number(p) : null;
 };
 
 /**
@@ -163,12 +165,18 @@ export function attacksFor(view, row, finding) {
  * One machine's plan: its findings, each with the attacks worth listing, and the held attacks worth
  * listing anywhere on it, each with the findings it is listed for. `fits` (the server's) is carried
  * in show mode only, so an ask game's plan holds nothing the page did not already know.
- *   { findings: [{ id, alias, service, attacks: [ids] }],
+ *   { findings: [{ id, alias, service, kind, attacks: [ids], missing? }],
  *     attacks: [{ id, name, summary, defence, findings: [ids], fits?: [ids] }] }
  */
 export function hostPlan(view, row) {
     const show = hintMode(view) === 'show';
-    const findings = rowFindings(row).map(f => ({ id: f.id, alias: f.alias ?? '', service: f.service ?? '', attacks: attacksFor(view, row, f) }));
+    const findings = rowFindings(row).map(f => {
+        const entry = { id: f.id, alias: f.alias ?? '', service: f.service ?? '',
+            kind: serviceKind(rawServices(row).find(s => s.name === f.service) || null, row), attacks: attacksFor(view, row, f) };
+        // Show mode only, as the panels: an attack that works exists and the player does not hold it
+        if (show && f.missing === true) entry.missing = true;
+        return entry;
+    });
     const all = rowFindings(row);
     const services = rawServices(row);
     const attacks = techniqueList(view).filter(t => findings.some(f => f.attacks.includes(t.id))

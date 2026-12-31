@@ -37,6 +37,19 @@ test('every technique id in attack_names.json has an entry, and no other', () =>
     assert.equal(realismFor(undefined), null);
 });
 
+test('the catalog names every built-in finding family', () => {
+    for (const id of ['shared', 'leftover', 'pairing', 'service_mode', 'common_password']) {
+        assert.ok(names.families[id]?.name && names.families[id]?.about, id);
+    }
+});
+
+test('a module path takes its protocol from the service kind', () => {
+    const path = 'auxiliary/scanner/{proto}/x';
+    assert.equal(fill(path, { kind: 'print' }), 'auxiliary/scanner/printer/x');
+    assert.equal(fill(path, { kind: 'web', proto: 'RTSP' }), 'auxiliary/scanner/rtsp/x');
+    assert.equal(fill(path, { kind: 'constructor' }), 'auxiliary/scanner/misc/x');
+});
+
 test('a console entry is complete; a talk or page entry has no module', () => {
     for (const id of realismIds()) {
         const e = realismFor(id);
