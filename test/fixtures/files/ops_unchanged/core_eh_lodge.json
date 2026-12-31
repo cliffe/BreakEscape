@@ -674,7 +674,7 @@
                 "onceOnly": true,
                 "sendTimedMessage": {
                   "delay": 1500,
-                  "message": "A QR code scam on a raffle card. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask how the kit works.",
+                  "message": "The raffle card's a QR code scam. Leave it well inside a member's room. They'll scan it at the drum. Ask how the kit works.",
                   "targetKnot": "tool_raffle",
                   "waitUntilIdle": true,
                   "maxWaitMs": 600000,
@@ -31624,7 +31624,7 @@
                     "eventPattern": "global_variable_changed:lodge_taught_raffle",
                     "sendTimedMessage": {
                       "delay": 1500,
-                      "message": "A QR code scam on a raffle card. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask how the kit works.",
+                      "message": "The raffle card's a QR code scam. Leave it well inside a member's room. They'll scan it at the drum. Ask how the kit works.",
                       "maxWaitMs": 600000,
                       "targetKnot": "tool_raffle",
                       "skipIfGlobal": "pq_finale",
