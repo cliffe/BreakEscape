@@ -1058,7 +1058,6 @@ test('UI PC 2 (N05): a refused Unplug keeps the view open with the button back',
     assert.equal(links.list().length, 1, 'the box is still in');
     // Fix round 1 (m2): the reason is on the view by the button, not a toast over the header
     const note = document.querySelector('.network-view-header .network-view-unplug-notice');
-    assert.equal(note.hidden, false);
     assert.equal(note.textContent, "You can't reach that port from here.");
     assert.ok(note.closest('.network-view-header'), 'in the strip under the title bar that holds the button');
     assert.deepEqual(toasts, [], 'no toast');

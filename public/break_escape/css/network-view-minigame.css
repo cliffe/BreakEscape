@@ -129,8 +129,14 @@
     font-size: 16px;
 }
 
-.network-view-unplug-notice[hidden] {
-    display: none;
+.network-view-unplug-notice:empty {
+    margin: 0;
+}
+
+/* Nothing to show: no box, but still in the page for the notice's live region */
+.network-view-header.network-view-header-empty {
+    padding: 0;
+    border: 0;
 }
 
 /* Short landscape (667x375, 844x390): Unplug sits at the right of the strip's first lines, so

@@ -537,8 +537,7 @@ export class MapRenderer extends PanelsRenderer {
     /** With a title bar, Unplug sits there (beside the switch); only its notice stays in the header strip. */
     unplugHtml() {
         if (!this.titleBar()) return super.unplugHtml();
-        const notice = this.scene?.unplugNotice || '';
-        return notice ? `<p class="network-view-unplug-notice" aria-live="polite">${escapeHtml(notice)}</p>` : '';
+        return this.unplugNoticeHtml();
     }
 
     /** With no view yet (or no reply), only the header is drawn: Unplug is placed with it. */

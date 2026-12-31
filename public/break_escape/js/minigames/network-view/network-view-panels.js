@@ -163,6 +163,13 @@ export class PanelsRenderer {
         // The frame is the column that holds the header strip and the list; with no strip it is the list
         this.frame = this.headerBody ? root.parentNode : root;
         if (!root) return;
+        // The unplug notice's live region: outside the redrawn markup, so a screen reader hears it change
+        if (this.headerStrip) {
+            this.unplugLive = this.headerStrip.ownerDocument.createElement('p');
+            this.unplugLive.className = 'network-view-unplug-notice';
+            this.unplugLive.setAttribute('aria-live', 'polite');
+            this.headerStrip.appendChild(this.unplugLive);
+        }
         this._on(root, 'click', (e) => this._onClick(e));
         const drag = {
             dragstart: (e) => this._onDragStart(e),
@@ -183,6 +190,8 @@ export class PanelsRenderer {
     unmount() {
         for (const [el, name, fn] of this._listeners) el.removeEventListener(name, fn);
         this._listeners = [];
+        this.unplugLive?.remove?.();
+        this.unplugLive = null;
         this.ctx = null;
     }
 
@@ -461,22 +470,36 @@ export class PanelsRenderer {
     showHeader(html) {
         if (!this.headerBody) return;
         const full = `${html}${this.unplugHtml()}`;
+        this.paintUnplugNotice(full);
         // An unchanged header keeps its button, so a press or focus on Unplug survives
         if (full === this._headerHtml) return;
         this._headerHtml = full;
         this.headerBody.innerHTML = full;
-        if (this.headerStrip) this.headerStrip.hidden = !full.trim();
+    }
+
+    /** The notice's words, and the strip shrunk to nothing while it has nothing to show (never hidden: the live region is in it). */
+    paintUnplugNotice(full = this._headerHtml || '') {
+        const notice = this.scene?.unplugNotice || '';
+        if (this.unplugLive && this.unplugLive.textContent !== notice) this.unplugLive.textContent = notice;
+        if (!this.headerStrip) return;
+        this.headerStrip.hidden = false;
+        this.headerStrip.classList.toggle('network-view-header-empty', !full.trim() && !notice);
+    }
+
+    /** The notice written with the markup, for a mount with no header strip to keep a live region in. */
+    unplugNoticeHtml() {
+        if (this.unplugLive) return '';
+        return `<p class="network-view-unplug-notice" aria-live="polite">${escapeHtml(this.scene?.unplugNotice || '')}</p>`;
     }
 
     unplugHtml() {
         const offer = this.offers.find(o => o.action === 'unplug');
-        if (!offer) return '';
+        if (!offer) return this.unplugNoticeHtml();
         const busy = offer.pending === true;
         const label = busy ? PENDING_LABELS.unplug : offer.label;
-        const notice = this.scene?.unplugNotice || '';
         return `
                     <div class="network-view-actions"><button type="button" class="minigame-button network-view-unplug" ${UNPLUG_HOOK}${busy ? ' disabled' : ''}>${label}</button></div>
-                    <p class="network-view-unplug-notice" aria-live="polite"${notice ? '' : ' hidden'}>${escapeHtml(notice)}</p>`;
+                    ${this.unplugNoticeHtml()}`;
     }
 
     /** The padlock badge, the same look for either label. */
@@ -754,10 +777,9 @@ export class PanelsRenderer {
         if (scene) this.scene = scene;
         const s = this.scene || {};
         if (part === 'unplug') {
+            if (this.unplugLive) { this.paintUnplugNotice(); return; }
             const el = this.frame?.querySelector?.('.network-view-unplug-notice');
-            if (!el) return;
-            el.textContent = s.unplugNotice || '';
-            el.hidden = !s.unplugNotice;
+            if (el) el.textContent = s.unplugNotice || '';
             return;
         }
         const el = this.game?.querySelector?.('.network-view-notice');

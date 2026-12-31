@@ -38,3 +38,17 @@ test('no "weak spot": the refusals an attack can get', async () => {
     const { REFUSAL_TEXT } = await import('../../public/break_escape/js/minigames/network-view/ops-model.js');
     assert.doesNotMatch(Object.values(REFUSAL_TEXT).join(' '), /weak[\s-]?spot/i);
 });
+
+test('the unplug notice\'s live region is in the page before there is anything to say, and stays the same element', async () => {
+    const h = await mount(loadFixture('techniques'));
+    const note = () => h.view().container.querySelector('.network-view-unplug-notice');
+    const first = note();
+    assert.ok(first, 'there with no Unplug and no notice');
+    assert.equal(first.getAttribute('aria-live'), 'polite');
+    assert.equal(first.textContent, '');
+    assert.equal(first.hidden, false);
+    h.view().noteUnplug('The port did not respond.');
+    assert.equal(note(), first);
+    assert.equal(first.textContent, 'The port did not respond.');
+    h.end();
+});
