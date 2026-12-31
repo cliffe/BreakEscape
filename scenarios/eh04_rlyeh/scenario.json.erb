@@ -1469,7 +1469,16 @@ end
     "door_steps": {
       "type": "room_eh04m_door_steps", "door_sign": "Door Steps", "doorStyle": "eh_gap",
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false,
-        "shimmer": {"rects": [[4.15, 10.4, 1.8, 0.45], [6.7, 12.4, 1.85, 0.45], [13.65, 11.35, 0.9, 0.4]], "color": "#c8d8f0", "alpha": 0.35},
+        "atmosphere": {"waterLap": {"rects": [
+          {"x": 0, "y": 8.8125, "w": 0.8125, "h": 5.1875},
+          {"x": 4.375, "y": 8.5, "w": 1.0625, "h": 0.3125, "shape": "ellipse", "tint": "#8fb0a4"},
+          {"x": 4.4375, "y": 8.96875, "w": 0.4375, "h": 0.75, "shape": "ellipse", "tint": "#8fb0a4"},
+          {"x": 1.4375, "y": 11, "w": 0.5625, "h": 0.5, "shape": "ellipse", "tint": "#8fb0a4"},
+          {"x": 2.28125, "y": 11.4375, "w": 0.5625, "h": 0.3125, "shape": "ellipse", "tint": "#8fb0a4"},
+          {"x": 4.3125, "y": 11.75, "w": 1.3125, "h": 0.8125, "shape": "ellipse", "tint": "#8fb0a4"},
+          {"x": 9.6875, "y": 11.9375, "w": 1.9375, "h": 0.4375, "shape": "ellipse", "tint": "#8fb0a4"},
+          {"x": 10.46875, "y": 11.75, "w": 1.1875, "h": 0.8125, "shape": "ellipse", "tint": "#8fb0a4"}
+        ]}},
         "glow": <%= v_door_glow %>,
         "variants": <%= v_door_steps %>},
       "outdoor": { "openSides": ["north", "west"], "surround": [
