@@ -278,6 +278,8 @@ export class NetworkViewMinigame extends MinigameScene {
             perform: (offer, echo) => this.dispatch(offer, echo),
             hintFits: (findingId) => this.hintFits(findingId),
             showKind: (findingId) => this.showKind(findingId),
+            // `render` is handed the raw view: a layout that names a finding's class reads this one
+            maskedView: () => this.terminalView(),
             requestClose: () => { later(() => this.complete(false)); },
             requestSkin: (name) => {
                 if (!this.canSwitch(name)) return false;

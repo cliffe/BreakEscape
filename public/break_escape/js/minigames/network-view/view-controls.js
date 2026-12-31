@@ -252,6 +252,17 @@ export function runSteps(view, useOffer, list) {
     return confirm ? [confirm, useOffer] : [useOffer];
 }
 
+/**
+ * What a Run on `findingId` is doing now, for a layout's one button: 'testing' while its check is out,
+ * 'running' while the attack is out, else null. `offers` are the current ones (`pending` marks a request
+ * out), `running` the finding whose Run was pressed (the scene's `state.running`).
+ */
+export function runPhase(offers, findingId, running = null) {
+    const out = (Array.isArray(offers) ? offers : []).filter(o => o?.pending === true);
+    if (running === findingId && out.some(o => o.action === 'confirm' && o.target === findingId)) return 'testing';
+    return out.some(o => o.action === 'use' && o.ids?.findingId === findingId) ? 'running' : null;
+}
+
 /** Whether a Run goes on to the use after its confirm answered: only when the finding turned out real. */
 export function runGoesOn(answer) {
     return !!answer && typeof answer === 'object' && answer.success !== false && answer.finding?.status === 'confirmed';
