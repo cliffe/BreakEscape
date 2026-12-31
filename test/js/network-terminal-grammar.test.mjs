@@ -43,7 +43,7 @@ const hostRow = (id, extra = {}) => ({ id, kind: 'device', name: id, scanned: tr
 test('the module imports only the permitted modules and names no unsafe drawing', () => {
     const text = readFileSync(file, 'utf8');
     const imports = [...text.matchAll(/from\s+'([^']+)'/g)].map(m => m[1]).sort();
-    assert.deepEqual(imports, ['./attack-fit.js', './cli-gen/defaults.js', './ops-model.js', './view-controls.js', './view-texts.js']);
+    assert.deepEqual(imports, ['./attack-fit.js', './attack-words.js', './cli-gen/defaults.js', './ops-model.js', './view-controls.js', './view-texts.js']);
     assert.doesNotMatch(text, /\b(document|window|localStorage|fetch)\b|innerHTML|outerHTML|insertAdjacentHTML|\beval\b|new Function/);
 });
 
@@ -455,7 +455,7 @@ test('framework: no module, no technique, and the game verbs still work', () => 
     const m1 = G.modulesOf(view)[0];
     assert.equal(msg(p('run', view, offers, { prompt: 'msf', module: m1.findingId, technique: null })), 'Set TECHNIQUE first. Attacks for this service: phish, phish_sms');
     const none = viewOf('plain');
-    assert.equal(msg(G.parse('run', [], { ...none, ...{ hosts: view.hosts, networks: view.networks } }, { prompt: 'msf', module: m1.findingId, technique: null })), 'Set TECHNIQUE first. Attacks for this service: none');
+    assert.equal(msg(G.parse('run', [], { ...none, ...{ hosts: view.hosts, networks: view.networks } }, { prompt: 'msf', module: m1.findingId, technique: null })), 'You have no attacks yet.');
     // the game verbs work in framework mode; help names both meanings of check
     const check = offers.find(o => o.action === 'check' && o.ids.hostId === 'web');
     sameOffer(p('nmap --script vuln -p 80 web', view, offers, MSF), check);
@@ -619,7 +619,7 @@ test('plain use lists the usable words, and signin says the window is opening', 
     const r = p('use', view);
     assert.equal(r.kind, 'message');
     assert.equal(r.lines[0], 'Use a held technique on a finding: use <technique> on <alias>');
-    assert.match(r.lines[1], /^(Words you can use: |You hold no techniques)/);
+    assert.match(r.lines[1], /^(Words you can use: |You have no attacks yet)/);
     const offers = C.offers(view);
     const so = offers.find(o => o.action === 'sign-in');
     if (so) {

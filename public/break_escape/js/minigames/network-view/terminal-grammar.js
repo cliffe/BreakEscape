@@ -37,7 +37,8 @@ import {
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction } from './view-controls.js';
 import { findingCli, serviceCli } from './cli-gen/defaults.js';
-import { attacksFor } from './attack-fit.js';
+import { attacksFor, noUsualFit } from './attack-fit.js';
+import { NO_ATTACK_FITS_TEXT } from './attack-words.js';
 
 // ---------------------------------------------------------------------------------------------
 // Fixed texts
@@ -60,14 +61,13 @@ const T = Object.freeze({
     NAME_SERVICE: 'Name a service or port:',
     NO_SERVICES: 'No service is listed on <host>. Scan it first.',
     SET_TECHNIQUE: 'Set TECHNIQUE first. Attacks for this service: <ids>',
-    NONE_FITS: 'None of your attacks applies to this service.',
     SELECT_MODULE: 'Select a module first: use <module>',
     NO_MODULE: 'No such module. Try search.',
     RHOSTS_RPORT: 'RHOSTS and RPORT come from the module in this simulation.',
     NO_OPTION: 'No such option in this simulation.',
     NOT_PART: 'Not part of this simulation.',
     TECHNIQUE_HELD: 'TECHNIQUE must be one you hold: <ids>',
-    HOLD_NONE: 'You hold no techniques.',
+    HOLD_NONE: 'You have no attacks yet.',
     USE_FORM: 'Use a held technique on a finding: use <technique> on <alias>',
     OPENING_SIGNIN: 'Opening the sign-in screen for <host>...',
     TECHNIQUES_HELD_WORDS: 'Words you can use: <ids>',
@@ -408,6 +408,12 @@ const listedIds = (st) => {
     return m ? attacksFor(st.view, m.row, m.finding) : heldIds(st);
 };
 
+// The line said before the whole held list, where none of it is a usual fit for the module's service
+const unusualLine = (st, text) => {
+    const m = currentModule(st);
+    return m && noUsualFit(st.view, m.row, m.finding) ? `${NO_ATTACK_FITS_TEXT} ${text}` : text;
+};
+
 // ---------------------------------------------------------------------------------------------
 // commandFor and helpFor
 // ---------------------------------------------------------------------------------------------
@@ -737,9 +743,8 @@ function doRun(st, args) {
     if (!m) return message(T.SELECT_MODULE);
     const held = heldIds(st);
     if (!st.mode.technique || !held.includes(st.mode.technique)) {
-        const listed = listedIds(st);
-        if (!held.length) return message(fill(T.SET_TECHNIQUE, { ids: 'none' }));
-        return message(listed.length ? fill(T.SET_TECHNIQUE, { ids: listed.join(', ') }) : T.NONE_FITS);
+        if (!held.length) return message(T.HOLD_NONE);
+        return message(unusualLine(st, fill(T.SET_TECHNIQUE, { ids: listedIds(st).join(', ') })));
     }
     const offer = useOfferFor(st, st.mode.technique, m.findingId);
     if (!offer) return message(findingStatus(st, { finding: m.finding, row: m.row }));
@@ -777,7 +782,7 @@ function doSet(st, args) {
     const techs = techniqueEnts(st);
     const held = techs.map(x => x.ids[0]);
     const listed = listedIds(st);
-    const noneMsg = message(!held.length ? T.HOLD_NONE : listed.length ? fill(T.TECHNIQUE_HELD, { ids: joinIds(listed) }) : T.NONE_FITS);
+    const noneMsg = message(!held.length ? T.HOLD_NONE : unusualLine(st, fill(T.TECHNIQUE_HELD, { ids: joinIds(listed) })));
     if (args.length < 2) return noneMsg;
     const r = resolveWord(args[1], techs);
     if (r.kind !== 'one') return noneMsg;

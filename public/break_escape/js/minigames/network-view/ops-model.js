@@ -29,7 +29,7 @@ export const REFUSAL_TEXT = Object.freeze({
     not_needed: 'There is nothing more to find out here.',
     not_confirmed: 'That finding has not been confirmed yet.',
     false_positive: 'That finding turned out to be false.',
-    no_grant: 'The attack worked but gave nothing to use.',
+    no_grant: 'This finding gives nothing to use.',
     fixed: 'That weak spot has been fixed since your scan.',
     wrong_class: 'This attack is for another kind of weak spot.',
     wrong_family: 'Right kind of weak spot, but this attack is for another variant.',

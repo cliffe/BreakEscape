@@ -14,8 +14,8 @@ import {
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL } from '../view-texts.js';
 import { modulesOf } from '../terminal-grammar.js';
 import { findingCli, serviceCli, hostTarget, sessionShown } from './defaults.js';
-import { attacksFor } from '../attack-fit.js';
-import { NO_ATTACK_FITS_TEXT } from '../attack-words.js';
+import { attacksFor, noUsualFit } from '../attack-fit.js';
+import { NO_ATTACK_FITS_TEXT, NO_ATTACKS_TEXT } from '../attack-words.js';
 
 export const id = 'framework-console';
 
@@ -24,7 +24,7 @@ const BANNER_HINT = "Type help for the console's commands.";
 const SELECT_FIRST_TEXT = 'Select a module first: use <module>';
 const NO_MODULES_TEXT = 'No modules match.';
 const NO_SESSIONS_TEXT = 'No sessions held.';
-const NO_TECHNIQUES_TEXT = 'No techniques held.';
+const NO_TECHNIQUES_TEXT = NO_ATTACKS_TEXT;
 const REFERENCES_TEXT = 'References:';
 const TECHNIQUES_LIST_TEXT = 'Techniques:';
 const VULNERABLE_TEXT = 'The target appears to be vulnerable.';
@@ -135,13 +135,15 @@ export function showOptions(view, mode) {
     const current = [m.host, m.port ?? '', str(mode?.technique ?? '')];
     const lines = table(OPTIONS_HEAD, OPTION_ROWS.map((r, i) => [r[0], current[i], r[1], r[2]]));
     const all = techniqueList(view);
-    // Only the held attacks that suit this module's service (attack-fit.js), as the panels and completion list
+    // The held attacks that suit this module's service (all where none does), as the panels and completion list
     const fitting = attacksFor(view, m.row, m.finding);
     const held = all.filter(t => fitting.includes(t.id));
     lines.push([span(TECHNIQUES_LIST_TEXT, 'head')]);
     if (!all.length) lines.push(note(NO_TECHNIQUES_TEXT));
-    else if (!held.length) lines.push(note(NO_ATTACK_FITS_TEXT));
-    else lines.push(...held.map(t => [span(`  ${t.id}`), span(`  ${t.name}`)]));
+    else {
+        if (noUsualFit(view, m.row, m.finding)) lines.push(note(NO_ATTACK_FITS_TEXT));
+        lines.push(...held.map(t => [span(`  ${t.id}`), span(`  ${t.name}`)]));
+    }
     return lines;
 }
 

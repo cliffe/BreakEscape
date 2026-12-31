@@ -1,1 +1,1 @@
-[bad|[-]] The attack worked but gave nothing to use. Note it and try another machine.
+[bad|[-]] This finding gives nothing to use. Try another finding.

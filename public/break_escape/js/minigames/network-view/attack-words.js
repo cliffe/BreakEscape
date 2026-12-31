@@ -33,7 +33,7 @@ export const TRY_NEXT = Object.freeze({
     not_responding: 'Find out why it is switched off.',
     not_confirmed: 'Test it first.',
     false_positive: 'Try another finding.',
-    no_grant: 'Note it and try another machine.',
+    no_grant: 'Try another finding.',
     fixed: 'Look for another way in.',
     wrong_class: 'Read the finding again, then pick another attack.',
     wrong_family: 'Pick an attack made for this variant.',
@@ -55,5 +55,8 @@ export const SUCCESS_NEXT = Object.freeze({
     record: ''
 });
 
-/** A held attack relevant to no service of the chosen machine leaves this line instead (ATTACKS.md s4). */
-export const NO_ATTACK_FITS_TEXT = 'None of your attacks applies to this service.';
+/** Above the whole held list, where none of it is a usual fit for the service (ATTACKS.md s4). */
+export const NO_ATTACK_FITS_TEXT = 'None of these is a usual fit for this service. You can still try one.';
+
+/** Both views' line for a player with no attack cards. */
+export const NO_ATTACKS_TEXT = 'You have no attacks yet.';

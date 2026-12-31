@@ -136,11 +136,27 @@ const rawCard = (view, id) => {
     return t && typeof t === 'object' ? t : null;
 };
 
-/** The held technique ids worth listing against one finding: relevant to its service, or in its `fits`. */
-export function attacksFor(view, row, finding) {
+/** The held ids that are a usual fit for a finding's service, from its shown details and the cards only. */
+function usualFor(view, row, finding) {
     const service = rawServices(row).find(s => s.name === finding?.service) || null;
-    const fits = Array.isArray(finding?.fits) ? finding.fits : null;
-    return techniqueList(view).map(t => t.id).filter(id => relevant(id, rawCard(view, id), service, row, fits));
+    return techniqueList(view).map(t => t.id).filter(id => relevant(id, rawCard(view, id), service, row));
+}
+
+/** Whether the player holds attacks and none is a usual fit for this service: all of them are then listed. */
+export function noUsualFit(view, row, finding) {
+    return techniqueList(view).length > 0 && !usualFor(view, row, finding).length;
+}
+
+/**
+ * The held technique ids to list against one finding: the usual fits for its service, plus any in its
+ * `fits`. Where there is no usual fit, every held one, so the player is never left with nothing to try.
+ */
+export function attacksFor(view, row, finding) {
+    const held = techniqueList(view).map(t => t.id);
+    const usual = usualFor(view, row, finding);
+    if (!usual.length) return held;
+    const fits = Array.isArray(finding?.fits) ? finding.fits : [];
+    return held.filter(id => usual.includes(id) || fits.includes(id));
 }
 
 /**

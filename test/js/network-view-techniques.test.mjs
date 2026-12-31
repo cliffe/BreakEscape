@@ -342,7 +342,7 @@ test('every code in ops_refusal_codes.json has words; a use refusal shows them f
     // Each refusal ends with what to try next, and none names the attack that would work
     const next = {
         not_found: 'Look for machines again.', not_responding: 'Find out why it is switched off.', not_confirmed: 'Test it first.',
-        false_positive: 'Try another finding.', no_grant: 'Note it and try another machine.', fixed: 'Look for another way in.',
+        false_positive: 'Try another finding.', no_grant: 'Try another finding.', fixed: 'Look for another way in.',
         wrong_class: 'Read the finding again, then pick another attack.', wrong_product: 'Pick an attack made for this product.',
         wrong_version: 'Match the advisory in the scan to the version.', need_unmet: 'Get that first, then try again.'
     };
@@ -1295,7 +1295,7 @@ test('the print host is named in the finding only when the use is what lets a ca
 
 const G = await imp('minigames/network-view/terminal-grammar.js');
 const FW = await imp('minigames/network-view/cli-gen/framework-console.js');
-const NONE = 'None of your attacks applies to this service.';
+const NONE = 'None of these is a usual fit for this service. You can still try one.';
 
 const DB = { name: 'db', label: 'db', port: 5432, product: 'Ledger SQL', version: '9' };
 const FIT_CARDS = {
@@ -1336,14 +1336,14 @@ for (const mode of DIFFICULTIES) {
         assert.doesNotMatch(got.options, /Read in clear|Forum module|Fake page/);
     });
 
-    test(`${label}: with no attack that suits the service the console says so`, () => {
+    test(`${label}: with no usual fit the console lists all and says so`, () => {
         const { defaults, ...others } = FIT_CARDS;
         const got = consoleLists(mode, others);
-        assert.deepEqual(got.completion, []);
-        assert.equal(got.set, NONE);
-        assert.equal(got.run, NONE);
+        assert.deepEqual(got.completion, ['module', 'phish', 'sniff']);
+        assert.equal(got.set, `${NONE} TECHNIQUE must be one you hold: module, phish, sniff`);
+        assert.equal(got.run, `${NONE} Set TECHNIQUE first. Attacks for this service: module, phish, sniff`);
         assert.ok(got.options.includes(NONE), got.options);
-        assert.doesNotMatch(got.options, /Read in clear|Forum module|Fake page/);
+        assert.match(got.options, /Read in clear/);
     });
 }
 
@@ -1362,11 +1362,11 @@ const askList = async (mode, cards) => {
 };
 
 for (const mode of ['show', 'ask']) {
-    test(`${mode}: the panels' list holds only the attacks that suit the service, else says none does`, async () => {
+    test(`${mode}: the panels' list holds only the attacks that suit the service, else all, saying none is usual`, async () => {
         assert.deepEqual((await askList(mode, FIT_CARDS)).ids, ['defaults']);
         const { defaults, ...others } = FIT_CARDS;
         const none = await askList(mode, others);
-        assert.deepEqual(none.ids, []);
+        assert.deepEqual(none.ids, ['module', 'phish', 'sniff']);
         assert.ok(none.text.includes(NONE), none.text);
     });
 }

@@ -4,7 +4,7 @@ export default Object.freeze({
     not_responding: '[-] {host}:{port} - Connection timed out',
     not_confirmed: '[-] Target not verified. Run check first.',
     false_positive: '[-] The target is not exploitable. {reason}',
-    no_grant: '[*] Exploit completed, but no session was created.',
+    no_grant: '[-] This finding gives nothing to use. Try another finding.',
     fixed: '[-] The target is not exploitable (patched).',
     wrong_class: '[-] Exploit failed: target does not have this weakness.',
     wrong_family: '[-] Exploit failed: wrong variant.',
