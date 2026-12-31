@@ -298,7 +298,7 @@ module BreakEscape
       assert_equal 'story', door['lockType']
       assert_not door.key?('requires'), 'a story door has no code'
       assert_equal 'run_deck', data.dig('social', 'deduction', 'accusation', 'finaleRoom'), 'the stamp opens it'
-      assert_includes door['lockedHint'], 'Sound it on the bridge'
+      assert_includes door['lockedHint'], 'sound the muster alarm on the bridge'
       assert_includes door['lockedHint'], 'Ask the handler', 'for a closing screen shut before the stamp'
     end
 
@@ -363,10 +363,10 @@ module BreakEscape
       end
       # New handler rows go last: saved onceOnly rows are keyed by their place in the list. CR3C added three rows
       # (the camera recorder's warning, then the bridge PC's two) after the knock-out rows; CR6A added Jun's tablet's
-      # two after those, then the threat meter's rows.
+      # two after those, then the threat meter's rows, then the run deck message.
       meter = %w[doom_shown] * 4 +
               %w[doom_threshold:ajar doom_threshold:opening doom_threshold:gaping].flat_map { |p| [p, p] } +
-              %w[conversation_closed:handler_here]
+              %w[conversation_closed:handler_here global_variable_changed:pq_finale]
       assert_equal meter, handler_maps.last(meter.size).map { |m| m['eventPattern'] }
       older = handler_maps[0...-meter.size]
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +
