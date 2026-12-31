@@ -22,11 +22,16 @@ module BreakEscape
     RELICS = %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship
                 relic_lighthouse relic_chart].freeze
     ROLES = {
-      'examiner' => ['Forensic examiner', %w[lockpick fingerprint_kit]],
-      'technician' => ['Technician', %w[keylogger keylogger]],
-      'con_artist' => ['Con artist', %w[rfid_cloner]],
-      'private_eye' => ['Private eye', %w[revolver fingerprint_kit]]
+      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit]],
+      'technician' => ['The Hacker', %w[keylogger keylogger pin-cracker technique_card]],
+      'con_artist' => ['The Con Artist', %w[rfid_cloner]],
+      'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
+    ICONS = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
+              'private_eye' => 'role_private_eye' }.freeze
+    # Technique cards: the shared start cards, and each role's own.
+    SHARED_CARDS = %w[favour no_password].freeze
+    ROLE_CARDS = { 'examiner' => [], 'technician' => %w[default_logins], 'con_artist' => [], 'private_eye' => [] }.freeze
 
     def data
       @data ||= JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
@@ -89,6 +94,26 @@ module BreakEscape
         expected['v_has_copier'] = true if role['id'] == 'con_artist'
         assert_equal expected, role['startGlobals'], role['id']
         expected.each_key { |g| assert data['globalVariables'].key?(g), g }
+      end
+    end
+
+    test 'start screens on, each role has its icon, its cards, and only the Hacker has the PIN cracker' do
+      assert_equal true, data['startScreens']
+      shared = data['startItemsInInventory'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
+      assert_equal SHARED_CARDS, shared.sort
+      data['playerRoles'].each do |role|
+        assert_equal ICONS.fetch(role['id']), role['icon'], role['id']
+        cards = role['items'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
+        assert_equal ROLE_CARDS.fetch(role['id']).sort, cards.sort, role['id']
+        crackers = role['items'].count { |i| i['type'] == 'pin-cracker' }
+        assert_equal(role['id'] == 'technician' ? 1 : 0, crackers, role['id'])
+      end
+      # Every starting technique has a group and a sentence of at most 160 characters (length only, never printed).
+      (shared + ROLE_CARDS.values.flatten).uniq.each do |id|
+        tech = data['techniques'].fetch(id)
+        assert_includes %w[hacking social], tech['group'], id
+        assert_operator tech['sentence'].to_s.length, :<=, 160, id
+        assert_not tech['sentence'].to_s.strip.empty?, id
       end
     end
 
