@@ -5,9 +5,11 @@
         LEFT and RIGHT are the closed leaves, 120 x 224 px each. Writes
         public/break_escape/assets/objects/rlyeh_door_<left|right>_<shut|ajar|opening|gaping>.png
 
-    python3 tools/rlyeh_door_states.py --standin
+    python3 tools/rlyeh_door_states.py --standin [--force]
         Until the art is in: cuts the two leaves from today's door_steps room picture, writes the eight
         pictures, and writes the stand-in room picture behind them (a new file; today's is left alone).
+        If that room picture already exists (it may be the final art by now), nothing is written unless
+        --force is given.
 
 Each state is the closed leaf moved outwards by a whole number of pixels on the same canvas. What passes the
 jamb is cut off and the vacated strip is transparent. No resizing, no smoothing.
@@ -55,7 +57,10 @@ def standin_room(room):
 
 
 def main(argv):
-    if argv == ['--standin']:
+    if argv in (['--standin'], ['--standin', '--force']):
+        # Checked before anything is written: the leaf pictures would be replaced along with the room.
+        if STANDIN.exists() and '--force' not in argv:
+            sys.exit(f'{STANDIN.name} already exists; nothing written. Use --standin --force to overwrite it and the leaves.')
         room = Image.open(TODAY).convert('RGBA')
         states(room.crop((LEFT_X, 0, LEFT_X + LEAF_W, LEAF_H)), room.crop((RIGHT_X, 0, RIGHT_X + LEAF_W, LEAF_H)))
         standin_room(room)

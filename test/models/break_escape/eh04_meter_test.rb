@@ -14,6 +14,24 @@ module BreakEscape
     SERVER_ONLY = %w[ask_noticed break_in shot_noise lost_fight early_catch].freeze
     DOOR_GLOBALS = %w[s_door_shown s_door_ajar s_door_opening s_door_gaping s_door_full].freeze
 
+    # The Door Steps as rendered: each variant's condition and mist, then each green light's [x, y] under its level.
+    THIN_MIST = { 'color' => '#9ad8a0', 'alpha' => 0.18, 'rects' => [[3, 6, 10, 3.5]] }.freeze
+    DOOR_VARIANTS = [
+      ['globalVars.doom_level >= 80 && globalVars.s_door_gaping', { 'color' => '#9ad8a0', 'alpha' => 0.22, 'rects' => [[1, 6, 14, 5]] }],
+      ['globalVars.doom_level >= 55 && globalVars.s_door_gaping', THIN_MIST],
+      ['globalVars.doom_level >= 55 && globalVars.s_door_opening', THIN_MIST],
+      ['globalVars.s_door_gaping', nil],
+      ['globalVars.s_door_opening', nil],
+      ['globalVars.s_door_ajar', nil]
+    ].freeze
+    DOOR_GREEN = '#5cff9a'
+    ACROSS = [1.5, 4.5, 7.5, 10.5, 13.5].freeze
+    DOOR_GLOWS = {
+      35 => [[7.94, 6], [5.5, 8.6], [7.94, 8.6], [10.4, 8.6]] + ACROSS.map { |x| [x, 10.8] },
+      55 => ACROSS.map { |x| [x, 12.1] },
+      80 => [3.5, 6.5, 9.5, 12.5].map { |x| [x, 10.2] } + ACROSS.map { |x| [x, 13.4] }
+    }.freeze
+
     def data
       @data ||= JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
     end
@@ -172,6 +190,70 @@ module BreakEscape
         assert v['flicker'].is_a?(Hash), 'the cabin variant flickers'
       end
       refute variants('run_deck').any?, 'the run deck is left alone'
+    end
+
+    def door_steps_lighting
+      data.dig('rooms', 'door_steps', 'lighting') || flunk('no Door Steps lighting')
+    end
+
+    # The six variants in order, condition and mist exactly: a changed operator, level, mark or mist value fails.
+    def assert_door_mist(lighting)
+      assert_equal DOOR_VARIANTS, lighting['variants'].map { |v| [v['condition'], v['fog']] }, 'Door Steps variants and mist'
+    end
+
+    # Every green light, by place, with the level that lights it. Order does not matter.
+    def assert_door_glows(lighting)
+      want = DOOR_GLOWS.flat_map do |level, places|
+        places.map { |x, y| [y, x, "globalVars.doom_level >= #{level}", DOOR_GREEN] }
+      end
+      have = lighting['glow'].map { |g| g.values_at('y', 'x', 'condition', 'color') }
+      assert_equal want.sort_by(&:to_s), have.sort_by(&:to_s), 'Door Steps green lights'
+    end
+
+    # Changes a copy of the rendered lighting (never the mission) and expects the check to fail on it.
+    def refute_passes(check, what)
+      copy = door_steps_lighting.deep_dup
+      yield copy
+      refute_equal door_steps_lighting, copy, "#{what}: the copy was not changed"
+      assert_raises(Minitest::Assertion, "#{what} passes") { send(check, copy) }
+    end
+
+    test 'the Door Steps variants keep their operators and mist values' do
+      assert_door_mist(door_steps_lighting)
+      DOOR_VARIANTS.each_with_index do |(condition, fog), i|
+        if condition.include?('&&')
+          refute_passes(:assert_door_mist, "|| in variant #{i}") { |l| l['variants'][i]['condition'] = condition.sub('&&', '||') }
+          refute_passes(:assert_door_mist, "another level in variant #{i}") do |l|
+            l['variants'][i]['condition'] = condition.sub(/\d+/) { |n| (n.to_i - 1).to_s }
+          end
+        end
+        if fog
+          refute_passes(:assert_door_mist, "colour of mist #{i}") { |l| l['variants'][i]['fog']['color'] = '#ffffff' }
+          refute_passes(:assert_door_mist, "strength of mist #{i}") { |l| l['variants'][i]['fog']['alpha'] += 0.01 }
+          4.times do |side|
+            refute_passes(:assert_door_mist, "rect of mist #{i}, value #{side}") { |l| l['variants'][i]['fog']['rects'][0][side] += 1 }
+          end
+          refute_passes(:assert_door_mist, "no mist in variant #{i}") { |l| l['variants'][i].delete('fog') }
+        else
+          refute_passes(:assert_door_mist, "mist added to variant #{i}") { |l| l['variants'][i]['fog'] = DOOR_VARIANTS[0][1].deep_dup }
+        end
+      end
+    end
+
+    test 'every green light on the Door Steps comes on at its own level' do
+      assert_door_glows(door_steps_lighting)
+      assert_equal 23, door_steps_lighting['glow'].size, 'the number of green lights'
+      door_steps_lighting['glow'].each_with_index do |glow, i|
+        condition = glow['condition']
+        refute_passes(:assert_door_glows, "another level on light #{i}") do |l|
+          l['glow'][i]['condition'] = condition.sub(/\d+/) { |n| (n.to_i + 1).to_s }
+        end
+        refute_passes(:assert_door_glows, "another operator on light #{i}") { |l| l['glow'][i]['condition'] = condition.sub('>=', '===') }
+        refute_passes(:assert_door_glows, "no condition on light #{i}") { |l| l['glow'][i].delete('condition') }
+        refute_passes(:assert_door_glows, "light #{i} moved") { |l| l['glow'][i]['y'] += 1 }
+        refute_passes(:assert_door_glows, "light #{i} missing") { |l| l['glow'].delete_at(i) }
+      end
+      refute_passes(:assert_door_glows, 'an extra light') { |l| l['glow'] << l['glow'].first.dup }
     end
 
     test 'variants keep to ambient, fog, panels and flicker' do
