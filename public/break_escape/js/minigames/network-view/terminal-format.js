@@ -30,7 +30,9 @@ import * as framework from './cli-gen/framework-console.js';
 // Texts only the Terminal prints
 // ---------------------------------------------------------------------------------------------
 
-export const OPENING_TEXT = 'Type help, or pick a command below. This console is for practice: the tool names are real, but the machines, products and results are made up and nothing touches a real network.';
+export const OPENING_TEXT = 'Type help, or pick a command below.';
+// Shown above the log only where the page asks for it (breakEscapeConfig.practiceNote); never a log line
+export const PRACTICE_TEXT = 'This console is for practice: the tool names are real, but the machines, products and results are made up and nothing touches a real network.';
 export const STRIP_LABEL = 'Commands:';
 export const CHANGE_LINE_TEXT = '-- network changed. show lists it again --';
 export const PROMPT_LABEL = 'Type a command';
@@ -59,7 +61,7 @@ const KIND_GROUPS = Object.freeze({
 
 /** Everything the Terminal prints that Panels never shows. Shared texts (aliases, state words, results) are not here. */
 export const TERMINAL_ONLY_TEXT = Object.freeze([
-    OPENING_TEXT, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, SET_TEXT, UNSET_TEXT, ALREADY_LISTED_TEXT,
+    OPENING_TEXT, PRACTICE_TEXT, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, SET_TEXT, UNSET_TEXT, ALREADY_LISTED_TEXT,
     '$', 'msf >', 'msf (<module>) >',
     ...HOST_HEAD, ...HOST_ADDR_HEAD, ...RESOURCE_HEAD, ...SERVICE_HEAD, ...TECHNIQUE_HEAD,
     ...scanner.TEMPLATES, ...framework.TEMPLATES, ...GRAMMAR_TEXT

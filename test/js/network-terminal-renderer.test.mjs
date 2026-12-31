@@ -516,3 +516,23 @@ test('a span with a width is a cell (class and min-width); a plain line has neit
     assert.ok(!bad.classList.contains('network-term-row'), 'a bad width never reaches a style');
     assert.equal(bad.children[0].style.minWidth, '');
 });
+
+test('the practice line shows above the log only when the page says so, and is not a log line', () => {
+    const drawn = (config) => {
+        window.breakEscapeConfig = config;
+        const t = setup(viewOf(fixtureNames()[0]));
+        const el = t.root.querySelector('.network-term-practice');
+        assert.equal(t.logText().join(' ').includes('for practice'), false);
+        if (el) assert.equal(el.parentNode.firstElementChild, el);
+        t.r.unmount();
+        return el?.textContent ?? null;
+    };
+    const before = window.breakEscapeConfig;
+    try {
+        assert.equal(drawn({ practiceNote: true }), FMT.PRACTICE_TEXT); // development and test
+        assert.equal(drawn({ practiceNote: false }), null); // production
+        assert.equal(drawn({}), null); // flag missing
+        assert.equal(drawn({ practiceNote: 'true' }), null);
+        assert.equal(drawn(undefined), null);
+    } finally { window.breakEscapeConfig = before; }
+});

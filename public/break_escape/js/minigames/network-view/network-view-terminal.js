@@ -34,7 +34,7 @@ import {
 import { CONTROLS, runGoesOn } from './view-controls.js';
 import { parse, complete } from './terminal-grammar.js';
 import {
-    logFor, appendLine, localLines, cleanText, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL
+    logFor, appendLine, localLines, cleanText, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, PRACTICE_TEXT
 } from './terminal-format.js';
 import { SUGGEST_BAR_ON, SuggestBar, suggestions } from './terminal-suggest.js';
 import { promptMark, creds as credsListing, MASKED_SECRET } from './cli-gen/framework-console.js';
@@ -86,6 +86,7 @@ export class TerminalRenderer {
      * `options.suggest` (tests): true or false overrides SUGGEST_BAR_ON for this renderer.
      */
     constructor(options = {}) {
+        this.options = options;
         this.readCreds = typeof options?.readCreds === 'function' ? options.readCreds : noReader;
         this.suggestOn = typeof options?.suggest === 'boolean' ? options.suggest : SUGGEST_BAR_ON;
         this.suggest = null;
@@ -124,6 +125,12 @@ export class TerminalRenderer {
         };
         root.textContent = '';
         this.wrap = make('div', 'network-term');
+        // Development and test servers only: a page that says nothing gets no line
+        if (this.options.practiceNote ?? (window.breakEscapeConfig?.practiceNote === true)) {
+            const practice = make('div', 'network-term-practice');
+            practice.textContent = PRACTICE_TEXT;
+            this.wrap.append(practice);
+        }
         const body = make('div', 'network-term-body');
         this.logEl = make('div', 'network-term-log pixel-scroll', { role: 'log', 'aria-live': 'off' });
         this.stripEl = make('div', 'network-term-strip');
