@@ -39,7 +39,7 @@ const ALLOWED = Object.freeze({
     'view-controls.js': ['./ops-model.js', './view-texts.js'],
     'network-view-panels.js': [
         '../../utils/escape-html.js', '../../utils/compromise-bolt.js',
-        './ops-model.js', './view-texts.js', './view-controls.js'
+        './ops-model.js', './view-texts.js', './view-controls.js', './attack-fit.js', './attack-words.js'
     ]
 });
 
@@ -106,7 +106,7 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/scanner-output.js': ['../ops-model.js', '../view-texts.js', './defaults.js'],
     'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js'],
     'cli-gen/registry.js': ['./scanner-output.js', './framework-console.js'],
-    'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js'],
+    'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js'],
     'network-view-terminal.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',

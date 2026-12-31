@@ -43,7 +43,7 @@ const hostRow = (id, extra = {}) => ({ id, kind: 'device', name: id, scanned: tr
 test('the module imports only the permitted modules and names no unsafe drawing', () => {
     const text = readFileSync(file, 'utf8');
     const imports = [...text.matchAll(/from\s+'([^']+)'/g)].map(m => m[1]).sort();
-    assert.deepEqual(imports, ['./cli-gen/defaults.js', './ops-model.js', './view-controls.js', './view-texts.js']);
+    assert.deepEqual(imports, ['./attack-fit.js', './cli-gen/defaults.js', './ops-model.js', './view-controls.js', './view-texts.js']);
     assert.doesNotMatch(text, /\b(document|window|localStorage|fetch)\b|innerHTML|outerHTML|insertAdjacentHTML|\beval\b|new Function/);
 });
 
@@ -54,7 +54,7 @@ test('GRAMMAR_TEXT is a frozen list holding every quoted answer', () => {
         '-sn only finds hosts. Use nmap -sV <host> to list its services.', 'Versions are listed per host: nmap -sV <host>.',
         'The version scan lists every service here; -p is ignored.', 'Name a port with -p:', 'Select a module first: use <module>',
         'RHOSTS and RPORT come from the module in this simulation.', 'No such option in this simulation.', 'Not part of this simulation.',
-        'Ignored in this simulation: <flag>', '<port> is a <protocol> port here.', 'Set TECHNIQUE first. Held: <ids>']) {
+        'Ignored in this simulation: <flag>', '<port> is a <protocol> port here.', 'Set TECHNIQUE first. Attacks for this service: <ids>']) {
         assert.ok(G.GRAMMAR_TEXT.includes(t), t);
     }
 });
@@ -453,9 +453,9 @@ test('framework: no module, no technique, and the game verbs still work', () => 
         assert.equal(msg(p(w, view, offers, MSF)), 'Select a module first: use <module>', w);
     }
     const m1 = G.modulesOf(view)[0];
-    assert.equal(msg(p('run', view, offers, { prompt: 'msf', module: m1.findingId, technique: null })), 'Set TECHNIQUE first. Held: phish, phish_sms');
+    assert.equal(msg(p('run', view, offers, { prompt: 'msf', module: m1.findingId, technique: null })), 'Set TECHNIQUE first. Attacks for this service: phish, phish_sms');
     const none = viewOf('plain');
-    assert.equal(msg(G.parse('run', [], { ...none, ...{ hosts: view.hosts, networks: view.networks } }, { prompt: 'msf', module: m1.findingId, technique: null })), 'Set TECHNIQUE first. Held: none');
+    assert.equal(msg(G.parse('run', [], { ...none, ...{ hosts: view.hosts, networks: view.networks } }, { prompt: 'msf', module: m1.findingId, technique: null })), 'Set TECHNIQUE first. Attacks for this service: none');
     // the game verbs work in framework mode; help names both meanings of check
     const check = offers.find(o => o.action === 'check' && o.ids.hostId === 'web');
     sameOffer(p('nmap --script vuln -p 80 web', view, offers, MSF), check);

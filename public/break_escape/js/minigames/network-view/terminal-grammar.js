@@ -37,6 +37,7 @@ import {
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction } from './view-controls.js';
 import { findingCli, serviceCli } from './cli-gen/defaults.js';
+import { attacksFor } from './attack-fit.js';
 
 // ---------------------------------------------------------------------------------------------
 // Fixed texts
@@ -58,7 +59,8 @@ const T = Object.freeze({
     NAME_PORT: 'Name a port with -p:',
     NAME_SERVICE: 'Name a service or port:',
     NO_SERVICES: 'No service is listed on <host>. Scan it first.',
-    SET_TECHNIQUE: 'Set TECHNIQUE first. Held: <ids>',
+    SET_TECHNIQUE: 'Set TECHNIQUE first. Attacks for this service: <ids>',
+    NONE_FITS: 'None of your attacks applies to this service.',
     SELECT_MODULE: 'Select a module first: use <module>',
     NO_MODULE: 'No such module. Try search.',
     RHOSTS_RPORT: 'RHOSTS and RPORT come from the module in this simulation.',
@@ -399,6 +401,13 @@ function moduleEnts(st) {
 
 const heldIds = (st) => techniqueList(st.view).map(t => t.id);
 
+// The held attacks the console lists: with a module selected, only those that suit its service
+// (attack-fit.js, which never reads the finding's kind); else every held one. Typing any held id still works.
+const listedIds = (st) => {
+    const m = currentModule(st);
+    return m ? attacksFor(st.view, m.row, m.finding) : heldIds(st);
+};
+
 // ---------------------------------------------------------------------------------------------
 // commandFor and helpFor
 // ---------------------------------------------------------------------------------------------
@@ -728,7 +737,9 @@ function doRun(st, args) {
     if (!m) return message(T.SELECT_MODULE);
     const held = heldIds(st);
     if (!st.mode.technique || !held.includes(st.mode.technique)) {
-        return message(fill(T.SET_TECHNIQUE, { ids: held.length ? held.join(', ') : 'none' }));
+        const listed = listedIds(st);
+        if (!held.length) return message(fill(T.SET_TECHNIQUE, { ids: 'none' }));
+        return message(listed.length ? fill(T.SET_TECHNIQUE, { ids: listed.join(', ') }) : T.NONE_FITS);
     }
     const offer = useOfferFor(st, st.mode.technique, m.findingId);
     if (!offer) return message(findingStatus(st, { finding: m.finding, row: m.row }));
@@ -765,7 +776,8 @@ function doSet(st, args) {
     if (name !== 'TECHNIQUE') return message(T.NO_OPTION);
     const techs = techniqueEnts(st);
     const held = techs.map(x => x.ids[0]);
-    const noneMsg = message(held.length ? fill(T.TECHNIQUE_HELD, { ids: joinIds(held) }) : T.HOLD_NONE);
+    const listed = listedIds(st);
+    const noneMsg = message(!held.length ? T.HOLD_NONE : listed.length ? fill(T.TECHNIQUE_HELD, { ids: joinIds(listed) }) : T.NONE_FITS);
     if (args.length < 2) return noneMsg;
     const r = resolveWord(args[1], techs);
     if (r.kind !== 'one') return noneMsg;
@@ -948,7 +960,7 @@ function argumentCandidates(st, verb, index, before) {
             return index === 2 ? findingEnts(st, 'use').map(e => e.ids[0]) : [];
         }
         case 'nmap': return unique([...names(networkEnts(st)), ...names(hostEnts(st, 'scan', 'scan', isHostRow))]);
-        case 'set': case 'unset': return index === 0 ? ['TECHNIQUE'] : (index === 1 && verb === 'set' ? heldIds(st) : []);
+        case 'set': case 'unset': return index === 0 ? ['TECHNIQUE'] : (index === 1 && verb === 'set' ? listedIds(st) : []);
         case 'show': return index === 0 && st.mode.prompt === 'msf' ? ['options'] : [];
         case 'help': return index === 0 ? [...verbsOf(st.mode.prompt), 'nmap'] : [];
         default: return [];

@@ -47,6 +47,8 @@ import {
     checkedText, WORKED_TAG_TEXT, workedText, signedInText
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
+import { attacksFor } from './attack-fit.js';
+import { NO_ATTACK_FITS_TEXT } from './attack-words.js';
 
 /** The HTML drag events the renderer listens for, in order (a card dropped on a finding is a pointer shortcut). */
 export const DRAG_EVENTS = Object.freeze(['dragstart', 'dragend', 'dragover', 'drop']);
@@ -745,7 +747,9 @@ export class PanelsRenderer {
         }
         const show = hintMode(this.view) === 'show';
         const fits = show ? fitsOf(this.view, f).map(t => t.id) : (this.ask.fits || []);
-        const held = techniqueList(this.view);
+        // Only the held attacks that suit this service (attack-fit.js), plus any the server says fit
+        const listed = attacksFor(this.view, row, f);
+        const held = techniqueList(this.view).filter(t => listed.includes(t.id) || fits.includes(t.id));
         const cards = show ? [...held.filter(t => fits.includes(t.id)), ...held.filter(t => !fits.includes(t.id))] : held;
         const busy = cards.some(t => this.isPending('use', useTarget(t.id, f.id)));
         const mark = show
@@ -754,7 +758,8 @@ export class PanelsRenderer {
         const items = cards.map(t => `<li${fits.includes(t.id) ? ' class="network-ask-fits"' : ''}><button type="button" class="minigame-button network-row-action network-ask-pick" data-ask="pick" data-card="${escapeHtml(t.id)}"${busy ? ' disabled' : ''}><span class="network-ask-head">${this.cardArtHtml(t)}<span class="network-ask-name">${escapeHtml(t.name)}</span>${fits.includes(t.id) ? mark : ''}</span>`
             + (t.summary ? `<span class="network-ask-summary">${escapeHtml(t.summary)}</span>` : '')
             + `</button>${this.workedHtml(t.id, row.id)}</li>`).join('');
-        const none = !show && this.ask.fits && !fits.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '';
+        const none = !held.length ? `<p class="network-ask-none">${NO_ATTACK_FITS_TEXT}</p>`
+            : !show && this.ask.fits && !fits.length ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '';
         const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
         const hint = show || this.ask.fits ? '' : `<button type="button" class="minigame-button network-row-action" data-ask="hint">${HINT_BUTTON_TEXT}</button>`;
         // The refusal sits above the cards, so it and the finding's header fit a phone screen together
