@@ -126,14 +126,14 @@ end
       "worksOn": { "class": "weak_auth" } },
     "missing_updates": { "name": "Missing updates", "group": "hacking",
       "summary": "Gets in through a known flaw in an old version of a service, one its maker has since fixed.",
-      "sentence": "Uses a published fault on a machine on the ship's Wi-Fi that has not had its update.",
+      "sentence": "Uses a published fault in a machine on the ship's Wi-Fi that was never updated.",
       "worksOn": { "class": "unpatched" } },
     "favour": { "name": "Favour for a favour", "group": "social", "worksOn": { "class": "talk" },
       "summary": "People who owe you a favour hand things over.",
       "sentence": "Help someone out, and they hand over things they would normally keep." },
     "borrowed_authority": { "name": "Borrowed authority", "group": "social", "worksOn": { "class": "talk" },
-      "summary": "Uses the name of someone in charge, so staff do what you ask.",
-      "sentence": "Uses the name of someone in charge, so staff do what you ask without checking." }
+      "summary": "Uses the name of someone in charge, so people do what you ask.",
+      "sentence": "Uses the name of someone in charge, so people do what you ask without checking." }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
@@ -168,7 +168,7 @@ v_roles = [
       'saved_cards' => [], 'observations' => 'A card copier. Hold it near a key card and it saves a copy.' },
     { 'type' => 'technique_card', 'id' => 'card_borrowed_authority', 'name' => 'Technique: Borrowed authority',
       'technique_card' => 'borrowed_authority', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
-      'observations' => 'Use the name of someone in charge, and staff do what you ask.' }]],
+      'observations' => 'Use the name of someone in charge, and people do what you ask.' }]],
   ['private_eye', 'The Private Eye', 'Reads the scene. Carries a revolver.',
    [v_gun.merge('id' => 'r_role_revolver'), v_prints.merge('id' => 'r_role_prints_pe')]]
 ]

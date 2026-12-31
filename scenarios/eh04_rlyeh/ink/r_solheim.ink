@@ -190,7 +190,7 @@ Ingrid Solheim: Let me see. #quest:solheim
     }
     // After the con she has already handed the login over: a short thanks, no second give.
     { solheim_gift_taken:
-        Ingrid Solheim: You've had my login already. We're square.
+        Ingrid Solheim: You've already got my login. Thanks for this, though.
     - else:
         -> solheim_gift ->
     }
