@@ -1016,7 +1016,7 @@ v_objs = {
                     { 'lockType' => 'pin', 'requires' => v_grace_chest, 'dustable' => true, 'codeFoundIn' => ['grace_chest_note'],
                       'lockedHint' => 'A four-digit lock. People often keep a note of their codes in their room. Grace is in 17.' }),
     # Colin's box stands by his seat, so fetching its key from room 18 is not a walk to the far end of the hotel.
-    v_box.call('safe', 'tackle_box', 'Tackle box', 'suitcase4', 17.0, 5.0, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
+    v_box.call('safe', 'tackle_box', 'Tackle box', 'aes_toolbox1', 17.0, 5.0, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
                [v_mark_note.call('colin', "Under the tray of Colin's tackle box")], v_key_lock.call('tackle_key', v_tackle_pins))
   ],
   'kitchen' => [
