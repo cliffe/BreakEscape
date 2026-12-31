@@ -50,10 +50,10 @@ export function findingCli(finding, service) {
     return out;
 }
 
-/** A date in the advisory's own year; '' for a written id that names no year. */
+/** A date in the advisory's own year; a year-0000 id (fictional) takes the seeded date; '' for any other written id that names no year. */
 function dateFor(advisory, seed) {
     const date = disclosureDate(seed);
-    if (advisory === advisoryId(seed)) return date;
+    if (advisory === advisoryId(seed) || /^CVE-0000-\d+$/i.test(word(advisory))) return date;
     const year = /(?:^|\D)((?:19|20)\d\d)-/.exec(word(advisory));
     return year ? `${year[1]}${date.slice(4)}` : '';
 }

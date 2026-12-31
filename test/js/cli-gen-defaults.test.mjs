@@ -87,3 +87,10 @@ test('sessionShown is open or locked exactly when hostAction is, over the sessio
         assert.equal(shown, action === 'open' || action === 'locked' ? action : null, JSON.stringify(row));
     }
 });
+
+test('a written year-0000 advisory id takes a date in a normal year; an id naming no year has none', () => {
+    const date = (id) => D.findingCli({ id: 'x', cli: { advisories: [id] } }, { name: 'web' }).disclosure;
+    for (const id of ['CVE-0000-31416', 'cve-0000-20201']) assert.match(date(id), /^20(1[89]|2[0-4])-\d\d-\d\d$/, id);
+    assert.match(date('VDB-2023-31416'), /^2023-\d\d-\d\d$/);
+    assert.equal(date('VDB-31416') || '', '');
+});
