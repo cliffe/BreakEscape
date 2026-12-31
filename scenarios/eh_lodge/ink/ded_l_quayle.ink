@@ -488,8 +488,8 @@ Prof. Harriet Quayle: So anyone could ring up as me. She ought to ring me back o
 // Office life exchange (scenario "exchanges" on ded_l_quayle, with ded_l_hargreaves): played once at a chatter spot, heard_quayle_hargreaves_busy marks it.
 // Unprefixed lines are Quayle's; the partner's lines carry the partner's id. True at any point in the evening: the hall cake stand is never taken away.
 === quayle_hargreaves_busy ===
-ded_l_hargreaves: Is there always cake on Members' Night, Professor?
-Never. Somebody wants to impress the guests.
-ded_l_hargreaves: Then I'd better have a slice before it goes.
+ded_l_hargreaves: Is there always cake on Members' Night?
+Never. It's to impress the guests.
+ded_l_hargreaves: Then I'll have a slice while it lasts.
 Leave one for me, dear.
 -> END

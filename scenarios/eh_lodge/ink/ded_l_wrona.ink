@@ -509,7 +509,7 @@ Tomasz Wrona: But whoever opens the case has the tablet too. The card stays at h
 // Unprefixed lines are Wrona's; the partner's lines carry the partner's id. Written to be true indoors or out: the rain never stops tonight.
 === wrona_oduya_rain ===
 ded_l_oduya: Is this rain ever going to stop?
-Not before morning. I have seen the forecast.
+Not till morning. I saw the forecast.
 ded_l_oduya: Then I'm here till the bar shuts.
 There are worse places to be stuck.
 -> END
