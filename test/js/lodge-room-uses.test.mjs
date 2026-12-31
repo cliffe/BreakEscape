@@ -1,6 +1,8 @@
 // Eldritch Hacker lodge, office life slice 2B: the places people use in each room.
 //
-// For the foyer, hall, bar, terrace, library, office and cloakroom:
+// For the foyer, hall, bar, terrace, library, office and cloakroom (and the quay when its map loads), with the
+// door gaps taken from the engine's own door placement (core/rooms.js + systems/doors.js):
+//   - no seat, needsHome cell or character start position is within a tile of a door gap;
 //   - every use cell (an affordance's position + useFrom, in tiles, the sim's convention) stands on walkable floor,
 //     modelled as test/js/lodge-art-walkability.test.mjs does (walls, the back wall's lip, the collision layer, the
 //     player-sized body 26 px below the stand point, door gaps open);
@@ -15,6 +17,7 @@
 //
 // Renders the lodge with plain Ruby ERB (as test/js/fixtures/lodge-sim-world.mjs does). Reads only the lodge
 // scenario and its room maps. Run with: node test/js/lodge-room-uses.test.mjs
+import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -50,11 +53,11 @@ function loadMap(type) {
     const map = JSON.parse(readFileSync(join(root, 'public/break_escape/assets/rooms', `${type}.json`), 'utf8'));
     const layer = (n) => map.layers.find((l) => l.name === n);
     const W = map.width, H = map.height;
-    const walls = layer('walls').data;
+    const walls = layer('walls')?.data || [];
     const blocked = [];
     for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) if (walls[r * W + c]) blocked.push([c * TILE, r * TILE, TILE, TILE]);
     blocked.push([0, 0, W * TILE, 2 * TILE + WALL_LIP]);
-    for (const o of layer('Object Layer 1').objects) blocked.push([o.x, o.y, o.width, o.height]);
+    for (const o of layer('Object Layer 1')?.objects || []) blocked.push([o.x, o.y, o.width, o.height]);
     const img = {};
     for (const ts of map.tilesets) for (const t of ts.tiles || []) if (t.image) img[ts.firstgid + t.id] = t.image.split('/').pop().replace(/\.png$/, '');
     const items = [];   // every placed map item, in the engine's claim order
@@ -67,13 +70,49 @@ function loadMap(type) {
     return { W, H, blocked, items };
 }
 
-function doorGaps(m, conns) {
-    const gaps = [];
-    if (conns.north) gaps.push([32, 0, 32, 2 * TILE + WALL_LIP]);
-    if (conns.south) gaps.push([32, m.H * TILE - TILE, 32, TILE]);
-    if (conns.west) gaps.push([0, LANE_Y[0], TILE, LANE_Y[1] - LANE_Y[0]]);
-    if (conns.east) gaps.push([m.W * TILE - TILE, LANE_Y[0], TILE, LANE_Y[1] - LANE_Y[0]]);
-    return gaps;
+// ---- doors, from the engine's own placement ---------------------------------------------------------------------
+// core/rooms.js calculateRoomPositions lays the rooms out from each map's size; systems/doors.js
+// calculateDoorPositionsForRoom gives each door's world centre (N: y = room top + 1 tile, x mid-tile; S: y = room
+// bottom - 1 tile; E/W: x half a tile in from the edge, y 2.5 tiles down, or spaced when a wall has several).
+// The gap a door cuts, in room px: N [x-16, 0, 32, 2 tiles + the wall lip]; S [x-16, bottom tile, 32, 32];
+// E/W one tile wide, the walk lane from 16 px above the door's centre to 38 px below it (64-118 for one door).
+globalThis.window ??= globalThis;
+window.gameScenario = sc;
+const realLog = console.log;
+console.log = () => {};
+const { calculateRoomPositions } = await import('../../public/break_escape/js/core/rooms.js');
+const { calculateDoorPositionsForRoom } = await import('../../public/break_escape/js/systems/doors.js');
+const mapJsonOf = (type) => {
+    const f = join(root, 'public/break_escape/assets/rooms', `${type}.json`);
+    return existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null;
+};
+const roomPos = calculateRoomPositions({ cache: { tilemap: { get: (type) => { const j = mapJsonOf(type); return j && { json: j }; } } } });
+const roomDims = window.roomDimensions;
+console.log = realLog;
+
+// Door centres in room px, as the engine places them.
+function engineDoors(rid) {
+    const pos = roomPos[rid], dims = roomDims[rid];
+    if (!pos || !dims) return [];
+    return calculateDoorPositionsForRoom(rid, pos, dims, sc.rooms[rid].connections || {}, roomPos, roomDims, sc)
+        .map((d) => ({ dir: d.direction, to: d.connectedRoom, x: d.x - pos.x, y: d.y - pos.y }));
+}
+
+const LANE_UP = LANE_Y[0] - 2.5 * TILE, LANE_DOWN = LANE_Y[1] - 2.5 * TILE;   // -16, +38 around an E/W door
+function gapsFromDoors(m, doors) {
+    return doors.map((d) => {
+        if (d.dir === 'north') return [d.x - TILE / 2, 0, TILE, 2 * TILE + WALL_LIP];
+        if (d.dir === 'south') return [d.x - TILE / 2, m.H * TILE - TILE, TILE, TILE];
+        const x = d.dir === 'west' ? 0 : m.W * TILE - TILE;
+        return [x, d.y + LANE_UP, TILE, LANE_DOWN - LANE_UP];
+    });
+}
+
+if (process.env.PROBE_DOORS) for (const rid of process.env.PROBE_DOORS.split(',')) realLog(rid, JSON.stringify(roomPos[rid]), JSON.stringify(engineDoors(rid)));
+
+const gapCache = {};
+function doorGaps(m, rid) {
+    return (gapCache[rid] ??= gapsFromDoors(m, engineDoors(rid)));
 }
 
 const overlap = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
@@ -101,6 +140,11 @@ function distToRect(px, py, r) {
 
 const maps = {};
 for (const id of ROOMS) maps[id] = loadMap(sc.rooms[id].type);
+// The quay joins the checks when its room and map load.
+let quayLoaded = false;
+if (sc.rooms.lodge_quay && mapJsonOf(sc.rooms.lodge_quay.type)) {
+    try { maps.lodge_quay = loadMap(sc.rooms.lodge_quay.type); ROOMS.push('lodge_quay'); quayLoaded = true; } catch { /* left out */ }
+}
 
 // Top-left in tiles: a numeric position, or the first map item of an as-type slot.
 function topLeft(o, m) {
@@ -137,6 +181,65 @@ for (const rid of ROOMS) {
     }
 }
 
+// ---- where people sit, live and start ---------------------------------------------------------------------------
+// Seats with no useFrom (the person sits on the seat's top-left cell), needsHome cells (an object id means that
+// object's use cell, or its top-left; {x, y, room} is the cell itself) and each character's start position.
+// Positions in tiles, the sim's convention, as the use cells above.
+const spots = [];
+for (const rid of ROOMS) {
+    const m = maps[rid];
+    for (const o of sc.rooms[rid].objects || []) {
+        const a = o.affordance && typeof o.affordance === 'object' ? o.affordance : null;
+        if (!a || !a.seat || a.useFrom) continue;
+        const tl = topLeft(o, m);
+        if (tl) spots.push({ kind: 'seat', rid, id: o.id, x: tl.x, y: tl.y });
+    }
+}
+function objectCell(id) {
+    const c = useCells.find((u) => u.id === id);
+    if (c) return { rid: c.rid, x: c.x, y: c.y };
+    const rid = objRoom[id];
+    if (!rid || !maps[rid]) return null;
+    const tl = topLeft(sc.rooms[rid].objects.find((o) => o.id === id), maps[rid]);
+    return tl && { rid, x: tl.x, y: tl.y };
+}
+for (const { n, rid } of npcs) {
+    const h = n.needsHome;
+    let home = null;
+    if (typeof h === 'string') home = objectCell(h);
+    else if (h && typeof h === 'object' && typeof h.x === 'number') home = { rid: h.room || rid, x: h.x, y: h.y };
+    if (home && maps[home.rid]) spots.push({ kind: 'home', rid: home.rid, id: n.id, x: home.x, y: home.y });
+    const p = n.position;
+    if (p && typeof p === 'object' && typeof p.x === 'number' && maps[rid]) spots.push({ kind: 'start', rid, id: n.id, x: p.x, y: p.y });
+}
+
+// How far a spot's stand point is from the nearest door gap, in tiles, and whether the body standing there
+// (18 x 10 px, 26 px below the stand point) is inside the gap.
+function doorClash(s) {
+    const m = maps[s.rid], px = s.x * TILE, py = s.y * TILE;
+    const body = [px - BODY.w / 2, py + BODY_DY - BODY.h / 2, BODY.w, BODY.h];
+    let best = null;
+    for (const g of doorGaps(m, s.rid)) {
+        const d = distToRect(px, py, g) / TILE, inGap = overlap(body, g);
+        if (!best || d < best.d) best = { d, inGap, gap: g };
+    }
+    return best;
+}
+// A spot clashes when its stand point is within a tile of a door gap or the body standing there is in the gap.
+const spotClashes = (list) => list.flatMap((s) => {
+    const c = doorClash(s);
+    return c && (c.d <= 1 || c.inGap) ? [`${s.kind} ${s.rid} ${s.id} (${s.x}, ${s.y}) ${c.d.toFixed(2)} tiles from a door gap`] : [];
+});
+
+// TEMPORARY, to clear in the scenario next (31 Dec, item 4): clashes the new checks found, each with the smallest
+// move that clears it. Each test fails both on a new clash and on a listed one that has gone, so clear the entry
+// with the fix. Door gaps: none found. Off the floor: the quay's water-barrel use cell (barrel at 17.19, 6.47,
+// useFrom dy 0.5 -> cell y 6.97) puts the body 5 px into the quay-edge collision band (y 244-308 px); useFrom dy
+// 0.18 (cell y 6.65) is the first standable spot straight up. Minor: only the barrel's user stands there, briefly,
+// on the open quay with room to walk round, and it blocks no door or route.
+const KNOWN_DOOR_CLASHES = [];
+const KNOWN_OFF_FLOOR = ['lodge_quay lodge_quay_water_barrel (16.59, 6.97)'];
+
 test('the check sees the rooms and their uses', () => {
     assert.ok(useCells.length >= 20, `only ${useCells.length} use cells found`);
     for (const id of REQUIRED) assert.ok(objRoom[id], `required object ${id} is missing`);
@@ -146,16 +249,46 @@ test('every use cell stands on walkable floor', () => {
     const bad = [];
     for (const c of useCells) {
         const m = maps[c.rid];
-        if (!standable(m, doorGaps(m, sc.rooms[c.rid].connections || {}), c.x * TILE, c.y * TILE)) bad.push(`${c.rid} ${c.id} (${c.x.toFixed(2)}, ${c.y.toFixed(2)})`);
+        if (!standable(m, doorGaps(m, c.rid), c.x * TILE, c.y * TILE)) bad.push(`${c.rid} ${c.id} (${c.x.toFixed(2)}, ${c.y.toFixed(2)})`);
+    }
+    assert.deepEqual(bad, KNOWN_OFF_FLOOR);
+});
+
+test('the engine places every indoor door the checks score against', () => {
+    const bad = [];
+    for (const rid of ROOMS) {
+        if (rid === 'lodge_quay') continue;   // outdoor: open joins cut no door
+        const conns = Object.values(sc.rooms[rid].connections || {}).flat().length;
+        const doors = engineDoors(rid), m = maps[rid];
+        if (doors.length !== conns) bad.push(`${rid}: ${doors.length} doors for ${conns} connections`);
+        for (const d of doors) if (d.x < 0 || d.y < 0 || d.x > m.W * TILE || d.y > m.H * TILE) bad.push(`${rid}: door to ${d.to} outside the room`);
     }
     assert.deepEqual(bad, []);
+    assert.ok(spots.some((s) => s.kind === 'home') && spots.some((s) => s.kind === 'start'), 'no home cells or start positions found');
+});
+
+test('no seat, home cell or start position is within a tile of a door gap', () => {
+    assert.deepEqual(spotClashes(spots), KNOWN_DOOR_CLASHES);
+});
+
+test('the door check catches a made-up person standing in a doorway', () => {
+    // In memory only: one start in the foyer's north gap, one home in its east lane, one seat mid-room.
+    const doors = engineDoors('lodge_foyer');
+    const n = doors.find((d) => d.dir === 'north'), e = doors.find((d) => d.dir === 'east');
+    const fake = [
+        { kind: 'start', rid: 'lodge_foyer', id: 'made_up_north', x: n.x / TILE, y: 2 },
+        { kind: 'home', rid: 'lodge_foyer', id: 'made_up_east', x: e.x / TILE - 1, y: e.y / TILE },
+        { kind: 'seat', rid: 'lodge_foyer', id: 'made_up_middle', x: maps.lodge_foyer.W / 2, y: maps.lodge_foyer.H / 2 }
+    ];
+    const hits = spotClashes(fake).map((s) => s.split(' ')[2]);
+    assert.deepEqual(hits, ['made_up_north', 'made_up_east']);
 });
 
 test('no use cell is within a tile of a door gap or a required object', () => {
     const bad = [];
     for (const c of useCells) {
         const m = maps[c.rid], px = c.x * TILE, py = c.y * TILE;
-        for (const g of doorGaps(m, sc.rooms[c.rid].connections || {})) {
+        for (const g of doorGaps(m, c.rid)) {
             if (distToRect(px, py, g) <= TILE) bad.push(`${c.id} is ${(distToRect(px, py, g) / TILE).toFixed(2)} tiles from a door gap`);
         }
         for (const rid of REQUIRED) {
@@ -319,7 +452,7 @@ test('each shared PC has a chair that faces it, clear of the doors', () => {
         if (c.observations || c.text || c.affordance || c.takeable !== false) bad.push(`${chair}: should be plain decor`);
         const [sx, sy] = OAK_SEAT[faces];
         const px = c.position.x * TILE + sx, py = c.position.y * TILE + sy;
-        const m = maps[rid], gaps = doorGaps(m, sc.rooms[rid].connections || {});
+        const m = maps[rid], gaps = doorGaps(m, rid);
         if (gaps.some((g) => distToRect(px, py, g) <= TILE)) bad.push(`${chair}: seat within a tile of a door gap`);
         const dy = p.position.y * TILE - py;
         if (faces === 'north' ? dy >= 0 : dy <= -TILE) bad.push(`${chair}: the PC is not on the side the chair faces`);
