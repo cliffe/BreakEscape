@@ -102,3 +102,16 @@ test('owner point 14: the last fight is one small step lighter, base and high ti
     assert.equal(l.ambient, '#535c7b');
     assert.equal(l.variants.find((v) => /eh_lodge_tide >= 3/.test(v.condition)).ambient, '#4c5780');
 });
+
+test('owner point 8: the deep ones swing about 11% faster on normal only; story and hard keep 3500 ms', async () => {
+    const { resolveWorkingHostile } = await import('../../public/break_escape/js/systems/hostile-phases.js');
+    const deep = sc.rooms.lodge_undercroft.npcs.filter((n) => /^ded_l_deep_\d$/.test(n.id));
+    assert.ok(deep.length >= 1);
+    for (const n of deep) {
+        const base = n.behavior.hostile;
+        assert.equal(base.maxHP, 30, n.id);
+        assert.equal(resolveWorkingHostile(base, { phase: 1, dial: 'standard' }).attackCooldown, 3150, n.id);
+        assert.equal(resolveWorkingHostile(base, { phase: 1, dial: 'story' }).attackCooldown, 3500, n.id);
+        assert.equal(resolveWorkingHostile(base, { phase: 1, dial: 'hard' }).attackCooldown, 3500, n.id);
+    }
+});
