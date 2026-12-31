@@ -834,7 +834,7 @@ v_objs = {
                   'noticeStyle' => 'paper', 'observations' => "The autopilot's maintenance page.",
                   'text' => "Tidewell NavService maintenance.\nSpare parts for this unit are kept in the radio room spares locker.\n" \
                             "Spares locker code: #{v_spares_pin}" }],
-               v_autopilot_lock)),
+               v_autopilot_lock.merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
     # Slice 6: Dev's story mark is the phone's lock-screen setting, read once the phone is open.
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 3.6, 3.3,
                "Dev's phone, face down by the wheel. It has a four-digit PIN. Its lock screen hint: Day and month I got my ticket.",
