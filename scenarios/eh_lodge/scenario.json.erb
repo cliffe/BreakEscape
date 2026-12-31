@@ -1039,7 +1039,6 @@
           "name": "Net pile",
           "takeable": false,
           "position": { "x": 7.6, "y": 5.3 },
-          "observations": "A heap of fishing net, half mended, with a netting needle stuck in it.",
           "sprite": "eh_lodge_net_stack",
           "affordance": {
             "satisfies": ["work"],
@@ -1050,11 +1049,11 @@
           }
         },
         <%# Office life slice 2C: the Net-mender's second work spot (the pots), the quay edge, his flask and the rain barrel. Two bollards share a sprite: listed in map order so each claims its own. %>
-        {"type": "notes", "id": "lodge_quay_pots", "noticeStyle": "panel", "name": "Lobster pots", "takeable": false, "position": {"x": 18.0, "y": 4.0}, "sprite": "eh_lodge_pot_stack", "observations": "Lobster pots stacked against the wall, a couple with broken withies waiting to be re-tied.", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.4}}},
-        {"type": "notes", "id": "lodge_quay_bollard_steps", "noticeStyle": "panel", "name": "Iron bollard", "takeable": false, "position": {"x": 5.0, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "observations": "An iron bollard at the top of the harbour steps, worn smooth by mooring ropes.", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.8}}},
-        {"type": "notes", "id": "lodge_quay_bollard_end", "noticeStyle": "panel", "name": "Iron bollard", "takeable": false, "position": {"x": 14.38, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "observations": "An iron bollard at the far end of the quay, looking out over the water.", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.3, "dy": -0.8}}},
-        {"type": "notes", "id": "lodge_quay_flask", "noticeStyle": "panel", "name": "Hip flask", "takeable": false, "position": {"x": 10.3, "y": 4.7}, "sprite": "eh_hip_flask", "observations": "A dented hip flask, tucked in by the nets. Tea, by the smell of it.", "private": true, "owner": ["ded_l_netmender"], "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.6}}},
-        {"type": "notes", "id": "lodge_quay_water_barrel", "noticeStyle": "panel", "name": "Water barrel", "takeable": false, "position": {"x": 17.19, "y": 6.47}, "sprite": "lodge_barrel1", "observations": "A rain barrel with a tin cup hung on its rim.", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0.5}}}
+        {"type": "notes", "id": "lodge_quay_pots", "noticeStyle": "panel", "name": "Lobster pots", "takeable": false, "position": {"x": 18.0, "y": 4.0}, "sprite": "eh_lodge_pot_stack", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.4}}},
+        {"type": "notes", "id": "lodge_quay_bollard_steps", "noticeStyle": "panel", "name": "Iron bollard", "takeable": false, "position": {"x": 5.0, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.8}}},
+        {"type": "notes", "id": "lodge_quay_bollard_end", "noticeStyle": "panel", "name": "Iron bollard", "takeable": false, "position": {"x": 14.38, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.3, "dy": -0.8}}},
+        {"type": "notes", "id": "lodge_quay_flask", "noticeStyle": "panel", "name": "Hip flask", "takeable": false, "position": {"x": 10.3, "y": 4.7}, "sprite": "eh_hip_flask", "private": true, "owner": ["ded_l_netmender"], "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.6}}},
+        {"type": "notes", "id": "lodge_quay_water_barrel", "noticeStyle": "panel", "name": "Water barrel", "takeable": false, "position": {"x": 17.19, "y": 6.47}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0.5}}}
       ]
     },
     "lodge_porch": {
@@ -2049,7 +2048,6 @@
           "name": "Plate of cake",
           "takeable": false,
           "position": { "x": 6.45, "y": 4.3, "elevation": 14 },
-          "observations": "A plate of cut cake, left out for the members.",
           "sprite": "cake1",
           "affordance": {
             "satisfies": ["hunger"],
@@ -2069,8 +2067,8 @@
           "observations": "Cloakroom No. 27. One carrier bag, catalogues. D. Oduya. Dropped behind the kettle table."
         },
         <%# Office life slice 2C: Gwen's desk work: the post tray on the front desk and the lost-property box. Last in the foyer list, so they take no notes slot. %>
-        {"type": "notes", "id": "lodge_foyer_post_tray", "noticeStyle": "panel", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "observations": "Members' post on the front desk, waiting to be sorted.", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.2, "dy": 1.35}}},
-        {"type": "notes", "id": "lodge_foyer_lost_box", "noticeStyle": "panel", "name": "Lost-property box", "takeable": false, "position": {"x": 7.8, "y": 2.95}, "sprite": "lodge_gb_crate1", "observations": "A box of lost property: odd gloves, a scarf, two umbrellas, a child's wellington.", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": -0.45, "dy": 0.25}}}
+        {"type": "notes", "id": "lodge_foyer_post_tray", "noticeStyle": "panel", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.2, "dy": 1.35}}},
+        {"type": "notes", "id": "lodge_foyer_lost_box", "noticeStyle": "panel", "name": "Lost-property box", "takeable": false, "position": {"x": 7.8, "y": 2.95}, "sprite": "lodge_gb_crate1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": -0.45, "dy": 0.25}}}
       ]
     },
     "lodge_hall": {
@@ -2341,7 +2339,7 @@
         }
       ],
       "objects": [
-        {"type": "eh_lodge_pew", "id": "lodge_hall_pew", "name": "Pew", "takeable": false, "position": {"x": 1.25, "y": 4.0625}, "observations": "An old chapel pew against the wall, worn smooth.", "sprite": "eh_lodge_pew", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 2, "seat": "stay", "pose": false, "useFrom": {"dx": 0.7, "dy": 1.24}}},
+        {"type": "eh_lodge_pew", "id": "lodge_hall_pew", "name": "Pew", "takeable": false, "position": {"x": 1.25, "y": 4.0625}, "sprite": "eh_lodge_pew", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 2, "seat": "stay", "pose": false, "useFrom": {"dx": 0.7, "dy": 1.24}}},
         {
           "type": "pc", "id": "lodge_hall_jack", "name": "Spare wall port", "sprite": "network_rack1", "position": { "x": 9.3, "y": 4.1 },
           "takeable": false, "networkJack": true, "network": "office_lan",
@@ -2609,7 +2607,6 @@
           "name": "Tea urn",
           "takeable": false,
           "position": { "x": 7.7, "y": 4.95, "elevation": 20 },
-          "observations": "A steel urn of hot water on the sideboard, with tea and coffee beside it.",
           "sprite": "hot_water_boiler1",
           "affordance": { "pose": "drink", "chatter": "coffee",
             "satisfies": ["tea", "caffeine", "thirst"],
@@ -2625,7 +2622,6 @@
           "name": "Cake stand",
           "takeable": false,
           "position": { "x": 8.3, "y": 5.1, "elevation": 20 },
-          "observations": "A cake on a stand, already cut, for the members.",
           "sprite": "cake1",
           "affordance": {
             "satisfies": ["hunger"],
@@ -3369,12 +3365,12 @@
       ],
       "objects": [
         {"type": "chair", "id": "lodge_bar_pc_chair", "name": "Chair", "takeable": false, "position": {"x": 4.03, "y": 4.0}, "sprite": "chair-oak-rotate5", "_comment": "a seat at the taproom PC, customer side of the counter; decor for now"},
-        {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_1", "name": "Snug chair", "takeable": false, "position": {"x": 2.5, "y": 6.75}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_e"},
-        {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_2", "name": "Snug chair", "takeable": false, "position": {"x": 4.1875, "y": 6.5625}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_w", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": 0.51, "dy": 0.74}}},
-        {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_3", "name": "Snug chair", "takeable": false, "position": {"x": 5.40625, "y": 6.5}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_e", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": -0.49, "dy": 0.7}}},
-        {"type": "eh_lodge_settle", "id": "lodge_bar_settle", "name": "Settle", "takeable": false, "position": {"x": 8.0625, "y": 7}, "observations": "A high-backed oak settle, the seat worn smooth.", "sprite": "eh_lodge_settle", "private": true, "owner": ["ded_l_quayle", "ded_l_menon", "ded_l_oduya", "ded_l_wrona", "ded_l_hargreaves"], "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 2, "seat": "stay", "pose": false, "useFrom": {"dx": 0.94, "dy": 1.0}}},
-        {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_4", "name": "Snug chair", "takeable": false, "position": {"x": 7.03125, "y": 6.5}, "observations": "A low chair by the snug table.", "sprite": "eh_lodge_snug_chair_w"},
-        {"type": "eh_lodge_dartboard_old", "id": "lodge_dartboard", "name": "Dartboard", "takeable": false, "position": {"x": 6.75, "y": 0.8125}, "observations": "An old dartboard, the wall round it full of holes.", "sprite": "eh_lodge_dartboard_old", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 1.89}}},
+        {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_1", "name": "Snug chair", "takeable": false, "position": {"x": 2.5, "y": 6.75}, "sprite": "eh_lodge_snug_chair_e"},
+        {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_2", "name": "Snug chair", "takeable": false, "position": {"x": 4.1875, "y": 6.5625}, "sprite": "eh_lodge_snug_chair_w", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": 0.51, "dy": 0.74}}},
+        {"type": "eh_lodge_snug_chair_e", "id": "lodge_snug_chair_3", "name": "Snug chair", "takeable": false, "position": {"x": 5.40625, "y": 6.5}, "sprite": "eh_lodge_snug_chair_e", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "pose": "drink", "useFrom": {"dx": -0.49, "dy": 0.7}}},
+        {"type": "eh_lodge_settle", "id": "lodge_bar_settle", "name": "Settle", "takeable": false, "position": {"x": 8.0625, "y": 7}, "sprite": "eh_lodge_settle", "private": true, "owner": ["ded_l_quayle", "ded_l_menon", "ded_l_oduya", "ded_l_wrona", "ded_l_hargreaves"], "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 2, "seat": "stay", "pose": false, "useFrom": {"dx": 0.94, "dy": 1.0}}},
+        {"type": "eh_lodge_snug_chair_w", "id": "lodge_snug_chair_4", "name": "Snug chair", "takeable": false, "position": {"x": 7.03125, "y": 6.5}, "sprite": "eh_lodge_snug_chair_w"},
+        {"type": "eh_lodge_dartboard_old", "id": "lodge_dartboard", "name": "Dartboard", "takeable": false, "position": {"x": 6.75, "y": 0.8125}, "sprite": "eh_lodge_dartboard_old", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 1.89}}},
         {
           "type": "pc",
           "id": "lodge_bar_pc",
@@ -3452,7 +3448,6 @@
           "name": "Water jug",
           "takeable": false,
           "position": { "x": 6.75, "y": 4.25, "elevation": 20 },
-          "observations": "A jug of water and clean glasses at the end of the counter.",
           "sprite": "water_glass1",
           "affordance": { "satisfies": ["thirst"], "restores": 60, "useSeconds": 25, "capacity": 2, "pose": "drink", "chatter": "cooler", "useFrom": { "dx": -0.3, "dy": 1.0 } }
         },
@@ -3733,10 +3728,10 @@
           "observations": "The sign-in sheet for Members' Night. It goes on the visitors'-book stand by the front door, where Siobhan Doyle keeps it, and stays there once she has put it away. Put it down well inside the foyer, near her office door, never in a doorway."
         },
         <%# Office life slice 2C: Kwame's work behind the bar (spirits rack, crate of empties: his alone), the cask anyone may use, and Eddie's pint. The crate and pint have no map piece; type sideboard has no slot in the taproom, so they stay where placed. The table-layer tankards are not claimable. %>
-        {"type": "notes", "id": "lodge_bar_spirits", "noticeStyle": "panel", "name": "Spirits rack", "takeable": false, "position": {"x": 5.31, "y": 1.66}, "sprite": "eh_lodge_spirits_rack", "observations": "Bottles racked behind the bar, labels out, a few of them nearly empty.", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.6, "dy": 2.14}}},
-        {"type": "sideboard", "id": "lodge_bar_crate", "name": "Crate of empties", "takeable": false, "position": {"x": 2.0, "y": 2.3}, "sprite": "eh_lodge_crate", "observations": "A crate of empty bottles behind the bar, waiting to go back to the brewery.", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.3}}},
-        {"type": "notes", "id": "lodge_bar_cask", "noticeStyle": "panel", "name": "Cask", "takeable": false, "position": {"x": 1.19, "y": 7.12}, "sprite": "lodge_barrel1", "observations": "A cask of the local bitter on its stand, a jug and a stack of glasses on top.", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.3, "dy": 0.88}}},
-        {"type": "sideboard", "id": "lodge_bar_eddie_pint", "name": "Half-finished pint", "takeable": false, "position": {"x": 6.2, "y": 6.44, "elevation": 14}, "sprite": "dirty_mugs1", "observations": "A half-finished pint on the round table, a beer mat under it.", "private": true, "owner": ["ded_l_eddie"], "affordance": {"satisfies": ["thirst", "rest"], "restores": 40, "useSeconds": 40, "capacity": 1, "seat": false, "useFrom": {"dx": 0.2, "dy": 1.46}}}
+        {"type": "notes", "id": "lodge_bar_spirits", "noticeStyle": "panel", "name": "Spirits rack", "takeable": false, "position": {"x": 5.31, "y": 1.66}, "sprite": "eh_lodge_spirits_rack", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.6, "dy": 2.14}}},
+        {"type": "sideboard", "id": "lodge_bar_crate", "name": "Crate of empties", "takeable": false, "position": {"x": 2.0, "y": 2.3}, "sprite": "eh_lodge_crate", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.3}}},
+        {"type": "notes", "id": "lodge_bar_cask", "noticeStyle": "panel", "name": "Cask", "takeable": false, "position": {"x": 1.19, "y": 7.12}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.3, "dy": 0.88}}},
+        {"type": "sideboard", "id": "lodge_bar_eddie_pint", "name": "Half-finished pint", "takeable": false, "position": {"x": 6.2, "y": 6.44, "elevation": 14}, "sprite": "dirty_mugs1", "private": true, "owner": ["ded_l_eddie"], "affordance": {"satisfies": ["thirst", "rest"], "restores": 40, "useSeconds": 40, "capacity": 1, "seat": false, "useFrom": {"dx": 0.2, "dy": 1.46}}}
       ]
     },
     "lodge_terrace": {
@@ -4048,7 +4043,6 @@
           "name": "Deckchairs",
           "takeable": false,
           "position": { "x": 1.2, "y": 5.7 },
-          "observations": "Two damp deckchairs, folded up.",
           "sprite": "lodge_deckchairs1",
           "affordance": { "satisfies": ["fresh_air"], "restores": 60, "useSeconds": 40, "capacity": 2, "seat": false, "chatter": "cooler", "useFrom": { "dx": 1.4, "dy": 0.5 } }
         },
@@ -4058,7 +4052,6 @@
           "name": "Cafe table",
           "takeable": false,
           "position": { "x": 7.8, "y": 5.3 },
-          "observations": "A tin cafe table and chairs, salt on everything.",
           "sprite": "lodge_cafe_set1",
           "affordance": { "satisfies": ["fresh_air"], "restores": 60, "useSeconds": 40, "capacity": 2, "seat": "stay", "chatter": "cooler", "useFrom": { "dx": -0.6, "dy": 0.8 } }
         },
@@ -4435,11 +4428,11 @@
       ],
       "objects": [
         {"type": "chair", "id": "lodge_catalogue_chair", "name": "Chair", "takeable": false, "position": {"x": 4.7, "y": 3.0}, "sprite": "chair-oak-rotate5", "_comment": "a seat at the catalogue PC; decor for now"},
-        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_1", "name": "Bookcase", "takeable": false, "position": {"x": 2.0625, "y": 0.21875}, "observations": "Tall shelves of bound lodge papers.", "sprite": "eh_layer_c_bookcase1"},
-        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_2", "name": "Bookcase", "takeable": false, "position": {"x": 4, "y": 0.34375}, "observations": "Shelves of local history and old sea charts.", "sprite": "eh_layer_c_bookcase2", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.5, "dy": 2.06}}},
-        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_3", "name": "Bookcase", "takeable": false, "position": {"x": 6.125, "y": 0.21875}, "observations": "Tall shelves of bound lodge papers.", "sprite": "eh_layer_c_bookcase3"},
-        {"type": "lodge_wing_chair", "id": "lodge_wing_chair", "name": "Wing chair", "takeable": false, "position": {"x": 1, "y": 4.375}, "observations": "A deep wing chair with a reading lamp beside it.", "sprite": "lodge_wing_chair1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.5, "dy": -0.375}}},
-        {"type": "eh_lodge_periodicals_rack", "id": "lodge_periodicals_rack", "name": "Periodicals rack", "takeable": false, "position": {"x": 7.5, "y": 3.71875}, "observations": "This month's journals and the local paper.", "sprite": "eh_lodge_periodicals_rack", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": -0.3, "dy": 1.08}}},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_1", "name": "Bookcase", "takeable": false, "position": {"x": 2.0625, "y": 0.21875}, "sprite": "eh_layer_c_bookcase1"},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_2", "name": "Bookcase", "takeable": false, "position": {"x": 4, "y": 0.34375}, "sprite": "eh_layer_c_bookcase2", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.5, "dy": 2.06}}},
+        {"type": "eh_layer_c_bookcase", "id": "lodge_bookcase_3", "name": "Bookcase", "takeable": false, "position": {"x": 6.125, "y": 0.21875}, "sprite": "eh_layer_c_bookcase3"},
+        {"type": "lodge_wing_chair", "id": "lodge_wing_chair", "name": "Wing chair", "takeable": false, "position": {"x": 1, "y": 4.375}, "sprite": "lodge_wing_chair1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.5, "dy": -0.375}}},
+        {"type": "eh_lodge_periodicals_rack", "id": "lodge_periodicals_rack", "name": "Periodicals rack", "takeable": false, "position": {"x": 7.5, "y": 3.71875}, "sprite": "eh_lodge_periodicals_rack", "affordance": {"satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": -0.3, "dy": 1.08}}},
         {
           "type": "suitcase",
           "id": "lectern_laptop",
@@ -4954,9 +4947,9 @@
         }
       ],
       "objects": [
-        {"type": "eh_lodge_sash_window", "id": "lodge_office_window", "name": "Sash window", "takeable": false, "position": {"x": 1.25, "y": 0.59375}, "observations": "A sash window over the harbour, open an inch.", "sprite": "eh_lodge_sash_window", "affordance": {"satisfies": ["fresh_air", "rest"], "restores": 40, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 2.01}}},
-        {"type": "lodge_chaise", "id": "lodge_chaise", "name": "Chaise", "takeable": false, "position": {"x": 1.8125, "y": 6.46875}, "observations": "A faded chaise longue.", "sprite": "lodge_chaise1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.45, "dy": -0.5}}},
-        {"type": "eh_lodge_filing_cabinet_oak", "id": "lodge_office_files", "name": "Filing cabinet", "takeable": false, "position": {"x": 8.0625, "y": 4.84375}, "observations": "An oak filing cabinet of lodge accounts and minutes.", "sprite": "eh_lodge_filing_cabinet_oak", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 40, "capacity": 1, "useFrom": {"dx": -0.46, "dy": 0.76}}},
+        {"type": "eh_lodge_sash_window", "id": "lodge_office_window", "name": "Sash window", "takeable": false, "position": {"x": 1.25, "y": 0.59375}, "sprite": "eh_lodge_sash_window", "affordance": {"satisfies": ["fresh_air", "rest"], "restores": 40, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": {"dx": 0.55, "dy": 2.01}}},
+        {"type": "lodge_chaise", "id": "lodge_chaise", "name": "Chaise", "takeable": false, "position": {"x": 1.8125, "y": 6.46875}, "sprite": "lodge_chaise1", "affordance": {"satisfies": ["rest"], "restores": 40, "useSeconds": 45, "capacity": 1, "seat": "stay", "useFrom": {"dx": 0.45, "dy": -0.5}}},
+        {"type": "eh_lodge_filing_cabinet_oak", "id": "lodge_office_files", "name": "Filing cabinet", "takeable": false, "position": {"x": 8.0625, "y": 4.84375}, "sprite": "eh_lodge_filing_cabinet_oak", "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 40, "capacity": 1, "useFrom": {"dx": -0.46, "dy": 0.76}}},
         {
           "type": "pc", "id": "lodge_forum_pc", "name": "Forum admin PC", "host": "forum01", "sprite": "pc4", "position": { "x": 6.15, "y": 4.13, "elevation": 24 },
           "takeable": false, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "ded_l_menon" ] },
@@ -5263,8 +5256,8 @@
           "minigameData": { "logSource": "lodge_door_log" }
         },
         <%# Office life slice 2C: Siobhan's work away from her desk: the ledgers on the low bookcase and the post basket, hers alone. %>
-        {"type": "notes", "id": "lodge_office_ledgers", "noticeStyle": "panel", "name": "Lodge ledgers", "takeable": false, "position": {"x": 1.25, "y": 4.69}, "sprite": "eh_lodge_bookcase_low", "observations": "The lodge's account books and minute books, a year to a spine.", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 1.8, "dy": 1.0}}},
-        {"type": "notes", "id": "lodge_office_post_basket", "noticeStyle": "panel", "name": "Post basket", "takeable": false, "position": {"x": 3.84, "y": 7.44}, "sprite": "lodge_wicker_basket1", "observations": "A wicker basket of letters and receipts waiting to be filed.", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.25, "dy": -0.6}}}
+        {"type": "notes", "id": "lodge_office_ledgers", "noticeStyle": "panel", "name": "Lodge ledgers", "takeable": false, "position": {"x": 1.25, "y": 4.69}, "sprite": "eh_lodge_bookcase_low", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 1.8, "dy": 1.0}}},
+        {"type": "notes", "id": "lodge_office_post_basket", "noticeStyle": "panel", "name": "Post basket", "takeable": false, "position": {"x": 3.84, "y": 7.44}, "sprite": "lodge_wicker_basket1", "private": true, "owner": ["ded_l_secretary"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.25, "dy": -0.6}}}
       ]
     },
     "lodge_cloakroom": {

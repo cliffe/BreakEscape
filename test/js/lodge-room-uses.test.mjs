@@ -9,8 +9,9 @@
 //   - each room holds 6 or fewer people at once: the people who live there plus the places visitors can take
 //     (a source counts when some walker who lives elsewhere has its need and the room in needsRooms). A room over
 //     6 must be in OVER with its reason and a cap it stays within.
-//   - every claimed piece of map furniture with a use (an object whose type is a map item's name) has a plain
-//     observations line and is not takeable.
+//   - every claimed piece of map furniture with a use (an object whose type is a map item's name) is not takeable
+//     and has a plain observations line, except the props added for people to use (PEOPLE_PROPS), which carry no
+//     observations or description text at all (text would make plain scenery something to tap).
 //
 // Renders the lodge with plain Ruby ERB (as test/js/fixtures/lodge-sim-world.mjs does). Reads only the lodge
 // scenario and its room maps. Run with: node test/js/lodge-room-uses.test.mjs
@@ -188,6 +189,26 @@ test('each room holds no more people at once than its cap (6 unless in OVER)', (
     }
 });
 
+// Props and furniture office life added for people to use or as decoration: no look text, the affordance stays.
+const PEOPLE_PROPS = new Set(['lodge_bar_cask', 'lodge_bar_counter', 'lodge_bar_crate', 'lodge_bar_eddie_pint', 'lodge_bar_settle',
+    'lodge_bar_spirits', 'lodge_bookcase_1', 'lodge_bookcase_2', 'lodge_bookcase_3', 'lodge_chaise', 'lodge_dartboard',
+    'lodge_foyer_lost_box', 'lodge_foyer_plate', 'lodge_foyer_post_tray', 'lodge_hall_pew', 'lodge_hall_supper', 'lodge_hall_urn',
+    'lodge_office_files', 'lodge_office_ledgers', 'lodge_office_post_basket', 'lodge_office_window', 'lodge_periodicals_rack',
+    'lodge_quay_bollard_end', 'lodge_quay_bollard_steps', 'lodge_quay_flask', 'lodge_quay_net_pile', 'lodge_quay_pots',
+    'lodge_quay_water_barrel', 'lodge_snug_chair_1', 'lodge_snug_chair_2', 'lodge_snug_chair_3', 'lodge_snug_chair_4',
+    'lodge_terrace_cafe_set', 'lodge_terrace_deckchairs', 'lodge_wing_chair']);
+
+test('the props added for people to use carry no look text', () => {
+    const bad = [], seen = new Set();
+    for (const r of Object.values(sc.rooms)) for (const o of r.objects || []) {
+        if (!PEOPLE_PROPS.has(o.id)) continue;
+        seen.add(o.id);
+        if (o.observations || o.description || o.text) bad.push(`${o.id} carries look text`);
+    }
+    assert.deepEqual(bad, []);
+    assert.equal(seen.size, PEOPLE_PROPS.size, 'every listed prop is in the lodge');
+});
+
 test('claimed map furniture has a plain look line and stays put', () => {
     const bad = [];
     for (const rid of ROOMS) {
@@ -195,6 +216,7 @@ test('claimed map furniture has a plain look line and stays put', () => {
         for (const o of sc.rooms[rid].objects || []) {
             if (!bases.has(o.type) || !o.id || !o.affordance) continue;
             if (o.takeable !== false) bad.push(`${o.id} is takeable`);
+            if (PEOPLE_PROPS.has(o.id)) continue;
             if (typeof o.observations !== 'string' || o.observations.length < 10 || o.observations.length > 160) bad.push(`${o.id} needs a short observations line`);
         }
     }
