@@ -1,0 +1,194 @@
+// The friendly view's network map (layout B, DESIGN.md section 3): machines on a map, the chosen
+// machine's target panel, the Run bar, the result box under the finding, the commands panel, and
+// in an ask game nothing on screen (attributes included) that names a weak spot's kind before it is earned.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mount, loadFixture, settle, imp } from './support/network-view-harness.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const CSS = readFileSync(join(here, '../../public/break_escape/css/network-view-map.css'), 'utf8');
+const { CLASS_WORDS } = await imp('minigames/network-view/attack-words.js');
+const { DETAILS_KEY, badgeOf, nextStep } = await imp('minigames/network-view/network-view-map.js');
+
+// JSDOM with no URL has no storage: a plain one, so "remembered" can be seen
+const store = new Map();
+Object.defineProperty(window, 'localStorage', {
+    configurable: true,
+    value: {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => { store.set(k, String(v)); },
+        removeItem: (k) => { store.delete(k); }
+    }
+});
+
+const root = (h) => h.view().container;
+const click = async (h, selector) => {
+    const el = root(h).querySelector(selector);
+    assert.ok(el, `no ${selector}`);
+    el.click();
+    await settle();
+};
+
+/** An ask game: the server's mode, and every finding's kind still hidden (the class is kept, to prove the client masks it). */
+function askGame() {
+    const body = loadFixture('techniques');
+    body.techniqueHints = 'ask';
+    for (const h of body.footholds[0].hosts) for (const f of h.findings || []) f.kindHidden = true;
+    return body;
+}
+
+test('the map: one node per machine, each with a picture and a badge; the first is chosen and only its panel shows', async () => {
+    const h = await mount(loadFixture('techniques'));
+    const nodes = [...root(h).querySelectorAll('.nv-map .nv-node')];
+    assert.equal(nodes.length, 2);
+    for (const n of nodes) {
+        assert.ok(n.querySelector('.nv-pic'), 'a picture');
+        assert.ok(n.querySelector('.nv-badge'), 'a badge');
+        assert.equal(n.querySelector('img'), null, 'no game art on the map');
+    }
+    assert.ok(nodes[0].classList.contains('nv-node-chosen'));
+    assert.equal(nodes[0].querySelector('[data-choose]').getAttribute('aria-pressed'), 'true');
+    const shown = [...root(h).querySelectorAll('.nv-panel')].filter(p => !p.hidden);
+    assert.deepEqual(shown.map(p => p.dataset.panelHost), ['web']);
+    assert.equal(root(h).querySelectorAll('[data-techniques]').length, 1, 'only the chosen panel carries the Run hook');
+    h.end();
+});
+
+test('choosing another machine shows its panel, opens it on phones, and moves the Run hook', async () => {
+    const h = await mount(loadFixture('techniques'));
+    await click(h, '[data-choose="web01"]');
+    const shown = [...root(h).querySelectorAll('.nv-panel')].filter(p => !p.hidden);
+    assert.deepEqual(shown.map(p => p.dataset.panelHost), ['web01']);
+    assert.equal(root(h).querySelector('.nv-layout').dataset.panelOpen, 'true');
+    assert.equal(root(h).querySelector('[data-techniques]').closest('[data-panel-host]').dataset.panelHost, 'web01');
+    await click(h, '[data-panel-host="web01"] [data-back]');
+    assert.equal(root(h).querySelector('.nv-layout').dataset.panelOpen, 'false');
+    h.end();
+});
+
+test('choosing a machine not yet scanned sends its scan', async () => {
+    const h = await mount(loadFixture('swept_hosts'));
+    const unscanned = [...root(h).querySelectorAll('[data-choose]')].find(b => b.closest('.nv-node').dataset.state === 'new');
+    assert.ok(unscanned, 'a new machine on the map');
+    unscanned.click();
+    await settle();
+    assert.ok(h.calls.some(c => c[0] === 'scan'), JSON.stringify(h.calls));
+    h.end();
+});
+
+test('badges: scanned, weak spot found; nothing for a machine there is no way to scan', () => {
+    assert.equal(badgeOf({ kind: 'pc', scanned: false }, null), null);
+    assert.equal(badgeOf({ kind: 'device', scanned: true, services: [{ name: 'web' }], findings: [] }, null), 'scanned');
+    assert.equal(badgeOf({ kind: 'device', scanned: true, services: [{ name: 'web' }], findings: [{ id: 'a', alias: 'f1', status: 'confirmed' }] }, null), 'weak');
+});
+
+test('the Next line says what to do and never names a kind or an attack', async () => {
+    const h = await mount(askGame());
+    const next = root(h).querySelector('.nv-panel:not([hidden]) .nv-next').textContent;
+    assert.match(next, /\S/);
+    for (const w of Object.values(CLASS_WORDS)) assert.ok(!next.includes(w), w);
+    for (const t of ['Phishing', 'Text message']) assert.ok(!next.includes(t), t);
+    assert.equal(typeof nextStep, 'function');
+    h.end();
+});
+
+test('the Run bar: disabled until an attack is picked, then names it and its weak spot', async () => {
+    const h = await mount(loadFixture('techniques'));
+    const run = () => root(h).querySelector('[data-techniques] [data-action="use"]');
+    assert.equal(run().disabled, true);
+    await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
+    assert.equal(run().disabled, false);
+    assert.match(root(h).querySelector('[data-techniques] .nv-runbar-pick').textContent, /^Phishing note on f1$/);
+    h.end();
+});
+
+test('a refused Run leaves a red result box under the finding, which stays through a redraw', async () => {
+    const h = await mount(loadFixture('techniques'));
+    await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
+    await click(h, '[data-techniques] [data-action="use"]');
+    const box = () => root(h).querySelector('[data-finding="f1"] .nv-result');
+    assert.ok(box(), 'a result box');
+    assert.equal(box().dataset.result, 'fail');
+    assert.match(box().textContent, /\S/);
+    assert.ok(root(h).querySelector('[data-techniques] .nv-runbar-result'), 'the Run bar repeats its first line');
+    await click(h, '[data-choose="web01"]');
+    await click(h, '[data-choose="web"]');
+    assert.ok(box(), 'kept after a redraw');
+    h.end();
+});
+
+test('the commands panel: hidden at first, the choice remembered, lines drawn as text', async () => {
+    store.clear();
+    let h = await mount(loadFixture('techniques'));
+    const box = () => root(h).querySelector('.nv-details');
+    assert.ok(box(), 'there is a panel on an ops view');
+    assert.equal(box().hidden, false);
+    assert.equal(box().querySelector('.nv-details-log').hidden, true, 'its log is hidden at first');
+    assert.equal(box().querySelector('[data-details-toggle]').getAttribute('aria-expanded'), 'false');
+    await click(h, '[data-details-toggle]');
+    assert.equal(box().querySelector('.nv-details-log').hidden, false);
+    assert.equal(store.get(DETAILS_KEY), 'open');
+    h.end();
+    h = await mount(loadFixture('techniques'));
+    assert.equal(box().querySelector('.nv-details-log').hidden, false, 'remembered open');
+    assert.equal(box().querySelector('.nv-details-log script'), null);
+    await click(h, '[data-details-toggle]');
+    assert.equal(store.get(DETAILS_KEY), 'closed');
+    h.end();
+    store.clear();
+});
+
+test('a view with no ops: no commands panel, no attacks, no Run bar', async () => {
+    const h = await mount(loadFixture('plain'));
+    const box = root(h).querySelector('.nv-details');
+    assert.ok(!box || box.hidden, 'no commands panel');
+    assert.equal(root(h).querySelectorAll('.nv-attacks, .nv-runbar').length, 0);
+    h.end();
+});
+
+test('ASK GAME: before any Run nothing in the DOM, attributes included, names a weak spot\'s kind', async () => {
+    const h = await mount(askGame());
+    const body = askGame();
+    const checkAll = (when) => {
+        const html = document.body.innerHTML;
+        for (const [id, word] of Object.entries(CLASS_WORDS)) {
+            assert.ok(!html.includes(word), `${when}: class word "${word}"`);
+            assert.ok(!html.includes(id), `${when}: class id "${id}"`);
+        }
+        assert.ok(!html.includes('worksOn'), `${when}: worksOn`);
+        assert.equal(document.querySelectorAll('.nv-attack-fit').length, 0, `${when}: a fit mark`);
+        // The attacks are listed in the server's order, not with the fitting one first
+        const names = [...document.querySelectorAll('[data-finding="f1"] .nv-attack-name')].map(e => e.textContent);
+        assert.deepEqual(names, Object.values(body.techniques).map(t => t.name), `${when}: order`);
+    };
+    checkAll('at first');
+    await click(h, '[data-choose="web01"]');
+    checkAll('after choosing another machine');
+    await click(h, '[data-choose="web"]');
+    await click(h, '[data-finding="f1"] [data-technique="phish_sms"] [data-action="select-technique"]');
+    checkAll('after a pick');
+    await click(h, '[data-details-toggle]');
+    checkAll('with the commands panel open');
+    store.clear();
+    h.end();
+});
+
+test('CSS: square corners, 2px lines, sticky Run bar, phone slide-over with Back, 44px targets, reduced motion', () => {
+    assert.doesNotMatch(CSS, /border-radius:\s*[1-9]/);
+    assert.match(CSS, /\.nv-runbar \{[^}]*position: sticky;[^}]*bottom: 0;/);
+    const phone = CSS.slice(CSS.indexOf('@media (max-width: 600px) and (min-height: 500.02px)'));
+    assert.match(phone, /\.nv-target \{[^}]*position: absolute;[^}]*transform: translateX/);
+    assert.match(phone, /\[data-panel-open="true"\] \.nv-target \{[^}]*transform: none;/);
+    assert.match(phone, /\.nv-back \{[^}]*display: inline-flex;/);
+    assert.match(CSS, /\.nv-back \{\s*display: none;/);
+    for (const sel of ['.nv-node-btn {', '.nv-run {', '.nv-attack-pick {']) {
+        const at = CSS.indexOf(sel);
+        assert.ok(at >= 0, sel);
+        assert.match(CSS.slice(at, CSS.indexOf('}', at)), /min-height: 44px;/, sel);
+    }
+    assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{[^@]*transition: none;/);
+    for (const m of CSS.matchAll(/font-size:\s*(\d+)px/g)) assert.equal(Number(m[1]) % 16, 0, `font-size ${m[1]}px`);
+});
