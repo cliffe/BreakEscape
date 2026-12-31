@@ -928,6 +928,22 @@ export const ART_SETS = {
             image('room_eh04g_door_steps', 'art_holding/eh04e/rooms/room_eh04g_door_steps.png'),
         ],
     },
+    // eh04 door_steps with the Door that moves (tools/rlyeh_door_states.py); the set above stays for the art gallery
+    eh04m_door_steps: {
+        note: 'eh04 steps to the great door, moving leaves and steps collision; used by scenarios/eh04_rlyeh',
+        files: [
+            tilemapTiledJSON('room_eh04m_door_steps', 'rooms/room_eh04m_door_steps.json'),
+            image('room_eh04m_door_steps', 'art_holding/eh04e/rooms/room_eh04m_door_steps.png'),
+            image('rlyeh_door_left_shut', 'objects/rlyeh_door_left_shut.png'),
+            image('rlyeh_door_left_ajar', 'objects/rlyeh_door_left_ajar.png'),
+            image('rlyeh_door_left_opening', 'objects/rlyeh_door_left_opening.png'),
+            image('rlyeh_door_left_gaping', 'objects/rlyeh_door_left_gaping.png'),
+            image('rlyeh_door_right_shut', 'objects/rlyeh_door_right_shut.png'),
+            image('rlyeh_door_right_ajar', 'objects/rlyeh_door_right_ajar.png'),
+            image('rlyeh_door_right_opening', 'objects/rlyeh_door_right_opening.png'),
+            image('rlyeh_door_right_gaping', 'objects/rlyeh_door_right_gaping.png'),
+        ],
+    },
     eh04_square: {
         note: 'eh04 square (outdoor); gallery scenarios/test_art_rlyeh',
         sprites: [],
