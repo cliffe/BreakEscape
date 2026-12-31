@@ -156,10 +156,53 @@ const term = (h) => h.view().container.querySelector('.network-term');
 const termLines = (h) => [...term(h).querySelectorAll('.network-term-log .network-term-line-out')]
     .map(l => Object.assign([...l.children].map(s => s.textContent), { rowText: l.classList.contains('network-term-row') ? l.textContent : null }));
 const termStrip = (h) => piecesOf(term(h).querySelector('.network-term-list'));
+// The network map says these controls in its own words; each is read as the control it is
+const MAP_CONTROL_WORDS = Object.freeze({
+    scan: 'Scan', check: 'Look for weak spots', confirm: 'Test', use: 'Run', sweep: 'Find machines', open: 'Open', 'sign-in': 'Sign in'
+});
+// What only the map draws: its machine buttons and badges, the next step, Back and the Run bar's picked-attack line
+const MAP_CHROME = '.nv-badge, .nv-next, .nv-back, .nv-runbar-pick, button.nv-node-btn, .nv-attacks-head, .nv-result-head';
+// The rows' group headings and the card tray's heading, which the map has no list for (a machine's picture says its kind)
+const LIST_HEADINGS = Object.freeze(['Computers', 'Printers and devices', 'Phones', 'File shares', 'Devices', 'Techniques']);
+// A held card's "works on" line: the map leaves it out on purpose, as it would point at the weak spot it suits
+const CARD_WORKS_ON = /^[^\u00B7]+ \u00B7 Mk\d+cardProduct\w* \u00B7 version Mk\d+cardVersion\w*$/;
+// Every machine's panel is in the page and one press away: all of them are read, not only the chosen one
+function mapAsList(game) {
+    const copy = game.cloneNode(true);
+    copy.querySelectorAll('.nv-panel[hidden]').forEach(e => e.removeAttribute('hidden'));
+    copy.querySelectorAll(MAP_CHROME).forEach(e => e.remove());
+    // A down machine's "(down)" sits inside its name: read the two apart
+    for (const tag of copy.querySelectorAll('.nv-node-name > .network-row-tag')) tag.parentNode.after(tag);
+    // The via line of a further network, in the rows' wording (same host, same locked mark)
+    for (const via of copy.querySelectorAll('.nv-net-via')) {
+        const m = /^\(through (.+?)(, locked)?\)$/.exec(collapse(via.textContent));
+        if (m) via.textContent = `, through ${m[1]}${m[2] ? ' (Locked)' : ''}`;
+    }
+    // The map's result box repeats the notice or the finding's own "worked" sentence, and adds what to do next
+    const elsewhere = [...copy.querySelectorAll('.network-view-notice, .network-finding-worked, .network-finding-worked span')].map(e => collapse(e.textContent));
+    const nextSteps = Object.values(WORDS.SUCCESS_NEXT).filter(Boolean);
+    for (const line of copy.querySelectorAll('.nv-result-line')) {
+        const said = collapse(line.textContent);
+        if (elsewhere.includes(said) || nextSteps.includes(said)) line.remove();
+    }
+    for (const b of copy.querySelectorAll('button[data-action]')) {
+        const action = b.dataset.action;
+        const said = collapse(b.textContent);
+        const again = action === 'check' && /^(?:Look again|Look for weak spots)(?: on (.+))?$/.exec(said);
+        if (again) b.textContent = again[1] ? `Check ${again[1]}` : CONTROLS.check.label;
+        else if (said === MAP_CONTROL_WORDS[action]) b.textContent = CONTROLS[action].label;
+        else if (action === 'use' && said === 'Running...') b.textContent = 'Using...';
+    }
+    return copy;
+}
 const panelsPieces = (h) => {
     // Panels' own header lines and the list; nothing of the window's title bar or the skin switch
     const header = h.view().container.querySelector('.network-view-header');
-    return [...(header ? piecesOf(header) : []), ...piecesOf(h.view().gameContainer)];
+    const game = mapAsList(h.view().gameContainer);
+    // With a title bar the map's Unplug sits there
+    const unplug = h.view().container.parentNode?.querySelector('.nv-title-unplug');
+    return [...(header && !game.querySelector('.network-view-header') ? piecesOf(header) : []), ...piecesOf(game),
+        ...(unplug ? [collapse(unplug.textContent)] : [])];
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -300,7 +343,7 @@ const FRAGMENT_WORDS = new Set(FRAGMENTS.flatMap(wordsOf));
  * a control title word, a fixed Terminal template word, a default of cli-gen/defaults.js, or a number.
  * Returns the problems, each a string.
  */
-function compare(label, panelsRaw, terminal, { ids, commands, titles, defaults, modules = new Set(), ports = [], hostCount = 0, served = new Set() }, panelsAllRaw = panelsRaw, counted = false) {
+function compare(label, panelsRaw, terminal, { ids, commands, titles, defaults, modules = new Set(), ports = [], hostCount = 0, served = new Set(), cardText = new Set() }, panelsAllRaw = panelsRaw, counted = false) {
     const problems = [];
     // "<kind> on <host>": the Terminal has the kind and the host as two columns, and the host is a piece of its own in Panels
     const fold = (list) => list.map(p => {
@@ -328,6 +371,9 @@ function compare(label, panelsRaw, terminal, { ids, commands, titles, defaults, 
     }
     const elementKeys = new Set(terminal.elements.map(key));
     for (const p of panels) {
+        // The map lists the held attacks under a weak spot as soon as it is found; the Terminal lists them on asking,
+        // which the [state] comparison of the same move reads
+        if (label.endsWith('[result]') && cardText.has(p)) continue;
         if (PANELS_ONLY_TEXT.includes(p) || PANELS_GESTURE_TEXT.some(g => (g instanceof RegExp ? g.test(p) : g === p))) continue;
         if (elementKeys.has(key(p)) || runKeys.has(key(p))) continue;
         const missing = wordsOf(p).filter(w => !termWords.has(w));
@@ -352,11 +398,12 @@ function compare(label, panelsRaw, terminal, { ids, commands, titles, defaults, 
         return TERMINAL_LAYOUTS.some(re => re.test(p)) && wordsOf(p).every(allowedWord);
     };
     const wrong = (p) => wordsOf(p).filter(w => !allowedWord(w));
-    for (const p of terminal.elements) if (!allowed(collapse(p))) problems.push(`${label}: Terminal element piece not in Panels: ${JSON.stringify(p)} (words: ${wrong(collapse(p)).join(' ')})`);
+    for (const p of terminal.elements) if (!LIST_HEADINGS.includes(collapse(p)) && !CARD_WORKS_ON.test(collapse(p)) && !allowed(collapse(p))) problems.push(`${label}: Terminal element piece not in Panels: ${JSON.stringify(p)} (words: ${wrong(collapse(p)).join(' ')})`);
     terminal.lines.forEach((line, li) => line.forEach((text, i) => {
         const p = collapse(text);
         if (p === '' || covered[li][i]) return;
         if (line.rowText !== null && line.rowText !== undefined && allowed(collapse(line.rowText))) return;
+        if (LIST_HEADINGS.includes(p) || CARD_WORKS_ON.test(p)) return;
         if (!allowed(p)) problems.push(`${label}: Terminal span not in Panels: ${JSON.stringify(p)} (words: ${wrong(p).join(' ')}) (line ${JSON.stringify(line.join('|'))})`);
     }));
     if (counted) {
@@ -415,7 +462,8 @@ function context(h) {
     for (const v of served) wordsOf(v).forEach(x => defaults.add(x));
     const ports = new Set();
     for (const r of view.allRows()) for (const sv of r.services || []) if (sv.port !== undefined) ports.add(String(sv.port));
-    return { served, ids, ports, hostCount: view.allRows().length, commands: new Set(offers.map(o => o.command).filter(Boolean)), titles: new Set(Object.values(CONTROLS).map(c => c.title)), defaults, modules };
+    const cardText = new Set(Object.values(view.view?.techniques || {}).flatMap(t => [t.name, t.summary]).filter(Boolean).map(collapse));
+    return { cardText, served, ids, ports, hostCount: view.allRows().length, commands: new Set(offers.map(o => o.command).filter(Boolean)), titles: new Set(Object.values(CONTROLS).map(c => c.title)), defaults, modules };
 }
 
 // ---------------------------------------------------------------------------------------------
