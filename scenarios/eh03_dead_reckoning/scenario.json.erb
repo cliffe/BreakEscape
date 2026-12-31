@@ -1210,7 +1210,10 @@ end
     never comes from someone knocked out. Beatrix and Luis have theirs above. %>
             { "eventPattern": "npc_ko:dev", "onceOnly": true, "setGlobal": { "s_down_dev": true } },
             { "eventPattern": "npc_ko:joan", "onceOnly": true, "setGlobal": { "s_down_joan": true } },
-            { "eventPattern": "npc_ko:conor", "onceOnly": true, "setGlobal": { "s_down_conor": true } }
+            { "eventPattern": "npc_ko:conor", "onceOnly": true, "setGlobal": { "s_down_conor": true } },
+<%# SH31, appended last (check_mapping_index_drift): once GO FORWARD opens the foredeck, say where it is and how to get there. %>
+            { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && globalVars.s_on_foredeck !== true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "The foredeck's open. From the bridge go south to the mess, out of its east door and across the open deck." } }
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
@@ -1366,7 +1369,7 @@ end
       "lighting": {"mode": "on", "ambient": "#8a92b4", "darkAmbient": "#58618a", "panels": false, "lights": [{"x": 2.1, "y": 3.6, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 17.4, "y": 2.4, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 7.7, "y": 15.9, "color": "#ffb45c", "radius": 90, "intensity": 0.7}, {"x": 10, "y": 9, "color": "#a8c0ff", "radius": 260, "intensity": 0.22}], "glow": [{"x": 1.53, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 2.62, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 17.0, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 18.06, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 7.75, "y": 15.9, "color": "#ffb45c", "radius": 14, "intensity": 0.7, "effect": "fire"}], "fog": {"color": "#9ab0cc", "alpha": 0.26, "speed": 9, "direction": 165, "rects": [[0, 0, 20, 2], [19, 0, 1, 18], [0, 17, 20, 1]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[1, 0, 19, 1], [19.3, 2, 0.7, 15], [0, 17.3, 20, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 1, "y": 0, "w": 19, "h": 1, "tint": "#4a5668"}, {"x": 19.2, "y": 2, "w": 0.8, "h": 15, "tint": "#4a5668"}, {"x": 0, "y": 17.2, "w": 20, "h": 0.8, "tint": "#4a5668"}]}}},
       "locked": true, "lockType": "story",
       "npcUnlockRequires": { "serverGlobal": { "name": "pq_finale", "equals": true } },
-      "lockedHint": "Shut. Sign the log, then press GO FORWARD. Closed that screen? Message your handler.",
+      "lockedHint": "No key or card opens this door. Sign off the night's log on the bridge, then press GO FORWARD. Signed it already? Message your handler for GO FORWARD.",
       "connections": { "west": "open_deck" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
@@ -1556,7 +1559,7 @@ end
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "s_reach_foredeck", "title": "Go out to the foredeck (through the mess)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_take_debrief" } },
+        { "taskId": "s_reach_foredeck", "title": "Go to the foredeck (out of the mess's east door, across the open deck)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_take_debrief" } },
         { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "s_verdicts", "title": "Judge each of the five", "description": "Your calls on the five, made before the log is signed.", "status": "active", "order": 3, "scored": false,

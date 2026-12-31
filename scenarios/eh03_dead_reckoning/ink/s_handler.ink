@@ -56,7 +56,7 @@ Text me if you get stuck. You'll get a nudge first, then the method if you ask a
     -> hub
 
 === go_below_now ===
-Here it is. Press GO FORWARD, then get out on the foredeck.
+Here it is. Press GO FORWARD, then go to the foredeck: out of the mess's east door and across the open deck.
 #exit_conversation
 ~ rite_call += 1
 -> hub
