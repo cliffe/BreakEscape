@@ -34,7 +34,7 @@ key and a missing `label` (12 of 12; check script `/data/tmp/scratch/ded-DBA/mer
 Every object in the block is closed (`additionalProperties: false`) and allows `_` note keys
 (`patternProperties: { "^_": {} }`), as `socialDeduction` does. `sources` is a map of source id to source.
 
-**Defaults:** `style` plain; `start` 0; `showWhen` none (shown); `hideLabelsUntilNear` false; `display.format`
+**Defaults:** `style` plain; `start` 0; `showWhen` none (shown); `hideWhen` none (never hidden); `hideLabelsUntilNear` false; `display.format`
 percent, `scale` 1, `decimals` 0; `drift` none; `drift.from` none (game start); `drift.until` `max`;
 `drift.pauseIn` `["vm"]`; `driftBelowMarks` false; `expectMinutes` 45; a source's `repeat` 1 and `toast`
 true; `strings` the engine's (§1.5).
@@ -169,7 +169,7 @@ drift (including below `start`), a rise at `max` under drift, clamping, crossing
   the level or a crossing changed. Any answer that moved the level (both routes, every deduction and `onEarn`
   route) also carries `doom: { level, crossed, recent, rev }` (the browser keeps the view with the highest `rev`, and uses the dispatch `clientTs` only when an answer has no `rev`) (plus `applied`, client-run sources only, on a
   `doom/add` answer), `doomEffects: [{ token, actions, toast? }]` (every issued effect whose `doom_ran:<token>` mark is not stored, not only this request's; section 8) and `serverGlobals`.
-- **Bootstrap** `doom` (public view): `label`, `description`, `style`, `icon`, `max`, `start`, `showWhen`,
+- **Bootstrap** `doom` (public view): `label`, `description`, `style`, `icon`, `max`, `start`, `showWhen`, `hideWhen`,
   `hideLabelsUntilNear`, `display`, `strings`, `drift: { on: true, pauseIn }` (absent without drift),
   `thresholds: [{ id, at, label, icon }]`. Never `sources`, threshold `actions` or `toast`, or drift numbers
   (D10). `savedDoom` = `{ level, crossed, recent, rev, effects, applied }` (`applied` for client-run sources).
