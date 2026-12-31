@@ -3384,6 +3384,7 @@
               "type": "notes",
               "id": "lodge_item_56", "noticeStyle": "panel",
               "name": "Location history",
+              "sprite": "m09_county_map1",
               "takeable": true,
               "readable": true,
               "text": "Location history for Friday evening, from the tablet's map app."
@@ -3433,6 +3434,7 @@
               "type": "notes",
               "id": "lodge_item_13",
               "name": "Folder",
+              "sprite": "m09_folder1",
               "takeable": true,
               "readable": true,
               "text": "A card folder tied with ribbon, a dealer's pencil number in the corner."
@@ -6123,7 +6125,11 @@ CREDITS
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           <%# Task lodge_case_solved completes only at go-below with no mistakes, which is exactly grade clean %>
           { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" },
-          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" }
+          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" },
+          <%# Owner point 3 (29 Dec): the last two lines of both endings, after everything else %>
+          { "text": "" },
+          { "text": "Play again and you'll get a new mystery to solve.", "style": "entry" },
+          { "text": "Or go on to the next mission.", "style": "entry" }
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
