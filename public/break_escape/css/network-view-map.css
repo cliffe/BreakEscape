@@ -341,7 +341,21 @@
 .nv-target .network-view-rows {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: 6px;
+}
+
+/* Sign in and Scan side by side, Scan first where it is offered (it is the step the Next line names) */
+.nv-target .network-row-host > .network-row-control {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.nv-target .network-row-control > .network-scan {
+    order: -1;
 }
 
 .nv-target .network-view-notice:empty {
@@ -440,8 +454,8 @@
 
 /* Test: its own width, not a bar across the finding */
 .network-view-minigame .nv-target .network-confirm {
-    align-self: flex-start;
     width: auto;
+    margin: 0;
 }
 
 /* "Look again": a quiet button once the service has findings */
@@ -492,11 +506,21 @@
     color: #b8c4cc;
 }
 
-/* A finding: its plain words first, the tag (the console's name for it) small at the end */
+/* A finding: its plain words first, the tags (the console's name last) with Test on their line */
 .nv-target .network-finding {
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+}
+
+.nv-target .network-finding > * {
+    flex: 1 0 100%;
+}
+
+.nv-target .network-finding > .network-finding-head,
+.nv-target .network-finding > .network-confirm {
+    flex: 0 1 auto;
 }
 
 .nv-target .network-finding-summary {
@@ -586,25 +610,6 @@
     flex: 1 1 12em;
     min-width: 0;
     overflow-wrap: anywhere;
-}
-
-.nv-runbar-result {
-    flex: 1 1 100%;
-    order: 3;
-    font-size: 16px;
-    overflow-wrap: anywhere;
-}
-
-.nv-runbar-result.nv-result-ok {
-    color: #8fe08f;
-    border: 0;
-    background: none;
-}
-
-.nv-runbar-result.nv-result-fail {
-    color: #ff9a8a;
-    border: 0;
-    background: none;
 }
 
 .network-view-minigame .nv-run {
@@ -739,8 +744,16 @@
         order: 1;
     }
 
-    .network-view-minigame .console-titlebar:has(> .nv-title-unplug) > :not(button) {
+    /* The frame sets .console-titles to display: contents here, so the title is a flex item itself; a plain
+       block where it is not. It never breaks inside a word. */
+    .network-view-minigame .console-titlebar:has(> .nv-title-unplug) > .console-titles {
         flex: 1 0 calc(100% - 64px);
+    }
+
+    .network-view-minigame .console-titlebar:has(> .nv-title-unplug) .console-title {
+        flex: 1 0 calc(100% - 64px);
+        overflow-wrap: normal;
+        word-break: normal;
     }
 
     .network-view-minigame .console-titlebar:has(> .nv-title-unplug) > .nv-title-unplug,
@@ -868,8 +881,47 @@
         padding: 4px;
     }
 
-    .nv-runbar-result {
-        display: none;
+    /* Both attacks in view once a weak spot is picked: a wider panel, a thinner title bar and Run bar,
+       closer lines, and the "Attacks you hold" label kept for screen readers only */
+    .network-view.nv-layout {
+        grid-template-columns: minmax(0, 6fr) minmax(0, 9fr);
+    }
+
+    .nv-target .network-row-host {
+        padding: 2px;
+    }
+
+    .nv-target .network-service {
+        padding: 0;
+        border: 0;
+    }
+
+    .nv-target .nv-attacks-head {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .console-window:has(.nv-game) > .console-titlebar {
+        padding-top: 2px;
+        padding-bottom: 2px;
+    }
+
+    .nv-target .network-finding,
+    .nv-target .nv-attacks,
+    .nv-target .nv-attack-list {
+        gap: 2px;
+    }
+
+    .nv-target .nv-attacks {
+        margin-top: 2px;
+    }
+
+    .network-view-minigame .nv-run {
+        min-height: 44px;
     }
 
     .nv-node-btn {

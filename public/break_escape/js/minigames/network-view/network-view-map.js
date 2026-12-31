@@ -425,6 +425,18 @@ export class MapRenderer extends PanelsRenderer {
         return true;
     }
 
+    /** The Run's answer is said once, in its box: scroll on until the box clears the Run bar. */
+    showResultBox(finding) {
+        const box = this.game?.querySelector?.('.nv-target');
+        const said = finding?.querySelector?.('.nv-result');
+        if (!box || !said || typeof said.getBoundingClientRect !== 'function') return false;
+        const bar = this.panelElement(this.chosen)?.querySelector?.('.nv-runbar');
+        const floor = bar ? bar.getBoundingClientRect().top : box.getBoundingClientRect().bottom;
+        const over = said.getBoundingClientRect().bottom + 4 - floor;
+        if (over > 0) box.scrollTop += over;
+        return true;
+    }
+
     /** One network on the map: its name, Find machines while unswept, and its machines joined to a line. */
     netHtml(m, index) {
         const b = m.block;
@@ -570,8 +582,8 @@ export class MapRenderer extends PanelsRenderer {
     }
 
     /**
-     * The panel's Run bar, pinned to its bottom edge so Run is on screen at every size: the picked attack and
-     * weak spot, the one Run button (it tests first, then runs), and the phase while it is out.
+     * The panel's Run bar, pinned to its bottom edge so Run is on screen at every size: the picked attack,
+     * machine and weak spot, the one Run button (it tests first, then runs), and the phase while it is out.
      */
     runbarHtml(row) {
         const findings = rowFindings(row).filter(f => canTryOn(this.view, row, f));
@@ -583,13 +595,12 @@ export class MapRenderer extends PanelsRenderer {
         const pending = mine && card ? this.isPending('use', useTarget(card.id, mine.finding.id)) : false;
         const ready = !!mine && !!card && !phase && !pending;
         const say = phase === 'testing' ? MAP_TEXT.testing : (phase === 'running' || pending) ? MAP_TEXT.running : MAP_LABELS.use;
-        const line = mine && card ? `${card.name} on ${mine.finding.alias ?? ''}` : MAP_TEXT.pickAttack;
-        const r = mine ? this.results.get(mine.finding.id) : null;
-        const last = r ? `<span class="nv-runbar-result nv-result-${r.ok ? 'ok' : 'fail'}">${escapeHtml(r.lines[0] || '')}</span>` : '';
+        const machine = row.kind === 'pc' ? (row.host || row.name || row.id) : (row.name || row.id);
+        const line = mine && card ? `${card.name} on ${machine} (${mine.finding.alias ?? ''})` : MAP_TEXT.pickAttack;
         // The bridge and the scene look for the one Use control under [data-techniques]: only the chosen panel has it
         const hook = row.id === this.chosen ? ' data-techniques' : '';
         return `<div class="nv-runbar"${hook}${phase ? ' aria-busy="true"' : ''}>`
-            + `<span class="nv-runbar-pick">${escapeHtml(line)}</span>${last}`
+            + `<span class="nv-runbar-pick">${escapeHtml(line)}</span>`
             + `<button type="button" class="minigame-button network-row-action network-use nv-run" data-action="use"${ready ? '' : ' disabled'}>${escapeHtml(say)}</button></div>`;
     }
 
@@ -615,6 +626,7 @@ export class MapRenderer extends PanelsRenderer {
             const findingId = action === 'use' ? parseUseTarget(offer.target)?.finding : offer.target;
             const el = this.findingElement(findFinding(this.view, findingId)?.finding.alias);
             this.showStep(el);
+            this.showResultBox(el);
             // A win: what it opened is the next button to press
             const open = this.results.get(findingId)?.ok ? el?.querySelector?.('.nv-result-open') : null;
             open?.focus?.();
