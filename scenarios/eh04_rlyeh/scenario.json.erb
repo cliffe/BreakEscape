@@ -1483,10 +1483,16 @@ end
           "observations": "Every stair here is as high as your waist. People didn't build these.",
           "emptyText": "Every stair here is as high as your waist. People didn't build these.",
           "contents": [<%= v_relic.call('relic_amphora', 'Clay jar', 'A small clay jar off the seabed, crusted with shell.').to_json %>] },
-<%# Tap target over the hoisted gangway in the room picture (384, 6, 74 x 14 px): the 20 x 17 transparent marker at
-    its middle; a tap within 32 px of the marker's top-left counts, which spans most of the picture. %>
+<%# Tap targets over the hoisted gangway in the room picture (384, 6, 74 x 14 px): three 20 x 17 clear markers across
+    the picture, low enough that the player can reach them from the first row of floor. %>
         { "type": "empty_spot1", "id": "basin_gangway", "name": "Gangway", "takeable": false, "wallMounted": true,
-          "position": { "x": 13.15625, "y": 0.1875 },
+          "position": { "x": 12.84375, "y": 0.9375 },
+          "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east." },
+        { "type": "empty_spot1", "id": "basin_gangway_l", "name": "Gangway", "takeable": false, "wallMounted": true,
+          "position": { "x": 12.125, "y": 0.9375 },
+          "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east." },
+        { "type": "empty_spot1", "id": "basin_gangway_r", "name": "Gangway", "takeable": false, "wallMounted": true,
+          "position": { "x": 13.5625, "y": 0.9375 },
           "observations": "The gangway's up. Go aboard through the gap onto the open deck, to the east." }
       ]
     },
