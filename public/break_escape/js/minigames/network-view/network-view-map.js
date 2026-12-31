@@ -693,7 +693,9 @@ export class MapRenderer extends PanelsRenderer {
             return;
         }
         if (answer && answer.success !== false) {
-            this.results.set(findingId, { ok: true, lines: [useResultText(answer, seen, hostId), SUCCESS_NEXT[answer.grant] || ''] });
+            // A record grant is already said on the finding itself; the box keeps to "Worked"
+            const got = answer.grant === 'record' ? '' : useResultText(answer, seen, hostId);
+            this.results.set(findingId, { ok: true, lines: [got, SUCCESS_NEXT[answer.grant] || ''] });
             return;
         }
         this.results.set(findingId, { ok: false, lines: [refusalLine(answer, seen, offer.target, { findingShown: true })] });
