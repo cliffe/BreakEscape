@@ -86,3 +86,13 @@ test('eh_circle_warned has a writer for every member (a trigger on the server-wr
     }
     assert.doesNotMatch(r.stdout, /report them to your handler/);
 });
+
+test('owner point 3: every ending\'s credits close on play again, then the next mission', () => {
+    const endings = (sc.music?.events || []).filter((e) => Array.isArray(e.credits) && e.credits.length);
+    assert.ok(endings.length >= 1);
+    for (const e of endings) {
+        const last = e.credits.slice(-2).map((l) => l.text);
+        assert.deepEqual(last, ["Play again and you'll get a new mystery to solve.", 'Or go on to the next mission.'], e.trigger);
+        assert.equal(e.endChoices, undefined, e.trigger);
+    }
+});

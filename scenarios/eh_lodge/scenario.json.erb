@@ -5158,10 +5158,10 @@
           "locked": false,
           "observations": "Members' coats on numbered hooks.",
           "contents": [
-            { "type": "notes", "id": "lodge_coat_quayle", "noticeStyle": "panel", "noObservations": true, "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_oduya", "noticeStyle": "panel", "noObservations": true, "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_hargreaves", "noticeStyle": "panel", "noObservations": true, "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_menon", "noticeStyle": "panel", "noObservations": true, "name": "Menon's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi Menon's grey overcoat, hook 2. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_quayle", "sprite": "lodge_gb_coat1", "noticeStyle": "panel", "noObservations": true, "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_oduya", "sprite": "lodge_gb_coat3", "noticeStyle": "panel", "noObservations": true, "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_hargreaves", "sprite": "lodge_gb_coat2", "noticeStyle": "panel", "noObservations": true, "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_menon", "sprite": "lodge_gb_coat3", "noticeStyle": "panel", "noObservations": true, "name": "Menon's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi Menon's grey overcoat, hook 2. You go through the pockets. What you find goes in your casebook." },
             { "type": "notes", "id": "lodge_coat_wrona", "noticeStyle": "panel", "noObservations": true, "name": "Wrona's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Tomasz Wrona's donkey jacket, hook 3. You go through the pockets. What you find goes in your casebook." },
             { "type": "key", "id": "lodge_key_quayle_bag", "name": "Quayle's small key", "opens_lock": "lodge_quayle_handbag_lock", "keyPins": [35, 50, 40, 55], "takeable": true, "observations": "A small brass key from Prof. Quayle's coat pocket, the kind that fits a handbag." },
             { "type": "key", "id": "lodge_key_menon_bag", "name": "Menon's small key", "opens_lock": "lodge_menon_bag_lock", "keyPins": [50, 35, 45, 30], "takeable": true, "observations": "A small brass key from Ravi Menon's coat pocket, the kind that fits a bag." },
@@ -6175,7 +6175,10 @@ CREDITS
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" },
-          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" }
+          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" },
+          { "text": "" },
+          { "text": "Play again and you'll get a new mystery to solve.", "style": "entry" },
+          { "text": "Or go on to the next mission.", "style": "entry" }
         ]
       }<% end %>
     ]
