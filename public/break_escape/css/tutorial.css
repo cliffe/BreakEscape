@@ -635,6 +635,104 @@
     .tutorial-overlay.tutorial-compact .tutorial-progress { white-space: nowrap; }
 }
 
+/* Phone held sideways, in the room: the 640px strip covered the people in the middle. A narrow box at
+   the left instead: the step and buttons, the line wrapped beneath. Top as above (below the top bar and
+   tide bar); its foot stops 142px up, above the hearts and tray. A longer line than fits scrolls by itself,
+   so the buttons stay on screen. A strip at the foot (data-place="bottom") keeps the wide form.
+   Thin frame: the dialog frame (24px a side) left no room for five lines.
+   Under 341px high there is no room for a box: those phones keep the wide strip. */
+@media (min-height: 341px) and (max-height: 560px) and (orientation: landscape) {
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel {
+        left: 8px;
+        transform: none;
+        animation: none;
+        width: 230px;
+        max-height: calc((100vh - 142px) / var(--hud-zoom, 1) - 4px - var(--tutorial-top-clear, 0px));
+        max-height: calc((100dvh - 142px) / var(--hud-zoom, 1) - 4px - var(--tutorial-top-clear, 0px));
+        overflow: hidden;
+        border-width: var(--ui-square-px, 2px);
+        border-image-source: var(--ui-square-image, none);
+        border-image-slice: var(--ui-square-slice, 1);
+        border-image-width: var(--ui-square-px, 2px);
+        /* 1fr, not auto: only a 1fr row shrinks under max-height, so the line scrolls */
+        grid-template-rows: auto minmax(0, 1fr);
+        grid-template-areas:
+            "prog  next  skip"
+            "short short short";
+        row-gap: 4px;
+    }
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) :is(.tutorial-short, .tutorial-ready) {
+        align-self: stretch;
+        min-height: 0;
+        overflow-y: auto;
+    }
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) :is(.tutorial-skip, .tutorial-next) {
+        padding: 0 4px;
+    }
+    /* "Skip" alone, so Continue fits beside it */
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-skip-rest { display: none; }
+    /* With Continue showing, the two buttons fill the row: the step gets a row of its own (it wrapped a
+       word a line and ran under Continue) */
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel:has(.tutorial-next-ready) {
+        grid-template-rows: auto auto minmax(0, 1fr);
+        grid-template-areas:
+            "prog  prog  prog"
+            "next  next  skip"
+            "short short short";
+    }
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-next-ready { justify-self: start; }
+    /* The box reaches lower than the strip did, into the toasts' lane: the lane and the caption keep
+       8px right of it (8 + 230 + 8). All are HUD-zoomed like the box. !important beats the inline
+       left and width from ui/hud-lanes.js. */
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #notification-container,
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #npc-bark-container,
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #clue-popup-layer {
+        left: 246px !important;
+        width: calc(100vw / var(--hud-zoom, 1) - 262px) !important;
+    }
+    /* The caption takes a right-hand column, clear of the player in the middle */
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #hud-info-label {
+        left: auto;
+        right: 16px;
+        transform: none;
+        max-width: calc(min(340px, 40vw) / var(--hud-zoom, 1)) !important;
+    }
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #hud-info-label.hud-caption-wide {
+        left: 246px;
+        max-width: calc(100vw / var(--hud-zoom, 1) - 262px) !important;
+    }
+}
+
+/* The shortest phones (667x375): 40px wider, so the longest line takes a row less */
+@media (min-height: 341px) and (max-height: 380px) and (orientation: landscape) {
+    .tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel { width: 270px; }
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #notification-container,
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #npc-bark-container,
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #clue-popup-layer {
+        left: 286px !important;
+        width: calc(100vw / var(--hud-zoom, 1) - 302px) !important;
+    }
+    body:has(.tutorial-overlay.tutorial-compact:not(.tutorial-over-minigame):not([data-place="bottom"]) .tutorial-panel) #hud-info-label.hud-caption-wide {
+        left: 286px;
+        max-width: calc(100vw / var(--hud-zoom, 1) - 302px) !important;
+    }
+}
+
+/* Under 341px high (568x320): the wide strip, kept thin. Buttons beside the text and the thin frame: the
+   upright layout above also matched here (under 601px wide) and made it 137px tall, over the tray. */
+@media (max-height: 340px) and (orientation: landscape) {
+    .tutorial-overlay.tutorial-compact .tutorial-panel {
+        border-width: var(--ui-square-px, 2px);
+        border-image-source: var(--ui-square-image, none);
+        border-image-slice: var(--ui-square-slice, 1);
+        border-image-width: var(--ui-square-px, 2px);
+        grid-template-areas:
+            "prog  next skip"
+            "short next skip";
+        row-gap: 2px;
+    }
+}
+
 /* Casebook steps (systems/tutorial-casebook.js). The element a step points at: a 2px frame that
    blinks on and off in hard steps (the existing steps had no highlight; this is the one style). */
 .tutorial-target {

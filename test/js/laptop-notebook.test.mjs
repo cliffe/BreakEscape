@@ -317,3 +317,31 @@ test('the key shows only what the page shows; dashed entries alone are headed "T
     assert.deepEqual(only.all('.nb-root'), ['Techniques']);
     delete window.heardTechniques;
 });
+
+test('point 28: the page says what techniques are and where each branch is used, and no "does not" lines', async () => {
+    const v = await open({ items: [card('a'), card('t')], techniques: { a: row('weak_auth'), t: row('talk') } });
+    assert.match(v.all('.nb-tree-note')[0], /^Techniques are /);
+    assert.deepEqual(Array.from(v.container.querySelectorAll('.nb-branch-sub')).map((n) => n.firstChild.textContent),
+        [nb.MACHINES_SUB, nb.PEOPLE_SUB]);
+    const words = [nb.TREE_NOTE, nb.MACHINES_SUB, nb.PEOPLE_SUB, nb.HEARD_TEXT, nb.EMPTY_TEXT, nb.KNACK_TEXT, nb.TALK_TEXT, nb.KNACK_KEY_TEXT];
+    words.forEach((w) => assert.doesNotMatch(w, /n't|\bnot\b|\bnothing\b|unlock/i, w));
+});
+
+test('the machines line names a laptop only when one with Networks is held', async () => {
+    const items = [card('a')];
+    const techniques = { a: { name: 'Alpha', worksOn: { class: 'weak_auth' } } };
+    const without = await open({ items, techniques });
+    assert.ok(without.all('.nb-branch-sub')[0].startsWith(nb.MACHINES_SUB));
+    assert.doesNotMatch(without.container.textContent, /laptop/i);
+    const laptop = { scenarioData: { type: 'laptop', laptopDesktop: true, contents: [{ laptopApp: { kind: 'networks' } }] } };
+    const held = await open({ items: [...items, laptop], techniques });
+    assert.equal(held.all('.nb-branch-sub')[0], nb.MACHINES_LAPTOP_SUB);
+});
+
+test('titled as it was opened', () => {
+    const C = MinigameFramework.scenes['laptop-notebook'];
+    assert.equal(new C(document.createElement('div'), { from: 'hud' }).consoleTitle(), 'Techniques');
+    assert.equal(new C(document.createElement('div'), {}).consoleTitle(), 'Notebook');
+    nb.openNotebook({ from: 'hud' });
+    assert.equal(MinigameFramework.started.params.title, 'Techniques');
+});

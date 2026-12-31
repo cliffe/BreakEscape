@@ -313,12 +313,12 @@ test('steps done early are left out of the count; four clue steps after the open
     t.start(() => {}, { casebookOnly: true });
     const id = () => t.steps[t.currentStep].casebookStep;
     assert.equal(id(), 'laptop', 'open and key were done by the opening');
-    assert.equal(progress(), 'Step 1 of 4');
+    assert.equal(progress(), 'Step 1 of 5');
     assert.equal(g().engine_tutorial_cb_started, true);
     openLaptop();
     await sleep(1100);
     assert.equal(id(), 'osint');
-    assert.equal(progress(), 'Step 2 of 4');
+    assert.equal(progress(), 'Step 2 of 5');
     openOsint();
     await sleep(250);
     const overlay = document.querySelector('.tutorial-overlay');
@@ -327,7 +327,7 @@ test('steps done early are left out of the count; four clue steps after the open
     assert.equal(overlay.dataset.place, 'bottom');
     await sleep(900);
     assert.equal(id(), 'lookup');
-    assert.equal(progress(), 'Step 3 of 4');
+    assert.equal(progress(), 'Step 3 of 5');
     // the player closes OSINT without a clue: nothing is stuck, the step waits
     closeAll();
     await sleep(250);
@@ -335,7 +335,7 @@ test('steps done early are left out of the count; four clue steps after the open
     g().se_intel_fact_a = true;   // found (here or by another route)
     await sleep(1100);
     assert.equal(id(), 'review');
-    assert.equal(progress(), 'Step 4 of 4');
+    assert.equal(progress(), 'Step 4 of 5');
     await sleep(150);
     assert.ok(document.getElementById('hud-casebook-button').classList.contains('tutorial-target'));
     openCasebook();
@@ -343,6 +343,7 @@ test('steps done early are left out of the count; four clue steps after the open
     await sleep(250);
     assert.equal(id(), 'review', 'the step stays while the casebook is open');
     assert.match(document.querySelector('.tutorial-short').textContent, /Solid means you found it/);
+    assert.equal(progress(), 'Step 5 of 5', 'the second panel of the review has its own number');
     assert.match(document.querySelector('.tutorial-short').textContent, /Close the casebook to go on\.$/);
     await sleep(1100);
     assert.equal(id(), 'review');
@@ -361,7 +362,7 @@ test('a clue found before being asked leaves the laptop and lookup steps out', (
     const t = new TutorialManager();
     t.start(() => {}, { casebookOnly: true });
     assert.equal(t.steps[t.currentStep].casebookStep, 'review');
-    assert.equal(progress(), 'Step 1 of 1');
+    assert.equal(progress(), 'Step 1 of 2');
     t.skip();
 });
 
@@ -430,7 +431,7 @@ test('the step total holds for the whole run, and the casebook steps end on the 
     reset();
     const t = new TutorialManager();
     t.start(() => {});
-    const total = runList(t).length;
+    const total = runList(t).length + 1;   // the review's two panels
     assert.equal(progress(), `Step 1 of ${total}`);
     g().se_intel_fact_a = true;   // the clue arrives early: three steps are now done
     t.showStep(1);
@@ -453,7 +454,7 @@ test('a reload keeps the step number and the total; a relaunch clears the saved 
     reset();
     const t = new TutorialManager();
     t.start(() => {});
-    const total = runList(t).length;
+    const total = runList(t).length + 1;   // the review's two panels
     const saved = g().engine_tutorial_cb_count;
     assert.equal(saved.split('|').length, total);
     assert.equal(progress(), `Step 1 of ${total}`);

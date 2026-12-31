@@ -4,7 +4,7 @@
  * World sprites at the owner's depth minus 0.01 (never over LIGHT_DEPTH; order: floor-depths.js), so the light map darkens them with the
  * rest of the room; nothing is stamped into the light map. Alpha is a base value times the owner's behindWallK
  * (behind-wall-fade.js), so a shadow fades with a character behind the back wall. Textures are generated at native
- * size in a few widths (no scaling), three dither steps plus clear. At most 48 sprites a room; props are made once
+ * size in a few widths (no scaling), in the player's finish (below). At most 48 sprites a room; props are made once
  * at build (and follow an owner that moves), characters are made as they show up in the shared 30 Hz update and
  * move only while on screen.
  *
@@ -25,9 +25,18 @@
  * never up onto the back wall), 1 px a tick, straight there when first shown or teleported. Only 'lit' also changes
  * its strength and length.
  *
- * Styles (smooth-shadows trial, 27 Dec; 'dither' stays the default):
- *   'dither'  today's look: a three-step dithered ellipse, nearest filter.
- *   'smooth'  (A) the same footprint and bucket widths, with a soft gradient edge instead of the dither.
+ * Finish (owner points 22 and 33, 31 Dec): how every shadow is painted, whatever the style, is the player's Display
+ * setting (Menu > Display > Shadows; display-settings.js publishes it as window.beShadowStyle):
+ *   'gradient'   (the default) a soft alpha falloff, linear filter, so a shadow fades out as the light pools do;
+ *   'checkered'  the old look: three dither steps (solid, checkerboard, sparse) and clear, nearest filter.
+ * A change swaps each shadow to the other finish's texture (made once a room, then kept), with no rebuild: at once
+ * for the player's room and any room on screen (the settings event, so it shows behind the paused menu), and for
+ * the others when next shown. The dither is never scaled, so its dots stay square: in style 'lit' a checkered
+ * shadow keeps full height, and moves off a side wall where a soft one is narrowed.
+ *
+ * Styles (placement; smooth-shadows trial, 27 Dec; 'dither' stays the default):
+ *   'dither'  the first placement: an oval of the nearest bucket width under every prop and person.
+ *   'smooth'  (A) the same placement as 'dither' (the name is from the trial, when style also chose the finish).
  *   'shaped'  (B) as smooth, but wide furniture (desks, tables, sofas, cabinets, counters, beds, racks, or any
  *             prop 48 px or wider that is not a plant, chair, lamp or bin) gets a soft band along its base,
  *             as wide as the sprite, instead of an oval. Small and round things and people keep the soft oval.
@@ -80,6 +89,8 @@ const LINEAR = 0;                        // Phaser FilterMode.LINEAR (the soft s
 
 export const STYLES = ['dither', 'smooth', 'shaped', 'lit'];
 export const DEFAULT_STYLE = 'dither';
+export const FINISHES = ['gradient', 'checkered'];
+export const DEFAULT_FINISH = 'gradient';
 export const SHAPED_SIDE = 3;            // px a base band reaches past the sprite's left and right edges
 export const SHAPED_UP = 6;              // px of the band above the sprite's bottom row (under the prop, shows between legs)
 export const LEAN_MAX = 6;               // px a lit shadow may lean away from a light
@@ -141,6 +152,26 @@ export function shadowMask(w, h) {
             else if (r < 0.8) on = (x + y) % 2 === 0 ? 1 : 0;
             else if (r < 1) on = (x % 2 === 0 && y % 2 === 0) ? 1 : 0;
             out[y * w + x] = on;
+        }
+    }
+    return out;
+}
+
+/** The player's shadow finish (window.beShadowStyle): 'checkered' only when asked for, else 'gradient'. Pure. */
+export function finishOf(w = (typeof window !== 'undefined' ? window : undefined)) {
+    return w?.beShadowStyle === 'checkered' ? 'checkered' : DEFAULT_FINISH;
+}
+
+/**
+ * A soft alpha map (0..1) as the checkered finish's three steps: solid from 2/3, a checkerboard from 1/3, every
+ * other pixel of every other row from 0.1, clear under that. For the base band; ovals use shadowMask. Pure.
+ */
+export function checkerMask(alpha, w, h) {
+    const out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            const a = alpha[y * w + x];
+            out[y * w + x] = a >= 2 / 3 ? 1 : a >= 1 / 3 ? ((x + y) % 2 === 0 ? 1 : 0) : a >= 0.1 ? ((x % 2 === 0 && y % 2 === 0) ? 1 : 0) : 0;
         }
     }
     return out;
@@ -481,37 +512,79 @@ function paintAlpha(g, tw, th, alpha) {
     for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (alpha[y * tw + x] > 0.5) g.fillRect(x, y, 1, 1);
 }
 
-/** A shadow texture: kind 'oval' (dithered or smooth by style) or 'band' (style B's base band). Made once a room. */
-function textureFor(ctx, roomId, w, style, kind = 'oval', down = 0) {
-    const soft = style !== 'dither';
+/** Draw a 0/1 mask in black, one fillRect a pixel (a texture is made once a room, so this never runs per frame). */
+function paintMask(g, tw, th, mask) {
+    g.fillStyle = '#000000';
+    for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) if (mask[y * tw + x]) g.fillRect(x, y, 1, 1);
+}
+
+/** The texture key for one shadow shape in one finish. The 'atmo_shadow_' prefix is read by player-torch.js. Pure. */
+export function shadowTextureKey(roomId, w, finish, kind = 'oval', down = 0) {
+    const soft = finish !== 'checkered';
+    if (kind === 'band') return `atmo_shadow_${roomId}_${soft ? 'b' : 'bc'}${w}x${down}`;
+    return soft ? `atmo_shadow_${roomId}_s${w}` : `atmo_shadow_${roomId}_${w}`;
+}
+
+/** A shadow texture: kind 'oval' or 'band' (style B's base band), in the player's finish. Made once a room. */
+function textureFor(ctx, roomId, w, finish, kind = 'oval', down = 0) {
+    const soft = finish !== 'checkered';
     const band = kind === 'band';
     const tw = band ? w + 2 * SHAPED_SIDE : w;
     const th = band ? SHAPED_UP + down : shadowHeight(w);
-    const key = band ? `atmo_shadow_${roomId}_b${w}x${down}` : soft ? `atmo_shadow_${roomId}_s${w}` : `atmo_shadow_${roomId}_${w}`;
+    const key = shadowTextureKey(roomId, w, finish, kind, down);
     const scene = ctx.scene;
     if (scene.textures.exists(key)) return key;
     ctx.trackTexture(key);
     const tex = scene.textures.createCanvas(key, tw, th);
     const g = tex.getContext();
-    if (band) paintAlpha(g, tw, th, shapedShadowAlpha(w, down));
+    if (band && soft) paintAlpha(g, tw, th, shapedShadowAlpha(w, down));
+    else if (band) paintMask(g, tw, th, checkerMask(shapedShadowAlpha(w, down), tw, th));
     else if (soft) paintAlpha(g, tw, th, smoothShadowAlpha(tw, th));
-    else {
-        const mask = shadowMask(w, th);
-        g.fillStyle = '#000000';
-        for (let y = 0; y < th; y++) for (let x = 0; x < w; x++) if (mask[y * w + x]) g.fillRect(x, y, 1, 1);
-    }
+    else paintMask(g, tw, th, shadowMask(w, th));
     tex.refresh();
     tex.setFilter?.(soft ? LINEAR : NEAREST);
     return key;
 }
 
 function makeShadow(ctx, state, w, cx, cy, owner, kind = 'oval', down = 0) {
-    const key = textureFor(ctx, state.roomId, w, state.style, kind, down);
+    const key = textureFor(ctx, state.roomId, w, state.finish, kind, down);
     const oy = kind === 'band' ? (SHAPED_UP + 0.5) / (SHAPED_UP + down) : 0.5;   // the band's base line sits on the sprite's bottom row
     const img = ctx.scene.add.image(cx, cy, key).setOrigin(0.5, oy).setDepth(shadowDepth(owner)).setAlpha(0).setVisible(false);
     if (!ctx.track(img)) return null;
+    img._shadowShape = { w, kind, down };   // what refinish needs to pick the other finish's texture
     state.count++;
     return img;
+}
+
+/**
+ * The player changed the finish: every shadow of the room takes the same shape's texture in the new finish (made
+ * now if this room has not had it yet). Alpha and depth stay; style 'lit' re-places its props, as its scale depends
+ * on the finish. Runs once a change, not per frame.
+ */
+function refinish(ctx, state, finish) {
+    state.finish = finish;
+    const swap = (img) => {
+        const sh = img?._shadowShape;
+        if (!sh || typeof img.setTexture !== 'function') return;
+        img.setTexture(textureFor(ctx, state.roomId, sh.w, finish, sh.kind, sh.down));
+    };
+    for (const p of state.props) swap(p.img);
+    const people = state.player ? [...state.chars, state.player] : state.chars;
+    for (const c of people) swap(c.img);
+    if (state.style !== 'lit') return;
+    for (const p of state.props) if (alive(p.owner)) placeLit(state, p, propPlace(p.owner, state.style, state.textures));
+    for (const c of people) if (c.placed) c.img.setScale(1, finish === 'checkered' ? 1 : c.sy);
+}
+
+/** Swap a room's finish if the player changed it and the room is shown: theirs, or one on screen. */
+function refinishIfShown(state, ctx) {
+    const finish = finishOf();
+    if (finish === state.finish || !ctx.scene) return;
+    const view = ctx.scene.cameras?.main?.worldView, r = state.room;
+    const shown = state.roomId === window.currentPlayerRoom || !view || !r.map
+        || (r.position.x < view.right && r.position.x + r.map.widthInPixels > view.x
+            && r.position.y < view.bottom && r.position.y + r.map.heightInPixels > view.y);
+    if (shown) refinish(ctx, state, finish);
 }
 
 /** The width a shadow is sized by: the sprite's, but a tall prop on a narrow base takes its body's or a capped one. Pure. */
@@ -641,7 +714,11 @@ export function liftToBase(f, s, sy, textures, roomTop) {
  * moving and narrowing it, never below half its width (then it stands against the edge). `half` is half the drawn
  * width; sets the image's x, y and scale.
  */
-function keepOffSideWalls(img, x, y, half, sy, xMin, xMax) {
+function keepOffSideWalls(img, x, y, half, sy, xMin, xMax, square) {
+    if (square) {   // the checkered dither is moved, never narrowed
+        img.setPosition(Math.max(xMin + half, Math.min(xMax - half, x)), y).setScale(1, 1);
+        return;
+    }
     let a = Math.max(x - half, xMin), b = Math.min(x + half, xMax);
     if (b - a < half) {
         if (x - half < xMin) { a = xMin; b = xMin + half; } else { a = xMax - half; b = xMax; }
@@ -654,10 +731,12 @@ function placeLit(state, p, f) {
     const lights = lightsForProp(p.owner, f, state.lights);
     const lean = lightLean(f.cx, f.cy, lights);
     p.k = lean.k * darkRoomK(state.level, lean.k);
-    liftToBase(f, p.owner, lean.s, state.textures, state.roomTop);
-    const { dx, dy } = fitLean(f, lean, lean.s, state.roomTop);
+    const square = state.finish === 'checkered';
+    const sy = square ? 1 : lean.s;
+    liftToBase(f, p.owner, sy, state.textures, state.roomTop);
+    const { dx, dy } = fitLean(f, lean, sy, state.roomTop);
     const half = f.w / 2 + (f.kind === 'band' ? SHAPED_SIDE : 0);
-    keepOffSideWalls(p.img, f.cx + dx, f.cy + dy, half, lean.s, state.xMin, state.xMax);
+    keepOffSideWalls(p.img, f.cx + dx, f.cy + dy, half, sy, state.xMin, state.xMax, square);
 }
 
 /**
@@ -725,16 +804,17 @@ const LEAN = { k: 1, s: 1, dx: 0, dy: 0 };
 const NO_LIGHTS = Object.freeze([]);
 
 /** Place one person's shadow. The lights move it in every style; `lit` also makes it weaker and shorter. */
-function placeChar(rec, owner, view, alpha, lights, lit, roomTop, level) {
+function placeChar(rec, owner, view, alpha, lights, lit, roomTop, level, square) {
     const row = charRow(owner);
     const cx = Math.round(owner.x), cy = Math.round(personRow(row, roomTop));   // the floor limit first, then the lean
     const show = onScreen(view, cx, cy);
     rec.img.setVisible(show);
     if (!show) { rec.placed = false; return; }
     let k = 1, dx = 0, dy = 0, sy = 1;
+    rec.sy = 1;   // the soft finish's height, kept for a finish switch
     if (lights.length) {
         lightLean(cx, cy, lights, PERSON_LEAN_GAIN, LEAN, Infinity);
-        if (lit) { k = LEAN.k; sy = LEAN.s; }
+        if (lit) { k = LEAN.k; rec.sy = LEAN.s; sy = square ? 1 : LEAN.s; }
         PERSON.cy = cy;
         fitLean(PERSON, LEAN, sy, roomTop, LEAN);
         dx = LEAN.dx; dy = LEAN.dy;
@@ -765,7 +845,7 @@ function followChar(rec) {
 }
 
 /** A character shadow and its owner, with the fields placeChar fills in. */
-const charRec = (owner, img) => ({ owner, img, x: 0, y: 0, depth: 0, dx: 0, dy: 0, fy: 0, roomTop: 0, tx: 0, ty: 0, placed: false });
+const charRec = (owner, img) => ({ owner, img, x: 0, y: 0, depth: 0, dx: 0, dy: 0, fy: 0, roomTop: 0, tx: 0, ty: 0, placed: false, sy: 1 });
 
 /** Listen for the frame's end (after Arcade's copy, see the header) until unfollow or the scene shuts down. */
 function follow(state, events) {
@@ -796,7 +876,7 @@ export const dropShadowsEffect = {
         const luma = style === 'lit' && ctx.scene && room ? floorLuma(room, ctx.scene.textures) : null;
         if (luma !== null) alpha = Math.min(LIT_ALPHA_MAX, alpha * darkFloorBoost(luma));
         const state = {
-            roomId, room, style, alpha, npcs: cfg?.npcs !== false, props: [], chars: [], player: null, count: 0,
+            roomId, room, style, finish: finishOf(), alpha, npcs: cfg?.npcs !== false, props: [], chars: [], player: null, count: 0,
             lights: null, lightSig: null, level: 1, textures: ctx.scene?.textures, roomTop: room?.position?.y || 0, floorLuma: luma,
             unfollow: null, xMin: -Infinity, xMax: Infinity,   // the floor between the side walls, one tile in
         };
@@ -828,12 +908,17 @@ export const dropShadowsEffect = {
     destroy(roomId, state) {
         state?.unfollow?.();
     },
+    /** A setting changed: the game may be paused behind the menu, so swap now, not at the next tick. */
+    redraw(rooms) {
+        for (const { state, ctx } of rooms.values()) if (state?.room) refinishIfShown(state, ctx);
+    },
     update(time, dt, rooms) {
         for (const { state, ctx } of rooms.values()) {
             if (!state?.room) continue;
             const view = ctx.scene?.cameras?.main?.worldView || null;
             const base = state.alpha;
             const lit = state.style === 'lit';
+            refinishIfShown(state, ctx);
             // A string compare a tick: the light list is re-read (and style C's props re-placed) only on a change
             if ((lit || state.npcs) && lightSig(window.lightingSystem?.rooms?.get?.(state.roomId)) !== state.lightSig) relight(state);
             const props = state.props;
@@ -876,7 +961,7 @@ export const dropShadowsEffect = {
                         chars.push(rec);
                     }
                     if (!s.visible || s.alpha <= 0.01 || seatedNpc(s) || npcDown(s)) { rec.img.setVisible(false); rec.placed = false; }
-                    else placeChar(rec, s, view, base, state.lights || NO_LIGHTS, lit, state.roomTop, state.level);
+                    else placeChar(rec, s, view, base, state.lights || NO_LIGHTS, lit, state.roomTop, state.level, state.finish === 'checkered');
                 }
             }
             // The player's shadow lives in the room the player is in
@@ -889,7 +974,7 @@ export const dropShadowsEffect = {
             }
             if (state.player) {
                 if (!here || !alive(p) || (p.visible === false && !p.hiddenForPose) || playerHidden()) { state.player.img.setVisible(false); state.player.placed = false; }
-                else placeChar(state.player, p, view, base, state.lights || NO_LIGHTS, lit, state.roomTop, state.level);
+                else placeChar(state.player, p, view, base, state.lights || NO_LIGHTS, lit, state.roomTop, state.level, state.finish === 'checkered');
             }
         }
     },

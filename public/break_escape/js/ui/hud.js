@@ -449,6 +449,11 @@ export function createPlayerHUD(scene) {
     if (typeof document !== 'undefined' && !window.__techniquesButtonDisabled) m.startTechniquesButton(document, window);
   }).catch(e => console.debug('[techniques-button] not started:', e));
 
+  // #show_item:<item> in ink: the item's icon over the conversation for a moment
+  import('./item-flash.js').then(m => {
+    if (typeof document !== 'undefined') m.startItemFlash(document, window);
+  }).catch(e => console.debug('[item-flash] not started:', e));
+
   // A click on a HUD control leaves focus where it was, so Space still jumps (hud-pointer-focus.js)
   import('./hud-pointer-focus.js').then(m => {
     if (typeof document !== 'undefined') m.startHudPointerFocus(document);
