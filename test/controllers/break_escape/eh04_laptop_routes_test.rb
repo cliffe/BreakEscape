@@ -361,6 +361,53 @@ module BreakEscape
       assert_session(game, 'ito_tablet', 'after no_password')
     end
 
+    # ---- Bell's survey laptop -----------------------------------------------------------------------------------
+
+    SURVEY = 'bell_laptop.remote.old_remote'
+
+    test 'every hackable PC in the mission has a case here' do
+      hackable = NetworkModel.hosts_on_all(@data).flat_map do |h|
+        h[:services].to_a.flat_map do |s|
+          Array(s['weaknesses']).map { |w| NetworkModel.finding_id(h[:id], s['name'], w['id']) }
+        end
+      end
+      assert_equal [RECORDER, BRIDGE, TABLET, SURVEY].sort, hackable.sort
+    end
+
+    test 'the survey laptop opens by its fitting technique, and still does after one mistake' do
+      fitting = cards.find { |c| fits?(c, SURVEY) } || flunk('no card fits the survey laptop')
+      [0, 1].each do |mistakes|
+        game = new_game
+        foothold = reach_findings!(game, 'bell_laptop')
+        confirm!(game, foothold, SURVEY)
+        wrong_cards(SURVEY).first(mistakes).each { |c| assert_wrong(game, foothold, SURVEY, c) }
+        assert_equal true, use_card(game, foothold, SURVEY, fitting)['success'], "after #{mistakes} mistakes"
+        assert_session(game, 'bell_laptop', "after #{mistakes} mistakes")
+      end
+    end
+
+    test 'a second mistake shuts the survey laptop route, and its keyboard still names the owner and signs in' do
+      game = new_game
+      foothold = reach_findings!(game, 'bell_laptop')
+      confirm!(game, foothold, SURVEY)
+      wrong_cards(SURVEY).first(2).each { |c| assert_wrong(game, foothold, SURVEY, c) }
+      assert_equal true, game.reload.player_state.dig('globalVariables', 'lap_bell_laptop_shut'), 'not shut'
+      assert_equal 2, @messages.compact.length, 'the survey laptop warnings'
+      fitting = cards.find { |c| fits?(c, SURVEY) }
+      assert_equal 'fixed', use_card(game, foothold, SURVEY, fitting)['reason'], 'after shut'
+
+      game = Game.find(game.id)
+      walk_to!(game, room_of('bell_laptop'))
+      owner = npc(host('bell_laptop')[:object].dig('access', 'people').first)
+      assert_empty Array(game.reload.player_state['encounteredNPCs']), 'nobody met yet'
+      get login_accounts_game_url(game), params: { pc_id: 'bell_laptop' }
+      assert_response :success
+      names = Array(response.parsed_body['loginAccounts']).map { |tile| tile['displayName'] }
+      assert_includes names, owner['displayName'], 'owner tile'
+      assert_not response.body.include?(owner.dig('creds', 'password').to_json[1..-2]), 'password in login_accounts'
+      keyboard_sign_in!(game, 'bell_laptop', owner.dig('creds', 'password'))
+    end
+
     # ---- the door log -------------------------------------------------------------------------------------------
 
     def suspects
