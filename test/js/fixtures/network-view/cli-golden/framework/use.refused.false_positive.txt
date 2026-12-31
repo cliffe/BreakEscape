@@ -1,1 +1,2 @@
-[bad|[-]] That finding turned out to be false. Try another finding.
+[bad|[-]] The target is not exploitable.
+[bad|That finding turned out to be false. Try another finding.]

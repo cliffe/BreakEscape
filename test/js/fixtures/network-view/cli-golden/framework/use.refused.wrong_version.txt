@@ -1,1 +1,2 @@
-[bad|[-]] This attack does not work on this version. Match the advisory in the scan to the version.
+[bad|[-]] Exploit aborted: version 2.0 not affected.
+[bad|This attack does not work on this version. Match the advisory in the scan to the version.]

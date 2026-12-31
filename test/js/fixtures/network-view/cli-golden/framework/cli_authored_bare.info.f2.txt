@@ -1,7 +1,13 @@
-[head|Module: ]training/filehold/release_line
-[head|Title: ]Storage release line reported old
-[head|Target: ]files01 (10.20.0.10), port 445, filehold
+[head|Module: ]exploit/multi/smb/tarnwick_filehold_settings_review
+[head|Name: ]Settings review
+[head|Rank: ]normal
+[head|Disclosed: ]2024-11-03
+[head|Check: ]Yes
+[head|Description: ]For a setting somebody left open by mistake.
+[head|References:]
+  VDB-2024-76203
+[head|Target: ]files01 (10.20.0.10)
+[head|Port: ]445
 [head|Finding: ]f2
 [head|Status: ]Unconfirmed
 [head|Risk: ]High
-[head|Summary: ]The service reports an older build number.

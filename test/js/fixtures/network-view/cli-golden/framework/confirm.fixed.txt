@@ -1,3 +1,3 @@
-[ok|[+]] print01:80 - The target appears to be vulnerable.
-  f4  Confirmed
+[ok|[+]] print01:80 - f4 is real.
+[note|The check tests the finding, not the attack.]
 [note|  Fixed]

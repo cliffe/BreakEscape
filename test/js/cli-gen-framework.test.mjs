@@ -32,35 +32,36 @@ function golden(name, lines) {
 }
 const offer = (action, fid, tid) => ({ action, ids: { findingId: fid, ...(tid ? { techniqueId: tid, itemId: `card_${tid}` } : {}) }, target: fid });
 const fid = (alias) => OM.findFinding(states, alias).finding.id;
-const mode = (alias, technique = null) => ({ prompt: 'msf', module: alias ? fid(alias) : null, technique });
+// A selected module is a finding and a held attack: with no attack named, the finding's first module
+const mode = (alias, technique = null) => ({ prompt: 'msf', module: alias ? fid(alias) : null, technique: alias ? (technique || F.moduleFor(states, alias).attackId) : null });
 
 test('banner, search, info, show options, sessions', () => {
     golden('banner', F.banner());
     golden('search.all', F.search(states));
     golden('search.word', F.search(states, 'cosmetic'));
     golden('search.none', F.search(states, 'zzz'));
-    golden('search.cli', F.search(withCli, 'sample'));
+    golden('search.cli', F.search(withCli, 'TRN-0000-0001'));
     golden('info.unconfirmed', F.info(states, mode('f1')));
     golden('info.false', F.info(states, mode('f3')));
     golden('info.cli', F.info(withCli, mode('f2')));
     golden('info.nomodule', F.info(states, mode(null)));
-    golden('options.set', F.showOptions(states, mode('f1', 'phish')));
+    golden('options.set', F.showOptions(states, { ...mode('f1'), opts: { USERNAME: 'spat' } }));
     golden('options.unset', F.showOptions(states, mode('f1')));
     golden('sessions.some', F.sessions(viewOf('technique_session')));
     golden('sessions.none', F.sessions(states));
 });
 
-test('show options names exactly three options', () => {
+test('show options names the module options, with no TECHNIQUE', () => {
     const lines = show(F.showOptions(states, mode('f1'))).split('\n');
-    const names = lines.filter(l => /^(RHOSTS|RPORT|TECHNIQUE)\b/.test(l));
-    assert.equal(names.length, 3);
-    assert.equal(lines.filter(l => /^[A-Z]{4,}/.test(l) && !names.includes(l) && !/^(Name|Techniques)/.test(l)).length, 0);
+    const names = lines.filter(l => /^[A-Z]{4,}\b/.test(l)).map(l => l.split(' ')[0]);
+    assert.deepEqual(names.slice(0, 2), ['RHOSTS', 'RPORT']);
+    assert.ok(!names.includes('TECHNIQUE'));
 });
 
 test('prompt marks', () => {
     assert.equal(F.promptMark({ prompt: 'shell', module: null, technique: null }, states), '$');
     assert.equal(F.promptMark(mode(null), states), 'msf >');
-    assert.equal(F.promptMark(mode('f1'), states), `msf (${F.moduleFor(states, 'f1').path}) >`);
+    assert.equal(F.promptMark(mode('f1'), states), `msf (${F.moduleFor(states, 'f1').module}) >`);
 });
 
 test('confirm: started and results', () => {
@@ -101,15 +102,16 @@ test('a decoy and a weakness read the same before a confirm', () => {
     const mk = (id, alias, status) => ({ id, alias, hostId: web.id, service: 'web', class: 'unpatched', severity: 'low', summary: 'S.', status });
     web.findings = [mk('print01.web.weak', 'f7', 'unconfirmed'), mk('print01.web.decoy', 'f8', 'unconfirmed')];
     v.networks = [];
-    const norm = (lines, alias) => show(lines).replace(new RegExp(alias, 'g'), 'fX').replace(/auxiliary\/scanner\/web\/\w+/g, 'MOD');
-    for (const [name, fn] of [['info', (a) => F.info(v, { prompt: 'msf', module: a })],
-        ['options', (a) => F.showOptions(v, { prompt: 'msf', module: a })]]) {
+    const norm = (lines, alias) => show(lines).replace(/VDB-\d{4}-\d+/g, 'ADV').replace(/\d{4}-\d\d-\d\d/g, 'DATE').replace(new RegExp(alias, 'g'), 'fX').replace(/auxiliary\/scanner\/web\/\w+/g, 'MOD');
+    for (const [name, fn] of [['info', (a) => F.info(v, { prompt: 'msf', module: OM.findFinding(v, a).finding.id, technique: 'phish' })],
+        ['options', (a) => F.showOptions(v, { prompt: 'msf', module: OM.findFinding(v, a).finding.id, technique: 'phish' })]]) {
         assert.equal(norm(fn('f7'), 'f7'), norm(fn('f8'), 'f8'), name);
     }
     const one = (alias) => norm(F.started(offer('confirm', alias), v).concat(F.started(offer('use', alias, 'phish'), v)), alias);
     assert.equal(one('f7'), one('f8'));
-    const rows = show(F.search(v)).split('\n').filter(l => /^\d/.test(l)).map(l => l.replace(/f[78]/g, 'fX').replace(/^\d+/, 'N').replace(/auxiliary\/scanner\/web\/\w+/, 'MOD'));
-    assert.equal(rows[0], rows[1]);
+    const rows = show(F.search(v)).split('\n').filter(l => /^\d/.test(l)).map(l => l.replace(/f[78]/g, 'fX').replace(/^\d+/, 'N').replace(/\d{4}-\d\d-\d\d/, 'DATE').replace(/auxiliary\/scanner\/web\/\w+/, 'MOD'));
+    assert.ok(rows.length >= 2 && rows.length % 2 === 0);
+    assert.deepEqual(rows.slice(0, rows.length / 2), rows.slice(rows.length / 2));
 });
 
 test('every fixed string is listed, pure and safe', () => {
@@ -117,10 +119,11 @@ test('every fixed string is listed, pure and safe', () => {
     assert.equal(F.id, 'framework-console');
     assert.deepEqual(F.result(offer('use', fid('f1'), 'phish'), { success: false, reason: 'locked' }, states), F.result(offer('use', fid('f1'), 'phish'), { success: false, reason: 'locked' }, states));
     const src = readFileSync(join(NV, 'cli-gen/framework-console.js'), 'utf8');
-    assert.doesNotMatch(src, /\b(window|document|localStorage|Date|Math\.random|innerHTML|outerHTML|eval|setTimeout|setInterval)\b/);
+    const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/'[^'\n]*'|"[^"\n]*"/g, "''");
+    assert.doesNotMatch(code, /\b(window|document|localStorage|Date|Math\.random|innerHTML|outerHTML|eval|setTimeout|setInterval)\b/);
     assert.doesNotMatch(src.replace(/^import[\s\S]*?;\n/gm, ''), /simulated/i);
     const imports = [...src.matchAll(/from '([^']+)'/g)].map(m => m[1]).sort();
-    assert.deepEqual(imports, ['../attack-fit.js', '../attack-words.js', '../ops-model.js', '../terminal-grammar.js', '../view-texts.js', './defaults.js']);
+    assert.deepEqual(imports, ['../attack-fit.js', '../attack-words.js', '../ops-model.js', '../realism/failures.js', '../realism/index.js', '../terminal-grammar.js', '../view-texts.js', './defaults.js']);
     for (const t of F.TEMPLATES) assert.equal(typeof t, 'string');
 });
 
@@ -143,7 +146,7 @@ for (const name of AU.AUTHORED) {
         for (const r of [...v.hosts, ...v.networks.flatMap(b => b.hosts)]) for (const f of r.findings || []) if (f.alias === alias) { f.status = 'confirmed'; f.needs = []; }
         return v;
     };
-    const msf = (alias, technique = null) => ({ prompt: 'msf', module: id(alias), technique });
+    const msf = (alias, technique = null) => ({ prompt: 'msf', module: id(alias), technique: technique || F.moduleFor(listing, alias).attackId });
     authoredSteps.push(
         [name, 'search.all', () => F.search(listing)],
         [name, 'search.word', () => F.search(listing, 'filehold')],
@@ -178,18 +181,19 @@ for (const [name, step, make] of authoredSteps) {
 test('authored fixtures: the address, the references and the module reach the lines', () => {
     const v = AU.stageView('cli_authored_entries', 'confirm');
     const f = (a) => OM.findFinding(v, a).finding;
-    const info = show(F.info(v, { prompt: 'msf', module: f('f1').id }));
-    assert.match(info, /files01 \(10\.20\.0\.10\), port 445, filehold/);
+    const msf = (a, technique) => ({ prompt: 'msf', module: f(a).id, technique });
+    const info = show(F.info(v, msf('f1', 'update_notes')));
+    assert.match(info, /Target: \]files01 \(10\.20\.0\.10\)\n\[head\|Port: \]445\n/);
     assert.match(info, /References:/);
     assert.match(info, /TRN-0000-0101/);
-    assert.match(info, /training\/filehold\/update_lag/);
-    assert.match(show(F.showOptions(v, { prompt: 'msf', module: f('f1').id })), /RHOSTS\s+10\.20\.0\.10/);
-    assert.match(show(F.showOptions(v, { prompt: 'msf', module: f('f4').id })), /RHOSTS\s+10\.40\.0\.4/);
+    assert.match(info, /exploit\/multi\/smb\/tarnwick_filehold_update_notes/);
+    assert.match(show(F.showOptions(v, msf('f1', 'update_notes'))), /RHOSTS\s+10\.20\.0\.10/);
+    assert.match(show(F.showOptions(v, msf('f4', 'settings_review'))), /RHOSTS\s+10\.40\.0\.4/);
     const lines = AU.show(AU.moveLines(v, AU.confirmOffer(f('f1').id), AU.answers('cli_authored_entries').confirm(f('f1').id)));
-    assert.match(lines, /\[note\|\[\*\]\] Checking 10\.20\.0\.10:445/);
-    assert.match(lines, /\[ok\|\[\+\]\] 10\.20\.0\.10:445 - The target appears to be vulnerable\./);
-    const bare = show(F.info(AU.stageView('cli_authored_bare', 'confirm'), { prompt: 'msf', module: f('f1').id }));
-    assert.doesNotMatch(bare, /References:/);
+    assert.match(lines, /\[note\|\[\*\]\] 10\.20\.0\.10:445 - Checking whether f1 is real/);
+    assert.match(lines, /\[ok\|\[\+\]\] 10\.20\.0\.10:445 - f1 is real\./);
+    const bare = show(F.info(AU.stageView('cli_authored_bare', 'confirm'), msf('f1', 'update_notes')));
+    assert.match(bare, /VDB-\d{4}-\d+/);
 });
 
 test('authored fixtures: a decoy and a weakness with entries of equal form read the same before a confirm', () => {
@@ -208,19 +212,19 @@ test('authored fixtures: a decoy and a weakness with entries of equal form read 
         const flat = (f) => (text) => {
             let out = text;
             for (const t of [...AU.entryTexts(f), f.summary].sort((x, y) => y.length - x.length)) out = out.split(t).join('TEXT');
-            return out.replace(new RegExp(`\\b${f.alias}\\b`, 'g'), 'fX').replace(/^\d+ /gm, 'N ').replace(/[ ]+/g, ' ');
+            return out.replace(/\b\d{4}-\d\d-\d\d\b/g, 'DATE').replace(/use \d+;/g, 'use N;').replace(new RegExp(`\\b${f.alias}\\b`, 'g'), 'fX').replace(/^\d+ /gm, 'N ').replace(/[ ]+/g, ' ');
         };
         const lines = (f) => {
-            const m = (technique) => ({ prompt: 'msf', module: f.id, technique });
+            const m = () => ({ prompt: 'msf', module: f.id, technique: 'update_notes' });
             const offerC = AU.confirmOffer(f.id);
             const offerU = AU.useOffer(f.id, 'update_notes');
             return {
-                info: show(F.info(v, m(null))),
-                options: show(F.showOptions(v, m('update_notes'))),
+                info: show(F.info(v, m())),
+                options: show(F.showOptions(v, m())),
                 confirmStarted: show(F.started(offerC, v)),
                 useStarted: show(F.started(offerU, v)),
                 useBefore: AU.show(AU.moveLines(v, offerU, { success: false, reason: 'not_confirmed' })),
-                row: show(F.search(v, f.cli.module)).split('\n').filter(l => /^\d/.test(l)).join('\n')
+                row: show(F.search(v)).split('\n').filter(l => l.includes('_update_notes ') && l.includes(`(${f.alias})`)).join('\n')
             };
         };
         const x = lines(a), y = lines(d);

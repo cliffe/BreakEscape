@@ -1,1 +1,2 @@
-[bad|[-]] Something this needs is still missing. Get that first, then try again.
+[bad|[-]] Exploit failed: something is still missing.
+[bad|Something this needs is still missing. Get that first, then try again.]

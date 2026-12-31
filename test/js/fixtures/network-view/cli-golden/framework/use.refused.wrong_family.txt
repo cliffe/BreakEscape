@@ -1,1 +1,2 @@
-[bad|[-]] Right kind of weak spot, but this attack is for another variant. Pick an attack made for this variant.
+[bad|[-]] Exploit failed: wrong variant.
+[bad|Right kind of weak spot, but this attack is for another variant. Pick an attack made for this variant.]

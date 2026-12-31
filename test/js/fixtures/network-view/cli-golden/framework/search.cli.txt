@@ -1,2 +1,3 @@
-[head@3|# ][head@27|Name ][head@7|Alias ][head|Description]
-[@3|2 ][@27|training/web/sample_check ][@7|f2 ]Sample check on web
+[head@3|# ][head@50|Name ][head@17|Disclosure Date ][head@8|Rank ][head@7|Check ][head|Description]
+[@3|3 ][@50|exploit/multi/http/brackley_printpanel_phish ][@17|2023-09-03 ][@8|normal ][@7|Yes ]Phishing note (f2)
+[@3|4 ][@50|exploit/multi/http/brackley_printpanel_phish_sms ][@17|2023-09-03 ][@8|normal ][@7|Yes ]Text message note (f2)

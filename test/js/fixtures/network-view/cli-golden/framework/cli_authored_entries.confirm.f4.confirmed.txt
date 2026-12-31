@@ -1,4 +1,4 @@
-[prompt|msf > ]use training/viewline/stock_account; check
-[note|[*]] Checking 10.40.0.4:554
-[ok|[+]] 10.40.0.4:554 - The target appears to be vulnerable.
-  f4  Confirmed
+[prompt|msf > ]use exploit/multi/rtsp/tarnwick_viewline_settings_review; check
+[note|[*]] 10.40.0.4:554 - Checking whether f4 is real
+[ok|[+]] 10.40.0.4:554 - f4 is real.
+[note|The check tests the finding, not the attack.]

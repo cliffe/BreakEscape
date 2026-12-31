@@ -1,1 +1,2 @@
-[bad|[-]] This attack is for another kind of weak spot. Read the finding again, then pick another attack.
+[bad|[-]] Exploit failed: target does not have this weakness.
+[bad|This attack is for another kind of weak spot. Read the finding again, then pick another attack.]
