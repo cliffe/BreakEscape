@@ -85,7 +85,7 @@ import { escapeHtml } from '../../utils/escape-html.js';
 import { MORE_BELOW_TEXT } from '../../utils/more-below.js';
 import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import {
-    pendingKey, refusalText, applyOpsAnswer, applyConfirmAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
+    pendingKey, applyOpsAnswer, applyConfirmAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
     parseUseTarget, findTechnique, refusalLine, isWrongPick, opensKind, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
@@ -1066,7 +1066,7 @@ export class NetworkViewMinigame extends MinigameScene {
             if (opensKind(this.view, answer)) this.showKind(id);
             this.noteRow(answer.finding);
         }
-        this.showNotice(action === 'use' ? refusalLine(answer, this.view, target) : refusalText(answer ? answer.reason : 'no_answer'),
+        this.showNotice(refusalLine(answer, this.view, target),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)

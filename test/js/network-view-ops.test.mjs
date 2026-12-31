@@ -269,7 +269,8 @@ test('a refusal is drawn from REFUSAL_TEXT, the control comes back, and no event
         const before = calls.filter(c => c[0] === 'network').length;
         scanBtn('print01').click();
         await settle();
-        assert.equal(q('.network-view-notice').textContent, M.REFUSAL_TEXT[reason], reason);
+        const next = { not_responding: ' Find out why it is switched off.', not_found: ' Look for machines again.' }[reason] || '';
+        assert.equal(q('.network-view-notice').textContent, `${M.REFUSAL_TEXT[reason]}${next}`, reason);
         assert.equal(scanBtn('print01').disabled, false);
         assert.equal(scanBtn('print01').textContent, V.SCAN_TEXT);
         assert.equal(calls.filter(c => c[0] === 'network').length, before, 'no refetch after a refusal');
@@ -702,7 +703,7 @@ test('S2: a refusal says its words from REFUSAL_TEXT; no answer says the link di
     checkImpl = async () => { throw Object.assign(new Error('x'), { status: 403, body: { success: false, reason: 'not_responding' } }); };
     checkBtn().click();
     await settle();
-    assert.equal(q('.network-view-notice').textContent, M.REFUSAL_TEXT.not_responding);
+    assert.equal(q('.network-view-notice').textContent, `${M.REFUSAL_TEXT.not_responding} Find out why it is switched off.`);
     assert.equal(view().pending.size, 0);
     checkImpl = async () => { throw new Error('down'); };
     checkBtn().click();

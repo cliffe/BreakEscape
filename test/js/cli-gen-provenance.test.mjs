@@ -16,6 +16,7 @@ const SC = await load('cli-gen/scanner-output.js');
 const FW = await load('cli-gen/framework-console.js');
 const DEF = await load('cli-gen/defaults.js');
 const OM = await load('ops-model.js');
+const WORDS = await load('attack-words.js');
 const VT = await load('view-texts.js');
 const FMT = await load('terminal-format.js');
 const GR = await load('terminal-grammar.js');
@@ -106,6 +107,8 @@ function atomsFor(view) {
     templateAtoms([...SC.TEMPLATES, ...FW.TEMPLATES, ...FMT.TERMINAL_ONLY_TEXT]).forEach(t => set.add(t));
     for (const mod of Object.values(VT)) if (typeof mod === 'string') set.add(mod);
     for (const table of [OM.STATUS_WORDS, OM.CLASS_WORDS, OM.SEVERITY_WORDS, OM.REFUSAL_TEXT]) Object.values(table).forEach(t => set.add(t));
+    // A refusal's what-to-try-next tail (ops-model refusalLine)
+    Object.values(WORDS.TRY_NEXT).filter(t => t).forEach(t => set.add(t));
     [OM.UNKNOWN_REFUSAL_TEXT, OM.FIXED_TEXT, OM.ACCESS_TAG_TEXT, ' Missing: ', 'yes', 'no'].forEach(t => set.add(t));
     // The defaults of unit 06, built from the view
     for (const r of allRows(view)) {

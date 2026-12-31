@@ -339,13 +339,21 @@ test('every code in ops_refusal_codes.json has words; a use refusal shows them f
     setup(ENTRY());
     await open();
     await pick('f1', 'factory_defaults');
-    for (const code of ['not_found', 'not_responding', 'not_confirmed', 'false_positive', 'no_grant', 'fixed', 'wrong_class', 'wrong_product', 'wrong_version', 'need_unmet']) {
+    // Each refusal ends with what to try next, and none names the attack that would work
+    const next = {
+        not_found: 'Look for machines again.', not_responding: 'Find out why it is switched off.', not_confirmed: 'Test it first.',
+        false_positive: 'Try another finding.', no_grant: 'Note it and try another machine.', fixed: 'Look for another way in.',
+        wrong_class: 'Read the finding again, then pick another attack.', wrong_product: 'Pick an attack made for this product.',
+        wrong_version: 'Match the advisory in the scan to the version.', need_unmet: 'Get that first, then try again.'
+    };
+    for (const code of Object.keys(next)) {
+        const line = `${M.REFUSAL_TEXT[code]} ${next[code]}`;
         events.length = 0;
         techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: code } }); };
         useBtn().click();
         await settle();
-        assert.equal(view().getTestState().notice, M.REFUSAL_TEXT[code], code);
-        assert.equal(q('.network-view-notice').textContent, M.REFUSAL_TEXT[code]);
+        assert.equal(view().getTestState().notice, line, code);
+        assert.equal(q('.network-view-notice').textContent, line);
         assert.deepEqual(named('network_technique_refused'), [{ findingId: 'print01.web.factory_login', reason: code }]);
         assert.equal(named('network_technique_used').length, 0);
     }
@@ -358,7 +366,7 @@ test('need_unmet names the missing need; an unknown code is neutral; no answer s
     techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'need_unmet', need: { kind: 'item', label: 'A <b>spanner</b>' } } }); };
     useBtn().click();
     await settle();
-    assert.equal(view().getTestState().notice, `${M.REFUSAL_TEXT.need_unmet} Missing: A <b>spanner</b>`);
+    assert.equal(view().getTestState().notice, `${M.REFUSAL_TEXT.need_unmet} Missing: A <b>spanner</b>. Get that first, then try again.`);
     assert.equal(q('.network-view-notice b'), null);
     techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'something_new' } }); };
     useBtn().click();
@@ -908,7 +916,7 @@ hintsTest('ask: a wrong pick says why in the list and leaves it open; a right on
     await press('[data-finding="f1"] [data-ask="open"]');
     techImpl = async () => ({ success: false, reason: 'wrong_class' });
     await press('[data-finding="f1"] [data-ask="pick"][data-card="old_firmware"]');
-    assert.equal(askBox().querySelector('.network-ask-reason').textContent, M.refusalText('wrong_class'));
+    assert.equal(askBox().querySelector('.network-ask-reason').textContent, `${M.refusalText('wrong_class')} Read the finding again, then pick another attack.`);
     assert.equal(askBox().querySelectorAll('[data-ask="pick"]').length, 2);
     assert.equal(askBox().querySelector('.network-ask-fit'), null);
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: false });
@@ -953,9 +961,9 @@ test('wrong_family names both kinds when both are known, else says it plainly', 
     const view_ = { techniques: { factory_defaults: FAMILY_CARD, bare: { name: 'Bare', families: [] } },
         hosts: [{ id: 'h', findings: [{ id: 'x', alias: 'f1', family: { id: 'left', name: 'Left-behind accounts' } }, { id: 'y', alias: 'f2' }] }] };
     const say = (card, finding) => M.refusalLine({ reason: 'wrong_family' }, view_, `${card}|${finding}`);
-    assert.equal(say('factory_defaults', 'x'), 'Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts.');
+    assert.equal(say('factory_defaults', 'x'), 'Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.');
     for (const line of [say('bare', 'x'), say('factory_defaults', 'y'), M.refusalLine({ reason: 'wrong_family' })]) {
-        assert.equal(line, M.REFUSAL_TEXT.wrong_family);
+        assert.equal(line, `${M.REFUSAL_TEXT.wrong_family} Pick an attack made for this variant.`);
     }
 });
 
@@ -965,12 +973,12 @@ hintsTest('ask: the wrong_family line is shown as text in the list and in the Te
     techImpl = async () => ({ success: false, reason: 'wrong_family' });
     await press('[data-finding="f1"] [data-ask="open"]');
     await press('[data-finding="f1"] [data-ask="pick"]');
-    const want = 'Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts.';
+    const want = 'Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.';
     assert.equal(askBox().querySelector('.network-ask-reason').textContent, want);
     assert.equal(askBox().querySelector('b'), null);
     const log = F.logFor('jack_family', { create: true });
     F.recordResult(log, { action: 'use', target: { card: 'factory_defaults', finding: F1.id } }, { success: false, reason: 'wrong_family' }, view().view);
-    assert.ok(JSON.stringify(log).includes('This one is: Left-behind accounts.'), JSON.stringify(log));
+    assert.ok(JSON.stringify(log).includes('This one is: Left-behind accounts. Pick an attack made for this variant.'), JSON.stringify(log));
 });
 
 hintsTest('"Already worked here" sits beside a card that lists this host', 'show', async () => {
@@ -1173,15 +1181,15 @@ test('a wrong pick says what the technique is for and what the machine shows, an
         part: card([{ id: 'a', name: 'Aye', about: 'one thing' }, { id: 'b', name: 'Bee' }]) },
         hosts: [{ id: 'h', findings: [{ id: 'x', alias: 'f1', summary: 'The admin page is as it left the factory.', family: KIND }] }] };
     const say = (id, reason = 'wrong_class') => M.refusalLine({ reason }, view_, `${id}|x`);
-    const want = "Missing updates didn't fit. It's for machines missing a fix. This one: the admin page is as it left the factory.";
+    const want = "Missing updates didn't fit. It's for machines missing a fix. This one: the admin page is as it left the factory. Read the finding again, then pick another attack.";
     assert.equal(say('one'), want);
-    assert.equal(say('one', 'wrong_family'), want);
+    assert.equal(say('one', 'wrong_family'), want.replace('Read the finding again, then pick another attack.', 'Pick an attack made for this variant.'));
     assert.equal(M.refusalLine({ reason: 'wrong_class' }, view_, 'one|x', { findingShown: true }),
-        "Missing updates didn't fit. It's for machines missing a fix.", 'the finding above already says the rest');
-    assert.equal(say('two'), "Missing updates didn't fit. It's for one thing, or <b>another</b>. This one: the admin page is as it left the factory.");
-    assert.equal(say('part'), M.REFUSAL_TEXT.wrong_class);
-    assert.equal(say('part', 'wrong_family'), 'Missing updates works on: Aye, Bee. This one is: Left-behind accounts.');
-    assert.equal(say('one', 'wrong_version'), M.REFUSAL_TEXT.wrong_version);
+        "Missing updates didn't fit. It's for machines missing a fix. Read the finding again, then pick another attack.", 'the finding above already says the rest');
+    assert.equal(say('two'), "Missing updates didn't fit. It's for one thing, or <b>another</b>. This one: the admin page is as it left the factory. Read the finding again, then pick another attack.");
+    assert.equal(say('part'), `${M.REFUSAL_TEXT.wrong_class} Read the finding again, then pick another attack.`);
+    assert.equal(say('part', 'wrong_family'), 'Missing updates works on: Aye, Bee. This one is: Left-behind accounts. Pick an attack made for this variant.');
+    assert.equal(say('one', 'wrong_version'), `${M.REFUSAL_TEXT.wrong_version} Match the advisory in the scan to the version.`);
 });
 
 

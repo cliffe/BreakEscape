@@ -568,7 +568,7 @@ test('one refusal per code, on a scan and on a use', async () => {
     const problems = [];
     for (const code of CODES) {
         const answer = { success: false, reason: code, ...(code === 'need_unmet' ? { need: { label: w.needLabel } } : {}) };
-        // `need_unmet` names the missing need only on a use (the scene's other refusals use the code's plain words)
+        // `need_unmet` names the missing need only on a use (the server sends `need` for no other action)
         for (const action of code === 'need_unmet' ? ['use'] : ['scan', 'use']) {
             const offer = list.find(o => o.action === action);
             problems.push(...await checkStep(`refusal ${code} on ${action}`, w, stepFor(w, offer, answer)));

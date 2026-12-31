@@ -210,7 +210,7 @@ test('an empty check prints the note; a refusal and a null answer print no table
     const v = load('swept_hosts');
     const empty = gen.result(checkOffer('print01', 'web'), checkAnswer(v, 'print01', 'web'), v);
     assert.ok(empty.some(l => l.length === 1 && l[0].text === texts.NO_FINDINGS_TEXT && l[0].cls === 'note'));
-    assert.deepEqual(gen.result(scanOffer('print01'), { success: false, reason: 'not_responding' }, v), [[{ text: model.REFUSAL_TEXT.not_responding, cls: 'bad' }]]);
+    assert.deepEqual(gen.result(scanOffer('print01'), { success: false, reason: 'not_responding' }, v), [[{ text: `${model.REFUSAL_TEXT.not_responding} Find out why it is switched off.`, cls: 'bad' }]]);
     assert.deepEqual(gen.result(scanOffer('print01'), null, v), [[{ text: texts.REQUEST_FAILED_TEXT, cls: 'bad' }]]);
 });
 

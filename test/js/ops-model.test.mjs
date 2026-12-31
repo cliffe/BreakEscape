@@ -238,10 +238,12 @@ test('use targets: an object, an array and a card|finding string parse alike, an
 });
 
 test('refusalLine: words from REFUSAL_TEXT; need_unmet adds the need label only when sent; no body is no_answer', () => {
-    assert.equal(M.refusalLine({ reason: 'wrong_class' }), M.REFUSAL_TEXT.wrong_class);
-    assert.equal(M.refusalLine({ reason: 'need_unmet', need: { kind: 'item', label: 'A key' } }), `${M.REFUSAL_TEXT.need_unmet} Missing: A key`);
-    assert.equal(M.refusalLine({ reason: 'need_unmet' }), M.REFUSAL_TEXT.need_unmet);
-    assert.equal(M.refusalLine({ reason: 'wrong_class', need: { label: 'x' } }), M.REFUSAL_TEXT.wrong_class);
+    const wrongClass = `${M.REFUSAL_TEXT.wrong_class} Read the finding again, then pick another attack.`;
+    const needUnmet = M.REFUSAL_TEXT.need_unmet;
+    assert.equal(M.refusalLine({ reason: 'wrong_class' }), wrongClass);
+    assert.equal(M.refusalLine({ reason: 'need_unmet', need: { kind: 'item', label: 'A key' } }), `${needUnmet} Missing: A key. Get that first, then try again.`);
+    assert.equal(M.refusalLine({ reason: 'need_unmet' }), `${needUnmet} Get that first, then try again.`);
+    assert.equal(M.refusalLine({ reason: 'wrong_class', need: { label: 'x' } }), wrongClass);
     assert.equal(M.refusalLine({ reason: 'brand_new' }), M.UNKNOWN_REFUSAL_TEXT);
     assert.equal(M.refusalLine(null), M.REFUSAL_TEXT.no_answer);
 });
