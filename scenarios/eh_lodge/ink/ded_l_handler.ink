@@ -259,7 +259,7 @@ Three: any three of the quay steps, drowned bells, drowned towns and a wave tatt
     Tonight's rite is to wake him, and the water rises with him.
 }
 + [A sea god. Seriously? #kind:ask]
-    I've seen the tide gauge. Tonight, I'm taking him seriously.
+    The tide gauge says the water's rising faster than any tide should. Whatever they're doing down there, it's working.
 + [What does that change? #kind:ask]
     Up here, not much. Below, everything.
 - Help the members if you like, but an errand for the cult helps the rite. Beat one of them and the water drops.
