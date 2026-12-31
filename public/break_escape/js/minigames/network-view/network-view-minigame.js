@@ -94,7 +94,6 @@ import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, printCardsText, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
-import { PanelsRenderer } from './network-view-panels.js';
 import { MapRenderer } from './network-view-map.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
@@ -267,10 +266,9 @@ export class NetworkViewMinigame extends MinigameScene {
         this.onEnded = (offer, answer) => this.logEnded(offer, answer);
     }
 
-    // Layout B (the network map, DESIGN.md s3) unless the scene is given `layout: 'rows'` (the earlier list, kept for its pinned tests)
+    // The network map (DESIGN.md s3)
     newPanels() {
-        const kinds = { labels: KIND_LABELS, icons: KIND_ICONS, groups: KIND_GROUPS };
-        return this.params?.layout === 'rows' ? new PanelsRenderer(kinds) : new MapRenderer(kinds);
+        return new MapRenderer({ labels: KIND_LABELS, icons: KIND_ICONS, groups: KIND_GROUPS });
     }
 
     get selectedFinding() { return this.renderer.selectedFinding ?? null; }
@@ -1068,7 +1066,6 @@ export class NetworkViewMinigame extends MinigameScene {
                 this.notice = '';
                 this.noticeRowId = null;
                 this.noticeKey = null;
-                this.renderer.clearAskReason?.(target);
             }
             if (action === 'check' && Array.isArray(answer.findings)) this.renderer.noteCheck?.(target, answer.findings.length);
             this.view = keepKinds(applyOpsAnswer(this.view, offer, answer), this.kinds, this.risks);

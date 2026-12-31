@@ -7,9 +7,9 @@
  * bottom a details panel the player can hide, showing the commands this screen runs and their output (the
  * same log the full console keeps, read-only), with a button to open the full console.
  *
- * It is a PanelsRenderer with a different arrangement: every control keeps the hooks the rows layout uses
- * (`data-host-id`, `data-service`, `data-finding`, `data-action`, `data-technique`, `data-techniques`), so
- * the scene, the test bridge and the parity runner press the same controls and send the same requests.
+ * It extends PanelsRenderer (the presses, picks and focus). Every control carries its hooks
+ * (`data-host-id`, `data-service`, `data-finding`, `data-action`, `data-technique`, `data-techniques`), which
+ * the scene, the test bridge and the parity runner press.
  * Every machine's panel is in the page; only the chosen one is shown. A press inside a panel chooses that
  * machine. Choosing a machine not yet scanned sends its scan (DESIGN.md s2: "Choose (sends scan)").
  *
@@ -603,9 +603,6 @@ export class MapRenderer extends PanelsRenderer {
             + `<span class="nv-runbar-pick">${escapeHtml(line)}</span>`
             + `<button type="button" class="minigame-button network-row-action network-use nv-run" data-action="use"${ready ? '' : ' disabled'}>${escapeHtml(say)}</button></div>`;
     }
-
-    /** No separate tray in this layout: attacks sit under their finding. */
-    techniquesHtml() { return ''; }
 
     // -----------------------------------------------------------------------------------------
     // Results
