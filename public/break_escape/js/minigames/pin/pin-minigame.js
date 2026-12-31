@@ -1075,13 +1075,12 @@ export class PinMinigame extends MinigameScene {
         if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
     }
     
+    /** Switched off, the icon and the key keep their space: the plate centres its content, so taking
+     *  them out moved the keys and the switch itself under the player's pointer. */
     updatePinCrackerIcon() {
-        if (this.pinCrackerIconElement) {
-            this.pinCrackerIconElement.style.display = this.infoLeakToggleElement?.checked ? 'inline-block' : 'none';
-        }
-        if (this.pinCrackerHelpElement) {
-            this.pinCrackerHelpElement.style.display = this.infoLeakToggleElement?.checked ? 'block' : 'none';
-        }
+        const visibility = this.infoLeakToggleElement?.checked ? '' : 'hidden';
+        if (this.pinCrackerIconElement) this.pinCrackerIconElement.style.visibility = visibility;
+        if (this.pinCrackerHelpElement) this.pinCrackerHelpElement.style.visibility = visibility;
     }
     
     handleSuccess() {

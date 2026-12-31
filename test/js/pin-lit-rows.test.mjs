@@ -62,3 +62,17 @@ test('lights off: no lit class and no "no match"', () => {
     assert.ok(!a.classList.contains('lit'));
     assert.equal(a.querySelector('.pin-minigame-attempt-nomatch'), null);
 });
+
+test('switching the lights off hides the icon and the key but keeps their space', () => {
+    const pin = makePin([]);
+    pin.pinCrackerIconElement = document.createElement('img');
+    pin.pinCrackerHelpElement = document.createElement('div');
+    for (const [checked, visibility] of [[false, 'hidden'], [true, '']]) {
+        pin.infoLeakToggleElement.checked = checked;
+        pin.updatePinCrackerIcon();
+        for (const el of [pin.pinCrackerIconElement, pin.pinCrackerHelpElement]) {
+            assert.equal(el.style.visibility, visibility);
+            assert.equal(el.style.display, '', 'display: none would move the keys');
+        }
+    }
+});
