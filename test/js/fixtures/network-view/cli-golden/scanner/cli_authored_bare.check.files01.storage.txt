@@ -7,21 +7,21 @@
 445/tcp open filehold
 [note|| ][head|filehold-update-lag:]
 [note||   ]Storage service behind its fixes
-[note|| ][note|IDs: ]VDB-2022-43006
+[note|| ][note|IDs: ]CVE-0000-43006
 [note||     ][note|Finding: ]f1
 [note||     ][note|State: ]Unconfirmed
 [note||     ][note|Risk: ]High
 [note||_    ]The storage service is behind its published fixes.
 [note|| ][head|filehold-release-line:]
 [note||   ]Storage release line reported old
-[note|| ][note|IDs: ]VDB-2024-76203
+[note|| ][note|IDs: ]CVE-0000-76203
 [note||     ][note|Finding: ]f2
 [note||     ][note|State: ]Unconfirmed
 [note||     ][note|Risk: ]High
 [note||_    ]The service reports an older build number.
 [note|| ][head|filehold-link-setting:]
 [note||   ]Storage link setting left open
-[note|| ][note|IDs: ]VDB-2019-19401
+[note|| ][note|IDs: ]CVE-0000-19401
 [note||     ][note|Finding: ]f3
 [note||     ][note|State: ]Unconfirmed
 [note||     ][note|Risk: ]Medium

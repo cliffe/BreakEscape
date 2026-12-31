@@ -87,7 +87,7 @@ test('an advisory id is a reference only: searching for it singles out no attack
     assert.deepEqual(F.search(v, id).map(l => l.map(s => s.text).join('')), ['No modules match.']);
     for (const m of mods) {
         const said = [m.module, m.title, ...(m.entry?.checking || []), ...(m.entry?.running || [])].join('\n');
-        assert.doesNotMatch(said, /\{advisory\}|VDB-/);
+        assert.doesNotMatch(said, /\{advisory\}|CVE-/);
     }
 });
 

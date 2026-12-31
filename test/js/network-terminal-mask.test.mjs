@@ -88,7 +88,7 @@ test('with attacks held, the console says the same whatever a finding\'s kind is
         const before = consoleText(M.maskKinds(w, new Set()));
         assert.equal(consoleText(M.maskKinds(other, new Set())), before, `${name}: the kind changes what is drawn`);
         // Only the advisory id may differ: a mission's written id is never shown in ask mode, so an id on screen does not change
-        const bare = (text) => text.replace(/VDB-\d{4}-\d+|unpatched/g, 'ID');
+        const bare = (text) => text.replace(/CVE-0000-\d+|unpatched/g, 'ID');
         assert.equal(bare(consoleText(M.maskKinds(w, all))), bare(before), name);
         assert.ok(!before.includes('admin_page/default_creds_x'), `${name}: a mission's own module is not shown`);
         compared += 1;

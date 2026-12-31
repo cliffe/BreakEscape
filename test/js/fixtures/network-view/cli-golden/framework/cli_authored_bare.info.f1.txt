@@ -5,7 +5,7 @@
 [head|Check: ]Yes
 [head|Description: ]For a setting somebody left open by mistake.
 [head|References:]
-  VDB-2022-43006
+  CVE-0000-43006
 [head|Target: ]files01 (10.20.0.10)
 [head|Port: ]445
 [head|Finding: ]f1

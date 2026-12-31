@@ -20,7 +20,7 @@ const { realismFor, realismIds, fill, SESSION_OPTION, FALLBACKS } = await import
 const REFUSALS = ['not_found', 'not_responding', 'not_confirmed', 'false_positive', 'no_grant', 'fixed',
     'wrong_class', 'wrong_family', 'wrong_product', 'wrong_version', 'need_unmet', 'no_answer'];
 const VALUES = { host: '10.20.0.12', port: 8080, product: 'Corvane PrintDesk', version: '3.1',
-    advisory: 'VDB-2023-31416', user: 'svc_print', session: 1, reason: 'It is patched.', need: 'You need the manual first.' };
+    advisory: 'CVE-0000-31416', user: 'svc_print', session: 1, reason: 'It is patched.', need: 'You need the manual first.' };
 
 function strings(value, out = []) {
     if (typeof value === 'string') out.push(value);
@@ -84,7 +84,7 @@ test('names are not copied from the catalog', () => {
 
 test('no real vendor, public address or CVE number', () => {
     const src = readdirSync(dir).map(f => readFileSync(join(dir, f), 'utf8')).join('\n');
-    assert.doesNotMatch(src, /CVE-\d/i);
+    assert.doesNotMatch(src, /CVE-(?!0000-)\d/i); // year 0000 is the made-up one
     assert.doesNotMatch(src, /metasploit|microsoft|cisco|apache|nginx|oracle|vmware|fortinet|juniper|d-link|netgear|hikvision|wordpress|phpbb|vbulletin|discourse|samba|openssh|canon|epson|brother|lexmark|ubiquiti|zyxel|synology|qnap|citrix|atlassian/i);
     for (const [ip] of src.matchAll(/\b\d{1,3}(\.\d{1,3}){3}\b/g)) assert.match(ip, /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/);
     assert.doesNotMatch(src, /https?:\/\//);

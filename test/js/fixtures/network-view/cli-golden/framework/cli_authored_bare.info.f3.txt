@@ -5,7 +5,7 @@
 [head|Check: ]Yes
 [head|Description: ]For a setting somebody left open by mistake.
 [head|References:]
-  VDB-2019-19401
+  CVE-0000-19401
 [head|Target: ]files01 (10.20.0.10)
 [head|Port: ]445
 [head|Finding: ]f3

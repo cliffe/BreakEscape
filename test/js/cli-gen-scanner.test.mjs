@@ -129,7 +129,7 @@ test('authored fixtures: the address, the udp flag, the banner and the range rea
     assert.match(full, /\[note\|\|     \]build: 4\.2 \(fix level lagging\)/);
     const bare = AU.show(AU.moveLines(...authored.find(([n, s]) => n === 'cli_authored_bare' && s === 'check.files01.storage').slice(2)));
     // An advisory id written in the mission stays as written (above); a finding with none gets one seeded from its id
-    assert.match(bare, /\[note\|IDs: \]VDB-\d{4}-\d{5}\n/);
+    assert.match(bare, /\[note\|IDs: \]CVE-0000-\d{5}\n/);
     assert.doesNotMatch(bare, /TRN-/);
     assert.match(bare, /\[note\|\|   \]Storage service behind its fixes/);
 });

@@ -5,7 +5,7 @@
 [head|Check: ]Yes
 [head|Description: ]For a setting somebody left open by mistake.
 [head|References:]
-  VDB-2024-19939
+  CVE-0000-19939
 [head|Target: ]guest_cam01 (10.40.0.4)
 [head|Port: ]554
 [head|Finding: ]f4

@@ -113,7 +113,7 @@ test('a decoy and a weakness read the same before a confirm', () => {
     const mk = (id, alias, status) => ({ id, alias, hostId: web.id, service: 'web', class: 'unpatched', severity: 'low', summary: 'S.', status });
     web.findings = [mk('print01.web.weak', 'f7', 'unconfirmed'), mk('print01.web.decoy', 'f8', 'unconfirmed')];
     v.networks = [];
-    const norm = (lines, alias) => show(lines).replace(/VDB-\d{4}-\d+/g, 'ADV').replace(/\d{4}-\d\d-\d\d/g, 'DATE').replace(new RegExp(alias, 'g'), 'fX').replace(/auxiliary\/scanner\/web\/\w+/g, 'MOD');
+    const norm = (lines, alias) => show(lines).replace(/CVE-0000-\d+/g, 'ADV').replace(/\d{4}-\d\d-\d\d/g, 'DATE').replace(new RegExp(alias, 'g'), 'fX').replace(/auxiliary\/scanner\/web\/\w+/g, 'MOD');
     for (const [name, fn] of [['info', (a) => F.info(v, { prompt: 'msf', module: OM.findFinding(v, a).finding.id, technique: 'phish' })],
         ['options', (a) => F.showOptions(v, { prompt: 'msf', module: OM.findFinding(v, a).finding.id, technique: 'phish' })]]) {
         assert.equal(norm(fn('f7'), 'f7'), norm(fn('f8'), 'f8'), name);
@@ -205,7 +205,7 @@ test('authored fixtures: the address, the references and the module reach the li
     assert.match(lines, /\[note\|\[\*\]\] 10\.20\.0\.10:445 \(File server\) - Checking whether f1 is real/);
     assert.match(lines, /\[ok\|\[\+\]\] 10\.20\.0\.10:445 \(File server\) - f1 is real\./);
     const bare = show(F.info(AU.stageView('cli_authored_bare', 'confirm'), msf('f1', 'update_notes')));
-    assert.match(bare, /VDB-\d{4}-\d+/);
+    assert.match(bare, /CVE-0000-\d+/);
 });
 
 test('authored fixtures: a decoy and a weakness with entries of equal form read the same before a confirm', () => {
@@ -224,7 +224,7 @@ test('authored fixtures: a decoy and a weakness with entries of equal form read 
         const flat = (f) => (text) => {
             let out = text;
             for (const t of [...AU.entryTexts(f), f.summary].sort((x, y) => y.length - x.length)) out = out.split(t).join('TEXT');
-            return out.replace(/\b\d{4}-\d\d-\d\d\b/g, 'DATE').replace(/use \d+;/g, 'use N;').replace(/VDB-\d{4}-\d+/g, 'ADV').replace(new RegExp(`\\b${f.alias}\\b`, 'g'), 'fX').replace(/^\d+ /gm, 'N ').replace(/[ ]+/g, ' ');
+            return out.replace(/\b\d{4}-\d\d-\d\d\b/g, 'DATE').replace(/use \d+;/g, 'use N;').replace(/CVE-0000-\d+/g, 'ADV').replace(new RegExp(`\\b${f.alias}\\b`, 'g'), 'fX').replace(/^\d+ /gm, 'N ').replace(/[ ]+/g, ' ');
         };
         const lines = (f) => {
             const m = () => ({ prompt: 'msf', module: f.id, technique: 'update_notes' });

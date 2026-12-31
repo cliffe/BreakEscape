@@ -5,7 +5,7 @@
 [head|Check: ]Yes
 [head|Description: ]Phishing note: a note.
 [head|References:]
-  VDB-2021-20036
+  CVE-0000-20036
 [head|Target: ]print01
 [head|Port: ]80
 [head|Finding: ]f3

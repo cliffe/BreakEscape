@@ -4,7 +4,7 @@
 [head|Disclosed: ]2018-12-13
 [head|Check: ]Yes
 [head|References:]
-  VDB-2018-39867
+  CVE-0000-39867
 [head|Target: ]print01
 [head|Port: ]80
 [head|Finding: ]f1

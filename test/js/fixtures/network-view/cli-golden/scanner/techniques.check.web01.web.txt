@@ -6,7 +6,7 @@
 [@8|80/tcp ][@7|open ]web
 [note|| ][head|web-unpatched:]
 [note||   ]Outdated: known flaw on web
-[note|| ][note|IDs: ]VDB-2023-17313
+[note|| ][note|IDs: ]CVE-0000-17313
 [note||     ][note|Finding: ]f10
 [note||     ][note|State: ]Confirmed
 [note||     ][note|Risk: ]High

@@ -1,13 +1,13 @@
 /**
  * The fictional advisory id of a finding (ATTACKS.md section 6): one function, so the format is a
- * one-line change. Ids are fictional on purpose: a real-looking CVE id would collide with real,
- * unrelated advisories. Seeded from the finding id, so the same finding always shows the same id in
+ * one-line change. Ids are fictional on purpose: the year is always 0000, which no real CVE id uses, so
+ * none collides with a real, unrelated advisory. Seeded from the finding id, so the same finding always shows the same id in
  * the scan report and in the console's module references, and every finding gets one whatever its
  * kind (an id never hints at what the weak spot is). Pure: no clock or random source.
  */
 
 // THE FORMAT. Change this one line to change every advisory id the game prints.
-const format = (year, number) => `VDB-${year}-${number}`;
+const format = (number) => `CVE-0000-${number}`;
 
 /** A small stable hash of a string (FNV-1a, 32 bit). */
 function hash(text) {
@@ -21,10 +21,10 @@ function hash(text) {
 
 const yearOf = (h) => 2018 + (h % 7);
 
-/** The advisory id for a seed (a finding id): `VDB-2023-31416`. */
+/** The advisory id for a seed (a finding id): `CVE-0000-31416`. */
 export function advisoryId(seed) {
     const h = hash(seed);
-    return format(yearOf(h), String(10000 + (Math.floor(h / 7) % 90000)));
+    return format(String(10000 + (Math.floor(h / 7) % 90000)));
 }
 
 /** The disclosure date that goes with the advisory of the same seed: `2023-05-14`. */

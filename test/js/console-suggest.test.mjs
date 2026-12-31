@@ -90,7 +90,7 @@ test('inside a picked module: options, check, run and back; check and run fill',
 
 test('PROOF: the bar is identical for a real finding and a decoy', () => {
     const real = view({ real: true, decoy: false, summary: 'Default admin login still set.' });
-    const decoy = view({ real: false, decoy: true, falsePositive: true, summary: 'Login page answers to admin.', severity: 'medium', references: ['VDB-0000-0001'] });
+    const decoy = view({ real: false, decoy: true, falsePositive: true, summary: 'Login page answers to admin.', severity: 'medium', references: ['CVE-0000-00001'] });
     for (const mode of [SHELL, MSF]) assert.deepEqual(sug(real, mode), sug(decoy, mode));
     const inReal = G.parse('use 1', C.offers(real, {}), real, MSF).mode;
     const inDecoy = G.parse('use 1', C.offers(decoy, {}), decoy, MSF).mode;

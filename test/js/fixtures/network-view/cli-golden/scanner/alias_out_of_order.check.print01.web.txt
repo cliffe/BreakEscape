@@ -6,21 +6,21 @@
 [@8|80/tcp ][@7|open ]web
 [note|| ][head|web-default-creds:]
 [note||   ]Factory password still set on web
-[note|| ][note|IDs: ]VDB-2019-85698
+[note|| ][note|IDs: ]CVE-0000-85698
 [note||     ][note|Finding: ]f1
 [note||     ][note|State: ]Unconfirmed
 [note||     ][note|Risk: ]Medium
 [note||_    ]Summary for f1.
 [note|| ][head|web-unpatched:]
 [note||   ]Outdated: known flaw on web
-[note|| ][note|IDs: ]VDB-2020-63313
+[note|| ][note|IDs: ]CVE-0000-63313
 [note||     ][note|Finding: ]f2
 [note||     ][note|State: ]Unconfirmed
 [note||     ][note|Risk: ]Low
 [note||_    ]Summary for f2.
 [note|| ][head|web-default-creds:]
 [note||   ]Factory password still set on web
-[note|| ][note|IDs: ]VDB-2021-54231
+[note|| ][note|IDs: ]CVE-0000-54231
 [note||     ][note|Finding: ]f10
 [note||     ][note|State: ]Confirmed
 [note||     ][note|Risk: ]High
