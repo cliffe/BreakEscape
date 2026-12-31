@@ -33,6 +33,7 @@ import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks } from './attack-order.js';
+import { hailMaryRuns } from './hail-mary.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
@@ -67,6 +68,12 @@ export const MAP_TEXT = Object.freeze({
     lookAgain: 'Look again',
     fullConsole: 'Open the full console',
     noItem: 'Not in your bag right now.',
+    hail: 'Hail Mary',
+    hailStop: 'Stop',
+    hailStopping: 'Stopping...',
+    hailHelp: 'Tries every attack that matches this machine, one after another. Fast, and loud.',
+    hailNone: 'No attack you have is ready for this machine.',
+    hailTrying: (i, n, name) => `Trying ${i} of ${n}: ${name}`,
     worked: 'Worked',
     failed: 'Did not work',
     through: (host) => `through ${host}`
@@ -187,6 +194,8 @@ export class MapRenderer extends PanelsRenderer {
     }
 
     unmount() {
+        this.hailLive?.remove?.();
+        this.hailLive = null;
         this.game?.classList?.remove('nv-game');
         this.closeLog();
         if (this.details?.parentNode) this.details.parentNode.removeChild(this.details);
@@ -212,6 +221,13 @@ export class MapRenderer extends PanelsRenderer {
         if (t?.closest?.('[data-back]') && game.contains(t.closest('[data-back]'))) {
             e.preventDefault?.();
             this.back();
+            return;
+        }
+        const hail = t?.closest?.('[data-hail]');
+        if (hail && game.contains(hail)) {
+            e.preventDefault?.();
+            // The second half of a double press must not stop what the first started
+            if (!(e.detail > 1)) this.ctx?.hailPress?.(hail.closest('[data-panel-host]')?.dataset.panelHost);
             return;
         }
         const more = t?.closest?.('[data-more]');
@@ -259,6 +275,8 @@ export class MapRenderer extends PanelsRenderer {
 
     /** Choose a machine: its panel shows; on a phone it slides over the map. A press on one not scanned scans it. */
     choose(rowId, { press = false } = {}) {
+        if (this.hailRunning()) return false;
+        if (rowId !== this.chosen) this.ctx?.hailClear?.();
         const hit = this.rowOf(rowId);
         if (!hit) return false;
         this.chosen = hit.row.id;
@@ -273,6 +291,7 @@ export class MapRenderer extends PanelsRenderer {
     }
 
     back() {
+        if (this.hailRunning()) return;
         this.panelOpen = false;
         const id = this.chosen;
         this.redraw();
@@ -292,6 +311,8 @@ export class MapRenderer extends PanelsRenderer {
 
     /** An attack picked under a finding picks that finding too (one Run sends both). */
     pickAttack(cardId, alias) {
+        if (this.hailRunning()) return false;
+        this.ctx?.hailClear?.();
         if (!techniqueList(this.view).some(t => t.id === cardId)) return false;
         const hit = alias ? findFinding(this.view, alias) : null;
         if (hit) {
@@ -330,6 +351,70 @@ export class MapRenderer extends PanelsRenderer {
         [...(el?.querySelectorAll?.('.nv-attack-pick:not([disabled])') || [])]
             .find(b => before.includes(b.closest('[data-technique]')?.dataset.technique))?.focus?.();
         return true;
+    }
+
+    hailRunning() { return this.scene?.hail?.running === true; }
+
+    /** The status a screen reader hears: outside the redrawn markup, so it is always on the page. */
+    buildHailLive() {
+        if (this.hailLive || !this.scene?.hailMary) return;
+        const host = this.frame && this.frame !== this.game ? this.frame : this.game?.parentNode;
+        if (!host) return;
+        const live = (host.ownerDocument || document).createElement('div');
+        live.className = 'nv-sr-only nv-hail-live';
+        live.setAttribute('aria-live', 'polite');
+        host.appendChild(live);
+        this.hailLive = live;
+    }
+
+    hailStatus(h) {
+        if (!h) return '';
+        return h.running ? MAP_TEXT.hailTrying(h.tried, h.total, h.name) : h.message;
+    }
+
+    /** A redraw keeps the focus on Stop while a Hail Mary runs, and on the button it leaves behind. */
+    render(view, offers, scene) {
+        const onHail = () => typeof document !== 'undefined' && !!document.activeElement?.hasAttribute?.('data-hail');
+        const had = onHail();
+        const wasRunning = this._hailWasRunning === true;
+        super.render(view, offers, scene);
+        const running = this.hailRunning();
+        this._hailWasRunning = running;
+        this.buildHailLive();
+        if (this.hailLive) {
+            const text = this.hailStatus(this.scene?.hail);
+            if (this.hailLive.textContent !== text) this.hailLive.textContent = text;
+        }
+        const ae = typeof document !== 'undefined' ? document.activeElement : null;
+        // Focus on Unplug, the switch or X is the player's own: left there
+        const lost = !ae || ae === document.body || !!this.game?.contains?.(ae);
+        if (had || (running && (!wasRunning || lost))) this.panelElement(this.chosen)?.querySelector?.('[data-hail]')?.focus?.();
+    }
+
+    /** The Hail Mary parts of a machine's Run bar, when the mission turns it on. */
+    hailParts(row, offered) {
+        const none = { button: '', lines: '' };
+        if (!this.scene?.hailMary) return none;
+        const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
+        const running = h?.running === true;
+        const ready = running || (offered && hailMaryRuns(this.view, row, { workedBy: this.scene.workedBy }).length > 0);
+        const status = h ? this.hailStatus(h) : (offered && !ready ? MAP_TEXT.hailNone : '');
+        const helpId = `nv-hail-help-${this._panelSeq}`;
+        const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
+            + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '');
+        if (!offered && !running) return { button: '', lines };
+        const label = !running ? MAP_TEXT.hail : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
+        const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
+            + `${ready ? '' : ' disabled'}>${escapeHtml(label)}</button>`;
+        return { button, lines };
+    }
+
+    /** While it runs, only Stop (and Unplug, the switch and X) can be pressed. */
+    lockForHail() {
+        if (!this.hailRunning()) return;
+        for (const b of this.game.querySelectorAll?.('.nv-map button, .nv-target button') || []) {
+            if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug')) b.disabled = true;
+        }
     }
 
     /** The ids listed for a weak spot, and those still behind "Show N more". */
@@ -426,6 +511,7 @@ export class MapRenderer extends PanelsRenderer {
         ['.nv-map', '.nv-target'].forEach((sel, i) => { const el = this.game.querySelector?.(sel); if (el && kept[i]) el.scrollTop = kept[i]; });
         this.paintBolts();
         this.placeUnplug();
+        this.lockForHail();
         this.applyPendingStep();
         this.updateDetails();
     }
@@ -715,7 +801,9 @@ export class MapRenderer extends PanelsRenderer {
      */
     runbarHtml(row) {
         const findings = rowFindings(row).filter(f => this.offersAttacks(row, f));
-        if (!findings.length) return '';
+        const hail = this.hailParts(row, findings.length > 0);
+        if (!findings.length && !hail.lines) return '';
+        if (!findings.length) return `<div class="nv-runbar">${hail.lines}</div>`;
         const hit = this.selectedFinding ? findFinding(this.view, this.selectedFinding) : null;
         const mine = hit && hit.row.id === row.id && findings.some(f => f.id === hit.finding.id) ? hit : null;
         const card = mine ? techniqueList(this.view).find(t => t.id === this.selectedTechnique) : null;
@@ -728,7 +816,9 @@ export class MapRenderer extends PanelsRenderer {
         // The bridge and the scene look for the one Use control under [data-techniques]: only the chosen panel has it
         const hook = row.id === this.chosen ? ' data-techniques' : '';
         return `<div class="nv-runbar"${hook}${phase ? ' aria-busy="true"' : ''}>`
-            + `<span class="nv-runbar-pick">${escapeHtml(line)}</span>`
+            + hail.lines
+            + `<span class="nv-runbar-pick"${this.hailRunning() ? ' hidden' : ''}>${escapeHtml(line)}</span>`
+            + hail.button
             + `<button type="button" class="minigame-button network-row-action network-use nv-run" data-action="use"${ready ? '' : ' disabled'}>${escapeHtml(say)}</button></div>`;
     }
 

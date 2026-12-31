@@ -33,6 +33,11 @@ test('weak spots already won, false or fixed are left out; so is a card with no 
     assert.deepEqual(hailMaryRuns(view, r, { workedBy: new Map([['x', { grant: 'credential' }]]) }), []);
 });
 
+test('a weak spot with an unmet need is left out', () => {
+    const r = row([finding('x', { needs: [{ kind: 'fact', label: 'a', met: false }] }), finding('y', { needs: [{ label: 'b', met: true }] })]);
+    assert.deepEqual(pairs(hailMaryRuns(view, r)), ['y.a', 'y.b', 'y.c']);
+});
+
 test('every stop reason', () => {
     const sent = (answer) => ({ sent: true, answer });
     for (const grant of ['session', 'credential']) assert.equal(stopReason(sent({ success: true, grant }), { stopped: true }), 'won');
@@ -42,6 +47,7 @@ test('every stop reason', () => {
     assert.equal(stopReason(sent({ success: true, finding: { status: 'false' } })), null);
     assert.equal(stopReason(sent({ success: false, reason: 'wrong_class' }), { stopped: true }), 'stopped');
     assert.equal(stopReason(sent({ success: false, reason: 'not_responding' })), 'refused');
+    assert.equal(stopReason(sent({ success: false, reason: 'need_unmet' })), null);
     assert.equal(stopReason(sent(null)), 'failed');
     assert.equal(stopReason({ sent: false }), 'failed');
     assert.equal(stopReason({ sent: false, turnedAway: 'after-check' }), 'failed');

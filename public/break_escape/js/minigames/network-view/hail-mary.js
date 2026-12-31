@@ -7,12 +7,12 @@
  * method as the Run button.
  */
 
-import { rowFindings, canTryOn, workedOn, isTechniqueSession, findTechnique, isWrongPick } from './ops-model.js';
+import { rowFindings, canTryOn, workedOn, isTechniqueSession, findTechnique, findingNeeds, isWrongPick } from './ops-model.js';
 import { orderedAttacks } from './attack-order.js';
 
-/** Whether a weak spot is still to be won: not false or fixed, and not already worked (a lost session may be won again). */
+/** Whether a weak spot is still to be won: not false or fixed, nothing missing that it needs, and not already worked (a lost session may be won again). */
 export function stillOpen(view, row, finding, workedBy = null) {
-    if (!canTryOn(view, row, finding)) return false;
+    if (!canTryOn(view, row, finding) || findingNeeds(finding).some(n => n.met !== true)) return false;
     const worked = workedOn(view, finding, workedBy);
     return !worked || (worked.grant === 'session' && !isTechniqueSession(row.session));
 }
@@ -45,13 +45,13 @@ export const gained = (answer) => !!answer && answer.success !== false
  *   'won'     a session or sign-in was gained
  *   'stopped' the player stopped it
  *   'failed'  nothing went out, or no reply came
- *   'refused' a refusal that is not "wrong attack"
+ *   'refused' a refusal that is not "wrong attack" or an unmet need (the scene leaves that finding out)
  *   'end'     the list ran out
  */
 export function stopReason(out, { stopped = false, last = false } = {}) {
     if (gained(out?.answer)) return 'won';
     if (stopped) return 'stopped';
     if (!out?.sent || out.turnedAway || !out.answer) return 'failed';
-    if (out.answer.success === false && !isWrongPick(out.answer)) return 'refused';
+    if (out.answer.success === false && !isWrongPick(out.answer) && out.answer.reason !== 'need_unmet') return 'refused';
     return last ? 'end' : null;
 }

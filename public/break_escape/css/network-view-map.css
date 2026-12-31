@@ -633,6 +633,44 @@
     color: #ffe680;
 }
 
+/* ---------------------------------------- Hail Mary, in the Run bar */
+
+.nv-hail-status,
+.nv-hail-help {
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+.nv-hail-help {
+    font-size: 16px;
+    opacity: 0.8;
+}
+
+.network-view-minigame .nv-hail {
+    min-width: 88px;
+    min-height: 44px;
+    margin-left: auto;
+    border-radius: 0;
+}
+
+.network-view-minigame .nv-hail + .nv-run {
+    margin-left: 0;
+}
+
+.nv-runbar-pick[hidden] {
+    display: none;
+}
+
+.nv-sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
 /* ---------------------------- the commands panel along the frame's bottom */
 
 /* The frame holds the commands sheet on phones */
@@ -969,6 +1007,16 @@
 
     .network-view-minigame .nv-run {
         min-height: 44px;
+    }
+
+    /* A short screen has no room for the help line: kept for screen readers */
+    .nv-hail-help {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
     }
 
     .nv-node-btn {

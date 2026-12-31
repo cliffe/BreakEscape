@@ -95,12 +95,16 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
+import { hailMaryRuns, stopReason } from './hail-mary.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
 import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } from './skin-choice.js';
 
 export { pendingKey };
+
+/** The wait between two Hail Mary runs (ms). */
+export const HAIL_GAP_MS = 400;
 
 /**
  * `creds` in the Terminal: the request a computer sign-in screen's Captured passwords list makes (GET
@@ -228,6 +232,10 @@ export class NetworkViewMinigame extends MinigameScene {
         // The sentence a sweep or scan with no reply keeps on its row in Panels; the Terminal's `show` draws it
         this.rowNotice = '';
         this.view = null;
+        // Hail Mary (the mission's `networkView.hailMary`): the run in hand, or the line the last one left
+        this.hailMary = params?.hailMary === true;
+        this.hailGapMs = Number.isFinite(params?.hailGapMs) ? params.hailGapMs : HAIL_GAP_MS;
+        this.hail = null;
         // Once this view has had an ops block it keeps the Terminal and the switch until it closes (a view opened afresh works it out again)
         this._hadOps = false;
         this.status = 'loading';
@@ -281,6 +289,8 @@ export class NetworkViewMinigame extends MinigameScene {
             perform: (offer, echo) => this.dispatch(offer, echo),
             hintFits: (findingId) => this.hintFits(findingId),
             showKind: (findingId) => this.showKind(findingId),
+            hailPress: (rowId) => this.hailPress(rowId),
+            hailClear: () => this.hailClear(),
             // `render` is handed the raw view: a layout that names a finding's class reads this one
             maskedView: () => this.terminalView(),
             // The map layout's details panel: the console's own log, read-only, and whether the console can open
@@ -700,6 +710,7 @@ export class NetworkViewMinigame extends MinigameScene {
             status: this.statusLine(),
             hint: this.unplugHint(),
             lastGrant: this.lastGrant,
+            ...(this.hailMary ? { hailMary: true, hail: this.hail } : {}),
             footholdId: this.footholdId
         };
     }
@@ -827,6 +838,7 @@ export class NetworkViewMinigame extends MinigameScene {
             rememberPress(name, { urlValue: url, storage });
         } catch (e) { console.warn('[network-view] remembering the skin threw', e); }
         const was = this.mounted;
+        this.stopHail();
         this.skin = name;
         if (this.status === 'ready' && this.view) this.render();
         // A switch made from the Terminal's prompt removed the focused input: the switch takes the focus
@@ -901,6 +913,7 @@ export class NetworkViewMinigame extends MinigameScene {
      */
     async unplugBox({ echo } = {}) {
         if (!this.unplugJack) return { action: 'none' };
+        this.stopHail();
         const out = await this.perform({ action: 'unplug', target: this.unplugJack }, { echo });
         return out.sent ? (out.answer ?? { action: 'error' }) : { action: 'none' };
     }
@@ -1192,7 +1205,7 @@ export class NetworkViewMinigame extends MinigameScene {
      * `perform` for sweep, scan, check, confirm and use; `unplugBox` for unplug; `act` for a row's
      * sign-in, open and look, which are not guarded. Resolves like `perform` for the guarded ones.
      */
-    dispatch(offer, echo) {
+    dispatch(offer, echo, { halted = null } = {}) {
         const action = offer?.action;
         if (action === 'unplug') return this.unplugBox({ echo });
         if (action === 'use') {
@@ -1202,10 +1215,14 @@ export class NetworkViewMinigame extends MinigameScene {
             const said = echo ?? commandFor(offer, this.terminalView()) ?? undefined;
             // While set, Panels keep the Use button busy through the check this press sends
             this.running = offer.ids?.findingId ?? parseUseTarget(offer.target)?.finding ?? null;
-            return runAttack(offer, this.currentOffers(), this.view, (o, i) => this.perform(o, { echo: i === 0 ? said : '' }))
+            // `halted`: a Hail Mary stopped while the check was out sends no attack after it
+            const send = (o, i) => (i > 0 && halted?.()
+                ? Promise.resolve({ sent: false, halted: true })
+                : this.perform(o, { echo: i === 0 ? said : '' }));
+            return runAttack(offer, this.currentOffers(), this.view, send)
                 .then((out) => {
                     this.running = null;
-                    if (out?.turnedAway) this.sayTurnedAway(offer, out.turnedAway);
+                    if (out?.turnedAway && !out.halted) this.sayTurnedAway(offer, out.turnedAway);
                     return out;
                 });
         }
@@ -1225,6 +1242,88 @@ export class NetworkViewMinigame extends MinigameScene {
             this.resyncTerminal();
         }
         return done;
+    }
+
+    // ----- Hail Mary -----
+
+    /** The Hail Mary button: start on this machine, or stop the one running. */
+    hailPress(rowId) {
+        if (this.hail?.running) { this.stopHail(); return; }
+        this.runHail(rowId);
+    }
+
+    /** No run after this one. The one already out still gets its answer. */
+    stopHail() {
+        const h = this.hail;
+        if (!h?.running || h.stopped) return;
+        h.stopped = true;
+        h.wake?.();
+        this.redraw();
+    }
+
+    /** Forget the line the last Hail Mary left. */
+    hailClear() { if (!this.hail?.running) this.hail = null; }
+
+    /**
+     * Every matching attack on one machine, one at a time, each through the Run button's own path
+     * (`dispatch`), so requests, costs, noise and rewards are those of doing it by hand.
+     */
+    async runHail(rowId) {
+        const gone = () => !!(this._reported || this._ending || !this.gameState?.isActive || this.status !== 'ready' || this.mounted !== 'gui');
+        if (!this.hailMary || this.hail?.running || gone()) return;
+        // Weak spots refused for a need the view did not yet show
+        const skip = new Set();
+        const runsNow = () => {
+            const row = this.allRows().find(r => r.id === rowId);
+            if (!row) return [];
+            return hailMaryRuns(this.view, row, { workedBy: this.workedBy }).filter(r => !skip.has(r.findingId));
+        };
+        const key = (r) => JSON.stringify([r.findingId, r.attackId]);
+        let queue = runsNow();
+        if (!queue.length) return;
+        const h = this.hail = { rowId, running: true, stopped: false, tried: 0, total: queue.length, name: '', message: '' };
+        let why = null;
+        let wonOn = null;
+        try {
+            while (!why) {
+                if (h.stopped || gone()) { why = 'stopped'; break; }
+                const open = new Set(runsNow().map(key));
+                queue = queue.filter(r => open.has(key(r)));
+                const next = queue.shift();
+                if (!next) { why = 'end'; break; }
+                const offer = this.currentOffers().find(o => o.action === 'use'
+                    && o.ids?.findingId === next.findingId && o.ids?.techniqueId === next.attackId);
+                if (!offer) continue;
+                h.total = h.tried + 1 + queue.length;
+                h.tried += 1;
+                h.name = findTechnique(this.view, next.attackId)?.name ?? '';
+                this.redraw();
+                const out = await this.dispatch(offer, undefined, { halted: () => h.stopped || gone() });
+                if (!out?.sent) h.tried -= 1;
+                if (out?.answer?.reason === 'need_unmet') skip.add(next.findingId);
+                why = stopReason(out, { stopped: h.stopped, last: !queue.length });
+                if (why === 'won') wonOn = next.findingId;
+                if (!why && !h.stopped && !gone()) {
+                    await new Promise(resolve => {
+                        const timer = setTimeout(resolve, this.hailGapMs);
+                        h.wake = () => { clearTimeout(timer); resolve(); };
+                    });
+                }
+            }
+        } catch (e) {
+            console.warn('[network-view] Hail Mary threw', e);
+            why = 'failed';
+        }
+        h.running = false;
+        h.wake = null;
+        if (this.hail !== h) return;
+        const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;
+        h.message = `${why === 'end' ? 'Nothing got in.' : 'Stopped.'} ${tried}`;
+        // A win says itself in its own box
+        if (why === 'won') this.hail = null;
+        if (this._reported || this._ending) return;
+        this.redraw();
+        if (wonOn && this.mounted === 'gui') this.renderer.focusWin?.(wonOn);
     }
 
     /** A Run the guard turned away (no request for the attack went out): said in the log and on the screen, with what to do. */
@@ -1390,6 +1489,7 @@ export class NetworkViewMinigame extends MinigameScene {
     }
 
     cleanup() {
+        this.stopHail();
         this.stopRefetchTimer();
         this.renderer.unmount();
         // The trip goes on through a handover (a sign-in, a share), so its log stays; any other ending closes it
@@ -1539,7 +1639,8 @@ export function startNetworkViewMinigame(footholdId, { message = null, unplugJac
         footholdId,
         message,
         unplugJack,
-        skin: startingSkin()
+        skin: startingSkin(),
+        hailMary: window.gameScenario?.networkView?.hailMary === true
     });
 }
 
