@@ -365,7 +365,7 @@ test('every code in ops_refusal_codes.json has words; a use refusal shows them f
         not_found: 'Check the name and try again.', not_responding: 'Find out why it is switched off.', not_confirmed: 'Confirm it first.',
         false_positive: 'Try another finding.', no_grant: 'Try another finding.', fixed: 'Look for another way in.',
         wrong_class: 'Read the finding again, then pick another attack.', wrong_product: 'Pick an attack made for this product.',
-        wrong_version: 'Match the advisory in the scan to the version.', need_unmet: 'Get that first, then try again.'
+        wrong_version: 'Pick an attack made for this version, or another finding.', need_unmet: 'Get that first, then try again.'
     };
     for (const code of Object.keys(next)) {
         const line = `${M.REFUSAL_TEXT[code]} ${next[code]}`;
@@ -1210,7 +1210,7 @@ test('a wrong pick says what the technique is for and what the machine shows, an
     assert.equal(say('two'), "Missing updates didn't fit. It's for one thing, or <b>another</b>. This one: the admin page is as it left the factory. Read the finding again, then pick another attack.");
     assert.equal(say('part'), `${M.REFUSAL_TEXT.wrong_class} Read the finding again, then pick another attack.`);
     assert.equal(say('part', 'wrong_family'), 'Missing updates works on: Aye, Bee. This one is: Left-behind accounts. Pick an attack made for this variant.');
-    assert.equal(say('one', 'wrong_version'), `${M.REFUSAL_TEXT.wrong_version} Match the advisory in the scan to the version.`);
+    assert.equal(say('one', 'wrong_version'), `${M.REFUSAL_TEXT.wrong_version} Pick an attack made for this version, or another finding.`);
 });
 
 

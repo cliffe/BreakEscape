@@ -103,11 +103,11 @@ const T = Object.freeze({
     HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s name, as the techniques list shows it. Inside msfconsole, use selects a module.',
     HELP_USE_MSF: 'use <module or number>: select a module (one of your attacks aimed at one finding). Outside msfconsole, use <technique> on <alias> tries a technique.',
     HELP_RUN: 'run (or exploit): run the selected module. An untested finding is checked first; a false one stops there.',
-    HELP_SEARCH: 'search [word]: list the modules. A word can be a product, a host, a finding or an advisory id.',
+    HELP_SEARCH: 'search [word]: list the modules. A word can be a product, a host or a finding.',
     HELP_INFO: 'info: describe the selected module, its finding and its references.',
     HELP_SET: 'set <option> <value>: RHOSTS or RPORT moves the module to another host or port; SESSION picks a session; the rest are labels.',
     HELP_UNSET: 'unset <option>: put an option back as it was.',
-    HELP_SESSIONS: 'sessions: list the sessions you hold.',
+    HELP_SESSIONS: 'sessions: list the sessions you hold. sessions -i <number> opens one.',
     HELP_BACK: 'back: leave the selected module.',
     HELP_SHOW_SHELL: 'show: list what is on this network.',
     HELP_SHOW_MSF: 'show options: list the module options.',
@@ -857,17 +857,28 @@ function doShowMsf(st, args) {
 }
 
 /** Session numbers as `sessions` lists them (framework-console.js sessions): rows with a session shown, in view order. */
-export function sessionRows(view) {
+export function sessionRows(view, alsoId = null) {
     const out = [];
     for (const e of collectView(view).rows) {
         const row = e.row;
         if (out.some(r => r.id === row.id)) continue;
+        // `alsoId`: a row about to hold a session, listed in its place before the view says so
+        if (alsoId !== null && row.id === alsoId) { out.push(row); continue; }
         if (row?.kind !== 'pc' || !isObj(row.session) || row.responding === false) continue;
         if (row.remoteSignIn === false && row.session.openHere !== true) continue;
         if (row.session.via === 'claim') continue;
         out.push(row);
     }
     return out;
+}
+
+/** `sessions` lists; `sessions -i <n>` opens the session with that number, as `open <host>` does. */
+function doSessions(st, args) {
+    if (args[0] !== '-i') return needNoMore(args) || { kind: 'local', name: 'msf.sessions', args: {} };
+    if (args.length > 2) return message(T.ONE_TARGET);
+    const row = sessionRows(st.view)[Number(args[1]) - 1];
+    if (!row) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(args[1] ?? '') }));
+    return doHostVerb(st, 'open', 'open', [row.id], isOpenable);
 }
 
 const OPTION_VALUE_MAX = 40;
@@ -974,7 +985,7 @@ function runCommand(tokens, st) {
         case 'info': return doInfo(st, args);
         case 'set': return doSet(st, args);
         case 'unset': return doUnset(st, args);
-        case 'sessions': return needNoMore(args) || { kind: 'local', name: 'msf.sessions', args: {} };
+        case 'sessions': return doSessions(st, args);
         case 'show': return msf ? doShowMsf(st, args) : (needNoMore(args) || { kind: 'local', name: 'show', args: {} });
         case 'back': {
             if (args.length) return message(T.ONE_TARGET);
@@ -1120,7 +1131,7 @@ function argumentCandidates(st, verb, index, before) {
             if (name === 'SESSION') return sessionRows(st.view).map((r, i) => String(i + 1));
             return [];
         }
-        case 'search': return index === 0 ? unique(st.modules.flatMap(m => [m.alias, m.row.id, slug(m.service?.product), m.advisory].filter(Boolean))) : [];
+        case 'search': return index === 0 ? unique(st.modules.flatMap(m => [m.alias, m.row.id, slug(m.service?.product)].filter(Boolean))) : [];
         case 'show': return index === 0 && st.mode.prompt === 'msf' ? ['options'] : [];
         case 'help': return index === 0 ? [...verbsOf(st.mode.prompt), 'nmap'] : [];
         default: return [];

@@ -76,3 +76,28 @@ test('no hint: search prints the same whatever the finding\'s kind is, and no ve
     // Both attacks are listed, the one that fits and the one that does not
     for (const m of G.modulesOf(view())) assert.match(text(view(), ''), new RegExp(m.module));
 });
+
+test('an advisory id is a reference only: searching for it singles out no attack, and no title or running line names it', async () => {
+    const A = await load('realism/advisory.js');
+    const id = A.advisoryId('h.web.x');
+    const v = view('unpatched');
+    v.techniques.missing_updates = { name: 'Published flaw', itemId: 'c', worksOn: { class: 'unpatched' } };
+    const mods = G.modulesOf(v);
+    assert.ok(mods.some(m => m.attackId === 'missing_updates'));
+    assert.deepEqual(F.search(v, id).map(l => l.map(s => s.text).join('')), ['No modules match.']);
+    for (const m of mods) {
+        const said = [m.module, m.title, ...(m.entry?.checking || []), ...(m.entry?.running || [])].join('\n');
+        assert.doesNotMatch(said, /\{advisory\}|VDB-/);
+    }
+});
+
+test('sessions -i <n> opens that session; a number not listed says so', () => {
+    const v = view();
+    v.networks = [];
+    Object.assign(v.hosts[0], { kind: 'pc', session: { username: 'sam' } });
+    const r = parse('sessions -i 1', MSF, v);
+    assert.equal(r.kind, 'offer', JSON.stringify(r));
+    assert.equal(r.offer.action, 'open');
+    assert.equal(r.offer.ids.hostId, 'h');
+    assert.match(JSON.stringify(parse('sessions -i 2', MSF, v)), /No session 2\./);
+});

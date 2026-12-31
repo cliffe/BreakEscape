@@ -3,7 +3,7 @@ export default Object.freeze({
     id: 'missing_updates',
     console: true,
     module: 'exploit/multi/{proto}/{product_slug}_published_flaw',
-    title: '{product} {version} published flaw ({advisory})',
+    title: '{product} {version} published flaw',
     rank: 'great',
     options: [
         { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host' },
@@ -15,11 +15,11 @@ export default Object.freeze({
     ],
     checking: [
         '[*] {host}:{port} - Reading the version banner',
-        '[*] {host}:{port} - {product} {version}: comparing with {advisory}'
+        '[*] {host}:{port} - {product} {version}: comparing with published flaws'
     ],
     running: [
         '[*] Started listener on 10.20.0.5:4444',
-        '[*] {host}:{port} - Running the {advisory} module against {product} {version}',
+        '[*] {host}:{port} - Running the published-flaw module against {product} {version}',
         '[*] {host}:{port} - Waiting for the target to answer'
     ],
     success: {

@@ -1,3 +1,3 @@
 [prompt|msf > ]use 2; run
 [ok|[+]] You now hold a session on FILES01 as Ian Okafor.
-[note|Open the session to look around.]
+[note|Type open files01 to look around.]

@@ -50,6 +50,7 @@ export const TEMPLATES = Object.freeze([
     '<description> (<alias>)', '<host id> (<address>)',
     '[*] <host>:<port> - Checking whether <alias> is real',
     '[+] <host>:<port> - <alias> is real.', '[-] <host>:<port> - <alias> is not real. <reason>',
+    'Type open <host> to look around.', 'Type sessions -i <n> (or open <host>) to look around.',
     'msf >', 'msf (<module>) >', '$'
 ]);
 
@@ -109,11 +110,11 @@ export function banner() {
     return [[span(BANNER_TEXT, 'head')], note(BANNER_HINT)];
 }
 
-/** `search [word]`: `# Name Disclosure Date Rank Check Description`, matching path, title, alias, host, product or advisory. */
+/** `search [word]`: `# Name Disclosure Date Rank Check Description`, matching path, title, alias, host or product; not advisory ids, which are references only. */
 export function search(view, word = '') {
     const w = str(word).trim().toLowerCase();
     const hits = moduleList(view).filter(m => !w || [
-        m.module, m.title, m.alias, m.row.id, m.row.address, m.service?.product, m.service?.name, m.advisory
+        m.module, m.title, m.alias, m.row.id, m.row.address, m.service?.product, m.service?.name
     ].some(v => str(v).toLowerCase().includes(w)));
     if (!hits.length) return [note(NO_MODULES_TEXT)];
     return table(SEARCH_HEAD, hits.map(m => [m.number, m.module, m.disclosure, m.rank, CHECK_YES_TEXT, `${m.title} (${m.alias})`]));
@@ -219,7 +220,7 @@ function confirmResult(offer, answer, view) {
 
 /** The session number a new session on `row` gets: its place in `sessions` (the next free one when not listed yet). */
 function sessionNumber(view, row) {
-    const list = sessionRows(view);
+    const list = sessionRows(view, row?.id ?? null);
     const at = row ? list.findIndex(r => r.id === row.id) : -1;
     return at >= 0 ? at + 1 : list.length + 1;
 }
@@ -239,8 +240,17 @@ function useSuccess(offer, answer, view, mode) {
     const lines = [...running.slice(-1), ...success].map(l => bracketed(l));
     lines.push(last);
     const next = Object.prototype.hasOwnProperty.call(SUCCESS_NEXT, answer.grant) ? SUCCESS_NEXT[answer.grant] : '';
-    if (next) lines.push(note(next));
+    // Name the command that works on the session just opened, not a general "open it"
+    if (answer.grant === 'session') lines.push(note(openLine(aim.row.id, values.session, mode)));
+    else if (next) lines.push(note(next));
     return lines;
+}
+
+/** The line after a session opens: `open <host>` works at either prompt, `sessions -i <n>` in the framework console. */
+function openLine(host, number, mode) {
+    return mode?.prompt === 'msf'
+        ? `Type sessions -i ${number} (or open ${host}) to look around.`
+        : `Type open ${host} to look around.`;
 }
 
 /** A refusal: the attack's console line for the code (realism failures), then the line both views share, unless it says the same. */

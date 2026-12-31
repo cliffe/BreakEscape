@@ -38,7 +38,7 @@ export const TRY_NEXT = Object.freeze({
     wrong_class: 'Read the finding again, then pick another attack.',
     wrong_family: 'Pick an attack made for this variant.',
     wrong_product: 'Pick an attack made for this product.',
-    wrong_version: 'Match the advisory in the scan to the version.',
+    wrong_version: 'Pick an attack made for this version, or another finding.',
     need_unmet: 'Get that first, then try again.',
     no_answer: ''
 });

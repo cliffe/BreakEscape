@@ -1,2 +1,2 @@
 [ok|[+]] You now hold a session on Second floor printer as Sam.[ok| admin]
-[note|Open the session to look around.]
+[note|Type open print01 to look around.]

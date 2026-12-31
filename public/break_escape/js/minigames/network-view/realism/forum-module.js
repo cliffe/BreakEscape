@@ -3,7 +3,7 @@ export default Object.freeze({
     id: 'forum_module',
     console: true,
     module: 'exploit/multi/{proto}/{product_slug}_recovery_bypass',
-    title: '{product} {version} account recovery bypass ({advisory})',
+    title: '{product} {version} account recovery bypass',
     rank: 'good',
     options: [
         { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host' },
@@ -14,7 +14,7 @@ export default Object.freeze({
     ],
     checking: [
         '[*] {host}:{port} - Reading the {product} build number',
-        '[*] {host}:{port} - Build {version}: comparing with {advisory}'
+        '[*] {host}:{port} - Build {version}: comparing with published flaws'
     ],
     running: [
         '[*] {host}:{port} - Starting account recovery for {user}',
