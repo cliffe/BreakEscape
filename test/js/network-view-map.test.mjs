@@ -101,7 +101,7 @@ test('the Run bar: disabled until an attack is picked, then names it and its wea
     assert.equal(run().disabled, true);
     await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
     assert.equal(run().disabled, false);
-    assert.match(root(h).querySelector('[data-techniques] .nv-runbar-pick').textContent, /^Phishing note on f1$/);
+    assert.match(root(h).querySelector('[data-techniques] .nv-runbar-pick').textContent, /^Phishing note on Web gateway \(f1\)$/);
     h.end();
 });
 
@@ -113,7 +113,10 @@ test('a refused Run leaves a red result box under the finding, which stays throu
     assert.ok(box(), 'a result box');
     assert.equal(box().dataset.result, 'fail');
     assert.match(box().textContent, /\S/);
-    assert.ok(root(h).querySelector('[data-techniques] .nv-runbar-result'), 'the Run bar repeats its first line');
+    const reason = box().querySelector('.nv-result-line').textContent;
+    const panel = root(h).querySelector('.nv-panel:not([hidden])');
+    assert.equal(panel.textContent.split(reason).length - 1, 1, 'the reason is said once, in the box');
+    assert.equal(panel.querySelector('.nv-runbar').textContent.includes(reason), false);
     await click(h, '[data-choose="web01"]');
     await click(h, '[data-choose="web"]');
     assert.ok(box(), 'kept after a redraw');
@@ -191,4 +194,62 @@ test('CSS: square corners, 2px lines, sticky Run bar, phone slide-over with Back
     }
     assert.match(CSS, /@media \(prefers-reduced-motion: reduce\) \{[^@]*transition: none;/);
     for (const m of CSS.matchAll(/font-size:\s*(\d+)px/g)) assert.equal(Number(m[1]) % 16, 0, `font-size ${m[1]}px`);
+});
+
+test('a machine\'s panel is named by its title text, with no attribute holding a name', async () => {
+    const h = await mount(loadFixture('techniques'));
+    for (const panel of root(h).querySelectorAll('.nv-panel[data-panel-host]')) {
+        assert.equal(panel.hasAttribute('aria-label'), false);
+        const title = panel.querySelector(`#${panel.getAttribute('aria-labelledby')}`);
+        assert.ok(title?.textContent.trim(), 'the title it points at has text');
+    }
+    h.end();
+});
+
+test('Look for weak spots turns into the quiet Look again once a service has findings', async () => {
+    const h = await mount(loadFixture('techniques'));
+    const check = root(h).querySelector('[data-panel-host="web"] [data-service] .network-check');
+    assert.ok(check, 'a check button');
+    assert.equal(check.textContent, 'Look again');
+    assert.ok(check.classList.contains('nv-quiet'));
+    h.end();
+});
+
+test('the commands X shows only while open, closes the panel and is remembered', async () => {
+    store.clear();
+    const h = await mount(loadFixture('techniques'));
+    const close = () => root(h).querySelector('[data-details-close]');
+    assert.equal(close().hidden, true);
+    await click(h, '[data-details-toggle]');
+    assert.equal(close().hidden, false);
+    await click(h, '[data-details-close]');
+    assert.equal(root(h).querySelector('.nv-details-log').hidden, true);
+    assert.equal(close().hidden, true);
+    assert.equal(store.get(DETAILS_KEY), 'closed');
+    h.end();
+    store.clear();
+});
+
+test('picking an attack brings its weak spot to the top of the panel, and each column keeps its scroll', async () => {
+    const h = await mount(loadFixture('techniques'));
+    const proto = window.HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function () {
+        return { top: this.matches?.('[data-finding]') ? 240 : 40, bottom: 0, height: 0, left: 0, right: 0, width: 0 };
+    };
+    try {
+        root(h).querySelector('.nv-map').scrollTop = 30;
+        await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
+        assert.equal(root(h).querySelector('.nv-target').scrollTop, 196, 'the finding at the top of the panel');
+        assert.equal(root(h).querySelector('.nv-map').scrollTop, 30, 'the map kept where it was');
+    } finally {
+        proto.getBoundingClientRect = real;
+    }
+    h.end();
+});
+
+test('CSS: Test shares the tags\' line, Scan comes first, and the upright title never breaks inside a word', () => {
+    assert.match(CSS, /\.nv-target \.network-finding > \.network-finding-head,\s*\.nv-target \.network-finding > \.network-confirm \{\s*flex: 0 1 auto;/);
+    assert.match(CSS, /\.network-row-control > \.network-scan \{\s*order: -1;/);
+    assert.match(CSS, /\.console-title \{[^}]*overflow-wrap: normal;/);
 });
