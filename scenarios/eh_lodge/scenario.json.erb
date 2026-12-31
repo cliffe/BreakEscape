@@ -2600,7 +2600,7 @@
           ]
         },
         <%# Office life slice 1: the members' supper sideboard (the "as-type:sideboard" slot, x 7.6-9.0, top y 5.24). Tea, coffee and
-            water from the urn; something to eat from the stand. Standing uses, served from the west side. Literal JSON, every deal. %>
+            water from the urn (west side); something to eat from the stand (east end, so the two queues do not share a spot). Standing uses. Literal JSON, every deal. %>
         {
           "type": "notes",
           "id": "lodge_hall_urn", "noticeStyle": "panel",
@@ -2628,7 +2628,7 @@
             "restores": 50,
             "useSeconds": 35,
             "capacity": 2,
-            "useFrom": { "dx": -1.4, "dy": 0.6 }
+            "useFrom": { "dx": 0.9, "dy": 0.5 }
           }
         },
         {
@@ -4053,7 +4053,7 @@
           "takeable": false,
           "position": { "x": 7.8, "y": 5.3 },
           "sprite": "lodge_cafe_set1",
-          "affordance": { "satisfies": ["fresh_air"], "restores": 60, "useSeconds": 40, "capacity": 2, "seat": "stay", "chatter": "cooler", "useFrom": { "dx": -0.6, "dy": 0.8 } }
+          "affordance": { "satisfies": ["fresh_air"], "restores": 60, "useSeconds": 40, "capacity": 2, "seat": "stay", "chatter": "cooler", "useFrom": { "dx": 1.0, "dy": 0.8 } }
         },
         {
           "_comment": "The wall lantern in the room map: this object claims it so its flame goes out with the lamp. Decor, nothing to tap. Do not name its id anywhere else (that would make it tappable).",
