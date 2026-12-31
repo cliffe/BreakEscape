@@ -23,7 +23,9 @@ test('finding defaults', () => {
     assert.deepEqual(D.findingCli(finding, svc), {
         title: `${OM.classWord(finding.class)} on files`,
         module: 'auxiliary/scanner/file_share/default_creds_f1',
-        script: 'file-share-default-creds'
+        script: 'file-share-default-creds',
+        advisories: ['VDB-2020-17946'],
+        disclosure: '2020-11-10'
     });
 });
 
@@ -43,7 +45,9 @@ test('a decoy and a weakness with no cli get defaults of the same form', () => {
     const web = { name: 'web', label: 'web' };
     const a = D.findingCli(decoy, web), b = D.findingCli(weak, web);
     assert.deepEqual(Object.keys(a), Object.keys(b));
-    assert.deepEqual(Object.keys(a), ['title', 'module', 'script']);
+    assert.deepEqual(Object.keys(a), ['title', 'module', 'script', 'advisories', 'disclosure']);
+    assert.match(a.advisories[0], /^VDB-\d{4}-\d+$/);
+    assert.match(b.advisories[0], /^VDB-\d{4}-\d+$/);
 });
 
 test('hostTarget and rangeSize', () => {
