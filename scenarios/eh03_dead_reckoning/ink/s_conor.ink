@@ -248,7 +248,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Sit 
 * {s_role_con_artist and not conor_done() and not conor_fought() and not pq_finale and not (conor_reward_told and not conor_gift_taken)} [Captain Owusu wants the radio checked. Can I have your toolbox key? #kind:trick]
     Conor Devlin: The captain sent you? Fair enough, mate. Here.
     #give_item:key:conor_toolbox_key
-    Conor Devlin: Cheers. Bring it back when you're done.
+    Conor Devlin: Cheers. Don't lose it, mind.
     -> topics
 + [See you later. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.

@@ -34,8 +34,8 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
     Kit: Not without the captain's say-so. Have a word with her first. She's in her cabin.
     -> hub
 + {s_has_copier and not kit_card_copied} [Can I see your key card a second? #kind:tech] -> copy_card
-* {s_role_con_artist and not pq_finale} [Captain Owusu wants the spares locker checked. What's the code? #kind:trick]
-    Kit: If the captain wants it checked, fine by me. I'll write it down for you.
+* {s_role_con_artist and not pq_finale} [Captain Owusu wants a count of the spares. What's the locker code? #kind:trick]
+    Kit: Fine by me. I'll write it down for you.
     #give_item:notes:kit_spares_note
     Kit: There you go. Don't leave it lying about.
     -> hub
