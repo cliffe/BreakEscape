@@ -1391,3 +1391,17 @@ for (const mode of ['show', 'ask']) {
 test('unset: the panels draw no list under a finding', async () => {
     assert.equal(await askList('', FIT_CARDS), null);
 });
+
+test('a card dropped on an untested finding: confirm, then use only if real; nothing sent without an item', async () => {
+    const sentFor = async (prepare = () => {}) => {
+        setup(ENTRY());
+        await open();
+        prepare();
+        await view().dropCard('factory_defaults', 'f2');
+        await settle();
+        return calls.filter(c => c[0] === 'confirm' || c[0] === 'technique').map(c => c[0]);
+    };
+    assert.deepEqual(await sentFor(), ['confirm', 'technique'], 'proved real, then used');
+    assert.deepEqual(await sentFor(() => { confirmImpl = async () => ({ success: true, finding: { ...F2, status: 'false' } }); }), ['confirm'], 'a false finding stops it');
+    assert.deepEqual(await sentFor(() => { view().view.techniques.factory_defaults.itemId = null; }), [], 'no item, nothing sent');
+});
