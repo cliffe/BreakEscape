@@ -1065,12 +1065,14 @@
     "beatrix_bow",
     "beatrix_bow_helped",
     "beatrix_bow_twist",
+    "bridge_watch",
     "captain",
     "captain_bow",
     "conor_bow",
     "conor_bow_helped",
     "dev_bow",
     "dev_bow_helped",
+    "engine_laptop",
     "handler",
     "handler_quay",
     "joan_bow",
@@ -1229,12 +1231,15 @@
     "captain_run",
     "clerk",
     "handler",
+    "handler_here",
     "ito_steps",
+    "ito_tablet_svc",
     "karimi_steps",
     "kit",
     "pilar",
     "r_deep_1",
     "r_deep_2",
+    "recorder_svc",
     "solheim_steps"
    ]
   },
@@ -9846,6 +9851,13 @@
     "ded_pq_nkem",
     "ded_pq_ross",
     "ded_pq_vale"
+   ]
+  },
+  "test_show_item": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "clerk"
    ]
   },
   "test_side_door_gate": {

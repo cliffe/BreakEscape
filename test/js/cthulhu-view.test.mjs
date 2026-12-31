@@ -1160,3 +1160,45 @@ test('run deck art set: loads the city and the hull sheet beside the room pictur
         assert.deepEqual(size(f.url), wh, `${key}: ${f.url}`);
     }
 });
+
+// INV1: the view is made at scene create, before the deck room loads. Its depths must follow the deck's real position,
+// or the sky, sea and hull lie over everyone on the deck (feet y + 0.5) until a reload.
+function depthScene() {
+    const nodes = [];
+    const node = () => {
+        const t = { depth: null, destroyed: false };
+        const p = new Proxy(t, { get: (o, k) => (k in o ? o[k] : (...a) => {
+            if (k === 'setDepth') o.depth = a[0];
+            if (k === 'destroy') o.destroyed = true;
+            return p;
+        }) });
+        nodes.push(t); return p;
+    };
+    const handlers = {};
+    return { nodes, handlers, textures: { exists: () => true }, add: { image: node, graphics: node, container: node },
+        make: { graphics: node }, events: { on: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } },
+        cameras: { main: { width: 844, height: 390, flash() {}, shake() {} } }, time: { now: 0 } };
+}
+
+test('depths follow the deck room, not {0, 0}, when the view is made before the room loads (INV1)', async () => {
+    const { glimpseDepth } = await import('../../public/break_escape/js/systems/glimpse.js');
+    const cfg = resolveFightConfig({ room: 'run_deck' });
+    const at = { x: 0, y: -2400 };
+    const band = (ns, pos) => { const d = glimpseDepth(16, pos); return ns.filter((n) => n.depth !== null && n.depth !== 100000 && Math.abs(n.depth - d) > 0.01).length; };
+    // Planned position known, room not loaded (scene create on a normal start).
+    globalThis.window = { rooms: {}, roomPositions: { run_deck: at }, roomDimensions: { run_deck: { widthTiles: 16 } } };
+    const a = depthScene();
+    const va = createCthulhuView(a, cfg, { reducedMotion: false });
+    assert.equal(band(a.nodes, at), 0, 'made at the deck room\'s planned depth');
+    va.destroy();
+    // Nothing known at create: rebased once the room loads, before anything is drawn over the deck.
+    globalThis.window = { rooms: {} };
+    const b = depthScene();
+    const vb = createCthulhuView(b, cfg, { reducedMotion: false });
+    window.rooms.run_deck = { position: at, map: { width: 16, widthInPixels: 512 } };
+    vb.setVisible(true);
+    b.handlers.update();
+    assert.equal(band(b.nodes, at), 0, 'every node moved to the loaded room\'s depth');
+    assert.ok(b.nodes.every((n) => n.depth === null || n.depth < at.y + 100 || n.depth === 100000), 'nothing left above people on the deck');
+    vb.destroy();
+});

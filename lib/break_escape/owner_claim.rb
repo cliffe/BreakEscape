@@ -104,7 +104,7 @@ module BreakEscape
             next false unless AccessWork.satisfies?(data, o, name)
             # _otherDesk: a judged need never uses somebody else's desk (a borrow comes from a
             # workaround, which needs a failure, handled above)
-            next false if judged && AccessWork.desk?(data, o)
+            next false if judged && AccessWork.desk?(data, o) && AccessWork.affordance(data, o)&.dig('shared') != true
 
             # Any room counts (see the module comment): only a private object's owners
             permitted?(data, owner, o)

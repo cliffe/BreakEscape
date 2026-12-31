@@ -14,12 +14,13 @@
   },
   {
    "lines": {
-    "Narrator": 1
+    "Narrator": 0
    }
   },
   {
    "expect": {
-    "s_debrief_go": true
+    "s_debrief_go": true,
+    "s_fore_heard": true
    }
   },
   {

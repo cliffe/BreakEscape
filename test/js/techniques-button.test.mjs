@@ -75,7 +75,8 @@ test('a held card: the button sits before the menu in the top-right row, with a 
     assert.equal(btn().getAttribute('aria-label'), 'Techniques');
     assert.ok(btn().classList.contains('vm-controls-hud-btn'));
     const img = btn().querySelector('img');
-    assert.equal(img.getAttribute('src'), '/a/objects/technique_card.png');
+    assert.equal(img.getAttribute('src'), `/a/objects/${T.ICON_FILE}`);
+    assert.notEqual(T.ICON_FILE, 'technique_card.png', 'its own icon, not the card face');
     assert.equal(img.alt, '');
     btn().dispatchEvent(new window.Event('mouseenter'));
     assert.equal(globalThis.__label, 'Techniques');
