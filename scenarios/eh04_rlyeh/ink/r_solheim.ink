@@ -37,6 +37,8 @@ VAR solheim_gift_taken = false
 VAR cap_rules_told = false
 VAR r_bridge_pc_bugged = false
 VAR r_bridge_pc_captured = false
+// Start screens: the Con Artist's borrowed-authority ask for the watch login (con_login).
+VAR r_role_con_artist = false
 
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
@@ -84,7 +86,8 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 -> topics
 
 // Six at most, in order: Ask about, the relic slot (ask, then the hand-in while the relic is held), the story mark
-// (greyed until found), the job and the log check (once each), the exit.
+// (greyed until found), the job and the log check (once each), the exit. The Con Artist's login ask shows only once
+// the job is heard, so it takes the job's place.
 // #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
 + {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub
@@ -102,6 +105,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 + {pq_solheim_ready and pq_solheim_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 + {not solheim_done()} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
 * {not solheim_done() and not solheim_job_heard} [What happened on the Skerry? #kind:ask] -> job
+* {r_role_con_artist and solheim_job_heard and not solheim_gift_taken and not solheim_reward_told and not solheim_done() and not pq_solheim_lost and not pq_finale} [The captain wants me on the bridge computer. I need your watch login. #kind:trick] -> con_login
 * {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
 + [I'll leave you to it. #kind:leave]
     {
@@ -129,6 +133,14 @@ Ingrid Solheim: That's on me. So I steer this one and I watch every number.
 ~ r_bridge_pc_captured = true
 Ingrid Solheim: Ten seconds. Watch the heading for me.
 Ingrid Solheim: There. Nothing in that log I didn't know. Back to the wheel.
+-> hub.topics
+
+// Start screens: the Con Artist borrows the captain's authority. She hands over the login she otherwise gives as a
+// thank-you, so the later thank-you gives nothing more (solheim_gift_taken).
+=== con_login ===
+~ solheim_gift_taken = true
+Ingrid Solheim: Captain's orders. Fine. #give_item:notes:solheim_watch_login
+Ingrid Solheim: Sign out when you're done.
 -> hub.topics
 
 // The story mark (unlocked workstation). True whatever her role.
@@ -176,7 +188,12 @@ Ingrid Solheim: Let me see. #quest:solheim
     - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Thank you for the lighthouse model.
     - pq_solheim_wants == "int_charts": Ingrid Solheim: The old chart, thank you, I am grateful.
     }
-    -> solheim_gift ->
+    // After the con she has already handed the login over: a short thanks, no second give.
+    { solheim_gift_taken:
+        Ingrid Solheim: You've had my login already. We're square.
+    - else:
+        -> solheim_gift ->
+    }
     -> errand_done
 - else:
     Ingrid Solheim: Very well, keep it for now.

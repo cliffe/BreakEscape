@@ -45,8 +45,8 @@
       "optional": false
     },
     {
-      "id": "lockpick_set_forensic_examiner_only",
-      "label": "Lockpick set (Forensic examiner only)",
+      "id": "lockpick_set_the_forensic_examiner_only",
+      "label": "Lockpick set (The Forensic Examiner only)",
       "kind": "key",
       "optional": false
     },
@@ -369,8 +369,38 @@
       "optional": false
     },
     {
-      "id": "cred_src_card_missing_updates",
+      "id": "cred_src_card_missing_updates_found",
       "label": "Technique: Missing updates",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_missing_updates",
+      "label": "Technique: Missing updates (The Hacker only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_favour",
+      "label": "Favour for a favour",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_favour",
+      "label": "Technique: Favour for a favour",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_borrowed_authority",
+      "label": "Borrowed authority",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_borrowed_authority",
+      "label": "Technique: Borrowed authority (The Con Artist only)",
       "kind": "item",
       "optional": false
     }
@@ -393,61 +423,61 @@
     },
     {
       "from": "bridge",
-      "to": "lockpick_set_forensic_examiner_only",
+      "to": "lockpick_set_the_forensic_examiner_only",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_spares_drawer",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_distress_locker",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_lifejacket_locker",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_comms_box",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_brooks_satchel",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_karimi_sea_chest",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_kit_bag_solheim",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_kit_bag_brooks",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_kit_bag_bell",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_kit_bag_ito",
       "soft": false
     },
     {
-      "from": "lockpick_set_forensic_examiner_only",
+      "from": "lockpick_set_the_forensic_examiner_only",
       "to": "lock_kit_bag_karimi",
       "soft": false
     },
@@ -763,6 +793,11 @@
       "soft": false
     },
     {
+      "from": "cred_src_card_missing_updates_found",
+      "to": "tech_missing_updates",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_missing_updates",
       "to": "tech_missing_updates",
       "soft": false
@@ -770,6 +805,16 @@
     {
       "from": "tech_missing_updates",
       "to": "weak_bell_laptop_remote_old_remote",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_favour",
+      "to": "tech_favour",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_borrowed_authority",
+      "to": "tech_borrowed_authority",
       "soft": false
     },
     {

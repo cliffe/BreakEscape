@@ -88,6 +88,7 @@ end
   "endGoal": "Find out which of the five are cultists, then sound the muster.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
+  "startScreens": true,
   "narrator": { "id": "narrator", "skipTextValidation": true,
     "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." } },
   "startPosition": { "x": 5.5, "y": 4.75 },
@@ -111,18 +112,28 @@ end
     "maker_account": { "name": "Maker's accounts", "about": "accounts a device was shipped with" }
   },
   "techniques": {
-    "no_password": { "name": "No password set",
+    "no_password": { "name": "No password set", "group": "hacking",
       "summary": "Takes over a machine's remote screen when its owner switched it on and never set a password.",
+      "sentence": "Takes over a remote screen on the ship's Wi-Fi when its owner never set a password.",
       "worksOn": { "class": "misconfig", "families": ["open_screens"] } },
-    "default_logins": { "name": "Default logins",
+    "default_logins": { "name": "Default logins", "group": "hacking",
       "summary": "Signs in with the account a service came with from its maker, wherever nobody has changed it.",
+      "sentence": "Signs in to a machine on the ship's Wi-Fi with the maker's account nobody changed.",
       "worksOn": { "class": "default_creds", "families": ["maker_account"] } },
-    "shared_accounts": { "name": "Shared accounts",
+    "shared_accounts": { "name": "Shared accounts", "group": "hacking",
       "summary": "Guesses a password a whole crew shares, on a machine that never limits the tries.",
+      "sentence": "Guesses the one password a crew shares, on a machine that never limits the tries.",
       "worksOn": { "class": "weak_auth" } },
-    "missing_updates": { "name": "Missing updates",
+    "missing_updates": { "name": "Missing updates", "group": "hacking",
       "summary": "Gets in through a known flaw in an old version of a service, one its maker has since fixed.",
-      "worksOn": { "class": "unpatched" } }
+      "sentence": "Uses a published fault on a machine on the ship's Wi-Fi that has not had its update.",
+      "worksOn": { "class": "unpatched" } },
+    "favour": { "name": "Favour for a favour", "group": "social", "worksOn": { "class": "talk" },
+      "summary": "People who owe you a favour hand things over.",
+      "sentence": "Help someone out, and they hand over things they would normally keep." },
+    "borrowed_authority": { "name": "Borrowed authority", "group": "social", "worksOn": { "class": "talk" },
+      "summary": "Uses the name of someone in charge, so staff do what you ask.",
+      "sentence": "Uses the name of someone in charge, so staff do what you ask without checking." }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
@@ -140,20 +151,32 @@ v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogge
              'observations' => 'A keylogger. Plugged into a keyboard lead, it records what is typed.' }
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'sprite' => 'revolver', 'takeable' => true,
           'observations' => 'A six-shot revolver.' }
+# Start screens: the Hacker's laptop card (its found copy is on the chart table) and the Con Artist's talk card.
+v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Missing updates',
+                           'technique_card' => 'missing_updates', 'sprite' => 'technique_icon_mark-exclamation', 'takeable' => true,
+                           'observations' => "One of your techniques. Use it from the laptop's Networks app." }
 v_roles = [
-  ['examiner', 'Forensic examiner', 'A pick set for small locks, and a print kit that shows which keys on a keypad have been pressed.',
+  ['examiner', 'The Forensic Examiner', 'Evidence: reads what people leave behind.',
    [v_pick.merge('id' => 'r_role_pick'), v_prints.merge('id' => 'r_role_prints')]],
-  ['technician', 'Technician', 'Two keyloggers. Clip one onto a keyboard lead and it records the next password typed there.',
-   [v_logger.merge('id' => 'r_role_logger_a'), v_logger.merge('id' => 'r_role_logger_b')]],
-  ['con_artist', 'Con artist', 'A way of getting people to hand things over, and a copier for key cards.',
+  ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
+   [v_logger.merge('id' => 'r_role_logger_a'), v_logger.merge('id' => 'r_role_logger_b'),
+    { 'type' => 'pin-cracker', 'id' => 'r_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
+      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
+    v_card_missing_updates]],
+  ['con_artist', 'The Con Artist', 'People: more ways to con.',
    [{ 'type' => 'rfid_cloner', 'id' => 'r_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
-      'saved_cards' => [], 'observations' => 'A card copier. Hold it near a key card and it saves a copy.' }]],
-  ['private_eye', 'Private eye', 'A six-shot revolver that drops someone from across a room, and a print kit.',
+      'saved_cards' => [], 'observations' => 'A card copier. Hold it near a key card and it saves a copy.' },
+    { 'type' => 'technique_card', 'id' => 'card_borrowed_authority', 'name' => 'Technique: Borrowed authority',
+      'technique_card' => 'borrowed_authority', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
+      'observations' => 'Use the name of someone in charge, and staff do what you ask.' }]],
+  ['private_eye', 'The Private Eye', 'Reads the scene. Carries a revolver.',
    [v_gun.merge('id' => 'r_role_revolver'), v_prints.merge('id' => 'r_role_prints_pe')]]
 ]
+v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
+                 'private_eye' => 'role_private_eye' }
 %>
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
-    { 'id' => id, 'name' => name, 'summary' => summary, 'items' => items,
+    { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items,
       'startGlobals' => { "r_role_#{id}" => true }.merge(id == 'con_artist' ? { 'r_has_copier' => true } : {}) } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
@@ -168,11 +191,14 @@ v_roles = [
                       "observations": "Networks.", "laptopApp": { "kind": "networks" } },
                     { "type": "notes", "id": "app_osint", "name": "Web search", "takeable": false,
                       "observations": "Web search.", "laptopApp": { "kind": "osint-browser" } } ] },
+<%# Missing updates is the Hacker's (v_roles); every entry here is followed by the favour card, so each takes a comma. %>
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default logins', 'technique_icon_password'],
-    ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette'], ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation']].each_with_index do |(t, n, sp), i| %>
+    ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette']].each do |(t, n, sp)| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
-      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your techniques. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
+      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your techniques. Use it from the laptop's Networks app." },
 <% end %>
+    { "type": "technique_card", "id": "card_favour", "name": "Technique: Favour for a favour", "technique_card": "favour",
+      "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "People who owe you a favour hand things over." }
   ],
   "globalVariables": {
     "se_osint_state": {},
@@ -917,13 +943,18 @@ v_objs = {
                [], v_password.call(v_bridge_login).merge('codeFoundIn' => %w[bridge_login_note incident_card solheim_watch_login])).tap { |h| h['position']['elevation'] = 10 },
     v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
                [v_relic.call('relic_chart', 'Old sea chart', 'An old chart of these waters, soft at the folds.')],
-               v_pin.call(v_chart_locker_code).merge('dustable' => true, 'codeFoundIn' => %w[chart_code_note])),
+               v_pin.call(v_chart_locker_code).merge('dustable' => true, 'codeFoundIn' => %w[chart_code_note bell_locker_note])),
     # HL1: the Skerry's papers lie open on the chart table, front left, a tile from the recorder dock (no lock), so the
     # clerk's call can be made with nothing in hand. They also say where the camp is and that its hut is locked.
     # Spot worked out from the map's table box, not rendered yet.
     v_at.call(v_paper.call('skerry_card', "Skerry's papers",
                            "Survey ship SKERRY. Call sign: 2SKR.\nSupplied from the same ship as the island camp, down the steps south of the landing. The camp's lab hut is kept locked.",
                            "The Skerry's papers, left on the chart table.").merge('sprite' => 'notes1'), 2.95, 5.85)
+      .tap { |h| h['position']['elevation'] = 16 },
+    # Start screens: a spare of the Hacker's card, loose on the chart table's back left, a tile clear of the papers,
+    # the locker and the recorder dock (Ingrid's book takes the front right), so any role has Missing updates.
+    # Spot worked out from the neighbours, not rendered yet.
+    v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 2.4, 4.95)
       .tap { |h| h['position']['elevation'] = 16 },
     v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,'The radio spares drawer.',
                [v_items['solheim_recorder'], v_items['ito_handset'],
@@ -1126,7 +1157,9 @@ end
         <%= v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.5, 3.5,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
-                 'text' => "Bridge PC login: #{v_bridge_login}", 'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
+                 'text' => "Bridge PC login: #{v_bridge_login}",
+                 # The thank-you, or the Con Artist's "the captain wants me on the bridge computer" (r_solheim.ink, con_login).
+                 'giveRequires' => { 'anyOf' => [{ 'serverGlobal' => 'pq_solheim_handed' }, { 'holding' => 'card_borrowed_authority' }] } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)) %>,
         <%= v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 8.25, 3.75,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
@@ -1352,6 +1385,10 @@ end
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.', 'withholdTextUntilGiven' => true,
                  'text' => "Survey laptop: #{v_bell_password}" },
+               # The Con Artist's "the captain wants the chart-table locker checked" (r_bell.ink, locker_code).
+               { 'type' => 'notes', 'id' => 'bell_locker_note', 'name' => 'Chart-table locker code', 'takeable' => true, 'readable' => true,
+                 'noticeStyle' => 'paper', 'observations' => 'The locker code Bell wrote out for you.', 'withholdTextUntilGiven' => true,
+                 'text' => "Chart-table locker: #{v_chart_locker_code}" },
                # Errand thank-you; skipped cleanly if the player already has a print kit.
                v_prints.merge('id' => 'bell_prints', 'onePerType' => true, 'name' => 'Sample brush and powder',
                               'observations' => 'A soft brush and fine powder. Dust a keypad and it shows which keys have been pressed.',
