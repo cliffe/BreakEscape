@@ -299,7 +299,7 @@ module BreakEscape
       assert_not door.key?('requires'), 'a story door has no code'
       assert_equal 'run_deck', data.dig('social', 'deduction', 'accusation', 'finaleRoom'), 'the stamp opens it'
       assert_includes door['lockedHint'], 'sound the muster alarm on the bridge'
-      assert_includes door['lockedHint'], 'Ask the handler', 'for a closing screen shut before the stamp'
+      assert_includes door['lockedHint'], 'Ask the Handler', 'for a closing screen shut before the stamp'
     end
 
     test 'the opening ends on the casebook: the close mapping is the only chat or minigame on that close' do
