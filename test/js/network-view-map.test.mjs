@@ -411,3 +411,17 @@ test('CSS: the map and the full console both take the whole window height, so th
     assert.match(CSS, /\.console-window:has\(\.nv-game\) \{\s*height: min\(880px, 100%\);/);
     assert.match(CSS, /\.console-window:has\(\.network-term\) \{\s*height: min\(880px, 100%\);/);
 });
+
+test('a result left above the view is scrolled back down to, its first line showing', async () => {
+    const h = await mount(loadFixture('techniques'));
+    const renderer = h.view().renderer;
+    const rect = (top, height) => () => ({ top, bottom: top + height, height });
+    const box = { scrollTop: 200, getBoundingClientRect: rect(100, 300) };
+    const said = { getBoundingClientRect: rect(40, 80) };
+    const game = renderer.game;
+    renderer.game = { querySelector: () => box };
+    renderer.showResultBox({ querySelector: () => said });
+    renderer.game = game;
+    assert.equal(box.scrollTop, 136, 'up by the 60px it was above the view, and 4 of space');
+    h.end();
+});

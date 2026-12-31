@@ -460,12 +460,19 @@ export class MapRenderer extends PanelsRenderer {
     showStep(el) {
         const box = this.game?.querySelector?.('.nv-target');
         if (!el || !box || !box.contains(el) || typeof el.getBoundingClientRect !== 'function') return false;
-        const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4;
+        const top = el.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop - 4 - this.headRoom();
         box.scrollTop = Math.max(0, top);
         return true;
     }
 
-    /** The Run's answer is said once, in its box: scroll on until the box clears the Run bar. */
+    /** The height of the panel's head where it stays stuck over the top of the panel (upright phones), else none. */
+    headRoom() {
+        const head = this.panelElement(this.chosen)?.querySelector?.('.nv-panel-head');
+        const view = head?.ownerDocument?.defaultView;
+        return view?.getComputedStyle?.(head).position === 'sticky' ? head.getBoundingClientRect().height : 0;
+    }
+
+    /** The Run's answer is said once, in its box: scroll until the box clears the Run bar, and its first line is in view. */
     showResultBox(finding) {
         const box = this.game?.querySelector?.('.nv-target');
         const said = finding?.querySelector?.('.nv-result');
@@ -474,6 +481,9 @@ export class MapRenderer extends PanelsRenderer {
         const floor = bar ? bar.getBoundingClientRect().top : box.getBoundingClientRect().bottom;
         const over = said.getBoundingClientRect().bottom + 4 - floor;
         if (over > 0) box.scrollTop += over;
+        // A redraw that keeps the old scroll can leave the box above the view (a win takes the attack cards away)
+        const under = box.getBoundingClientRect().top + this.headRoom() + 4 - said.getBoundingClientRect().top;
+        if (under > 0) box.scrollTop -= under;
         return true;
     }
 
