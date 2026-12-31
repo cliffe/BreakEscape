@@ -36,6 +36,7 @@ require_relative 'validate_found_codes'
 require_relative 'validate_laptop_apps'
 require_relative 'validate_tray_pins'
 require_relative 'validate_heard_techniques'
+require_relative 'validate_show_item'
 require_relative 'validate_log_rows'
 require_relative 'validate_network_ops'
 require_relative 'validate_privilege'
@@ -2367,6 +2368,7 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
         issues.concat(check_ink_dialogue_hazards(ink_lines, source_ink_path, valid_speakers))
         issues.concat(check_ink_set_tags(ink_lines, source_ink_path))
         issues.concat(check_ink_heard_tags(ink_lines, source_ink_path, json_data))
+        issues.concat(check_ink_show_item_tags(ink_lines, source_ink_path, json_data))
         issues.concat(realism_skin_ink_wording(ink_lines, source_ink_path)) if realism_skin_uses_services?(json_data)
       rescue => e
         # Non-fatal — file was already compiled successfully above

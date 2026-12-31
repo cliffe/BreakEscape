@@ -293,3 +293,7 @@ test('restore wiring: only the server-inventory loop restores notes, before the 
     assert.ok(loop < call && call < fallback);
     assert.equal((invSrc.match(/restoreNoteFromSave\(itemData\)/g) || []).length, 1);
 });
+
+test('#show_item is presentation: not flushed on close, skip or reopen', () => {
+    assert.deepEqual(splitReplyTags(['show_item:key']), { state: [], presentation: ['show_item:key'] });
+});
