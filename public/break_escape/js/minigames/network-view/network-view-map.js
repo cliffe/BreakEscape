@@ -163,6 +163,7 @@ export class MapRenderer extends PanelsRenderer {
         // A hint that got no reply, by finding id: said by the attacks until it is asked again
         this.hintError = new Map();
         this.wonAt = 0;
+        this.lastResultId = null;
         this.detailsOpen = readDetailsOpen();
         this.details = null;
         this.logPanel = null;
@@ -575,11 +576,16 @@ export class MapRenderer extends PanelsRenderer {
         return glance + this.kindHtml(f) + this.attacksHtml(row, f) + this.resultHtml(row, f);
     }
 
+    /** Whether a weak spot still lists attacks to pick: not false or fixed, and not already worked. */
+    offersAttacks(row, f) {
+        if (!canTryOn(this.view, row, f)) return false;
+        const worked = workedOn(this.view, f, this.scene?.workedBy);
+        return !worked || (worked.grant === 'session' && !isTechniqueSession(row.session));
+    }
+
     /** The held attacks, as picks (one is chosen; the panel's Run runs it). */
     attacksHtml(row, f) {
-        if (!canTryOn(this.view, row, f)) return '';
-        const worked = workedOn(this.view, f, this.scene?.workedBy);
-        if (worked && (worked.grant !== 'session' || isTechniqueSession(row.session))) return '';
+        if (!this.offersAttacks(row, f)) return '';
         const mode = hintMode(this.view);
         const show = mode === 'show';
         const asked = this.hintFitsBy.get(f.id) || null;
@@ -626,7 +632,8 @@ export class MapRenderer extends PanelsRenderer {
     resultHtml(row, f) {
         const r = this.results.get(f.id);
         if (!r) return '';
-        const open = r.ok && row.kind === 'pc' && hostAction(row) === 'open'
+        // Only the win that opened the machine offers to open it
+        const open = r.ok && r.grant === 'session' && row.kind === 'pc' && hostAction(row) === 'open'
             ? `<button type="button" class="minigame-button network-row-action nv-result-open" data-action="open">${escapeHtml(this.controlText('open', row.id).text)} ${escapeHtml(row.host || row.name || '')}</button>` : '';
         return `<div class="nv-result nv-result-${r.ok ? 'ok' : 'fail'}" role="status" data-result="${r.ok ? 'ok' : 'fail'}">`
             + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : MAP_TEXT.failed}</p>`
@@ -639,10 +646,10 @@ export class MapRenderer extends PanelsRenderer {
      * machine and weak spot, the one Run button (it tests first, then runs), and the phase while it is out.
      */
     runbarHtml(row) {
-        const findings = rowFindings(row).filter(f => canTryOn(this.view, row, f));
+        const findings = rowFindings(row).filter(f => this.offersAttacks(row, f));
         if (!findings.length) return '';
         const hit = this.selectedFinding ? findFinding(this.view, this.selectedFinding) : null;
-        const mine = hit && hit.row.id === row.id ? hit : null;
+        const mine = hit && hit.row.id === row.id && findings.some(f => f.id === hit.finding.id) ? hit : null;
         const card = mine ? techniqueList(this.view).find(t => t.id === this.selectedTechnique) : null;
         const phase = mine ? runPhase(this.offers, mine.finding.id, this.scene?.running) : null;
         const pending = mine && card ? this.isPending('use', useTarget(card.id, mine.finding.id)) : false;
@@ -667,7 +674,10 @@ export class MapRenderer extends PanelsRenderer {
         const seen = this.ctx?.maskedView?.() || this.view;
         if (action === 'use' || action === 'confirm') {
             const findingId = action === 'use' ? parseUseTarget(offer.target)?.finding : offer.target;
-            if (findingId) this.noteRunResult(action, offer, answer, findingId, seen);
+            if (findingId) {
+                this.lastResultId = findingId;
+                this.noteRunResult(action, offer, answer, findingId, seen);
+            }
         }
         if (action === 'scan' && answer && answer.success !== false && !this.chosen) this.chosen = offer.target;
         super.showResult(offer, answer, scene);
@@ -724,7 +734,7 @@ export class MapRenderer extends PanelsRenderer {
         if (answer && answer.success !== false) {
             // A record grant is already said on the finding itself; the box keeps to "Worked"
             const got = answer.grant === 'record' ? '' : useResultText(answer, seen, hostId);
-            this.results.set(findingId, { ok: true, lines: [got, SUCCESS_NEXT[answer.grant] || ''] });
+            this.results.set(findingId, { ok: true, grant: answer.grant, lines: [got, SUCCESS_NEXT[answer.grant] || ''] });
             this.wonAt = Date.now();
             return;
         }
@@ -771,8 +781,8 @@ export class MapRenderer extends PanelsRenderer {
 
     /** The commands take room from the map and panel: a Run's answer stays in view. */
     keepResultInView() {
-        const said = this.panelElement(this.chosen)?.querySelector?.('.nv-result');
-        if (said) this.showResultBox(said.closest('[data-finding]'));
+        const el = this.findingElement(findFinding(this.view, this.lastResultId)?.finding.alias);
+        if (el?.querySelector?.('.nv-result')) this.showResultBox(el);
     }
 
     /** The panel is hidden with no log (a view with no ops); the log is drawn only while it is open. */

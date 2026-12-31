@@ -290,7 +290,7 @@ test('select a finding, select a card, Use: one request through perform with the
     assert.deepEqual(named('network_technique_used'), [{ findingId: 'print01.web.factory_login', techniqueId: 'factory_defaults', grant: 'credential' }]);
     assert.equal(events.filter(([e]) => e === 'network_technique_used:print01.web.factory_login').length, 1);
     assert.ok(calls.filter(c => c[0] === 'network').length >= 2, 'the refetch ran after the success');
-    assert.equal(useBtn().disabled, false, 'picked pair stays so the card can be used again');
+    assert.equal(useBtn().disabled, true, 'the weak spot has worked: nothing left to run on it');
 });
 
 test('the keyboard path: every control of the path is a focusable button and Enter on each works', async () => {
@@ -795,6 +795,14 @@ test('phone width: the message after Use (a grant and a refusal) and after a sca
     await pick('f1', 'factory_defaults');
     log = stubScroll();
     stubRects(t);
+    log.length = 0;
+    target().scrollTop = 0;
+    techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'not_found' } }); };
+    useBtn().click();
+    await settle();
+    assert.ok(q('[data-finding="f1"] .nv-result-fail .nv-result-line').textContent, 'the refusal is worded in the Run’s box');
+    assert.ok(target().scrollTop >= 296, 'refusal message');
+    log.length = 0;
     target().scrollTop = 0;
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: true });
     useBtn().click();
@@ -803,13 +811,6 @@ test('phone width: the message after Use (a grant and a refusal) and after a sca
     assert.ok(line.textContent, 'the grant is worded');
     assert.ok(q('[data-finding="f1"] .nv-result-line').textContent, 'and said in the Run’s result box');
     assert.ok(target().scrollTop >= 296, 'grant message');
-    log.length = 0;
-    target().scrollTop = 0;
-    techImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'not_found' } }); };
-    useBtn().click();
-    await settle();
-    assert.ok(q('[data-finding="f1"] .nv-result-fail .nv-result-line').textContent, 'the refusal is worded in the Run’s box');
-    assert.ok(target().scrollTop >= 296, 'refusal message');
     log.length = 0;
     view().showNotice(null);
     assert.equal(log.length, 0, 'clearing a notice scrolls nothing');
@@ -1185,7 +1186,7 @@ hintsTest('a hinted card does not repeat its own name, and the map says nothing 
     const talk = { ...CARD_B, families: [{ id: 'other', name: 'Something else' }], worksOn: { class: 'talk' } };
     await mount(ENTRY({ techniqueHints: 'ask', techniques: { factory_defaults: card, old_firmware: talk } }));
     assert.deepEqual(at('factory_defaults', '.network-technique-type'), []);
-    assert.deepEqual(at('factory_defaults', '.network-technique-mastery'), ['Worked on 0 of 2 machines']);
+    assert.deepEqual(at('factory_defaults', '.network-technique-mastery'), [], 'not used yet: no progress line');
     assert.deepEqual(at('factory_defaults', '.network-technique-works'), []);
     assert.deepEqual(at('old_firmware', '.network-technique-works'), []);
     assert.deepEqual(at('old_firmware', '.network-technique-mastery'), []);

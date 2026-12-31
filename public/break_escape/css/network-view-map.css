@@ -555,11 +555,18 @@
 /* -------------------------------------------- the result of the last Run */
 
 .nv-result {
+    box-sizing: border-box;
+    min-width: 0;
     margin-top: 6px;
     padding: 6px 8px;
     border: 2px solid #3f7d4e;
     background: #12261a;
     scroll-margin-bottom: 64px;
+}
+
+/* The win's box says it: not said a second time under it */
+.nv-target .network-finding:has(> .nv-result-ok) > .network-finding-worked {
+    display: none;
 }
 
 .nv-result-fail {
