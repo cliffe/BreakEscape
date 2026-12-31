@@ -95,8 +95,8 @@ test('one layout per answer shape', () => {
         [sweepOffer, { success: true, network: { id: 'lab_net', swept: true, hosts: clone(swept.hosts) } }, swept, 'Nmap done'],
         [scanOffer, { success: true, host: clone(row(swept, 'print01')) }, swept, 'Brackley PrintPanel'],
         [checkOffer, { success: true, hostId: 'print01', service: 'web', findings: [] }, swept, VT.NO_FINDINGS_TEXT],
-        [confirmOffer('f2'), { success: true, finding: OM.findFinding(states, 'f2').finding }, states, 'vulnerable'],
-        [confirmOffer('f3'), { success: true, finding: OM.findFinding(states, 'f3').finding }, states, 'not vulnerable'],
+        [confirmOffer('f2'), { success: true, finding: OM.findFinding(states, 'f2').finding }, states, 'f2 is real'],
+        [confirmOffer('f3'), { success: true, finding: OM.findFinding(states, 'f3').finding }, states, 'is not real'],
         [useOffer('f1'), { success: true, grant: 'session', session: { displayName: 'Sam' } }, states, 'Sam'],
         [useOffer('f1'), { success: true, grant: 'session', session: { displayName: 'Sam', access: 'admin' } }, states, 'admin'],
         [useOffer('f1'), { success: true, grant: 'credential' }, states, 'saved sign-in'],
@@ -119,8 +119,10 @@ test('a refusal writes its words and no table', () => {
             const before = log.lines.length;
             FMT.recordResult(log, offer, { success: false, reason: code }, states);
             const added = text(log.lines.slice(before));
-            assert.equal(added.length, 1, `${offer.action} ${code}`);
-            assert.ok(added[0].includes(OM.refusalText(code)), `${offer.action} ${code}`);
+            // A check or an attack also gets the console's own line first; the line both views share is last
+            const most = ['confirm', 'use'].includes(offer.action) ? 2 : 1;
+            assert.ok(added.length >= 1 && added.length <= most, `${offer.action} ${code}: ${added.join(' / ')}`);
+            assert.ok(added.join('\n').includes(OM.refusalText(code)), `${offer.action} ${code}: ${added.join(' / ')}`);
         }
     }
     const log = fresh();

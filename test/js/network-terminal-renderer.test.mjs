@@ -236,20 +236,20 @@ test('folding uses the hidden attribute only', () => {
     assert.equal(list.hasAttribute('hidden'), false);
 });
 
-test('history walks 20 entries with up and down and keeps the draft', () => {
+test('history walks HISTORY_MAX entries with up and down and keeps the draft', () => {
     const t = setup(viewOf('swept_hosts'));
-    for (let i = 0; i < 25; i++) t.enter(`nonsense${i}`);
+    for (let i = 0; i < HISTORY_MAX + 5; i++) t.enter(`nonsense${i}`);
     assert.equal(t.r.history.length, HISTORY_MAX);
     t.type('half');
     t.key('ArrowUp');
-    assert.equal(t.input.value, 'nonsense24');
+    assert.equal(t.input.value, `nonsense${HISTORY_MAX + 4}`);
     t.key('ArrowUp'); t.key('ArrowUp');
-    assert.equal(t.input.value, 'nonsense22');
-    for (let i = 0; i < 40; i++) t.key('ArrowUp');
+    assert.equal(t.input.value, `nonsense${HISTORY_MAX + 2}`);
+    for (let i = 0; i < HISTORY_MAX * 2; i++) t.key('ArrowUp');
     assert.equal(t.input.value, 'nonsense5');
     t.key('ArrowDown');
     assert.equal(t.input.value, 'nonsense6');
-    for (let i = 0; i < 40; i++) t.key('ArrowDown');
+    for (let i = 0; i < HISTORY_MAX * 2; i++) t.key('ArrowDown');
     assert.equal(t.input.value, 'half');
 });
 
@@ -411,8 +411,10 @@ test('search numbers and use numbers are one list: use <shown number> picks that
     t.enter('msfconsole');
     t.enter('search f10');
     const shown = t.logText().filter(l => /f10/.test(l) && !/search/.test(l));
-    assert.equal(shown.length, 1, 'one hit ' + JSON.stringify(t.logText()));
-    assert.match(shown[0], new RegExp(`^${target.number}\\s`), 'the hit carries the number use counts');
+    // One hit for each held attack that suits the finding, each carrying the number `use` counts
+    const hits = all.filter(m => m.alias === 'f10');
+    assert.equal(shown.length, hits.length, JSON.stringify(t.logText()));
+    shown.forEach((line, i) => assert.match(line, new RegExp(`^${hits[i].number}\\s`), 'the hit carries the number use counts'));
     t.enter(`use ${target.number}`);
     assert.equal(t.r.testState().mode.module, target.findingId);
     t.enter('check');
@@ -421,11 +423,11 @@ test('search numbers and use numbers are one list: use <shown number> picks that
     assert.equal(t.calls[0][0].ids.findingId, target.findingId);
     for (const row of t.view.hosts) for (const f of row.findings || []) if (f.alias === 'f10') f.status = 'confirmed';
     t.draw();
-    t.enter('set TECHNIQUE phish');
     t.enter('run');
     const last = t.calls[t.calls.length - 1][0];
     assert.equal(last.action, 'use');
     assert.equal(last.ids.findingId, target.findingId);
+    assert.equal(last.ids.techniqueId, target.attackId, 'the module is the attack');
 
     // both lists keep one order even with another block placed before the own one
     const v2 = clone(view);
