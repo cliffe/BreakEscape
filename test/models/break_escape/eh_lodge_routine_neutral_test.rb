@@ -73,6 +73,8 @@ module BreakEscape
         assert_equal base.keys.sort, digests.keys.sort, "seed #{seed}: the same NPCs and objects"
         diff = base.keys.reject { |k| base[k] == digests[k] }
         assert_empty diff, "seed #{seed}: routine fields differ for #{diff.join(', ')}"
+        # needsDepartLimit holds people at their posts by timing alone; the deal never changes it
+        assert_equal self.class.lodge_data['needsDepartLimit'], data['needsDepartLimit'], "seed #{seed}: needsDepartLimit differs"
         (data['globalVariables'] || {}).each { |k, v| changed_globals << k unless base_globals.key?(k) && base_globals[k] == v }
       end
       assert_operator deal_ids.size, :>, 10, 'the seeds give many different deals'
@@ -114,7 +116,8 @@ module BreakEscape
           assert_includes [0, 12], v['jitterPct'], "#{n['id']} #{need} jitterPct"
         end
         first = n['needs'].values.first
-        assert_equal 0, first['jitterPct'], "#{n['id']}: the first need has jitterPct 0" if first.is_a?(Hash)
+        # Suspects only: slice 2D7 gave the staff jitter 12 on every need, to spread their first trips across seeds
+        assert_equal 0, first['jitterPct'], "#{n['id']}: the first need has jitterPct 0" if first.is_a?(Hash) && SUSPECTS.include?(n['id'])
       end
     end
   end

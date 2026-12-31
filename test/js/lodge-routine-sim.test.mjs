@@ -49,6 +49,14 @@ test('prints the measured table', () => {
     }
 });
 
+// needsDepartLimit (npc-needs-depart-limit.js) is read from window.gameScenario; the sim world hands the render over.
+// Proof that it acts here: someone waits at their post in at least one seed (BE0, 31 Dec: count 4 in 20 s).
+test('the lodge sets needsDepartLimit and the sim honours it (depart_wait in the log)', () => {
+    assert.deepEqual(sc.needsDepartLimit, { count: 4, windowS: 20 });
+    const waits = runs.reduce((n, { r }) => n + r.log.filter((e) => e.ev === 'depart_wait').length, 0);
+    assert.ok(waits > 0, `depart_wait events ${waits}`);
+});
+
 test('first trip within two minutes of room wake, for every walker', () => {
     for (const { seed, r } of runs) for (const [id, p] of Object.entries(r.per)) {
         assert.ok(p.firstS !== null && p.firstS <= FIRST_TRIP_MAX_S, `${seed} ${id} first trip ${p.firstS}`);

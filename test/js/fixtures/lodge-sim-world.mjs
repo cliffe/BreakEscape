@@ -190,6 +190,10 @@ export function makeLodgeWorld(sc, opts = {}) {
     return {
         world, emits, globals, pos, objs,
         start(seed) {
+            // Scenario-level settings the engine reads from the page (needsDepartLimit, npc-needs-depart-limit.js):
+            // the live game sets window.gameScenario; node has no window, so the sim hands the rendered scenario over.
+            globalThis.window ??= {};
+            globalThis.window.gameScenario = sc;
             sys = new NPCNeedsSystem(world, { seed, manualClock: true });
             sys.registerAll();
             return sys;
