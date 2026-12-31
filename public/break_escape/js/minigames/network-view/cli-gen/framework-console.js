@@ -18,8 +18,8 @@ import {
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL } from '../view-texts.js';
 import { modulesOf, moduleOf, moduleOptions, moduleValues, sessionRows } from '../terminal-grammar.js';
 import { hostTarget, sessionShown } from './defaults.js';
-import { serviceKind } from '../attack-fit.js';
-import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText } from '../attack-words.js';
+import { serviceKind, noUsualFit } from '../attack-fit.js';
+import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NO_ATTACK_FITS_TEXT } from '../attack-words.js';
 import { realismFor, fill as fillRealism } from '../realism/index.js';
 import FAILURES from '../realism/failures.js';
 
@@ -46,7 +46,7 @@ const INFO_LABELS = Object.freeze({
 /** Every fixed string this generator can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
     BANNER_TEXT, BANNER_HINT, SELECT_FIRST_TEXT, NO_MODULES_TEXT, NO_SESSIONS_TEXT, REFERENCES_TEXT, CHECK_YES_TEXT,
-    CHECK_NOTE_TEXT, DEFENCE_LABEL, ...SEARCH_HEAD, ...OPTIONS_HEAD, ...SESSIONS_HEAD, ...Object.values(INFO_LABELS),
+    CHECK_NOTE_TEXT, DEFENCE_LABEL, NO_ATTACK_FITS_TEXT, ...SEARCH_HEAD, ...OPTIONS_HEAD, ...SESSIONS_HEAD, ...Object.values(INFO_LABELS),
     '<description> (<alias>)', '<host id> (<address>)',
     '[*] <host>:<port> - Checking whether <alias> is real',
     '[+] <host>:<port> - <alias> is real.', '[-] <host>:<port> - <alias> is not real. <reason>',
@@ -148,6 +148,8 @@ export function info(view, mode) {
     );
     const why = falseReason(f);
     if (why) lines.push(labelled('because', why));
+    // Every held attack makes a module where none is a usual fit for the service: say so, as the Panels do
+    if (noUsualFit(view, m.row, f)) lines.push(note(NO_ATTACK_FITS_TEXT));
     return lines;
 }
 

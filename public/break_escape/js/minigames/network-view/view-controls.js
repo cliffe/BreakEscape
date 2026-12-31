@@ -244,6 +244,10 @@ export function runSteps(view, useOffer, list) {
     const findingId = useOffer.ids?.findingId ?? parseUseTarget(useOffer.target)?.finding ?? null;
     const hit = findingId ? findFinding(view, findingId) : null;
     if (!hit || hit.finding.status !== 'unconfirmed') return [useOffer];
+    // A card with no item cannot run, so nothing is sent for it: not even the check. Read from the view as it is now
+    // (an offer may be older), as the scene's guard on the use does; that guard then turns the use away.
+    const card = useOffer.ids?.techniqueId ?? parseUseTarget(useOffer.target)?.card ?? null;
+    if (!techniqueItemId(view, card)) return [useOffer];
     const confirm = (Array.isArray(list) ? list : []).find(o => o?.action === 'confirm' && o.target === hit.finding.id) || null;
     return confirm ? [confirm, useOffer] : [useOffer];
 }

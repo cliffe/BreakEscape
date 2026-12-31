@@ -142,6 +142,9 @@ function setup(entry = {}, { unplug = false } = {}) {
         networkConfirm: async (fid, params) => {
             calls.push(['confirm', fid, params]);
             if (confirmImpl) return confirmImpl(fid, params);
+            // A Run tests an untested finding first: unless a test says otherwise, the check proves it real
+            const found = answer.footholds[0].hosts.flatMap(h => h.findings || []).find(f => f.id === params.findingId);
+            if (found) return { success: true, finding: { ...found, status: 'confirmed' } };
             throw Object.assign(new Error('unset'), { status: 500 });
         },
         networkTechnique: async (fid, params) => {
@@ -305,16 +308,20 @@ test('the keyboard path: every control of the path is a focusable button and Ent
     assert.equal(view().getTestState().selectedTechnique, null, 'picking again lets it go');
 });
 
-test('a card on an unconfirmed finding is sent as it stands, whatever the status; a different card or finding makes its own call', async () => {
+test('a card on an unconfirmed finding is checked, then sent; a different card or finding makes its own call', async () => {
     setup(ENTRY());
     await open();
     const d1 = deferred();
     techImpl = (fid, p) => (p.itemId === 'card_a_item' ? d1.p : Promise.resolve({ success: false, reason: 'not_confirmed' }));
     await pick('f2', 'factory_defaults');
     useBtn().click();
-    assert.equal(techCalls().length, 1);
-    assert.equal(techCalls()[0][2].findingId, 'print01.web.old_banner');
+    assert.equal(techCalls().length, 0, 'an untested finding is tested before anything runs');
     useBtn().click();
+    await settle();
+    const ops = () => calls.filter(c => c[0] === 'confirm' || c[0] === 'technique').map(c => [c[0], c[2].findingId]);
+    assert.deepEqual(ops(), [['confirm', 'print01.web.old_banner'], ['technique', 'print01.web.old_banner']], 'one check, then one attack');
+    useBtn().click();
+    await settle();
     assert.equal(techCalls().length, 1, 'the same pair again is one call');
     q('[data-technique="old_firmware"] [data-action="select-technique"]').click();
     useBtn().click();
@@ -1325,17 +1332,17 @@ const fitView = (mode, cards, service = DB) => ({
     hosts: [], networks: [{ id: 'lab_net', name: 'Lab', route: 'up', via: null, swept: true, ops: true,
         hosts: [printerRow({ services: [service], findings: [mkFinding({ service: service.name, id: `print01.${service.name}.x` })] })] }]
 });
+// The console's modules are the attacks: one for each held attack that suits the finding's service
 const consoleLists = (mode, cards, service) => {
     const v = fitView(mode, cards, service);
-    const m = G.modulesOf(v)[0];
-    const sel = { prompt: 'msf', module: m.findingId, technique: null };
-    const offers = [];
-    const said = (line) => (G.parse(line, offers, v, sel).lines || []).join('\n');
+    const mods = G.modulesOf(v);
+    const sel = { prompt: 'msf', module: mods[0].findingId, technique: mods[0].attackId };
+    const text = (lines) => lines.map(l => l.map(s => s.text).join('')).join('\n');
     return {
-        completion: G.complete('set TECHNIQUE ', offers, v, sel).matches,
-        set: said('set TECHNIQUE'),
-        run: said('run'),
-        options: FW.showOptions(v, sel).map(l => l.map(s => s.text).join('')).join('\n')
+        attacks: mods.map(m => m.attackId).sort(),
+        paths: mods.map(m => m.module).sort(),
+        completion: G.complete('use ', [], v, { prompt: 'msf', module: null, technique: null }).matches.sort(),
+        info: text(FW.info(v, sel))
     };
 };
 
@@ -1343,21 +1350,17 @@ for (const mode of DIFFICULTIES) {
     const label = mode || 'unset';
     test(`${label}: the console completes and lists only the attacks that suit the service`, () => {
         const got = consoleLists(mode, FIT_CARDS);
-        assert.deepEqual(got.completion, ['defaults']);
-        assert.equal(got.set, 'TECHNIQUE must be one you hold: defaults');
-        assert.equal(got.run, 'Set TECHNIQUE first. Attacks for this service: defaults');
-        assert.match(got.options, /Factory sign-ins/);
-        assert.doesNotMatch(got.options, /Read in clear|Forum module|Fake page/);
+        assert.deepEqual(got.attacks, ['defaults']);
+        assert.deepEqual(got.completion, got.paths);
+        assert.ok(!got.info.includes(NONE), got.info);
     });
 
     test(`${label}: with no usual fit the console lists all and says so`, () => {
         const { defaults, ...others } = FIT_CARDS;
         const got = consoleLists(mode, others);
-        assert.deepEqual(got.completion, ['module', 'phish', 'sniff']);
-        assert.equal(got.set, `${NONE} TECHNIQUE must be one you hold: module, phish, sniff`);
-        assert.equal(got.run, `${NONE} Set TECHNIQUE first. Attacks for this service: module, phish, sniff`);
-        assert.ok(got.options.includes(NONE), got.options);
-        assert.match(got.options, /Read in clear/);
+        assert.deepEqual(got.attacks, ['module', 'phish', 'sniff']);
+        assert.deepEqual(got.completion, got.paths);
+        assert.ok(got.info.includes(NONE), got.info);
     });
 }
 
