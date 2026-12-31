@@ -1380,7 +1380,13 @@ end
                   { 'eventPattern' => 'global_variable_changed:pq_finale', 'condition' => "globalVars.pq_finale === true && globalVars.pq_#{s}_wronged === true",
                     'unlockTask' => 'r_find_cultists', 'completeTask' => 'r_find_cultists' }.to_json }.join(",\n            ") %>,
             { "eventPattern": "doom_shown", "condition": "data.level >= 35 && globalVars.r_door_said !== true", "onceOnly": true, "setGlobal": { "r_door_said": true },
-              "sendTimedMessage": { "delay": 5000, "message": "It's already moving. Don't let it open any further." } }
+              "sendTimedMessage": { "delay": 5000, "message": "It's already moving. Don't let it open any further." } },
+<%# Office life, appended last. Each person's own hold rows are heard only once their room has loaded. The Handler is
+    always listening, so the saved holds go on here too: after a reload nobody sets off once the muster or the full
+    Door has called them in. %>
+            <%= %w[pq_last_bell s_door_full].map { |g|
+                  { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true",
+                    'setGlobal' => %w[solheim ito brooks bell karimi kit captain pilar].to_h { |s| ["needs_hold_#{s}", true] } }.to_json }.join(",\n            ") %>
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
