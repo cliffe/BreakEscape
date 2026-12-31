@@ -37,6 +37,12 @@
     max-width: 400px;
 }
 
+/* The Attempts Log and the PIN cracker's switch and key (pin-minigame.js). Everywhere but the wide
+   two-column layout below the box is not drawn, so its two panels are rows of the pad as before. */
+.pin-minigame-side {
+    display: contents;
+}
+
 /* Digital Display */
 /* Press Start 2P sizes in this sheet are whole multiples of 8 (8, 16, 24, 48): one font
    pixel per eighth of the size, so anything else smears (slice 7 R5 M2) */
@@ -613,7 +619,8 @@
         justify-items: center;
         max-width: 720px;
     }
-    .pin-minigame-interface > * { grid-column: 1; }
+    .pin-minigame-interface > *,
+    .pin-minigame-side > * { grid-column: 1; }
     /* The MORE BELOW badge sits at the plate's right edge by default (inline style), which here
        is the keypad's column: it covered ENTER. The left edge has no key under it */
     .pin-minigame-game-container > .scroll-cue-below { align-self: flex-start; margin-left: 0 !important; }
@@ -856,7 +863,8 @@
         justify-items: center;
         max-width: none;
     }
-    .pin-minigame-interface > * { grid-column: 1; margin-bottom: 8px; }
+    .pin-minigame-interface > *,
+    .pin-minigame-side > * { grid-column: 1; margin-bottom: 8px; }
     .pin-minigame-interface > .pin-minigame-keypad {
         grid-column: 2;
         grid-row: 1 / -1;
@@ -908,7 +916,8 @@
     }
     .pin-minigame-interface,
     .pin-minigame-interface.pin-minigame-hinted { row-gap: 0; }
-    .pin-minigame-interface > * { margin-bottom: 8px; }
+    .pin-minigame-interface > *,
+    .pin-minigame-side > * { margin-bottom: 8px; }
     .pin-minigame-interface > .pin-minigame-locked-hint { grid-column: 1; grid-row: auto; width: auto; max-width: 100%; align-self: start; }
     .pin-minigame-interface > .pin-minigame-display-container {
         grid-column: 2;
@@ -985,4 +994,55 @@
     justify-content: center;
     width: 100%;
     min-height: 44px;
+}
+
+/* A window at least 900x521 with the PIN cracker fitted: the cracker is a code-breaking game
+   played by comparing guesses, so the Attempts Log gets a column of its own. Left: title, hint,
+   display, message, Captured passwords, dusting and keypad. Right: the log, seven whole rows
+   (7 x 40px + 6 x 8px gaps = 328px) at full height from the start, then the cracker's switch
+   and key. The plate widens to 760px. Phones (520px high and below, 600px wide and below) and
+   pads without the cracker keep the layouts above.
+   Budget at 1280x720 (plate 676px, 12px padding: 652px): title 24 + 8, then the right column
+   30 (log title) + 20 (padding) + 328 + 8 + about 194 (cracker panel) = 580 of 620, and the
+   left column 40 (two-line hint) + 52 + 92 (two-line verdict, two-line hint) + 44 + 212 (keys
+   at 40px) + 4 x 8 = 472, 98 more with the dusting button and its note. */
+@media (min-width: 900px) and (min-height: 521px) {
+    .pin-minigame-game-container:has(.pin-minigame-toggle-container) { max-width: 760px; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        /* the title, six rows on the left, then one that takes any height the right column has over them */
+        grid-template-rows: repeat(7, max-content) 1fr;
+        gap: 8px 24px;
+        align-items: start;
+        justify-items: center;
+        max-width: 720px;
+    }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) > * { grid-column: 1; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) > .pin-minigame-title { grid-column: 1 / -1; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) > .pin-minigame-side {
+        grid-column: 2;
+        grid-row: 2 / -1;
+        align-self: start;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        width: 100%;
+    }
+    /* No title row: the column starts at the top, below the close X */
+    .pin-minigame-interface:has(.pin-minigame-toggle-container):not(:has(> .pin-minigame-title)) > .pin-minigame-side {
+        grid-row: 1 / -1;
+        margin-top: 32px;
+    }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) > .pin-minigame-locked-hint { max-width: 100%; box-sizing: border-box; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-message-sizer,
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-message { max-width: 340px; box-sizing: border-box; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-attempts-container { max-width: none; box-sizing: border-box; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-attempts-log { height: 328px; max-height: 328px; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-toggle-container { box-sizing: border-box; }
+}
+/* Keys back to their 840px size beside the log: the column has the height the 720 rule above took away */
+@media (min-width: 900px) and (min-height: 521px) and (max-height: 840px) {
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-keypad { padding: 14px; }
+    .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-key { min-height: 40px; padding: 8px; }
 }

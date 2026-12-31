@@ -239,3 +239,64 @@ test('sideways phone, 700px and over: the keypad stays at the top of its rows an
     assert.equal(pad.position, 'sticky');
     assert.equal(pad.top, '40px', 'clear of the close X');
 });
+
+// Live look (eh-start shots 48 and 85): at 1280x720 with the cracker the log showed one row, so
+// the guesses could not be compared. A window at least 900x521 with the cracker gets two columns.
+const WIDE = '(min-width: 900px) and (min-height: 521px)';
+const CRACKED = '.pin-minigame-interface:has(.pin-minigame-toggle-container)';
+
+test('wide cracker pad: two columns, the log and cracker on the right, the plate 760px', () => {
+    assert.equal(rule(pin, '.pin-minigame-side')['display'], 'contents', 'other layouts see the panels as rows, as before');
+    assert.equal(rule(pin, '.pin-minigame-game-container:has(.pin-minigame-toggle-container)', WIDE)['max-width'], '760px');
+    const grid = rule(pin, CRACKED, WIDE);
+    assert.equal(grid.display, 'grid');
+    assert.match(grid['grid-template-columns'], /^340px minmax\(0, 1fr\)$/);
+    assert.equal(rule(pin, CRACKED + ' > .pin-minigame-title', WIDE)['grid-column'], '1 / -1');
+    const side = rule(pin, CRACKED + ' > .pin-minigame-side', WIDE);
+    assert.equal(side['grid-column'], '2');
+    assert.equal(side['grid-row'], '2 / -1');
+    assert.equal(side.display, 'flex');
+    assert.equal(rule(pin, CRACKED + ' > *', WIDE)['grid-column'], '1', 'display, message, captured, dust and keys stay left');
+    // the media never reaches phones: sideways (520 high and below) or upright (600 wide and below)
+    assert.ok(pin.includes(`@media ${WIDE} {`));
+});
+
+test('wide cracker pad: the log is seven whole rows tall from the start, and they fit 1280x720', () => {
+    const row = rule(pin, '.pin-minigame-attempt');
+    const rowH = px(row['line-height']) + 16 + 4;   // 40px: 8px padding top and bottom, 2px borders
+    const log = rule(pin, CRACKED + ' .pin-minigame-attempts-log', WIDE);
+    assert.equal(px(log.height), px(log['max-height']), 'fixed: nothing moves as guesses are added');
+    const rows = (px(log.height) + 8) / (rowH + 8);
+    assert.equal(rows, 7, `log shows ${rows} whole rows`);
+    // The plate at 1280x720 is 676px (live shot 48), 12px padding top and bottom
+    // (840px rule). Title row 24px plus the 8px gap, then the right column: log panel padding
+    // (10px x 2), its title (24px) and margin (6px), the log, the 8px gap, and the cracker panel
+    // (52px switch row, 6px gap, five 24px lines of its key, 12px padding, 4px border).
+    const content = 676 - 2 * 12;
+    const right = 20 + 24 + 6 + px(log.height) + 8 + (52 + 6 + 5 * 24 + 12 + 4);
+    assert.ok(32 + right <= content, `right column ${right}px under a 32px title row fits ${content}px`);
+    // Left: two-line hint (40), display (52), a two-line verdict with a two-line hint (92),
+    // Captured passwords (44), keys back at 40px (4 x 40 + 3 x 8 + 2 x 14 = 212), 8px gaps
+    const key = rule(pin, CRACKED + ' .pin-minigame-key', WIDE + ' and (max-height: 840px)');
+    const pad = rule(pin, CRACKED + ' .pin-minigame-keypad', WIDE + ' and (max-height: 840px)');
+    const keypad = 4 * px(key['min-height']) + 3 * 8 + 2 * px(pad.padding);
+    const left = 40 + 52 + 92 + 44 + keypad + 4 * 8;
+    assert.ok(32 + left <= content, `left column ${left}px fits`);
+});
+
+test('the grid layouts that list the pad rows also reach the panels inside the side box', () => {
+    for (const media of ['(max-height: 520px) and (min-width: 700px)', '(max-height: 520px) and (min-width: 601px) and (max-width: 699px)', '(max-height: 500px) and (min-width: 601px)']) {
+        const a = rules(pin, '.pin-minigame-interface > *', media);
+        const b = rules(pin, '.pin-minigame-side > *', media);
+        assert.ok(a.length && b.length, `${media}: both selectors`);
+        assert.deepEqual(Object.assign({}, ...b), Object.assign({}, ...a.filter(r => Object.keys(r).join() === Object.keys(b[0]).join())), media);
+    }
+});
+
+test('the log and cracker panel sit in the side box, after the keypad (tab order: keys, then the log and switch)', () => {
+    const s = js('minigames/pin/pin-minigame.js');
+    assert.match(s, /sideColumn\.className = 'pin-minigame-side'/);
+    assert.match(s, /sideColumn\.appendChild\(attemptsContainer\)/);
+    assert.match(s, /sideColumn\.appendChild\(toggleContainer\)/);
+    assert.ok(s.indexOf('interfaceContainer.appendChild(this.keypadElement)') < s.indexOf('interfaceContainer.appendChild(sideColumn)'));
+});

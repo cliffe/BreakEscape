@@ -64,3 +64,66 @@ test('the message row keeps the newline (pre-line) so the hint sits under the ve
     assert.match(m[1], /white-space:\s*pre-line/);
     assert.doesNotMatch(m[1], /max-height|overflow:\s*hidden/, 'the row grows with the hint, nothing clips');
 });
+
+// Tough promises no hints (display-settings.js: hintLayers false, published as window.beHintLayers).
+const fakeLine = () => ({
+    own: '', kids: [], className: '',
+    get textContent() { return this.own + this.kids.map(k => k.textContent).join(''); },
+    set textContent(v) { this.own = v; this.kids = []; },
+    appendChild(k) { this.kids.push(k); }
+});
+
+function withHintLayers(value, fn) {
+    const had = 'beHintLayers' in window, old = window.beHintLayers;
+    if (value === undefined) delete window.beHintLayers; else window.beHintLayers = value;
+    try { return fn(); } finally { if (had) window.beHintLayers = old; else delete window.beHintLayers; }
+}
+
+const hint = 'Siobhan set this code.';
+
+test('hintLayers false: the verdict shows without the wrongPinHint', () => {
+    withHintLayers(false, () => {
+        assert.equal(failWith({ scenarioData: { wrongPinHint: hint } }), 'Incorrect PIN. 4 attempts remaining.');
+        assert.equal(failWith({ doorProperties: { wrongPinHint: hint } }), 'Incorrect PIN. 4 attempts remaining.');
+    });
+});
+
+test('hintLayers undefined or true: the hint shows exactly as before', () => {
+    for (const v of [undefined, true]) {
+        withHintLayers(v, () => {
+            assert.equal(failWith({ scenarioData: { wrongPinHint: hint } }), `Incorrect PIN. 4 attempts remaining.\n${hint}`, String(v));
+        });
+    }
+});
+
+test('hintLayers false with the cracker: the longer cracker verdict, and no room kept for a hint', () => {
+    const pad = () => {
+        const pin = new PinMinigame({}, { pinLength: 4, hasPinCracker: true, type: 'safe', lockable: { scenarioData: { wrongPinHint: hint } } });
+        pin.messageSizerElement = fakeLine();
+        pin.sizeMessageSlot();
+        return pin;
+    };
+    withHintLayers(false, () => {
+        const pin = pad();
+        assert.deepEqual(pin.wrongPinParts(Infinity), { verdict: "Incorrect PIN. Read the cracker's lights and try again.", hint: '' });
+        assert.equal(pin.messageSizerElement.textContent, "Incorrect PIN. Read the cracker's lights and try again.");
+    });
+    for (const v of [undefined, true]) {
+        withHintLayers(v, () => {
+            assert.deepEqual(pad().wrongPinParts(Infinity), { verdict: 'Incorrect PIN.', hint });
+            assert.equal(pad().messageSizerElement.textContent, `Incorrect PIN.\n${hint}`);
+        });
+    }
+});
+
+test('the setting is read at the wrong PIN, so a Menu change applies at once', () => {
+    const pin = new PinMinigame({}, { pinLength: 4, maxAttempts: 5, type: 'safe', lockable: { wrongPinHint: hint } });
+    pin.displayElement = { classList: { add() {}, remove() {} }, textContent: '' };
+    pin.messageLineElement = fakeLine();
+    pin.messageSizerElement = fakeLine();
+    withHintLayers(true, () => { pin.attemptCount = 1; pin.handleFailure(); });
+    assert.equal(pin.messageLineElement.textContent, `Incorrect PIN. 4 attempts remaining.\n${hint}`);
+    withHintLayers(false, () => { pin.attemptCount = 2; pin.handleFailure(); });
+    assert.equal(pin.messageLineElement.textContent, 'Incorrect PIN. 3 attempts remaining.');
+    assert.equal(pin.messageSizerElement.textContent, 'Incorrect PIN. 4 attempts remaining.', 'the reserved space drops the hint too');
+});

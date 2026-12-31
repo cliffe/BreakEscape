@@ -54,6 +54,12 @@ export function dustSummary(dustSet) {
     return `Dust shows the code uses: ${list}. It does not show the order.`;
 }
 
+/** True only when the hint layers are switched off (Tough): undefined or true leave hints on. */
+export function hintLayersOff() {
+    const w = typeof window !== 'undefined' ? window : globalThis;
+    return w?.beHintLayers === false;
+}
+
 // PIN Minigame Scene implementation
 /**
  * Plain-text result of one guess, for screen readers and the test bridge.
@@ -252,11 +258,9 @@ export class PinMinigame extends MinigameScene {
         const messageSizer = document.createElement('div');
         messageSizer.className = 'pin-minigame-message-sizer';
         messageSizer.setAttribute('aria-hidden', 'true');
-        // The most attempts the line can name: what is left after the first wrong code
-        const longest = this.wrongPinParts(Math.max(this.maxAttempts - 1, 1));
-        this.fillMessage(messageSizer, longest.verdict, longest.hint);
-        // A hinted pad trims the space around the line (pin.css)
-        if (longest.hint) interfaceContainer.classList.add('pin-minigame-hinted');
+        this.interfaceElement = interfaceContainer;
+        this.messageSizerElement = messageSizer;
+        this.sizeMessageSlot();
         messageSlot.appendChild(messageSizer);
         messageSlot.appendChild(this.messageLineElement);
         interfaceContainer.appendChild(messageSlot);
@@ -362,6 +366,12 @@ export class PinMinigame extends MinigameScene {
         
         interfaceContainer.appendChild(this.keypadElement);
         
+        // The Attempts Log and the PIN cracker's switch and key. display: contents, so the layouts
+        // see them as the pad's own rows, except a wide window with the cracker, where they are
+        // the right-hand column beside the keypad (pin.css)
+        const sideColumn = document.createElement('div');
+        sideColumn.className = 'pin-minigame-side';
+
         // Create attempts log
         const attemptsContainer = document.createElement('div');
         attemptsContainer.className = 'pin-minigame-attempts-container';
@@ -382,7 +392,7 @@ export class PinMinigame extends MinigameScene {
         this.attemptsLiveElement.setAttribute('role', 'status');
         attemptsContainer.appendChild(this.attemptsLiveElement);
         
-        interfaceContainer.appendChild(attemptsContainer);
+        sideColumn.appendChild(attemptsContainer);
         
         // Create pin-cracker info leak mode toggle (if pin-cracker is available)
         if (this.hasPinCracker) {
@@ -424,8 +434,9 @@ export class PinMinigame extends MinigameScene {
                 '<span class="pin-minigame-light pin-minigame-light-amber"></span> right digit, wrong place' +
                 '<br>The lights are counts, not positions. No limit on guesses while the cracker is fitted.';
             toggleContainer.appendChild(this.pinCrackerHelpElement);
-            interfaceContainer.appendChild(toggleContainer);
+            sideColumn.appendChild(toggleContainer);
         }
+        interfaceContainer.appendChild(sideColumn);
         
         // Add interface to game container
         this.gameContainer.appendChild(interfaceContainer);
@@ -433,7 +444,11 @@ export class PinMinigame extends MinigameScene {
         this._moreBelow = attachMoreBelowCue(this.gameContainer);
         // The copy of the message follows the scroll: it goes once the message row is back in view
         this.addEventListener(this.gameContainer, 'scroll', () => this.syncMessageFloat({ scrolled: true }), { passive: true });
-        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') this.addEventListener(window, 'resize', () => this.syncMessageFloat());
+        if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+            this.addEventListener(window, 'resize', () => this.syncMessageFloat());
+            // The hint switch changed in the Menu: the reserved message space follows it
+            this.addEventListener(window, 'be:display-settings-changed', () => this.sizeMessageSlot());
+        }
         
         // Add keyboard support
         this.setupKeyboardSupport();
@@ -1134,11 +1149,29 @@ export class PinMinigame extends MinigameScene {
     wrongPinParts(remaining) {
         const lk = this.params?.lockable;
         const raw = lk?.wrongPinHint || lk?.scenarioData?.wrongPinHint || lk?.doorProperties?.wrongPinHint || '';
-        const hint = typeof raw === 'string' ? raw : '';
+        // Tough (and the Menu's hint switch turned off) promises no hints: window.beHintLayers is
+        // exactly false then (ui/display-settings.js), read now so a change in the Menu applies at once
+        const hint = typeof raw === 'string' && !hintLayersOff() ? raw : '';
         if (Number.isFinite(remaining)) {
             return { verdict: `Incorrect PIN. ${remaining} attempt${remaining > 1 ? 's' : ''} remaining.`, hint };
         }
         return { verdict: hint ? 'Incorrect PIN.' : 'Incorrect PIN. Read the cracker\'s lights and try again.', hint };
+    }
+
+    /**
+     * The hidden sizer holds the longest wrong-PIN line, so the keys never move when one comes up.
+     * The hint in it follows the hint switch, so no room is kept for a hint that will not show.
+     */
+    sizeMessageSlot() {
+        const sizer = this.messageSizerElement;
+        if (!sizer) return;
+        // The most attempts the line can name: what is left after the first wrong code
+        const longest = this.wrongPinParts(Math.max(this.maxAttempts - 1, 1));
+        this.fillMessage(sizer, longest.verdict, longest.hint);
+        // A hinted pad trims the space around the line (pin.css)
+        const classes = this.interfaceElement?.classList;
+        if (longest.hint) classes?.add?.('pin-minigame-hinted');
+        else classes?.remove?.('pin-minigame-hinted');
     }
 
     /** Writes the verdict, then any hint in its own smaller element. Text only, never HTML. */
@@ -1172,6 +1205,8 @@ export class PinMinigame extends MinigameScene {
                 maxAttemptsReached: true
             };
         } else {
+            // The hint switch may have changed since the pad opened
+            this.sizeMessageSlot();
             // Show temporary failure message
             const { verdict, hint } = this.wrongPinParts(this.maxAttempts - this.attemptCount);
             // Stays until the next key press, so the player can read it while typing again
