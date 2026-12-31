@@ -654,7 +654,7 @@ flowchart TD
   rc_npc_engine_laptop_91("Engine laptop")
   rc_footlocker_dev_92[["Dev's footlocker"]]
   rc_locker_top_dev_93{"On top"}
-  rc_drawer_key_dev_94{"Small key: Bunk drawer"}
+  rc_drawer_key_dev_94{"Small key: Dev's bunk drawer"}
   rc_case_key_dev_95{"Small key: Document case"}
   rc_boots_dev_96{"Dev's sea boots"}
   rc_shelf_dev_97{"Dev's bunk shelf"}
@@ -664,28 +664,28 @@ flowchart TD
   rc_papers_dev_101{"Papers"}
   rc_footlocker_joan_102[["Joan's footlocker"]]
   rc_locker_top_joan_103{"On top"}
-  rc_drawer_key_joan_104{"Small key: Bunk drawer"}
+  rc_drawer_key_joan_104{"Small key: Joan's bunk drawer"}
   rc_boots_joan_105{"Joan's sea boots"}
   rc_shelf_joan_106{"Joan's bunk shelf"}
   rc_bunk_drawer_joan_107[["Joan's bunk drawer"]]
   rc_keepsake_joan_108{"Wrapped cloth"}
   rc_footlocker_conor_109[["Conor's footlocker"]]
   rc_locker_top_conor_110{"On top"}
-  rc_drawer_key_conor_111{"Small key: Bunk drawer"}
+  rc_drawer_key_conor_111{"Small key: Conor's bunk drawer"}
   rc_boots_conor_112{"Conor's sea boots"}
   rc_shelf_conor_113{"Conor's bunk shelf"}
   rc_bunk_drawer_conor_114[["Conor's bunk drawer"]]
   rc_keepsake_conor_115{"Wrapped cloth"}
   rc_footlocker_luis_116[["Luis's footlocker"]]
   rc_locker_top_luis_117{"On top"}
-  rc_drawer_key_luis_118{"Small key: Bunk drawer"}
+  rc_drawer_key_luis_118{"Small key: Luis's bunk drawer"}
   rc_boots_luis_119{"Luis's sea boots"}
   rc_shelf_luis_120{"Luis's bunk shelf"}
   rc_bunk_drawer_luis_121[["Luis's bunk drawer"]]
   rc_keepsake_luis_122{"Wrapped cloth"}
   rc_footlocker_beatrix_123[["Beatrix's footlocker"]]
   rc_locker_top_beatrix_124{"On top"}
-  rc_drawer_key_beatrix_125{"Small key: Bunk drawer"}
+  rc_drawer_key_beatrix_125{"Small key: Beatrix's bunk drawer"}
   rc_boots_beatrix_126{"Beatrix's sea boots"}
   rc_shelf_beatrix_127{"Beatrix's bunk shelf"}
   rc_bunk_drawer_beatrix_128[["Beatrix's bunk drawer"]]
