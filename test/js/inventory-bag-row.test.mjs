@@ -19,15 +19,17 @@ const row = (page) => page.evaluate(() => {
     const bag = document.getElementById('inventory-bag-button').getBoundingClientRect();
     const arrow = document.getElementById('inventory-more-arrow');
     const y = slots[0].r.top + slots[0].r.height / 2;
-    const takes = (x) => { const at = document.elementFromPoint(x, y); return at === c || c.contains(at); };
+    const clip = C.left + c.clientLeft + c.clientWidth;
+    const A = arrow && !arrow.hidden ? arrow.getBoundingClientRect() : null;
     return {
         ids: slots.map(s => s.id), labels: slots.map(s => s.label).filter(Boolean),
         keys: window.bag.stripItems().map(el => el.scenarioData.id),
         right: C.right, gap: bag.left - C.right, scrollMax: c.scrollWidth - c.clientWidth,
-        partial: slots.some(s => s.r.left < C.right - 1 && s.r.right > C.right + 1),
+        cut: slots.some(s => s.r.left < clip - 1 && s.r.right > clip + 1),
+        arrowHit: !!A && document.elementFromPoint(A.left + A.width / 2, A.top + A.height / 2) === arrow,
+        arrowFrom: A ? A.left - clip : 0, arrowToBag: A ? bag.left - A.right : 0,
         arrow: arrow && !arrow.hidden ? arrow.textContent : '',
-        blankTakes: [C.right - 2, C.right - 30, C.right - 60].every(takes),
-        gunSeen: slots.some(s => s.id === 'gun' && s.r.left >= 0 && s.r.right <= C.right + 0.5),
+        gunSeen: slots.some(s => s.id === 'gun' && s.r.left >= 0 && s.r.right <= clip + 0.5),
     };
 });
 
@@ -40,7 +42,9 @@ for (const [w, h] of PHONES) {
         assert.deepEqual(r.keys, ['notepad', 'phone', 'laptop', 'ring', 'gun', 'lp', 'card'], 'keys 1 to 7 keep their numbers');
         assert.deepEqual(r.labels, [], 'no KIT or PINNED');
         assert.ok(r.gap >= 0 && r.gap <= 8, what);
-        assert.ok(r.scrollMax > 0 && r.partial && r.blankTakes, what);
+        assert.ok(r.scrollMax > 0 && !r.cut, `no slot cut where the row ends: ${what}`);
+        // No casebook: the narrow arrow may lie over the edge of a peeking slot (its own 16px at most)
+        assert.ok(r.arrowHit && r.arrowFrom >= -16 && r.arrowToBag >= 0, `the arrow takes its own tap, short of the Bag: ${what}`);
         assert.equal(r.arrow, '\u25B6', what);
         assert.ok(r.gunSeen, what);
         await page.evaluate(() => { const c = document.getElementById('inventory-container'); c.scrollLeft = c.scrollWidth; window.updateTrayOverflow(); });
@@ -92,13 +96,14 @@ for (const [w, h] of PHONES) {
                         .every(([x, y]) => document.elementFromPoint(x, y) === el);
                     el.style.pointerEvents = '';
                     return { shown: !el.hidden, onTop, bg: s.backgroundColor, border: s.borderTopWidth, w: r.width, h: r.height,
-                        end: document.getElementById('inventory-container').getBoundingClientRect().right - r.right };
+                        toBag: document.getElementById('inventory-bag-button').getBoundingClientRect().left - r.right };
                 });
                 const what = JSON.stringify(a);
                 assert.ok(a.shown && a.onTop, what);
                 assert.match(a.bg, /^rgb\(/, `an opaque plate: ${what}`);
                 assert.equal(a.border, '2px', what);
-                assert.ok(a.w >= 16 && a.h >= 24 && a.end >= 0 && a.end <= 2, what);
+                // No casebook here: the arrow may be narrower than 40px, and then reaches into the Bag's gap
+                assert.ok(a.w >= 16 && a.h >= 40 && a.toBag >= 0 && a.toBag <= 7, what);
                 await page.close();
             });
         }
@@ -110,19 +115,20 @@ test('390x844: a swipe rests on a whole slot, and swipes reach the end', async (
     const cdp = await page.context().newCDPSession(page);
     const at = () => page.evaluate(() => {
         const c = document.getElementById('inventory-container');
-        const pinned = document.getElementById('inventory-container').querySelector(':scope > .tray-phone-pinned').getBoundingClientRect().right;
+        const pinned = Math.max(...[...c.querySelectorAll(':scope > .tray-notepad-pinned, :scope > .tray-phone-pinned, :scope > .tray-item-pinned')]
+            .map(s => s.getBoundingClientRect().right));
         const C = c.getBoundingClientRect();
-        const slots = [...c.querySelectorAll(':scope > .inventory-slot:not(.tray-phone-pinned):not(.tray-notepad-pinned)')].map(s => s.getBoundingClientRect());
+        const slots = [...c.querySelectorAll(':scope > .inventory-slot:not(.tray-phone-pinned):not(.tray-notepad-pinned):not(.tray-item-pinned)')].map(s => s.getBoundingClientRect());
         return { left: c.scrollLeft, end: c.scrollLeft >= c.scrollWidth - c.clientWidth - 1,
             whole: slots.filter(r => r.left >= pinned - 0.5 && r.right <= C.right + 0.5).map(r => Math.round(r.left - pinned)) };
     });
     const y = await page.evaluate(() => { const r = document.querySelector('#inventory-container > .inventory-slot').getBoundingClientRect(); return r.top + r.height / 2; });
     const seen = [];
     for (let i = 0; i < 8; i++) {
-        const to = 300 - 90 - 13 * (i % 3);
-        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 300, y }] });
+        const to = 280 - 90 - 13 * (i % 3);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 280, y }] });
         for (let k = 1; k <= 12; k++) {
-            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 300 + (to - 300) * k / 12, y }] });
+            await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 280 + (to - 280) * k / 12, y }] });
             await page.waitForTimeout(16);
         }
         await page.waitForTimeout(150);
