@@ -775,6 +775,15 @@
   #bond-vis-overlay .bv-footer { display: none; }
 }
 
+/* Upright phones: beside EXIT MISSION the mission name got about eight letters a line and broke
+   inside words. The logo takes the width the name needs (the whole row if it must), and the button
+   drops to the right of the badges, or of its own row where they are hidden. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #bond-vis-overlay .bv-logo { flex: 1 1 auto; }
+  #bond-vis-overlay .bv-header > div[style] { order: 2; flex: 1 1 0; }
+  #bond-vis-overlay .bv-close-btn { order: 3; margin-left: auto; }
+}
+
 /* ── Eldritch Hacker credits (creditsTheme "eldritch") ──────────────────────
    The credits roll over a night sea (js/music/eldritch-sea.js, put on screen by
    eldritch-sea-view.js) in place of the visualiser: only the mission name, the
