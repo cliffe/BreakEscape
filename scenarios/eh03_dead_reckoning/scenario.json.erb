@@ -1037,8 +1037,8 @@ v_locker_extra = { 'joan' => ' Spare overalls, ear defenders and a tin of hand c
                (in_locker ? [drawer_key] : [])),
     v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', 3.9, 1.9, 'A pair of sea boots by the cabin door.'),
     v_look.call("shelf_#{s}", "#{f}'s bunk shelf", 'lodge_book_stack1', 1.2, 1.9, 'A shelf over the bunk, crammed full.'),
-    # The gold rule: the bunk drawer is locked, its key in the owner's own footlocker, so nothing in it is in sight, and
-    # no one thing shuts it and the break-in at work together.
+    # The gold rule: the bunk drawer is shut, so nothing in it is in sight, and no one thing shuts it and the break-in
+    # at work together. Three drawers lock with a key in the footlocker; Joan's is unlocked, Conor's key is on his hooks.
     v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, by,
                v_drawer_open.include?(s) ? "A drawer under the bunk. It has a small lock, but #{f} hasn't bothered to lock it." : 'A drawer under the bunk, with a small key lock.',
                [{ 'type' => 'notes', 'id' => "keepsake_#{s}", 'name' => 'Wrapped cloth', 'takeable' => false, 'readable' => true,
