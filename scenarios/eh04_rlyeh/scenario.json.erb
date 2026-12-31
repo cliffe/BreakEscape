@@ -1656,7 +1656,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
 <%# never fills it. Every source but seen_fight is server-run (askCost, breakInCost, shot noise, accusation.onLost, %>
 <%# earlyCatch). A full bar opens the rite (no X); it is never a loss. Bands hold 8 characters. The marks latch %>
 <%# s_door_ajar, s_door_opening, s_door_gaping and s_door_full for the room lighting variants (B3) and the closing card. %>
-<%# showWhen is set when the opening chat closes (B4). %>
+<%# showWhen is set when the opening chat closes (B4). hideWhen: from Go below on the Door is open, so the bar goes. %>
   "doom": {
     "label": "The Door",
     "description": "How far the Door up the steps has opened. Questions, break-ins and noise open it further.",
@@ -1664,6 +1664,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     "max": 100,
     "start": 20,
     "showWhen": "s_door_shown",
+    "hideWhen": "pq_finale",
     "hideLabelsUntilNear": false,
     "display": { "format": "band", "bands": [
       { "from": 0, "label": "Shut" }, { "from": 35, "label": "Ajar" }, { "from": 55, "label": "Opening" },
