@@ -54,7 +54,7 @@ VAR dev_gift_taken = false
 { dev_met or dev_done(): -> hub }
 ~ dev_met = true
 { dev_fought(): -> hub }
-Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said you'd be up.
+Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain said you'd be along.
 -> hub
 
 === hub ===
@@ -72,11 +72,11 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
 - dev_done():
     {
     - pq_dev_beaten:
-        Dev Raman: Nothing to say. Watch the compass, if you like.
+        Dev Raman: Nothing to say. Go and watch something else.
     - pq_dev_wronged:
         Dev Raman: I've nothing to say to you.
     - else:
-        Dev Raman: I've what I need. I'm staying on this bridge till we get there.
+        Dev Raman: I've what I need. I'm seeing this through till we get there.
     }
 - dev_fought() and not dev_lost_seen:
     ~ dev_lost_seen = true
@@ -255,7 +255,7 @@ Dev Raman: Dev Raman, second officer. I've the bridge tonight. The captain said 
     - dev_done():
         Dev Raman: Go on, then.
     - not dev_cold():
-        Dev Raman: Mind the step on the way down.
+        Dev Raman: Mind how you go.
     }
     -> hub
 
@@ -279,7 +279,7 @@ Dev Raman: Dull work, mostly. I like it that way.
 // His reveal, after the thanks and the key when he is one of them (or on the next talk, from hub).
 === errand_done ===
 ~ dev_found_seen = true
-Dev Raman: Nobody else on this bridge checks my sums.
+Dev Raman: Nobody else aboard checks my sums.
 Dev Raman: I've moved her a degree or two every watch, all the way to the spot.
 Dev Raman: Whatever's down there is coming up to meet us, and I'm the one who brought her.
 -> hub.topics
@@ -302,7 +302,7 @@ Dev Raman: Have my spare key. I've no need of it on watch. #give_item:key:gift_c
 
 === wronged_speech ===
 Dev Raman: I kept the watch and checked the chart. That's all I've done.
-Dev Raman: Get off my bridge.
+Dev Raman: Get away from me.
 ->->
 
 // Opened by the engine 5 s after he is knocked out (npc_ko mapping). Plays the beaten or wronged scene once,

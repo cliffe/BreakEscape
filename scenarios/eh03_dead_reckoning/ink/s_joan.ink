@@ -54,7 +54,7 @@ VAR joan_gift_taken = false
 { joan_met or joan_done(): -> hub }
 ~ joan_met = true
 { joan_fought(): -> hub }
-Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch anything with a dial on it.
+Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't touch anything with a dial on it.
 -> hub
 
 === hub ===
@@ -74,9 +74,9 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     - pq_joan_beaten:
         Joan Kettering: I've said my piece.
     - pq_joan_wronged:
-        Joan Kettering: Out of my engine room.
+        Joan Kettering: Out of my sight.
     - else:
-        Joan Kettering: Don't bother with that panel. It won't listen to you.
+        Joan Kettering: Don't bother with the engine panel. It won't listen to you.
     }
 - joan_fought() and not joan_lost_seen:
     ~ joan_lost_seen = true
@@ -255,7 +255,7 @@ Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch a
     - joan_done():
         Joan Kettering: Go on.
     - not joan_cold():
-        Joan Kettering: Shut the door behind you. It keeps the noise in.
+        Joan Kettering: Mind yourself.
     }
     -> hub
 
