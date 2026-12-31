@@ -1467,7 +1467,7 @@ end
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
       "outdoor": { "openSides": ["north", "west"] },
 <%# A story door: no key or password. The server opens it at the stamp (accusation.finaleRoom), and a reload keeps it open. %>
-      "locked": true, "lockType": "story",      "lockedHint": "No key or card opens this door. It opens when you go below: sound the muster alarm on the bridge, then press Go below. Closed that screen? Ask the handler \"What now?\"",
+      "locked": true, "lockType": "story",      "lockedHint": "No key or card opens this door: sound the muster alarm on the bridge, then press Go below. Closed that screen? Ask the Handler \"What now?\"",
       "connections": { "south": "open_deck" },
 <%# Ending cast: one figure at the rail at any grade, a second that walks the deck unless the night was clean, and the
     captain with her grade line. All hidden until the grade is written; tiles checked against room_eh04k_run_deck's boxes (bow rails, the posts' feet). %>
@@ -1643,13 +1643,13 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "taskId": "r_talk_captain", "title": "Talk to the captain (captain's cabin)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_find_cultists" } },
         { "taskId": "r_find_cultists", "title": "Knock out the ones you're sure are cultists", "type": "manual", "status": "locked", "scored": false },
         { "taskId": "r_call_muster", "title": "Sound the muster alarm (bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_go_below" } },
-        { "taskId": "r_go_below", "title": "Press Go below (muster screen, or ask the handler \"What now?\")", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "r_go_below", "title": "Press Go below (muster screen, or ask the Handler \"What now?\")", "type": "manual", "status": "locked", "scored": false }
       ] },
-    { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Go to the run deck: west from the bridge onto the open deck, then north.", "status": "locked", "order": 2, "scored": false,
+    { "aimId": "r_run", "title": "The run deck", "description": "The muster is over. Get to the run deck.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "r_reach_run_deck", "title": "Go to the run deck (west from the bridge, then north off the open deck)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_use_run" } },
+        { "taskId": "r_reach_run_deck", "title": "Go to the run deck (west from the bridge, then north)", "type": "enter_room", "targetRoom": "run_deck", "status": "active", "scored": false, "onComplete": { "unlockTask": "r_use_run" } },
         { "taskId": "r_use_run", "title": "Do what the captain says (run deck)", "type": "manual", "status": "locked", "scored": false }
       ] },
     { "aimId": "r_verdicts", "title": "Judge each of the five", "description": "Knock out the cultists. Don't hurt anyone else.", "status": "active", "order": 3, "scored": false,

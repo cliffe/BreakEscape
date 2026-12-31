@@ -27,7 +27,7 @@ handler_here: Something called Cthulhu sleeps under it. Thousands of people have
 Background[assets/art_holding/eh04e/rooms/room_eh04g_door_steps.png]:
 handler_here: Up the steps there's a stone door the size of a church. When it's fully open he wakes, and everyone who dreamed that word walks into the sea.
 Background[none]:
-handler_here: In 1925 a steamer rammed him here and got away. The Orme has a bow built for breaking ice, so she can ram him too.
+handler_here: In 1925 a steamer rammed Cthulhu here and got away. The Orme has an icebreaker's bow, so she can ram him too.
 handler_here: Survivors of another stranded ship, the Skerry, walked over the mud this morning. Five of them now crew the Orme, and at least one wants him awake.
 // THE KEY (K1, K2, K3): the three profile lines, word for word as in scenario_brief. r_handler.ink key_again repeats them; change all three places together.
 handler_here: Here's how you know a cultist. Anyone with a pale-gold pendant.
