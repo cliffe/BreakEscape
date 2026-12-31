@@ -1406,3 +1406,26 @@ test('a card dropped on an untested finding: confirm, then use only if real; not
     assert.deepEqual(await sentFor(() => { confirmImpl = async () => ({ success: true, finding: { ...F2, status: 'false' } }); }), ['confirm'], 'a false finding stops it');
     assert.deepEqual(await sentFor(() => { view().view.techniques.factory_defaults.itemId = null; }), [], 'no item, nothing sent');
 });
+
+test('ask: what a layout receives carries no attack class before an attack has run', async () => {
+    serverHints = 'ask';
+    try {
+        const found = mkFinding({ id: 'print01.web.old_banner', alias: 'f2', class: 'unpatched', status: 'unconfirmed', needs: undefined });
+        setup(ENTRY({}, { findings: [found] }));
+        await open();
+        const m = window.MinigameFramework.currentMinigame;
+        const got = [];
+        m.renderer.showResult = (offer, answer) => got.push(answer);
+        assert.match(JSON.stringify(found), /unpatched/);
+        for (const [action, answer] of [['check', { success: true, hostId: 'print01', service: 'web', findings: [found] }],
+            ['confirm', { success: true, finding: { ...found, status: 'confirmed', kindHidden: true } }]]) {
+            const target = action === 'check' ? 'print01:web' : found.id;
+            m.showResult({ action, target, ids: {} }, answer);
+        }
+        assert.equal(got.length, 2);
+        assert.doesNotMatch(JSON.stringify(got), /unpatched/);
+        const seen = m.rendererCtx().maskedView();
+        const listed = [...(seen.hosts || []), ...(seen.networks || []).flatMap(b => b.hosts || [])].flatMap(h => h.findings || []);
+        assert.ok(listed.length && listed.every(f => f.class === undefined), JSON.stringify(listed));
+    } finally { serverHints = null; }
+});

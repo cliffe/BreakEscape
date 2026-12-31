@@ -1034,6 +1034,12 @@ export class NetworkViewMinigame extends MinigameScene {
         this.render();
     }
 
+    /** A layout gets the answer as the log does: in an ask game, no kind the player has not been shown. */
+    resultToRenderer(offer, answer) {
+        const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
+        this.renderer.showResult(offer, said, this.sceneState());
+    }
+
     /** Draws what a finished move left: the unplug's line, a refusal's words, or the answer's rows. */
     showResult(offer, answer) {
         const { action, target } = offer || {};
@@ -1041,7 +1047,7 @@ export class NetworkViewMinigame extends MinigameScene {
             if (answer?.action === 'unplugged' || answer?.action === 'not_planted') return;
             // A refusal is said here, next to the button, not as a toast over the header
             this.noteUnplug(unplugNoticeText(answer));
-            this.renderer.showResult(offer, answer, this.sceneState());
+            this.resultToRenderer(offer, answer);
             return;
         }
         if (!OPS_ACTIONS.includes(action)) return;
@@ -1065,7 +1071,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // Scroll stays, and focus stays with the control's row or the next control (R1 m4): the
             // renderer keeps the scroll across the draw and places the focus in showResult
             this.render();
-            this.renderer.showResult(offer, answer, this.sceneState());
+            this.resultToRenderer(offer, answer);
             // A check that held nothing says so; the view records no "checked" mark of its own
             if (action === 'check' && Array.isArray(answer.findings) && !answer.findings.length) this.showNotice(NO_FINDINGS_TEXT, hostId, key);
             if (action === 'use') {
@@ -1088,7 +1094,7 @@ export class NetworkViewMinigame extends MinigameScene {
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
-        if (!this._reported && !this._ending) this.renderer.showResult(offer, answer, this.sceneState());
+        if (!this._reported && !this._ending) this.resultToRenderer(offer, answer);
     }
 
     /**
