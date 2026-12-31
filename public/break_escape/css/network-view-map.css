@@ -438,6 +438,12 @@
     line-height: 18px;
 }
 
+/* Test: its own width, not a bar across the finding */
+.network-view-minigame .nv-target .network-confirm {
+    align-self: flex-start;
+    width: auto;
+}
+
 /* "Look again": a quiet button once the service has findings */
 .network-view-minigame .nv-target .network-check.nv-quiet {
     border-color: #2d3a44;
@@ -678,7 +684,7 @@
 /* Open, at most a third of the window's height */
 .nv-details-log,
 .nv-details .network-term-log {
-    height: clamp(72px, 26vh, 200px);
+    height: clamp(72px, 24vh, 180px);
     margin: 0 8px 8px;
     padding: 4px 6px;
     overflow-y: auto;
@@ -703,9 +709,61 @@
     color: #868d93;
 }
 
-/* Unplug in the title bar, beside the switch, at every size */
-.network-view-minigame .nv-title-unplug {
+/* Unplug in the title bar, beside the switch, at every size, the same size as the switch */
+.console-titlebar > .nv-title-unplug {
+    flex: none;
+    margin: 0;
+    padding: 4px 12px;
+    font-size: 16px;
     border-radius: 0;
+}
+
+/* The map is a fill layout: the window takes its full height at every size, so a phone gets the whole screen */
+.console-window:has(.nv-game) {
+    height: min(880px, 100%);
+}
+
+@media (max-width: 600px) {
+    .console-titlebar > .nv-title-unplug,
+    .network-view-minigame .console-titlebar > .network-view-skin-switch {
+        padding: 2px 6px;
+    }
+
+    /* Upright phones: the title and X on the first line, Unplug and Console under it */
+    .network-view-minigame .console-titlebar:has(> .nv-title-unplug) {
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+
+    .network-view-minigame .console-titlebar:has(> .nv-title-unplug) > .minigame-close-button {
+        order: 1;
+    }
+
+    .network-view-minigame .console-titlebar:has(> .nv-title-unplug) > :not(button) {
+        flex: 1 0 calc(100% - 64px);
+    }
+
+    .network-view-minigame .console-titlebar:has(> .nv-title-unplug) > .nv-title-unplug,
+    .network-view-minigame .console-titlebar:has(> .nv-title-unplug) > .network-view-skin-switch {
+        order: 2;
+    }
+
+    /* Attacks stack: the button, then what it is for */
+    .nv-attack {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .nv-attack > :not(.nv-attack-pick) {
+        grid-column: 1;
+    }
+
+    .nv-attack > .nv-attack-summary {
+        grid-row: auto;
+    }
+
+    .network-view-minigame .nv-attack-pick {
+        justify-self: start;
+    }
 }
 
 /* -------------------- a real map where there is room: nodes on a network line */

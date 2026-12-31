@@ -219,6 +219,7 @@ export class MapRenderer extends PanelsRenderer {
         if (!hit) return false;
         this.chosen = hit.row.id;
         this.panelOpen = true;
+        this._pendingStep = null;
         this.redraw();
         if (press && offersScan(hit.row, hit.block) && !this.isPending('scan', hit.row.id)) {
             this._send(this.offerFor('scan', hit.row.id));
@@ -331,6 +332,8 @@ export class MapRenderer extends PanelsRenderer {
         const blocks = mapBlocks(v);
         const panels = blocks.filter(m => !m.down).flatMap(m => displayOrder(m.rows).map(r => this.panelHtml(r, m.block)));
         const empty = !panels.length ? `<section class="nv-panel nv-panel-empty"><p class="nv-next">${escapeHtml(MAP_TEXT.chooseHint)}</p></section>` : '';
+        // Each column scrolls itself and is drawn afresh: keep where the player had scrolled to
+        const kept = ['.nv-map', '.nv-target'].map(sel => this.game.querySelector?.(sel)?.scrollTop || 0);
         this.game.innerHTML = `
             <div class="network-view nv-layout${v.via ? ` network-view-${escapeHtml(v.via)}` : ''}" data-layout="map" data-panel-open="${this.panelOpen ? 'true' : 'false'}">
                 ${inList ? `<div class="network-view-header">${headerHtml}${this.unplugHtml()}</div>` : ''}
@@ -342,9 +345,19 @@ export class MapRenderer extends PanelsRenderer {
                     <div class="network-view-notice" aria-live="polite">${escapeHtml(s.notice || '')}</div>
                 </div>
             </div>`;
+        ['.nv-map', '.nv-target'].forEach((sel, i) => { const el = this.game.querySelector?.(sel); if (el && kept[i]) el.scrollTop = kept[i]; });
         this.paintBolts();
         this.placeUnplug();
+        this.applyPendingStep();
         this.updateDetails();
+    }
+
+    /** A step that waits for its markup (a Look for weak spots whose findings arrive with the next view). */
+    applyPendingStep() {
+        const find = this._pendingStep;
+        if (typeof find !== 'function') return;
+        const el = find();
+        if (el && this.showStep(el)) this._pendingStep = null;
     }
 
     /** The window's title bar (it holds the title, the skin switch and X), or null in a bare test mount. */
@@ -603,10 +616,14 @@ export class MapRenderer extends PanelsRenderer {
             const open = this.results.get(findingId)?.ok ? el?.querySelector?.('.nv-result-open') : null;
             open?.focus?.();
         } else if (action === 'check' && answer && answer.success !== false) {
-            const panel = this.panelElement(offer.hostId ?? this.chosen);
-            const svc = offer.service != null
-                ? [...(panel?.querySelectorAll?.('[data-service]') || [])].find(e => e.dataset.service === offer.service) : panel;
-            this.showStep(svc?.querySelector?.('.network-finding') || null);
+            const hostId = offer.hostId ?? this.chosen;
+            this._pendingStep = () => {
+                const panel = this.panelElement(hostId);
+                const svc = offer.service != null
+                    ? [...(panel?.querySelectorAll?.('[data-service]') || [])].find(e => e.dataset.service === offer.service) : panel;
+                return svc?.querySelector?.('.network-finding') || null;
+            };
+            this.applyPendingStep();
         }
         this.updateDetails();
     }
