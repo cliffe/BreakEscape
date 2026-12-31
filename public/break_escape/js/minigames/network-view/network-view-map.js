@@ -24,7 +24,7 @@ import { PanelsRenderer, PENDING_LABELS } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, rowFindings, findFinding,
     techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
-    refusalLine, refusalText, useResultText, checkTarget, isFixed
+    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines
 } from './ops-model.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { attacksFor, noUsualFit } from './attack-fit.js';
@@ -151,6 +151,8 @@ export class MapRenderer extends PanelsRenderer {
         // Ask mode: the fits the player asked for, by finding id
         this.hintFitsBy = new Map();
         this.hintAsking = new Set();
+        // A hint that got no reply, by finding id: said by the attacks until it is asked again
+        this.hintError = new Map();
         this.detailsOpen = readDetailsOpen();
         this.details = null;
         this._logShown = null;
@@ -277,15 +279,19 @@ export class MapRenderer extends PanelsRenderer {
         const id = findFinding(this.view, alias)?.finding.id;
         if (!id || this.hintFitsBy.has(id) || this.hintAsking.has(id)) return;
         this.hintAsking.add(id);
+        this.hintError.delete(id);
         const fits = await this.ctx?.hintFits?.(id);
         this.hintAsking.delete(id);
         if (fits) {
             this.hintFitsBy.set(id, fits);
             this.ctx?.showKind?.(id);
         } else {
-            this.results.set(id, { ok: false, lines: [refusalText('no_answer')] });
+            this.hintError.set(id, refusalText('no_answer'));
         }
         this.redraw();
+        // The hint button has gone (or is back): keep focus by this finding's attacks
+        const el = this.findingElement(alias);
+        el?.querySelector?.(fits ? '.nv-attack-pick:not([disabled])' : '[data-hint]')?.focus?.();
     }
 
     rowOf(rowId) {
@@ -546,17 +552,23 @@ export class MapRenderer extends PanelsRenderer {
         const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
         const phase = runPhase(this.offers, f.id, this.scene?.running);
         const busy = !!phase;
-        const mark = show ? FITS_THIS_TEXT : HINT_MARK_TEXT.replace(/^\u2713\s*/, '');
+        const mark = show
+            ? `<img src="/break_escape/assets/icons/mark-tick.png" alt="" width="16" height="16"> ${escapeHtml(FITS_THIS_TEXT)}`
+            : escapeHtml(HINT_MARK_TEXT.replace(/^\u2713\s*/, ''));
+        // Progress with each card (machines it has worked on, the knack). Not its families: that says what it works on
+        const progress = (id) => masteryLines(this.view, id).filter(l => !l.startsWith('Families:'))
+            .map(l => `<span class="nv-attack-summary network-technique-mastery">${escapeHtml(l)}</span>`).join('');
         const items = cards.map(t => {
             const on = picked === t.id;
             const fit = fits.includes(t.id) && (show || asked);
             const noItem = !t.itemId;
             return `<li class="nv-attack${on ? ' nv-attack-picked' : ''}${noItem ? ' nv-attack-greyed' : ''}" data-technique="${escapeHtml(t.id)}">`
                 + `<button type="button" class="minigame-button network-row-action nv-attack-pick" data-action="select-technique" aria-pressed="${on ? 'true' : 'false'}"${busy || noItem ? ' disabled' : ''}>`
-                + `<span class="nv-attack-name">${escapeHtml(t.name)}</span>${fit ? ` <span class="nv-attack-fit">${escapeHtml(mark)}</span>` : ''}</button>`
+                + `${this.cardArtHtml(t)}<span class="nv-attack-name">${escapeHtml(t.name)}</span>${fit ? ` <span class="nv-attack-fit">${mark}</span>` : ''}</button>`
                 + (t.summary ? `<span class="nv-attack-summary">${escapeHtml(t.summary)}</span>` : '')
                 + (noItem ? `<span class="nv-attack-why">${MAP_TEXT.noItem}</span>` : '')
                 + this.workedHtml(t.id, row.id)
+                + progress(t.id)
                 + '</li>';
         }).join('');
         const unusual = noUsualFit(this.view, row, f) ? `<p class="network-ask-none">${NO_ATTACK_FITS_TEXT}</p>` : '';
@@ -565,7 +577,8 @@ export class MapRenderer extends PanelsRenderer {
         const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
         const hintBtn = mode === 'ask' && !asked && held.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
-        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${MAP_TEXT.attacks}</p>${missing}${unusual}`
+        const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';
+        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${MAP_TEXT.attacks}</p>${failed}${missing}${unusual}`
             + `<ul class="nv-attack-list">${items}</ul>${none}${hintBtn}</div>`;
     }
 
@@ -656,7 +669,7 @@ export class MapRenderer extends PanelsRenderer {
             this.results.set(findingId, { ok: true, lines: [useResultText(answer, seen, hostId), SUCCESS_NEXT[answer.grant] || ''] });
             return;
         }
-        this.results.set(findingId, { ok: false, lines: [refusalLine(answer, seen, offer.target)] });
+        this.results.set(findingId, { ok: false, lines: [refusalLine(answer, seen, offer.target, { findingShown: true })] });
     }
 
     // -----------------------------------------------------------------------------------------
@@ -732,7 +745,14 @@ export class MapRenderer extends PanelsRenderer {
     }
 
     testState() {
-        return { ...super.testState(), layout: 'map', chosen: this.chosen, detailsOpen: this.detailsOpen };
+        const base = super.testState();
+        // An attack is listed under each finding: with one picked, its select control is the one under it
+        const picked = this.selectedFinding ? findFinding(this.view, this.selectedFinding)?.finding.alias : null;
+        if (picked && base.techniques) {
+            const under = `[data-finding="${String(picked).replace(/["\\]/g, '\\$&')}"] `;
+            base.techniques = base.techniques.map(t => ({ ...t, select: under + t.select }));
+        }
+        return { ...base, layout: 'map', chosen: this.chosen, detailsOpen: this.detailsOpen };
     }
 }
 

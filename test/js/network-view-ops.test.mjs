@@ -554,7 +554,8 @@ test('m4: after a successful scan focus stays in the row or moves to the next co
     await view().perform({ action: 'scan', target: 'print01' });
     await settle();
     assert.equal(document.querySelectorAll('[data-service]').length, 1);
-    assert.ok(document.activeElement?.closest?.('[data-action]'), 'a control has focus, not the page body');
+    // print01's panel isn't the one shown, so its node on the map has focus (a hidden control can't take it)
+    assert.equal(document.activeElement, q('[data-choose="print01"]'), 'a control has focus, not the page body');
     assert.equal(view().gameContainer.scrollTop, top);
 });
 

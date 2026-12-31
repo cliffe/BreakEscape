@@ -365,7 +365,9 @@ export class PanelsRenderer {
         const id = li?.dataset?.hostId || li?.dataset?.resourceId || li?.dataset?.networkId;
         if (!btn) return null;
         const sub = btn.closest('[data-finding]')?.dataset.finding || btn.closest('[data-service]')?.dataset.service || null;
-        return id ? { id, action: btn.dataset.action, sub } : null;
+        // The same attack is listed under more than one finding, and several under one: name the card too
+        const card = btn.closest('[data-technique]')?.dataset.technique || null;
+        return id ? { id, action: btn.dataset.action, sub, card } : null;
     }
 
     restoreFocus(target) {
@@ -378,6 +380,7 @@ export class PanelsRenderer {
             if (btn.closest('[data-techniques]')) return false;
             const li = btn.closest('[data-host-id], [data-resource-id], [data-network-id]');
             const sub = btn.closest('[data-finding]')?.dataset.finding || btn.closest('[data-service]')?.dataset.service || null;
+            if ((target.card ?? null) !== (btn.closest('[data-technique]')?.dataset.technique || null)) return false;
             return (li?.dataset.hostId || li?.dataset.resourceId || li?.dataset.networkId) === target.id && btn.dataset.action === target.action
                 && (target.sub ?? null) === sub;
         });
@@ -420,8 +423,11 @@ export class PanelsRenderer {
         if (!root?.querySelectorAll) return;
         const holder = [...root.querySelectorAll('[data-host-id], [data-network-id]')]
             .find(el => el.dataset.hostId === target || el.dataset.networkId === target);
-        const controls = [...root.querySelectorAll('[data-action]')].filter(b => !b.disabled);
+        // A machine on the map is a control too; one in a panel that isn't shown can't take focus
+        const controls = [...root.querySelectorAll('[data-action], [data-choose]')].filter(b => !b.disabled && !b.closest('[hidden]'));
         let next = holder ? controls.find(b => holder.contains(b)) : null;
+        // A move on a machine whose panel isn't shown: its node on the map takes focus
+        if (!next && holder?.closest('[hidden]')) next = controls.find(b => b.dataset.choose === target);
         if (!next && holder) next = controls.find(b => holder.compareDocumentPosition(b) & 4);
         (next || controls[0])?.focus?.();
     }
