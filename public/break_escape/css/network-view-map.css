@@ -762,6 +762,11 @@
     height: min(880px, 100%);
 }
 
+/* The full console fills the window too: left to wrap its content, its log shrank to a sliver under the prompt */
+.console-window:has(.network-term) {
+    height: min(880px, 100%);
+}
+
 @media (max-width: 600px) {
     .console-titlebar > .nv-title-unplug,
     .network-view-minigame .console-titlebar > .network-view-skin-switch {

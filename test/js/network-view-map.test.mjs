@@ -406,3 +406,8 @@ test('a card never used says nothing about progress, whatever kind it is; a used
     assert.deepEqual(lines(other), ['Worked on 1 of 2 machines: WEB01']);
     h.end();
 });
+
+test('CSS: the map and the full console both take the whole window height, so the console log keeps its room', () => {
+    assert.match(CSS, /\.console-window:has\(\.nv-game\) \{\s*height: min\(880px, 100%\);/);
+    assert.match(CSS, /\.console-window:has\(\.network-term\) \{\s*height: min\(880px, 100%\);/);
+});
