@@ -30,15 +30,15 @@
  *   msf.sessions {}                       sweep.listed { networkId, block, rows }
  */
 import {
-    findFinding, rowFindings, techniqueList, isHostRow, refusalText, hintMode
+    findFinding, rowFindings, techniqueList, isHostRow, refusalText
 } from './ops-model.js';
 import {
     REMOTE_OFF_TEXT, NOT_RESPONDING_TEXT, NO_ROUTE_TEXT, SHARE_LOCKED_TEXT
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction } from './view-controls.js';
-import { findingCli, serviceCli } from './cli-gen/defaults.js';
-import { attacksFor, noUsualFit } from './attack-fit.js';
-import { NO_ATTACK_FITS_TEXT } from './attack-words.js';
+import { findingCli, serviceCli, hostTarget } from './cli-gen/defaults.js';
+import { attacksFor, serviceKind } from './attack-fit.js';
+import { realismFor, fill as fillRealism, slug } from './realism/index.js';
 
 // ---------------------------------------------------------------------------------------------
 // Fixed texts
@@ -60,13 +60,19 @@ const T = Object.freeze({
     NAME_PORT: 'Name a port with -p:',
     NAME_SERVICE: 'Name a service or port:',
     NO_SERVICES: 'No service is listed on <host>. Scan it first.',
-    SET_TECHNIQUE: 'Set TECHNIQUE first. Attacks for this service: <ids>',
     SELECT_MODULE: 'Select a module first: use <module>',
     NO_MODULE: 'No such module. Try search.',
-    RHOSTS_RPORT: 'RHOSTS and RPORT come from the module in this simulation.',
-    NO_OPTION: 'No such option in this simulation.',
+    PICK_NUMBER: 'More than one module has that name. Use its number: <ids>',
+    RHOSTS_RPORT: 'RHOSTS and RPORT come from the scan. Set them to another host or port to move the module there.',
+    NO_OPTION: 'No such option in this simulation. Type show options.',
+    NO_TECHNIQUE: 'There is no TECHNIQUE option: the module is the attack. Pick another with search and use.',
+    NO_HOST: 'No host <host> is listed. Type hosts or search.',
+    NOT_ON_HOST: '[-] <product> is not on <host>.',
+    NOT_ON_PORT: '[-] Nothing on <host> port <port> takes this module.',
+    WHICH_PORT: 'More than one service on <host> takes this module. Set RPORT: <ids>',
+    NO_SESSION_NUMBER: 'No session <n>. Type sessions to list them.',
+    VALUE_NEEDED: 'Give a value: set <name> <value>',
     NOT_PART: 'Not part of this simulation.',
-    TECHNIQUE_HELD: 'TECHNIQUE must be one you hold: <ids>',
     HOLD_NONE: 'You have no attacks yet.',
     USE_FORM: 'Use a held technique on a finding: use <technique> on <alias>',
     OPENING_SIGNIN: 'Opening the sign-in screen for <host>...',
@@ -93,14 +99,14 @@ const T = Object.freeze({
     HELP_NMAP_VALUE: 'Flags that take a value: -p, --script, -oN, -oX, -oG, -oA, --top-ports, --min-rate, --max-retries, -e.',
     HELP_NMAP_KNOWN: 'Flags accepted and ignored: -sS, -sT, -sU, -sV, -sC, -A, -O, -Pn, -n, -v, -vv, -T0 to -T5, -sn.',
     HELP_CHECK_SHELL: 'check <host> <service or port>: look for weaknesses in one service. Inside msfconsole, check finds out whether the selected module is real.',
-    HELP_CHECK_MSF: 'check: find out whether the selected module is real (the game verb confirm does the same). Outside msfconsole, check <host> <service or port> looks for weaknesses in one service.',
+    HELP_CHECK_MSF: 'check: find out whether the selected module\'s finding is real (the game verb confirm does the same). It tests the finding, not the attack. Outside msfconsole, check <host> <service or port> looks for weaknesses in one service.',
     HELP_USE_SHELL: 'use <technique> on <alias>: try a technique you hold on a finding (run is the same). Type the card\'s name, as the techniques list shows it. Inside msfconsole, use selects a module.',
-    HELP_USE_MSF: 'use <module, alias or number>: select a module. Outside msfconsole, use <technique> on <alias> tries a technique.',
-    HELP_RUN: 'run (or exploit): use the technique set in TECHNIQUE on the selected module.',
-    HELP_SEARCH: 'search [word]: list the modules.',
-    HELP_INFO: 'info: describe the selected module.',
-    HELP_SET: 'set TECHNIQUE <id>: choose a technique you hold. RHOSTS and RPORT come from the module.',
-    HELP_UNSET: 'unset TECHNIQUE: clear the technique.',
+    HELP_USE_MSF: 'use <module or number>: select a module (one of your attacks aimed at one finding). Outside msfconsole, use <technique> on <alias> tries a technique.',
+    HELP_RUN: 'run (or exploit): run the selected module. Run check first: an untested finding is refused.',
+    HELP_SEARCH: 'search [word]: list the modules. A word can be a product, a host, a finding or an advisory id.',
+    HELP_INFO: 'info: describe the selected module, its finding and its references.',
+    HELP_SET: 'set <option> <value>: RHOSTS or RPORT moves the module to another host or port; SESSION picks a session; the rest are labels.',
+    HELP_UNSET: 'unset <option>: put an option back as it was.',
     HELP_SESSIONS: 'sessions: list the sessions you hold.',
     HELP_BACK: 'back: leave the selected module.',
     HELP_SHOW_SHELL: 'show: list what is on this network.',
@@ -138,14 +144,19 @@ const safeEcho = (s) => String(s).replace(/[^ -~]/g, '?').slice(0, 20);
 
 const SHELL_MODE = Object.freeze({ prompt: 'shell', module: null, technique: null });
 
+/** A mode with every field: prompt, module (finding id), technique (attack id), session (a number as typed) and opts (label options). */
 function normMode(mode) {
+    const opts = {};
+    if (isObj(mode?.opts)) for (const [k, v] of Object.entries(mode.opts)) if (typeof v === 'string') opts[k] = v;
     return {
         prompt: mode?.prompt === 'msf' ? 'msf' : 'shell',
         module: str(mode?.module),
-        technique: str(mode?.technique)
+        technique: str(mode?.technique),
+        session: str(mode?.session),
+        opts
     };
 }
-const sameMode = (a, b) => a.prompt === b.prompt && a.module === b.module && a.technique === b.technique;
+const sameMode = (a, b) => JSON.stringify(normMode(a)) === JSON.stringify(normMode(b));
 
 // ---------------------------------------------------------------------------------------------
 // What the view lists
@@ -168,8 +179,8 @@ function collectView(view) {
     return { nets, rows };
 }
 
-/** Every listed finding with a typeable alias, once each, in view order: the module list. */
-export function modulesOf(view) {
+/** Every listed finding with a typeable alias, once each, in view order, with its row and service. */
+function listedFindings(view) {
     const { rows } = collectView(view);
     const seen = new Set();
     const out = [];
@@ -182,13 +193,83 @@ export function modulesOf(view) {
             const alias = str(finding.alias);
             if (!alias) continue;
             const service = services.find(s => s && s.name === finding.service) || { name: finding.service };
-            // 'ask' mode: the class-free path a copied command names stays good after the kind is shown
-            const spare = hintMode(view) === 'ask'
-                ? [findingCli({ ...finding, kindHidden: true, cli: null }, service).module, `check_${alias}`] : [];
-            out.push({ number: out.length + 1, findingId: finding.id, alias, finding, row: e.row, service, module: findingCli(finding, service).module, spare });
+            out.push({ finding, alias, row: e.row, service });
         }
     }
-    return out.map((m, i) => ({ ...m, number: i + 1 }));
+    return out;
+}
+
+/**
+ * The fill values of a module (realism/fill.js): host, port, product, version, kind, advisory, user.
+ * Everything comes from the scan; nothing from the finding's kind.
+ */
+export function moduleValues(m, user = null) {
+    const s = m.service || {};
+    return {
+        host: hostTarget(m.row), port: s.port, product: s.product, version: s.version,
+        kind: serviceKind(s, m.row), advisory: m.advisory, user: user ?? m.user
+    };
+}
+
+/**
+ * The modules of a view: each held attack that suits a finding's service (attack-fit.js attacksFor, which
+ * never reads the finding's kind) aimed at that finding, in finding order then attack order, numbered from 1.
+ *   { number, findingId, alias, finding, row, service, attackId, attack, entry, module (path), title, rank,
+ *     advisory, disclosure, user, shared (another module has the same path) }
+ * Attacks for people (realism `console: false`) make no module. An attack with no realism entry gets a plain path.
+ */
+export function modulesOf(view) {
+    const held = techniqueList(view);
+    const out = [];
+    for (const f of listedFindings(view)) {
+        const cli = findingCli(f.finding, f.service);
+        const advisory = cli.advisories.length ? String(cli.advisories[0]) : '';
+        for (const id of attacksFor(view, f.row, f.finding)) {
+            const attack = held.find(t => t.id === id);
+            const entry = realismFor(id);
+            if (!attack || (entry && entry.console !== true)) continue;
+            const userOption = (entry?.options || []).find(o => o.name === 'USERNAME');
+            const base = { findingId: f.finding.id, alias: f.alias, finding: f.finding, row: f.row, service: f.service,
+                attackId: id, attack, entry, advisory, disclosure: cli.disclosure || '', user: userOption ? userOption.value : null };
+            const values = moduleValues(base);
+            out.push({
+                ...base,
+                module: fillRealism(entry?.module || `exploit/multi/{proto}/{product_slug}_${slug(id)}`, values),
+                title: fillRealism(entry?.title || attack.name, values),
+                rank: entry?.rank || 'normal'
+            });
+        }
+    }
+    return out.map((m, i) => ({
+        ...m, number: i + 1, shared: out.some(x => x !== m && norm(x.module) === norm(m.module))
+    }));
+}
+
+/** The selected module of a mode (`module` is its finding id, `technique` its attack id), or null. */
+export function moduleOf(view, mode) {
+    const md = normMode(mode);
+    if (!md.module || !md.technique) return null;
+    return modulesOf(view).find(m => m.findingId === md.module && m.attackId === md.technique) || null;
+}
+
+/**
+ * The options of a module as `show options` lists them: `{ name, value, required, description }`, from the
+ * realism entry, with RHOSTS and RPORT from the scan, label values the player set in `mode.opts`, and
+ * SESSION (for a finding that needs a session) from `mode.session`.
+ */
+export function moduleOptions(m, mode = null) {
+    const md = normMode(mode);
+    const values = moduleValues(m);
+    const rows = (m.entry?.options || [
+        { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host' },
+        { name: 'RPORT', value: '{port}', required: 'yes', description: 'The target port' }
+    ]).map(o => ({
+        name: o.name, required: o.required, description: o.description,
+        value: Object.prototype.hasOwnProperty.call(md.opts, o.name) ? md.opts[o.name] : fillRealism(o.value, values)
+    }));
+    const needsSession = Array.isArray(m.finding?.needs) && m.finding.needs.some(n => n && n.kind === 'session');
+    if (needsSession) rows.push({ name: 'SESSION', value: md.session ?? '', required: 'yes', description: 'Session to run in' });
+    return rows;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -396,34 +477,20 @@ function techniqueEnts(st) {
 }
 
 function moduleEnts(st) {
-    return st.modules.map(m => ({ ids: [m.module, m.alias], exacts: [String(m.number), ...m.spare], offered: true, label: m.alias, m, status: () => [T.NO_MODULE] }));
+    return st.modules.map(m => ({ ids: [m.module], exacts: [String(m.number)], offered: true, label: String(m.number), m, status: () => [T.NO_MODULE] }));
 }
 
 const heldIds = (st) => techniqueList(st.view).map(t => t.id);
-
-// The held attacks the console lists: with a module selected, only those that suit its service
-// (attack-fit.js, which never reads the finding's kind); else every held one. Typing any held id still works.
-const listedIds = (st) => {
-    const m = currentModule(st);
-    return m ? attacksFor(st.view, m.row, m.finding) : heldIds(st);
-};
-
-// The line said before the whole held list, where none of it is a usual fit for the module's service
-const unusualLine = (st, text) => {
-    const m = currentModule(st);
-    return m && noUsualFit(st.view, m.row, m.finding) ? `${NO_ATTACK_FITS_TEXT} ${text}` : text;
-};
 
 // ---------------------------------------------------------------------------------------------
 // commandFor and helpFor
 // ---------------------------------------------------------------------------------------------
 
-/** What `use` is given for a finding: its module path, or its alias when another listed finding has the same path. */
-function moduleName(view, findingId) {
-    const all = modulesOf(view);
-    const m = all.find(x => x.findingId === findingId);
+/** What `use` is given for a module (a finding, and an attack or the first module of the finding): its path, or its number when another module has the same path. */
+function moduleName(view, findingId, attackId = null) {
+    const m = modulesOf(view).find(x => x.findingId === findingId && (attackId === null || x.attackId === attackId));
     if (!m) return null;
-    return all.some(x => x !== m && norm(x.module) === norm(m.module)) ? m.alias : m.module;
+    return m.shared ? String(m.number) : m.module;
 }
 
 /** The Terminal line for an offer (a line `parse` reads back to the same offer). */
@@ -446,11 +513,17 @@ export function commandFor(offer, view) {
         }
         case 'confirm': {
             const m = moduleName(view, ids.findingId);
-            return m ? `msf > use ${m}; check` : null;
+            if (m) return `msf > use ${m}; check`;
+            // A finding no held attack suits has no module: the game verb
+            const alias = listedFindings(view).find(f => f.finding.id === ids.findingId)?.alias;
+            return alias ? `confirm ${alias}` : null;
         }
         case 'use': {
-            const m = moduleName(view, ids.findingId);
-            return m ? `msf > use ${m}; set TECHNIQUE ${ids.techniqueId}; run` : null;
+            const m = moduleName(view, ids.findingId, ids.techniqueId);
+            if (m) return `msf > use ${m}; run`;
+            // A held attack the console lists no module for (it does not suit the service): the game verb
+            const alias = listedFindings(view).find(f => f.finding.id === ids.findingId)?.alias;
+            return alias && ids.techniqueId ? `use ${ids.techniqueId} on ${alias}` : null;
         }
         case 'sign-in': return `${verb} ${ids.hostId}`;
         case 'open': return `${verb} ${ids.hostId ?? ids.resourceId}`;
@@ -716,16 +789,31 @@ function doNmap(st, args) {
 // The framework form
 // ---------------------------------------------------------------------------------------------
 
-const currentModule = (st) => (st.mode.module ? st.modules.find(m => m.findingId === st.mode.module) || null : null);
+const currentModule = (st) => (st.mode.module && st.mode.technique
+    ? st.modules.find(m => m.findingId === st.mode.module && m.attackId === st.mode.technique) || null : null);
+
+/** Select a module: the mode keeps its finding and attack; label options and the session start afresh. */
+function selectModule(st, m) {
+    st.mode = { ...st.mode, prompt: 'msf', module: m.findingId, technique: m.attackId, session: null, opts: {} };
+    return { kind: 'local', name: 'msf.use', args: { findingId: m.findingId, alias: m.alias, attackId: m.attackId, module: m.module, number: m.number }, mode: { ...st.mode } };
+}
+
+const numberList = (mods) => joinIds(mods.map(m => `${m.number} (${m.module})`));
 
 function doModuleUse(st, args) {
     if (args.length > 1) return message(T.ONE_TARGET);
     if (!args.length) return message(T.SELECT_MODULE);
-    const r = lookup(args[0], moduleEnts(st), 'use', []);
-    if (r.msg) return message(T.NO_MODULE);
-    const m = r.ent.m;
-    st.mode = { ...st.mode, module: m.findingId };
-    return { kind: 'local', name: 'msf.use', args: { findingId: m.findingId, alias: m.alias, module: m.module }, mode: { ...st.mode } };
+    // A finding alias picks its module when it has one; with several, the player picks by number
+    const byAlias = st.modules.filter(m => norm(m.alias) === norm(args[0]));
+    if (byAlias.length === 1) return selectModule(st, byAlias[0]);
+    if (byAlias.length > 1) return message(fill(T.PICK_NUMBER, { ids: numberList(byAlias) }));
+    const r = resolveWord(args[0], moduleEnts(st));
+    if (r.kind === 'one') return selectModule(st, r.ent.m);
+    if (r.kind === 'many' || r.kind === 'ambiguous') {
+        const exact = r.list.filter(e => norm(e.m.module) === norm(args[0]));
+        return message(fill(T.PICK_NUMBER, { ids: numberList((exact.length ? exact : r.list).map(e => e.m)) }));
+    }
+    return message(T.NO_MODULE);
 }
 
 function doModuleCheck(st, args) {
@@ -737,16 +825,13 @@ function doModuleCheck(st, args) {
     return offerResult(st, offer);
 }
 
+// `run` sends the use request for the selected attack and finding, as the Panels' Run does. An untested
+// finding is not refused here: the server refuses it, and the console prints why (requirement: pick freely, refuse on run).
 function doRun(st, args) {
     if (args.length) return message(T.ONE_TARGET);
     const m = currentModule(st);
-    if (!m) return message(T.SELECT_MODULE);
-    const held = heldIds(st);
-    if (!st.mode.technique || !held.includes(st.mode.technique)) {
-        if (!held.length) return message(T.HOLD_NONE);
-        return message(unusualLine(st, fill(T.SET_TECHNIQUE, { ids: listedIds(st).join(', ') })));
-    }
-    const offer = useOfferFor(st, st.mode.technique, m.findingId);
+    if (!m) return message(heldIds(st).length ? T.SELECT_MODULE : T.HOLD_NONE);
+    const offer = useOfferFor(st, m.attackId, m.findingId);
     if (!offer) return message(findingStatus(st, { finding: m.finding, row: m.row }));
     return offerResult(st, offer);
 }
@@ -755,7 +840,7 @@ function doInfo(st, args) {
     if (args.length) return message(T.ONE_TARGET);
     const m = currentModule(st);
     if (!m) return message(T.SELECT_MODULE);
-    return { kind: 'local', name: 'msf.info', args: { findingId: m.findingId, alias: m.alias } };
+    return { kind: 'local', name: 'msf.info', args: { findingId: m.findingId, alias: m.alias, attackId: m.attackId } };
 }
 
 function doShowMsf(st, args) {
@@ -764,39 +849,91 @@ function doShowMsf(st, args) {
     if (w === '' || !'options'.startsWith(w)) return message(T.NOT_PART);
     const m = currentModule(st);
     if (!m) return message(T.SELECT_MODULE);
-    return { kind: 'local', name: 'msf.options', args: { findingId: m.findingId, alias: m.alias } };
+    return { kind: 'local', name: 'msf.options', args: { findingId: m.findingId, alias: m.alias, attackId: m.attackId } };
 }
 
-function optionName(name) {
-    const n = norm(name);
-    if (n === 'technique') return 'TECHNIQUE';
-    if (n === 'rhosts' || n === 'rport') return 'RHOSTS_RPORT';
+/** Session numbers as `sessions` lists them (framework-console.js sessions): rows with a session shown, in view order. */
+export function sessionRows(view) {
+    const out = [];
+    for (const e of collectView(view).rows) {
+        const row = e.row;
+        if (out.some(r => r.id === row.id)) continue;
+        if (row?.kind !== 'pc' || !isObj(row.session) || row.responding === false) continue;
+        if (row.remoteSignIn === false && row.session.openHere !== true) continue;
+        if (row.session.via === 'claim') continue;
+        out.push(row);
+    }
+    return out;
+}
+
+const OPTION_VALUE_MAX = 40;
+
+/** Move the module to the same attack on another host or port (RHOSTS, RPORT): sends nothing. */
+function retarget(st, m, hostRow, port) {
+    const product = str(m.service?.product) || str(m.service?.label) || m.service?.name || 'That service';
+    const hostWord = hostRow.id;
+    const same = st.modules.filter(x => x.attackId === m.attackId && x.row.id === hostRow.id);
+    if (!same.length) return message(fill(T.NOT_ON_HOST, { product, host: hostWord }));
+    let hits = same;
+    if (port !== null) {
+        hits = same.filter(x => x.service?.port !== undefined && String(x.service.port) === port);
+        if (!hits.length) return message(fill(T.NOT_ON_PORT, { host: hostWord, port }));
+    } else if (same.length > 1) {
+        const keep = same.filter(x => x.service?.port === m.service?.port);
+        hits = keep.length ? keep : same;
+    }
+    // Several findings on one service take this attack: the number says which
+    const ports = unique(hits.map(x => String(x.service?.port ?? '')));
+    if (ports.length > 1) return message(fill(T.WHICH_PORT, { host: hostWord, ids: joinIds(ports) }));
+    if (hits.length > 1 && !hits.includes(m)) return message(fill(T.PICK_NUMBER, { ids: numberList(hits) }));
+    const to = hits.includes(m) ? m : hits[0];
+    st.mode = { ...st.mode, module: to.findingId, technique: to.attackId };
     return null;
 }
 
 function doSet(st, args) {
     if (args.length > 2) return message(T.ONE_TARGET);
-    const name = optionName(args[0] ?? '');
-    if (name === 'RHOSTS_RPORT') return message(T.RHOSTS_RPORT);
-    if (name !== 'TECHNIQUE') return message(T.NO_OPTION);
-    const techs = techniqueEnts(st);
-    const held = techs.map(x => x.ids[0]);
-    const listed = listedIds(st);
-    const noneMsg = message(!held.length ? T.HOLD_NONE : unusualLine(st, fill(T.TECHNIQUE_HELD, { ids: joinIds(listed) })));
-    if (args.length < 2) return noneMsg;
-    const r = resolveWord(args[1], techs);
-    if (r.kind !== 'one') return noneMsg;
-    st.mode = { ...st.mode, technique: r.ent.tech.id };
-    return { kind: 'local', name: 'msf.set', args: { name: 'TECHNIQUE', value: r.ent.tech.id }, mode: { ...st.mode } };
+    const name = String(args[0] ?? '').toUpperCase();
+    if (name === 'TECHNIQUE') return message(T.NO_TECHNIQUE);
+    const m = currentModule(st);
+    if (!m) return message(T.SELECT_MODULE);
+    const options = moduleOptions(m, st.mode);
+    if (!name || !options.some(o => o.name === name)) return message(T.NO_OPTION);
+    if (args.length < 2) return message(T.VALUE_NEEDED);
+    const value = String(args[1]).replace(/[^ -~]/g, '?').slice(0, OPTION_VALUE_MAX);
+    if (name === 'RHOSTS') {
+        const e = st.listed.rows.find(x => !x.down && [x.row.id, x.row.address].some(k => k && norm(k) === norm(value)));
+        if (!e) return message(fill(T.NO_HOST, { host: safeEcho(value) }));
+        const out = retarget(st, m, e.row, null);
+        if (out) return out;
+    } else if (name === 'RPORT') {
+        const out = retarget(st, m, m.row, value);
+        if (out) return out;
+    } else if (name === 'SESSION') {
+        const n = Number(value);
+        if (!Number.isInteger(n) || n < 1 || n > sessionRows(st.view).length) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(value) }));
+        st.mode = { ...st.mode, session: String(n) };
+    } else {
+        st.mode = { ...st.mode, opts: { ...st.mode.opts, [name]: value } };
+    }
+    return { kind: 'local', name: 'msf.set', args: { name, value }, mode: { ...st.mode } };
 }
 
 function doUnset(st, args) {
     if (args.length > 1) return message(T.ONE_TARGET);
-    const name = optionName(args[0] ?? '');
-    if (name === 'RHOSTS_RPORT') return message(T.RHOSTS_RPORT);
-    if (name !== 'TECHNIQUE') return message(T.NO_OPTION);
-    st.mode = { ...st.mode, technique: null };
-    return { kind: 'local', name: 'msf.unset', args: { name: 'TECHNIQUE' }, mode: { ...st.mode } };
+    const name = String(args[0] ?? '').toUpperCase();
+    if (name === 'TECHNIQUE') return message(T.NO_TECHNIQUE);
+    if (name === 'RHOSTS' || name === 'RPORT') return message(T.RHOSTS_RPORT);
+    const m = currentModule(st);
+    if (!m) return message(T.SELECT_MODULE);
+    if (!moduleOptions(m, st.mode).some(o => o.name === name)) return message(T.NO_OPTION);
+    if (name === 'SESSION') st.mode = { ...st.mode, session: null };
+    else {
+        const opts = { ...st.mode.opts };
+        delete opts[name];
+        st.mode = { ...st.mode, opts };
+    }
+    return { kind: 'local', name: 'msf.unset', args: { name }, mode: { ...st.mode } };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -837,18 +974,18 @@ function runCommand(tokens, st) {
         case 'show': return msf ? doShowMsf(st, args) : (needNoMore(args) || { kind: 'local', name: 'show', args: {} });
         case 'back': {
             if (args.length) return message(T.ONE_TARGET);
-            st.mode = { ...st.mode, module: null };
+            st.mode = { ...st.mode, module: null, technique: null, session: null, opts: {} };
             return { kind: 'local', name: 'back', args: {}, mode: { ...st.mode } };
         }
         case 'msfconsole': {
             if (args.length) return message(T.ONE_TARGET);
-            st.mode = { prompt: 'msf', module: null, technique: null };
+            st.mode = normMode({ prompt: 'msf' });
             return { kind: 'local', name: 'msfconsole', args: {}, mode: { ...st.mode } };
         }
         case 'exit': {
             if (args.length) return message(T.ONE_TARGET);
             if (!msf) return { kind: 'local', name: 'exit', args: {} };
-            st.mode = { ...SHELL_MODE };
+            st.mode = normMode(SHELL_MODE);
             return { kind: 'local', name: 'exit', args: {}, mode: { ...st.mode } };
         }
         case 'clear': return needNoMore(args) || { kind: 'local', name: 'clear', args: {} };
@@ -875,19 +1012,22 @@ function parseInner(line, offers, view, mode) {
 
     if (text.startsWith('$')) {
         st.prefixed = true;
-        st.mode = { ...SHELL_MODE };
+        st.mode = normMode(SHELL_MODE);
         text = text.slice(1).trim();
     } else {
         const m = PROMPT_MSF.exec(text);
         if (m) {
             st.prefixed = true;
-            st.mode = { prompt: 'msf', module: null, technique: null };
+            st.mode = normMode({ prompt: 'msf' });
             const named = (m[1] || '').trim();
             text = text.slice(m[0].length).trim();
             if (named) {
-                const hit = st.modules.find(x => [x.module, x.alias, ...x.spare].some(k => norm(k) === norm(named)));
-                if (!hit) return message(T.NO_MODULE);
-                st.mode.module = hit.findingId;
+                // A copied prompt names a module by its path (or number): one module, else the player picks by number
+                const hits = st.modules.filter(x => norm(x.module) === norm(named) || String(x.number) === named);
+                if (!hits.length) return message(T.NO_MODULE);
+                if (hits.length > 1) return message(fill(T.PICK_NUMBER, { ids: numberList(hits) }));
+                st.mode.module = hits[0].findingId;
+                st.mode.technique = hits[0].attackId;
             }
         }
     }
@@ -959,13 +1099,24 @@ function argumentCandidates(st, verb, index, before) {
             return index === 1 ? serviceEnts(st, before[0]).map(s => s.ids[0]) : [];
         }
         case 'use': {
-            if (st.mode.prompt === 'msf') return index === 0 ? st.modules.flatMap(m => [m.module, m.alias]) : [];
+            if (st.mode.prompt === 'msf') return index === 0 ? st.modules.map(m => m.module) : [];
             if (index === 0) return heldIds(st);
             if (index === 1) return ['on', ...findingEnts(st, 'use').map(e => e.ids[0])];
             return index === 2 ? findingEnts(st, 'use').map(e => e.ids[0]) : [];
         }
         case 'nmap': return unique([...names(networkEnts(st)), ...names(hostEnts(st, 'scan', 'scan', isHostRow))]);
-        case 'set': case 'unset': return index === 0 ? ['TECHNIQUE'] : (index === 1 && verb === 'set' ? listedIds(st) : []);
+        case 'set': case 'unset': {
+            const m = currentModule(st);
+            if (!m) return [];
+            if (index === 0) return moduleOptions(m, st.mode).map(o => o.name).filter(n => verb === 'set' || (n !== 'RHOSTS' && n !== 'RPORT'));
+            if (index !== 1 || verb !== 'set') return [];
+            const name = String(before[0] ?? '').toUpperCase();
+            if (name === 'RHOSTS') return unique(st.modules.filter(x => x.attackId === m.attackId).map(x => x.row.id));
+            if (name === 'RPORT') return unique(st.modules.filter(x => x.attackId === m.attackId && x.row.id === m.row.id).map(x => String(x.service?.port ?? '')).filter(Boolean));
+            if (name === 'SESSION') return sessionRows(st.view).map((r, i) => String(i + 1));
+            return [];
+        }
+        case 'search': return index === 0 ? unique(st.modules.flatMap(m => [m.alias, m.row.id, slug(m.service?.product), m.advisory].filter(Boolean))) : [];
         case 'show': return index === 0 && st.mode.prompt === 'msf' ? ['options'] : [];
         case 'help': return index === 0 ? [...verbsOf(st.mode.prompt), 'nmap'] : [];
         default: return [];
@@ -988,7 +1139,7 @@ export function complete(line, offers, view, mode) {
         if (semi < 0) {
             const lead = /^\s*\$/.exec(seg) || PROMPT_MSF.exec(seg.trimStart());
             if (lead) {
-                if (/^\s*\$/.test(seg)) st.mode = { ...SHELL_MODE }; else st.mode = { prompt: 'msf', module: null, technique: null };
+                st.mode = normMode(/^\s*\$/.test(seg) ? SHELL_MODE : { prompt: 'msf' });
                 seg = /^\s*\$/.test(seg) ? seg.replace(/^\s*\$/, '') : seg.trimStart().slice(lead[0].length);
             }
         }

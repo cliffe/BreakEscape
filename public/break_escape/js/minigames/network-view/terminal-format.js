@@ -34,8 +34,8 @@ export const OPENING_TEXT = 'Type help, or pick a command below. This console is
 export const STRIP_LABEL = 'Commands:';
 export const CHANGE_LINE_TEXT = '-- network changed. show lists it again --';
 export const PROMPT_LABEL = 'Type a command';
-const SET_TEXT = 'TECHNIQUE => <value>';
-const UNSET_TEXT = 'Unsetting TECHNIQUE...';
+const SET_TEXT = '<name> => <value>';
+const UNSET_TEXT = 'Unsetting <name>...';
 
 const HOST_HEAD = ['HOST', 'NAME', 'STATUS'];
 // The host table when some row of the run carries an address (served display text, as in the sweep report)
@@ -509,8 +509,8 @@ export function localLines(result, view, mode, scene = {}) {
         case 'msf.info': return framework.info(view, inMode);
         case 'msf.options': return framework.showOptions(view, inMode);
         case 'msf.sessions': return framework.sessions(view);
-        case 'msf.set': return [[span(`TECHNIQUE => ${str(args.value)}`)]];
-        case 'msf.unset': return [[span(UNSET_TEXT, 'note')]];
+        case 'msf.set': return [[span(SET_TEXT.replace('<name>', str(args.name)).replace('<value>', str(args.value)))]];
+        case 'msf.unset': return [[span(UNSET_TEXT.replace('<name>', str(args.name)), 'note')]];
         case 'sweep.listed': return sweepListed(args, view);
         default: return [];
     }

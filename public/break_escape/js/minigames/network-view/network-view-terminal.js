@@ -38,7 +38,7 @@ import {
 } from './terminal-format.js';
 import { promptMark } from './cli-gen/framework-console.js';
 
-export const HISTORY_MAX = 20;
+export const HISTORY_MAX = 50;
 export const BACK_LABEL = 'Back to all commands';
 const BACK_MARK = 'X';
 const PROMPT_AT_START = /^(\$|msf\s*(?:\(.*?\))?\s*>)(?:\s+|$)/i;
