@@ -14,7 +14,7 @@ Low season in Innsmouth. Five people are staying at the hotel, or working in it,
 | Physical locks | 24 |
 | AND-gate convergences | 0 |
 | Rooms | 16 |
-| Puzzle graph nodes / edges | 58 / 65 |
+| Puzzle graph nodes / edges | 59 / 67 |
 | Story graph nodes / edges | 5 / 0 |
 
 ## Critical Path
@@ -126,9 +126,10 @@ flowchart TD
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
   tech_default_logins{"Default logins"}
+  cred_src_card_default_logins_found{"Technique: Default logins"}
   cred_src_card_default_logins{"Technique: Default logins (The Hacker only)"}
-  tech_shared_accounts{"Shared accounts"}
-  tech_missing_updates{"Missing updates"}
+  tech_borrowed_authority{"Borrowed authority"}
+  cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
 
@@ -189,9 +190,11 @@ flowchart TD
   cred_src_card_no_password --> tech_no_password
   tech_no_password --> weak_colin_finder_screen_finder_screen
   tech_no_password --> weak_grace_laptop_screen_screen_open
+  cred_src_card_default_logins_found --> tech_default_logins
   cred_src_card_default_logins --> tech_default_logins
   tech_default_logins --> weak_rhys_camera_camera_web_cam_login
   tech_default_logins --> weak_samira_mail_remote_support_support_login
+  cred_src_card_borrowed_authority --> tech_borrowed_authority
   cred_src_card_favour --> tech_favour
   weak_colin_finder_screen_finder_screen -->|grants session| lock_colin_finder
   weak_grace_laptop_screen_screen_open -->|grants session| lock_grace_laptop
@@ -200,8 +203,8 @@ flowchart TD
 
   class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_tackle_box,lock_kitchen_hatch,lock_samira_bag,lock_desk_pc,lock_stills_pc,lock_locked_cabinet,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_rhys_camera,lock_grace_chest,lock_colin_finder,lock_lorna_locker,weak_colin_finder_screen_finder_screen,weak_grace_laptop_screen_screen_open,weak_rhys_camera_camera_web_cam_login,weak_samira_mail_remote_support_support_login,wifiap_hotel_ap lock
   class staff_room,room_15,room_16,room_17,room_18,promenade,lobby,lounge,net_hotel_wifi,landing_1,back_office,kitchen,laundry,landing_2,room_12,landing_3 room
-  class pick_set_the_forensic_examiner_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour key
-  class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_favour item
+  class pick_set_the_forensic_examiner_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_borrowed_authority,tech_favour key
+  class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins_found,cred_src_card_default_logins,cred_src_card_borrowed_authority,cred_src_card_favour item
   class log_door_log,log_camera_stills note
   class node_start start
 ```
@@ -317,9 +320,10 @@ flowchart TD
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
   tech_default_logins{"Default logins"}
+  cred_src_card_default_logins_found{"Technique: Default logins"}
   cred_src_card_default_logins{"Technique: Default logins (The Hacker only)"}
-  tech_shared_accounts{"Shared accounts"}
-  tech_missing_updates{"Missing updates"}
+  tech_borrowed_authority{"Borrowed authority"}
+  cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
   aim_v_stay{{"A night at the hotel"}}
@@ -385,9 +389,11 @@ flowchart TD
   cred_src_card_no_password --> tech_no_password
   tech_no_password --> weak_colin_finder_screen_finder_screen
   tech_no_password --> weak_grace_laptop_screen_screen_open
+  cred_src_card_default_logins_found --> tech_default_logins
   cred_src_card_default_logins --> tech_default_logins
   tech_default_logins --> weak_rhys_camera_camera_web_cam_login
   tech_default_logins --> weak_samira_mail_remote_support_support_login
+  cred_src_card_borrowed_authority --> tech_borrowed_authority
   cred_src_card_favour --> tech_favour
   weak_colin_finder_screen_finder_screen -->|grants session| lock_colin_finder
   weak_grace_laptop_screen_screen_open -->|grants session| lock_grace_laptop
@@ -397,8 +403,8 @@ flowchart TD
 
   class door_staff_room,door_room_15,door_room_16,door_room_17,door_room_18,door_promenade,lock_tackle_box,lock_kitchen_hatch,lock_samira_bag,lock_desk_pc,lock_stills_pc,lock_locked_cabinet,lock_samira_mail,lock_rhys_phone,lock_grace_laptop,lock_rhys_camera,lock_grace_chest,lock_colin_finder,lock_lorna_locker,weak_colin_finder_screen_finder_screen,weak_grace_laptop_screen_screen_open,weak_rhys_camera_camera_web_cam_login,weak_samira_mail_remote_support_support_login,wifiap_hotel_ap lock
   class staff_room,room_15,room_16,room_17,room_18,promenade,lobby,lounge,net_hotel_wifi,landing_1,back_office,kitchen,laundry,landing_2,room_12,landing_3 room
-  class pick_set_the_forensic_examiner_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour key
-  class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_favour item
+  class pick_set_the_forensic_examiner_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_borrowed_authority,tech_favour key
+  class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins_found,cred_src_card_default_logins,cred_src_card_borrowed_authority,cred_src_card_favour item
   class log_door_log,log_camera_stills note
   class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide aim
   class node_start start
@@ -509,131 +515,132 @@ flowchart TD
   rc_lantern_lobby_e_2{"Storm lantern"}
   rc_lost_property_3[["Lost property"]]
   rc_v_found_revolver_4{"Revolver"}
-  rc_ot_samira_notebook_5{"Samira's tour notebook"}
-  rc_ot_rhys_magazine_6{"Magazine addressed to Rhys"}
-  rc_history_case_7[["Hotel history case"]]
-  rc_relic_bell_8{"Chapel bell from the bay"}
-  rc_relic_village_9{"Map of the drowned village"}
-  rc_samira_bag_10{"Samira's bag"}
-  rc_guest_register_11{"Guest register"}
-  rc_npc_lorna_petrie_12("Lorna Petrie")
-  rc_v_reward_master_key_13{"Copy of the master key"}
-  rc_npc_handler_14("Handler")
+  rc_card_default_logins_found_5{"Technique: Default logins"}
+  rc_ot_samira_notebook_6{"Samira's tour notebook"}
+  rc_ot_rhys_magazine_7{"Magazine addressed to Rhys"}
+  rc_history_case_8[["Hotel history case"]]
+  rc_relic_bell_9{"Chapel bell from the bay"}
+  rc_relic_village_10{"Map of the drowned village"}
+  rc_samira_bag_11{"Samira's bag"}
+  rc_guest_register_12{"Guest register"}
+  rc_npc_lorna_petrie_13("Lorna Petrie")
+  rc_v_reward_master_key_14{"Copy of the master key"}
   rc_npc_handler_15("Handler")
-  rc_desk_pc_16[["Office PC"]]
-  rc_v_door_log_view_17{"Door log"}
-  rc_maintenance_file_18{"Maintenance file"}
-  rc_booking_pc_19{"Booking computer"}
-  rc_stills_pc_20[["Camera recorder"]]
-  rc_v_stills_view_21{"Camera stills"}
-  rc_desk_drawer_22[["Desk drawer"]]
-  rc_camera_manual_23{"Door system manual"}
-  rc_cabinet_drawer_24[["Filing cabinet drawer"]]
-  rc_recorder_sticky_25{"Sticky note"}
-  rc_filing_tray_26[["Filing tray"]]
-  rc_ot_samira_parcel_27{"Parcel slip for Samira"}
-  rc_ot_colin_newsletter_28{"Club newsletter for Colin"}
-  rc_ot_lorna_newsletter_29{"Newsletter for Lorna"}
-  rc_locker_key_30{"Key on the office board"}
-  rc_locked_cabinet_31[["Store cabinet"]]
-  rc_relic_bottle_ship_32{"Ship in a bottle"}
-  rc_relic_concertina_33{"Old concertina"}
-  rc_lantern_lounge_w_34{"Storm lantern"}
-  rc_lantern_lounge_e_35{"Storm lantern"}
-  rc_lounge_seascape_36{"Painting of the sea"}
-  rc_samira_mail_37[["Guest PC"]]
-  rc_p_samira_38{"Samira's tour inbox"}
-  rc_ot_samira_snap_39{"Samira's holiday photo"}
-  rc_rhys_phone_40[["Rhys's phone"]]
-  rc_p_rhys_41{"Rhys's phone photos"}
-  rc_samira_mail_bug_42{"Guest PC keyboard lead"}
-  rc_samira_mail_capture_43{"Your keylogger"}
-  rc_grace_laptop_44[["Lounge laptop"]]
-  rc_p_grace_45{"Grace's lab account"}
-  rc_ot_grace_snap_46{"Grace's photo"}
-  rc_lounge_bookcase_47[["Glass-fronted bookcase"]]
-  rc_relic_chart_48{"Old chart of the bay"}
-  rc_relic_amphora_49{"Clay pot from the seabed"}
-  rc_ot_rhys_print_50{"Rhys's print"}
-  rc_ot_grace_book_51{"Library book on loan to Grace"}
-  rc_rhys_camera_52{"Rhys's camera"}
-  rc_grace_chest_53{"Grace's sample chest"}
-  rc_tackle_box_54[["Tackle box"]]
-  rc_p_colin_55{"Under the tray of Colin's tackle box"}
-  rc_npc_samira_haddad_56("Samira Haddad")
-  rc_v_reward_logger_57{"Keylogger"}
-  rc_npc_rhys_morgan_58("Rhys Morgan")
-  rc_v_reward_locker_key_59{"Staff locker key"}
-  rc_npc_grace_adeyemi_60("Grace Adeyemi")
-  rc_v_reward_prints_61{"Fingerprint kit"}
-  rc_v_reward_logger_grace_62{"Keylogger"}
-  rc_npc_colin_thwaite_63("Colin Thwaite")
-  rc_v_reward_pick_64{"Pick set"}
-  rc_v_reward_logger_colin_65{"Keylogger"}
-  rc_lantern_kitchen_w_66{"Storm lantern"}
-  rc_lantern_kitchen_e_67{"Storm lantern"}
-  rc_kitchen_hatch_68[["Hatch cupboard"]]
-  rc_p_lorna_69{"The delivery book"}
-  rc_water_crates_70[["Water crates"]]
-  rc_ot_grace_bottle_71{"Grace's sample bottle"}
-  rc_zadok_seat_72{"Zadok's stool"}
-  rc_npc_zadok_allen_73("Zadok Allen")
-  rc_lantern_laundry_e_74{"Storm lantern"}
-  rc_gear_cupboard_75[["Old gear cupboard"]]
-  rc_relic_lighthouse_76{"Old lighthouse model"}
-  rc_relic_helmet_77{"Old brass diving helmet"}
-  rc_ot_colin_log_78{"Colin's fishing log"}
-  rc_colin_finder_79{"Colin's fish-finder"}
-  rc_lorna_locker_80{"Lorna's locker"}
-  rc_hatch_key_81{"Small key on a nail"}
-  rc_ot_lorna_bag_82{"Lorna's work bag"}
-  rc_lantern_landing_1_w_83{"Storm lantern"}
-  rc_lantern_landing_1_e_84{"Storm lantern"}
-  rc_hk_trolley_85[["Housekeeping trolley"]]
-  rc_hk_clipboard_86{"Housekeeping clipboard"}
-  rc_ot_lorna_round_87{"Night round sheet: Lorna"}
-  rc_hotel_ap_88{"Hotel Wi-Fi box"}
-  rc_sign_room_12_89{"Room 12, the south door on this landing"}
-  rc_lantern_landing_2_w_90{"Storm lantern"}
-  rc_lantern_landing_2_e_91{"Storm lantern"}
-  rc_sign_to_back_stairs_92{"Back stairs, through the end door"}
-  rc_npc_housekeeper_93("Housekeeper")
-  rc_master_key_94{"Housekeeping master key"}
-  rc_lantern_landing_3_w_95{"Storm lantern"}
-  rc_sign_back_stairs_96{"Back stairs"}
-  rc_bed_97{"Your bed"}
-  rc_room_12_drawers_98{"Chest of drawers"}
-  rc_room_12_bedside_99{"Bedside table"}
-  rc_desk_samira_100[["Samira's desk"]]
-  rc_samira_bag_key_101{"Small key with a luggage tag"}
-  rc_luggage_tag_102{"Samira's spare luggage tag"}
-  rc_room_15_chair_103{"Chair"}
-  rc_room_15_bedside_104{"Bedside table"}
-  rc_room_15_bed_105{"Bed"}
-  rc_room_15_drawers_106{"Chest of drawers"}
-  rc_bag_lid_107{"Camera bag lid"}
-  rc_ot_rhys_case_108{"Rhys's open suitcase"}
-  rc_room_16_chair_109{"Chair"}
-  rc_room_16_bed_110{"Bed"}
-  rc_room_16_bedside_111{"Bedside table"}
-  rc_room_16_drawers_112{"Chest of drawers"}
-  rc_desk_grace_113[["Grace's desk"]]
-  rc_grace_chest_note_114{"Note in the drawer"}
-  rc_case_label_115{"Label on a sample case"}
-  rc_room_17_drawers_116{"Chest of drawers"}
-  rc_room_17_chair_117{"Chair"}
-  rc_room_17_bed_118{"Bed"}
-  rc_room_17_bedside_119{"Bedside table"}
-  rc_tackle_key_120{"Little padlock key"}
-  rc_ot_colin_case_121{"Colin's open suitcase"}
-  rc_room_18_drawers_122{"Chest of drawers"}
-  rc_room_18_chair_123{"Chair"}
-  rc_room_18_bedside_124{"Bedside table"}
-  rc_room_18_bed_125{"Bed"}
-  rc_npc_figure_on_the_shingle_126("Figure on the shingle")
+  rc_npc_handler_16("Handler")
+  rc_desk_pc_17[["Office PC"]]
+  rc_v_door_log_view_18{"Door log"}
+  rc_maintenance_file_19{"Maintenance file"}
+  rc_booking_pc_20{"Booking computer"}
+  rc_stills_pc_21[["Camera recorder"]]
+  rc_v_stills_view_22{"Camera stills"}
+  rc_desk_drawer_23[["Desk drawer"]]
+  rc_camera_manual_24{"Door system manual"}
+  rc_cabinet_drawer_25[["Filing cabinet drawer"]]
+  rc_recorder_sticky_26{"Sticky note"}
+  rc_filing_tray_27[["Filing tray"]]
+  rc_ot_samira_parcel_28{"Parcel slip for Samira"}
+  rc_ot_colin_newsletter_29{"Club newsletter for Colin"}
+  rc_ot_lorna_newsletter_30{"Newsletter for Lorna"}
+  rc_locker_key_31{"Key on the office board"}
+  rc_locked_cabinet_32[["Store cabinet"]]
+  rc_relic_bottle_ship_33{"Ship in a bottle"}
+  rc_relic_concertina_34{"Old concertina"}
+  rc_lantern_lounge_w_35{"Storm lantern"}
+  rc_lantern_lounge_e_36{"Storm lantern"}
+  rc_lounge_seascape_37{"Painting of the sea"}
+  rc_samira_mail_38[["Guest PC"]]
+  rc_p_samira_39{"Samira's tour inbox"}
+  rc_ot_samira_snap_40{"Samira's holiday photo"}
+  rc_rhys_phone_41[["Rhys's phone"]]
+  rc_p_rhys_42{"Rhys's phone photos"}
+  rc_samira_mail_bug_43{"Guest PC keyboard lead"}
+  rc_samira_mail_capture_44{"Your keylogger"}
+  rc_grace_laptop_45[["Lounge laptop"]]
+  rc_p_grace_46{"Grace's lab account"}
+  rc_ot_grace_snap_47{"Grace's photo"}
+  rc_lounge_bookcase_48[["Glass-fronted bookcase"]]
+  rc_relic_chart_49{"Old chart of the bay"}
+  rc_relic_amphora_50{"Clay pot from the seabed"}
+  rc_ot_rhys_print_51{"Rhys's print"}
+  rc_ot_grace_book_52{"Library book on loan to Grace"}
+  rc_rhys_camera_53{"Rhys's camera"}
+  rc_grace_chest_54{"Grace's sample chest"}
+  rc_tackle_box_55[["Tackle box"]]
+  rc_p_colin_56{"Under the tray of Colin's tackle box"}
+  rc_npc_samira_haddad_57("Samira Haddad")
+  rc_v_reward_logger_58{"Keylogger"}
+  rc_npc_rhys_morgan_59("Rhys Morgan")
+  rc_v_reward_locker_key_60{"Staff locker key"}
+  rc_npc_grace_adeyemi_61("Grace Adeyemi")
+  rc_v_reward_prints_62{"Fingerprint kit"}
+  rc_v_reward_logger_grace_63{"Keylogger"}
+  rc_npc_colin_thwaite_64("Colin Thwaite")
+  rc_v_reward_pick_65{"Pick set"}
+  rc_v_reward_logger_colin_66{"Keylogger"}
+  rc_lantern_kitchen_w_67{"Storm lantern"}
+  rc_lantern_kitchen_e_68{"Storm lantern"}
+  rc_kitchen_hatch_69[["Hatch cupboard"]]
+  rc_p_lorna_70{"The delivery book"}
+  rc_water_crates_71[["Water crates"]]
+  rc_ot_grace_bottle_72{"Grace's sample bottle"}
+  rc_zadok_seat_73{"Zadok's stool"}
+  rc_npc_zadok_allen_74("Zadok Allen")
+  rc_lantern_laundry_e_75{"Storm lantern"}
+  rc_gear_cupboard_76[["Old gear cupboard"]]
+  rc_relic_lighthouse_77{"Old lighthouse model"}
+  rc_relic_helmet_78{"Old brass diving helmet"}
+  rc_ot_colin_log_79{"Colin's fishing log"}
+  rc_colin_finder_80{"Colin's fish-finder"}
+  rc_lorna_locker_81{"Lorna's locker"}
+  rc_hatch_key_82{"Small key on a nail"}
+  rc_ot_lorna_bag_83{"Lorna's work bag"}
+  rc_lantern_landing_1_w_84{"Storm lantern"}
+  rc_lantern_landing_1_e_85{"Storm lantern"}
+  rc_hk_trolley_86[["Housekeeping trolley"]]
+  rc_hk_clipboard_87{"Housekeeping clipboard"}
+  rc_ot_lorna_round_88{"Night round sheet: Lorna"}
+  rc_hotel_ap_89{"Hotel Wi-Fi box"}
+  rc_sign_room_12_90{"Room 12, the south door on this landing"}
+  rc_lantern_landing_2_w_91{"Storm lantern"}
+  rc_lantern_landing_2_e_92{"Storm lantern"}
+  rc_sign_to_back_stairs_93{"Back stairs, through the end door"}
+  rc_npc_housekeeper_94("Housekeeper")
+  rc_master_key_95{"Housekeeping master key"}
+  rc_lantern_landing_3_w_96{"Storm lantern"}
+  rc_sign_back_stairs_97{"Back stairs"}
+  rc_bed_98{"Your bed"}
+  rc_room_12_drawers_99{"Chest of drawers"}
+  rc_room_12_bedside_100{"Bedside table"}
+  rc_desk_samira_101[["Samira's desk"]]
+  rc_samira_bag_key_102{"Small key with a luggage tag"}
+  rc_luggage_tag_103{"Samira's spare luggage tag"}
+  rc_room_15_chair_104{"Chair"}
+  rc_room_15_bedside_105{"Bedside table"}
+  rc_room_15_bed_106{"Bed"}
+  rc_room_15_drawers_107{"Chest of drawers"}
+  rc_bag_lid_108{"Camera bag lid"}
+  rc_ot_rhys_case_109{"Rhys's open suitcase"}
+  rc_room_16_chair_110{"Chair"}
+  rc_room_16_bed_111{"Bed"}
+  rc_room_16_bedside_112{"Bedside table"}
+  rc_room_16_drawers_113{"Chest of drawers"}
+  rc_desk_grace_114[["Grace's desk"]]
+  rc_grace_chest_note_115{"Note in the drawer"}
+  rc_case_label_116{"Label on a sample case"}
+  rc_room_17_drawers_117{"Chest of drawers"}
+  rc_room_17_chair_118{"Chair"}
+  rc_room_17_bed_119{"Bed"}
+  rc_room_17_bedside_120{"Bedside table"}
+  rc_tackle_key_121{"Little padlock key"}
+  rc_ot_colin_case_122{"Colin's open suitcase"}
+  rc_room_18_drawers_123{"Chest of drawers"}
+  rc_room_18_chair_124{"Chair"}
+  rc_room_18_bedside_125{"Bedside table"}
+  rc_room_18_bed_126{"Bed"}
   rc_npc_figure_on_the_shingle_127("Figure on the shingle")
-  rc_grant_samira_mail_log_128[["Keylogger capture<br/>(granted)"]]
-  rc_samira_mail_catch_129{"Caught by your keylogger"}
+  rc_npc_figure_on_the_shingle_128("Figure on the shingle")
+  rc_grant_samira_mail_log_129[["Keylogger capture<br/>(granted)"]]
+  rc_samira_mail_catch_130{"Caught by your keylogger"}
 
   lobby --> back_office
   lobby --> landing_1
@@ -653,136 +660,137 @@ flowchart TD
   lobby --> rc_lantern_lobby_e_2
   lobby --> rc_lost_property_3
   rc_lost_property_3 --> rc_v_found_revolver_4
-  rc_lost_property_3 --> rc_ot_samira_notebook_5
-  rc_lost_property_3 --> rc_ot_rhys_magazine_6
-  lobby --> rc_history_case_7
-  rc_history_case_7 --> rc_relic_bell_8
-  rc_history_case_7 --> rc_relic_village_9
-  lobby --> rc_samira_bag_10
-  lobby --> rc_guest_register_11
-  lobby --> rc_npc_lorna_petrie_12
-  rc_npc_lorna_petrie_12 --> rc_v_reward_master_key_13
-  lobby --> rc_npc_handler_14
+  rc_lost_property_3 --> rc_card_default_logins_found_5
+  rc_lost_property_3 --> rc_ot_samira_notebook_6
+  rc_lost_property_3 --> rc_ot_rhys_magazine_7
+  lobby --> rc_history_case_8
+  rc_history_case_8 --> rc_relic_bell_9
+  rc_history_case_8 --> rc_relic_village_10
+  lobby --> rc_samira_bag_11
+  lobby --> rc_guest_register_12
+  lobby --> rc_npc_lorna_petrie_13
+  rc_npc_lorna_petrie_13 --> rc_v_reward_master_key_14
   lobby --> rc_npc_handler_15
-  back_office --> rc_desk_pc_16
-  rc_desk_pc_16 --> rc_v_door_log_view_17
-  rc_desk_pc_16 --> rc_maintenance_file_18
-  back_office --> rc_booking_pc_19
-  back_office --> rc_stills_pc_20
-  rc_stills_pc_20 --> rc_v_stills_view_21
-  back_office --> rc_desk_drawer_22
-  rc_desk_drawer_22 --> rc_camera_manual_23
-  back_office --> rc_cabinet_drawer_24
-  rc_cabinet_drawer_24 --> rc_recorder_sticky_25
-  back_office --> rc_filing_tray_26
-  rc_filing_tray_26 --> rc_ot_samira_parcel_27
-  rc_filing_tray_26 --> rc_ot_colin_newsletter_28
-  rc_filing_tray_26 --> rc_ot_lorna_newsletter_29
-  back_office --> rc_locker_key_30
-  back_office --> rc_locked_cabinet_31
-  rc_locked_cabinet_31 --> rc_relic_bottle_ship_32
-  rc_locked_cabinet_31 --> rc_relic_concertina_33
-  lounge --> rc_lantern_lounge_w_34
-  lounge --> rc_lantern_lounge_e_35
-  lounge --> rc_lounge_seascape_36
-  lounge --> rc_samira_mail_37
-  rc_samira_mail_37 --> rc_p_samira_38
-  rc_samira_mail_37 --> rc_ot_samira_snap_39
-  lounge --> rc_rhys_phone_40
-  rc_rhys_phone_40 --> rc_p_rhys_41
-  lounge --> rc_samira_mail_bug_42
-  lounge --> rc_samira_mail_capture_43
-  lounge --> rc_grace_laptop_44
-  rc_grace_laptop_44 --> rc_p_grace_45
-  rc_grace_laptop_44 --> rc_ot_grace_snap_46
-  lounge --> rc_lounge_bookcase_47
-  rc_lounge_bookcase_47 --> rc_relic_chart_48
-  rc_lounge_bookcase_47 --> rc_relic_amphora_49
-  rc_lounge_bookcase_47 --> rc_ot_rhys_print_50
-  rc_lounge_bookcase_47 --> rc_ot_grace_book_51
-  lounge --> rc_rhys_camera_52
-  lounge --> rc_grace_chest_53
-  lounge --> rc_tackle_box_54
-  rc_tackle_box_54 --> rc_p_colin_55
-  lounge --> rc_npc_samira_haddad_56
-  rc_npc_samira_haddad_56 --> rc_v_reward_logger_57
-  lounge --> rc_npc_rhys_morgan_58
-  rc_npc_rhys_morgan_58 --> rc_v_reward_locker_key_59
-  lounge --> rc_npc_grace_adeyemi_60
-  rc_npc_grace_adeyemi_60 --> rc_v_reward_prints_61
-  rc_npc_grace_adeyemi_60 --> rc_v_reward_logger_grace_62
-  lounge --> rc_npc_colin_thwaite_63
-  rc_npc_colin_thwaite_63 --> rc_v_reward_pick_64
-  rc_npc_colin_thwaite_63 --> rc_v_reward_logger_colin_65
-  kitchen --> rc_lantern_kitchen_w_66
-  kitchen --> rc_lantern_kitchen_e_67
-  kitchen --> rc_kitchen_hatch_68
-  rc_kitchen_hatch_68 --> rc_p_lorna_69
-  kitchen --> rc_water_crates_70
-  rc_water_crates_70 --> rc_ot_grace_bottle_71
-  kitchen --> rc_zadok_seat_72
-  kitchen --> rc_npc_zadok_allen_73
-  laundry --> rc_lantern_laundry_e_74
-  laundry --> rc_gear_cupboard_75
-  rc_gear_cupboard_75 --> rc_relic_lighthouse_76
-  rc_gear_cupboard_75 --> rc_relic_helmet_77
-  rc_gear_cupboard_75 --> rc_ot_colin_log_78
-  laundry --> rc_colin_finder_79
-  laundry --> rc_lorna_locker_80
-  staff_room --> rc_hatch_key_81
-  staff_room --> rc_ot_lorna_bag_82
-  landing_1 --> rc_lantern_landing_1_w_83
-  landing_1 --> rc_lantern_landing_1_e_84
-  landing_1 --> rc_hk_trolley_85
-  rc_hk_trolley_85 --> rc_hk_clipboard_86
-  rc_hk_trolley_85 --> rc_ot_lorna_round_87
-  landing_1 --> rc_hotel_ap_88
-  landing_1 --> rc_sign_room_12_89
-  landing_2 --> rc_lantern_landing_2_w_90
-  landing_2 --> rc_lantern_landing_2_e_91
-  landing_2 --> rc_sign_to_back_stairs_92
-  landing_2 --> rc_npc_housekeeper_93
-  rc_npc_housekeeper_93 --> rc_master_key_94
-  landing_3 --> rc_lantern_landing_3_w_95
-  landing_3 --> rc_sign_back_stairs_96
-  room_12 --> rc_bed_97
-  room_12 --> rc_room_12_drawers_98
-  room_12 --> rc_room_12_bedside_99
-  room_15 --> rc_desk_samira_100
-  rc_desk_samira_100 --> rc_samira_bag_key_101
-  room_15 --> rc_luggage_tag_102
-  room_15 --> rc_room_15_chair_103
-  room_15 --> rc_room_15_bedside_104
-  room_15 --> rc_room_15_bed_105
-  room_15 --> rc_room_15_drawers_106
-  room_16 --> rc_bag_lid_107
-  room_16 --> rc_ot_rhys_case_108
-  room_16 --> rc_room_16_chair_109
-  room_16 --> rc_room_16_bed_110
-  room_16 --> rc_room_16_bedside_111
-  room_16 --> rc_room_16_drawers_112
-  room_17 --> rc_desk_grace_113
-  rc_desk_grace_113 --> rc_grace_chest_note_114
-  room_17 --> rc_case_label_115
-  room_17 --> rc_room_17_drawers_116
-  room_17 --> rc_room_17_chair_117
-  room_17 --> rc_room_17_bed_118
-  room_17 --> rc_room_17_bedside_119
-  room_18 --> rc_tackle_key_120
-  room_18 --> rc_ot_colin_case_121
-  room_18 --> rc_room_18_drawers_122
-  room_18 --> rc_room_18_chair_123
-  room_18 --> rc_room_18_bedside_124
-  room_18 --> rc_room_18_bed_125
-  promenade --> rc_npc_figure_on_the_shingle_126
+  lobby --> rc_npc_handler_16
+  back_office --> rc_desk_pc_17
+  rc_desk_pc_17 --> rc_v_door_log_view_18
+  rc_desk_pc_17 --> rc_maintenance_file_19
+  back_office --> rc_booking_pc_20
+  back_office --> rc_stills_pc_21
+  rc_stills_pc_21 --> rc_v_stills_view_22
+  back_office --> rc_desk_drawer_23
+  rc_desk_drawer_23 --> rc_camera_manual_24
+  back_office --> rc_cabinet_drawer_25
+  rc_cabinet_drawer_25 --> rc_recorder_sticky_26
+  back_office --> rc_filing_tray_27
+  rc_filing_tray_27 --> rc_ot_samira_parcel_28
+  rc_filing_tray_27 --> rc_ot_colin_newsletter_29
+  rc_filing_tray_27 --> rc_ot_lorna_newsletter_30
+  back_office --> rc_locker_key_31
+  back_office --> rc_locked_cabinet_32
+  rc_locked_cabinet_32 --> rc_relic_bottle_ship_33
+  rc_locked_cabinet_32 --> rc_relic_concertina_34
+  lounge --> rc_lantern_lounge_w_35
+  lounge --> rc_lantern_lounge_e_36
+  lounge --> rc_lounge_seascape_37
+  lounge --> rc_samira_mail_38
+  rc_samira_mail_38 --> rc_p_samira_39
+  rc_samira_mail_38 --> rc_ot_samira_snap_40
+  lounge --> rc_rhys_phone_41
+  rc_rhys_phone_41 --> rc_p_rhys_42
+  lounge --> rc_samira_mail_bug_43
+  lounge --> rc_samira_mail_capture_44
+  lounge --> rc_grace_laptop_45
+  rc_grace_laptop_45 --> rc_p_grace_46
+  rc_grace_laptop_45 --> rc_ot_grace_snap_47
+  lounge --> rc_lounge_bookcase_48
+  rc_lounge_bookcase_48 --> rc_relic_chart_49
+  rc_lounge_bookcase_48 --> rc_relic_amphora_50
+  rc_lounge_bookcase_48 --> rc_ot_rhys_print_51
+  rc_lounge_bookcase_48 --> rc_ot_grace_book_52
+  lounge --> rc_rhys_camera_53
+  lounge --> rc_grace_chest_54
+  lounge --> rc_tackle_box_55
+  rc_tackle_box_55 --> rc_p_colin_56
+  lounge --> rc_npc_samira_haddad_57
+  rc_npc_samira_haddad_57 --> rc_v_reward_logger_58
+  lounge --> rc_npc_rhys_morgan_59
+  rc_npc_rhys_morgan_59 --> rc_v_reward_locker_key_60
+  lounge --> rc_npc_grace_adeyemi_61
+  rc_npc_grace_adeyemi_61 --> rc_v_reward_prints_62
+  rc_npc_grace_adeyemi_61 --> rc_v_reward_logger_grace_63
+  lounge --> rc_npc_colin_thwaite_64
+  rc_npc_colin_thwaite_64 --> rc_v_reward_pick_65
+  rc_npc_colin_thwaite_64 --> rc_v_reward_logger_colin_66
+  kitchen --> rc_lantern_kitchen_w_67
+  kitchen --> rc_lantern_kitchen_e_68
+  kitchen --> rc_kitchen_hatch_69
+  rc_kitchen_hatch_69 --> rc_p_lorna_70
+  kitchen --> rc_water_crates_71
+  rc_water_crates_71 --> rc_ot_grace_bottle_72
+  kitchen --> rc_zadok_seat_73
+  kitchen --> rc_npc_zadok_allen_74
+  laundry --> rc_lantern_laundry_e_75
+  laundry --> rc_gear_cupboard_76
+  rc_gear_cupboard_76 --> rc_relic_lighthouse_77
+  rc_gear_cupboard_76 --> rc_relic_helmet_78
+  rc_gear_cupboard_76 --> rc_ot_colin_log_79
+  laundry --> rc_colin_finder_80
+  laundry --> rc_lorna_locker_81
+  staff_room --> rc_hatch_key_82
+  staff_room --> rc_ot_lorna_bag_83
+  landing_1 --> rc_lantern_landing_1_w_84
+  landing_1 --> rc_lantern_landing_1_e_85
+  landing_1 --> rc_hk_trolley_86
+  rc_hk_trolley_86 --> rc_hk_clipboard_87
+  rc_hk_trolley_86 --> rc_ot_lorna_round_88
+  landing_1 --> rc_hotel_ap_89
+  landing_1 --> rc_sign_room_12_90
+  landing_2 --> rc_lantern_landing_2_w_91
+  landing_2 --> rc_lantern_landing_2_e_92
+  landing_2 --> rc_sign_to_back_stairs_93
+  landing_2 --> rc_npc_housekeeper_94
+  rc_npc_housekeeper_94 --> rc_master_key_95
+  landing_3 --> rc_lantern_landing_3_w_96
+  landing_3 --> rc_sign_back_stairs_97
+  room_12 --> rc_bed_98
+  room_12 --> rc_room_12_drawers_99
+  room_12 --> rc_room_12_bedside_100
+  room_15 --> rc_desk_samira_101
+  rc_desk_samira_101 --> rc_samira_bag_key_102
+  room_15 --> rc_luggage_tag_103
+  room_15 --> rc_room_15_chair_104
+  room_15 --> rc_room_15_bedside_105
+  room_15 --> rc_room_15_bed_106
+  room_15 --> rc_room_15_drawers_107
+  room_16 --> rc_bag_lid_108
+  room_16 --> rc_ot_rhys_case_109
+  room_16 --> rc_room_16_chair_110
+  room_16 --> rc_room_16_bed_111
+  room_16 --> rc_room_16_bedside_112
+  room_16 --> rc_room_16_drawers_113
+  room_17 --> rc_desk_grace_114
+  rc_desk_grace_114 --> rc_grace_chest_note_115
+  room_17 --> rc_case_label_116
+  room_17 --> rc_room_17_drawers_117
+  room_17 --> rc_room_17_chair_118
+  room_17 --> rc_room_17_bed_119
+  room_17 --> rc_room_17_bedside_120
+  room_18 --> rc_tackle_key_121
+  room_18 --> rc_ot_colin_case_122
+  room_18 --> rc_room_18_drawers_123
+  room_18 --> rc_room_18_chair_124
+  room_18 --> rc_room_18_bedside_125
+  room_18 --> rc_room_18_bed_126
   promenade --> rc_npc_figure_on_the_shingle_127
-  lounge -.-> rc_grant_samira_mail_log_128
-  rc_grant_samira_mail_log_128 --> rc_samira_mail_catch_129
+  promenade --> rc_npc_figure_on_the_shingle_128
+  lounge -.-> rc_grant_samira_mail_log_129
+  rc_grant_samira_mail_log_129 --> rc_samira_mail_catch_130
 
   class lobby,back_office,lounge,kitchen,laundry,landing_1,landing_2,landing_3,room_12 room
   class staff_room,room_15,room_16,room_17,room_18,promenade lock
-  class rc_lantern_lobby_w_1,rc_lantern_lobby_e_2,rc_v_found_revolver_4,rc_ot_samira_notebook_5,rc_ot_rhys_magazine_6,rc_relic_bell_8,rc_relic_village_9,rc_samira_bag_10,rc_guest_register_11,rc_v_reward_master_key_13,rc_v_door_log_view_17,rc_maintenance_file_18,rc_booking_pc_19,rc_v_stills_view_21,rc_camera_manual_23,rc_recorder_sticky_25,rc_ot_samira_parcel_27,rc_ot_colin_newsletter_28,rc_ot_lorna_newsletter_29,rc_locker_key_30,rc_relic_bottle_ship_32,rc_relic_concertina_33,rc_lantern_lounge_w_34,rc_lantern_lounge_e_35,rc_lounge_seascape_36,rc_p_samira_38,rc_ot_samira_snap_39,rc_p_rhys_41,rc_samira_mail_bug_42,rc_samira_mail_capture_43,rc_p_grace_45,rc_ot_grace_snap_46,rc_relic_chart_48,rc_relic_amphora_49,rc_ot_rhys_print_50,rc_ot_grace_book_51,rc_rhys_camera_52,rc_grace_chest_53,rc_p_colin_55,rc_v_reward_logger_57,rc_v_reward_locker_key_59,rc_v_reward_prints_61,rc_v_reward_logger_grace_62,rc_v_reward_pick_64,rc_v_reward_logger_colin_65,rc_lantern_kitchen_w_66,rc_lantern_kitchen_e_67,rc_p_lorna_69,rc_ot_grace_bottle_71,rc_zadok_seat_72,rc_lantern_laundry_e_74,rc_relic_lighthouse_76,rc_relic_helmet_77,rc_ot_colin_log_78,rc_colin_finder_79,rc_lorna_locker_80,rc_hatch_key_81,rc_ot_lorna_bag_82,rc_lantern_landing_1_w_83,rc_lantern_landing_1_e_84,rc_hk_clipboard_86,rc_ot_lorna_round_87,rc_hotel_ap_88,rc_sign_room_12_89,rc_lantern_landing_2_w_90,rc_lantern_landing_2_e_91,rc_sign_to_back_stairs_92,rc_master_key_94,rc_lantern_landing_3_w_95,rc_sign_back_stairs_96,rc_bed_97,rc_room_12_drawers_98,rc_room_12_bedside_99,rc_samira_bag_key_101,rc_luggage_tag_102,rc_room_15_chair_103,rc_room_15_bedside_104,rc_room_15_bed_105,rc_room_15_drawers_106,rc_bag_lid_107,rc_ot_rhys_case_108,rc_room_16_chair_109,rc_room_16_bed_110,rc_room_16_bedside_111,rc_room_16_drawers_112,rc_grace_chest_note_114,rc_case_label_115,rc_room_17_drawers_116,rc_room_17_chair_117,rc_room_17_bed_118,rc_room_17_bedside_119,rc_tackle_key_120,rc_ot_colin_case_121,rc_room_18_drawers_122,rc_room_18_chair_123,rc_room_18_bedside_124,rc_room_18_bed_125,rc_samira_mail_catch_129 item
-  class rc_lost_property_3,rc_history_case_7,rc_desk_pc_16,rc_stills_pc_20,rc_desk_drawer_22,rc_cabinet_drawer_24,rc_filing_tray_26,rc_locked_cabinet_31,rc_samira_mail_37,rc_rhys_phone_40,rc_grace_laptop_44,rc_lounge_bookcase_47,rc_tackle_box_54,rc_kitchen_hatch_68,rc_water_crates_70,rc_gear_cupboard_75,rc_hk_trolley_85,rc_desk_samira_100,rc_desk_grace_113,rc_grant_samira_mail_log_128 container
-  class rc_npc_lorna_petrie_12,rc_npc_handler_14,rc_npc_handler_15,rc_npc_samira_haddad_56,rc_npc_rhys_morgan_58,rc_npc_grace_adeyemi_60,rc_npc_colin_thwaite_63,rc_npc_zadok_allen_73,rc_npc_housekeeper_93,rc_npc_figure_on_the_shingle_126,rc_npc_figure_on_the_shingle_127 npc
+  class rc_lantern_lobby_w_1,rc_lantern_lobby_e_2,rc_v_found_revolver_4,rc_card_default_logins_found_5,rc_ot_samira_notebook_6,rc_ot_rhys_magazine_7,rc_relic_bell_9,rc_relic_village_10,rc_samira_bag_11,rc_guest_register_12,rc_v_reward_master_key_14,rc_v_door_log_view_18,rc_maintenance_file_19,rc_booking_pc_20,rc_v_stills_view_22,rc_camera_manual_24,rc_recorder_sticky_26,rc_ot_samira_parcel_28,rc_ot_colin_newsletter_29,rc_ot_lorna_newsletter_30,rc_locker_key_31,rc_relic_bottle_ship_33,rc_relic_concertina_34,rc_lantern_lounge_w_35,rc_lantern_lounge_e_36,rc_lounge_seascape_37,rc_p_samira_39,rc_ot_samira_snap_40,rc_p_rhys_42,rc_samira_mail_bug_43,rc_samira_mail_capture_44,rc_p_grace_46,rc_ot_grace_snap_47,rc_relic_chart_49,rc_relic_amphora_50,rc_ot_rhys_print_51,rc_ot_grace_book_52,rc_rhys_camera_53,rc_grace_chest_54,rc_p_colin_56,rc_v_reward_logger_58,rc_v_reward_locker_key_60,rc_v_reward_prints_62,rc_v_reward_logger_grace_63,rc_v_reward_pick_65,rc_v_reward_logger_colin_66,rc_lantern_kitchen_w_67,rc_lantern_kitchen_e_68,rc_p_lorna_70,rc_ot_grace_bottle_72,rc_zadok_seat_73,rc_lantern_laundry_e_75,rc_relic_lighthouse_77,rc_relic_helmet_78,rc_ot_colin_log_79,rc_colin_finder_80,rc_lorna_locker_81,rc_hatch_key_82,rc_ot_lorna_bag_83,rc_lantern_landing_1_w_84,rc_lantern_landing_1_e_85,rc_hk_clipboard_87,rc_ot_lorna_round_88,rc_hotel_ap_89,rc_sign_room_12_90,rc_lantern_landing_2_w_91,rc_lantern_landing_2_e_92,rc_sign_to_back_stairs_93,rc_master_key_95,rc_lantern_landing_3_w_96,rc_sign_back_stairs_97,rc_bed_98,rc_room_12_drawers_99,rc_room_12_bedside_100,rc_samira_bag_key_102,rc_luggage_tag_103,rc_room_15_chair_104,rc_room_15_bedside_105,rc_room_15_bed_106,rc_room_15_drawers_107,rc_bag_lid_108,rc_ot_rhys_case_109,rc_room_16_chair_110,rc_room_16_bed_111,rc_room_16_bedside_112,rc_room_16_drawers_113,rc_grace_chest_note_115,rc_case_label_116,rc_room_17_drawers_117,rc_room_17_chair_118,rc_room_17_bed_119,rc_room_17_bedside_120,rc_tackle_key_121,rc_ot_colin_case_122,rc_room_18_drawers_123,rc_room_18_chair_124,rc_room_18_bedside_125,rc_room_18_bed_126,rc_samira_mail_catch_130 item
+  class rc_lost_property_3,rc_history_case_8,rc_desk_pc_17,rc_stills_pc_21,rc_desk_drawer_23,rc_cabinet_drawer_25,rc_filing_tray_27,rc_locked_cabinet_32,rc_samira_mail_38,rc_rhys_phone_41,rc_grace_laptop_45,rc_lounge_bookcase_48,rc_tackle_box_55,rc_kitchen_hatch_69,rc_water_crates_71,rc_gear_cupboard_76,rc_hk_trolley_86,rc_desk_samira_101,rc_desk_grace_114,rc_grant_samira_mail_log_129 container
+  class rc_npc_lorna_petrie_13,rc_npc_handler_15,rc_npc_handler_16,rc_npc_samira_haddad_57,rc_npc_rhys_morgan_59,rc_npc_grace_adeyemi_61,rc_npc_colin_thwaite_64,rc_npc_zadok_allen_74,rc_npc_housekeeper_94,rc_npc_figure_on_the_shingle_127,rc_npc_figure_on_the_shingle_128 npc
   class node_start start
 ```

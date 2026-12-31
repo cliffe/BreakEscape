@@ -321,21 +321,27 @@
       "optional": false
     },
     {
+      "id": "cred_src_card_default_logins_found",
+      "label": "Technique: Default logins",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "cred_src_card_default_logins",
       "label": "Technique: Default logins (The Hacker only)",
       "kind": "item",
       "optional": false
     },
     {
-      "id": "tech_shared_accounts",
-      "label": "Shared accounts",
+      "id": "tech_borrowed_authority",
+      "label": "Borrowed authority",
       "kind": "key",
       "optional": false
     },
     {
-      "id": "tech_missing_updates",
-      "label": "Missing updates",
-      "kind": "key",
+      "id": "cred_src_card_borrowed_authority",
+      "label": "Technique: Borrowed authority (The Con Artist only)",
+      "kind": "item",
       "optional": false
     },
     {
@@ -648,6 +654,11 @@
       "soft": false
     },
     {
+      "from": "cred_src_card_default_logins_found",
+      "to": "tech_default_logins",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_default_logins",
       "to": "tech_default_logins",
       "soft": false
@@ -660,6 +671,11 @@
     {
       "from": "tech_default_logins",
       "to": "weak_samira_mail_remote_support_support_login",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_borrowed_authority",
+      "to": "tech_borrowed_authority",
       "soft": false
     },
     {

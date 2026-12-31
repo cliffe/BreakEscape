@@ -24,14 +24,22 @@ module BreakEscape
     ROLES = {
       'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit]],
       'technician' => ['The Hacker', %w[keylogger keylogger pin-cracker technique_card]],
-      'con_artist' => ['The Con Artist', %w[rfid_cloner]],
+      'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
     ICONS = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
               'private_eye' => 'role_private_eye' }.freeze
     # Technique cards: the shared start cards, and each role's own.
     SHARED_CARDS = %w[favour no_password].freeze
-    ROLE_CARDS = { 'examiner' => [], 'technician' => %w[default_logins], 'con_artist' => [], 'private_eye' => [] }.freeze
+    ROLE_CARDS = { 'examiner' => [], 'technician' => %w[default_logins], 'con_artist' => %w[borrowed_authority],
+                   'private_eye' => [] }.freeze
+    # The role card's "++" per group, worked out by the server from the kits.
+    BOOSTS = {
+      'examiner' => { 'hacking' => false, 'social' => false },
+      'technician' => { 'hacking' => true, 'social' => false },
+      'con_artist' => { 'hacking' => false, 'social' => true },
+      'private_eye' => { 'hacking' => false, 'social' => false }
+    }.freeze
 
     def data
       @data ||= JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
@@ -115,6 +123,19 @@ module BreakEscape
         assert_operator tech['sentence'].to_s.length, :<=, 160, id
         assert_not tech['sentence'].to_s.strip.empty?, id
       end
+    end
+
+    test 'only the Hacker gets hacking ++ and only the Con Artist social ++' do
+      game = new_game
+      data['playerRoles'].each do |role|
+        assert_equal BOOSTS.fetch(role['id']), game.role_technique_view(role)['boost'], role['id']
+      end
+    end
+
+    test 'every role can find Default logins: the Hacker starts with it, the rest find it in lost property' do
+      found = placed.select { |item, _| item['id'] == 'card_default_logins_found' }
+      assert_equal [%w[default_logins lost_property]], found.map { |item, where| [item['technique_card'], where] }
+      assert_equal 'technique_card', found.first.first['type']
     end
 
     test 'choosing a role adds exactly its kit to the shared items' do
