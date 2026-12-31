@@ -153,12 +153,6 @@
       "optional": false
     },
     {
-      "id": "lock_bunk_drawer_joan",
-      "label": "Joan's bunk drawer<br/>Key lock",
-      "kind": "lock",
-      "optional": false
-    },
-    {
       "id": "lock_bunk_drawer_conor",
       "label": "Conor's bunk drawer<br/>Key lock",
       "kind": "lock",
@@ -506,11 +500,6 @@
     {
       "from": "cabin_dev",
       "to": "lock_case_dev",
-      "soft": false
-    },
-    {
-      "from": "cabin_joan",
-      "to": "lock_bunk_drawer_joan",
       "soft": false
     },
     {

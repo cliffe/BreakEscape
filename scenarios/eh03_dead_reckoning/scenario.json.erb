@@ -1016,27 +1016,42 @@ v_objs = {
 # Footlocker and drawer are kept well apart (centres over 1.75 tiles) so a tap or E on one never opens the other.
 v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [3.0, 4.5] }
 v_drawer_at = { 'dev' => [1.06, 3.6], 'joan' => [1.06, 3.35], 'conor' => [3.2, 3.5], 'luis' => [2.95, 4.2], 'beatrix' => [1.3, 4.3] }
+# CB2: two cabins open their own way, the same whoever is guilty. Joan never locks her bunk drawer (no key at all);
+# Conor hangs his drawer key on the hooks by his bunk, not in the footlocker. The other three keep the footlocker key.
+v_drawer_open = %w[joan]
+v_key_hooks_at = { 'conor' => [2.55, 1.95] }
+v_locker_extra = { 'joan' => ' Spare overalls, ear defenders and a tin of hand cleaner.' }
 %w[dev joan conor luis beatrix].each do |s|
   x, y = v_locker_at.fetch(s)
   f = v_first[s]
   bx, by = v_drawer_at.fetch(s)
   pins = v_pins.call
+  drawer_key = v_key.call("drawer_key_#{s}", "Small key: #{f}'s bunk drawer", pins, "A small key with a paper tag: #{f}'s bunk drawer.")
+  in_locker = !v_drawer_open.include?(s) && !v_key_hooks_at.key?(s)
   v_objs["cabin_#{s}"] = [
-    # Not locked: the interests clue is on the note on top; the bunk drawer's key is underneath.
-    v_box.call('safe', "footlocker_#{s}", "#{f}'s footlocker", 'lodge_gb_crate1', x, y, "A footlocker. The name card says #{v_full[s]}. It is not locked.",
+    # Not locked: the interests clue is on the note on top; in three cabins the bunk drawer's key is underneath.
+    v_box.call('safe', "footlocker_#{s}", "#{f}'s footlocker", 'lodge_gb_crate1', x, y,
+               "A footlocker. The name card says #{v_full[s]}. It is not locked.#{v_locker_extra[s]}",
                [{ 'type' => 'notes', 'id' => "locker_top_#{s}", 'name' => 'On top', 'takeable' => false, 'readable' => true,
-                  'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' },
-                v_key.call("drawer_key_#{s}", "Small key: #{f}'s bunk drawer", pins, "A small key with a paper tag: #{f}'s bunk drawer.")]),
+                  'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' }] +
+               (in_locker ? [drawer_key] : [])),
     v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', 3.9, 1.9, 'A pair of sea boots by the cabin door.'),
     v_look.call("shelf_#{s}", "#{f}'s bunk shelf", 'lodge_book_stack1', 1.2, 1.9, 'A shelf over the bunk, crammed full.'),
     # The gold rule: the bunk drawer is locked, its key in the owner's own footlocker, so nothing in it is in sight, and
     # no one thing shuts it and the break-in at work together.
-    v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, by, 'A drawer under the bunk, with a small key lock.',
+    v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, by,
+               v_drawer_open.include?(s) ? "A drawer under the bunk. It has a small lock, but #{f} hasn't bothered to lock it." : 'A drawer under the bunk, with a small key lock.',
                [{ 'type' => 'notes', 'id' => "keepsake_#{s}", 'name' => 'Wrapped cloth', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Something wrapped in a cloth, at the back of the drawer.',
                   'text' => 'Something wrapped in a cloth.' }],
-               v_key_lock.call("drawer_key_#{s}", pins))
+               v_drawer_open.include?(s) ? {} : v_key_lock.call("drawer_key_#{s}", pins))
   ]
+  next unless v_key_hooks_at.key?(s)
+
+  # CB2: the drawer key hangs by the bunk, in plain sight (the engine room's hook-board picture).
+  hx, hy = v_key_hooks_at.fetch(s)
+  v_objs["cabin_#{s}"] << v_box.call('safe', "key_hooks_#{s}", "#{f}'s key hooks", 'lodge_hook_board1', hx, hy,
+                                     "A row of hooks by the bunk. #{f} hangs his keys here, each with a paper tag.", [drawer_key])
 end
 # SB4: Dev's break-in (the phone) has no written code, so his gold rule gets a second small job: a document case
 # whose key sits with the drawer key in his footlocker. One shut key or lock never closes both.
