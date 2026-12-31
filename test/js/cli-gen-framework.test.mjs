@@ -120,7 +120,7 @@ test('every fixed string is listed, pure and safe', () => {
     assert.doesNotMatch(src, /\b(window|document|localStorage|Date|Math\.random|innerHTML|outerHTML|eval|setTimeout|setInterval)\b/);
     assert.doesNotMatch(src.replace(/^import[\s\S]*?;\n/gm, ''), /simulated/i);
     const imports = [...src.matchAll(/from '([^']+)'/g)].map(m => m[1]).sort();
-    assert.deepEqual(imports, ['../ops-model.js', '../terminal-grammar.js', '../view-texts.js', './defaults.js']);
+    assert.deepEqual(imports, ['../attack-fit.js', '../attack-words.js', '../ops-model.js', '../terminal-grammar.js', '../view-texts.js', './defaults.js']);
     for (const t of F.TEMPLATES) assert.equal(typeof t, 'string');
 });
 

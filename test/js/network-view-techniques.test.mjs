@@ -1288,3 +1288,89 @@ test('the print host is named in the finding only when the use is what lets a ca
         assert.ok(!line().includes(PRINT));
     } finally { delete window.gameScenario; }
 });
+
+// ---------------------------------------------------------------------------------------------
+// Only the attacks that suit the service are listed, on every difficulty (attack-fit.js)
+// ---------------------------------------------------------------------------------------------
+
+const G = await imp('minigames/network-view/terminal-grammar.js');
+const FW = await imp('minigames/network-view/cli-gen/framework-console.js');
+const NONE = 'None of your attacks applies to this service.';
+
+const DB = { name: 'db', label: 'db', port: 5432, product: 'Ledger SQL', version: '9' };
+const FIT_CARDS = {
+    defaults: { name: 'Factory sign-ins', worksOn: { class: 'default_creds' }, itemId: 'i1' },
+    sniff: { name: 'Read in clear', worksOn: { class: 'cleartext' }, itemId: 'i2' },
+    module: { name: 'Forum module', worksOn: { class: 'unpatched', product: 'Brackley Forum' }, itemId: 'i3' },
+    phish: { name: 'Fake page', worksOn: { class: 'talk' }, itemId: 'i4' }
+};
+const DIFFICULTIES = ['', 'show', 'ask'];
+// A held view with one machine, one service, one finding on it; the console is read from the same view
+const fitView = (mode, cards, service = DB) => ({
+    ...foothold, ...(mode ? { techniqueHints: mode } : {}), techniques: cards,
+    hosts: [], networks: [{ id: 'lab_net', name: 'Lab', route: 'up', via: null, swept: true, ops: true,
+        hosts: [printerRow({ services: [service], findings: [mkFinding({ service: service.name, id: `print01.${service.name}.x` })] })] }]
+});
+const consoleLists = (mode, cards, service) => {
+    const v = fitView(mode, cards, service);
+    const m = G.modulesOf(v)[0];
+    const sel = { prompt: 'msf', module: m.findingId, technique: null };
+    const offers = [];
+    const said = (line) => (G.parse(line, offers, v, sel).lines || []).join('\n');
+    return {
+        completion: G.complete('set TECHNIQUE ', offers, v, sel).matches,
+        set: said('set TECHNIQUE'),
+        run: said('run'),
+        options: FW.showOptions(v, sel).map(l => l.map(s => s.text).join('')).join('\n')
+    };
+};
+
+for (const mode of DIFFICULTIES) {
+    const label = mode || 'unset';
+    test(`${label}: the console completes and lists only the attacks that suit the service`, () => {
+        const got = consoleLists(mode, FIT_CARDS);
+        assert.deepEqual(got.completion, ['defaults']);
+        assert.equal(got.set, 'TECHNIQUE must be one you hold: defaults');
+        assert.equal(got.run, 'Set TECHNIQUE first. Attacks for this service: defaults');
+        assert.match(got.options, /Factory sign-ins/);
+        assert.doesNotMatch(got.options, /Read in clear|Forum module|Fake page/);
+    });
+
+    test(`${label}: with no attack that suits the service the console says so`, () => {
+        const { defaults, ...others } = FIT_CARDS;
+        const got = consoleLists(mode, others);
+        assert.deepEqual(got.completion, []);
+        assert.equal(got.set, NONE);
+        assert.equal(got.run, NONE);
+        assert.ok(got.options.includes(NONE), got.options);
+        assert.doesNotMatch(got.options, /Read in clear|Forum module|Fake page/);
+    });
+}
+
+const askList = async (mode, cards) => {
+    serverHints = mode;
+    try {
+        setup({ techniques: cards, hosts: [printerRow({ services: [DB], findings: [mkFinding({ service: 'db', id: 'print01.db.x' })] })] });
+        await open();
+        const opener = q('[data-finding="f1"] [data-ask="open"]');
+        if (!opener) return null;
+        opener.click();
+        await settle();
+        const box = q('[data-finding="f1"] .network-finding-ask');
+        return { ids: [...box.querySelectorAll('[data-ask="pick"]')].map(b => b.dataset.card), text: box.textContent };
+    } finally { serverHints = ''; }
+};
+
+for (const mode of ['show', 'ask']) {
+    test(`${mode}: the panels' list holds only the attacks that suit the service, else says none does`, async () => {
+        assert.deepEqual((await askList(mode, FIT_CARDS)).ids, ['defaults']);
+        const { defaults, ...others } = FIT_CARDS;
+        const none = await askList(mode, others);
+        assert.deepEqual(none.ids, []);
+        assert.ok(none.text.includes(NONE), none.text);
+    });
+}
+
+test('unset: the panels draw no list under a finding', async () => {
+    assert.equal(await askList('', FIT_CARDS), null);
+});

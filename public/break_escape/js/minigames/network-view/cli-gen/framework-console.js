@@ -14,6 +14,8 @@ import {
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL } from '../view-texts.js';
 import { modulesOf } from '../terminal-grammar.js';
 import { findingCli, serviceCli, hostTarget, sessionShown } from './defaults.js';
+import { attacksFor } from '../attack-fit.js';
+import { NO_ATTACK_FITS_TEXT } from '../attack-words.js';
 
 export const id = 'framework-console';
 
@@ -41,7 +43,7 @@ const OPTION_ROWS = Object.freeze([
 /** Every fixed string this generator can print. Strings with a `<...>` part are patterns. */
 export const TEMPLATES = Object.freeze([
     BANNER_TEXT, BANNER_HINT, SELECT_FIRST_TEXT, NO_MODULES_TEXT, NO_SESSIONS_TEXT, NO_TECHNIQUES_TEXT,
-    REFERENCES_TEXT, TECHNIQUES_LIST_TEXT, VULNERABLE_TEXT, NOT_VULNERABLE_TEXT, SESSION_OPENED_TEXT,
+    REFERENCES_TEXT, TECHNIQUES_LIST_TEXT, NO_ATTACK_FITS_TEXT, VULNERABLE_TEXT, NOT_VULNERABLE_TEXT, SESSION_OPENED_TEXT,
     ...SEARCH_HEAD, ...OPTIONS_HEAD, ...SESSIONS_HEAD, ...OPTION_ROWS.flat(),
     '[*] Checking <host>:<port>', '[*] Trying <technique id> against <host>:<port>',
     '[+] <host>:<port> - The target appears to be vulnerable.', '[-] <host>:<port> - The target is not vulnerable.',
@@ -132,9 +134,13 @@ export function showOptions(view, mode) {
     if (!m) return [note(SELECT_FIRST_TEXT)];
     const current = [m.host, m.port ?? '', str(mode?.technique ?? '')];
     const lines = table(OPTIONS_HEAD, OPTION_ROWS.map((r, i) => [r[0], current[i], r[1], r[2]]));
-    const held = techniqueList(view);
+    const all = techniqueList(view);
+    // Only the held attacks that suit this module's service (attack-fit.js), as the panels and completion list
+    const fitting = attacksFor(view, m.row, m.finding);
+    const held = all.filter(t => fitting.includes(t.id));
     lines.push([span(TECHNIQUES_LIST_TEXT, 'head')]);
-    if (!held.length) lines.push(note(NO_TECHNIQUES_TEXT));
+    if (!all.length) lines.push(note(NO_TECHNIQUES_TEXT));
+    else if (!held.length) lines.push(note(NO_ATTACK_FITS_TEXT));
     else lines.push(...held.map(t => [span(`  ${t.id}`), span(`  ${t.name}`)]));
     return lines;
 }

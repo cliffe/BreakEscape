@@ -4,4 +4,3 @@ RPORT 554 yes The target port
 TECHNIQUE  yes The held technique to use
 [head|Techniques:]
   settings_review  Settings review
-  update_notes  Update notes: FileHold 4.2
