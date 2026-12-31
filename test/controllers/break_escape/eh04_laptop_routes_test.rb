@@ -30,7 +30,7 @@ module BreakEscape
 
     # A fresh dealt game standing by the access point, with the start items.
     def new_game
-      room = access_point[:room_id]
+      room = access_point[:room]
       state = { 'currentRoom' => room, 'unlockedRooms' => path_to(room), 'encounteredNPCs' => [], 'globalVariables' => {},
                 'inventory' => Array(@data['startItemsInInventory']).map(&:deep_dup) }
       game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: @player, scenario: @data.deep_dup,
@@ -93,7 +93,7 @@ module BreakEscape
     def access_point
       network = host('bridge_pc')[:network]
       AccessIdentities.room_objects(@data).find do |e|
-        e[:object]['wifiAp'] == true && NetworkModel.network_of(e[:object], @data['rooms'][e[:room_id]]) == network
+        e[:object]['wifiAp'] == true && NetworkModel.network_of(e[:object], @data['rooms'][e[:room]]) == network
       end || flunk('no access point')
     end
 

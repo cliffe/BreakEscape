@@ -3,19 +3,29 @@
 require 'test_helper'
 
 # EH laptop route: a guest's PC can be opened from the laptop (open Wi-Fi, scan, check, confirm, technique card) or
-# signed in to at its keyboard. Each target row gets the same cases. Ids and secrets are read from the rendered
-# scenario at runtime; no password is printed. Add a mission by adding rows to TARGETS.
+# signed in to at its keyboard. Each target row gets the same cases, and each pays out something: a log of clues, a
+# code that opens the next lock, or a break-in. Ids and secrets are read from the rendered scenario at runtime; no
+# password or code is printed. Add a mission by adding rows to TARGETS and its payload to PAYS.
 module BreakEscape
   class EhLaptopRoutesTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
-    # [scenario folder, finding id (pc.service.weakness)]
-    # eh02's rows live on their own branch; the sets are joined at merge.
+    # [scenario folder, finding id (pc.service.weakness)]: every hackable PC in the mission (checked below).
+    # eh02's rows live in eh02_laptop_routes_test.rb and eh04's in eh04_laptop_routes_test.rb.
     TARGETS = [
       %w[eh03_dead_reckoning satlink_terminal.signin.crew_login],
       %w[eh03_dead_reckoning autopilot_pc.maintenance.maker_login],
-      %w[eh04_rlyeh bell_laptop.remote.old_remote]
+      %w[eh03_dead_reckoning galley_tablet.screen.tablet_screen],
+      %w[eh03_dead_reckoning joan_laptop.files.old_share]
     ].freeze
+
+    # What a way in to each PC pays: a clue log read there, a code read there and the lock it opens, or a break-in.
+    PAYS = {
+      'satlink_terminal' => { log: 'satlink_stills', topic: 'belongings' },
+      'autopilot_pc' => { note: 'autopilot_maintenance', opens: 'spares_locker' },
+      'galley_tablet' => { note: 'galley_note_float', opens: 'luis_cash_tin' },
+      'joan_laptop' => { breakin: 'joan', topic: 'belongings' }
+    }.freeze
 
     Target = Struct.new(:folder, :finding, :data) do
       def pc_id
@@ -39,7 +49,36 @@ module BreakEscape
       end
 
       def pc_room
-        AccessIdentities.room_objects(data).find { |e| e[:object]['id'] == pc_id }[:room_id]
+        room_of(pc_id)
+      end
+
+      def room_of(object_id)
+        AccessIdentities.room_objects(data).find { |e| e[:object]['id'] == object_id }[:room]
+      end
+
+      def object(object_id)
+        AccessIdentities.room_objects(data).find { |e| e[:object]['id'] == object_id }[:object]
+      end
+
+      def headless?
+        host[:object]['headless'] == true
+      end
+
+      def weakness
+        service_record['weaknesses'].find { |w| w['id'] == weakness_id }
+      end
+
+      def service_record
+        host[:services].find { |s| s['name'] == service }
+      end
+
+      def pays
+        PAYS.fetch(pc_id)
+      end
+
+      # The code written in this PC's note: its last run of four digits.
+      def code
+        object(pc_id)['contents'].find { |c| c['id'] == pays[:note] }['text'].scan(/\d{4}/).last
       end
 
       def owner_id
@@ -50,17 +89,9 @@ module BreakEscape
         Game.scenario_room_npcs(data).find { |n| n['id'] == owner_id }
       end
 
-      # The deduction cells read on this PC that a network session may claim.
-      def rows
-        DeductionRoutes.intel_facts(data).flat_map do |cell, entry|
-          routes = entry.is_a?(Hash) && entry['deduction'].is_a?(Hash) ? Array(entry['deduction']['routes']) : []
-          routes.select { |r| r.is_a?(Hash) && r['remotePc'] == pc_id }.map { |r| { cell: cell, route: r } }
-        end
-      end
-
       def access_point
         AccessIdentities.room_objects(data).find do |e|
-          e[:object]['wifiAp'] == true && NetworkModel.network_of(e[:object], data['rooms'][e[:room_id]]) == host[:network]
+          e[:object]['wifiAp'] == true && NetworkModel.network_of(e[:object], data['rooms'][e[:room]]) == host[:network]
         end
       end
 
@@ -69,9 +100,7 @@ module BreakEscape
       end
 
       def fitting?(card)
-        svc = host[:services].find { |s| s['name'] == service }
-        weakness = svc['weaknesses'].find { |w| w['id'] == weakness_id }
-        NetworkModel.technique_matches?(NetworkModel.techniques(data)[card['technique_card']], svc, weakness)
+        NetworkModel.technique_matches?(NetworkModel.techniques(data)[card['technique_card']], service_record, weakness)
       end
 
       def decoys
@@ -128,12 +157,16 @@ module BreakEscape
 
     # A fresh game standing by the access point, with the start items, having walked only the way there.
     def new_game(target)
-      room = target.access_point[:room_id]
+      room = target.access_point[:room]
       state = { 'currentRoom' => room, 'unlockedRooms' => path_to(target.data, room), 'encounteredNPCs' => [],
                 'globalVariables' => {},
                 'inventory' => Array(target.data['startItemsInInventory']).map(&:deep_dup) }
-      create_access_game(mission: break_escape_missions(:ceo_exfil), player: @player, scenario: target.data,
-                         player_state: state)
+      game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: @player, scenario: target.data,
+                                player_state: state)
+      # The clue cells are dealt when a mission creates a game, which this helper skips.
+      game.deal_topic_clues!(seed: 1, strict: true)
+      game.save!
+      game
     end
 
     def walk_to_pc!(target, game)
@@ -149,34 +182,58 @@ module BreakEscape
       game.save!
     end
 
-    # The flags the route triggers wait on, as the browser's sync stores them.
-    def read_evidence!(target, game)
-      triggers = DeductionRoutes.list(target.data['triggers'])
-      target.rows.each do |row|
-        trigger = triggers.find { |t| t['id'] == row[:route]['id'] }
-        global = trigger && trigger['on'].to_s[/\Aglobal_variable_changed:(.+)\z/, 1]
-        next unless global
+    def stand_in!(target, game, room)
+      game.reload
+      game.player_state['unlockedRooms'] |= path_to(target.data, room)
+      game.player_state['currentRoom'] = room
+      game.save!
+    end
 
-        value = trigger.dig('where', 'value')
-        set_global!(game, global, value.nil? ? true : value)
+    def suspects(target)
+      target.data.dig('social', 'deduction', 'suspects')
+    end
+
+    def earned(game)
+      Array(game.reload.player_state.dig('deduction', 'earned'))
+    end
+
+    def open_pc(target, game, foothold)
+      get "/break_escape/games/#{game.id}/container/#{target.pc_id}", params: foothold ? { foothold: foothold } : {}
+    end
+
+    # Takes what the PC pays, over a remote session (foothold) or at its keyboard (no foothold).
+    def take!(target, game, foothold, message)
+      what = "#{target.finding} #{message}"
+      pays = target.pays
+      if pays[:breakin]
+        post deduction_breakin_game_url(game), params: { suspect: pays[:breakin], topic: pays[:topic] }, as: :json
+        assert_response :success, what
+        assert_equal true, response.parsed_body['found'], "#{what}: break-in"
+        return
+      end
+
+      open_pc(target, game, foothold)
+      assert_equal 200, response.status, "#{what}: the PC would not open"
+      if pays[:log]
+        post log_read_game_url(game), params: { object_id: pays[:log] }, as: :json
+        assert_equal 200, response.status, "#{what}: the log would not open"
+        cells = suspects(target).map { |s| "tc_#{s}_#{pays[:topic]}_0" }
+        assert_empty cells - response.parsed_body['facts'].to_h.keys, "#{what}: clues missing from the log"
+        cells.each { |cell| assert_equal 1, earned(game).count(cell), "#{what} #{cell}: earned" }
+      else
+        assert response.body.include?(target.code), "#{what}: the note does not carry the code"
       end
     end
 
-    def claim(game, row)
-      post deduction_fact_game_url(game), params: { fact: row[:cell], via: row[:route]['via'], id: row[:route]['id'] },
-                                          as: :json
-      assert_response :success
-      response.parsed_body['granted'] == true
-    end
+    # The code read on this PC opens the next lock, standing by it.
+    def use_code!(target, game)
+      lock = target.pays[:opens]
+      return unless lock
 
-    def claim_all(target, game, message)
-      target.rows.each { |row| assert claim(game, row), "#{target.finding} #{row[:cell]}: refused #{message}" }
-    end
-
-    def assert_earned_once(target, game)
-      game.reload
-      earned = Array(game.player_state.dig('deduction', 'earned'))
-      target.rows.each { |row| assert_equal 1, earned.count(row[:cell]), "#{target.finding} #{row[:cell]}: earned" }
+      stand_in!(target, game, target.room_of(lock))
+      post unlock_game_url(game), params: { targetType: 'object', targetId: lock, method: 'pin', attempt: target.code },
+                                  as: :json
+      assert_equal true, response.parsed_body['success'], "#{target.finding}: #{lock} stays shut"
     end
 
     # Join the Wi-Fi, scan, and check the services. Returns the foothold id.
@@ -218,6 +275,7 @@ module BreakEscape
                    "#{target.finding}: technique"
       game.reload
       assert_not_nil game.send(:session_access, target.pc_id), "#{target.finding}: no session"
+      foothold
     end
 
     def credentials(target)
@@ -250,9 +308,16 @@ module BreakEscape
 
     # ---- cases ----------------------------------------------------------------------------------------------------
 
-    test 'the targets have a cell to claim, an owner with creds, an access point, a fitting card and a decoy' do
+    test 'every hackable PC is a target, with an owner with creds, an access point, a fitting card and a decoy' do
+      self.class.targets.group_by(&:folder).each do |folder, targets|
+        hackable = NetworkModel.hosts_on_all(self.class.data(folder)).flat_map do |h|
+          h[:services].to_a.flat_map do |s|
+            Array(s['weaknesses']).map { |w| NetworkModel.finding_id(h[:id], s['name'], w['id']) }
+          end
+        end
+        assert_equal targets.map(&:finding).sort, hackable.sort, "#{folder}: hackable PCs and targets differ"
+      end
       self.class.targets.each do |target|
-        assert_not_empty target.rows, "#{target.finding}: no remote route"
         assert target.owner&.dig('creds', 'password').present?, "#{target.finding}: owner creds"
         assert_not_nil target.access_point, "#{target.finding}: access point"
         assert target.cards.any? { |c| target.fitting?(c) }, "#{target.finding}: fitting card"
@@ -261,51 +326,89 @@ module BreakEscape
       end
     end
 
-    test '1 session read: the laptop session earns the cell with no room visit' do
-      self.class.targets.each do |target|
-        game = new_game(target)
-        open_session!(target, game)
-        read_evidence!(target, game)
-        assert_not game.reload.send(:player_reached_room?, target.pc_room), "#{target.finding}: the walk entered the room"
-        claim_all(target, game, 'with a session')
-        assert_earned_once(target, game)
-      end
+    test '0 at least five things can be hacked, with at least four techniques' do
+      targets = self.class.targets
+      used = targets.map { |t| fitting_card(t)['technique_card'] }.uniq
+      assert_operator used.length, :>=, 4, 'techniques'
+
+      # The fifth: a keylogger on the mess PC lead catches the sign-in that opens that PC.
+      first = targets.first
+      bug = first.object('mess_pc_bug')
+      assert_equal 'keylogger', bug['requiresItem']
+      grant = first.object('mess_pc_capture')['triggerOnInteract'].find { |a| a['type'] == 'give_item' }['item']
+      caught = grant['contents'].sole['text'].lines.last.split(':', 2).last.strip
+      assert caught == first.object('mess_pc')['requires'], 'the keylogger capture does not open the mess PC'
+      assert_operator targets.map(&:pc_id).uniq.length + 1, :>=, 5, 'things to hack'
     end
 
-    test '2 walk-up: the dealt password at the keyboard earns the cell without a session by technique' do
+    test '0 the laptop has a route to a clue about each suspect' do
+      self.class.targets.select { |t| t.pays[:log] }.each do |target|
+        assert_equal 5, suspects(target).length
+        game = new_game(target)
+        take!(target, game, open_session!(target, game), 'with a session')
+      end
+      assert(self.class.targets.any? { |t| t.pays[:log] }, 'no clue log on any target')
+    end
+
+    test '1 session: the laptop session pays with no visit to the PC, and a code read there opens the next lock' do
+      unvisited = 0
       self.class.targets.each do |target|
+        game = new_game(target)
+        foothold = open_session!(target, game)
+        take!(target, game, foothold, 'with a session')
+        # Some PCs sit in a room the walk to the access point passes through.
+        unless path_to(target.data, target.access_point[:room]).include?(target.pc_room)
+          unvisited += 1
+          assert_not game.reload.send(:player_reached_room?, target.pc_room), "#{target.finding}: the walk entered the room"
+        end
+        use_code!(target, game)
+      end
+      assert_operator unvisited, :>, 0, 'no PC is hacked from outside a room the player has not entered'
+    end
+
+    test '2 walk-up: the dealt password at the keyboard pays without a session by technique' do
+      self.class.targets.reject(&:headless?).each do |target|
         game = new_game(target)
         keyboard_sign_in!(target, game)
-        read_evidence!(target, game)
-        claim_all(target, game, 'at the keyboard')
-        assert_earned_once(target, game)
+        take!(target, game, nil, 'at the keyboard')
+        use_code!(target, game)
       end
     end
 
-    test '3 both routes, in either order, then reload and claim again: earned once' do
-      self.class.targets.each do |target|
+    test '3 both routes, in either order, then reload and take again: earned once' do
+      self.class.targets.reject(&:headless?).each do |target|
         [%i[session keyboard], %i[keyboard session]].each do |order|
           game = new_game(target)
           order.each do |step|
-            step == :session ? open_session!(target, game) : keyboard_sign_in!(target, game)
-            read_evidence!(target, game)
-            claim_all(target, game, "after #{step} (#{order.join(' then ')})")
+            stand_in!(target, game, target.access_point[:room]) if step == :session
+            foothold = step == :session ? open_session!(target, game) : keyboard_sign_in!(target, game) && nil
+            take!(target, game, foothold, "after #{step} (#{order.join(' then ')})")
           end
           game = Game.find(game.id)
           get scenario_game_url(game)
           assert_response :success
-          target.rows.each { |row| claim(game, row) }
-          assert_earned_once(target, game)
+          keyboard_sign_in!(target, game)
+          take!(target, game, nil, "after a reload (#{order.join(' then ')})")
         end
       end
     end
 
-    test '4 no session and no room: refused' do
+    test '4 no session: the PC, its log and its break-in are refused' do
       self.class.targets.each do |target|
         game = new_game(target)
-        read_evidence!(target, game)
-        assert_not game.reload.send(:player_reached_room?, target.pc_room), "#{target.finding}: the walk entered the room"
-        target.rows.each { |row| assert_not claim(game, row), "#{target.finding} #{row[:cell]}: granted" }
+        pays = target.pays
+        open_pc(target, game, nil)
+        assert_not_equal 200, response.status, "#{target.finding}: the PC opened"
+        assert_not response.body.include?(target.code), "#{target.finding}: code in the refusal" if pays[:note]
+        if pays[:log]
+          post log_read_game_url(game), params: { object_id: pays[:log] }, as: :json
+          assert_not_equal 200, response.status, "#{target.finding}: the log opened"
+        end
+        if pays[:breakin]
+          post deduction_breakin_game_url(game), params: { suspect: pays[:breakin], topic: pays[:topic] }, as: :json
+          assert_not_equal true, response.parsed_body['found'], "#{target.finding}: break-in"
+        end
+        assert_empty earned(game).grep(/_belongings_/), "#{target.finding}: clue earned"
       end
     end
 
@@ -340,7 +443,13 @@ module BreakEscape
         assert_response :success
         assert_no_password(target, 'capture_secrets')
 
-        get login_accounts_game_url(game), params: { pc_id: target.pc_id }
+        # A headless PC has no sign-in screen. An owner who writes the password down leaves it on a note at the
+        # keyboard by design, so that PC is asked for its accounts as the laptop's sign-in screen asks.
+        next if target.headless?
+
+        writes_down = target.owner.dig('habits', 'writesDown') == true
+        remote = writes_down ? { foothold: reach_findings!(target, game) } : {}
+        get login_accounts_game_url(game), params: { pc_id: target.pc_id }.merge(remote)
         assert_response :success
         assert_no_password(target, 'login_accounts')
         each_hash(response.parsed_body) do |h|
@@ -349,8 +458,11 @@ module BreakEscape
       end
     end
 
-    test '6 shut: the card answers fixed, the keyboard still signs in and the cell is still earned' do
+    test '6 shut: the card answers fixed, the keyboard still signs in and still pays' do
       self.class.targets.each do |target|
+        # A headless PC has no other way in, so its weakness must never close.
+        next assert_not(target.weakness.key?('fixedIf'), "#{target.finding}: the only way in can close") if target.headless?
+
         game = new_game(target)
         foothold = reach_findings!(target, game)
         confirm!(game, foothold, target.finding)
@@ -358,8 +470,8 @@ module BreakEscape
         assert_equal 'fixed', use_card(game, foothold, target.finding, fitting_card(target))['reason'], target.finding
 
         keyboard_sign_in!(target, game)
-        read_evidence!(target, game)
-        claim_all(target, game, 'when shut')
+        take!(target, game, nil, 'when shut')
+        use_code!(target, game)
       end
     end
 
@@ -395,7 +507,7 @@ module BreakEscape
     end
 
     test '9 shut stays fixed when the game is loaded again' do
-      self.class.targets.each do |target|
+      self.class.targets.reject(&:headless?).each do |target|
         game = new_game(target)
         foothold = reach_findings!(target, game)
         confirm!(game, foothold, target.finding)
@@ -410,60 +522,43 @@ module BreakEscape
       end
     end
 
-    # A personal (not shared) target: the walk-up tile names the owner even before the player has met them.
-    test '10 walk-up tile: the owner shows at the keyboard in a fresh game with nobody met' do
-      self.class.targets.reject { |t| t.host[:object]['sharedTile'] }.each do |target|
-        game = new_game(target)
-        walk_to_pc!(target, game)
-        assert_empty Array(game.reload.player_state['encounteredNPCs']), "#{target.finding}: fresh game"
-        get login_accounts_game_url(game), params: { pc_id: target.pc_id }
-        assert_response :success
-        names = Array(response.parsed_body['loginAccounts']).map { |tile| tile['displayName'] }
-        assert_includes names, target.owner['displayName'], "#{target.finding}: owner tile"
-        assert_no_password(target, 'login_accounts')
-      end
-    end
-
-    # eh03: one shared crew account (ship_watch) on two PCs. A session on each from one game, the same dealt password
-    # at both keyboards, and a ship PC still on the password lock opens with that password as before.
-    test '7 ship: one crew account opens both PCs, and a password-lock ship PC still unlocks' do
+    # eh03: the ship's sign-ins are split, so a password found for one PC opens no other. Only the captain's ship login
+    # is shared: the autopilot and the engine PC on its password lock.
+    test '7 ship: each sign-in opens its own PC, and the ship login also opens the engine PC' do
       ship = self.class.targets.select { |t| t.folder == 'eh03_dead_reckoning' }
       skip 'no eh03 targets' if ship.empty?
-      assert_equal %w[ship_watch], ship.map(&:owner_id).uniq, 'one shared account on every ship target'
-      assert_equal true, ship.first.owner['accountOnly'], 'ship_watch is account-only'
-      ship.each do |t|
-        assert_equal 'ship_watch', t.host[:object]['sharedTile'], "#{t.pc_id}: sharedTile"
+      assert_equal ship.length, ship.map { |t| credentials(t).last }.uniq.length, 'two PCs share a password'
+
+      ship.reject(&:headless?).permutation(2) do |found, other|
+        game = new_game(other)
+        walk_to_pc!(other, game)
+        [credentials(found), [credentials(other).first, credentials(found).last]].each do |username, password|
+          post login_game_url(game), params: { pc_id: other.pc_id, username: username, password: password }, as: :json
+          assert_not_equal true, response.parsed_body['success'], "#{found.pc_id}'s sign-in opened #{other.pc_id}"
+        end
       end
 
-      game = new_game(ship.first)
-      ship.each do |target|
-        open_session!(target, game)
-        read_evidence!(target, game)
-        claim_all(target, game, 'with the shared session')
-      end
-      ship.each { |target| assert_earned_once(target, game) }
-
-      game = new_game(ship.first)
-      ship.each do |target|
+      tiles = { 'satlink_terminal' => 'Ship crew', 'autopilot_pc' => 'Bridge watch' }
+      ship.select { |t| tiles.key?(t.pc_id) }.each do |target|
+        game = new_game(target)
         keyboard_sign_in!(target, game)
         get login_accounts_game_url(game), params: { pc_id: target.pc_id }
         assert_response :success
         names = Array(response.parsed_body['loginAccounts']).map { |tile| tile['displayName'] }
-        assert_includes names, 'Ship crew', "#{target.pc_id}: the Ship crew tile"
+        assert_includes names, tiles[target.pc_id], "#{target.pc_id}: its account tile"
       end
 
-      data = ship.first.data
-      _, password = credentials(ship.first)
-      other = AccessIdentities.room_objects(data).find do |e|
-        e[:object]['lockType'] == 'password' && e[:object]['requires'] == password
-      end || flunk('no ship PC left on the password lock')
-      game.reload
-      game.player_state['unlockedRooms'] |= path_to(data, other[:room_id])
-      game.player_state['currentRoom'] = other[:room_id]
-      game.save!
-      post unlock_game_url(game), params: { targetType: 'object', targetId: other[:object]['id'], method: 'password',
-                                            attempt: password }, as: :json
-      assert_equal true, response.parsed_body['success'], "#{other[:object]['id']}: password lock"
+      autopilot = ship.find { |t| t.pc_id == 'autopilot_pc' }
+      engine = autopilot.object('engine_pc')
+      assert_equal 'password', engine['lockType']
+      attempts = ship.to_h { |t| [t.pc_id, credentials(t).last] }
+      game = new_game(autopilot)
+      stand_in!(autopilot, game, autopilot.room_of('engine_pc'))
+      attempts.sort_by { |pc, _| pc == 'autopilot_pc' ? 1 : 0 }.each do |pc, password|
+        post unlock_game_url(game), params: { targetType: 'object', targetId: 'engine_pc', method: 'password',
+                                              attempt: password }, as: :json
+        assert_equal pc == 'autopilot_pc', response.parsed_body['success'] == true, "engine PC with #{pc}'s password"
+      end
     end
   end
 end
