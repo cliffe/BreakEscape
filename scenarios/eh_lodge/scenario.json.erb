@@ -58,6 +58,7 @@
 <% fb_crowd_cooldown = 3600 %>   <%# attackCooldown (ms) of every doorman, start of one swing to the start of the next; the engine default is 2000 and the first cut of slice 6 used 2400. A brawler swing takes 1250 ms (500 wind-up, 750 swing), so 3600 leaves the player a gap of about 2.3 s to answer, close to the plan's one answer per 2 to 2.5 s with two on the floor %>
 <% fb_deep_damage = 7 %>        <%# attackDamage of the deep ones (ded_l_deep_1 to _3, sluggers: a long, readable wind-up and a heavy swing; one punishes a wrong call); they used fb_crowd_damage (2) before combat slice 6 %>
 <% fb_deep_cooldown = 3500 %>   <%# attackCooldown (ms) of the deep ones; the engine default is 2000. A slugger swing takes 1650 ms (900 wind-up, 750 swing), so 3500 gives a rest of 1850 ms between swings instead of about 400. Deep ones hit hard but slowly: 7 a swing, and two at once come to 4.0 HP/s, the burst ceiling (3000 gave 4.67) %>
+<% fb_deep_cooldown_standard = 3150 %>   <%# owner point 8 (29 Dec): the deep ones slightly tougher on normal only, about 11% more damage a second (3500 -> 3150 ms), set by hostile.byDifficulty.standard so story keeps 3500 and hard keeps 3500 at its own x1.4. maxHP can't be per difficulty (byDifficulty refuses it). Two at once: 4.44 HP/s, under the 4.5 burst ceiling %>
 <% fb_crowd_speed = 100 %>      <%# chaseSpeed of the doormen and figures (engine default 145; the player walks at 150): they can be seen coming and out-walked %>
 <% fb_dagon_hp = { 'dim' => 85, 'dim_start' => 55, 'waking' => 168, 'risen' => 295, 'stands' => 320 } %>  <%# Dagon boss fight (owner: "much more health, as a boss"; BE0 combat plan slice 5: 300 or more on the strongest tier for a 60-75 s fight with good play once the phases land). Old 45 (starts 30) / 80 / 140 / 160, now about x1.875 on every tier. Measured live under the current engine (tmp/handover/eh/proofs/dagon-hp): mashing F once punches land does about 20 HP/s to Dagon (jab 10, jab 10, cross 25; its swings are cancelled), so the strongest tier is about 15 s of landing punches until the phases, guarded style and poise arrive. %>
 <% fb_stands_hp = fb_dagon_hp['stands'] %>        <%# maxHP of the strongest Dreamer tier (was 160, 200 before live run 2; now 300) %>
@@ -485,7 +486,7 @@
               "onceOnly": true,
               "sendTimedMessage": {
                 "delay": 1500,
-                "message": "A QR code scam on a raffle card. Nobody refuses a raffle. Leave one well inside a member's room. They'll scan it at the drum. Ask how the kit works.",
+                "message": "The raffle card's a QR code scam. Leave it well inside a member's room. They'll scan it at the drum. Ask how the kit works.",
                 "targetKnot": "tool_raffle", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"
               }
             },
@@ -1898,7 +1899,7 @@
           "sprite": "rota_board1",
           "takeable": true,
           "position": {
-            "x": 1.03,
+            "x": 3.2,
             "y": 0.85
           },
           "readable": true,
@@ -1932,7 +1933,6 @@
             "x": 2.5,
             "y": 6.45
           },
-          "observations": "A brass raffle drum for Members' Night.",
           "sprite": "lodge_raffle_drum1",
           "affordance": {
             "accepts": [
@@ -1986,7 +1986,6 @@
             "x": 6.1,
             "y": 6.52
           },
-          "observations": "The visitors' book stands by the door.",
           "sprite": "lectern1",
           "affordance": {
             "accepts": [
@@ -2040,7 +2039,6 @@
             "x": 8.5,
             "y": 6.25
           },
-          "observations": "A shelf of lecture kit: cables, a clicker, a spare bulb for the projector.",
           "sprite": "comms_cabinet1",
           "affordance": {
             "accepts": [
@@ -2099,7 +2097,6 @@
           "name": "Kettle",
           "takeable": false,
           "position": { "x": 7.75, "y": 4.15625, "elevation": 14 },
-          "observations": "A kettle for tea.",
           "sprite": "kettle1",
           "affordance": { "pose": "drink",
             "satisfies": ["tea"],
@@ -2463,12 +2460,11 @@
           "fingerprintDifficulty": "easy"
         },
         {
-          "type": "notes",
-          "id": "lodge_lectern", "noticeStyle": "panel",
+          "type": "lectern",
+          "id": "lodge_lectern",
           "name": "Lectern",
           "takeable": false,
           "position": "as-type:lectern",
-          "observations": "The lectern. The lecture is a recording; the slides run themselves.",
           "sprite": "lectern1"
         },
         {
@@ -2477,7 +2473,6 @@
           "name": "Side table by the lectern",
           "takeable": false,
           "position": "as-type:sideboard",
-          "observations": "A side table by the lectern.",
           "sprite": "sideboard1",
           "affordance": {
             "accepts": [
@@ -2496,7 +2491,6 @@
           "name": "Signing table",
           "takeable": false,
           "position": "as-type:lw_credenza",
-          "observations": "Two pens, a blotter and a ribbon-bound register. Someone has squared everything to the table's edge, as if for an inspection.",
           "sprite": "lw_credenza1",
           "affordance": {
             "accepts": [
@@ -2550,7 +2544,6 @@
           "name": "Pilots' tide clock",
           "takeable": false,
           "position": "as-type:lodge_gb_longcase",
-          "observations": "A tall clock with a tide dial instead of hours. Its pendulum ticks slowly, and the damp seems to cling to the case.",
           "sprite": "lodge_gb_longcase1",
           "affordance": {
             "accepts": [
@@ -2605,6 +2598,7 @@
               "type": "notes",
               "id": "lodge_item_17", "noticeStyle": "panel",
               "name": "Recording",
+              "sprite": "info_screen1",
               "takeable": true,
               "readable": true,
               "text": "A screen recording of the hall from the AV desk: the lecture, the clock in the corner, a lot of empty chairs."
@@ -2613,6 +2607,7 @@
               "type": "notes",
               "id": "lodge_item_52", "noticeStyle": "panel",
               "name": "Saved session",
+              "sprite": "info_screen1",
               "takeable": true,
               "readable": true,
               "text": "A browser session left open on the AV laptop: the Athenaeum's forum, signed in."
@@ -2763,6 +2758,7 @@
               "type": "notes",
               "id": "lodge_item_06", "noticeStyle": "panel",
               "name": "Ring of keys",
+              "sprite": "key-ring",
               "takeable": true,
               "readable": true,
               "text": "A ring of keys on a tag: SPARE, R. MENON."
@@ -2787,6 +2783,7 @@
               "type": "notes",
               "id": "lodge_item_26", "noticeStyle": "panel",
               "name": "Cables",
+              "sprite": "cable_tangle1",
               "takeable": true,
               "readable": true,
               "text": "A tangle of HDMI and power leads."
@@ -3657,8 +3654,8 @@
           "affordance": { "satisfies": ["thirst"], "restores": 60, "useSeconds": 25, "capacity": 2, "pose": "drink", "chatter": "cooler", "useFrom": { "dx": -0.3, "dy": 1.0 } }
         },
         {
-          "type": "notes",
-          "id": "lodge_bar_nibbles", "noticeStyle": "panel",
+          "type": "coffee_cups",
+          "id": "lodge_bar_nibbles",
           "_comment": "Placeholder hunger source (plan 5.3 condition 11): the validator wants a source for the hunger need, but dropped food is the only real one. offWhen keys on lodge_snacks_out, which nothing sets, so the dish stays off for the whole mission (it used to key on deduction_closed and switched on at the close). The validator's 'nothing sets it' warning for this key is expected.",
           "name": "Empty snack dish",
           "takeable": false,
@@ -3666,7 +3663,6 @@
             "x": 4.6,
             "y": 5.75, "elevation": 14
           },
-          "observations": "Nothing left in it. The fridge is the only food tonight.",
           "sprite": "coffee_cups1",
           "affordance": {
             "satisfies": [
@@ -3692,7 +3688,6 @@
             "x": 3.09375,
             "y": 1.6875
           },
-          "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
           "affordance": { "pose": "drink",
             "satisfies": [
@@ -3737,6 +3732,7 @@
               "type": "notes",
               "id": "lodge_item_56", "noticeStyle": "panel",
               "name": "Location history",
+              "sprite": "m09_county_map1",
               "takeable": true,
               "readable": true,
               "text": "Location history for Friday evening, from the tablet's map app."
@@ -3786,6 +3782,7 @@
               "type": "notes",
               "id": "lodge_item_13",
               "name": "Folder",
+              "sprite": "m09_folder1",
               "takeable": true,
               "readable": true,
               "text": "A card folder tied with ribbon, a dealer's pencil number in the corner."
@@ -4219,15 +4216,14 @@
           "sprite": "lodge_loose_sheet1"
         },
         {
-          "type": "notes",
-          "id": "lodge_smokers_bench", "noticeStyle": "panel",
+          "type": "lodge_gb_bench",
+          "id": "lodge_smokers_bench",
           "name": "Smokers' bench",
           "takeable": false,
           "position": {
             "x": 4,
             "y": 5
           },
-          "observations": "The smokers' bench, facing the harbour.",
           "sprite": "lodge_gb_bench1",
           "affordance": { "seat": "stay", "capacity": 2, "chatter": "cooler",
             "satisfies": [
@@ -4684,6 +4680,7 @@
               "type": "notes",
               "id": "lodge_item_50", "noticeStyle": "paper",
               "name": "Calendar",
+              "sprite": "info_screen1",
               "takeable": true,
               "readable": true,
               "text": "Prof. Quayle's calendar for Friday, the evening's entries running off the bottom of the screen."
@@ -4692,6 +4689,7 @@
               "type": "notes",
               "id": "lodge_item_51",
               "name": "Mail client",
+              "sprite": "mail_terminal",
               "takeable": true,
               "readable": true,
               "text": "The Athenaeum's list mail, newest first, with the sent folder under it."
@@ -4721,17 +4719,14 @@
           "observations": "A second printout in the catalogue PC's tray."
         },
         {
-          "type": "notes",
+          "type": "notes_ledger",
           "id": "lodge_loan_register",
           "affordance": { "satisfies": ["look"], "restores": 50, "useSeconds": 30, "capacity": 1, "seat": false, "useFrom": { "dx": 0.16, "dy": 1.78 } },
-          "_why": "set dressing: a plain list, the same in every deal, with no clue in it",
+          "_comment":"set dressing only (owner, 31 Dec: decoration carries no description, so nothing to click)",
           "name": "Loan register",
           "takeable": false,
-          "readable": true,
-          "addToNotes": false,
           "position": { "x": 4.34375, "y": 6.21875, "elevation": 32 },
-          "observations": "The restricted shelf's loan register, left open on the reading table.",
-          "text": "RESTRICTED SHELF: VOLUMES OUT ON LOAN\n\nHarbour Ledgers, 1840 to 1862: out\nAnnotated Plates of the Wreck Charts: out\nParish Burial Registers, vol. 2: out\n\nMembers only. Return to the reading table."
+          "sprite": "notes_ledger1"
         },
         {
           "type": "notes",
@@ -4902,6 +4897,7 @@
               "type": "notes",
               "id": "lodge_item_24",
               "name": "Notes",
+              "sprite": "notes_notebook1",
               "takeable": true,
               "readable": true,
               "text": "A thesis notebook and two biros."
@@ -4984,7 +4980,6 @@
             "x": 1.12,
             "y": 6
           },
-          "observations": "The library copier.",
           "sprite": "photocopier1",
           "affordance": {
             "satisfies": [
@@ -5540,7 +5535,6 @@
             "y": 4.34375,
             "elevation": 54
           },
-          "observations": "A kettle for tea and coffee.",
           "sprite": "kettle1",
           "affordance": { "pose": "drink",
             "satisfies": [
@@ -5680,11 +5674,11 @@
           "locked": false,
           "observations": "Members' coats on numbered hooks.",
           "contents": [
-            { "type": "notes", "id": "lodge_coat_quayle", "noticeStyle": "panel", "noObservations": true, "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_oduya", "noticeStyle": "panel", "noObservations": true, "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_hargreaves", "noticeStyle": "panel", "noObservations": true, "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_menon", "noticeStyle": "panel", "noObservations": true, "name": "Menon's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi Menon's grey overcoat, hook 2. You go through the pockets. What you find goes in your casebook." },
-            { "type": "notes", "id": "lodge_coat_wrona", "noticeStyle": "panel", "noObservations": true, "name": "Wrona's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Tomasz Wrona's donkey jacket, hook 3. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_quayle", "sprite": "lodge_gb_coat1", "noticeStyle": "panel", "noObservations": true, "name": "Quayle's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_oduya", "sprite": "lodge_gb_coat3", "noticeStyle": "panel", "noObservations": true, "name": "Oduya's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_hargreaves", "sprite": "lodge_gb_coat2", "noticeStyle": "panel", "noObservations": true, "name": "Hargreaves's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_menon", "sprite": "lodge_gb_coat3", "noticeStyle": "panel", "noObservations": true, "name": "Menon's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Ravi Menon's grey overcoat, hook 2. You go through the pockets. What you find goes in your casebook." },
+            { "type": "notes", "id": "lodge_coat_wrona", "sprite": "lodge_gb_coat2", "noticeStyle": "panel", "noObservations": true, "name": "Wrona's coat pocket", "takeable": true, "readable": true, "addToNotes": false, "text": "Tomasz Wrona's donkey jacket, hook 3. You go through the pockets. What you find goes in your casebook." },
             { "type": "key", "id": "lodge_key_quayle_bag", "name": "Quayle's small key", "opens_lock": "lodge_quayle_handbag_lock", "keyPins": [35, 50, 40, 55], "takeable": true, "observations": "A small brass key from Prof. Quayle's coat pocket, the kind that fits a handbag." },
             { "type": "key", "id": "lodge_key_menon_bag", "name": "Menon's small key", "opens_lock": "lodge_menon_bag_lock", "keyPins": [50, 35, 45, 30], "takeable": true, "observations": "A small brass key from Ravi Menon's coat pocket, the kind that fits a bag." },
             { "type": "key", "id": "lodge_key_wrona_bags", "name": "Wrona's small key", "opens_lock": "wrona_tablet_case_lock", "keyPins": [30, 55, 40, 45], "takeable": true, "observations": "A small brass key from Tomasz Wrona's coat pocket. His tablet case and his duffel share the one lock." }
@@ -5865,6 +5859,7 @@
               "type": "notes",
               "id": "lodge_item_09", "noticeStyle": "panel",
               "name": "Officer's robe",
+              "sprite": "lodge_gb_robe1",
               "takeable": true,
               "readable": true,
               "text": "A folded officer's robe of dark blue wool, the hem let down twice. No name in it."
@@ -5932,9 +5927,10 @@
       },
       "door_sign": "Sea steps",
       "locked": true,
-      "lockType": "rfid",
-      "requires": "lodge_sea_bar",
-      "lockedHint": "Barred from the far side. Somebody would have to leave it open for you.",
+      <%# Owner, 30 Dec: a story lock like the undercroft's. No item ever opened it (lodge_sea_bar was a card that exists nowhere);
+          onGoBelow unlocks it when Wrona's favour is done. %>
+      "lockType": "story",
+      "lockedHint": "Barred from the far side: no card or key opens it. Somebody would have to leave it open for you.",
       "connections": {
         "west": "lodge_terrace",
         "north": "lodge_culvert"
@@ -6018,7 +6014,8 @@
         },
         "mode": "on",
         "panels": false,
-        "ambient": "#4a526e",
+        <%# Owner point 14 (29 Dec): the last fight one small step lighter, ambient +12% per channel (was #4a526e; high tide was #444e72) %>
+        "ambient": "#535c7b",
         "lights": [
           { "x": 10.0, "y": 6.0, "color": "#4fbf9a", "radius": 150, "intensity": 0.6 },
           { "x": 1.6, "y": 4.8, "color": "#ffb066", "radius": 80, "intensity": 0.4 },
@@ -6050,7 +6047,7 @@
         "variants": [
           {
             "condition": "globalVars.eh_lodge_tide >= 3 && globalVars.eh_lodge_solved !== true",
-            "ambient": "#444e72",
+            "ambient": "#4c5780",
             "lights": [
           { "x": 10.0, "y": 6.0, "color": "#5fe0b0", "radius": 170, "intensity": 0.85 },
           { "x": 1.6, "y": 4.8, "color": "#9ab8e0", "radius": 70, "intensity": 0.3 },
@@ -6062,7 +6059,7 @@
           },
           {
             "condition": "globalVars.eh_lodge_solved === true",
-            "ambient": "#4e5470",
+            "ambient": "#575f7e",
             "lights": [
           { "x": 10.0, "y": 6.0, "color": "#4fbf9a", "radius": 90, "intensity": 0.3 },
           { "x": 1.6, "y": 4.8, "color": "#ffc080", "radius": 90, "intensity": 0.45 },
@@ -6074,23 +6071,24 @@
           }
         ]
       },
+      <%# Owner, 29 Dec: a card reader here sent players hunting for a card. A story lock: no card, key or tool opens it, the
+          lockedHint is the whole message, and onGoBelow (the Handler's Go below) unlocks it, from the vestry and the culvert alike. %>
       "door_sign": "Undercroft",
       "locked": true,
-      "lockType": "rfid",
-      "requires": "lodge_rite_seal",
-      "lockedHint": "Members of the inner circle only.",
+      "lockType": "story",
+      "lockedHint": "No card or key opens this door. When you're ready to go below, talk to your handler.",
       "connections": {
         "west": "lodge_vestry",
         "east": "lodge_culvert"
       },
-      <%# The undercroft's hostiles: the two doormen, three deep ones, the four Dreamer tiers (dim, waking, risen, stands; one revealed per run) and the fed variant. Every one is `initiallyHidden` and revealed by accusation.onGoBelow (the doormen when the stair is held, deep ones by tier or altar waves, one Dreamer tier by the tide). All are leashed to this room. The player arrives at about tile (1, 2.5) from the vestry stair; the doormen hold the south-west stair foot (aggro 3.5 tiles, chaseSpeed fb_crowd_speed, slower than the player) and are met first, so a player who comes in by the sea steps never wakes them. The Dreamer stands on the font, dagon_post (10, 6), and wakes only within fb_dreamer_aggro (3 tiles). EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Stand-in sprites: the hood_down hacker sheets for the doormen (A3) and the dagon sprite for the Dreamer (A1), tinted and made see-through by spriteStyle. The dim tier's wave is the solved case's one wave (plan 21 O1): flip `solved_wave` at the top of this file to cut it. Positions are a first draft for the live look. %>
+      <%# The undercroft's hostiles: the two doormen, three deep ones, the four Dreamer tiers (dim, waking, risen, stands; one revealed per run) and the fed variant. Every one is `initiallyHidden` and revealed by accusation.onGoBelow (the doormen when the stair is held, deep ones by tier or altar waves, one Dreamer tier by the tide). All are leashed to this room. The player arrives at about tile (1, 2.5) from the vestry stair; the doormen hold the south-west stair foot (aggro 3.5 tiles, chaseSpeed fb_crowd_speed, slower than the player) and are met first, so a player who comes in by the sea steps never wakes them. The Dreamer stands on the font, dagon_post (10, 6), and wakes only within fb_dreamer_aggro (3 tiles). EP3's numbers are plan G21's table (radius 3, wind-up 1500, at most 15 a ring, cooldown at least 6000). Sprites: the robed_cultist sheet for the doormen and the rite figures (owner point 7) and the dagon sprite for the Dreamer (A1), tinted and made see-through by spriteStyle. The dim tier's wave is the solved case's one wave (plan 21 O1): flip `solved_wave` at the top of this file to cut it. Positions are a first draft for the live look. %>
       "npcs": [
         {
           "id": "ded_l_robed_doorman_1",
           "displayName": "Robed doorman",
           "npcType": "person",
           "position": <%= fb_sea_hold ? '{ "x": 3.2, "y": 5.6 }' : '{ "x": 4.6, "y": 4.6 }' %>,
-          "spriteSheet": "male_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_1",
@@ -6101,7 +6099,7 @@
           "displayName": "Robed doorman",
           "npcType": "person",
           "position": <%= fb_sea_hold ? '{ "x": 2.5, "y": 7.0 }' : '{ "x": 3.6, "y": 6.0 }' %>,
-          "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
           "currentKnot": "doorman",
           "globalVarOnKO": "lodge_ko_doorman_2",
@@ -6114,7 +6112,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 17.8, "y": 5.9 },
-          "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/harriet_quayle_talk.png",
           "spriteVisemes": "assets/characters/harriet_quayle_visemes.png",
           "behavior": { "pushable": false },
@@ -6127,7 +6125,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 16.3, "y": 4.5 },
-          "spriteSheet": "male_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/ravi_menon_talk.png",
           "spriteVisemes": "assets/characters/ravi_menon_visemes.png",
           "behavior": { "pushable": false },
@@ -6140,7 +6138,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 17.6, "y": 4.5 },
-          "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/delphine_oduya_talk.png",
           "spriteVisemes": "assets/characters/delphine_oduya_visemes.png",
           "behavior": { "pushable": false },
@@ -6153,7 +6151,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 17.7, "y": 7.6 },
-          "spriteSheet": "male_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/tomasz_wrona_talk.png",
           "spriteVisemes": "assets/characters/tomasz_wrona_visemes.png",
           "behavior": { "pushable": false },
@@ -6166,7 +6164,7 @@
           "npcType": "person",
           "unlockableAvatar": false,
           "position": { "x": 16.4, "y": 7.4 },
-          "spriteSheet": "female_hacker_hood_down_v2",
+          "spriteSheet": "robed_cultist",
           "spriteTalk": "assets/characters/mei_lin_hargreaves_talk.png",
           "spriteVisemes": "assets/characters/mei_lin_hargreaves_visemes.png",
           "behavior": { "pushable": false },
@@ -6181,7 +6179,7 @@
           "position": { "x": 8.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_1",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192, "byDifficulty": { "standard": { "attackCooldown": <%= fb_deep_cooldown_standard %> } } } }
         },
 <% end %><% if fb_deep >= 2 %>        {
           "id": "ded_l_deep_2",
@@ -6191,7 +6189,7 @@
           "position": { "x": 11.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_2",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192, "byDifficulty": { "standard": { "attackCooldown": <%= fb_deep_cooldown_standard %> } } } }
         },
 <% end %><% if fb_deep >= 3 %>        {
           "id": "ded_l_deep_3",
@@ -6201,7 +6199,7 @@
           "position": { "x": 14.5, "y": 3.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_deep_3",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192 } }
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_deep_damage %>, "attackCooldown": <%= fb_deep_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 192, "byDifficulty": { "standard": { "attackCooldown": <%= fb_deep_cooldown_standard %> } } } }
         },
 <% end %><% end %>        {
           "id": "ded_l_manifest_dim",
@@ -6645,7 +6643,11 @@ CREDITS
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           <%# Task lodge_case_solved completes only at go-below with no mistakes, which is exactly grade clean %>
           { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" },
-          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" }
+          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" },
+          <%# Owner point 3 (29 Dec): the last two lines of both endings, after everything else %>
+          { "text": "" },
+          { "text": "Play again and you'll get a new mystery to solve.", "style": "entry" },
+          { "text": "Or go on to the next mission.", "style": "entry" }
         ]
       }<% if cp_fed %>,
       <%# The cult penalty's LOST ending (CULT_PENALTY §3, §4): the fed cutscene ends by setting lodge_lost (or a fallback timer does). Exclusive with the
@@ -6691,7 +6693,10 @@ CREDITS
           { "text": "A caller wanted the members list. You kept it in the lodge.", "style": "entry", "condition": "globalVars.tide_caller_checked === true && globalVars.tide_caller_list_out !== true" },
           { "text": "A sleepwalker nearly walked into the sea. You led them back to bed.", "style": "entry", "condition": "globalVars.tide_sleeper_home === true" },
           { "text": "Missed: beat every cultist, and no innocent.", "style": "warning", "condition": "globalVars.lodge_grade !== 'clean'" },
-          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" }
+          { "text": "Tasks counted here are members you called right. Errands don't count.", "style": "entry" },
+          { "text": "" },
+          { "text": "Play again and you'll get a new mystery to solve.", "style": "entry" },
+          { "text": "Or go on to the next mission.", "style": "entry" }
         ]
       }<% end %>
     ]
@@ -7228,11 +7233,20 @@ CREDITS
     },
     "deduction": {
       "title": "Members' Night",
+      "cluePopup": true,
       "casebook": "book",
       "verdictBeat": "ink",
       "verdictNoun": {
         "guilty": "Cultist",
-        "clear": "Not a cultist"
+        "clear": "Not a cultist",
+        "outcome": {
+          "member": "A Cultist.",
+          "clear": "Not a Cultist.",
+          "nobody": "No Cultist was stopped.",
+          "gotAway": "Not every Cultist was stopped.",
+          "outsider": "You knocked out someone who isn't a Cultist.",
+          "errand": "You ran an errand for a Cultist."
+        }
       },
       "boardView": "icons",
       "gate": 1,
@@ -9528,6 +9542,13 @@ CREDITS
       ]
     }
   },
+  <%# P3 step 2: below, the pill names the step the player is on. Without these rules the verdicts aim held it once only "Close the tide gate"
+      was left (pillAim passes over a missionConclusion aim whose last task would end the mission while another aim has required work). The
+      gate will not answer while Dagon stands, so he comes first. Pill only: tasks, scores, the tide and the ending are unchanged. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed !== true", "title": "Put Dagon down" },
+    { "condition": "globalVars.lodge_gone_below === true", "aimId": "lodge_stop_the_rite" }
+  ],
   "objectives": [
     {
       "aimId": "lodge_members_night",
@@ -9554,7 +9575,7 @@ CREDITS
         {
           "taskId": "lodge_open_way",
           "scored": false,
-          "title": "Open the way down: do an errand for an honest member, or ask your handler",
+          "title": "Open the way down (no card or key opens it): ask your handler",
           "type": "manual",
           "status": "active"
         },

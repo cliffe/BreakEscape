@@ -12,14 +12,11 @@
    "talk": "handler",
    "knot": "brief_call",
    "picks": [
-    "Who opened it",
     "Go on"
    ]
   },
   {
    "said": [
-    "same minute",
-    "The sensor only saw the door move",
     "The staff aren't involved. Leave them out of it",
     "five cards in your casebook"
    ],
@@ -29,6 +26,7 @@
     "accuse",
     "Took your sweet time",
     "You called back",
+    "tide bell",
     "Nobody's badge",
     "four signs"
    ]

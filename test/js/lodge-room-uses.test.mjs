@@ -196,7 +196,9 @@ const PEOPLE_PROPS = new Set(['lodge_bar_cask', 'lodge_bar_counter', 'lodge_bar_
     'lodge_office_files', 'lodge_office_ledgers', 'lodge_office_post_basket', 'lodge_office_window', 'lodge_periodicals_rack',
     'lodge_quay_bollard_end', 'lodge_quay_bollard_steps', 'lodge_quay_flask', 'lodge_quay_net_pile', 'lodge_quay_pots',
     'lodge_quay_water_barrel', 'lodge_snug_chair_1', 'lodge_snug_chair_2', 'lodge_snug_chair_3', 'lodge_snug_chair_4',
-    'lodge_terrace_cafe_set', 'lodge_terrace_deckchairs', 'lodge_wing_chair']);
+    'lodge_terrace_cafe_set', 'lodge_terrace_deckchairs', 'lodge_wing_chair',
+    // Scenery that lost its description (owner, 31 Dec): people use it, the player can't examine it
+    'lodge_raffle_drum', 'lodge_visitors_stand', 'lodge_bar_kettle', 'lodge_copier']);
 
 test('the props added for people to use carry no look text', () => {
     const bad = [], seen = new Set();

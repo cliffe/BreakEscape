@@ -29,7 +29,8 @@ test('M1: the sea steps open on go-below only with Wrona\'s tool, and the lamp e
     assert.equal(evalCond(unlocks[0].condition, {}), false);
     const room = sc.rooms.lodge_sea_steps;
     assert.notEqual(room.requires, 'lodge_gwen_card');
-    assert.ok(room.locked && room.requires, 'the sea steps stay shut until go-below');
+    assert.ok(room.locked && room.lockType === 'story', 'the sea steps stay shut until go-below: no card or key opens them');
+    assert.match(room.lockedHint, /no card or key opens it/);
     const wrona = JSON.stringify(sc.rooms).match(/"id":"lodge_harbour_lamp"/) || JSON.stringify(sc).includes('"id":"lodge_harbour_lamp"');
     assert.ok(wrona, 'the lamp exists in the scenario');
     const quest = sc.social.deduction.quests.ded_l_wrona;
@@ -84,4 +85,33 @@ test('eh_circle_warned has a writer for every member (a trigger on the server-wr
         assert.ok(t.actions.some((a) => a.type === 'set_global' && a.key === 'eh_circle_warned' && a.value === true), m);
     }
     assert.doesNotMatch(r.stdout, /report them to your handler/);
+});
+
+test('owner point 3: every ending\'s credits close on play again, then the next mission', () => {
+    const endings = (sc.music?.events || []).filter((e) => Array.isArray(e.credits) && e.credits.length);
+    assert.ok(endings.length >= 1);
+    for (const e of endings) {
+        const last = e.credits.slice(-2).map((l) => l.text);
+        assert.deepEqual(last, ["Play again and you'll get a new mystery to solve.", 'Or go on to the next mission.'], e.trigger);
+        assert.equal(e.endChoices, undefined, e.trigger);
+    }
+});
+
+test('owner point 14: the last fight is one small step lighter, base and high tide', () => {
+    const l = sc.rooms.lodge_undercroft.lighting;
+    assert.equal(l.ambient, '#535c7b');
+    assert.equal(l.variants.find((v) => /eh_lodge_tide >= 3/.test(v.condition)).ambient, '#4c5780');
+});
+
+test('owner point 8: the deep ones swing about 11% faster on normal only; story and hard keep 3500 ms', async () => {
+    const { resolveWorkingHostile } = await import('../../public/break_escape/js/systems/hostile-phases.js');
+    const deep = sc.rooms.lodge_undercroft.npcs.filter((n) => /^ded_l_deep_\d$/.test(n.id));
+    assert.ok(deep.length >= 1);
+    for (const n of deep) {
+        const base = n.behavior.hostile;
+        assert.equal(base.maxHP, 30, n.id);
+        assert.equal(resolveWorkingHostile(base, { phase: 1, dial: 'standard' }).attackCooldown, 3150, n.id);
+        assert.equal(resolveWorkingHostile(base, { phase: 1, dial: 'story' }).attackCooldown, 3500, n.id);
+        assert.equal(resolveWorkingHostile(base, { phase: 1, dial: 'hard' }).attackCooldown, 3500, n.id);
+    }
 });
