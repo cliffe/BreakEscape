@@ -231,14 +231,11 @@ const spotClashes = (list) => list.flatMap((s) => {
     return c && (c.d <= 1 || c.inGap) ? [`${s.kind} ${s.rid} ${s.id} (${s.x}, ${s.y}) ${c.d.toFixed(2)} tiles from a door gap`] : [];
 });
 
-// TEMPORARY, to clear in the scenario next (31 Dec, item 4): clashes the new checks found, each with the smallest
-// move that clears it. Each test fails both on a new clash and on a listed one that has gone, so clear the entry
-// with the fix. Door gaps: none found. Off the floor: the quay's water-barrel use cell (barrel at 17.19, 6.47,
-// useFrom dy 0.5 -> cell y 6.97) puts the body 5 px into the quay-edge collision band (y 244-308 px); useFrom dy
-// 0.18 (cell y 6.65) is the first standable spot straight up. Minor: only the barrel's user stands there, briefly,
-// on the open quay with room to walk round, and it blocks no door or route.
+// Known clashes, each with the smallest move that clears it. Each test fails both on a new clash and on a listed
+// one that has gone, so clear the entry with the fix. None now: the quay water barrel's useFrom dy went from 0.5
+// to 0.18 (31 Dec), off the quay-edge collision band.
 const KNOWN_DOOR_CLASHES = [];
-const KNOWN_OFF_FLOOR = ['lodge_quay lodge_quay_water_barrel (16.59, 6.97)'];
+const KNOWN_OFF_FLOOR = [];
 
 test('the check sees the rooms and their uses', () => {
     assert.ok(useCells.length >= 20, `only ${useCells.length} use cells found`);

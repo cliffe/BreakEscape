@@ -1052,7 +1052,7 @@
         {"type": "sideboard", "id": "lodge_quay_bollard_steps", "name": "Iron bollard", "takeable": false, "position": {"x": 5.0, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.8}}},
         {"type": "sideboard", "id": "lodge_quay_bollard_end", "name": "Iron bollard", "takeable": false, "position": {"x": 14.38, "y": 6.75}, "sprite": "eh_lodge_iron_bollard", "affordance": {"satisfies": ["fresh_air"], "restores": 50, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.3, "dy": -0.8}}},
         {"type": "sideboard", "id": "lodge_quay_flask", "name": "Hip flask", "takeable": false, "position": {"x": 10.3, "y": 4.7}, "sprite": "eh_hip_flask", "private": true, "owner": ["ded_l_netmender"], "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": 0.1, "dy": -0.6}}},
-        {"type": "sideboard", "id": "lodge_quay_water_barrel", "name": "Water barrel", "takeable": false, "position": {"x": 17.19, "y": 6.47}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0.5}}}
+        {"type": "sideboard", "id": "lodge_quay_water_barrel", "name": "Water barrel", "takeable": false, "position": {"x": 17.19, "y": 6.47}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 20, "capacity": 1, "useFrom": {"dx": -0.6, "dy": 0.18}}}
       ]
     },
     "lodge_porch": {
@@ -2108,8 +2108,8 @@
         },
         <%# Office life slice 1: something to eat on the long table, the foyer's hunger source beside the hall's cake stand. Standing use. %>
         {
-          "type": "notes",
-          "id": "lodge_foyer_plate", "noticeStyle": "panel",
+          "type": "cake",
+          "id": "lodge_foyer_plate",
           "name": "Plate of cake",
           "takeable": false,
           "position": { "x": 6.45, "y": 4.3, "elevation": 14 },
@@ -2131,9 +2131,9 @@
           "position": { "x": 8.9, "y": 2.5 },
           "observations": "Cloakroom No. 27. One carrier bag, catalogues. D. Oduya. Dropped behind the kettle table."
         },
-        <%# Office life slice 2C: Gwen's desk work: the post tray on the front desk and the lost-property box. Last in the foyer list, so they take no notes slot. %>
-        {"type": "notes", "id": "lodge_foyer_post_tray", "noticeStyle": "panel", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.2, "dy": 1.35}}},
-        {"type": "notes", "id": "lodge_foyer_lost_box", "noticeStyle": "panel", "name": "Lost-property box", "takeable": false, "position": {"x": 7.8, "y": 2.95}, "sprite": "lodge_gb_crate1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": -0.45, "dy": 0.25}}}
+        <%# Office life slice 2C: Gwen's desk work: the post tray on the front desk and the lost-property box. Last in the foyer list; their types have no slot in the foyer map, so they claim no map art. %>
+        {"type": "m01_paper_tray", "id": "lodge_foyer_post_tray", "name": "Post tray", "takeable": false, "position": {"x": 5.4, "y": 2.3, "elevation": 20}, "sprite": "m01_paper_tray1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.2, "dy": 1.35}}},
+        {"type": "lodge_gb_crate", "id": "lodge_foyer_lost_box", "name": "Lost-property box", "takeable": false, "position": {"x": 7.8, "y": 2.95}, "sprite": "lodge_gb_crate1", "private": true, "owner": ["ded_l_steward"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": -0.45, "dy": 0.25}}}
       ]
     },
     "lodge_hall": {
@@ -2708,8 +2708,8 @@
         <%# Office life slice 1: the members' supper sideboard (the "as-type:sideboard" slot, x 7.6-9.0, top y 5.24). Tea, coffee and
             water from the urn (west side); something to eat from the stand (east end, so the two queues do not share a spot). Standing uses. Literal JSON, every deal. %>
         {
-          "type": "notes",
-          "id": "lodge_hall_urn", "noticeStyle": "panel",
+          "type": "hot_water_boiler",
+          "id": "lodge_hall_urn",
           "name": "Tea urn",
           "takeable": false,
           "position": { "x": 7.7, "y": 4.95, "elevation": 20 },
@@ -2723,8 +2723,8 @@
           }
         },
         {
-          "type": "notes",
-          "id": "lodge_hall_supper", "noticeStyle": "panel",
+          "type": "cake",
+          "id": "lodge_hall_supper",
           "name": "Cake stand",
           "takeable": false,
           "position": { "x": 8.3, "y": 5.1, "elevation": 20 },
@@ -3932,9 +3932,9 @@
           "observations": "The sign-in sheet for Members' Night. It goes on the visitors'-book stand by the front door, where Siobhan Doyle keeps it, and stays there once she has put it away. Put it down well inside the foyer, near her office door, never in a doorway."
         },
         <%# Office life slice 2C: Kwame's work behind the bar (spirits rack, crate of empties: his alone), the cask anyone may use, and Eddie's pint. The crate and pint have no map piece; type sideboard has no slot in the taproom, so they stay where placed. The table-layer tankards are not claimable. %>
-        {"type": "notes", "id": "lodge_bar_spirits", "noticeStyle": "panel", "name": "Spirits rack", "takeable": false, "position": {"x": 5.31, "y": 1.66}, "sprite": "eh_lodge_spirits_rack", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.6, "dy": 2.14}}},
+        {"type": "sideboard", "id": "lodge_bar_spirits", "name": "Spirits rack", "takeable": false, "position": {"x": 5.31, "y": 1.66}, "sprite": "eh_lodge_spirits_rack", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.6, "dy": 2.14}}},
         {"type": "sideboard", "id": "lodge_bar_crate", "name": "Crate of empties", "takeable": false, "position": {"x": 2.0, "y": 2.3}, "sprite": "eh_lodge_crate", "private": true, "owner": ["ded_l_barman"], "affordance": {"satisfies": ["work"], "restores": 40, "useSeconds": 35, "capacity": 1, "useFrom": {"dx": 0.4, "dy": 1.3}}},
-        {"type": "notes", "id": "lodge_bar_cask", "noticeStyle": "panel", "name": "Cask", "takeable": false, "position": {"x": 1.19, "y": 7.12}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.3, "dy": 0.88}}},
+        {"type": "sideboard", "id": "lodge_bar_cask", "name": "Cask", "takeable": false, "position": {"x": 1.19, "y": 7.12}, "sprite": "lodge_barrel1", "affordance": {"satisfies": ["thirst"], "restores": 40, "useSeconds": 30, "capacity": 1, "useFrom": {"dx": 0.3, "dy": 0.88}}},
         {"type": "sideboard", "id": "lodge_bar_eddie_pint", "name": "Half-finished pint", "takeable": false, "position": {"x": 6.2, "y": 6.44, "elevation": 14}, "sprite": "dirty_mugs1", "private": true, "owner": ["ded_l_eddie"], "affordance": {"satisfies": ["thirst", "rest"], "restores": 40, "useSeconds": 40, "capacity": 1, "seat": false, "useFrom": {"dx": 0.2, "dy": 1.46}}}
       ]
     },
