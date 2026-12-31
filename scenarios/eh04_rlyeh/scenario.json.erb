@@ -171,7 +171,7 @@ v_roles = [
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default logins', 'technique_icon_password'],
     ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette'], ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation']].each_with_index do |(t, n, sp), i| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
-      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your technique cards. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
+      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your techniques. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
 <% end %>
   ],
   "globalVariables": {

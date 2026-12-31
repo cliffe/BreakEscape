@@ -36,6 +36,6 @@ handler_here: Anyone with any three of: the basin edge, the drowned bells, drown
 handler_here: Your laptop has the crew's own pages. Start there.
 // The closing tags sit on their own line, so the last spoken line shows first. This record's
 // conversation_closed mapping then opens the casebook with its key showing (openKey).
-handler_here: The helicopter can't take you all, and if he wakes there's nowhere far enough to fly. I'll be on your phone. The signs are in your casebook.
+handler_here: The helicopter can't take you all, and if he wakes there's nowhere far enough to fly. I'll be on your phone. The signs are in your casebook. #show_item:casebook
 # set_global:r_briefing_done:true # exit_conversation
 -> DONE
