@@ -55,6 +55,7 @@ module ValidateNpcNeeds
     check_social(json, npcs, objs, issues)
     check_exchanges(json, npcs, issues)
     check_queues(json, npcs, objs, issues)
+    check_shared(objs, npcs, issues)
     npcs.each { |room_id, npc| check_npc(json, npc, room_id, objs, issues, npcs) }
     check_swivel(npcs, issues)
     check_poses(npcs, objs, issues)
@@ -64,9 +65,86 @@ module ValidateNpcNeeds
     check_print_habits(json, npcs, objs, issues)
     check_visit_commands(json, npcs, objs, issues)
     check_magnets(json, npcs, objs, issues)
+    check_breakable(json, npcs, objs, issues)
     check_phones(json, npcs, objs, issues)
     check_room_tone(json, objs, issues)
     issues
+  end
+
+  # Break and mend (NPC_NEEDS_SYSTEM 5.13): affordance.breakable. The object has an id, the engine's
+  # <id>_spoiled global is declared false, there is a spoil label, menders are NPCs the needs loop
+  # runs ("never" alone), seconds is 1 to 60 and each needsItem is some item in the mission.
+  def self.check_breakable(json, npcs, objs, issues)
+    globals = json['globalVariables'].is_a?(Hash) ? json['globalVariables'] : {}
+    by_id = npcs.to_h { |room_id, n| [n['id'], [room_id, n]] }
+    items = objs.flat_map { |o| [o.id, o.data['type']] }.compact.uniq
+    item_ids = objs.filter_map(&:id)
+    objs.each do |o|
+      aff = o.data['affordance']
+      next unless aff.is_a?(Hash) && aff.key?('breakable')
+
+      b = aff['breakable']
+      where = "breakable object '#{o.id || o.data['name'] || o.data['type']}'"
+      unless b.is_a?(Hash)
+        issues << "❌ ERROR: #{where} affordance.breakable must be an object ({ spoil, triedLine, mend })."
+        next
+      end
+      if o.id.to_s.empty?
+        issues << "❌ ERROR: #{where} has no id; its <id>_spoiled global is keyed on it."
+      elsif globals["#{o.id}_spoiled"] != false
+        issues << "❌ ERROR: #{where} needs '#{o.id}_spoiled' declared false in globalVariables."
+      end
+      spoil = b['spoil'].is_a?(Hash) ? b['spoil'] : {}
+      mend = b['mend'].is_a?(Hash) ? b['mend'] : {}
+      issues << "❌ ERROR: #{where} has no spoil.label; the player is offered no way to spoil it." if spoil['label'].to_s.strip.empty?
+      { 'spoil' => spoil, 'mend' => mend }.each do |part, h|
+        if h.key?('usesItem')
+          if ![true, false].include?(h['usesItem'])
+            issues << "❌ ERROR: #{where} #{part}.usesItem must be true or false."
+          elsif h['usesItem'] && h['needsItem'].to_s.empty?
+            issues << "❌ ERROR: #{where} #{part}.usesItem has no #{part}.needsItem to use up."
+          end
+        end
+        want = h['needsItem']
+        if h['usesItem'] == true && !want.to_s.empty? && items.include?(want) && !item_ids.include?(want)
+          issues << "❌ ERROR: #{where} #{part}.usesItem needs #{part}.needsItem to be one item's id; '#{want}' is a type."
+        end
+        next if want.nil? || items.include?(want)
+
+        issues << "❌ ERROR: #{where} #{part}.needsItem '#{want}' matches no item id or type in this scenario."
+      end
+      if mend.key?('seconds') && !(mend['seconds'].is_a?(Numeric) && mend['seconds'].between?(1, 60))
+        issues << "❌ ERROR: #{where} mend.seconds must be a number from 1 to 60."
+      end
+      check_menders(json, where, o, mend, by_id, objs, issues)
+    end
+  end
+
+  def self.check_menders(json, where, obj, mend, by_id, objs, issues)
+    who = list(mend['by'])
+    if (who - %w[never]).empty?
+      issues << "⚠️ WARNING: #{where} has nobody in mend.by, so once spoiled it stays spoiled for the rest of the mission."
+    end
+    if who.include?('never') && who.length > 1
+      issues << "❌ ERROR: #{where} mend.by 'never' cannot be mixed with other menders."
+    end
+    if who.include?('player') && mend['label'].to_s.strip.empty?
+      issues << "⚠️ WARNING: #{where} mend.by includes 'player' but has no mend.label; the player is offered no way to mend it."
+    end
+    (who - %w[player never]).each do |id|
+      npc_room, npc = by_id[id]
+      if npc.nil?
+        issues << "❌ ERROR: #{where} mend.by names unknown NPC '#{id}'."
+      elsif npc['npcType'] == 'phone' || !(npc['needs'].is_a?(Hash) || npc['interests'].is_a?(Hash))
+        issues << "❌ ERROR: #{where} mend.by '#{id}' is not a room NPC with needs or interests, so is never sent."
+      else
+        home = npc['needsHome']
+        home_obj = objs.find { |x| x.id == home }
+        home_room = (home.is_a?(Hash) ? home['room'] : home_obj&.room) || npc_room
+        rule = leash_rule(json, npc, obj.room, home_room)
+        issues << "⚠️ WARNING: #{where} mend.by '#{id}': room '#{obj.room}' is #{rule} for this NPC, so they are never sent there." if rule
+      end
+    end
   end
 
   # ── room tone (slice 20, OFFICE_LIFE_PLAN 12.6) ─────────────────────────────
@@ -1462,6 +1540,59 @@ module ValidateNpcNeeds
     Array(item['itemsHeld']).each { |c| collect(c, room_id, out) }
   end
 
+  # Shared PCs (NPC_NEEDS_SYSTEM 5.14): affordance.shared and affordance.busyBlocksFitting.
+  def self.check_shared(objs, npcs, issues)
+    # Every shared PC, plus any other object a busyBlocksFitting watches: id => the first to name it
+    watched_at = {}
+    objs.each do |o|
+      aff = o.data['affordance']
+      next unless aff.is_a?(Hash)
+
+      where = "object '#{o.id || o.data['name']}' affordance"
+      watched_at[o] ||= "#{where}.shared" if aff['shared'] == true
+      if aff.key?('shared')
+        if ![true, false].include?(aff['shared'])
+          issues << "❌ ERROR: #{where}.shared must be true or false."
+        elsif aff['shared'] && o.data.key?('owner')
+          issues << "❌ ERROR: #{where}.shared cannot be combined with owner: an owned PC is one person's. Drop one of them."
+        end
+      end
+      next unless aff.key?('busyBlocksFitting')
+
+      cfg = aff['busyBlocksFitting']
+      next if cfg == false
+
+      unless cfg == true || (cfg.is_a?(Hash) && %w[hint of].all? { |k| !cfg.key?(k) || (cfg[k].is_a?(String) && !cfg[k].empty?) })
+        issues << "❌ ERROR: #{where}.busyBlocksFitting must be true or an object { hint, of } of non-empty strings."
+        next
+      end
+      watched = cfg.is_a?(Hash) && cfg['of'] ? objs.find { |x| x.id == cfg['of'] } : o
+      if watched.nil?
+        issues << "❌ ERROR: #{where}.busyBlocksFitting.of names '#{cfg['of']}', which is no object."
+      elsif list(watched.data['affordance'].is_a?(Hash) ? watched.data['affordance']['satisfies'] : nil).empty?
+        issues << "⚠️ WARNING: #{where}.busyBlocksFitting watches an object that satisfies no need, so nobody uses it and nothing is ever refused."
+      end
+      issues << "⚠️ WARNING: #{where}.busyBlocksFitting does nothing without requiresItem on the same object." unless o.data['requiresItem']
+      watched_at[watched] ||= "#{where}.busyBlocksFitting" if watched
+    end
+    watched_at.each { |watched, where| check_sitters(where, watched, npcs, issues) }
+  end
+
+  # A sitter with nothing running gets up after a refused try, except one the story holds in the
+  # seat. At a shared PC that is somebody's needsHome, say so too: that person sits there.
+  def self.check_sitters(where, watched, npcs, issues)
+    shared = watched.data['affordance'].is_a?(Hash) && watched.data['affordance']['shared'] == true
+    npcs.each do |_room, npc|
+      next unless watched.id && npc['needsHome'] == watched.id
+
+      held = list(npc['eventMappings']).any? { |m| m.is_a?(Hash) && %w[suspend suspend_at_post].include?(m['needs']) }
+      next unless held || shared
+
+      why = held ? 'is never moved while the story holds them there (suspend or suspend_at_post)' : 'can be found sitting at this shared PC'
+      issues << "⚠️ WARNING: #{where}: NPC '#{npc['id']}' sits at '#{watched.id}' (needsHome) and #{why}; it counts as in use while they sit."
+    end
+  end
+
   def self.list(v)
     v.is_a?(Array) ? v : (v.nil? ? [] : [v])
   end
@@ -1487,10 +1618,24 @@ module ValidateNpcNeeds
     (v.is_a?(Array) ? v : [v]).select { |x| x.is_a?(String) && !x.empty? }
   end
 
+  # needsMinHomeS: a stay at home between a job and the next need pick (seconds of the needs clock).
+  def self.check_min_home(npc, issues)
+    return unless npc.key?('needsMinHomeS')
+
+    v = npc['needsMinHomeS']
+    unless v.is_a?(Numeric) && v.between?(0, 300)
+      issues << "❌ ERROR: NPC '#{npc['id']}' needsMinHomeS must be a number of seconds from 0 to 300."
+    end
+    return if npc['needs'].is_a?(Hash) && !npc['needs'].empty?
+
+    issues << "⚠️ WARNING: NPC '#{npc['id']}' sets needsMinHomeS but has no needs, so it does nothing."
+  end
+
   def self.check_npc(json, npc, npc_room, objs, issues, npcs = [])
     nid = npc['id']
     needs = npc['needs']
     interests = npc['interests']
+    check_min_home(npc, issues)
     return unless needs.is_a?(Hash) || interests.is_a?(Hash)
 
     where = "NPC '#{nid}'"
@@ -1595,7 +1740,9 @@ module ValidateNpcNeeds
       # Access slice 9.2 (ACCESS_MODEL_SLICE_9_2_PLAN.md 5.2): a judged need never uses another
       # NPC's desk, so those are not its targets
       if BreakEscape::AccessWork.judged?(json, npc, name)
-        targets = targets.reject { |o| o.id != npc['needsHome'] && BreakEscape::AccessWork.desk?(json, o.data) }
+        targets = targets.reject do |o|
+          o.id != npc['needsHome'] && !BreakEscape::AccessWork.shared_desk_for?(json, o.data, name) && BreakEscape::AccessWork.desk?(json, o.data)
+        end
       end
       # Sub-slice C (plan 8.1): the own workstation is a social_media source whatever its affordance
       if name == 'social_media' && BreakEscape::AccessWork.social_station?(json, npc, name)

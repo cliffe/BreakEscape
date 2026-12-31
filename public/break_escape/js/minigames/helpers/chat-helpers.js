@@ -956,6 +956,16 @@ export async function processGameActionTags(tags, ui, options = {}) {
                     break;
                 }
 
+                case 'show_item': {
+                    // Format: show_item:<item> -- that item's icon over the conversation for a
+                    // moment (ui/item-flash.js): a held item's id or type, else an assets/objects
+                    // image name, e.g. #show_item:casebook. Display only, nothing changes.
+                    const shown = window.itemFlash?.show?.(param) || false;
+                    result.success = !!param;
+                    result.message = shown ? `🖼️ Showing ${param}` : `🖼️ show_item:${param} not shown`;
+                    break;
+                }
+
                 case 'set_variable':
                     // Format: set_variable:varName=value
                     if (param) {
