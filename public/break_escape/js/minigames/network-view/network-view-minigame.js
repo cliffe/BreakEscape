@@ -102,6 +102,18 @@ import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } fro
 
 export { pendingKey };
 
+/**
+ * `creds` in the Terminal: the request a computer sign-in screen's Captured passwords list makes (GET
+ * /captured_passwords, screen signin). Loaded when first typed, so the scene's imports stay as they were. A mission
+ * that can never hold a password has no list: none held.
+ */
+export async function readCapturedPasswords() {
+    const mod = await import('../../ui/captured-passwords.js');
+    if (!mod.capturedPasswordsEnabled('signin')) return [];
+    const answer = await mod.loadCapturedPasswords({ screen: 'signin' });
+    return answer.rows;
+}
+
 // Every name this module exported before the Panels split is still exported from here (the texts
 // from view-texts.js, the row helpers from view-controls.js, the drawing helpers from the Panels
 // renderer), so existing tests and callers see no change.
@@ -758,7 +770,7 @@ export class NetworkViewMinigame extends MinigameScene {
             if (this.headerElement) this.headerElement.textContent = '';
             if (this.headerStrip) this.headerStrip.hidden = true;
             recordEarlier(this.opsLog(true), this.terminalView());
-            this.renderer = new TerminalRenderer();
+            this.renderer = new TerminalRenderer({ readCreds: readCapturedPasswords });
             this.renderer.mount(this.gameContainer, this.rendererCtx({ defer: true }));
         } else {
             this.renderer = this.newPanels();

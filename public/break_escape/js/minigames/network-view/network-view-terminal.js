@@ -63,7 +63,6 @@ let counter = 0;
 const SECRETS = new WeakMap();
 const MAX_VALUE = 200;
 const MAX_LABEL = 80;
-const CREDS_SCREEN = 'signin';
 
 /** The rows the Captured passwords list would draw for a sign-in screen, as `{ owner, source, where, value }`. */
 export function credsRows(rows) {
@@ -77,21 +76,17 @@ export function credsRows(rows) {
     return out;
 }
 
-/** The default reader: the Captured passwords request a sign-in screen makes. No list on this mission: none held. */
-async function readCapturedPasswords() {
-    const mod = await import('../../ui/captured-passwords.js');
-    if (!mod.capturedPasswordsEnabled(CREDS_SCREEN)) return [];
-    const answer = await mod.loadCapturedPasswords({ screen: CREDS_SCREEN });
-    return answer.rows;
-}
+/** No reader given (the scene passes the real one): the store cannot be read, and `creds` says to try again. */
+async function noReader() { throw new Error('no credentials reader'); }
 
 export class TerminalRenderer {
     /**
-     * `options.readCreds()` (tests): resolves to the Captured passwords rows, or throws; default: the real request.
+     * `options.readCreds()`: resolves to the Captured passwords rows, or throws. The scene passes the real request
+     * (network-view-minigame.js), so this module reaches no server itself.
      * `options.suggest` (tests): true or false overrides SUGGEST_BAR_ON for this renderer.
      */
     constructor(options = {}) {
-        this.readCreds = typeof options?.readCreds === 'function' ? options.readCreds : readCapturedPasswords;
+        this.readCreds = typeof options?.readCreds === 'function' ? options.readCreds : noReader;
         this.suggestOn = typeof options?.suggest === 'boolean' ? options.suggest : SUGGEST_BAR_ON;
         this.suggest = null;
         this.root = null;

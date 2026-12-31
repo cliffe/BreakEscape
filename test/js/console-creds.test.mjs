@@ -133,3 +133,24 @@ test('the stylesheet draws the value from the attribute', () => {
     const css = readFileSync(join(here, '../../public/break_escape/css/network-view-minigame.css'), 'utf8');
     assert.match(css, /\.network-term-secret::before\s*\{\s*content:\s*attr\(data-value\)/);
 });
+
+test('the scene reads creds through the existing Captured passwords request, screen signin, and hands it in', async () => {
+    const scene = readFileSync(join(js, 'minigames/network-view/network-view-minigame.js'), 'utf8');
+    assert.match(scene, /new TerminalRenderer\(\{ readCreds: readCapturedPasswords \}\)/);
+    assert.match(scene, /loadCapturedPasswords\(\{ screen: 'signin' \}\)/);
+    assert.match(scene, /capturedPasswordsEnabled\('signin'\)/);
+    // the request it makes: GET /captured_passwords?screen=signin, no new route
+    const UI = await import(pathToFileURL(join(js, 'ui/captured-passwords.js')).href);
+    const asked = [];
+    const api = { get: async (url) => { asked.push(url); return { rows: [{ id: 'a', value: SECRET, source: 'captured', where: 'W' }] }; } };
+    const answer = await UI.loadCapturedPasswords({ screen: 'signin' }, { ApiClient: api, stateSync: null });
+    assert.deepEqual(asked, ['/captured_passwords?screen=signin']);
+    assert.equal(credsRows(answer.rows)[0].value, SECRET);
+});
+
+test('with no reader the renderer says the store could not be read', async () => {
+    const t = setup(undefined);
+    await t.enter('msfconsole');
+    await t.enter('creds');
+    assert.match(t.text(), /Type creds to try again/);
+});

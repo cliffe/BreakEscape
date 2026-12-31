@@ -47,6 +47,7 @@ copy('minigames/network-view/terminal-grammar.js');
 copy('minigames/network-view/terminal-format.js');
 copy('minigames/network-view/skin-choice.js');
 copy('minigames/network-view/network-view-terminal.js');
+copy('minigames/network-view/terminal-suggest.js');
 copy('minigames/network-view/cli-gen/defaults.js');
 copy('minigames/network-view/realism/advisory.js');
 copy('minigames/network-view/realism/borrowed-authority.js');

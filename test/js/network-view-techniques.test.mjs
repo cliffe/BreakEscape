@@ -29,6 +29,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/terminal-format.js',
     'minigames/network-view/skin-choice.js',
     'minigames/network-view/network-view-terminal.js',
+    'minigames/network-view/terminal-suggest.js',
     'minigames/network-view/cli-gen/defaults.js',
     'minigames/network-view/realism/advisory.js',
     'minigames/network-view/realism/borrowed-authority.js',

@@ -111,8 +111,9 @@ const TERMINAL_ALLOWED = Object.freeze({
         './realism/index.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js'],
+    'terminal-suggest.js': ['./ops-model.js', './terminal-grammar.js'],
     'network-view-terminal.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
-        './terminal-format.js', './cli-gen/framework-console.js']
+        './terminal-format.js', './cli-gen/framework-console.js', './terminal-suggest.js']
 });
 
 // Code with its comments taken out, so a name in a comment is not a use
