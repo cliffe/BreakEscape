@@ -1538,7 +1538,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
              # RY40, appended last. "Not yet." gets one reminder. The chat comes back after a reload (game_loaded, or the
              # walk back up to the run deck, since a reload starts on the bridge with her not yet registered).
              { 'eventPattern' => 'global_variable_changed:r_cast_wait', 'condition' => 'globalVars.r_cast_wait === true && globalVars.r_cast_off !== true && globalVars.r_closing !== true',
-               'onceOnly' => true, 'delayMs' => 15_000, 'barkInRoomOnly' => true, 'bark' => "Don't leave it long. Cut that line." }
+               'onceOnly' => true, 'delayMs' => 15_000, 'barkInRoomOnly' => true, 'bark' => "He's still pulling us down. Cut that line!" }
            ] + %w[game_loaded room_entered:run_deck].map { |ev|
              { 'eventPattern' => ev, 'condition' => "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true && globalVars.v_lost_done === true && globalVars.r_closing !== true",
                'delayMs' => 2500, 'waitUntilIdle' => true, 'maxWaitMs' => 600_000, 'recheckAtOpen' => true,
