@@ -963,9 +963,10 @@ v_use = lambda do |needs, restores, secs, cap, from = nil|
   a['useFrom'] = { 'dx' => from[0], 'dy' => from[1] } if from
   { 'affordance' => a }
 end
-# A fixed tea or warmth source.
-v_thing = lambda do |id, name, sprite, x, y, obs, use|
-  v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => false, 'observations' => obs }.merge(use), x, y)
+# A fixed tea or warmth source: scenery for the player, so no description. The type is its picture's name ("notes" would
+# open an empty note).
+v_thing = lambda do |id, name, picture, x, y, use|
+  v_at.call({ 'type' => picture, 'id' => id, 'name' => name, 'takeable' => false }.merge(use), x, y)
 end
 # An unmarked spot with no name and no description, so it can't be tapped.
 v_spot = lambda do |id, x, y, use|
@@ -976,7 +977,7 @@ v_spot = lambda do |id, x, y, use|
 end
 v_objs = {
   'bridge' => [
-    v_thing.call('bridge_flask', 'Flask', 'eh_hip_flask', 3.9, 5.2, 'A flask of tea on the chart table.', v_use.call(['tea'], 60, 40, 1, [1, 0]))
+    v_thing.call('bridge_flask', 'Flask', 'eh_hip_flask', 3.9, 5.2, v_use.call(['tea'], 60, 40, 1, [1, 0]))
       .tap { |h| h['position']['elevation'] = 16 },
     # Warm hands by the lamp: stand 5.5, 6.45.
     v_spot.call('bridge_lamp_warm', 4.6, 6.25, v_use.call(['warmth'], 60, 40, 2, [1, 0])),
@@ -1094,7 +1095,7 @@ v_objs = {
     v_ot_obj.call('ot_int_ito', 9.0, 4.5)
   ],
   'captain_cabin' => [
-    v_thing.call('cabin_kettle', 'Cabin kettle', 'kettle1', 3.25, 2.45, "The captain's own kettle.", v_use.call(['tea'], 60, 40, 1, [0, 1]))
+    v_thing.call('cabin_kettle', 'Cabin kettle', 'kettle1', 3.25, 2.45, v_use.call(['tea'], 60, 40, 1, [0, 1]))
       .tap { |h| h['position']['elevation'] = 16 },
     v_box.call('safe', 'captain_safe', "Captain's safe", 'safe1', 8.0, 6.5, "The captain's safe, with a four-digit PIN pad.",
                [v_paper.call('engine_check_print', 'Engine check printout', 'Engine alarm check, signed off by the captain. No faults found.', 'A signed-off printout.'),
@@ -1121,9 +1122,9 @@ v_objs = {
                  .merge('pickable' => false, 'wardedMessage' => 'A warded lock, too fine for picks. Only its own key will turn it.'))
   ],
   'mess' => [
-    v_thing.call('mess_kettle', 'Mess kettle', 'kettle1', 6.5, 1.45, 'The mess kettle.', v_use.call(['tea'], 60, 40, 2, [0, 1]))
+    v_thing.call('mess_kettle', 'Mess kettle', 'kettle1', 6.5, 1.45, v_use.call(['tea'], 60, 40, 2, [0, 1]))
       .tap { |h| h['position']['elevation'] = 28 },
-    v_thing.call('mess_heater', 'Mess heater', 'uni_radiator1', 8.7, 1.6, 'The mess heater, ticking as it warms.', v_use.call(['warmth'], 60, 40, 2, [0, 1])),
+    v_thing.call('mess_heater', 'Mess heater', 'uni_radiator1', 8.7, 1.6, v_use.call(['warmth'], 60, 40, 2, [0, 1])),
     # Seats on the empty pair of benches, spread along them.
     v_spot.call('mess_bench_a', 3.4, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
     v_spot.call('mess_bench_b', 4.8, 7.6, v_use.call(['rest'], 60, 60, 1, [0, -1])),
@@ -1166,7 +1167,7 @@ v_objs = {
                  (s == 'bell' ? [v_paper.call('luggage_label', 'Luggage label', "Survey laptop: #{v_bell_password}", 'A luggage label tied to the strap.')] : []),
                v_key_lock.call('bag_key_ring', v_bag_pins))
   end.push(
-    v_thing.call('brig_flask', 'Flask', 'eh_hip_flask', 3.2, 5.5, "Pilar's flask of tea.", v_use.call(['tea'], 60, 40, 1, [1, 0])),
+    v_thing.call('brig_flask', 'Flask', 'eh_hip_flask', 3.2, 5.5, v_use.call(['tea'], 60, 40, 1, [1, 0])),
     # The map's own stool.
     v_spot.call('brig_stool_rest', 2.5, 4.3, v_use.call(['rest'], 60, 60, 1, [0, 1]))
   ),
