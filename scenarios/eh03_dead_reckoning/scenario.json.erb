@@ -851,7 +851,7 @@ v_objs = {
     v_on.call(v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
                 'observations' => "The bridge log for the night. The captain's place to sign is at the foot of the page.",
                 'triggerOnInteract' => [{ 'type' => 'confirm_action',
-                                          'text' => "Sign off the night's log? The calls you've made stand. Anyone you have not dealt with stays as they are.",
+                                          'text' => "Sign off the night's log? That ends the investigation. The calls you've made stand, and anyone you haven't dealt with stays as they are.",
                                           'confirmLabel' => 'Sign off', 'cancelLabel' => 'Not yet',
                                           'onConfirm' => [{ 'type' => 'set_global', 'key' => 'pq_last_bell', 'value' => true }] }] }, 2.6, 5.2))
   ],
@@ -1058,7 +1058,7 @@ v_work = {
   'joan' => ['engine_control', nil, [3.0, 5.4], [5.6, 4.8]],
   'conor' => ['radio_room', [3.0, 3.6], [7.0, 4.6], [1.2, 3.2]],
   'luis' => ['mess', nil, [6.0, 3.4], [2.0, 2.2]],
-  'beatrix' => ['mess', [8.0, 5.4], [10.6, 5.6], [8.2, 4.2]]
+  'beatrix' => ['mess', [8.0, 5.4], [10.6, 5.6], [8.7, 1.2]]
 }
 v_work.each do |s, (room, jot, mag, snap)|
   f = v_first[s]
