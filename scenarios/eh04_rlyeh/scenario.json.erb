@@ -747,9 +747,13 @@ v_steps_glow = lambda do |level, x, y, radius, intensity|
   { 'x' => x, 'y' => y, 'color' => '#5cff9a', 'radius' => radius, 'intensity' => intensity, 'effect' => 'breathe',
     'condition' => "globalVars.doom_level >= #{level}" }
 end
+# RY36: the green also spreads down the forecourt, one row further at each band, so a phone player sees it below the
+# HUD from the head of the steps (row 13): ajar to row 10.8, opening to 12.1, gaping to 13.4. Five across each row.
+v_spread = [[35, 10.8, 44, 0.35], [55, 12.1, 48, 0.32], [80, 13.4, 52, 0.3]]
 v_door_glow = ([v_steps_glow.call(35, 7.94, 6, 48, 0.6)] +
                [5.5, 7.94, 10.4].map { |x| v_steps_glow.call(35, x, 8.6, 40, 0.45) } +
-               [3.5, 6.5, 9.5, 12.5].map { |x| v_steps_glow.call(80, x, 10.2, 56, 0.35) }).to_json
+               [3.5, 6.5, 9.5, 12.5].map { |x| v_steps_glow.call(80, x, 10.2, 56, 0.35) } +
+               v_spread.flat_map { |level, y, r, k| [1.5, 4.5, 7.5, 10.5, 13.5].map { |x| v_steps_glow.call(level, x, y, r, k) } }).to_json
 v_marks_light = v_door_marks.map { |m| m.reject { |k, _| k == 'fog' } }
 v_mist_at = lambda do |level, mark, alpha, rects|
   mark.merge('condition' => "globalVars.doom_level >= #{level} && #{mark['condition']}",
