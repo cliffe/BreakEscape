@@ -88,9 +88,9 @@ flowchart TD
   lodge_cloakroom("Cloakroom")
   door_lodge_vestry["Vestry. Enrolled members only.<br/>Biometric lock"]
   lodge_vestry("Vestry. Enrolled members only.")
-  door_lodge_sea_steps["Sea steps<br/>RFID lock"]
+  door_lodge_sea_steps["Sea steps<br/>Lock"]
   lodge_sea_steps("Sea steps")
-  door_lodge_undercroft["Undercroft<br/>RFID lock"]
+  door_lodge_undercroft["Undercroft<br/>Lock"]
   lodge_undercroft("Undercroft")
   lodge_quay("Quay")
   casebook{"Casebook"}
@@ -415,9 +415,9 @@ flowchart TD
   lodge_cloakroom("Cloakroom")
   door_lodge_vestry["Vestry. Enrolled members only.<br/>Biometric lock"]
   lodge_vestry("Vestry. Enrolled members only.")
-  door_lodge_sea_steps["Sea steps<br/>RFID lock"]
+  door_lodge_sea_steps["Sea steps<br/>Lock"]
   lodge_sea_steps("Sea steps")
-  door_lodge_undercroft["Undercroft<br/>RFID lock"]
+  door_lodge_undercroft["Undercroft<br/>Lock"]
   lodge_undercroft("Undercroft")
   lodge_quay("Quay")
   casebook{"Casebook"}

@@ -40,7 +40,7 @@
     },
     {
       "id": "door_lodge_sea_steps",
-      "label": "Sea steps<br/>RFID lock",
+      "label": "Sea steps<br/>Lock",
       "kind": "lock",
       "optional": false
     },
@@ -52,7 +52,7 @@
     },
     {
       "id": "door_lodge_undercroft",
-      "label": "Undercroft<br/>RFID lock",
+      "label": "Undercroft<br/>Lock",
       "kind": "lock",
       "optional": false
     },

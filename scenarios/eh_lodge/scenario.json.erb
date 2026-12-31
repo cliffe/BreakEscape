@@ -8929,6 +8929,13 @@ CREDITS
       ]
     }
   },
+  <%# P3 step 2: below, the pill names the step the player is on. Without these rules the verdicts aim held it once only "Close the tide gate"
+      was left (pillAim passes over a missionConclusion aim whose last task would end the mission while another aim has required work). The
+      gate will not answer while Dagon stands, so he comes first. Pill only: tasks, scores, the tide and the ending are unchanged. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed !== true", "title": "Put Dagon down" },
+    { "condition": "globalVars.lodge_gone_below === true", "aimId": "lodge_stop_the_rite" }
+  ],
   "objectives": [
     {
       "aimId": "lodge_members_night",
