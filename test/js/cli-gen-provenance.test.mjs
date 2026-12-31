@@ -132,7 +132,10 @@ function atomsFor(view) {
     }
     // The console's modules: path and title built by the realism entry, and the lines it fills for an attack
     for (const m of GR.modulesOf(view)) {
-        const values = { ...GR.moduleValues(m), host: m.row.name || FW.hostName(m.row) };
+        const values = { ...GR.moduleValues(m), host: DEF.hostTarget(m.row) };
+        // Run lines name a service as `address:port (name)`
+        const at = `${values.host}:${values.port ?? ''} - `;
+        const name = m.row.name && m.row.name !== values.host ? `${at.slice(0, -3)} (${m.row.name}) - ` : at;
         // The neutral check lines name the finding by its alias, which is too short to count as an atom on its own
         for (const t of [` - Checking whether ${m.alias} is real`, ` - ${m.alias} is real.`, ` - ${m.alias} is not real.`]) set.add(t);
         const e = m.entry || {};
@@ -141,7 +144,7 @@ function atomsFor(view) {
         const templates = [...(e.running || []), ...Object.values(e.success || {}), ...Object.values(e.failures || {}), ...Object.values(FAILURES)].flat();
         for (const t of templates) {
             const filled = REALISM.fill(String(t), { ...values, session: 1, need: OM.needLine({ label: 'Admin login', met: false }), reason: OM.falseReason(m.finding) || '' });
-            set.add(filled); set.add(filled.replace(/^\[[*+!-]\]\s*/, ''));
+            for (const line of [filled, filled.replace(at, () => name)]) { set.add(line); set.add(line.replace(/^\[[*+!-]\]\s*/, '')); }
         }
     }
     // Sentences composed from fields by the model's own functions

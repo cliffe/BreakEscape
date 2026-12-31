@@ -1,4 +1,4 @@
 [prompt|msf > ]use 1; check
-[note|[*]] File server:445 - Checking whether f1 is real
-[ok|[+]] File server:445 - f1 is real.
+[note|[*]] 10.20.0.10:445 (File server) - Checking whether f1 is real
+[ok|[+]] 10.20.0.10:445 (File server) - f1 is real.
 [note|In this console, check tests the finding; a real module's check looks for its own flaw.]

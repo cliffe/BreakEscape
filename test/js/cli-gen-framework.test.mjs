@@ -202,8 +202,8 @@ test('authored fixtures: the address, the references and the module reach the li
     assert.match(show(F.showOptions(v, msf('f1', 'update_notes'))), /RHOSTS\s+10\.20\.0\.10/);
     assert.match(show(F.showOptions(v, msf('f4', 'settings_review'))), /RHOSTS\s+10\.40\.0\.4/);
     const lines = AU.show(AU.moveLines(v, AU.confirmOffer(f('f1').id), AU.answers('cli_authored_entries').confirm(f('f1').id)));
-    assert.match(lines, /\[note\|\[\*\]\] File server:445 - Checking whether f1 is real/);
-    assert.match(lines, /\[ok\|\[\+\]\] File server:445 - f1 is real\./);
+    assert.match(lines, /\[note\|\[\*\]\] 10\.20\.0\.10:445 \(File server\) - Checking whether f1 is real/);
+    assert.match(lines, /\[ok\|\[\+\]\] 10\.20\.0\.10:445 \(File server\) - f1 is real\./);
     const bare = show(F.info(AU.stageView('cli_authored_bare', 'confirm'), msf('f1', 'update_notes')));
     assert.match(bare, /VDB-\d{4}-\d+/);
 });

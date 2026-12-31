@@ -1,1 +1,1 @@
-[note|[*]] Second floor printer:80 - Running exploit/multi/http/brackley_printpanel_phish
+[note|[*]] print01:80 (Second floor printer) - Running exploit/multi/http/brackley_printpanel_phish

@@ -66,7 +66,7 @@ export const TEMPLATES = Object.freeze([
     BANNER_TEXT, BANNER_HINT, SELECT_FIRST_TEXT, NO_MODULES_TEXT, NO_SESSIONS_TEXT, REFERENCES_TEXT, CHECK_YES_TEXT,
     CHECK_NOTE_TEXT, ...HOSTS_HEAD, ...SERVICES_HEAD, ...VULNS_HEAD, ...CREDS_HEAD, ...Object.values(LIST_TITLES),
     HOSTS_EMPTY_TEXT, SERVICES_EMPTY_TEXT, VULNS_EMPTY_TEXT, CREDS_EMPTY_TEXT, CREDS_FAILED_TEXT, CREDS_LOADING_TEXT,
-    WEAKNESS_TEXT, MASKED_SECRET, '<class> on <service>', '<host>:<port>', DEFENCE_LABEL, NO_ATTACK_FITS_TEXT, ...SEARCH_HEAD, ...OPTIONS_HEAD, ...SESSIONS_HEAD, ...Object.values(INFO_LABELS),
+    WEAKNESS_TEXT, MASKED_SECRET, '<class> on <service>', '<host>:<port>', '<host>:<port> (<name>)', DEFENCE_LABEL, NO_ATTACK_FITS_TEXT, ...SEARCH_HEAD, ...OPTIONS_HEAD, ...SESSIONS_HEAD, ...Object.values(INFO_LABELS),
     '<description> (<alias>)', '<host id> (<address>)',
     '[*] <host>:<port> - Checking whether <alias> is real',
     '[+] <host>:<port> - <alias> is real.', '[-] <host>:<port> - <alias> is not real. <reason>',
