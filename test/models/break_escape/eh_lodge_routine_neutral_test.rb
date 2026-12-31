@@ -17,8 +17,8 @@ module BreakEscape
     PATH = Engine.root.join('scenarios/eh_lodge/scenario.json.erb')
     SUSPECTS = %w[ded_l_quayle ded_l_menon ded_l_oduya ded_l_wrona ded_l_hargreaves].freeze
     SEEDS = (1..120).to_a.freeze
-    NPC_FIELDS = %w[needs needsRooms needsKnownRooms needsHome needsMinHomeS phone socialUse onUse position interests seat chatter exchanges
-                    awayTiming menders].freeze
+    NPC_FIELDS = %w[needs needsRooms needsKnownRooms needsHome needsMinHomeS needsDeferMin habits phone socialUse onUse position interests
+                    seat chatter exchanges awayTiming menders].freeze
     ROUTINE_MAPPING_KEYS = %w[needs walkIn walkOut patrolOverride bark].freeze
     OBJECT_FIELDS = %w[affordance breakable offWhen capacity position].freeze
     # The keys every suspect must carry. needsKnownRooms, seat, chatter, exchanges and menders are per person (a room
@@ -91,6 +91,12 @@ module BreakEscape
           end
         end
       end
+    end
+
+    # The list above must be the case's own suspect list, so a suspect added later is never skipped. Names nobody.
+    test 'the suspects here are the case\'s deduction suspects' do
+      listed = Array(self.class.lodge_data.dig('social', 'deduction', 'suspects')).grep(String).uniq
+      assert listed.sort == SUSPECTS.sort, 'the hard-coded suspect list differs from social.deduction.suspects'
     end
 
     test 'no routine mapping condition reads a member reveal' do
