@@ -3341,7 +3341,7 @@
             "sprite": "rota_board1",
             "takeable": true,
             "position": {
-              "x": 1.03,
+              "x": 3.2,
               "y": 0.85
             },
             "readable": true,
@@ -3563,7 +3563,6 @@
               "x": 2.5,
               "y": 6.45
             },
-            "observations": "A brass raffle drum for Members' Night.",
             "sprite": "lodge_raffle_drum1",
             "affordance": {
               "accepts": [
@@ -3629,7 +3628,6 @@
               "x": 6.1,
               "y": 6.52
             },
-            "observations": "The visitors' book stands by the door.",
             "sprite": "lectern1",
             "affordance": {
               "accepts": [
@@ -3690,7 +3688,6 @@
               "x": 8.5,
               "y": 6.25
             },
-            "observations": "A shelf of lecture kit: cables, a clicker, a spare bulb for the projector.",
             "sprite": "comms_cabinet1",
             "affordance": {
               "accepts": [
@@ -3756,7 +3753,6 @@
               "y": 4.15625,
               "elevation": 14
             },
-            "observations": "A kettle for tea.",
             "sprite": "kettle1",
             "affordance": {
               "satisfies": [
@@ -4339,13 +4335,11 @@
             "fingerprintDifficulty": "easy"
           },
           {
-            "type": "notes",
+            "type": "lectern",
             "id": "lodge_lectern",
-            "noticeStyle": "panel",
             "name": "Lectern",
             "takeable": false,
             "position": "as-type:lectern",
-            "observations": "The lectern. The lecture is a recording; the slides run themselves.",
             "sprite": "lectern1"
           },
           {
@@ -4354,7 +4348,6 @@
             "name": "Side table by the lectern",
             "takeable": false,
             "position": "as-type:sideboard",
-            "observations": "A side table by the lectern.",
             "sprite": "sideboard1",
             "affordance": {
               "accepts": [
@@ -4373,7 +4366,6 @@
             "name": "Signing table",
             "takeable": false,
             "position": "as-type:lw_credenza",
-            "observations": "Two pens, a blotter and a ribbon-bound register. Someone has squared everything to the table's edge, as if for an inspection.",
             "sprite": "lw_credenza1",
             "affordance": {
               "accepts": [
@@ -4432,7 +4424,6 @@
             "name": "Pilots' tide clock",
             "takeable": false,
             "position": "as-type:lodge_gb_longcase",
-            "observations": "A tall clock with a tide dial instead of hours. Its pendulum ticks slowly, and the damp seems to cling to the case.",
             "sprite": "lodge_gb_longcase1",
             "affordance": {
               "accepts": [
@@ -4498,6 +4489,7 @@
                 "id": "lodge_item_17",
                 "noticeStyle": "panel",
                 "name": "Recording",
+                "sprite": "info_screen1",
                 "takeable": true,
                 "readable": true,
                 "text": "A screen recording of the hall from the AV desk: the lecture, the clock in the corner, a lot of empty chairs."
@@ -4507,6 +4499,7 @@
                 "id": "lodge_item_52",
                 "noticeStyle": "panel",
                 "name": "Saved session",
+                "sprite": "info_screen1",
                 "takeable": true,
                 "readable": true,
                 "text": "A browser session left open on the AV laptop: the Athenaeum's forum, signed in."
@@ -4659,6 +4652,7 @@
                 "id": "lodge_item_06",
                 "noticeStyle": "panel",
                 "name": "Ring of keys",
+                "sprite": "key-ring",
                 "takeable": true,
                 "readable": true,
                 "text": "A ring of keys on a tag: SPARE, R. MENON."
@@ -4684,6 +4678,7 @@
                 "id": "lodge_item_26",
                 "noticeStyle": "panel",
                 "name": "Cables",
+                "sprite": "cable_tangle1",
                 "takeable": true,
                 "readable": true,
                 "text": "A tangle of HDMI and power leads."
@@ -5035,7 +5030,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "orange4"
+              "password": "rainbow1"
             },
             "currentKnot": "start",
             "koImmune": true,
@@ -6142,9 +6137,8 @@
             "sprite": "undercounter_fridge1"
           },
           {
-            "type": "notes",
+            "type": "coffee_cups",
             "id": "lodge_bar_nibbles",
-            "noticeStyle": "panel",
             "_comment": "Placeholder hunger source (plan 5.3 condition 11): the validator wants a source for the hunger need, but dropped food is the only real one. offWhen keys on lodge_snacks_out, which nothing sets, so the dish stays off for the whole mission (it used to key on deduction_closed and switched on at the close). The validator's 'nothing sets it' warning for this key is expected.",
             "name": "Empty snack dish",
             "takeable": false,
@@ -6153,7 +6147,6 @@
               "y": 5.75,
               "elevation": 14
             },
-            "observations": "Nothing left in it. The fridge is the only food tonight.",
             "sprite": "coffee_cups1",
             "affordance": {
               "satisfies": [
@@ -6179,7 +6172,6 @@
               "x": 3.09375,
               "y": 1.6875
             },
-            "observations": "A kettle for tea and coffee.",
             "sprite": "kettle1",
             "affordance": {
               "satisfies": [
@@ -6232,6 +6224,7 @@
                 "id": "lodge_item_56",
                 "noticeStyle": "panel",
                 "name": "Location history",
+                "sprite": "m09_county_map1",
                 "takeable": true,
                 "readable": true,
                 "text": "Location history for Friday evening, from the tablet's map app."
@@ -6282,6 +6275,7 @@
                 "type": "notes",
                 "id": "lodge_item_13",
                 "name": "Folder",
+                "sprite": "m09_folder1",
                 "takeable": true,
                 "readable": true,
                 "text": "A card folder tied with ribbon, a dealer's pencil number in the corner."
@@ -6999,16 +6993,14 @@
             "sprite": "lodge_loose_sheet1"
           },
           {
-            "type": "notes",
+            "type": "lodge_gb_bench",
             "id": "lodge_smokers_bench",
-            "noticeStyle": "panel",
             "name": "Smokers' bench",
             "takeable": false,
             "position": {
               "x": 4,
               "y": 5
             },
-            "observations": "The smokers' bench, facing the harbour.",
             "sprite": "lodge_gb_bench1",
             "affordance": {
               "satisfies": [
@@ -7803,6 +7795,7 @@
                 "id": "lodge_item_50",
                 "noticeStyle": "paper",
                 "name": "Calendar",
+                "sprite": "info_screen1",
                 "takeable": true,
                 "readable": true,
                 "text": "Prof. Quayle's calendar for Friday, the evening's entries running off the bottom of the screen."
@@ -7811,6 +7804,7 @@
                 "type": "notes",
                 "id": "lodge_item_51",
                 "name": "Mail client",
+                "sprite": "mail_terminal",
                 "takeable": true,
                 "readable": true,
                 "text": "The Athenaeum's list mail, newest first, with the sent folder under it."
@@ -7848,20 +7842,17 @@
             "observations": "A second printout in the catalogue PC's tray."
           },
           {
-            "type": "notes",
+            "type": "notes_ledger",
             "id": "lodge_loan_register",
-            "_why": "set dressing: a plain list, the same in every deal, with no clue in it",
+            "_comment": "set dressing only (owner, 31 Dec: decoration carries no description, so nothing to click)",
             "name": "Loan register",
             "takeable": false,
-            "readable": true,
-            "addToNotes": false,
             "position": {
               "x": 4.34375,
               "y": 6.21875,
               "elevation": 32
             },
-            "observations": "The restricted shelf's loan register, left open on the reading table.",
-            "text": "RESTRICTED SHELF: VOLUMES OUT ON LOAN\n\nHarbour Ledgers, 1840 to 1862: out\nAnnotated Plates of the Wreck Charts: out\nParish Burial Registers, vol. 2: out\n\nMembers only. Return to the reading table."
+            "sprite": "notes_ledger1"
           },
           {
             "type": "notes",
@@ -8006,6 +7997,7 @@
                 "type": "notes",
                 "id": "lodge_item_24",
                 "name": "Notes",
+                "sprite": "notes_notebook1",
                 "takeable": true,
                 "readable": true,
                 "text": "A thesis notebook and two biros."
@@ -8099,7 +8091,6 @@
               "x": 1.12,
               "y": 6
             },
-            "observations": "The library copier.",
             "sprite": "photocopier1",
             "affordance": {
               "satisfies": [
@@ -8289,7 +8280,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "saltview"
+              "password": "harbourbell"
             },
             "captureProof": [
               {
@@ -8627,7 +8618,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "saltview",
+            "requires": "harbourbell",
             "contents": [
               {
                 "type": "keycard",
@@ -8751,7 +8742,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: saltview"
+                "text": "PC: harbourbell"
               },
               {
                 "type": "notes",
@@ -8797,7 +8788,6 @@
               "y": 4.34375,
               "elevation": 54
             },
-            "observations": "A kettle for tea and coffee.",
             "sprite": "kettle1",
             "affordance": {
               "satisfies": [
@@ -8826,7 +8816,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: saltview"
+            "text": "S. Doyle. PC: harbourbell"
           },
           {
             "type": "ops_log_terminal",
@@ -8964,6 +8954,7 @@
               {
                 "type": "notes",
                 "id": "lodge_coat_quayle",
+                "sprite": "lodge_gb_coat1",
                 "noticeStyle": "panel",
                 "noObservations": true,
                 "name": "Quayle's coat pocket",
@@ -8975,6 +8966,7 @@
               {
                 "type": "notes",
                 "id": "lodge_coat_oduya",
+                "sprite": "lodge_gb_coat3",
                 "noticeStyle": "panel",
                 "noObservations": true,
                 "name": "Oduya's coat pocket",
@@ -8986,6 +8978,7 @@
               {
                 "type": "notes",
                 "id": "lodge_coat_hargreaves",
+                "sprite": "lodge_gb_coat2",
                 "noticeStyle": "panel",
                 "noObservations": true,
                 "name": "Hargreaves's coat pocket",
@@ -8997,6 +8990,7 @@
               {
                 "type": "notes",
                 "id": "lodge_coat_menon",
+                "sprite": "lodge_gb_coat3",
                 "noticeStyle": "panel",
                 "noObservations": true,
                 "name": "Menon's coat pocket",
@@ -9008,6 +9002,7 @@
               {
                 "type": "notes",
                 "id": "lodge_coat_wrona",
+                "sprite": "lodge_gb_coat2",
                 "noticeStyle": "panel",
                 "noObservations": true,
                 "name": "Wrona's coat pocket",
@@ -9310,6 +9305,7 @@
                 "id": "lodge_item_09",
                 "noticeStyle": "panel",
                 "name": "Officer's robe",
+                "sprite": "lodge_gb_robe1",
                 "takeable": true,
                 "readable": true,
                 "text": "A folded officer's robe of dark blue wool, the hem let down twice. No name in it."
@@ -9489,9 +9485,8 @@
         },
         "door_sign": "Sea steps",
         "locked": true,
-        "lockType": "rfid",
-        "requires": "lodge_sea_bar",
-        "lockedHint": "Barred from the far side. Somebody would have to leave it open for you.",
+        "lockType": "story",
+        "lockedHint": "Barred from the far side: no card or key opens it. Somebody would have to leave it open for you.",
         "connections": {
           "west": "lodge_terrace",
           "north": "lodge_culvert"
@@ -9703,7 +9698,7 @@
           },
           "mode": "on",
           "panels": false,
-          "ambient": "#4a526e",
+          "ambient": "#535c7b",
           "lights": [
             {
               "x": 10.0,
@@ -9877,7 +9872,7 @@
           "variants": [
             {
               "condition": "globalVars.eh_lodge_tide >= 3 && globalVars.eh_lodge_solved !== true",
-              "ambient": "#444e72",
+              "ambient": "#4c5780",
               "lights": [
                 {
                   "x": 10.0,
@@ -9925,7 +9920,7 @@
             },
             {
               "condition": "globalVars.eh_lodge_solved === true",
-              "ambient": "#4e5470",
+              "ambient": "#575f7e",
               "lights": [
                 {
                   "x": 10.0,
@@ -9975,9 +9970,8 @@
         },
         "door_sign": "Undercroft",
         "locked": true,
-        "lockType": "rfid",
-        "requires": "lodge_rite_seal",
-        "lockedHint": "Members of the inner circle only.",
+        "lockType": "story",
+        "lockedHint": "No card or key opens this door. When you're ready to go below, talk to your handler.",
         "connections": {
           "west": "lodge_vestry",
           "east": "lodge_culvert"
@@ -9991,7 +9985,7 @@
               "x": 3.2,
               "y": 5.6
             },
-            "spriteSheet": "male_hacker_hood_down_v2",
+            "spriteSheet": "robed_cultist",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
             "currentKnot": "doorman",
             "globalVarOnKO": "lodge_ko_doorman_1",
@@ -10032,7 +10026,7 @@
               "x": 2.5,
               "y": 7.0
             },
-            "spriteSheet": "female_hacker_hood_down_v2",
+            "spriteSheet": "robed_cultist",
             "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
             "currentKnot": "doorman",
             "globalVarOnKO": "lodge_ko_doorman_2",
@@ -10074,7 +10068,7 @@
               "x": 17.8,
               "y": 5.9
             },
-            "spriteSheet": "female_hacker_hood_down_v2",
+            "spriteSheet": "robed_cultist",
             "spriteTalk": "assets/characters/harriet_quayle_talk.png",
             "spriteVisemes": "assets/characters/harriet_quayle_visemes.png",
             "behavior": {
@@ -10092,7 +10086,7 @@
               "x": 16.3,
               "y": 4.5
             },
-            "spriteSheet": "male_hacker_hood_down_v2",
+            "spriteSheet": "robed_cultist",
             "spriteTalk": "assets/characters/ravi_menon_talk.png",
             "spriteVisemes": "assets/characters/ravi_menon_visemes.png",
             "behavior": {
@@ -10110,7 +10104,7 @@
               "x": 17.6,
               "y": 4.5
             },
-            "spriteSheet": "female_hacker_hood_down_v2",
+            "spriteSheet": "robed_cultist",
             "spriteTalk": "assets/characters/delphine_oduya_talk.png",
             "spriteVisemes": "assets/characters/delphine_oduya_visemes.png",
             "behavior": {
@@ -10128,7 +10122,7 @@
               "x": 17.7,
               "y": 7.6
             },
-            "spriteSheet": "male_hacker_hood_down_v2",
+            "spriteSheet": "robed_cultist",
             "spriteTalk": "assets/characters/tomasz_wrona_talk.png",
             "spriteVisemes": "assets/characters/tomasz_wrona_visemes.png",
             "behavior": {
@@ -10146,7 +10140,7 @@
               "x": 16.4,
               "y": 7.4
             },
-            "spriteSheet": "female_hacker_hood_down_v2",
+            "spriteSheet": "robed_cultist",
             "spriteTalk": "assets/characters/mei_lin_hargreaves_talk.png",
             "spriteVisemes": "assets/characters/mei_lin_hargreaves_visemes.png",
             "behavior": {
@@ -10177,7 +10171,12 @@
                 "maxHP": 30,
                 "chaseSpeed": 100,
                 "leash": true,
-                "aggroDistance": 192
+                "aggroDistance": 192,
+                "byDifficulty": {
+                  "standard": {
+                    "attackCooldown": 3150
+                  }
+                }
               }
             }
           },
@@ -10203,7 +10202,12 @@
                 "maxHP": 30,
                 "chaseSpeed": 100,
                 "leash": true,
-                "aggroDistance": 192
+                "aggroDistance": 192,
+                "byDifficulty": {
+                  "standard": {
+                    "attackCooldown": 3150
+                  }
+                }
               }
             }
           },
@@ -10229,7 +10233,12 @@
                 "maxHP": 30,
                 "chaseSpeed": 100,
                 "leash": true,
-                "aggroDistance": 192
+                "aggroDistance": 192,
+                "byDifficulty": {
+                  "standard": {
+                    "attackCooldown": 3150
+                  }
+                }
               }
             }
           },
@@ -11269,6 +11278,17 @@
             {
               "text": "Tasks counted here are members you called right. Errands don't count.",
               "style": "entry"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "Play again and you'll get a new mystery to solve.",
+              "style": "entry"
+            },
+            {
+              "text": "Or go on to the next mission.",
+              "style": "entry"
             }
           ]
         },
@@ -11380,6 +11400,17 @@
             },
             {
               "text": "Tasks counted here are members you called right. Errands don't count.",
+              "style": "entry"
+            },
+            {
+              "text": ""
+            },
+            {
+              "text": "Play again and you'll get a new mystery to solve.",
+              "style": "entry"
+            },
+            {
+              "text": "Or go on to the next mission.",
               "style": "entry"
             }
           ]
@@ -12744,11 +12775,20 @@
       },
       "deduction": {
         "title": "Members' Night",
+        "cluePopup": true,
         "casebook": "book",
         "verdictBeat": "ink",
         "verdictNoun": {
           "guilty": "Cultist",
-          "clear": "Not a cultist"
+          "clear": "Not a cultist",
+          "outcome": {
+            "member": "A Cultist.",
+            "clear": "Not a Cultist.",
+            "nobody": "No Cultist was stopped.",
+            "gotAway": "Not every Cultist was stopped.",
+            "outsider": "You knocked out someone who isn't a Cultist.",
+            "errand": "You ran an errand for a Cultist."
+          }
         },
         "boardView": "icons",
         "gate": 1,
@@ -16341,6 +16381,16 @@
         ]
       }
     },
+    "objectivesFocus": [
+      {
+        "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed !== true",
+        "title": "Put Dagon down"
+      },
+      {
+        "condition": "globalVars.lodge_gone_below === true",
+        "aimId": "lodge_stop_the_rite"
+      }
+    ],
     "objectives": [
       {
         "aimId": "lodge_members_night",
@@ -16367,7 +16417,7 @@
           {
             "taskId": "lodge_open_way",
             "scored": false,
-            "title": "Open the way down: do an errand for an honest member, or ask your handler",
+            "title": "Open the way down (no card or key opens it): ask your handler",
             "type": "manual",
             "status": "active"
           },
@@ -21851,7 +21901,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "saltview",
+        "password": "harbourbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -21870,7 +21920,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "saltview",
+        "password": "harbourbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -21941,7 +21991,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "saltview",
+        "password": "harbourbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -21960,7 +22010,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "saltview",
+        "password": "harbourbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -22282,6 +22332,17 @@
                   {
                     "text": "Tasks counted here are members you called right. Errands don't count.",
                     "style": "entry"
+                  },
+                  {
+                    "text": ""
+                  },
+                  {
+                    "text": "Play again and you'll get a new mystery to solve.",
+                    "style": "entry"
+                  },
+                  {
+                    "text": "Or go on to the next mission.",
+                    "style": "entry"
                   }
                 ],
                 "trigger": "global_variable_changed:lodge_ending",
@@ -22415,6 +22476,17 @@
                   },
                   {
                     "text": "Tasks counted here are members you called right. Errands don't count.",
+                    "style": "entry"
+                  },
+                  {
+                    "text": ""
+                  },
+                  {
+                    "text": "Play again and you'll get a new mystery to solve.",
+                    "style": "entry"
+                  },
+                  {
+                    "text": "Or go on to the next mission.",
                     "style": "entry"
                   }
                 ],
@@ -23334,10 +23406,9 @@
                 "north": "lodge_culvert"
               },
               "locked": false,
-              "lockType": "rfid",
-              "requires": "lodge_sea_bar",
+              "lockType": "story",
               "door_sign": "Sea steps",
-              "lockedHint": "Barred from the far side. Somebody would have to leave it open for you.",
+              "lockedHint": "Barred from the far side: no card or key opens it. Somebody would have to leave it open for you.",
               "ambientSound": "eh_sea_waves",
               "ambientVolume": 0.6,
               "lighting": {
@@ -23487,10 +23558,9 @@
                 "west": "lodge_vestry"
               },
               "locked": false,
-              "lockType": "rfid",
-              "requires": "lodge_rite_seal",
+              "lockType": "story",
               "door_sign": "Undercroft",
-              "lockedHint": "Members of the inner circle only.",
+              "lockedHint": "No card or key opens this door. When you're ready to go below, talk to your handler.",
               "ambientSound": "eh_drips",
               "ambientVolume": 0.5,
               "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png",
@@ -23555,7 +23625,7 @@
                   }
                 ],
                 "panels": false,
-                "ambient": "#4a526e",
+                "ambient": "#535c7b",
                 "shimmer": {
                   "alpha": 0.25,
                   "color": "#a8e8d0",
@@ -23714,7 +23784,7 @@
                         "intensity": 0.55
                       }
                     ],
-                    "ambient": "#444e72",
+                    "ambient": "#4c5780",
                     "condition": "globalVars.eh_lodge_tide >= 3 && globalVars.eh_lodge_solved !== true"
                   },
                   {
@@ -23762,7 +23832,7 @@
                         "intensity": 0.25
                       }
                     ],
-                    "ambient": "#4e5470",
+                    "ambient": "#575f7e",
                     "condition": "globalVars.eh_lodge_solved === true"
                   }
                 ],
@@ -24150,7 +24220,15 @@
               "title": "Members' Night",
               "verdictNoun": {
                 "clear": "Not a cultist",
-                "guilty": "Cultist"
+                "guilty": "Cultist",
+                "outcome": {
+                  "clear": "Not a Cultist.",
+                  "errand": "You ran an errand for a Cultist.",
+                  "member": "A Cultist.",
+                  "nobody": "No Cultist was stopped.",
+                  "gotAway": "Not every Cultist was stopped.",
+                  "outsider": "You knocked out someone who isn't a Cultist."
+                }
               },
               "suspects": [
                 "ded_l_quayle",
@@ -24385,6 +24463,7 @@
               "witnesses": [
                 "ded_l_barman"
               ],
+              "cluePopup": true,
               "casebook": "book",
               "gate": 1,
               "tiers": [
@@ -30572,7 +30651,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Open the way down: do an errand for an honest member, or ask your handler",
+                  "title": "Open the way down (no card or key opens it): ask your handler",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_open_way"
@@ -31461,6 +31540,16 @@
             },
             "global": "player_role"
           },
+          "objectivesFocus": [
+            {
+              "title": "Put Dagon down",
+              "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed !== true"
+            },
+            {
+              "aimId": "lodge_stop_the_rite",
+              "condition": "globalVars.lodge_gone_below === true"
+            }
+          ],
           "titleScreenName": "Eldritch Hacker: Cthulhu Below",
           "catchFirstWarning": "{name} can see you. Open it when they look away.",
           "show_scenario_brief": "on_resume",
@@ -31485,8 +31574,7 @@
             "mei_lin_hargreaves",
             "sleepwalker_pyjamas",
             "deep_one_pyjamas",
-            "male_hacker_hood_down_v2",
-            "female_hacker_hood_down_v2",
+            "robed_cultist",
             "dagon",
             "female_hacker_hood_v2"
           ],
@@ -34243,7 +34331,7 @@
                 "type": "notes",
                 "sprite": "rota_board1",
                 "position": {
-                  "x": 1.03,
+                  "x": 3.2,
                   "y": 0.85
                 },
                 "readable": true,
@@ -34481,7 +34569,6 @@
                   },
                   "useSeconds": 14
                 },
-                "observations": "A brass raffle drum for Members' Night.",
                 "referenced": true
               },
               {
@@ -34544,8 +34631,7 @@
                     "dy": -0.4
                   },
                   "useSeconds": 6
-                },
-                "observations": "The visitors' book stands by the door."
+                }
               },
               {
                 "id": "lodge_av_cupboard",
@@ -34584,7 +34670,6 @@
                   },
                   "useSeconds": 22
                 },
-                "observations": "A shelf of lecture kit: cables, a clicker, a spare bulb for the projector.",
                 "referenced": true
               },
               {
@@ -34653,8 +34738,7 @@
                     "tea"
                   ],
                   "useSeconds": 30
-                },
-                "observations": "A kettle for tea."
+                }
               },
               {
                 "id": "lodge_cloak_ticket",
@@ -35212,12 +35296,10 @@
               {
                 "id": "lodge_lectern",
                 "name": "Lectern",
-                "type": "notes",
+                "type": "lectern",
                 "sprite": "lectern1",
                 "position": "as-type:lectern",
-                "takeable": false,
-                "noticeStyle": "panel",
-                "observations": "The lectern. The lecture is a recording; the slides run themselves."
+                "takeable": false
               },
               {
                 "id": "lodge_side_table",
@@ -35235,8 +35317,7 @@
                     "dy": 0
                   },
                   "useSeconds": 22
-                },
-                "observations": "A side table by the lectern."
+                }
               },
               {
                 "id": "lodge_signing_table",
@@ -35254,8 +35335,7 @@
                     "dy": 0
                   },
                   "useSeconds": 22
-                },
-                "observations": "Two pens, a blotter and a ribbon-bound register. Someone has squared everything to the table's edge, as if for an inspection."
+                }
               },
               {
                 "id": "lodge_display_case",
@@ -35303,7 +35383,6 @@
                   },
                   "useSeconds": 22
                 },
-                "observations": "A tall clock with a tide dial instead of hours. Its pendulum ticks slowly, and the damp seems to cling to the case.",
                 "referenced": true
               },
               {
@@ -36791,7 +36870,7 @@
               {
                 "id": "lodge_bar_nibbles",
                 "name": "Empty snack dish",
-                "type": "notes",
+                "type": "coffee_cups",
                 "sprite": "coffee_cups1",
                 "offWhen": {
                   "lodge_snacks_out": false
@@ -36812,9 +36891,7 @@
                     "hunger"
                   ],
                   "useSeconds": 6
-                },
-                "noticeStyle": "panel",
-                "observations": "Nothing left in it. The fridge is the only food tonight."
+                }
               },
               {
                 "id": "lodge_bar_kettle",
@@ -36838,7 +36915,6 @@
                   ],
                   "useSeconds": 8
                 },
-                "observations": "A kettle for tea and coffee.",
                 "referenced": true
               },
               {
@@ -37507,7 +37583,7 @@
               {
                 "id": "lodge_smokers_bench",
                 "name": "Smokers' bench",
-                "type": "notes",
+                "type": "lodge_gb_bench",
                 "sprite": "lodge_gb_bench1",
                 "position": {
                   "x": 4,
@@ -37524,9 +37600,7 @@
                     "fresh_air"
                   ],
                   "useSeconds": 30
-                },
-                "noticeStyle": "panel",
-                "observations": "The smokers' bench, facing the harbour."
+                }
               },
               {
                 "id": "lodge_terrace_lantern",
@@ -38299,17 +38373,14 @@
               {
                 "id": "lodge_loan_register",
                 "name": "Loan register",
-                "text": "RESTRICTED SHELF: VOLUMES OUT ON LOAN\n\nHarbour Ledgers, 1840 to 1862: out\nAnnotated Plates of the Wreck Charts: out\nParish Burial Registers, vol. 2: out\n\nMembers only. Return to the reading table.",
-                "type": "notes",
+                "type": "notes_ledger",
+                "sprite": "notes_ledger1",
                 "position": {
                   "x": 4.34375,
                   "y": 6.21875,
                   "elevation": 32
                 },
-                "readable": true,
-                "takeable": false,
-                "addToNotes": false,
-                "observations": "The restricted shelf's loan register, left open on the reading table."
+                "takeable": false
               },
               {
                 "id": "lodge_society_shelf",
@@ -38454,7 +38525,6 @@
                   ],
                   "useSeconds": 8
                 },
-                "observations": "The library copier.",
                 "referenced": true
               },
               {
@@ -38938,7 +39008,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: saltview",
+                    "text": "PC: harbourbell",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -39007,13 +39077,12 @@
                     "caffeine"
                   ],
                   "useSeconds": 8
-                },
-                "observations": "A kettle for tea and coffee."
+                }
               },
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: saltview",
+                "text": "S. Doyle. PC: harbourbell",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -39163,6 +39232,7 @@
                     "name": "Quayle's coat pocket",
                     "text": "Prof. Quayle's long coat, hook 1. You go through the pockets. What you find goes in your casebook.",
                     "type": "notes",
+                    "sprite": "lodge_gb_coat1",
                     "readable": true,
                     "takeable": true,
                     "addToNotes": false,
@@ -39175,6 +39245,7 @@
                     "name": "Oduya's coat pocket",
                     "text": "Delphine Oduya's wax jacket, hook 4. You go through the pockets. What you find goes in your casebook.",
                     "type": "notes",
+                    "sprite": "lodge_gb_coat3",
                     "readable": true,
                     "takeable": true,
                     "addToNotes": false,
@@ -39187,6 +39258,7 @@
                     "name": "Hargreaves's coat pocket",
                     "text": "Mei Lin Hargreaves's mac, hook 6. You go through the pockets. What you find goes in your casebook.",
                     "type": "notes",
+                    "sprite": "lodge_gb_coat2",
                     "readable": true,
                     "takeable": true,
                     "addToNotes": false,
@@ -39199,6 +39271,7 @@
                     "name": "Menon's coat pocket",
                     "text": "Ravi Menon's grey overcoat, hook 2. You go through the pockets. What you find goes in your casebook.",
                     "type": "notes",
+                    "sprite": "lodge_gb_coat3",
                     "readable": true,
                     "takeable": true,
                     "addToNotes": false,
@@ -39211,6 +39284,7 @@
                     "name": "Wrona's coat pocket",
                     "text": "Tomasz Wrona's donkey jacket, hook 3. You go through the pockets. What you find goes in your casebook.",
                     "type": "notes",
+                    "sprite": "lodge_gb_coat2",
                     "readable": true,
                     "takeable": true,
                     "addToNotes": false,
@@ -39724,14 +39798,13 @@
                 }
               }
             },
-            "lockType": "rfid",
-            "requires": "lodge_sea_bar",
+            "lockType": "story",
             "doorStyle": {
               "tint": "#bfd1d1",
               "style": "eh_lodge_stone_sd2"
             },
             "door_sign": "Sea steps",
-            "lockedHint": "Barred from the far side. Somebody would have to leave it open for you.",
+            "lockedHint": "Barred from the far side: no card or key opens it. Somebody would have to leave it open for you.",
             "connections": {
               "west": "lodge_terrace",
               "north": "lodge_culvert"
@@ -39942,7 +40015,7 @@
                 "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
                 "currentKnot": "doorman",
                 "displayName": "Robed doorman",
-                "spriteSheet": "male_hacker_hood_down_v2",
+                "spriteSheet": "robed_cultist",
                 "globalVarOnKO": "lodge_ko_doorman_1"
               },
               {
@@ -39983,7 +40056,7 @@
                 "storyPath": "scenarios/eh_lodge/ink/ded_l_foes.json",
                 "currentKnot": "doorman",
                 "displayName": "Robed doorman",
-                "spriteSheet": "female_hacker_hood_down_v2",
+                "spriteSheet": "robed_cultist",
                 "globalVarOnKO": "lodge_ko_doorman_2"
               },
               {
@@ -39997,6 +40070,11 @@
                     "chaseSpeed": 100,
                     "fightStyle": "slugger",
                     "attackDamage": 7,
+                    "byDifficulty": {
+                      "standard": {
+                        "attackCooldown": 3150
+                      }
+                    },
                     "startHostile": true,
                     "aggroDistance": 192,
                     "attackCooldown": 3500
@@ -40023,6 +40101,11 @@
                     "chaseSpeed": 100,
                     "fightStyle": "slugger",
                     "attackDamage": 7,
+                    "byDifficulty": {
+                      "standard": {
+                        "attackCooldown": 3150
+                      }
+                    },
                     "startHostile": true,
                     "aggroDistance": 192,
                     "attackCooldown": 3500
@@ -40049,6 +40132,11 @@
                     "chaseSpeed": 100,
                     "fightStyle": "slugger",
                     "attackDamage": 7,
+                    "byDifficulty": {
+                      "standard": {
+                        "attackCooldown": 3150
+                      }
+                    },
                     "startHostile": true,
                     "aggroDistance": 192,
                     "attackCooldown": 3500
@@ -40732,7 +40820,7 @@
                 }
               ],
               "panels": false,
-              "ambient": "#4a526e",
+              "ambient": "#535c7b",
               "shimmer": {
                 "alpha": 0.25,
                 "color": "#a8e8d0",
@@ -40891,7 +40979,7 @@
                       "intensity": 0.55
                     }
                   ],
-                  "ambient": "#444e72",
+                  "ambient": "#4c5780",
                   "condition": "globalVars.eh_lodge_tide >= 3 && globalVars.eh_lodge_solved !== true"
                 },
                 {
@@ -40939,7 +41027,7 @@
                       "intensity": 0.25
                     }
                   ],
-                  "ambient": "#4e5470",
+                  "ambient": "#575f7e",
                   "condition": "globalVars.eh_lodge_solved === true"
                 }
               ],
@@ -40986,14 +41074,13 @@
                 }
               }
             },
-            "lockType": "rfid",
-            "requires": "lodge_rite_seal",
+            "lockType": "story",
             "doorStyle": {
               "tint": "#bdebee",
               "style": "eh_lodge_stone_sd2"
             },
             "door_sign": "Undercroft",
-            "lockedHint": "Members of the inner circle only.",
+            "lockedHint": "No card or key opens this door. When you're ready to go below, talk to your handler.",
             "connections": {
               "east": "lodge_culvert",
               "west": "lodge_vestry"
@@ -41712,6 +41799,17 @@
                   {
                     "text": "Tasks counted here are members you called right. Errands don't count.",
                     "style": "entry"
+                  },
+                  {
+                    "text": ""
+                  },
+                  {
+                    "text": "Play again and you'll get a new mystery to solve.",
+                    "style": "entry"
+                  },
+                  {
+                    "text": "Or go on to the next mission.",
+                    "style": "entry"
                   }
                 ],
                 "trigger": "global_variable_changed:lodge_ending",
@@ -41845,6 +41943,17 @@
                   },
                   {
                     "text": "Tasks counted here are members you called right. Errands don't count.",
+                    "style": "entry"
+                  },
+                  {
+                    "text": ""
+                  },
+                  {
+                    "text": "Play again and you'll get a new mystery to solve.",
+                    "style": "entry"
+                  },
+                  {
+                    "text": "Or go on to the next mission.",
                     "style": "entry"
                   }
                 ],
@@ -42764,10 +42873,9 @@
                 "north": "lodge_culvert"
               },
               "locked": false,
-              "lockType": "rfid",
-              "requires": "lodge_sea_bar",
+              "lockType": "story",
               "door_sign": "Sea steps",
-              "lockedHint": "Barred from the far side. Somebody would have to leave it open for you.",
+              "lockedHint": "Barred from the far side: no card or key opens it. Somebody would have to leave it open for you.",
               "ambientSound": "eh_sea_waves",
               "ambientVolume": 0.6,
               "lighting": {
@@ -42917,10 +43025,9 @@
                 "west": "lodge_vestry"
               },
               "locked": false,
-              "lockType": "rfid",
-              "requires": "lodge_rite_seal",
+              "lockType": "story",
               "door_sign": "Undercroft",
-              "lockedHint": "Members of the inner circle only.",
+              "lockedHint": "No card or key opens this door. When you're ready to go below, talk to your handler.",
               "ambientSound": "eh_drips",
               "ambientVolume": 0.5,
               "chatBackground": "assets/backgrounds/rooms/eh_lodge_undercroft_blended.png",
@@ -42985,7 +43092,7 @@
                   }
                 ],
                 "panels": false,
-                "ambient": "#4a526e",
+                "ambient": "#535c7b",
                 "shimmer": {
                   "alpha": 0.25,
                   "color": "#a8e8d0",
@@ -43144,7 +43251,7 @@
                         "intensity": 0.55
                       }
                     ],
-                    "ambient": "#444e72",
+                    "ambient": "#4c5780",
                     "condition": "globalVars.eh_lodge_tide >= 3 && globalVars.eh_lodge_solved !== true"
                   },
                   {
@@ -43192,7 +43299,7 @@
                         "intensity": 0.25
                       }
                     ],
-                    "ambient": "#4e5470",
+                    "ambient": "#575f7e",
                     "condition": "globalVars.eh_lodge_solved === true"
                   }
                 ],
@@ -43580,7 +43687,15 @@
               "title": "Members' Night",
               "verdictNoun": {
                 "clear": "Not a cultist",
-                "guilty": "Cultist"
+                "guilty": "Cultist",
+                "outcome": {
+                  "clear": "Not a Cultist.",
+                  "errand": "You ran an errand for a Cultist.",
+                  "member": "A Cultist.",
+                  "nobody": "No Cultist was stopped.",
+                  "gotAway": "Not every Cultist was stopped.",
+                  "outsider": "You knocked out someone who isn't a Cultist."
+                }
               },
               "suspects": [
                 "ded_l_quayle",
@@ -43815,6 +43930,7 @@
               "witnesses": [
                 "ded_l_barman"
               ],
+              "cluePopup": true,
               "casebook": "book",
               "gate": 1,
               "tiers": [
@@ -50002,7 +50118,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Open the way down: do an errand for an honest member, or ask your handler",
+                  "title": "Open the way down (no card or key opens it): ask your handler",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_open_way"
@@ -50891,6 +51007,16 @@
             },
             "global": "player_role"
           },
+          "objectivesFocus": [
+            {
+              "title": "Put Dagon down",
+              "condition": "globalVars.lodge_gone_below === true && globalVars.lodge_dreamer_down !== true && globalVars.lodge_fed !== true"
+            },
+            {
+              "aimId": "lodge_stop_the_rite",
+              "condition": "globalVars.lodge_gone_below === true"
+            }
+          ],
           "titleScreenName": "Eldritch Hacker: Cthulhu Below",
           "catchFirstWarning": "{name} can see you. Open it when they look away.",
           "show_scenario_brief": "on_resume",
@@ -50915,8 +51041,7 @@
             "mei_lin_hargreaves",
             "sleepwalker_pyjamas",
             "deep_one_pyjamas",
-            "male_hacker_hood_down_v2",
-            "female_hacker_hood_down_v2",
+            "robed_cultist",
             "dagon",
             "female_hacker_hood_v2"
           ],
