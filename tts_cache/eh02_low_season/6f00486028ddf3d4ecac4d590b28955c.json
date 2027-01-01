@@ -1,7 +1,7 @@
 {
-  "key": "f1aa1da55882e7eb7f614477363bc247",
+  "key": "6f00486028ddf3d4ecac4d590b28955c",
   "npc": "v_lorna",
-  "text": "The keypad firm left me a PIN cracker. It's yours. Got one? Have the staff supper, then. It'll set you up if you're hurt.",
+  "text": "The keypad firm left me a PIN cracker. It's yours. If you've already got one, have the staff supper. It'll set you up if you're hurt.",
   "voice": "Kore",
   "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:43:29Z"
+  "recorded_at": "2027-01-01T13:20:37Z"
 }

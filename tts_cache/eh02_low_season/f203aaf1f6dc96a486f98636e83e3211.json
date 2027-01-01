@@ -1,7 +1,7 @@
 {
-  "key": "6679874fd8831775e5a8e69f096a2e8f",
+  "key": "f203aaf1f6dc96a486f98636e83e3211",
   "npc": "v_samira",
-  "text": "And I've told the housekeeper to do her round after all. I'd sleep better if she did.",
+  "text": "Round's off? Bless you, love. Any luck with the other thing I asked for?",
   "voice": "Gacrux",
   "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:51:20Z"
+  "recorded_at": "2027-01-01T13:20:46Z"
 }

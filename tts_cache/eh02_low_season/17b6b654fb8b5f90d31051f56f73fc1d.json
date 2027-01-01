@@ -1,7 +1,7 @@
 {
-  "key": "978600e6e09784a5a9b6c3c9354b720a",
+  "key": "17b6b654fb8b5f90d31051f56f73fc1d",
   "npc": "v_samira",
-  "text": "Any luck finding it?",
+  "text": "Have you had a word with the housekeeper yet, love?",
   "voice": "Gacrux",
   "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:49:18Z"
+  "recorded_at": "2027-01-01T13:20:41Z"
 }

@@ -1,7 +1,7 @@
 {
-  "key": "100dda642aaaad74b7feeaea31f98480",
+  "key": "6b657ddd2b55bd03064e0e514a90a678",
   "npc": "v_rhys",
-  "text": "There you go: 1,400 Mythos tokens. It's on the agency.",
+  "text": "There you go: 1,400 Mythos tokens.",
   "voice": "Achird",
   "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:56:19Z"
+  "recorded_at": "2027-01-01T13:21:10Z"
 }

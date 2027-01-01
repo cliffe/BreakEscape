@@ -1,7 +1,7 @@
 {
-  "key": "834ab90daf1f31aed62c9b643dac95b1",
+  "key": "170c2fde98bbea4755c19ff2e4e5aeed",
   "npc": "v_housekeeper",
-  "text": "That fire door's stood open in a gale. I'm not ticking it till it's barred.",
+  "text": "Well? Is that fire door shut?",
   "voice": "Sulafat",
   "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T07:07:53Z"
+  "recorded_at": "2027-01-01T13:21:25Z"
 }

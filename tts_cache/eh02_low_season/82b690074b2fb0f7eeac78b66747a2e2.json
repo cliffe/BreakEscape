@@ -1,7 +1,7 @@
 {
-  "key": "d6e791959947b39ea04373ff97d09696",
+  "key": "82b690074b2fb0f7eeac78b66747a2e2",
   "npc": "v_grace",
-  "text": "Can I help?",
+  "text": "Have you asked Lorna for the water list yet?",
   "voice": "Erinome",
   "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:57:38Z"
+  "recorded_at": "2027-01-01T13:21:14Z"
 }

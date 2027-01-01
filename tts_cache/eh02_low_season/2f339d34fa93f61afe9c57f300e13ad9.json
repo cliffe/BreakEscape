@@ -1,7 +1,7 @@
 {
-  "key": "43f40f451457f2c84af6b97ff954920e",
+  "key": "2f339d34fa93f61afe9c57f300e13ad9",
   "npc": "v_colin",
-  "text": "Chapel bell; I owe you one.",
+  "text": "You found the chapel bell. I owe you one.",
   "voice": "Umbriel",
   "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T07:04:17Z"
+  "recorded_at": "2027-01-01T13:21:21Z"
 }

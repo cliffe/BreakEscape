@@ -1,7 +1,7 @@
 {
-  "key": "307a824bb997077bf9cb5cb7b7a2ac08",
+  "key": "78b47fbeaa18ce58cb7aad3fb7379635",
   "npc": "v_rhys",
-  "text": "Do that for me and I'll see you're paid for your trouble. It's on the agency.",
+  "text": "Do that for me and I'll give you 1,400 Mythos tokens for your trouble.",
   "voice": "Achird",
   "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:55:05Z"
+  "recorded_at": "2027-01-01T13:21:03Z"
 }
