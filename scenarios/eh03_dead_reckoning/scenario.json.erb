@@ -1944,7 +1944,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03a_captain_cabin.png",
       "lighting": {"mode": "on", "panels": false, "ambient": "#666a86", "darkAmbient": "#424864", "lights": [{"x": 2.3, "y": 3.3, "color": "#ffc078", "radius": 105, "intensity": 0.85, "switched": true}, {"x": 5.0, "y": 2.3, "color": "#ffd9a0", "radius": 90, "intensity": 0.7, "switched": true}, {"x": 3.6, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 6.4, "y": 1.1, "color": "#6c86c0", "radius": 70, "intensity": 0.35}, {"x": 8.3, "y": 6.6, "color": "#ff9a60", "radius": 85, "intensity": 0.5, "switched": true}, {"x": 4.0, "y": 8.0, "color": "#8ca4d8", "radius": 130, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.6, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 6.4, "y": 1.05, "color": "#7890c0", "radius": 16, "intensity": 0.3}]},
       "npcs": [
-        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 5.0, "y": 4.7 },
+        { "id": "captain", "displayName": "Captain Abena Owusu", "npcType": "person", "position": { "x": 4.5, "y": 5.5 },
           "hiddenIf": "globalVars.s_cap_forward === true",
           "eventMappings": <%= ([{ 'eventPattern' => 'global_variable_changed:s_cap_forward', 'condition' => 'value === true', 'setVisible' => false, 'fireOnlyWhenLoaded' => true }] + v_ko_rows.call('captain')).to_json %>,
           "spriteSheet": "abena_owusu", "spriteVisemes": "assets/characters/abena_owusu_visemes.png",
@@ -2071,7 +2071,8 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "objects": <%= v_objs["cabin_#{s}"].to_json %>
     },
 <% end %>
-<%# Open deck: walk-through between the mess and the locked foredeck, free to walk before the finale. %>
+<%# Open deck: walk-through between the mess and the captain's cabin (north door), free to walk. Since BW2A the
+    foredeck opens off the bridge's north door, not from here. %>
     "open_deck": {
       "type": "room_eh03_open_deck_v2", "door_sign": "Open deck",
       "outdoor": { "openSides": ["east"],
@@ -2123,9 +2124,11 @@ v_fore = [1, 2].map do |n|
   cond = "globalVars.ship_grade !== '' && globalVars.ship_grade !== 'best'" # best: nothing came up
   cond += " && globalVars.ship_grade !== 'middle'" if n == 2 # middle: one thing came up, as the closing card says
   patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
-                                     'waypoints' => [{ 'x' => 11.5, 'y' => 10.5, 'dwellTime' => 1500 }, { 'x' => 11.5, 'y' => 5.5, 'dwellTime' => 6000 }] } } : {}
+                                     'waypoints' => [{ 'x' => 4.5, 'y' => 6.0, 'dwellTime' => 1500 }, { 'x' => 9.5, 'y' => 3.2, 'dwellTime' => 6000 }] } } : {}
+  # BW2A: bow-up deck (35x18). Both stand in the sea outside the slanted bow rail, about two tiles clear of it: 1 off
+  # the starboard bow, 2 pacing along the port bow towards the door end.
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
-    'position' => n == 1 ? { 'x' => 16.8, 'y' => 6.6 } : { 'x' => 11.5, 'y' => 10.5 },
+    'position' => n == 1 ? { 'x' => 27.5, 'y' => 4.0 } : { 'x' => 4.5, 'y' => 6.0 },
     'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
     'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
@@ -2165,10 +2168,10 @@ end
 # A1: the twist figure is Beatrix only when she is one of them and still free (in ship_lost_ids, neither wronged nor handed in);
 # an innocent Beatrix is never shown as something else. Otherwise the captain says the line.
 v_b_free = "globalVars.ship_lost_ids.includes('beatrix')"
-v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 9.6, 4.2,
+v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 17.0, 6.0,
                      ([v_b_free] + v_b_gone.map { |c| c.sub('=== true', '!== true') }).join(' && '), 's_beatrix_forward')
           .merge('itemsHeld' => v_fore_gifts.call('beatrix'))
-v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 9.6, 4.2, v_b_gone[0])
+v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 17.0, 6.0, v_b_gone[0])
 # One row per way Beatrix can be away from the bow (mapping conditions take && only).
 v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call("#{c} && globalVars.ship_grade !== 'best'", 's_cap_forward') }
 v_fore << v_cap

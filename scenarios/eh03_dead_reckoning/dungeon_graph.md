@@ -116,8 +116,8 @@ flowchart TD
   weak_satlink_terminal_signin_crew_login["Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium"]
   wifiap_crew_ap["Crew Wi-Fi box<br/>Wi-Fi access point"]
   captain_cabin("Captain")
-  crew_corridor("Crew corridor")
   open_deck("Open deck")
+  crew_corridor("Crew corridor")
   cabin_dev("Dev's cabin")
   cabin_joan("Joan's cabin")
   cabin_conor("Conor's cabin")
@@ -209,9 +209,9 @@ flowchart TD
   net_crew_wifi -->|signin| weak_satlink_terminal_signin_crew_login
   radio_room --> wifiap_crew_ap
   wifiap_crew_ap --> net_crew_wifi
-  bridge --> captain_cabin
   bridge --> radio_room
   bridge --> mess
+  captain_cabin --> open_deck
   mess --> crew_corridor
   mess --> open_deck
   crew_corridor --> cabin_dev
@@ -242,7 +242,7 @@ flowchart TD
   weak_satlink_terminal_signin_crew_login -->|grants session| lock_satlink_terminal
 
   class door_engine_control,door_foredeck,lock_conor_toolbox,lock_display_case,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_spares_locker,lock_mess_pc,lock_beatrix_camera_bag,lock_galley_tablet,lock_luis_cash_tin,lock_engine_pc,lock_joan_laptop,lock_bunk_drawer_dev,lock_case_dev,lock_bunk_drawer_conor,lock_case_conor,lock_bunk_drawer_luis,lock_bunk_drawer_beatrix,weak_autopilot_pc_maintenance_maker_login,weak_galley_tablet_screen_tablet_screen,weak_joan_laptop_files_old_share,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
-  class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,open_deck,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
   class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class grant_mess_pc_log,reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class log_door_log,log_camera_stills,log_crew_orders note
@@ -354,8 +354,8 @@ flowchart TD
   weak_satlink_terminal_signin_crew_login["Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium"]
   wifiap_crew_ap["Crew Wi-Fi box<br/>Wi-Fi access point"]
   captain_cabin("Captain")
-  crew_corridor("Crew corridor")
   open_deck("Open deck")
+  crew_corridor("Crew corridor")
   cabin_dev("Dev's cabin")
   cabin_joan("Joan's cabin")
   cabin_conor("Conor's cabin")
@@ -453,9 +453,9 @@ flowchart TD
   net_crew_wifi -->|signin| weak_satlink_terminal_signin_crew_login
   radio_room --> wifiap_crew_ap
   wifiap_crew_ap --> net_crew_wifi
-  bridge --> captain_cabin
   bridge --> radio_room
   bridge --> mess
+  captain_cabin --> open_deck
   mess --> crew_corridor
   mess --> open_deck
   crew_corridor --> cabin_dev
@@ -487,7 +487,7 @@ flowchart TD
   door_foredeck -.-> aim_s_deck
 
   class door_engine_control,door_foredeck,lock_conor_toolbox,lock_display_case,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_spares_locker,lock_mess_pc,lock_beatrix_camera_bag,lock_galley_tablet,lock_luis_cash_tin,lock_engine_pc,lock_joan_laptop,lock_bunk_drawer_dev,lock_case_dev,lock_bunk_drawer_conor,lock_case_conor,lock_bunk_drawer_luis,lock_bunk_drawer_beatrix,weak_autopilot_pc_maintenance_maker_login,weak_galley_tablet_screen_tablet_screen,weak_joan_laptop_files_old_share,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
-  class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
+  class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,open_deck,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
   class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class grant_mess_pc_log,reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class log_door_log,log_camera_stills,log_crew_orders note
@@ -537,9 +537,10 @@ flowchart TD
   open_deck("Open deck")
   foredeck["Foredeck<br/>(locked)"]
 
-  bridge --> captain_cabin
+  bridge --> foredeck
   bridge --> radio_room
   bridge --> mess
+  captain_cabin --> open_deck
   mess --> crew_corridor
   mess --> open_deck
   engine_control --> crew_corridor
@@ -548,7 +549,6 @@ flowchart TD
   crew_corridor --> cabin_conor
   crew_corridor --> cabin_luis
   crew_corridor --> cabin_beatrix
-  open_deck --> foredeck
 
   class bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix,open_deck room
   class engine_control,foredeck lock
@@ -808,9 +808,10 @@ flowchart TD
   rc_grant_mess_pc_log_213[["Keylogger capture<br/>(granted)"]]
   rc_mess_pc_catch_214{"Caught by your keylogger"}
 
-  bridge --> captain_cabin
+  bridge --> foredeck
   bridge --> radio_room
   bridge --> mess
+  captain_cabin --> open_deck
   mess --> crew_corridor
   mess --> open_deck
   engine_control --> crew_corridor
@@ -819,7 +820,6 @@ flowchart TD
   crew_corridor --> cabin_conor
   crew_corridor --> cabin_luis
   crew_corridor --> cabin_beatrix
-  open_deck --> foredeck
   bridge --> rc_autopilot_pc_1
   rc_autopilot_pc_1 --> rc_autopilot_maintenance_2
   rc_autopilot_pc_1 --> rc_autopilot_course_3

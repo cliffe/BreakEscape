@@ -261,14 +261,14 @@
       "optional": false
     },
     {
-      "id": "crew_corridor",
-      "label": "Crew corridor",
+      "id": "open_deck",
+      "label": "Open deck",
       "kind": "room",
       "optional": false
     },
     {
-      "id": "open_deck",
-      "label": "Open deck",
+      "id": "crew_corridor",
+      "label": "Crew corridor",
       "kind": "room",
       "optional": false
     },
@@ -759,17 +759,17 @@
     },
     {
       "from": "bridge",
-      "to": "captain_cabin",
-      "soft": false
-    },
-    {
-      "from": "bridge",
       "to": "radio_room",
       "soft": false
     },
     {
       "from": "bridge",
       "to": "mess",
+      "soft": false
+    },
+    {
+      "from": "captain_cabin",
+      "to": "open_deck",
       "soft": false
     },
     {
