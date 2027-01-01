@@ -2547,6 +2547,11 @@ export async function create() {
                     .then(m => m.installNpcWalk(window.npcBehaviorManager))
                     .catch(err => console.error('❌ npc-walk.js failed to load:', err))
                     .finally(() => settleNpcWalkReady());
+                // Own rooms: guests behind an ownRoom gate go offstage (dynamic, like npc-walk.js)
+                try { this.events?.once?.('shutdown', () => window.npcOwnRooms?.reset?.()); } catch (e) { /* no events */ }
+                import('../systems/npc-own-rooms.js')
+                    .then(m => m.installOwnRooms())
+                    .catch(err => console.error('❌ npc-own-rooms.js failed to load:', err));
                 // NOTE: Individual behaviors registered per-room in rooms.js createNPCSpritesForRoom()
                 // That skips NPCs whose sprites were created before this import finished
                 // (the start room can win the race), so register those now.
@@ -3269,6 +3274,13 @@ export async function create() {
         const doorAtPosition = onlyHit?.doorProperties ? onlyHit : findDoorAtPosition(worldX, worldY);
         if (doorAtPosition) {
             const player = window.player;
+            // Whoever holds an own-room door open is drawn over it: a tap on them is for them
+            const holder = doorGates.ownRoomHolder?.(doorAtPosition);
+            const person = holder && npcsUnderTap.find(n => n.npcId === holder && npcOnFigure(n));
+            if (person) {
+                actOnTappedNpc(person, worldX, worldY);
+                return;
+            }
             if (player) {
                 // An open gate the player may pass: walk through it, near or far, as a
                 // click on an open ordinary door does. Its own click (doors.js) says nothing
@@ -4451,6 +4463,7 @@ function overlapStoppedShort(hits) {
 if (typeof window !== 'undefined') {
     window.__pendingTapUse = () => pendingTapUse.get();
     window.__pendingNpcTalk = () => pendingNpcTalk.get();   // read-only, for live proofs
+    window.walkingToTalkTo = () => pendingNpcTalk.get()?.obj || null;   // doors.js handleGateBump
     window.__pendingPunchReach = () => pendingPunchReach.get();   // read-only, for live proofs (EH1 bossreach)
     window.__pendingDoorUse = () => pendingDoorUse.get();
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
