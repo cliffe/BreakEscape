@@ -188,11 +188,11 @@
 /* A phone sideways with its keyboard up can leave 200px to 220px: the frame, title bar, prompt and keys would
    take all of it. The prompt, keys and Stop share one row, the frame thins to 2px, and the status strip (Unplug)
    waits for the keyboard to close. Opened from the laptop, the laptop's bar has the X, so the title bar waits too.
-   The log keeps three lines. */
+   The log keeps three lines.
+   The frame's own rule is in minigames-framework.css (X8). */
 @media (max-height: 300px) and (pointer: coarse) {
     html .minigame-container.minigame-console.network-view-minigame:has(.network-term-input:focus) { padding-bottom: 0; }
     html .minigame-container.minigame-console.network-view-minigame:not(.laptop-app-framed):has(.network-term-input:focus) { padding-top: 0; }
-    .network-view-minigame:has(.network-term-input:focus) .console-window { border-width: 2px; border-image: none; border-color: #2d3a44; }
     .network-view-minigame:has(.network-term-input:focus) .console-titlebar { padding-top: 0; padding-bottom: 0; }
     .network-view-minigame.laptop-app-framed:has(.network-term-input:focus) .console-titlebar { display: none; }
     .network-view-minigame:has(.network-term-input:focus) .network-view-header { display: none; }
