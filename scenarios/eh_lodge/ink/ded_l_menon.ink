@@ -360,6 +360,28 @@ Ravi Menon: Who are you thinking of?
     Ravi Menon: Already got it, cheers!
     -> hub.topics
 }
+// FIX7: said yes, no photo yet: say so plainly before anything is handed over. Sticky choices, so the same two
+// are there every time the player comes back without the photo. Same words in every deal.
+{ lodge_fav_menon_yes and not lodge_fav_menon_done:
+    -> menon_fav_undone
+}
+-> menon_relic_hand
+
+=== menon_fav_undone ===
+{ player_role == "con_artist":
+    Ravi Menon: We still haven't done the photo at the terrace rail. Do that and the two blank cards are yours.
+- else:
+    Ravi Menon: We still haven't done the photo at the terrace rail. Do that and the copier's yours.
+}
++ [I'll do that first. #kind:say]
+    Ravi Menon: Cool. I'll be here. #exit_conversation
+    -> hub.topics
++ {player_role == "con_artist"} [Just take this. Keep the cards. #kind:show]
+    -> menon_relic_hand
++ {player_role != "con_artist"} [Just take this. Keep the copier. #kind:show]
+    -> menon_relic_hand
+
+=== menon_relic_hand ===
 Narrator: You go to hand it over. #quest:ded_l_menon
 { pq_ded_l_menon_refused != "":
     -> menon_relic_refused
@@ -408,13 +430,12 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === menon_fav_offer ===
 ~ menon_fav_heard = true
+Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)}. And one favour: hold it up at the terrace rail first, so I can get a photo with the sea behind.
 { player_role == "con_artist":
-    Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)} and I'll find you two more blank raffle cards.
-    Ravi Menon: Blank ones. Your card copier can write to them.
+    Ravi Menon: Do the photo and I'll find you two more blank raffle cards. Your card copier can write to them.
 - else:
-    Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)} and my card copier's yours. It's what I enrol the hatch cards with.
+    Ravi Menon: Do the photo and my card copier's yours. It's what I enrol the hatch cards with.
 }
-Ravi Menon: One favour, though. Hold it up at the terrace rail so I can get a photo with the sea behind.
 Ravi Menon: Mind the sea steps. Things keep washing up on them tonight.
 -> menon_fav_ask
 
