@@ -9779,13 +9779,13 @@
    ]
   },
   "test_rogue_wifi": {
-    "fightDifficulty": "story",
-    "hostile": {},
-    "defaultNpcs": [
-      "dev",
-      "mira",
-      "tom"
-    ]
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "dev",
+    "mira",
+    "tom"
+   ]
   },
   "test_room_effects": {
    "fightDifficulty": "story",
@@ -10056,7 +10056,7 @@
    ]
   },
   "test_side_quests": {
-   "fightDifficulty": "standard",
+   "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
     "sq_devan",
