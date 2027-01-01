@@ -90,6 +90,39 @@ class AssistantValidatorTest < Minitest::Test
     assert_match(/WARNING.*no opens list/, out)
   end
 
+  # Mythos reads mail (mythosReads on a sign-in PC names the mailbox it reads)
+  def reads_json(objects, people: true)
+    json = scenario(assistant: { 'tokensGlobal' => 't', 'people' => people }, globals: { 't' => 900 }, objects: objects)
+    json['social'] = { 'mailClient' => { 'accounts' => [{ 'id' => 'bea_work', 'mailbox' => 'bea' }, { 'id' => 'cal' }] } }
+    json
+  end
+
+  def test_mythos_reads_on_a_sign_in_pc_naming_a_mailbox_passes
+    pcs = [{ 'id' => 'a', 'lockType' => 'login', 'mythosReads' => 'bea' },
+           { 'id' => 'b', 'lockType' => 'login', 'mythosReads' => 'cal' }]
+    assert_empty check_assistant(reads_json(pcs))
+  end
+
+  def test_mythos_reads_off_a_sign_in_pc_is_an_error
+    out = check_assistant(reads_json([{ 'id' => 'a', 'mythosReads' => 'bea' }]))
+    assert_equal 1, out.size
+    assert_match(/ERROR.*not a sign-in PC/, out.first)
+  end
+
+  def test_mythos_reads_naming_no_mailbox_is_an_error
+    [ 'bea_work', 'nope', '', 7, nil ].each do |value|
+      out = check_assistant(reads_json([{ 'id' => 'a', 'lockType' => 'login', 'mythosReads' => value }]))
+      assert_equal 1, out.size, value.inspect
+      assert_match(/ERROR.*names no mailbox/, out.first, value.inspect)
+    end
+  end
+
+  def test_mythos_reads_without_people_is_a_warning
+    out = check_assistant(reads_json([{ 'id' => 'a', 'lockType' => 'login', 'mythosReads' => 'bea' }], people: false))
+    assert_equal 1, out.size
+    assert_match(/WARNING.*does nothing without/, out.first)
+  end
+
   # The cast reads it from the room payload, so the server must not strip it
   def test_network_host_is_not_withheld_from_the_browser
     refute_includes BreakEscape::NetworkAccess::WITHHELD_OBJECT_FIELDS, 'networkHost'

@@ -1,0 +1,447 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+require_relative '../../support/deduction_case_scenario'
+require_relative '../../support/mythos_reads_scenario'
+
+# Mythos reads mail it broke into (tmp/handover/hack1/ACCOUNTS_CONTRACT.md): POST /games/:id/mythos/read, through the
+# real routes, on MythosReadsScenario.
+module BreakEscape
+  class MythosReadsTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    S = MythosReadsScenario
+    C = MythosClueScenario
+    HOST = S::HOST
+    MAIL1 = S::MAIL1
+    MAIL2 = S::MAIL2
+    FEED1 = 'c_b_feed1'
+    REFUSAL = '{"read":false,"facts":{}}'
+    PER_REQUEST_HEADERS = %w[ETag X-Request-Id X-Runtime Set-Cookie].freeze
+
+    setup do
+      @player = break_escape_demo_users(:test_user)
+      PlayerPreference.find_or_create_by!(player: @player) do |pref|
+        pref.selected_sprite = 'female_hacker_hood_v2'
+        pref.in_game_name = 'TestAgent'
+      end
+    end
+
+    teardown { MythosClues.rng = nil }
+
+    def game(**opts)
+      S.create(break_escape_missions(:ceo_exfil), @player, **opts)
+    end
+
+    def read(game, message = nil, **source)
+      source = { host: HOST } if source.empty?
+      body = source.dup
+      body[:message] = message if message
+      post mythos_read_game_url(game), params: body, as: :json
+      response
+    end
+
+    def answer(game, message = nil, **source)
+      read(game, message, **source)
+      assert_response :ok
+      response.parsed_body
+    end
+
+    def feed(game)
+      post mythos_clue_game_url(game), params: { person: C::PERSON, post: C::POSTS[FEED1] }, as: :json
+      response
+    end
+
+    # The mail client's own sync of a seeded message's stub, as the page sends it.
+    def mark(game, id, read:, box: 'bea')
+      put sync_state_game_url(game),
+          params: { mailState: { "mailboxes.#{box}.#{id}" => { id: id, seeded: true, read: read, gameTime: 0 } } }, as: :json
+      assert_response :ok
+    end
+
+    def stored(game)
+      game.reload.player_state.values_at('mythosReads', 'mythosClues')
+    end
+
+    def label(body, cell)
+      body.dig('facts', "mythos_#{cell}", 'label')
+    end
+
+    def snap
+      headers = response.headers.to_h.except(*PER_REQUEST_HEADERS).sort.to_h
+      { 'status' => response.status, 'headers' => headers, 'body' => response.body }
+    end
+
+    def mask_entry_words(node)
+      case node
+      when Hash
+        node.each_with_object({}) do |(k, v), out|
+          if k.start_with?(MythosClues::ID_PREFIX) && v.is_a?(Hash) && v['hearsay'].is_a?(Hash)
+            v = v.merge('label' => '*', 'text' => '*', 'hearsay' => v['hearsay'].merge('clue' => '*'))
+          end
+          out[k] = mask_entry_words(v)
+        end
+      when Array then node.map { |v| mask_entry_words(v) }
+      else node
+      end
+    end
+
+    def masked(snaps, game)
+      snaps.transform_values do |s|
+        body = s['body'].to_s.gsub(game.id.to_s, 'GAME')
+        parsed = begin
+          JSON.parse(body)
+        rescue JSON::ParserError
+          body
+        end
+        s.merge('body' => JSON.generate(mask_entry_words(parsed)))
+      end
+    end
+
+    # --------------------------------------------------------------- the difference test (leak rule)
+    # A feed read first (always right), then a mail read of two cells drawn by `rng`, through every surface.
+    def play(rng)
+      g = game
+      out = {}
+      MythosClues.rng = C::RIGHT
+      feed(g)
+      out['feed'] = snap
+      read(g)
+      out['quote'] = snap
+      MythosClues.rng = rng
+      read(g, 'm_bea_two')
+      out['read'] = snap
+      MythosClues.rng = C::FixedRng.new(0.5, 1)
+      read(g, 'm_bea_two')
+      out['replay'] = snap
+      get scenario_game_url(g)
+      out['bootstrap'] = snap
+      put sync_state_game_url(g), params: { globalVariables: { "se_intel_mythos_#{MAIL1}" => true } }, as: :json
+      out['sync'] = snap
+      get scenario_game_url(g)
+      out['bootstrap_after_sync'] = snap
+      get found_mail_game_url(g)
+      out['found_mail'] = snap
+      post deduction_reach_game_url(g), params: {}, as: :json
+      out['reach'] = snap
+      post deduction_fact_game_url(g), params: { fact: 'c_a_motive', via: 'object', id: 'desk' }, as: :json
+      out['fact'] = snap
+      post deduction_fact_game_url(g), params: { fact: MAIL1, via: 'mail', id: '' }, as: :json
+      out['hand_read'] = snap
+      read(g, 'm_bea_two')
+      out['replay_after_hand_read'] = snap
+      read(g)
+      out['quote_after'] = snap
+      get scenario_game_url(g)
+      out['bootstrap_after_fact'] = snap
+      [g, out]
+    end
+
+    test 'a right and a wrong mail pick differ only in the entry label, text and named clue on every surface' do
+      right_game, right = play(C::RIGHT)
+      wrong_game, wrong = play(C::WRONG)
+
+      [MAIL1, MAIL2].each do |cell|
+        assert_equal true, right_game.reload.player_state.dig('mythosClues', 'picks', cell, 'right'), cell
+        assert_equal false, wrong_game.reload.player_state.dig('mythosClues', 'picks', cell, 'right'), cell
+      end
+      assert_not_equal right['read']['body'], wrong['read']['body']
+      assert_equal right['read']['body'].bytesize, wrong['read']['body'].bytesize
+      right.each { |k, s| assert_includes [200, 204], s['status'], k }
+      assert_equal true, JSON.parse(right['hand_read']['body'])['granted']
+      assert_equal 3, JSON.parse(right['bootstrap']['body']).dig('social', 'intelFacts').keys.grep(/\Amythos_/).size
+
+      a = masked(right, right_game)
+      b = masked(wrong, wrong_game)
+      assert_equal a.keys, b.keys
+      a.each_key { |k| assert_equal a[k], b[k], "#{k} differs between a right and a wrong pick" }
+    end
+
+    # --------------------------------------------------------------- quote, read, replay
+    test 'a quote lists the counted messages in order, charges and stores nothing' do
+      g = game
+      before = g.reload.player_state
+      body = answer(g)
+      assert_equal 'no-store', response.headers['Cache-Control']
+      ids = %w[m_bea_clue m_bea_plain m_bea_two m_bea_feed]
+      assert_equal({ 'count' => 4, 'cost' => 400, 'messages' => ids }, body)
+      assert_equal before, g.reload.player_state
+    end
+
+    test 'nothing unread is a zero quote that stores nothing' do
+      g = game
+      %w[m_cal_clue m_cal_plain].each { |id| mark(g, id, read: true, box: 'cal') }
+      before = g.reload.player_state
+      assert_equal({ 'count' => 0, 'cost' => 0, 'messages' => [] }, answer(g, account: 'cal_found'))
+      assert_equal before, g.reload.player_state
+    end
+
+    test 'a message with a clue and a plain one answer the same shape, apart from facts' do
+      g = game
+      clue = answer(g, 'm_bea_clue')
+      plain = answer(g, 'm_bea_plain')
+      assert_equal %w[read message charged facts], clue.keys
+      assert_equal clue.keys, plain.keys
+      assert_equal [true, 'm_bea_clue', true], clue.values_at('read', 'message', 'charged')
+      assert_equal [true, 'm_bea_plain', true], plain.values_at('read', 'message', 'charged')
+      assert_equal({}, plain['facts'])
+      entry = clue['facts'].fetch("mythos_#{MAIL1}")
+      assert_equal %w[label text subject source hearsay], entry.keys
+      assert_equal "Mythos read Bea Lane's mail: had motive 9", entry['label']
+      assert_equal({ 'suspect' => 'ded_b', 'clue' => 'clue_mailed_a', 'slot' => 'motive', 'source' => 'mythos' },
+                   entry['hearsay'])
+      assert_not_includes response.body, 'Private words'
+    end
+
+    test 'a message is charged once; a repeat replays the same bytes with charged false, also after the hand read' do
+      g = game
+      first = read(g, 'm_bea_clue').body
+      second = read(g, 'm_bea_clue').body
+      assert_equal first.sub('"charged":true', '"charged":false'), second
+      assert_not_equal first, second
+      assert_not_includes g.reload.deduction_earned_cells, MAIL1, 'a Mythos read earns nothing'
+      assert_nil g.player_state['mailState'], 'and marks nothing read'
+      post deduction_fact_game_url(g), params: { fact: MAIL1, via: 'mail', id: '' }, as: :json
+      assert_equal true, response.parsed_body['granted'], 'the ordinary read earns the real cell'
+      mark(g, 'm_bea_clue', read: true)
+      assert_equal second, read(g, 'm_bea_clue').body
+      assert_equal 1, g.reload.player_state.dig('mythosClues', 'count')
+    end
+
+    test 'one message granting two cells gives both, and stopping halfway leaves the rest unread and uncharged' do
+      g = game
+      assert_equal 4, answer(g)['count']
+      body = answer(g, 'm_bea_two')
+      assert_equal ["mythos_#{MAIL1}", "mythos_#{MAIL2}"], body['facts'].keys
+      assert_equal 2, g.reload.player_state.dig('mythosClues', 'count')
+      assert_equal({ 'm_bea_two' => [MAIL1, MAIL2] }, g.player_state.dig('mythosReads', 'read'))
+      assert_nil g.player_state['mailState']
+      again = answer(g)
+      assert_equal %w[m_bea_clue m_bea_plain m_bea_feed], again['messages']
+      assert_equal 300, again['cost']
+      assert_equal true, answer(g, 'm_bea_clue')['charged']
+    end
+
+    test 'more than eight unread: a quote offers eight and a later one the rest' do
+      data = S.scenario
+      extra = (1..6).map { |i| S.message("m_bea_x#{i}", 'bea') }
+      data['social']['mailClient']['seededMessages'].concat(extra)
+      g = game(scenario: data)
+      first = answer(g)
+      assert_equal 8, first['count']
+      assert_equal 800, first['cost']
+      first['messages'].each { |id| assert_equal true, answer(g, id)['charged'], id }
+      rest = answer(g)
+      assert_equal %w[m_bea_x5 m_bea_x6], rest['messages']
+      assert_equal 200, rest['cost']
+    end
+
+    test 'sent mail is never quoted or read, and deliverAt mail only once the saved mail state holds it' do
+      g = game
+      assert_not_includes answer(g)['messages'], 'm_bea_sent'
+      assert_equal REFUSAL, read(g, 'm_bea_sent').body
+      assert_not_includes answer(g)['messages'], 'm_bea_later'
+      assert_equal REFUSAL, read(g, 'm_bea_later').body
+      mark(g, 'm_bea_later', read: false)
+      assert_includes answer(g)['messages'], 'm_bea_later'
+      assert_equal ["mythos_#{MAIL2}"], answer(g, 'm_bea_later')['facts'].keys
+    end
+
+    test 'the synced read flag wins over the authored one' do
+      g = game
+      mark(g, 'm_bea_seen', read: false)
+      mark(g, 'm_bea_plain', read: true)
+      messages = answer(g)['messages']
+      assert_includes messages, 'm_bea_seen'
+      assert_not_includes messages, 'm_bea_plain'
+    end
+
+    # --------------------------------------------------------------- the shared pick
+    test 'the first clue of a game is right whether a mail or a feed gives it, and the next may be wrong' do
+      mail_first = game
+      MythosClues.rng = C::WRONG
+      answer(mail_first, 'm_bea_clue')
+      assert_equal true, mail_first.reload.player_state.dig('mythosClues', 'picks', MAIL1, 'right')
+      feed(mail_first)
+      assert_equal false, mail_first.reload.player_state.dig('mythosClues', 'picks', FEED1, 'right')
+
+      feed_first = game
+      feed(feed_first)
+      assert_equal true, feed_first.reload.player_state.dig('mythosClues', 'picks', FEED1, 'right')
+      answer(feed_first, 'm_bea_clue')
+      assert_equal false, feed_first.reload.player_state.dig('mythosClues', 'picks', MAIL1, 'right')
+      [mail_first, feed_first].each { |g| assert_equal 2, g.reload.player_state.dig('mythosClues', 'count') }
+    end
+
+    test 'a cell picked from a feed or a mail is not picked again: the other replays the stored wording' do
+      MythosClues.rng = C::RIGHT
+      feed_first = game
+      fed = feed(feed_first).parsed_body
+      MythosClues.rng = C::WRONG
+      mailed = answer(feed_first, 'm_bea_feed')
+      assert_equal fed['facts'], mailed['facts']
+      assert_equal true, mailed['charged']
+
+      MythosClues.rng = C::RIGHT
+      mail_first = game
+      mailed = answer(mail_first, 'm_bea_feed')
+      assert_equal "Mythos read Bea Lane's mail: had motive 1", label(mailed, FEED1)
+      MythosClues.rng = C::WRONG
+      assert_equal mailed['facts'], feed(mail_first).parsed_body['facts']
+      [feed_first, mail_first].each { |g| assert_equal 1, g.reload.player_state.dig('mythosClues', 'count') }
+    end
+
+    test 'an earned or faded cell, or one with no open mail route, is not picked; the message is still charged' do
+      faded = { 'globalVariables' => { "#{DeductionCase::FADE_PREFIX}#{MAIL1}" => true } }
+      earned = { 'deduction' => { 'v' => 1, 'earned' => [MAIL1] } }
+      closed = S.scenario
+      closed['social']['intelFacts'][MAIL1]['deduction']['routes'] = [{ 'via' => 'object', 'id' => 'desk' }]
+      [game(state: faded), game(state: earned), game(scenario: closed)].each do |g|
+        body = answer(g, 'm_bea_clue')
+        assert_equal [true, true, {}], body.values_at('read', 'charged', 'facts')
+        assert_nil g.reload.player_state['mythosClues']
+      end
+    end
+
+    # --------------------------------------------------------------- who may read what
+    test 'people side: a found account on a terminal or a held laptop app, naming whose mail it was' do
+      g = game
+      assert_equal({ 'count' => 2, 'cost' => 200, 'messages' => %w[m_cal_clue m_cal_plain] },
+                   answer(g, account: 'cal_found'))
+      MythosClues.rng = C::RIGHT
+      assert_equal "Mythos read Cal Moss's mail, about Bea Lane: had motive 9",
+                   label(answer(g, 'm_cal_clue', account: 'cal_found'), MAIL1)
+      assert_equal %w[m_fay], answer(g, account: 'fay_found')['messages']
+      assert_equal "Mythos read Fay at Work's mail, about Bea Lane: had means 9",
+                   label(answer(g, 'm_fay', account: 'fay_found'), MAIL2)
+    end
+
+    test 'machines side: a sign-in PC with mythosReads reads that mailbox, only while its account is usable' do
+      assert_equal 4, answer(game, host: S::BOX_PC)['count']
+      data = S.scenario
+      plain = data['rooms']['lobby']['objects'].find { |o| o['id'] == S::BOX_PC }
+      plain['mythosReads'] = 'cal'
+      assert_equal %w[m_cal_clue m_cal_plain], answer(game(scenario: data), host: S::BOX_PC)['messages']
+      locked = game(scenario: data, state: { 'globalVariables' => { 'acct_cal' => false } })
+      assert_equal REFUSAL, read(locked, host: S::BOX_PC).body
+    end
+
+    test 'every refusal is the same bytes, quote or read' do
+      answers = {}
+      add = lambda do |why, g, message: nil, **source|
+        answers[why] = read(g, message, **source).body
+        assert_response :ok, why
+        assert_equal 'no-store', response.headers['Cache-Control'], why
+      end
+      add.call('no session', game(state: { 'sessions' => {} }))
+      add.call('no session, read', game(state: { 'sessions' => {} }), message: 'm_bea_clue')
+      add.call('locked session', game(state: { 'sessions' => { HOST => S::SESSION[HOST].merge('locked' => true) } }))
+      add.call('unknown host', game, host: 'nowhere')
+      add.call('host that is no sign-in PC', game(state: { 'sessions' => { 'desk' => S::SESSION[HOST] } }), host: 'desk')
+      add.call('unknown account', game, account: 'nobody')
+      add.call('given account', game, account: 'bea_work')
+      add.call('account not yet found', game(state: { 'globalVariables' => { 'acct_cal' => false } }), account: 'cal_found')
+      add.call('terminal in an unreached room', game, account: 'dee_found')
+      add.call('terminal in a shut box', game, account: 'eve_found')
+      empty_handed = game # creation seeds the start items, so the laptop is taken away afterwards
+      empty_handed.player_state['inventory'] = []
+      empty_handed.save!
+      add.call('laptop app, laptop not held', empty_handed, account: 'fay_found')
+      add.call('unknown message', game, message: 'm_none')
+      add.call('message of another mailbox', game, message: 'm_cal_clue')
+      since = game
+      assert_includes answer(since)['messages'], 'm_bea_clue'
+      mark(since, 'm_bea_clue', read: true)
+      add.call('read by the player since the quote', since, message: 'm_bea_clue')
+      elsewhere = game
+      answer(elsewhere, 'm_bea_clue')
+      add.call('read by Mythos, asked of another source', elsewhere, message: 'm_bea_clue', account: 'cal_found')
+      answers.each { |why, body| assert_equal REFUSAL, body, why }
+    end
+
+    test 'an opened safe makes its terminal reachable' do
+      g = game(state: { 'unlockedObjects' => %w[drawer mail_safe] })
+      assert_equal %w[m_eve], answer(g, account: 'eve_found')['messages']
+    end
+
+    test 'roles: a machines-only role reads hosts only and a people-only role accounts only' do
+      data = S.scenario
+      data['playerRoles'] = [{ 'id' => 'hacker', 'assistantUses' => ['machines'] },
+                             { 'id' => 'talker', 'assistantUses' => ['people'] }, { 'id' => 'anyone' }]
+      { 'hacker' => [true, false], 'talker' => [false, true], 'anyone' => [true, true] }.each do |role, (host, account)|
+        g = game(scenario: data, state: { 'playerRole' => role })
+        assert_equal host, read(g, host: HOST).body != REFUSAL, "#{role} host"
+        assert_equal account, read(g, account: 'cal_found').body != REFUSAL, "#{role} account"
+        assert_equal host, read(g, 'm_bea_clue', host: HOST).body != REFUSAL, "#{role} host read"
+        assert_equal account, read(g, 'm_cal_clue', account: 'cal_found').body != REFUSAL, "#{role} account read"
+      end
+    end
+
+    # --------------------------------------------------------------- 400, 404, another run
+    test 'bad shapes are 400' do
+      g = game
+      [{}, { host: HOST, account: 'cal_found' }, { host: 7 }, { host: '' }, { account: 'x' * 201 },
+       { host: HOST, message: 5 }, { host: HOST, message: 'x' * 201 }].each do |body|
+        post mythos_read_game_url(g), params: body, as: :json
+        assert_response :bad_request, body.inspect
+        assert_equal({ 'error' => 'bad request' }, response.parsed_body)
+      end
+    end
+
+    test 'a mission without people, or without a case, is 404 whatever is asked' do
+      no_case = S.scenario
+      no_case['social'].delete('deduction')
+      [game(scenario: S.scenario(people: false)), game(scenario: no_case)].each do |g|
+        [{ host: HOST }, { host: HOST, message: 'm_bea_clue' }, { account: 'nobody' }, {}].each do |body|
+          post mythos_read_game_url(g), params: body, as: :json
+          assert_response :not_found, body.inspect
+          assert_equal({ 'error' => 'not found' }, response.parsed_body)
+        end
+        assert_nil g.reload.player_state['mythosReads']
+      end
+    end
+
+    # The same answer as mythos/clue and mythos/hint give a page from another run: 410.
+    test 'a request from another run is refused and stores nothing' do
+      g = game
+      post mythos_read_game_url(g), params: { host: HOST, message: 'm_bea_clue', runId: 'not-this-run' }, as: :json
+      assert_response :gone
+      assert_equal [nil, nil], stored(g)
+    end
+
+    # --------------------------------------------------------------- the stored record
+    test 'the read record is never in the bootstrap and a sync cannot write it' do
+      g = game
+      answer(g, 'm_bea_clue')
+      before = stored(g)
+      get scenario_game_url(g)
+      assert_not_includes response.body, '"right"'
+      assert_not_includes response.body.gsub('"mythosReads":"bea"', ''), '"mythosReads":{'
+      assert_not_includes response.body, 'mythosClues'
+      get game_url(g)
+      assert_not_includes response.body, 'mythosClues'
+      put sync_state_game_url(g), params: { mythosReads: { 'read' => {} }, mythosClues: { 'picks' => {} },
+                                            globalVariables: { 'later_mail' => true } }, as: :json
+      assert_response :ok
+      assert_equal before, stored(g)
+    end
+
+    test 'a mission without people gives the same page data with or without planted Mythos records' do
+      g = game(scenario: S.scenario(people: false))
+      bodies = lambda do
+        get scenario_game_url(g)
+        assert_response :ok
+        a = response.body
+        get found_mail_game_url(g)
+        assert_response :ok
+        [a, response.body]
+      end
+      clean = bodies.call
+      g.reload.player_state['mythosReads'] = { 'read' => { 'm_bea_clue' => [MAIL1] } }
+      g.player_state['mythosClues'] = { 'count' => 1, 'picks' => { MAIL1 => { 'right' => false, 'clue' => 'clue_motive_x',
+                                                                           'person' => 'ded_b', 'via' => 'mail' } } }
+      g.save!
+      assert_equal clean, bodies.call
+    end
+  end
+end
