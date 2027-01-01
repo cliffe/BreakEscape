@@ -1053,7 +1053,7 @@
         "blankItem": { "type": "string", "minLength": 1, "description": "Id of the blank card item. One is used up by each written card." },
         "noBlankLine": { "type": "string", "minLength": 1, "maxLength": 160, "description": "Said in the card window when no blank is left: where more come from. Omit if there is nowhere." },
         "printHost": { "type": "string", "description": "Network host id. Once a technique has worked on it, cards can be printed without a blank." },
-        "extraBlanks": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "Ids of more blank items (type blank_card, each its own id), each held by an NPC in itemsHeld with a giveRequires. They write like the main blank. The server takes each once: from its holder once giveRequires is met, or off the floor if the holder is knocked out after that." },
+        "extraBlanks": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "Ids of more blank items (type blank_card, each its own id), each held by an NPC in itemsHeld with a giveRequires. They write like the main blank. The server takes each once: from its holder once giveRequires is met, or off the floor if the holder has dropped it, under the same giveRequires (with koDrop it may lie there first, and is refused until then)." },
         "giver": {
           "type": "object",
           "description": "An NPC who hands cards out, one at a time: none while the player holds one they gave. They must have been met.",

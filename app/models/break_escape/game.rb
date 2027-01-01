@@ -3549,6 +3549,14 @@ module BreakEscape
       item_id = BreakEscape::ItemIdentity.identity_candidates(item).first
       item_name = item['name']
 
+      # The exact id wins: two held items may share a type and a name (EH1's blank raffle cards),
+      # and the name match below would answer with the first of them.
+      exact = item_id.present? && npc_data['itemsHeld'].find do |held_item|
+        held_item.is_a?(Hash) && held_item['type'] == item_type &&
+          BreakEscape::ItemIdentity.identity_candidates(held_item).first.to_s == item_id.to_s
+      end
+      return exact if exact
+
       npc_data['itemsHeld'].find do |held_item|
         held_type = held_item['type']
         held_id = BreakEscape::ItemIdentity.identity_candidates(held_item).first

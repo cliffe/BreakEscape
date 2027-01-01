@@ -673,7 +673,8 @@ module BreakEscape
     test 'a KO before the hand-in condition drops nothing that can be taken; after it, once each' do
       build_extras
       ko_ada!
-      ko_drop(EXTRA_B) # koDrop: the drop itself is stored
+      assert_equal 200, ko_drop(EXTRA_B).status, 'koDrop: the drop itself is stored, under its own id'
+      assert_equal 422, ko_drop(EXTRA_A).status, 'no koDrop: nothing falls yet, though B has the same name'
       assert_equal 422, pick_up(EXTRA_B).status, 'refused from the floor before giveRequires is met'
       assert_equal 422, gift(EXTRA_B).status, 'and from the KO\'d holder'
       assert_nil extras_record

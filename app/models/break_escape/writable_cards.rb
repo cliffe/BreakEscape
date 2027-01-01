@@ -74,9 +74,9 @@ module BreakEscape
     # the scenario: nil when the item is not an extra blank, :already for a repeat of a gift the
     # player still holds, :refused, or :ok (the take is recorded here; the add that follows saves).
     # An extra blank comes once: from its holder (the give names it as its source) once its
-    # giveRequires is met, or off the floor
-    # once its holder, knocked out after that, has dropped it. A blank the player dropped may be
-    # picked up again; one used to write a card never comes back.
+    # giveRequires is met, or off the floor once its holder has dropped it, under the same
+    # giveRequires (a koDrop card may lie there unmet, and is refused until it is). A blank the
+    # player dropped may be picked up again; one used to write a card never comes back.
     def extra_blank_claim!(found_item, location, source_npc_id)
       id = found_item.is_a?(Hash) ? found_item['id'] : nil
       return nil unless id.is_a?(String) && writable_extra_blank_ids.include?(id)

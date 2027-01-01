@@ -5104,6 +5104,9 @@ module BreakEscape
       # A key is addressed by the lock it opens; everything else by its id.
       item_id = BreakEscape::ItemIdentity.identity_candidates(item).first
       item_name = item['name']
+      # EH1: an extra blank card is found by its id alone. They share a name with each other and with
+      # the main blank, and a match by name would answer with the wrong card.
+      item_name = nil if @game.writable_extra_blank_ids.include?(item_id)
 
       Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{log_safe(item_type)}, id=#{log_safe(item_id)}, name=#{log_safe(item_name)}"
 
