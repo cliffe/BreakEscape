@@ -249,7 +249,8 @@ export function fillLine(key, vars = {}, turn = 0) {
     const all = [MYTHOS_LINES[key], ...(MYTHOS_VARIANTS[key] ?? [])];
     const t = all[turn % all.length];
     if (typeof t !== 'string') return '';
-    return t.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined || vars[k] === null ? '' : String(vars[k])));
+    const filled = { them: 'them', their: 'their', ...vars }; // a person's pronouns, when none are passed
+    return t.replace(/\{(\w+)\}/g, (_, k) => (filled[k] === undefined || filled[k] === null ? '' : String(filled[k])));
 }
 
 /** `text`, and that more tokens can be found, in a mission that has some to find. */
