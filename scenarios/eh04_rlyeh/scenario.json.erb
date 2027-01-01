@@ -404,6 +404,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_recorder_docked": false,
     "r_on_run_deck": false,
     "r_in_engine_room": false,
+    "r_relic_told": false,
     "rlyeh_grade": "",
     "rlyeh_lost_ids": "",
     "r_wronged_n": 0,
@@ -1562,7 +1563,12 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
                   { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true",
                     'setGlobal' => %w[solheim ito brooks bell karimi kit captain pilar].to_h { |s| ["needs_hold_#{s}", true] } }.to_json }.join(",\n            ") %>,
 <%# RA3c, appended last: the rogue AP console's "nobody left" and engine room lines. %>
-            <%= v_ap_rows.map(&:to_json).join(",\n            ") %>
+            <%= v_ap_rows.map(&:to_json).join(",\n            ") %>,
+<%# FB4, appended last: the Handler's keepsake message, on the first keepsake picked up (r_relic_told keeps it to one). %>
+            <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].map { |r|
+                  { 'eventPattern' => "item_picked_up:#{r}", 'condition' => 'globalVars.r_relic_told !== true', 'onceOnly' => true,
+                    'setGlobal' => { 'r_relic_told' => true },
+                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to.' } }.to_json }.join(",\n            ") %>
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
