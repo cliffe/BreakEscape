@@ -334,7 +334,8 @@ module BreakEscape
       assert_equal false, close['once']
       assert_includes close['condition'], 'v_call_answered'
       assert_equal [{ 'type' => 'set_global', 'key' => 'v_fight_hold', 'value' => false }], close['actions']
-      assert_empty handler_maps.select { |m| m['eventPattern'] == 'game_loaded' }
+      # The handler's own game_loaded rows (the rogue AP's reload twins) never touch the hold
+      assert_empty(handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && m['setGlobal'].to_h.key?('v_fight_hold') })
       loads = npc('v_handler_here')['eventMappings'].select { |m| m['eventPattern'] == 'game_loaded' }
       assert_equal 2, loads.size
       assert_equal [%w[v_call_answered], %w[v_briefing_done]], loads.map { |m| m['condition'].scan(/v_call_answered|v_briefing_done/) }
