@@ -254,6 +254,8 @@ Owner: m08. Acknowledged clue in a global (step 3), printed as a warning, not an
 
 **Signed by the orchestrator, 2026-11-15.** Owner: m09. Opened-state payload scan (6a-2), class 2 (step 3's leak rule): a 6+ character lock answer appears as a whole word inside a held item's display name, in the locked hl_box container. The name is shown only after the hl_box unlock, so it is harmless. Not a filter gap; does not start 6b.
 
+Renewed by BE0, 2027-01-01, to reviewBy 2027-03-31: nothing about the entry has changed.
+
 ## 2026-11-15: m09_digital_archaeology opened-state class-2 inventory name
 
 ```json
@@ -268,6 +270,8 @@ Owner: m08. Acknowledged clue in a global (step 3), printed as a warning, not an
 
 **Signed by the orchestrator, 2026-11-15.** Owner: m09. Opened-state payload scan (6a-2), class 2 (step 3's leak rule): the same held item as the hl_box entry above. Once the player unlocks hl_box and picks the item up, its display name travels with it into playerInventory. The item is only takeable after the hl_box unlock that earns the answer, so this adds no new exposure. Not a filter gap; does not start 6b.
 
+Renewed by BE0, 2027-01-01, to reviewBy 2027-03-31: nothing about the entry has changed.
+
 ## 2026-11-18: user decision D160 (m05 Owen badge number 4430, allow with a signed-off scan exception)
 
 ```json
@@ -281,6 +285,8 @@ Owner: m08. Acknowledged clue in a global (step 3), printed as a warning, not an
 ```
 
 **Signed by the user (decisions page D160), 2026-11-18.** Owner: m05. Opened-state payload scan, class 4 by design: Owen Gallagher's EM4100 card number 4430 (low 16 bits of 2A0000114E) is the #4430 on the door log and the on-call lockbox code. The RFID cloner shows it when the player clones his badge, so the room payload carries it with his NPC. Matching badge, log and lockbox is the intended clue.
+
+Renewed by the user, 2027-01-01, to reviewBy 2027-03-31: the November decision stands.
 
 
 2026-12-14 (Missions stream, fix/validator-rfid-fields): `rfid_card_number` is now a declared schema key, so the scan treats it as authored text (class 3) and no longer needs this exception. Only the `rfid_data/cardNumber` path stays.

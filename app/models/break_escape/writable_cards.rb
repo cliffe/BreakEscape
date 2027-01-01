@@ -155,10 +155,19 @@ module BreakEscape
 
     def card_means_refusal(mode)
       if mode == 'write' && held_blank_count.zero?
-        card_refusal(:unprocessable_entity, 'no_blank', 'You have no blank card.')
+        card_refusal(:unprocessable_entity, 'no_blank', no_blank_line)
       elsif mode == 'print' && !can_print_cards?
         card_refusal(:unprocessable_entity, 'cannot_print', 'Your laptop has no printer it can use.')
       end
+    end
+
+    # The blank item's own name when the scenario gives it one, worded as the card window does.
+    def no_blank_line
+      own = writable_blank_name.to_s.strip
+      return 'You have no blank card.' if own.empty? || own.match?(/\Ablank cards?\z/i)
+
+      own = own[0].downcase + own[1..] if own.match?(/\A[A-Z][a-z]/)
+      "You have no #{own.pluralize} left."
     end
 
     def card_giver

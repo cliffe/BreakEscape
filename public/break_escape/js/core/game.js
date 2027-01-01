@@ -36,7 +36,7 @@ import { ScreenEffectsSystem } from '../systems/screen-effects.js';
 import { createGlimpse } from '../systems/glimpse.js';
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
-import { NPCAreaAttacks, defaultAreaDeps } from '../systems/npc-area-attack.js';
+import { NPCAreaAttacks, defaultAreaDeps, queueAreaCracks } from '../systems/npc-area-attack.js';
 import { HealthUI } from '../ui/health-ui.js';
 import { NPCHealthBars } from '../ui/npc-health-bars.js';
 import { installBossBar } from '../ui/boss-bar.js';
@@ -101,6 +101,7 @@ import '../systems/room-wake.js';  // Wake triggers and the first-entry handshak
 import '../systems/dispensers.js';  // Coffee, water and fridge dispensers (no imports; sets window.dispensers)
 import { applyPanelHideNote } from '../ui/objectives-panel-hide-note.js';  // Hide a panel built while an ending overlay is up
 import { installCombatHintOnHostile } from '../systems/combat-input.js';  // Tell a player who skipped the tutorial how to fight when a fight starts
+import '../ui/fight-tip.js';  // hostile.fightTip, placed clear of the fight (sets window.showFightTip)
 import '../ui/combat-hint-callout.js';  // That hint's callout by the Punch button (sets window.showCombatHint)
 import { installPostitMarks } from '../systems/postit-marks.js';  // Sticky note picture on sign-in PCs (slice 9.1, 5.3)
 
@@ -2061,6 +2062,8 @@ export function preload() {
         queueRoomMapsForScenario(this, loaded);
         // Held art sets (systems/art-sets.js): only the room maps, props and door styles this scenario uses
         window.ArtSets?.queueForScenario?.(this, loaded);
+        // A stomp's optional floor cracks (areaAttack.cracks): only the images a scenario names
+        queueAreaCracks(this, loaded);
     });
 
     // The bootstrap is an XHR load the fetch guard never sees, so its format refusal is
@@ -2648,7 +2651,9 @@ export async function create() {
     // Slow regen out of combat, up to half HP (player-regen.js; scenario playerRegen)
     window.playerRegen?.stop?.();
     window.playerRegen = startPlayerRegen({ scenario: gameScenario, defaults: COMBAT_CONFIG.player.regen,
-        eventDispatcher: window.eventDispatcher, hpEvent: 'player_hp_changed', getHealth: () => window.playerHealth });
+        eventDispatcher: window.eventDispatcher, hpEvent: 'player_hp_changed', getHealth: () => window.playerHealth,
+        // hostile.roomTether "stay": no healing gap from stepping out of a boss's room mid-fight
+        holdRegen: () => !!window.npcBehaviorManager?.regenHeldByTether?.() });
     window.npcHostileSystem = initNPCHostileSystem();
     // NPCs that turned hostile or were knocked out before a reload (E-B), before
     // any room's NPCs load; each behavior announces its restored hostility.

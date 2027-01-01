@@ -22,6 +22,9 @@ require_relative 'validate_area_attack'
 #                keptDamageLine is not a string of at most 120 characters.
 #   HP8 error    keepHostileOnRespawn is not a boolean; warning: true without leash: true, or on a koImmune NPC.
 #   HP9 error    revealGraceMs is not an integer from 0 to 5000 (ms the NPC holds its first swing after it turns).
+#   HP10 error   roomTether is not "stay" or "follow"; fightTip is not a non-empty string of at most 160 characters.
+#        warning roomTether "stay" with chaseAcrossRooms: true (stay wins: it never leaves its room).
+#   HP11 error   followsBoss is not the id of another NPC in the scenario; warning: without roomTether "follow".
 module ValidateHostilePhases
   PHASE_KEYS = %w[fightStyle poise staggerMs guardReactivity guardBreakAt attackDamage attackCooldown windupScale
                   recoveryMs openAfterSwingMs tint areaAttack].freeze
@@ -36,6 +39,8 @@ module ValidateHostilePhases
   MAX_PHASES = 3
   MAX_LINE = 120
   MAX_REVEAL_GRACE_MS = 5000
+  ROOM_TETHERS = %w[stay follow].freeze
+  MAX_TIP = 160
 
   def self.number?(v)
     v.is_a?(Numeric) && v.to_f.finite?
@@ -46,6 +51,7 @@ module ValidateHostilePhases
     rooms = json.is_a?(Hash) ? json['rooms'] : nil
     return issues unless rooms.is_a?(Hash)
 
+    npc_ids = rooms.values.flat_map { |r| r.is_a?(Hash) ? Array(r['npcs']).filter_map { |n| n['id'] if n.is_a?(Hash) } : [] }
     rooms.each do |room_id, room|
       next unless room.is_a?(Hash)
 
@@ -54,6 +60,7 @@ module ValidateHostilePhases
 
         at = "rooms/#{room_id}/npcs[#{i}](#{npc['id']})/behavior/hostile"
         check_hostile(npc['behavior']['hostile'], at, issues, npc)
+        check_follows_boss(npc['behavior']['hostile'], at, issues, npc, npc_ids)
       end
     end
     issues
@@ -63,6 +70,7 @@ module ValidateHostilePhases
     check_plain_keys(hostile, at, issues)
     check_keep_hostile(hostile, at, issues, npc)
     check_reveal_grace(hostile, at, issues)
+    check_tether_and_tip(hostile, at, issues)
     phases = hostile['phases']
     diff = hostile['byDifficulty']
     return if phases.nil? && diff.nil?
@@ -104,6 +112,40 @@ module ValidateHostilePhases
 
     issues << "❌ ERROR: '#{at}/revealGraceMs' must be a whole number of ms from 0 to #{MAX_REVEAL_GRACE_MS} " \
               "(got #{v.inspect}). [HP9]"
+  end
+
+  # followsBoss: the NPC a "follow" NPC fights beside; its KO calms the follower.
+  def self.check_follows_boss(hostile, at, issues, npc, npc_ids)
+    return unless hostile.key?('followsBoss')
+
+    v = hostile['followsBoss']
+    unless v.is_a?(String) && v != npc['id'] && npc_ids.include?(v)
+      issues << "❌ ERROR: '#{at}/followsBoss' must be the id of another NPC in the scenario (got #{v.inspect[0, 40]}). [HP11]"
+      return
+    end
+    return if hostile['roomTether'] == 'follow'
+
+    issues << "⚠️ WARNING: '#{at}/followsBoss' does nothing without roomTether \"follow\". [HP11]"
+  end
+
+  # roomTether and fightTip (npc-chase-leash.js): owner playtest 29 Dec points 30 and 31.
+  def self.check_tether_and_tip(hostile, at, issues)
+    if hostile.key?('roomTether')
+      v = hostile['roomTether']
+      if !ROOM_TETHERS.include?(v)
+        issues << "❌ ERROR: '#{at}/roomTether' must be \"stay\" or \"follow\" (got #{v.inspect}). [HP10]"
+      elsif v == 'stay' && hostile['chaseAcrossRooms'] == true
+        issues << "⚠️ WARNING: '#{at}' has roomTether \"stay\" and chaseAcrossRooms: true; stay wins and it never leaves " \
+                  'its room. [HP10]'
+      end
+    end
+    return unless hostile.key?('fightTip')
+
+    v = hostile['fightTip']
+    return if v.is_a?(String) && !v.strip.empty? && v.strip.length <= MAX_TIP
+
+    issues << "❌ ERROR: '#{at}/fightTip' must be a non-empty string of at most #{MAX_TIP} characters " \
+              "(got #{v.inspect[0, 40]}). [HP10]"
   end
 
   def self.check_plain_keys(hostile, at, issues)

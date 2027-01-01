@@ -786,6 +786,8 @@ function damageNPC(npcId, amount) {
         console.log(`💀 Disabled collisions for ${npcId}, starting death animation`);
       }
       
+      // A KO mid stomp puts it back on its feet first: the death animation takes the origin as it finds it
+      window.npcAreaAttacks?.cancel?.(npcId, sprite);
       playNPCDeathAnimation(npcId, sprite);
       
       // Disable physics body completely after death animation completes

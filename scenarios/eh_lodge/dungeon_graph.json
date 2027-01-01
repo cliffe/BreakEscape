@@ -40,7 +40,7 @@
     },
     {
       "id": "door_lodge_sea_steps",
-      "label": "Sea steps<br/>RFID lock",
+      "label": "Sea steps<br/>Lock",
       "kind": "lock",
       "optional": false
     },
@@ -52,7 +52,7 @@
     },
     {
       "id": "door_lodge_undercroft",
-      "label": "Undercroft<br/>RFID lock",
+      "label": "Undercroft<br/>Lock",
       "kind": "lock",
       "optional": false
     },
@@ -75,8 +75,8 @@
       "optional": false
     },
     {
-      "id": "lock_picks_forensic_examiner_only",
-      "label": "Lock picks (Forensic examiner only)",
+      "id": "lock_picks_the_forensic_examiner_only",
+      "label": "Lock picks (The Forensic Examiner only)",
       "kind": "key",
       "optional": false
     },
@@ -352,7 +352,7 @@
     },
     {
       "id": "device_kit_dropbox",
-      "label": "Drop box (Technician only)<br/>(rogue device)",
+      "label": "Drop box (The Hacker only)<br/>(rogue device)",
       "kind": "key",
       "optional": false
     },
@@ -568,7 +568,7 @@
     },
     {
       "id": "cred_src_card_default",
-      "label": "Technique: Default logins (Technician only)",
+      "label": "Technique: Default logins",
       "kind": "item",
       "optional": false
     },
@@ -580,7 +580,7 @@
     },
     {
       "id": "cred_src_card_fixed",
-      "label": "Technique: Missing updates (Technician only)",
+      "label": "Technique: Missing updates (The Hacker only)",
       "kind": "item",
       "optional": false
     },
@@ -592,7 +592,7 @@
     },
     {
       "id": "cred_src_card_guessable",
-      "label": "Technique: Guessable passwords (Con artist only)",
+      "label": "Technique: Guessable passwords",
       "kind": "item",
       "optional": false
     },
@@ -603,12 +603,6 @@
       "optional": false
     },
     {
-      "id": "cred_src_card_shared",
-      "label": "Technique: Shared accounts (Con artist only)",
-      "kind": "item",
-      "optional": false
-    },
-    {
       "id": "tech_leftover_accounts",
       "label": "Left-behind accounts",
       "kind": "key",
@@ -616,7 +610,7 @@
     },
     {
       "id": "cred_src_card_leftover",
-      "label": "Technique: Left-behind accounts (Forensic examiner only)",
+      "label": "Technique: Left-behind accounts (The Hacker only)",
       "kind": "item",
       "optional": false
     },
@@ -627,12 +621,6 @@
       "optional": false
     },
     {
-      "id": "cred_src_card_cleartext",
-      "label": "Technique: Read in the clear (Forensic examiner only)",
-      "kind": "item",
-      "optional": false
-    },
-    {
       "id": "tech_urgency",
       "label": "Urgency",
       "kind": "key",
@@ -640,7 +628,7 @@
     },
     {
       "id": "cred_src_card_urgency",
-      "label": "Technique: Urgency (Technician only)",
+      "label": "Technique: Urgency (The Con Artist only)",
       "kind": "item",
       "optional": false
     },
@@ -652,7 +640,7 @@
     },
     {
       "id": "cred_src_card_cover_story",
-      "label": "Technique: Cover story (Con artist only)",
+      "label": "Technique: Cover story (The Con Artist only)",
       "kind": "item",
       "optional": false
     },
@@ -664,7 +652,7 @@
     },
     {
       "id": "cred_src_card_authority",
-      "label": "Technique: Borrowed authority (Forensic examiner only)",
+      "label": "Technique: Borrowed authority",
       "kind": "item",
       "optional": false
     },
@@ -725,61 +713,61 @@
     },
     {
       "from": "lodge_quay",
-      "to": "lock_picks_forensic_examiner_only",
+      "to": "lock_picks_the_forensic_examiner_only",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "door_lodge_cloakroom",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_lodge_menon_bag",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_lodge_oduya_briefcase",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_lodge_wrona_duffel",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_lodge_quayle_handbag",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_lodge_hargreaves_tote",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_lodge_menon_flightcase",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_lodge_library_drawer",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_wrona_tablet_case",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_lodge_relay_cabinet",
       "soft": false
     },
     {
-      "from": "lock_picks_forensic_examiner_only",
+      "from": "lock_picks_the_forensic_examiner_only",
       "to": "lock_lectern_laptop",
       "soft": false
     },
@@ -1358,11 +1346,6 @@
       "soft": false
     },
     {
-      "from": "cred_src_card_shared",
-      "to": "tech_shared_accounts",
-      "soft": false
-    },
-    {
       "from": "tech_shared_accounts",
       "to": "weak_raffle01_settings_page_team_account",
       "soft": false
@@ -1375,11 +1358,6 @@
     {
       "from": "tech_leftover_accounts",
       "to": "weak_raffle01_settings_page_open_session",
-      "soft": false
-    },
-    {
-      "from": "cred_src_card_cleartext",
-      "to": "tech_read_in_clear",
       "soft": false
     },
     {

@@ -1,0 +1,6 @@
+{
+  "display_name": "Test: boss tether",
+  "description": "Engine check for owner playtest points 30-32: a boss tethered to his room (roomTether stay) with a fight tip and a stomp wind-up, and two followers (roomTether follow) that chase the player through doors.",
+  "difficulty_level": 1,
+  "collection": "testing"
+}
