@@ -1,0 +1,13 @@
+{
+  "key": "b9797d8b25900e0a31f9382de0ebcceb",
+  "npc": "v_grace",
+  "text": "If there's an old concertina here, I'd like it.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:52Z"
+}

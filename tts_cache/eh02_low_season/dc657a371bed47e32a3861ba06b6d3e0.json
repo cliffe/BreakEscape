@@ -1,0 +1,13 @@
+{
+  "key": "dc657a371bed47e32a3861ba06b6d3e0",
+  "npc": "v_zadok",
+  "text": "People. Strangers came first, the ones nobody would miss.",
+  "voice": "Algenib",
+  "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:06:38Z"
+}

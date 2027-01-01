@@ -1,0 +1,13 @@
+{
+  "key": "cc7b4349950475e56b342b53daf728eb",
+  "npc": "v_lorna",
+  "text": "Not after that. Keep it, and stay that side of the desk.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:50Z"
+}

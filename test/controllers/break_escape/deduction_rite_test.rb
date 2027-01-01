@@ -120,6 +120,22 @@ module BreakEscape
       assert_not response.parsed_body.key?('fed')
     end
 
+    test 'a lost night carries the counts that lost it, and no id or name' do
+      game = fed_game(fed_at: 2, results: wrong_results(2), helped: ->(guilty, _innocent) { [guilty.first] })
+      rite(game)
+      body = response.parsed_body
+      assert_equal true, body['fed']
+      assert_equal({ 'wrong' => 2, 'helped' => 1 }, body['lostBy'])
+      names = game.scenario_data['rooms'].values.flat_map { |r| Array(r['npcs']) }.filter_map { |n| n['displayName'] }
+      assert_not_empty names
+      (game.send(:deduction_suspects) + names).each { |x| assert_not_includes response.body, x }
+
+      rite(fed_game(fed_at: 2, results: wrong_results(1)))
+      assert_not response.parsed_body.key?('lostBy')
+      rite(fed_game(fed_at: nil, results: wrong_results(2)))
+      assert_not response.parsed_body.key?('lostBy')
+    end
+
     test 'cultists still standing would lose the night, but the screen does not say so' do
       game = fed_game(fed_at: 1, results: ->(_guilty, _innocent) { {} })
       assert_operator game.send(:deduction_finale_record, 'tide')['mistakes'], :>=, 1

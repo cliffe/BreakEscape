@@ -1,0 +1,13 @@
+{
+  "key": "a5a675cdfd71d60c2edc94907c4c60e8",
+  "npc": "v_colin",
+  "text": "Ship in a bottle; ta.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:03:59Z"
+}

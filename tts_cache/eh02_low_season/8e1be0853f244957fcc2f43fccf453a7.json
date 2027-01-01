@@ -1,0 +1,13 @@
+{
+  "key": "8e1be0853f244957fcc2f43fccf453a7",
+  "npc": "v_lorna",
+  "text": "I run a hotel. That's all I do.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:05Z"
+}

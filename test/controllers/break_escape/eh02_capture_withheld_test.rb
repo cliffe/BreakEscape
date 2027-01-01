@@ -1,13 +1,14 @@
 require 'test_helper'
 
-# Innsmouth's keylogger capture (the guest PC in the lounge) is a declared grant: what it caught must not reach the browser
-# with the page or any room's data, only once the player holds the capture, and it must still be there after a reload.
+# Innsmouth's keylogger catch (the guest PC in the lounge) is read in the capture log: what it caught must not reach the
+# browser with the page or any room's data, only once a keylogger is on the lead, and it must still be there after a reload.
 # Failures say where the value was found, never the value, and no response body is printed.
 module BreakEscape
   class Eh02CaptureWithheldTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
 
     SCENARIO_PATH = File.expand_path('../../../scenarios/eh02_low_season/scenario.json.erb', __dir__)
+    PLAYER_KEYLOGGERS = %w[v_role_logger_a v_role_logger_b v_hk_logger].freeze
 
     setup do
       @game = Game.create!(
@@ -17,23 +18,16 @@ module BreakEscape
       )
       rooms = @game.scenario_data['rooms'].keys
       @game.update!(player_state: @game.player_state.merge('currentRoom' => 'lounge', 'unlockedRooms' => rooms))
-      capture = @game.scenario_data['rooms']['lounge']['objects'].find { |o| o['id'] == 'samira_mail_capture' }
-      @capture = capture
-      @grant = capture['triggerOnInteract'].find { |a| a['type'] == 'give_item' }['item']
-      @note = @grant['contents'].sole
-      @caught = @note['text'].lines.last.split(':', 2).last.strip
+      @caught = npc_entry('v_samira').dig('creds', 'password').to_s
       assert @caught.length >= 6, 'the capture has no usable value to look for'
     end
 
-    def add(item)
-      post inventory_game_url(@game), params: { action_type: 'add', item: item }, as: :json
-      assert_equal 200, response.status, "claiming #{item[:id]} was refused"
-    end
-
-    # As the page does when the player taps the held capture.
-    def open_held_capture
-      post unlock_game_url(@game), params: { targetType: 'object', targetId: @grant['id'], method: 'unlocked' }, as: :json
-      assert_equal 200, response.status, 'the held capture would not open'
+    def npc_entry(id)
+      @game.scenario_data['rooms'].each_value do |room|
+        found = Array(room['npcs']).find { |n| n['id'] == id }
+        return found if found
+      end
+      flunk("no npc #{id}")
     end
 
     def shown_in(url)
@@ -42,10 +36,6 @@ module BreakEscape
       refute request.path.end_with?('/role'), 'landed on the role page, not the game'
       assert_equal 200, response.status, 'a page or data request failed'
       response.body.include?(@caught)
-    end
-
-    def container_shows_it?
-      shown_in("/break_escape/games/#{@game.id}/container/#{@grant['id']}")
     end
 
     # Samira's own room has her spare luggage tag lying in the open with the same sign-in on it: the physical way in,
@@ -63,9 +53,32 @@ module BreakEscape
       end
     end
 
-    test 'the object on the lead carries no value of its own' do
-      refute @capture.to_json.sub(@grant.to_json, '').include?(@caught), 'the capture object itself holds the value'
-      assert_nil @capture['text'], 'the capture object has text of its own'
+    # The Hacker brings a keylogger. A role is chosen on an unstarted game, so this one is made afresh.
+    def keylogger_game!
+      state = @game.player_state.slice('currentRoom', 'unlockedRooms')
+      @game = Game.create!(mission: @game.mission, player: @game.player, scenario_data: @game.scenario_data)
+      assert_equal :ok, @game.choose_player_role!('technician')[:status]
+      @game.update!(player_state: @game.player_state.merge(state))
+    end
+
+    # Posted as the page posts a keylogger fitted to the guest PC's lead.
+    def fit_keylogger!
+      bag = @game.reload.player_state['inventory'].to_a.map { |i| i['scenarioData'] || i }
+      logger = bag.find { |i| PLAYER_KEYLOGGERS.include?(i['id']) }
+      assert logger, 'the role brought no keylogger'
+      post inventory_game_url(@game), params: { action_type: 'remove', used_on: 'samira_mail_bug',
+                                                item: logger.slice('type', 'id', 'name') }, as: :json
+      assert_equal 200, response.status, 'the keylogger would not fit'
+      fitted = @game.reload.player_state['plantedItems'].to_a.any? { |e| e['item'] == logger['id'] && e['on'] == 'samira_mail_bug' }
+      assert fitted, 'the server did not record the keylogger on the lead'
+    end
+
+    # Posted as the page posts a catch: Samira's addCapture sends it with the next sync.
+    def claim_catch!
+      put sync_state_game_url(@game), params: { globalVariables: { 'v_samira_mail_captured' => true },
+                                                captures: [{ targetId: 'samira_mail', kind: 'credential',
+                                                             address: 'samira', host: 'Guest PC, Guest Lounge' }] }, as: :json
+      assert_equal 200, response.status, 'the sync was refused'
     end
 
     test 'nobody\'s conversation script carries the value' do
@@ -76,38 +89,35 @@ module BreakEscape
       assert_empty told, 'these conversations carry the value'
     end
 
-    test 'before the capture is given its value is in neither the first load nor any room data' do
+    test 'before a keylogger is on the lead the value is in no page or room, and the capture is refused' do
       refute shown_in(game_url(@game)), 'the value is in the game page'
       refute shown_in(scenario_game_url(@game)), 'the value is in the first scenario data'
       assert_equal 0, leaking_rooms, 'the value is in the room data of this many rooms'
+      refute shown_in(capture_secrets_game_url(@game)), 'the capture was served with nothing on the lead'
 
-      post unlock_game_url(@game), params: { targetType: 'object', targetId: @grant['id'], method: 'unlocked' }, as: :json
-      refute_equal 200, response.status, 'the capture unlocked before it was given'
-      refute response.body.include?(@caught), 'the unlock refusal carries the value'
-      get "/break_escape/games/#{@game.id}/container/#{@grant['id']}"
-      refute_equal 200, response.status, 'the capture opened before it was given'
-      refute response.body.include?(@caught), 'the refusal carries the value'
+      # The page claiming a catch is not enough.
+      claim_catch!
+      refute shown_in(capture_secrets_game_url(@game)), 'a claimed catch was served with nothing on the lead'
     end
 
-    test 'the capture shows its value once held, and again after a reload' do
-      add({ type: @grant['type'], id: @grant['id'], name: @grant['name'] })
-      open_held_capture
-      assert container_shows_it?, 'the held capture does not show what it caught'
+    test 'the capture is readable after a real catch, and again after a reload' do
+      keylogger_game!
+      refute shown_in(capture_secrets_game_url(@game)), 'the capture was served with the keylogger still in the bag'
+      fit_keylogger!
+      claim_catch!
+      assert shown_in(capture_secrets_game_url(@game)), 'a real catch cannot be read'
 
-      assert_equal 0, leaking_rooms, 'the value is in the room data of this many rooms once held'
-      refute shown_in(game_url(@game)), 'the value is in the game page once held'
-      refute shown_in(scenario_game_url(@game)), 'the value is in the scenario data once held'
-      held = response.parsed_body['playerInventory'].any? { |i| i['id'] == @grant['id'] }
-      assert held, 'the capture is not in the bag after a reload'
-      assert container_shows_it?, 'the held capture is empty after a reload'
+      assert_equal 0, leaking_rooms, 'the value is in the room data of this many rooms after the catch'
+      refute shown_in(game_url(@game)), 'the value is in the game page after the catch'
+      refute shown_in(scenario_game_url(@game)), 'the value is in the scenario data after the catch'
+      @game = Game.find(@game.id)
+      assert shown_in(capture_secrets_game_url(@game)), 'the capture is gone after a reload'
     end
 
-    # The server lets nothing be taken out of a granted item, so the note is read inside the capture, which stays in the bag.
-    test 'the note is read inside the capture, not taken from it' do
-      assert_equal false, @note['takeable']
-      assert_equal true, @note['readable']
-      assert_equal true, @grant['takeable']
-      assert_equal({ 'v_samira_mail_log_taken' => true }, @grant.dig('onPickup', 'setVariable'), 'the latch is not on the pick-up')
+    test 'every keylogger a player can hold makes a catch' do
+      proofs = [npc_entry('v_samira')['captureProof']].flatten.compact
+      on_lead = proofs.select { |p| p['on'] == 'samira_mail_bug' }.map { |p| p['planted'] }
+      assert_empty PLAYER_KEYLOGGERS - on_lead, 'these keyloggers can catch nothing'
     end
   end
 end
