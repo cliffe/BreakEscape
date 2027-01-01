@@ -354,7 +354,28 @@
                 "cry": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What the player calls out when casting it. Default: the name and an exclamation mark." },
                 "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 3200. Looking over a machine costs 400, a run's first attack 800 and each one after it 200." },
                 "topUps": { "type": "boolean", "description": "True when the mission has more tokens to find or earn (an item's or a task's addGlobal on tokensGlobal). The help and the not-enough-tokens messages then say so; they never say where. Default: false." },
-                "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." }
+                "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." },
+                "people": { "type": "boolean", "description": "True lets the assistant be cast at a calm person: it reads their public feed (social.osint profile with `npc`) and works on an email to them (their mail contact's targetId). It also turns on playerRoles[].assistantUses. Each post read and each message tried costs 100 tokens (up to 8 and 10), sending is free. Default: false, and the assistant works on machines only, for every role." },
+                "hintGivers": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "description": "Mythos hints on locked doors and objects: the people who hand over a tool in a conversation or for a favour, or whose offer depends on the role. The hint names a giver only through this list in a mission with playerRoles (an NPC's itemsHeld lists every role's version there). Optional; without it the hints read carried items only.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["giver", "item"],
+                    "properties": {
+                      "giver": { "type": "string", "minLength": 1, "description": "The NPC id of the person who gives the tool." },
+                      "item": { "type": "string", "minLength": 1, "description": "The tool's item type, such as lockpick, key, keycard or rfid_cloner." },
+                      "how": { "type": "string", "enum": ["favour", "ask", "copy"], "description": "favour: given for a favour; ask: lent or given when asked; copy: a card copied while talking. Default: ask." },
+                      "roles": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "The playerRoles ids offered this tool. Default: every role." },
+                      "closedBy": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }], "description": "A global, or a list, that ends the offer once any is true (fought, knocked out, fell out)." },
+                      "openedBy": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }], "description": "A global, or a list, that must all be true before the offer can be taken. Until then the hint says only that someone may help later." },
+                      "favour": { "type": "string", "minLength": 1, "description": "A social.deduction.favours key: the offer needs that favour offered and ends once it is done." },
+                      "opens": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "For a key or card: the lock refs it opens (key_id, opens_lock or card_id)." }
+                    }
+                  }
+                }
               }
             }
           ]
@@ -1004,6 +1025,7 @@
           "icon": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$", "description": "Object art name (assets/objects/<name>.png). Default: the first item's art." },
           "items": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "$ref": "#/definitions/item" } },
           "startGlobals": { "x-id-map": true, "type": "object", "additionalProperties": { "type": ["boolean", "number", "string"], "maxLength": 200 }, "description": "Declared globals this role starts with. Every name listed by any role is server-owned: ink, events and the browser can read it but not write it." },
+          "assistantUses": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "enum": ["machines", "people"] }, "description": "What this role's assistant (networkView.assistant) can be cast at: machines, people or both. Both when absent. Counts only in a mission that sets networkView.assistant.people to true; elsewhere the assistant works on machines for every role. The role card then says it, with the starting tokens." },
           "_comment": { "type": "string" }
         },
         "additionalProperties": false
@@ -3797,6 +3819,7 @@
       "required": ["person"],
       "properties": {
         "person": {"type": "string"},
+        "npc": {"type": "string", "description": "The room NPC this profile belongs to: with networkView.assistant.people, the assistant can be cast at that NPC to read this feed"},
         "showIf": {"type": "string"},
         "hideIf": {"oneOf": [{"type": "string"}, {"type": "array", "minItems": 1, "items": {"type": "string"}}], "description": "A global name, or a list of names; gone once it is true (all of them, for a list), even if showIf holds (osint-model.js)"},
         "name": {"type": "string"},
@@ -4246,7 +4269,8 @@
           "properties": {
             "advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]},
             "rushed": {"type": "boolean", "description": "SE-C: a busy person. High urgency stands in for ONE missing distinctive detail in pretextRelevant (never all of them, never the sender or the page). Needs pretextRelevant required and primedFor.minDistinct 2 or more. Not with gates or serverJudge. Checked by validate_social/mail.rb."},
-            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."}
+            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."},
+            "clue": {"type": "string", "description": "SE-C: a writer's note saying where the player can find out, before sending, that this person is rushed or careful. Never shown in the game and never read by the judge. Warned about when rushed or gates is true without one."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
@@ -7338,6 +7362,10 @@
           "type": "boolean",
           "description": "On a key lock (lockType key, or locked with no lockType): false marks it as one only its key should open. Default true. The server enforces it (E-NP): a lockpick unlock at the lock is refused with reason not_pickable, and the client offers no pick and shows wardedMessage or a default line. Real keys and every other method are unaffected. The validator's DL46 pick-mode walk honours it too."
         },
+        "mythosHint": {
+          "type": "boolean",
+          "description": "Only with networkView.assistant: false means Mythos has no hint for this lock; it gives the same free \"nothing useful to add\" answer as anything it can't talk about. Default true."
+        },
         "wardedMessage": {
           "type": "string",
           "description": "With pickable: false: the line the player sees instead of the lockpick (default: This lock is too fine to pick.). It ships to the client before the room loads (as lockedHint does), so it must not name a secret. The server answers a refused lockpick with 403 reason not_pickable and this line; door_unlock_failed carries reason not_pickable."
@@ -8971,6 +8999,10 @@
         "pickable": {
           "type": "boolean",
           "description": "On a key lock (lockType key, or locked with no lockType): false marks it as one only its key should open. Default true. The server enforces it (E-NP): a lockpick unlock at the lock is refused with reason not_pickable, and the client offers no pick and shows wardedMessage or a default line. Real keys and every other method are unaffected. The validator's DL46 pick-mode walk honours it too."
+        },
+        "mythosHint": {
+          "type": "boolean",
+          "description": "Only with networkView.assistant: false means Mythos has no hint for this lock; it gives the same free \"nothing useful to add\" answer as anything it can't talk about. Default true."
         },
         "wardedMessage": {
           "type": "string",

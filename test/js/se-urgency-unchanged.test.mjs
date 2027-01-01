@@ -141,6 +141,10 @@ if (process.argv.includes('--write')) {
     const now = snapshot();
     test('the baseline covers every case', () => assert.deepEqual(Object.keys(baseline).sort(), CASES.map((c) => c[0]).sort()));
     for (const [name] of CASES) {
-        test(`no rushed or gates, unchanged: ${name}`, () => assert.deepEqual(now[name], baseline[name]));
+        // The one accepted change since the baseline: a low-urgency email's pressure row now says
+        // there was no pressure. Only that text, and only in the low-urgency cases.
+        const expected = name.split(' ')[1] !== 'low' ? baseline[name] : JSON.parse(JSON.stringify(baseline[name])
+            .replaceAll('✓ The pressure was believable', '✓ No pressure to hurry, so nothing to be wary of there'));
+        test(`no rushed or gates, unchanged: ${name}`, () => assert.deepEqual(now[name], expected));
     }
 }

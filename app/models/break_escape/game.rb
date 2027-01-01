@@ -30,6 +30,7 @@ module BreakEscape
     include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include TideEvents # T5: tide events dealt per game and released by the tide (a no-op without a tideEvents block)
+    include MythosHints # POST mythos/hint: the assistant's line on a locked door or object (no-op without networkView.assistant)
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -3973,8 +3974,11 @@ module BreakEscape
       filtered.delete('roles')
 
       # EH1 player roles: the role page reads them through Game#role_public_view; the game page
-      # needs none of them, and another role's items never reach the browser.
+      # needs none of them, and another role's items never reach the browser. Where the assistant
+      # works on people, the page gets what the player's own role may use it on, and no more.
       filtered.delete('playerRoles')
+      own_role = player_role_assistant_view
+      filtered['playerRoles'] = [own_role] if own_role
 
       # EH1 blank cards: the unplaced cards, their members and the page flaws stay on the server;
       # GET /writable_cards names only the members the player knows.
@@ -5912,6 +5916,12 @@ module BreakEscape
       held
     end
 
+    # A copy of this card definition is UID-only (a DESFire card): only a lock with acceptsUIDOnly
+    # takes it. record_card_clone!, the clone backfill and the Mythos hint's copy route read this.
+    def self.card_copy_uid_only?(definition)
+      definition.is_a?(Hash) && definition['rfid_protocol'] == 'MIFARE_DESFire'
+    end
+
     def self.acl_lock?(lock)
       lock.is_a?(Hash) && lock['access'].is_a?(Hash)
     end
@@ -6200,7 +6210,7 @@ module BreakEscape
       # fresh copy of a removed card is listed again by the bootstrap repair (SYNC_DELTAS_PLAN 5.2).
       player_state['serverClones'][stored_card_id] = {
         'source' => source,
-        'uidOnly' => definition['rfid_protocol'] == 'MIFARE_DESFire'
+        'uidOnly' => self.class.card_copy_uid_only?(definition)
       }
 
       # Only a recorded copy stores a display card, and only its name/protocol/authored
@@ -8008,7 +8018,7 @@ module BreakEscape
           player_state['serverClones'] = server_clones
           player_state['serverClones'][card_id] = {
             'source' => source,
-            'uidOnly' => definition.is_a?(Hash) && definition['rfid_protocol'] == 'MIFARE_DESFire',
+            'uidOnly' => self.class.card_copy_uid_only?(definition),
             'backfilled' => true
           }
           kept << card

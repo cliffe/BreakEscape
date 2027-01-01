@@ -47,6 +47,7 @@ module BreakEscape
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
                                         :deduction_shot, # EH1: the revolver's shot (T4 4.4)
                                         :doom_add, # doom bar (doom_tick takes the narrow row, below)
+                                        :mythos_hint, # Mythos hints on locked doors and objects (MythosHints)
                                         :role_page, :choose_role, # EH1: choose a role
                                         :difficulty_page, :choose_difficulty, # EH start screens
                                         :writable_cards, :make_writable_card, # EH1: blank cards
@@ -2732,6 +2733,23 @@ module BreakEscape
         body[:doom][:applied] = @game.doom_client_applied if body[:doom]
       end
       render json: body, status: result[:status]
+    end
+
+    # POST /games/:id/mythos/hint { kind: 'door'|'object', id, buy } (MythosHints): the assistant's one line about a
+    # locked door or object. Without networkView.assistant it answers 404 with no body, as an unknown route would.
+    def mythos_hint
+      authorize @game, :show? if defined?(Pundit)
+
+      result = with_game_lock do
+        next { status: :not_found } unless @game.mythos_hints_enabled?
+        next { status: :conflict } if @game.other_run?(request_run_id, named: request_names_run?)
+
+        @game.mythos_hint!(request.request_parameters.slice('kind', 'id', 'buy'))
+      end
+      return head :not_found if result[:status] == :not_found
+      return render_other_run if result[:status] == :conflict
+
+      render json: result[:body], status: result[:status]
     end
 
     # POST /games/:id/doom/tick {} (design section 3.3): drift, on the narrow locked row like sync_state.
