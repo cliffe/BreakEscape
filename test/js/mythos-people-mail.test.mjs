@@ -287,7 +287,7 @@ test('nobody convincing: every sender tried, said once, nothing sent', async () 
     assert.equal(out2.ended, 'unopened');
     assert.equal(out2.drafts, 3, 'guest own, Sam/Sam, freemail');
     // The part that failed and where to look, with Ruth's authored answer to it (her factorStrings line)
-    assert.equal(stripText(), 'None of the senders you hold is someone Ruth trusts. Find out who they deal with. Ruth: "Sorry, who\'s this?" Nothing sent.');
+    assert.equal(stripText(), 'None of the senders you hold is someone Ruth trusts. You need the name and address of someone they deal with. Ruth: "Sorry, who\'s this?" Nothing sent.');
     assert.equal(sentCount(), 0);
     const again = await cast();
     assert.equal(again.spent, 0, 'nothing new: free');
@@ -864,15 +864,15 @@ test('parts list: the words tried sit with the result while trying; a landing li
     close();
 });
 
-test('parts list at a failed ending: what passed, "nothing yet" for the rest', async () => {
+test('parts list at a failed ending: what passed, what failed and what was never tried', async () => {
     setup({ s: { trusts: [], names: ['sam'] } });
     const out = await cast();
     assert.equal(out.ended, 'unopened');
     assert.equal(partsTitle(), 'What passed:');
     const rows = partRows();
-    assert.equal(rows[0], 'From: nothing yet');
+    assert.equal(rows[0], 'From: none that fit yet');
     assert.equal(rows.length, 4);
-    assert.equal(rows[1], 'Greeting: nothing yet');
+    assert.equal(rows[1], 'Greeting: not tried yet');
     close();
 });
 
@@ -1198,4 +1198,107 @@ test('source: a feed post the game recorded as read is named; an unread one is n
     window.gameScenario.rooms = { office: { objects: [{ id: 'ruth_note', type: 'notes', name: 'Note taped to the printer' }] } };
     assert.equal(clueSourceOf('ruth_10k'), "Chris's post of 3 May", 'the recorded read wins over an item');
     delete window.gameScenario.rooms;
+});
+
+test('a hand send to someone else ends the run: nothing tried or charged after it', async () => {
+    setup({ s: { trusts: ['helpdesk'], distinct: ['ev9'], events: 12, otherContact: true } });
+    const sc = window.gameScenario.social;
+    sc.phishTargets.push({ ...sc.phishTargets[0], id: 'zed', address: 'zed@ledger.example' });
+    sc.mailClient.contacts[0].targetId = 'zed';
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 100);
+    const client = mg();
+    if (client.account.id !== 'guest') client.switchAccount('guest');
+    client.composer.selectContact('zed');
+    OWN_GUEST_FILL(client.composer);
+    assert.equal(client.composer.send(), true, JSON.stringify(client.composer.evaluateGate()));
+    const spent = 6400 - g()[TOKENS];
+    const out = await p;
+    PEOPLE_PACE.tryMs = 0;
+    assert.equal(out.ended, 'by-hand');
+    assert.match(out.line, /you sent one yourself\. Mythos sent nothing\./);
+    assert.equal(6400 - g()[TOKENS], spent, 'nothing charged after it');
+    assert.equal(sentCount(), 0, 'nothing went to Ruth');
+    close();
+});
+
+test('a sent mark with no record counts for 60 seconds only; one with no time has expired', async () => {
+    const mark = async (at) => {
+        setup();
+        const key = `mythos-looked:g1:${settings.name}:person:ruth:mail`;
+        window.localStorage.setItem(key, JSON.stringify({ _sent: at }));
+        const out = await cast();
+        close();
+        return out;
+    };
+    const young = await mark(Date.now() - 1000);
+    assert.equal(young.ended, 'reply-pending');
+    assert.equal(young.spent, 0);
+    assert.equal((await mark(Date.now() - 61000)).ended, 'sent');
+    assert.equal((await mark(true)).ended, 'sent');
+});
+
+test('reply status: a landed reply with no global reads as landed; an ink job stuck past 2 minutes stops counting', async () => {
+    const { personMailStatus } = await imp('systems/mythos-run.js');
+    setup();
+    let t = 0;
+    const msg = { id: 'm1', targetId: 'ruth', landed: true };
+    const state = { mailboxes: { guest: { messages: [msg] } }, jobs: [] };
+    window.mailScheduler = { state, _due: new Map([['j1', 0]]), now: () => t };
+    assert.equal(personMailStatus({ id: 'ruth' }), 'landed', 'reply in, no global');
+    state.jobs = [{ jobId: 'j1', kind: 'ink', msgId: 'm1' }];
+    const target = { id: 'ruth', outcome: { setGlobal: { phish_ruth_landed: true } } };
+    t = 119000;
+    assert.equal(personMailStatus(target), 'waiting');
+    t = 121000;
+    assert.equal(personMailStatus(target), 'open');
+    assert.equal(personMailStatus({ id: 'ruth' }), 'open', 'a reply that never came is not a landing');
+    delete window.mailScheduler;
+});
+
+test('Stop before any try says so', async () => {
+    setup();
+    PEOPLE_PACE.tryMs = 30;
+    PEOPLE_PACE.partMs = 60;
+    const p = cast();
+    await until(() => !!strip());
+    strip().querySelector('.ob-mythos-stop').click();
+    const out = await p;
+    assert.equal(out.drafts, 0);
+    assert.match(out.line, /^Stopped before the first try\./);
+    close();
+});
+
+test('source: several undated posts are told apart by their first words; a date is enough by itself', async () => {
+    const { clueSourceOf } = await imp('systems/mythos-people.js');
+    const posts = (date) => [{ id: 'p1', text: 'Tom has put the kettle on "again"', date, fact: 'ruth_10k' }, { id: 'p2', text: 'Other news.' }];
+    setup({ s: { posts: posts(undefined) } });
+    assert.equal(clueSourceOf('ruth_10k'), 'Ruth Dale\'s post "Tom has put the kettle..."');
+    setup({ s: { posts: posts('3 May') } });
+    assert.equal(clueSourceOf('ruth_10k'), "Ruth Dale's post of 3 May");
+});
+
+test('after a run that sends nothing, with no draft of the player\'s, the form is an untouched new mail', async () => {
+    setup({ s: { trusts: [], names: ['sam'] } });
+    await cast();
+    const after = JSON.parse(JSON.stringify(mg().composer.draft()));
+    close();
+    setup({ s: { trusts: [], names: ['sam'] } });
+    const client = window.startMailClientMinigame();
+    client.openCompose({ presetContactId: 'ruth' });
+    assert.deepEqual(after, JSON.parse(JSON.stringify(client.composer.draft())));
+    close();
+});
+
+test('help: each role sees the prices of what it can use', async () => {
+    const { helpText, MYTHOS_LINES } = await imp('minigames/network-view/mythos.js');
+    const a = (uses) => helpText({ people: true, name: 'Mythos', start: 500, uses });
+    assert.ok(a(['machines']).includes('Looking over a machine'));
+    assert.ok(!a(['machines']).includes(MYTHOS_LINES.helpPeople));
+    assert.ok(!a(['people']).includes('Looking over a machine'));
+    assert.ok(a(['people']).includes(MYTHOS_LINES.helpPeople));
+    const both = a(['people', 'machines']);
+    assert.ok(both.includes('Looking over a machine') && both.includes(MYTHOS_LINES.helpPeople));
+    assert.equal(helpText({}), MYTHOS_LINES.help, 'without people: unchanged');
 });
