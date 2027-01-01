@@ -3852,7 +3852,7 @@
           "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
           "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
           "triggerOnInteract": [
-            { "type": "hint", "title": "Till screen", "message": "The till's admin screen. It stays locked until the till itself is opened.", "condition": "!globalVars.lodge_fav_till_in" },
+            { "type": "hint", "title": "Till screen", "message": "You're signed in. The pump controls stay off until the till itself is open.", "condition": "!globalVars.lodge_fav_till_in" },
             { "type": "confirm_action", "condition": "globalVars.lodge_fav_till_in && globalVars.lodge_fav_pump_off",
               "text": "Till admin screen.\nCellar pump: OFF\nDrains the cellar sump. Switching it off stops the drain.\nSea water is seeping up through the cellar drain.",
               "confirmLabel": "Switch pump on", "cancelLabel": "Leave it",
