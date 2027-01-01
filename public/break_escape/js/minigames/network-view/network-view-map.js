@@ -97,6 +97,30 @@ export const BADGES = Object.freeze({
 /** How long the bolts flicker when a machine is first compromised (the CSS animation's length). */
 export const ZAP_MS = 500;
 
+/** How often a flicker still owed is looked for on screen. */
+const ZAP_LOOK_MS = 200;
+
+// What the player has seen of each machine, kept while the game page is open, so a screen opened again
+// knows: 'no' (not compromised), 'owed' (compromised, its flicker not yet seen) or 'seen'
+const OWNED = new WeakMap();
+function ownedMemory() {
+    const game = typeof window !== 'undefined' ? window.gameState : null;
+    if (!game || typeof game !== 'object') return new Map();
+    if (!OWNED.has(game)) OWNED.set(game, new Map());
+    return OWNED.get(game);
+}
+
+/** Whether the player can see this picture now: not scrolled out of its column, hidden or covered. */
+function onScreen(el) {
+    const doc = el.ownerDocument;
+    if (doc.hidden) return false;
+    // No layout to ask (a test DOM): everything drawn counts
+    if (typeof doc.elementFromPoint !== 'function') return true;
+    const at = el.getBoundingClientRect();
+    if (!at.width || !at.height) return false;
+    return [0.25, 0.75].every(k => el.contains(doc.elementFromPoint(at.left + at.width / 2, at.top + at.height * k)));
+}
+
 /** The badge key of a row, from what the view says about it. */
 export function badgeOf(row, block, workedBy = null, view = null) {
     if (!row) return null;
@@ -131,6 +155,9 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     if (block && isOpsBlock(block) && offersScan(row, block)) return `Next: scan ${name} to see what it runs.`;
     const findings = rowFindings(row);
     const worked = findings.find(f => workedOn(view, f, workedBy));
+    if (row.kind === 'pc' && hostAction(row) === 'sign-in' && badgeOf(row, block, workedBy, view) === 'signin') {
+        return 'Next: you have a sign-in to use here, so press Sign in.';
+    }
     if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) return 'Next: you are in. Press Open to look around.';
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && !workedOn(view, f, workedBy));
     if (open.length && techniqueList(view).length) return 'Next: read about the vulnerability, pick the attack that matches it, then Run.';
@@ -195,9 +222,10 @@ export class MapRenderer extends PanelsRenderer {
         this.details = null;
         this.logPanel = null;
         this.logPanelKey = null;
-        // Row id -> whether it was compromised at the last draw, and when each one became so
-        this.owned = new Map();
+        // Row id -> what the player has seen of it (see OWNED), and when its flicker started here
+        this.owned = ownedMemory();
         this.zappedAt = new Map();
+        this.zapTimer = null;
     }
 
     mount(root, ctx) {
@@ -211,6 +239,8 @@ export class MapRenderer extends PanelsRenderer {
     }
 
     unmount() {
+        clearTimeout(this.zapTimer);
+        this.zapTimer = null;
         this.hailLive?.remove?.();
         this.hailLive = null;
         this.live?.remove?.();
@@ -572,6 +602,7 @@ export class MapRenderer extends PanelsRenderer {
                     ${status ? `<p class="network-view-status">${icon}<span>${escapeHtml(status)}</span></p>` : ''}
                     ${s.message ? `<p class="network-view-message">${escapeHtml(s.message)}</p>` : ''}
                     ${s.stale ? `<p class="network-view-stale">${escapeHtml(STALE_TEXT)}</p>` : ''}${hint}`;
+        const notice = this.ctx?.noticeFor ? this.ctx.noticeFor(this.chosen) : s.notice;
         const inList = !this.headerBody;
         if (!inList) this.showHeader(headerHtml);
         const blocks = mapBlocks(v);
@@ -591,7 +622,7 @@ export class MapRenderer extends PanelsRenderer {
                 </nav>
                 <div class="nv-target pixel-scroll">
                     ${panels.join('')}${empty}
-                    <div class="network-view-notice">${escapeHtml(s.notice || '')}</div>
+                    <div class="network-view-notice">${escapeHtml(notice || '')}</div>
                 </div>
             </div>`;
         ['.nv-map', '.nv-target'].forEach((sel, i) => { const el = this.game.querySelector?.(sel); if (el && kept[i]) el.scrollTop = kept[i]; });
@@ -600,6 +631,7 @@ export class MapRenderer extends PanelsRenderer {
         this.lockForHail();
         this.applyPendingStep();
         this.updateDetails();
+        this.lookForZaps();
     }
 
     /** How far each of the two columns is scrolled. */
@@ -745,8 +777,8 @@ export class MapRenderer extends PanelsRenderer {
     }
 
     /**
-     * Note each machine newly compromised since the last draw. One already compromised when first seen
-     * (the screen opened again) is not noted, so its bolts do not flicker.
+     * Note each machine newly compromised since the player last saw it: its flicker is owed until its
+     * picture is on screen. One already compromised when first seen is not owed one.
      */
     noteOwned(blocks) {
         for (const m of blocks) {
@@ -754,10 +786,33 @@ export class MapRenderer extends PanelsRenderer {
             for (const row of m.rows) {
                 const badge = badgeOf(row, m.block, this.scene?.workedBy, this.view);
                 if (badge === 'off') continue;
-                if (badge === 'in' && this.owned.get(row.id) === false) this.zappedAt.set(row.id, Date.now());
-                this.owned.set(row.id, badge === 'in');
+                if (badge !== 'in') this.owned.set(row.id, 'no');
+                else if (!this.owned.has(row.id)) this.owned.set(row.id, 'seen');
+                else if (this.owned.get(row.id) === 'no') this.owned.set(row.id, 'owed');
             }
         }
+    }
+
+    /** Look for owed flickers after this turn (a Run's answer scrolls the panel after it is drawn). */
+    lookForZaps(wait = 0) {
+        clearTimeout(this.zapTimer);
+        this.zapTimer = setTimeout(() => this.playOwed(), wait);
+    }
+
+    /**
+     * Flicker each owed machine whose picture is on screen, once, on all its pictures. While one is
+     * drawn but out of sight, look again shortly: a scroll, Back or a closing box can show it.
+     */
+    playOwed() {
+        const pictures = [...(this.game?.querySelectorAll?.('.nv-owned') || [])]
+            .map(el => [el, el.closest('[data-panel-host]')?.dataset.panelHost ?? el.closest('[data-choose]')?.dataset.choose]);
+        for (const [el, id] of pictures) {
+            if (this.owned.get(id) !== 'owed' || !onScreen(el)) continue;
+            this.owned.set(id, 'seen');
+            this.zappedAt.set(id, Date.now());
+            for (const [other, otherId] of pictures) if (otherId === id) other.classList.add('nv-zap');
+        }
+        if (pictures.some(([, id]) => this.owned.get(id) === 'owed')) this.lookForZaps(ZAP_LOOK_MS);
     }
 
     /**

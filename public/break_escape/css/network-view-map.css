@@ -152,7 +152,8 @@
     gap: 8px;
     width: 100%;
     min-height: 44px;
-    padding: 4px 6px;
+    /* 8px at the sides: a compromised picture's arcs reach 4px past it, inside the chosen row's 2px line */
+    padding: 4px 8px;
     box-sizing: border-box;
     border: 2px solid #2d3a44;
     border-radius: 0;
@@ -1090,7 +1091,7 @@
 
     .nv-node-btn {
         min-height: 44px;
-        padding: 2px 4px;
+        padding: 2px 8px;
     }
 
 }

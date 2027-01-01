@@ -297,6 +297,11 @@ export class NetworkViewMinigame extends MinigameScene {
         const later = (fn) => (defer ? Promise.resolve().then(fn) : fn());
         return {
             perform: (offer, echo) => this.dispatch(offer, echo),
+            // "Nothing was found" is about one machine: it goes when another is chosen
+            noticeFor: (hostId) => {
+                if (this.notice === NO_FINDINGS_TEXT && this.noticeRowId !== hostId) { this.notice = null; this.noticeRowId = null; this.noticeKey = null; }
+                return this.notice;
+            },
             hintFits: (findingId) => this.hintFits(findingId),
             showKind: (findingId) => this.showKind(findingId),
             hailPress: (rowId) => this.hailPress(rowId),
@@ -1075,7 +1080,8 @@ export class NetworkViewMinigame extends MinigameScene {
         this.rowNotice = '';
         if (action === 'unplug') { this.noteUnplug(''); return; }
         if (action === 'use') this.lastGrant = null;
-        if (this.noticeKey === key) { this.showNotice(null); this.noticeKey = null; }
+        // A look at another service clears the last one's "nothing was found" too
+        if (this.noticeKey === key || (action === 'check' && this.notice === NO_FINDINGS_TEXT)) { this.showNotice(null); this.noticeKey = null; }
     }
 
     /**
@@ -1127,7 +1133,9 @@ export class NetworkViewMinigame extends MinigameScene {
             this.render();
             this.resultToRenderer(offer, answer);
             // A check that held nothing says so; the view records no "checked" mark of its own
-            if (action === 'check' && Array.isArray(answer.findings) && !answer.findings.length) this.showNotice(NO_FINDINGS_TEXT, hostId, key);
+            // Not under another machine chosen while the check was out: its service tile still says it
+            if (action === 'check' && Array.isArray(answer.findings) && !answer.findings.length
+                && (!this.renderer.chosen || this.renderer.chosen === hostId)) this.showNotice(NO_FINDINGS_TEXT, hostId, key);
             if (action === 'use') {
                 // The finding says it; the screen's notice only where that finding is no longer listed
                 const listed = !!findFinding(this.view, parseUseTarget(target)?.finding);

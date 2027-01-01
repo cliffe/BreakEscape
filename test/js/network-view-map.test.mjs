@@ -10,6 +10,7 @@ import { mount, loadFixture, settle, imp } from './support/network-view-harness.
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CSS = readFileSync(join(here, '../../public/break_escape/css/network-view-map.css'), 'utf8');
+const { NO_FINDINGS_TEXT } = await imp('minigames/network-view/view-texts.js');
 const { CLASS_WORDS } = await imp('minigames/network-view/attack-words.js');
 const { DETAILS_KEY, badgeOf, nextStep } = await imp('minigames/network-view/network-view-map.js');
 
@@ -436,7 +437,7 @@ test('CSS: on an upright phone the panel head, with Back in it, is shown and sta
 
 test('CSS: on touch screens the weak spot name and the landscape machine buttons are 44px', () => {
     assert.match(CSS, /button\.network-finding-alias \{\s*min-height: 44px;\s*min-width: 44px;/);
-    assert.match(CSS, /\.nv-node-btn \{\s*min-height: 44px;\s*padding: 2px 4px;/);
+    assert.match(CSS, /\.nv-node-btn \{\s*min-height: 44px;\s*padding: 2px 8px;/);
 });
 
 test('a win box too tall for the room keeps its Open button clear of the Run bar', async () => {
@@ -485,14 +486,102 @@ test('what a Run got is said once, in the result box, not on the weak spot too',
 test('a compromised machine: bolts round its picture, flickering once when it happens and not when first seen', async () => {
     const { MapRenderer } = await imp('minigames/network-view/network-view-map.js');
     const row = (id, won) => ({ id, kind: 'pc', host: id, services: [], findings: [], ...(won ? { session: { via: 'technique' } } : {}) });
+    window.gameState = { globalVariables: {} };
     const r = new MapRenderer({});
     const block = (...rows) => [{ block: null, own: true, rows, down: false }];
     r.view = {};
     r.noteOwned(block(row('old', true), row('new', false)));
     r.noteOwned(block(row('old', true), row('new', true)));
+    // Its picture drawn and on screen (a test DOM has no layout): the owed flicker is played
+    const game = document.createElement('div');
+    game.innerHTML = `<ul>${r.nodeHtml(row('new', true), block()[0])}</ul>`;
+    r.game = game;
+    r.playOwed();
+    assert.ok(game.querySelector('.nv-owned.nv-zap'));
     assert.match(r.nodeHtml(row('new', true), block()[0]), /class="nv-owned nv-zap"[^]*class="nv-bolts"[^]*Compromised/);
     assert.doesNotMatch(r.nodeHtml(row('old', true), block()[0]), /nv-zap/);
     assert.match(r.nodeHtml(row('old', true), block()[0]), /nv-owned[^]*nv-bolts/);
     assert.doesNotMatch(r.nodeHtml(row('safe', false), block()[0]), /nv-owned/);
     assert.match(CSS, /prefers-reduced-motion: reduce\) \{\s*\.nv-zap > \.nv-bolts \{\s*animation: none;/);
+});
+
+/** The techniques view with its first machine made a computer with a sign-in, its weak spot kept. */
+function pcGame() {
+    const body = loadFixture('techniques');
+    const web = (list) => (list || []).filter(r => r.id === 'web');
+    const rows = () => [...web(body.footholds[0].hosts), ...(body.footholds[0].networks || []).flatMap(n => web(n.hosts))];
+    for (const r of rows()) Object.assign(r, { kind: 'pc', host: 'WEB01' });
+    return { body, signedIn: (session) => { for (const r of rows()) r.session = session; } };
+}
+const runPhish = async (h) => {
+    await click(h, '[data-finding="f1"] [data-technique="phish"] [data-action="select-technique"]');
+    await click(h, '[data-techniques] [data-action="use"]');
+    await settle();
+};
+const zapping = (h) => root(h).querySelectorAll('.nv-owned.nv-zap').length;
+const look = () => new Promise(r => setTimeout(r, 260));
+const again = async () => { window.startNetworkViewMinigame('jack_a'); await settle(); };
+
+test('a saved sign-in: the Next line says to use it, and the flicker plays when the map comes back, once', async () => {
+    const game = pcGame();
+    const h = await mount(game.body);
+    window.ApiClient.networkTechnique = async () => ({ success: true, grant: 'credential', keyringChanged: false });
+    const next = () => root(h).querySelector('[data-panel-host="web"] .nv-next').textContent;
+    assert.doesNotMatch(next(), /sign-in to use/, 'none found yet');
+    await runPhish(h);
+    assert.equal(next(), 'Next: you have a sign-in to use here, so press Sign in.');
+    assert.equal(zapping(h), 0, 'a saved sign-in is not yet a way in');
+    // Sign in, the desktop opens, it is closed, and the player opens the map again
+    await click(h, '[data-panel-host="web"] [data-action="sign-in"]');
+    h.end();
+    game.signedIn({ via: 'password', who: 'clerk' });
+    await again();
+    assert.ok(zapping(h) > 0, 'played on the way back');
+    h.end();
+    await again();
+    assert.ok(root(h).querySelector('.nv-owned'), 'still compromised');
+    assert.equal(zapping(h), 0, 'not replayed');
+    h.end();
+});
+
+test('a machine compromised out of sight flickers the first time its picture is on screen, once', async () => {
+    const game = pcGame();
+    const h = await mount(game.body);
+    const rect = window.HTMLElement.prototype.getBoundingClientRect;
+    window.HTMLElement.prototype.getBoundingClientRect = () => ({ left: 0, top: 0, width: 24, height: 24 });
+    // What is on top at any point: something else (the panel over the map, or a picture scrolled away)
+    let top = () => document.body;
+    document.elementFromPoint = () => top();
+    try {
+        const session = { via: 'technique', who: 'clerk' };
+        window.ApiClient.networkTechnique = async () => { game.signedIn(session); return { success: true, grant: 'session', session }; };
+        await runPhish(h);
+        await look();
+        assert.ok(root(h).querySelector('.nv-owned'), 'compromised');
+        assert.equal(zapping(h), 0, 'nothing plays unseen');
+        top = () => root(h).querySelector('.nv-node .nv-owned > .nv-pic');
+        await look();
+        assert.ok(root(h).querySelector('.nv-node .nv-owned.nv-zap'), 'played when seen');
+        h.end();
+        await again();
+        await look();
+        assert.equal(zapping(h), 0, 'not replayed');
+        h.end();
+    } finally {
+        window.HTMLElement.prototype.getBoundingClientRect = rect;
+        delete document.elementFromPoint;
+    }
+});
+
+test('"nothing was found" goes when another machine is chosen, and does not come back', async () => {
+    const h = await mount(loadFixture('techniques'));
+    window.ApiClient.networkCheck = async () => ({ success: true, hostId: 'web', service: 'web', findings: [] });
+    const notice = () => root(h).querySelector('.network-view-notice').textContent;
+    await click(h, '[data-panel-host="web"] [data-action="check"]');
+    assert.equal(notice(), NO_FINDINGS_TEXT);
+    await click(h, '[data-choose="web01"]');
+    assert.equal(notice(), '');
+    await click(h, '[data-choose="web"]');
+    assert.equal(notice(), '');
+    h.end();
 });
