@@ -8,20 +8,20 @@ A night crossing on a small cargo ship. Someone aboard is pushing her off course
 
 | Metric | Value |
 |---|---|
-| Story aims | 6 |
-| Total tasks | 18 (7 optional) |
+| Story aims | 10 |
+| Total tasks | 23 (12 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 34 |
 | AND-gate convergences | 0 |
 | Rooms | 15 |
 | Puzzle graph nodes / edges | 80 / 127 |
-| Story graph nodes / edges | 6 / 0 |
+| Story graph nodes / edges | 20 / 10 |
 
 ## Critical Path
 
-0 hops through story aims — minimum mandatory sequence to reach mission completion:
+1 hops through story aims — minimum mandatory sequence to reach mission completion:
 
-****
+**Knock out Beatrix Lund → Favour for Beatrix**
 
 ## How to Read These Diagrams
 
@@ -317,13 +317,39 @@ flowchart TD
   aim_s_verdicts{{"Judge each of the five"}}
   aim_s_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_s_hold_course{{"Stop the rite"}}
-  aim_s_favours{{"Favours"}}
+  aim_s_fav_dev{{"Favour for Dev"}}
+  aim_s_fav_joan{{"Favour for Joan"}}
+  aim_s_fav_conor{{"Favour for Conor"}}
+  aim_s_fav_luis{{"Favour for Luis"}}
+  aim_s_fav_beatrix{{"Favour for Beatrix"}}
+  story_knock_out_dev_raman>"Knock out Dev Raman"]
+  story_talk_to_dev_raman>"Talk to Dev Raman"]
+  story_knock_out_joan_kettering>"Knock out Joan Kettering"]
+  story_talk_to_joan_kettering>"Talk to Joan Kettering"]
+  story_knock_out_conor_devlin>"Knock out Conor Devlin"]
+  story_talk_to_conor_devlin>"Talk to Conor Devlin"]
+  story_knock_out_luis_ferreira>"Knock out Luis Ferreira"]
+  story_talk_to_luis_ferreira>"Talk to Luis Ferreira"]
+  story_knock_out_beatrix_lund>"Knock out Beatrix Lund"]
+  story_talk_to_beatrix_lund>"Talk to Beatrix Lund"]
 
+  story_knock_out_dev_raman -.->|s_fav_dev_agreed| aim_s_fav_dev
+  story_talk_to_dev_raman -.->|s_fav_dev_agreed| aim_s_fav_dev
+  story_knock_out_joan_kettering -.->|s_fav_joan_agreed| aim_s_fav_joan
+  story_talk_to_joan_kettering -.->|s_fav_joan_agreed| aim_s_fav_joan
+  story_knock_out_conor_devlin -.->|s_fav_conor_agreed| aim_s_fav_conor
+  story_talk_to_conor_devlin -.->|s_fav_conor_agreed| aim_s_fav_conor
+  story_knock_out_luis_ferreira -.->|s_fav_luis_agreed| aim_s_fav_luis
+  story_talk_to_luis_ferreira -.->|s_fav_luis_agreed| aim_s_fav_luis
+  story_knock_out_beatrix_lund -.->|s_fav_beatrix_agreed| aim_s_fav_beatrix
+  story_talk_to_beatrix_lund -.->|s_fav_beatrix_agreed| aim_s_fav_beatrix
 
-  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_favours aim
+  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_fav_dev,aim_s_fav_joan,aim_s_fav_conor,aim_s_fav_luis aim
+  class aim_s_fav_beatrix,story_knock_out_beatrix_lund critical
+  class story_knock_out_dev_raman,story_talk_to_dev_raman,story_knock_out_joan_kettering,story_talk_to_joan_kettering,story_knock_out_conor_devlin,story_talk_to_conor_devlin,story_knock_out_luis_ferreira,story_talk_to_luis_ferreira,story_talk_to_beatrix_lund action
 
   classDef optional stroke-dasharray:5 2
-  class aim_s_favours optional
+  class aim_s_fav_dev,aim_s_fav_joan,aim_s_fav_conor,aim_s_fav_luis optional
 ```
 
 ## Story + Puzzle (Integrated)
@@ -437,7 +463,21 @@ flowchart TD
   aim_s_verdicts{{"Judge each of the five"}}
   aim_s_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_s_hold_course{{"Stop the rite"}}
-  aim_s_favours{{"Favours"}}
+  aim_s_fav_dev{{"Favour for Dev"}}
+  aim_s_fav_joan{{"Favour for Joan"}}
+  aim_s_fav_conor{{"Favour for Conor"}}
+  aim_s_fav_luis{{"Favour for Luis"}}
+  aim_s_fav_beatrix{{"Favour for Beatrix"}}
+  story_knock_out_dev_raman>"Knock out Dev Raman"]
+  story_talk_to_dev_raman>"Talk to Dev Raman"]
+  story_knock_out_joan_kettering>"Knock out Joan Kettering"]
+  story_talk_to_joan_kettering>"Talk to Joan Kettering"]
+  story_knock_out_conor_devlin>"Knock out Conor Devlin"]
+  story_talk_to_conor_devlin>"Talk to Conor Devlin"]
+  story_knock_out_luis_ferreira>"Knock out Luis Ferreira"]
+  story_talk_to_luis_ferreira>"Talk to Luis Ferreira"]
+  story_knock_out_beatrix_lund>"Knock out Beatrix Lund"]
+  story_talk_to_beatrix_lund>"Talk to Beatrix Lund"]
 
   door_engine_control --> engine_control
   door_foredeck --> foredeck
@@ -566,6 +606,16 @@ flowchart TD
   weak_satlink_terminal_signin_crew_login -->|grants session| lock_satlink_terminal
   weak_engine_pc_signin_ship_login -->|grants session| lock_engine_pc
   weak_scanner_pc_console_scanner_maker -->|grants session| lock_scanner_pc
+  story_knock_out_dev_raman -.->|s_fav_dev_agreed| aim_s_fav_dev
+  story_talk_to_dev_raman -.->|s_fav_dev_agreed| aim_s_fav_dev
+  story_knock_out_joan_kettering -.->|s_fav_joan_agreed| aim_s_fav_joan
+  story_talk_to_joan_kettering -.->|s_fav_joan_agreed| aim_s_fav_joan
+  story_knock_out_conor_devlin -.->|s_fav_conor_agreed| aim_s_fav_conor
+  story_talk_to_conor_devlin -.->|s_fav_conor_agreed| aim_s_fav_conor
+  story_knock_out_luis_ferreira -.->|s_fav_luis_agreed| aim_s_fav_luis
+  story_talk_to_luis_ferreira -.->|s_fav_luis_agreed| aim_s_fav_luis
+  story_knock_out_beatrix_lund -.->|s_fav_beatrix_agreed| aim_s_fav_beatrix
+  story_talk_to_beatrix_lund -.->|s_fav_beatrix_agreed| aim_s_fav_beatrix
   door_foredeck -.-> aim_s_deck
 
   class door_engine_control,door_foredeck,lock_conor_toolbox,lock_display_case,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_spares_locker,lock_mess_pc,lock_beatrix_camera_bag,lock_galley_tablet,lock_luis_cash_tin,lock_engine_pc,lock_joan_laptop,lock_bunk_drawer_dev,lock_case_dev,lock_bunk_drawer_conor,lock_case_conor,lock_bunk_drawer_luis,lock_bunk_drawer_beatrix,jack_corridor_port_brg,jack_corridor_port_eng,jack_corridor_port_rad,jack_corridor_port_wif,jack_corridor_port_spare,weak_autopilot_pc_maintenance_maker_login,weak_galley_tablet_screen_tablet_screen,weak_joan_laptop_files_old_share,weak_satlink_terminal_signin_crew_login,weak_engine_pc_signin_ship_login,weak_scanner_pc_console_scanner_maker,wifiap_crew_ap lock
@@ -573,10 +623,12 @@ flowchart TD
   class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_radio_watch,signin_luis,signin_beatrix,signin_engine_laptop,device_s_found_drop_box,device_s_role_drop_box,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class log_door_log,log_camera_stills,log_crew_orders note
   class reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
-  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_favours aim
+  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_fav_dev,aim_s_fav_joan,aim_s_fav_conor,aim_s_fav_luis aim
+  class aim_s_fav_beatrix,story_knock_out_beatrix_lund critical
+  class story_knock_out_dev_raman,story_talk_to_dev_raman,story_knock_out_joan_kettering,story_talk_to_joan_kettering,story_knock_out_conor_devlin,story_talk_to_conor_devlin,story_knock_out_luis_ferreira,story_talk_to_luis_ferreira,story_talk_to_beatrix_lund action
 
   classDef optional stroke-dasharray:5 2
-  class aim_s_favours optional
+  class aim_s_fav_dev,aim_s_fav_joan,aim_s_fav_conor,aim_s_fav_luis optional
   class node_start start
 ```
 
