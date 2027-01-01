@@ -273,14 +273,14 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === beatrix_where ===
 {
-- pq_beatrix_wants == "key_bells": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "key_towns": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "int_diving": Beatrix Lund: Look on the open deck. That's where I last saw it.
-- pq_beatrix_wants == "int_finds": Beatrix Lund: Try the radio room. That's where I last saw it.
-- pq_beatrix_wants == "int_songs": Beatrix Lund: Try the mess. That's where I last saw it.
-- pq_beatrix_wants == "int_bottles": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "int_lighthouses": Beatrix Lund: Try the radio room. That's where I last saw it.
-- pq_beatrix_wants == "int_charts": Beatrix Lund: Try the bridge. That's where I last saw it.
+- pq_beatrix_wants == "key_bells": Beatrix Lund: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "key_towns": Beatrix Lund: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "int_diving": Beatrix Lund: Try the gear chest on the open deck. That's where I last saw it.
+- pq_beatrix_wants == "int_finds": Beatrix Lund: Try the spares locker in the radio room. That's where I last saw it.
+- pq_beatrix_wants == "int_songs": Beatrix Lund: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_beatrix_wants == "int_bottles": Beatrix Lund: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_beatrix_wants == "int_lighthouses": Beatrix Lund: Try the spares locker in the radio room. That's where I last saw it.
+- pq_beatrix_wants == "int_charts": Beatrix Lund: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 

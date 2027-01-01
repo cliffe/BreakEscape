@@ -49,6 +49,10 @@ VAR c_weather = false
     ~ c_picks = true
     Kit Barlow: You again, mate. What is it this time?
     -> warm
+- kit_asked_cabins:
+    // They have talked about the cabins in person, so he knows who is ringing.
+    Kit Barlow: Oh, it's you, mate. Make it quick, I'm meant to be working.
+    -> open
 }
 Kit Barlow: Kit here. Make it quick, I'm meant to be working.
 -> open

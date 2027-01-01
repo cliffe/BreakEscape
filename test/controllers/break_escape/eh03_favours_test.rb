@@ -211,14 +211,14 @@ module BreakEscape
 
     # Interests clue => [relic item, room id, the words for the room].
     WHERE = {
-      'key_bells' => ['relic_bell', 'captain_cabin', "Try the captain's cabin."],
-      'key_towns' => ['relic_village', 'captain_cabin', "Try the captain's cabin."],
-      'int_diving' => ['relic_helmet', 'open_deck', 'Look on the open deck.'],
-      'int_finds' => ['relic_amphora', 'radio_room', 'Try the radio room.'],
-      'int_songs' => ['relic_concertina', 'mess', 'Try the mess.'],
-      'int_bottles' => ['relic_bottle_ship', 'captain_cabin', "Try the captain's cabin."],
-      'int_lighthouses' => ['relic_lighthouse', 'radio_room', 'Try the radio room.'],
-      'int_charts' => ['relic_chart', 'bridge', 'Try the bridge.']
+      'key_bells' => ['relic_bell', 'captain_cabin', "Try the glass case in the captain's cabin."],
+      'key_towns' => ['relic_village', 'captain_cabin', "Try the bookcase in the captain's cabin."],
+      'int_diving' => ['relic_helmet', 'open_deck', 'Try the gear chest on the open deck.'],
+      'int_finds' => ['relic_amphora', 'radio_room', 'Try the spares locker in the radio room.'],
+      'int_songs' => ['relic_concertina', 'mess', "Try the bosun's locker in the mess."],
+      'int_bottles' => ['relic_bottle_ship', 'captain_cabin', "Try the glass case in the captain's cabin."],
+      'int_lighthouses' => ['relic_lighthouse', 'radio_room', 'Try the spares locker in the radio room.'],
+      'int_charts' => ['relic_chart', 'bridge', 'Try the chart drawer on the bridge.']
     }.freeze
 
     def strings(node, found = [])

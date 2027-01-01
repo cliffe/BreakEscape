@@ -239,14 +239,14 @@ If Conor's one of them, that tone calls up whatever's down there, and nobody ash
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === conor_where ===
 {
-- pq_conor_wants == "key_bells": Conor Devlin: Try the captain's cabin. That's where I last saw it.
-- pq_conor_wants == "key_towns": Conor Devlin: Try the captain's cabin. That's where I last saw it.
-- pq_conor_wants == "int_diving": Conor Devlin: Look on the open deck. That's where I last saw it.
-- pq_conor_wants == "int_finds": Conor Devlin: Try the radio room. That's where I last saw it.
-- pq_conor_wants == "int_songs": Conor Devlin: Try the mess. That's where I last saw it.
-- pq_conor_wants == "int_bottles": Conor Devlin: Try the captain's cabin. That's where I last saw it.
-- pq_conor_wants == "int_lighthouses": Conor Devlin: Try the radio room. That's where I last saw it.
-- pq_conor_wants == "int_charts": Conor Devlin: Try the bridge. That's where I last saw it.
+- pq_conor_wants == "key_bells": Conor Devlin: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_conor_wants == "key_towns": Conor Devlin: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_conor_wants == "int_diving": Conor Devlin: Try the gear chest on the open deck. That's where I last saw it.
+- pq_conor_wants == "int_finds": Conor Devlin: Try the spares locker in the radio room. That's where I last saw it.
+- pq_conor_wants == "int_songs": Conor Devlin: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_conor_wants == "int_bottles": Conor Devlin: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_conor_wants == "int_lighthouses": Conor Devlin: Try the spares locker in the radio room. That's where I last saw it.
+- pq_conor_wants == "int_charts": Conor Devlin: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 

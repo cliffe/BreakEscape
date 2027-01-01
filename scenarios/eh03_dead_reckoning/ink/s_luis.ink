@@ -230,11 +230,10 @@ Luis Ferreira: The Wi-Fi's only any good in here, so my phone never leaves the m
 === doing_ask ===
 Luis Ferreira: And the fish in the cold store has gone off, my friend. It's in a pail at the stern rail.
 Luis Ferreira: Tip it over the side before it stinks the mess out. Kit has the stern light to fix tonight, so leave him a clean deck. #set_global:s_phone_kit_stern_light:true
-Luis Ferreira: Do both, and I'll see you're paid for it, my friend.
 { s_favour_mythos:
-    Narrator: Luis will give you 1,400 Mythos tokens.
+    Luis Ferreira: Do both, and I'll pay you 1,400 Mythos tokens, my friend.
 - else:
-    Narrator: Luis will give you a sponge cake.
+    Luis Ferreira: Do both, and there's a sponge cake in it for you, my friend.
 }
 -> doing_choice
 
@@ -251,14 +250,14 @@ If Luis is one of them, I'll be feeding whatever follows the ship. And Kit has t
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === luis_where ===
 {
-- pq_luis_wants == "key_bells": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
-- pq_luis_wants == "key_towns": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
-- pq_luis_wants == "int_diving": Luis Ferreira: Look on the open deck. That's where I last saw it.
-- pq_luis_wants == "int_finds": Luis Ferreira: Try the radio room. That's where I last saw it.
-- pq_luis_wants == "int_songs": Luis Ferreira: Try the mess. That's where I last saw it.
-- pq_luis_wants == "int_bottles": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
-- pq_luis_wants == "int_lighthouses": Luis Ferreira: Try the radio room. That's where I last saw it.
-- pq_luis_wants == "int_charts": Luis Ferreira: Try the bridge. That's where I last saw it.
+- pq_luis_wants == "key_bells": Luis Ferreira: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_luis_wants == "key_towns": Luis Ferreira: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_luis_wants == "int_diving": Luis Ferreira: Try the gear chest on the open deck. That's where I last saw it.
+- pq_luis_wants == "int_finds": Luis Ferreira: Try the spares locker in the radio room. That's where I last saw it.
+- pq_luis_wants == "int_songs": Luis Ferreira: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_luis_wants == "int_bottles": Luis Ferreira: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_luis_wants == "int_lighthouses": Luis Ferreira: Try the spares locker in the radio room. That's where I last saw it.
+- pq_luis_wants == "int_charts": Luis Ferreira: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 

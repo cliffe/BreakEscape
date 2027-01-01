@@ -230,14 +230,14 @@ If Dev's one of them, I'll have steered everyone aboard off the captain's line, 
 // Where the keepsake is. All five say the same sentence for the same thing; it sets nothing.
 === dev_where ===
 {
-- pq_dev_wants == "key_bells": Dev Raman: Try the captain's cabin. That's where I last saw it.
-- pq_dev_wants == "key_towns": Dev Raman: Try the captain's cabin. That's where I last saw it.
-- pq_dev_wants == "int_diving": Dev Raman: Look on the open deck. That's where I last saw it.
-- pq_dev_wants == "int_finds": Dev Raman: Try the radio room. That's where I last saw it.
-- pq_dev_wants == "int_songs": Dev Raman: Try the mess. That's where I last saw it.
-- pq_dev_wants == "int_bottles": Dev Raman: Try the captain's cabin. That's where I last saw it.
-- pq_dev_wants == "int_lighthouses": Dev Raman: Try the radio room. That's where I last saw it.
-- pq_dev_wants == "int_charts": Dev Raman: Try the bridge. That's where I last saw it.
+- pq_dev_wants == "key_bells": Dev Raman: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_dev_wants == "key_towns": Dev Raman: Try the bookcase in the captain's cabin. That's where I last saw it.
+- pq_dev_wants == "int_diving": Dev Raman: Try the gear chest on the open deck. That's where I last saw it.
+- pq_dev_wants == "int_finds": Dev Raman: Try the spares locker in the radio room. That's where I last saw it.
+- pq_dev_wants == "int_songs": Dev Raman: Try the bosun's locker in the mess. That's where I last saw it.
+- pq_dev_wants == "int_bottles": Dev Raman: Try the glass case in the captain's cabin. That's where I last saw it.
+- pq_dev_wants == "int_lighthouses": Dev Raman: Try the spares locker in the radio room. That's where I last saw it.
+- pq_dev_wants == "int_charts": Dev Raman: Try the chart drawer on the bridge. That's where I last saw it.
 }
 ->->
 
