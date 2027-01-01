@@ -427,3 +427,27 @@ test('till: the price list is dated by the log\'s last price-list update', () =>
     }
     assert.ok(n > 100, String(n));
 });
+
+test('till: a day\'s receipt numbers are the same whichever day they are read', () => {
+    let n = 0;
+    for (const row of rowsOf('till')) {
+        const seen = new Map();
+        for (let i = 0; i < 20; i++) {
+            const fs = till(row, `${new Date(Date.UTC(2026, 11, 18) + i * DAY).toISOString().slice(0, 10)} 22:00`);
+            for (const f of FS.nodeAt(fs, ['var', 'spool', 'harbourpos']).children) {
+                if (seen.has(f.name)) { assert.deepEqual(f.lines, seen.get(f.name), `${row.id} ${f.name}`); n++; }
+                seen.set(f.name, f.lines);
+            }
+        }
+    }
+    assert.ok(n > 100, String(n));
+});
+
+test('till: stamps are VAT exempt, not zero rated', () => {
+    let n = 0;
+    for (const row of rowsOf('till')) {
+        const plu = FS.nodeAt(till(row, '2027-02-03 12:00'), ['var', 'lib', 'harbourpos', 'plu.csv']).lines;
+        for (const l of plu.filter(x => /stamp/.test(x))) { assert.match(l, /,exempt$/); n++; }
+    }
+    assert.ok(n > 0);
+});

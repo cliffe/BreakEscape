@@ -183,7 +183,7 @@ code,item,price,vat_rate
 1017,Chocolate bar,1.25,20.0
 1020,Newspaper,2.20,0.0
 1022,Postcard,0.80,20.0
-1024,First class stamp,1.65,0.0
+1024,First class stamp,1.65,exempt
 1027,Umbrella,9.99,20.0
 1031,Tote bag,0.50,20.0
 1035,Pint of milk,0.75,0.0
@@ -223,100 +223,100 @@ code,item,price,vat_rate
 
 --- /var/spool/harbourpos/receipts-2026-12-30.log
 # Lane 2 receipts for 2026-12-30: time, receipt, items, total, paid by
-08:34  R34300  2 item(s)  £2.85  contactless
-08:40  R34301  1 item(s)  £0.50  contactless
-08:43  R34302  2 item(s)  £5.85  contactless
-09:05  R34303  2 item(s)  £4.50  card
-09:11  R34304  1 item(s)  £1.75  contactless
-09:12  R34305  4 item(s)  £14.74  cash
-09:21  R34306  2 item(s)  £2.90  cash
-09:44  R34307  1 item(s)  £2.20  cash
-09:56  R34308  2 item(s)  £2.90  card
-10:10  R34309  3 item(s)  £6.65  contactless
-10:24  R34310  1 item(s)  £9.99  contactless
-10:46  R34311  2 item(s)  £6.35  contactless
-10:47  R34312  1 item(s)  £0.80  card
-11:05  R34313  4 item(s)  £15.24  card
-11:20  R34314  4 item(s)  £6.20  contactless
-11:29  R34315  2 item(s)  £2.60  card
-11:43  R34316  1 item(s)  £3.95  card
-11:53  R34317  1 item(s)  £3.95  card
-11:55  R34318  1 item(s)  £0.50  card
-12:07  R34319  1 item(s)  £1.90  card
-12:15  R34320  1 item(s)  £2.60  contactless
-12:16  R34321  1 item(s)  £2.40  contactless
-12:18  R34322  1 item(s)  £2.20  cash
-12:33  R34323  2 item(s)  £5.75  contactless
-12:35  R34324  2 item(s)  £2.50  contactless
-12:36  R34325  4 item(s)  £11.10  cash
-12:54  R34326  4 item(s)  £22.88  cash
-13:02  R34327  1 item(s)  £0.80  card
-13:13  R34328  2 item(s)  £13.94  cash
-13:23  R34329  1 item(s)  £3.95  cash
-13:29  R34330  1 item(s)  £0.80  contactless
-13:37  R34331  2 item(s)  £3.55  card
-13:40  R34332  3 item(s)  £22.38  card
-13:42  R34333  3 item(s)  £14.39  card
-13:58  R34334  3 item(s)  £12.69  card
-14:01  R34335  1 item(s)  £0.50  cash
-14:02  R34336  2 item(s)  £12.39  contactless
-14:10  R34337  2 item(s)  £3.45  card
-14:11  R34338  1 item(s)  £1.25  card
-14:16  R34339  1 item(s)  £0.80  card
-14:29  R34340  3 item(s)  £4.70  card
-14:49  R34341  1 item(s)  £1.90  contactless
-14:52  R34342  1 item(s)  £2.20  contactless
-15:00  R34343  1 item(s)  £0.75  cash
-15:11  R34344  2 item(s)  £10.49  card
-15:22  R34345  3 item(s)  £5.60  card
-16:03  R34346  4 item(s)  £8.90  card
-16:10  R34347  1 item(s)  £2.40  card
-16:27  R34348  3 item(s)  £22.08  card
-16:49  R34349  3 item(s)  £9.15  card
+08:34  R226784  2 item(s)  £2.85  contactless
+08:40  R226785  1 item(s)  £0.50  contactless
+08:43  R226786  2 item(s)  £5.85  contactless
+09:05  R226787  2 item(s)  £4.50  card
+09:11  R226788  1 item(s)  £1.75  contactless
+09:12  R226789  4 item(s)  £14.74  cash
+09:21  R226790  2 item(s)  £2.90  cash
+09:44  R226791  1 item(s)  £2.20  cash
+09:56  R226792  2 item(s)  £2.90  card
+10:10  R226793  3 item(s)  £6.65  contactless
+10:24  R226794  1 item(s)  £9.99  contactless
+10:46  R226795  2 item(s)  £6.35  contactless
+10:47  R226796  1 item(s)  £0.80  card
+11:05  R226797  4 item(s)  £15.24  card
+11:20  R226798  4 item(s)  £6.20  contactless
+11:29  R226799  2 item(s)  £2.60  card
+11:43  R226800  1 item(s)  £3.95  card
+11:53  R226801  1 item(s)  £3.95  card
+11:55  R226802  1 item(s)  £0.50  card
+12:07  R226803  1 item(s)  £1.90  card
+12:15  R226804  1 item(s)  £2.60  contactless
+12:16  R226805  1 item(s)  £2.40  contactless
+12:18  R226806  1 item(s)  £2.20  cash
+12:33  R226807  2 item(s)  £5.75  contactless
+12:35  R226808  2 item(s)  £2.50  contactless
+12:36  R226809  4 item(s)  £11.10  cash
+12:54  R226810  4 item(s)  £22.88  cash
+13:02  R226811  1 item(s)  £0.80  card
+13:13  R226812  2 item(s)  £13.94  cash
+13:23  R226813  1 item(s)  £3.95  cash
+13:29  R226814  1 item(s)  £0.80  contactless
+13:37  R226815  2 item(s)  £3.55  card
+13:40  R226816  3 item(s)  £22.38  card
+13:42  R226817  3 item(s)  £14.39  card
+13:58  R226818  3 item(s)  £12.69  card
+14:01  R226819  1 item(s)  £0.50  cash
+14:02  R226820  2 item(s)  £12.39  contactless
+14:10  R226821  2 item(s)  £3.45  card
+14:11  R226822  1 item(s)  £1.25  card
+14:16  R226823  1 item(s)  £0.80  card
+14:29  R226824  3 item(s)  £4.70  card
+14:49  R226825  1 item(s)  £1.90  contactless
+14:52  R226826  1 item(s)  £2.20  contactless
+15:00  R226827  1 item(s)  £0.75  cash
+15:11  R226828  2 item(s)  £10.49  card
+15:22  R226829  3 item(s)  £5.60  card
+16:03  R226830  4 item(s)  £8.90  card
+16:10  R226831  1 item(s)  £2.40  card
+16:27  R226832  3 item(s)  £22.08  card
+16:49  R226833  3 item(s)  £9.15  card
 
 --- /var/spool/harbourpos/receipts-2026-12-31.log
 # Lane 2 receipts for 2026-12-31: time, receipt, items, total, paid by
-08:32  R34350  2 item(s)  £2.50  contactless
-08:40  R34351  2 item(s)  £2.50  card
-09:07  R34352  4 item(s)  £5.45  card
-09:14  R34353  3 item(s)  £5.35  contactless
-09:14  R34354  3 item(s)  £6.80  card
-09:45  R34355  1 item(s)  £2.60  card
-09:48  R34356  1 item(s)  £2.40  card
-10:11  R34357  2 item(s)  £2.60  contactless
-11:21  R34358  4 item(s)  £8.65  card
-11:31  R34359  2 item(s)  £10.79  card
-11:38  R34360  4 item(s)  £7.30  card
-11:42  R34361  2 item(s)  £4.15  card
-11:48  R34362  4 item(s)  £10.40  contactless
-11:48  R34363  1 item(s)  £2.60  cash
-11:50  R34364  1 item(s)  £3.95  cash
-11:51  R34365  1 item(s)  £2.40  card
-12:08  R34366  2 item(s)  £2.90  contactless
-12:10  R34367  2 item(s)  £5.20  cash
-12:16  R34368  2 item(s)  £2.90  card
-12:17  R34369  3 item(s)  £21.23  contactless
-12:43  R34370  1 item(s)  £1.65  contactless
-13:16  R34371  3 item(s)  £5.05  card
-13:32  R34372  3 item(s)  £6.75  card
-13:42  R34373  1 item(s)  £2.60  contactless
-13:47  R34374  4 item(s)  £8.80  card
-13:57  R34375  2 item(s)  £4.00  card
-13:58  R34376  2 item(s)  £3.75  contactless
-14:00  R34377  3 item(s)  £6.60  card
-14:06  R34378  1 item(s)  £1.25  cash
-14:35  R34379  2 item(s)  £3.45  contactless
-14:37  R34380  1 item(s)  £0.75  contactless
-14:38  R34381  1 item(s)  £0.50  card
-14:46  R34382  4 item(s)  £8.60  contactless
-15:29  R34383  3 item(s)  £3.40  cash
-15:37  R34384  4 item(s)  £23.48  contactless
-15:42  R34385  1 item(s)  £2.20  cash
-15:44  R34386  3 item(s)  £6.50  card
-15:47  R34387  4 item(s)  £8.40  card
-16:05  R34388  1 item(s)  £1.90  contactless
-16:15  R34389  1 item(s)  £0.80  contactless
-16:58  R34390  4 item(s)  £15.64  contactless
+08:32  R226834  2 item(s)  £2.50  contactless
+08:40  R226835  2 item(s)  £2.50  card
+09:07  R226836  4 item(s)  £5.45  card
+09:14  R226837  3 item(s)  £5.35  contactless
+09:14  R226838  3 item(s)  £6.80  card
+09:45  R226839  1 item(s)  £2.60  card
+09:48  R226840  1 item(s)  £2.40  card
+10:11  R226841  2 item(s)  £2.60  contactless
+11:21  R226842  4 item(s)  £8.65  card
+11:31  R226843  2 item(s)  £10.79  card
+11:38  R226844  4 item(s)  £7.30  card
+11:42  R226845  2 item(s)  £4.15  card
+11:48  R226846  4 item(s)  £10.40  contactless
+11:48  R226847  1 item(s)  £2.60  cash
+11:50  R226848  1 item(s)  £3.95  cash
+11:51  R226849  1 item(s)  £2.40  card
+12:08  R226850  2 item(s)  £2.90  contactless
+12:10  R226851  2 item(s)  £5.20  cash
+12:16  R226852  2 item(s)  £2.90  card
+12:17  R226853  3 item(s)  £21.23  contactless
+12:43  R226854  1 item(s)  £1.65  contactless
+13:16  R226855  3 item(s)  £5.05  card
+13:32  R226856  3 item(s)  £6.75  card
+13:42  R226857  1 item(s)  £2.60  contactless
+13:47  R226858  4 item(s)  £8.80  card
+13:57  R226859  2 item(s)  £4.00  card
+13:58  R226860  2 item(s)  £3.75  contactless
+14:00  R226861  3 item(s)  £6.60  card
+14:06  R226862  1 item(s)  £1.25  cash
+14:35  R226863  2 item(s)  £3.45  contactless
+14:37  R226864  1 item(s)  £0.75  contactless
+14:38  R226865  1 item(s)  £0.50  card
+14:46  R226866  4 item(s)  £8.60  contactless
+15:29  R226867  3 item(s)  £3.40  cash
+15:37  R226868  4 item(s)  £23.48  contactless
+15:42  R226869  1 item(s)  £2.20  cash
+15:44  R226870  3 item(s)  £6.50  card
+15:47  R226871  4 item(s)  £8.40  card
+16:05  R226872  1 item(s)  £1.90  contactless
+16:15  R226873  1 item(s)  £0.80  contactless
+16:58  R226874  4 item(s)  £15.64  contactless
 
 --- ps
 1 0 root Dec16 /sbin/init
@@ -531,7 +531,7 @@ code,item,price,vat_rate
 1017,Chocolate bar,1.25,20.0
 1020,Newspaper,2.20,0.0
 1022,Postcard,0.80,20.0
-1024,First class stamp,1.65,0.0
+1024,First class stamp,1.65,exempt
 1027,Umbrella,9.99,20.0
 1031,Tote bag,0.50,20.0
 1035,Pint of milk,0.75,0.0
@@ -569,47 +569,47 @@ code,item,price,vat_rate
 
 --- /var/spool/harbourpos/receipts-2026-12-31.log
 # Lane 2 receipts for 2026-12-31: time, receipt, items, total, paid by
-08:32  R34341  2 item(s)  £2.50  contactless
-08:40  R34342  2 item(s)  £2.50  card
-09:07  R34343  4 item(s)  £5.45  card
-09:14  R34344  3 item(s)  £5.35  contactless
-09:14  R34345  3 item(s)  £6.80  card
-09:45  R34346  1 item(s)  £2.60  card
-09:48  R34347  1 item(s)  £2.40  card
-10:11  R34348  2 item(s)  £2.60  contactless
-11:21  R34349  4 item(s)  £8.65  card
-11:31  R34350  2 item(s)  £10.79  card
-11:38  R34351  4 item(s)  £7.30  card
-11:42  R34352  2 item(s)  £4.15  card
-11:48  R34353  4 item(s)  £10.40  contactless
-11:48  R34354  1 item(s)  £2.60  cash
-11:50  R34355  1 item(s)  £3.95  cash
-11:51  R34356  1 item(s)  £2.40  card
-12:08  R34357  2 item(s)  £2.90  contactless
-12:10  R34358  2 item(s)  £5.20  cash
-12:16  R34359  2 item(s)  £2.90  card
-12:17  R34360  3 item(s)  £21.23  contactless
-12:43  R34361  1 item(s)  £1.65  contactless
-13:16  R34362  3 item(s)  £5.05  card
-13:32  R34363  3 item(s)  £6.75  card
-13:42  R34364  1 item(s)  £2.60  contactless
-13:47  R34365  4 item(s)  £8.80  card
-13:57  R34366  2 item(s)  £4.00  card
-13:58  R34367  2 item(s)  £3.75  contactless
-14:00  R34368  3 item(s)  £6.60  card
-14:06  R34369  1 item(s)  £1.25  cash
-14:35  R34370  2 item(s)  £3.45  contactless
-14:37  R34371  1 item(s)  £0.75  contactless
-14:38  R34372  1 item(s)  £0.50  card
-14:46  R34373  4 item(s)  £8.60  contactless
-15:29  R34374  3 item(s)  £3.40  cash
-15:37  R34375  4 item(s)  £23.48  contactless
-15:42  R34376  1 item(s)  £2.20  cash
-15:44  R34377  3 item(s)  £6.50  card
-15:47  R34378  4 item(s)  £8.40  card
-16:05  R34379  1 item(s)  £1.90  contactless
-16:15  R34380  1 item(s)  £0.80  contactless
-16:58  R34381  4 item(s)  £15.64  contactless
+08:32  R226834  2 item(s)  £2.50  contactless
+08:40  R226835  2 item(s)  £2.50  card
+09:07  R226836  4 item(s)  £5.45  card
+09:14  R226837  3 item(s)  £5.35  contactless
+09:14  R226838  3 item(s)  £6.80  card
+09:45  R226839  1 item(s)  £2.60  card
+09:48  R226840  1 item(s)  £2.40  card
+10:11  R226841  2 item(s)  £2.60  contactless
+11:21  R226842  4 item(s)  £8.65  card
+11:31  R226843  2 item(s)  £10.79  card
+11:38  R226844  4 item(s)  £7.30  card
+11:42  R226845  2 item(s)  £4.15  card
+11:48  R226846  4 item(s)  £10.40  contactless
+11:48  R226847  1 item(s)  £2.60  cash
+11:50  R226848  1 item(s)  £3.95  cash
+11:51  R226849  1 item(s)  £2.40  card
+12:08  R226850  2 item(s)  £2.90  contactless
+12:10  R226851  2 item(s)  £5.20  cash
+12:16  R226852  2 item(s)  £2.90  card
+12:17  R226853  3 item(s)  £21.23  contactless
+12:43  R226854  1 item(s)  £1.65  contactless
+13:16  R226855  3 item(s)  £5.05  card
+13:32  R226856  3 item(s)  £6.75  card
+13:42  R226857  1 item(s)  £2.60  contactless
+13:47  R226858  4 item(s)  £8.80  card
+13:57  R226859  2 item(s)  £4.00  card
+13:58  R226860  2 item(s)  £3.75  contactless
+14:00  R226861  3 item(s)  £6.60  card
+14:06  R226862  1 item(s)  £1.25  cash
+14:35  R226863  2 item(s)  £3.45  contactless
+14:37  R226864  1 item(s)  £0.75  contactless
+14:38  R226865  1 item(s)  £0.50  card
+14:46  R226866  4 item(s)  £8.60  contactless
+15:29  R226867  3 item(s)  £3.40  cash
+15:37  R226868  4 item(s)  £23.48  contactless
+15:42  R226869  1 item(s)  £2.20  cash
+15:44  R226870  3 item(s)  £6.50  card
+15:47  R226871  4 item(s)  £8.40  card
+16:05  R226872  1 item(s)  £1.90  contactless
+16:15  R226873  1 item(s)  £0.80  contactless
+16:58  R226874  4 item(s)  £15.64  contactless
 
 --- ps
 1 0 root Dec16 /sbin/init

@@ -167,7 +167,7 @@ const T = Object.freeze({
         items: [['Tea', '1.80', '20.0'], ['Coffee', '2.40', '20.0'], ['Hot chocolate', '2.60', '20.0'], ['Bottled water', '1.20', '20.0'],
             ['Orange juice', '1.90', '20.0'], ['Sandwich', '3.95', '0.0'], ['Sausage roll', '2.10', '20.0'], ['Flapjack', '1.75', '0.0'],
             ['Crisps', '1.10', '20.0'], ['Chocolate bar', '1.25', '20.0'], ['Newspaper', '2.20', '0.0'], ['Postcard', '0.80', '20.0'],
-            ['First class stamp', '1.65', '0.0'], ['Umbrella', '9.99', '20.0'], ['Tote bag', '0.50', '20.0'], ['Pint of milk', '0.75', '0.0']],
+            ['First class stamp', '1.65', 'exempt'], ['Umbrella', '9.99', '20.0'], ['Tote bag', '0.50', '20.0'], ['Pint of milk', '0.75', '0.0']],
         receiptsHead: '# Lane <lane> receipts for <date>: time, receipt, items, total, paid by',
         sale: '<time>  R<receipt>  <items> item(s)  £<total>  <tender>',
         tender: ['card', 'card', 'card', 'contactless', 'contactless', 'cash'],
@@ -636,6 +636,10 @@ function kindLines(isoOf, now) {
     return { add, lines };
 }
 
+/** The day receipt numbers are counted from, and how far either side of it they are counted. */
+const RECEIPT_DAY0 = daysFrom(2025, 1, 1);
+const RECEIPT_SPAN = 3650;
+
 /**
  * A shop till running Harbour POS: the lane program, the program that drives its printer, scanner and customer
  * display, the touch screen, the price list and the day's receipts. Receipts, the end-of-day totals and the price
@@ -658,12 +662,21 @@ function tillDress({ R, now, clock }) {
     const hoursOf = (abs) => (short(abs) ? [10 * 3600, 16 * 3600] : [8 * 3600 + 1800, 17 * 3600]);
     // A day's trading is on the till only when it has been up since before that day's opening
     const wasUp = (abs) => clock.boot < abs * 86400 + hoursOf(abs)[0];
+    // How many sales a day has, the first draw of that day's own stream
+    const countOf = (abs, rd = R(`till:sales:${abs}`)) => (isChristmasDay(abs) ? 0 : short(abs) ? rd.int(14, 24) : rd.int(28, 50));
+    // A day's first receipt number: every sale since RECEIPT_DAY0 counted, so it reads the same whichever day it is seen
+    const firstReceipt = (abs) => {
+        let number = 200000 + R('till:receipt').int(0, 900);
+        const end = Math.max(RECEIPT_DAY0 - RECEIPT_SPAN, Math.min(abs, RECEIPT_DAY0 + 10 * RECEIPT_SPAN));
+        for (let d = RECEIPT_DAY0; d < end; d++) number += countOf(d);
+        for (let d = end; d < RECEIPT_DAY0; d++) number -= countOf(d);
+        return number;
+    };
     // One day's sales, from that day's own stream: the same list for the receipts file and the log
     const salesOf = (abs) => {
-        const rd = R(`till:sales:${abs}`);
-        if (isChristmasDay(abs)) return [];
         const [open, close] = hoursOf(abs);
-        const n = short(abs) ? rd.int(14, 24) : rd.int(28, 50);
+        const rd = R(`till:sales:${abs}`);
+        const n = countOf(abs, rd);
         const times = Array.from({ length: n }, () => abs * 86400 + rd.int(open + 120, close - 60)).sort((a, b) => a - b);
         return times.map(t => {
             const count = rd.pick([1, 1, 1, 2, 2, 3, 4]);
@@ -699,8 +712,8 @@ function tillDress({ R, now, clock }) {
             b.put(['var', 'spool', 'harbourpos'], dirNode('harbourpos', 'pos', 'pos', 'drwxr-x---'));
             if (now !== null) {
                 const yesterday = clock.nowDay - 1;
-                let receipt = 20000 + ((yesterday * 41) % 60000) + R('till:receipt').int(0, 900);
                 for (const abs of [yesterday, clock.nowDay]) {
+                    let receipt = firstReceipt(abs);
                     const sales = wasUp(abs) ? done(salesOf(abs)) : [];
                     if (!sales.length) continue;
                     const name = `receipts-${dateOf(abs)}.log`;
