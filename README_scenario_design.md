@@ -2761,7 +2761,7 @@ A phone contact with `inRoom` is answered by that room NPC. The player rings the
 ```
 
 - **Refused** while the person can see the player: same cone as `los` (their own `range` and `angle` if set, otherwise 400 px and 120 degrees), walls and closed doors block it, darkness doesn't. `los.enabled: false` makes no difference here.
-- **No answer** if they are knocked out or gone. **Busy** if they are hostile or tied up. Someone in a room that isn't loaded answers normally.
+- **No answer** if they are knocked out or gone. **Busy** if they are hostile, on another call, in a conversation or held by a script. Someone in a room that isn't loaded answers normally.
 - Nothing else counts: not their role, not guilt, not earlier failed calls.
 - Give each person a spot where they are on screen and can't see the player.
 - In the call knot use `+`, never `*`, so a ring-back offers everything again. Give the same `voice` and `avatar` to the contact and the room NPC.
