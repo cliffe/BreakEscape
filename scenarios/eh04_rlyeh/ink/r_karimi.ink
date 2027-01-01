@@ -23,7 +23,7 @@ VAR karimi_met = false
 VAR karimi_job_heard = false
 VAR karimi_beaten_seen = false
 VAR karimi_wronged_seen = false
-VAR karimi_found_seen = false
+VAR karimi_told = false   // set with the last line of the hand-in speech
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR karimi_lost_seen = false
 VAR pq_finale = false
@@ -57,7 +57,8 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 === hub ===
 { pq_karimi_beaten and not karimi_beaten_seen: -> after_beaten }
 { pq_karimi_wronged and not karimi_wronged_seen: -> after_wronged }
-{ pq_karimi_helped and not karimi_found_seen: -> errand_done }
+// A hand-in speech closed before its last line: the rest plays once on the next talk.
+{ pq_karimi_handed and not karimi_told and not pq_karimi_beaten and not pq_karimi_wronged: -> speech }
 // FB4: back from fetching his lamp, the first talk after the player kept the lookout.
 { karimi_doing_done and not karimi_back_said and not karimi_done() and not pq_karimi_lost:
     ~ karimi_back_said = true
@@ -80,7 +81,7 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 - pq_karimi_lost and not karimi_lost_seen:
     ~ back = 0
     ~ karimi_lost_seen = true
-    Narrator: After that fight, Hamid won't take anything from you.
+    Hamid Karimi: You came for me. I'll take nothing off you now.
 - pq_karimi_lost:
     ~ back = 0
     Hamid Karimi: What.
@@ -101,8 +102,12 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
     -> karimi_gift ->
     -> topics
 + {relic_open() and pq_karimi_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
+// Where the keepsake is, once the job is answered. Until then the job is held back below, so six choices at most.
++ {relic_open() and pq_karimi_wants != "" and not pq_karimi_ready and (karimi_doing_yes or karimi_doing_no or karimi_doing_done)} [Where should I look for it? #kind:ask]
+    -> where ->
+    -> topics
 // A chat closed before the favour was answered: the two answers wait here.
-+ {relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [I'll keep the lookout. Be quick. #kind:help] -> doing_yes
++{relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [I'll keep the lookout. Be quick. #kind:help] -> doing_yes
 + {relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [Fetch your lamp later. I've things to do. #kind:say] -> doing_no
 // After a no, until the hand-in: one way to change their mind.
 + {relic_open() and pq_karimi_wants != "" and karimi_doing_no and not karimi_doing_done} [I'll keep the lookout. Be quick. #kind:help] -> change_mind
@@ -116,7 +121,7 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 + {pq_karimi_ready and pq_karimi_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 + {not karimi_done()} [{tc_mark_karimi: About your post|About something you found} #kind:show #needs:tc_mark_karimi] -> mark_talk
 * {not karimi_key_given} [Can I have the distress locker key? #kind:ask] -> key
-* {not karimi_done() and not karimi_job_heard} [What do you do aboard? #kind:ask] -> job
+* {not karimi_done() and not karimi_job_heard and not (relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_done and not karimi_key_given)} [What do you do aboard? #kind:ask] -> job
 + [I'll leave you to it. #kind:leave]
     {
     - karimi_done():
@@ -153,8 +158,8 @@ Hamid Karimi: Maybe. #quest_ask:karimi
 // No stand-in: the pay is the same for every role.
 === doing_ask ===
 Hamid Karimi: And keep the lookout a minute while I fetch a lamp. This one's burnt out.
-Hamid Karimi: That other thing hangs on the lookout rail, once I have it.
-Hamid Karimi: Do both and I'll see you're paid for it.
+Hamid Karimi: The keepsake I asked for will hang on the lookout rail, once I have it.
+Hamid Karimi: Bring me the keepsake and keep the lookout, and I'll see you're paid.
 { r_favour_mythos:
     Narrator: Hamid will give you 1,400 Mythos tokens.
 - else:
@@ -163,9 +168,28 @@ Hamid Karimi: Do both and I'll see you're paid for it.
 -> doing_choice
 
 === doing_choice ===
-If Hamid's one of them, that hangs on the rail and shows them where to climb aboard. And I'll be alone at that rail. #speaker:player
+If Hamid's one of them, that keepsake on the rail shows them where to climb aboard. And I'll be alone at that rail. #speaker:player
+-> answers
+= answers
+* {not pq_karimi_ready} [Where should I look for it? #kind:ask]
+    -> where ->
+    -> answers
 + [I'll keep the lookout. Be quick. #kind:help] -> doing_yes
 + [Fetch your lamp later. I've things to do. #kind:say] -> doing_no
+
+// Where the thing was last seen: the room only, the same sentence from all five. Sets nothing.
+=== where ===
+{
+- pq_karimi_wants == "key_bells": Hamid Karimi: Try the captain's cabin. That's where I last saw it.
+- pq_karimi_wants == "key_towns": Hamid Karimi: Try the engine room. That's where I last saw it.
+- pq_karimi_wants == "int_diving": Hamid Karimi: Try out on the open deck. That's where I last saw it.
+- pq_karimi_wants == "int_songs": Hamid Karimi: Try the mess. That's where I last saw it.
+- pq_karimi_wants == "int_finds": Hamid Karimi: Try down in the basin. That's where I last saw it.
+- pq_karimi_wants == "int_bottles": Hamid Karimi: Try the captain's cabin. That's where I last saw it.
+- pq_karimi_wants == "int_lighthouses": Hamid Karimi: Try the lab hut. That's where I last saw it.
+- pq_karimi_wants == "int_charts": Hamid Karimi: Try the bridge. That's where I last saw it.
+}
+->->
 
 === doing_yes ===
 #set_global:karimi_doing_yes:true
@@ -181,7 +205,7 @@ Hamid Karimi: Watch the basin. Shout if anything comes up. #unlock_task:r_favour
 // A yes they can't or won't carry out: take it back and hand over with no pay.
 === doing_stuck ===
 + [I'll come back when it's done. #kind:say] -> hub.topics
-+ [I can't stand your watch. Take it anyway. #kind:say] -> take_anyway
++ [I can't keep lookout for you. Take it anyway. #kind:say] -> take_anyway
 
 === take_anyway ===
 #set_global:karimi_doing_yes:false
@@ -193,7 +217,7 @@ Hamid Karimi: Watch the basin. Shout if anything comes up. #unlock_task:r_favour
 === doing_no ===
 #set_global:karimi_doing_no:true
 ~ karimi_doing_no = true
-Hamid Karimi: Fine. Bring the other if you find it.
+Hamid Karimi: You said no to keeping the lookout. Fine. Just bring the keepsake if you find it.
 -> hub.topics
 
 === key ===
@@ -238,13 +262,22 @@ Hamid Karimi: Show me. #quest:karimi
 - pq_karimi_refused == "finale":
     Hamid Karimi: Too late. Muster's called.
 - pq_karimi_refused == "accused":
-    Narrator: After that fight, Hamid won't take anything from you.
+    Hamid Karimi: You came for me. Keep it.
 - pq_karimi_handed:
+    -> speech
+- pq_karimi_refused == "kept":
+    Hamid Karimi: Suit yourself. I'll be at the rail.
+- else:
+    Narrator: The hand-over didn't go through. Try again in a moment.
+}
+-> hub.topics
+
+// The hand-in speech: thanks, then the pay (only once the lookout was kept), then the rest. Each mark is set with the
+// line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
+// second thank-you or pay.
+=== speech ===
+{ not karimi_reward_told:
     ~ karimi_reward_told = true
-    // FB4: the pay comes first, and only once the lookout was kept; otherwise straight to the thanks.
-    { karimi_doing_done:
-        -> karimi_gift ->
-    }
     {
     - pq_karimi_wants == "key_bells": Hamid Karimi: Thanks for the bell.
     - pq_karimi_wants == "key_towns": Hamid Karimi: Thanks for the print.
@@ -255,18 +288,15 @@ Hamid Karimi: Show me. #quest:karimi
     - pq_karimi_wants == "int_lighthouses": Hamid Karimi: Ta for the lighthouse.
     - pq_karimi_wants == "int_charts": Hamid Karimi: Ta for the chart.
     }
-    -> errand_done
-- pq_karimi_refused == "kept":
-    Hamid Karimi: Suit yourself. I'll be at the rail.
-- else:
-    Narrator: The hand-over didn't go through. Try again in a moment.
 }
--> hub.topics
+{ karimi_doing_done and not karimi_gift_taken:
+    -> karimi_gift ->
+}
+-> errand_done
 
-// After the hand-in (from hand_in, or from hub on the next talk if helped and not yet played).
+// The rest of the speech. The told mark is set with the last line.
 === errand_done ===
 { pq_karimi_helped:
-    ~ karimi_found_seen = true
     { karimi_doing_done:
         Hamid Karimi: You saw one come up. Good. It saw the lamp on this rail.
     - else:
@@ -274,11 +304,16 @@ Hamid Karimi: Show me. #quest:karimi
     }
     Narrator: Hamid hangs it on the lookout rail and lights the lamp beside it.
     Hamid Karimi: Now they know where to climb aboard. When they come over, I'll help them.
+    ~ karimi_told = true
     Hamid Karimi: I'll wait for them at the top of the steps.
 - else:
-    Hamid Karimi: Nothing of mine hangs on that rail. It's padlocked in my sea chest.
     { karimi_doing_done:
+        Hamid Karimi: Nothing of mine hangs on that rail. It's padlocked in my sea chest.
+        ~ karimi_told = true
         Hamid Karimi: I've told the captain what you saw in the water.
+    - else:
+        ~ karimi_told = true
+        Hamid Karimi: Nothing of mine hangs on that rail. It's padlocked in my sea chest.
     }
 }
 -> hub.topics
@@ -288,9 +323,9 @@ Hamid Karimi: Show me. #quest:karimi
 === karimi_gift ===
 // One give tag for both pays: the item's type and id are karimi_pay either way.
 { r_favour_mythos:
-    Hamid Karimi: There you go. 1,400 Mythos tokens, all yours. #give_item:karimi_pay:karimi_pay #complete_task:r_favour_karimi
+    Hamid Karimi: There you go. 1,400 Mythos tokens, all yours. #give_item:karimi_pay:karimi_pay #unlock_task:r_favour_karimi #complete_task:r_favour_karimi
 - else:
-    Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay #complete_task:r_favour_karimi
+    Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay #unlock_task:r_favour_karimi #complete_task:r_favour_karimi
 }
 ~ karimi_gift_taken = true
 ->->
