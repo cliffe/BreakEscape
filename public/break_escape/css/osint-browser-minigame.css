@@ -532,3 +532,38 @@
     color: var(--ui-accent, #ffcc44);
 }
 @media (max-width: 480px) { .ob-route-info { margin: 8px 8px 0; } }
+
+/* Mythos at a person (systems/mythos-people.js): the strip at the foot of the browser. A flex item under
+   .ob-main, so it takes its own height and the posts scroll above it, never under it. */
+.ob-mythos {
+    flex: 0 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 8px 14px;
+    border-top: 2px solid var(--ui-line, #4c5b80);
+    background: var(--ui-panel, #1b2133);
+    color: var(--ui-text, #eef1f8);
+    border-radius: 0;
+}
+.ob-mythos-who { margin: 0; font-family: 'Press Start 2P', monospace; font-size: 10px; line-height: 16px; color: var(--ui-accent, #ffcc44); }
+.ob-mythos-line { margin: 0; flex: 1 1 240px; min-width: 0; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; overflow-wrap: anywhere; }
+.ob-mythos-tokens { margin: 0; font-family: 'VT323', monospace; font-size: 20px; line-height: 20px; white-space: nowrap; }
+.ob-mythos-buttons { display: flex; gap: 8px; }
+.ob-mythos-buttons button {
+    min-width: 88px;
+    min-height: 44px;
+    font-family: 'GNF', monospace;
+    border: 2px solid var(--ui-line, #4c5b80);
+    border-radius: 0;
+    cursor: pointer;
+}
+.ob-mythos-buttons button[hidden] { display: none; }
+@media (max-height: 500px) {
+    .ob-mythos { padding: 4px 10px; gap: 4px 10px; }
+    .ob-mythos-line { flex-basis: 180px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ob-mythos, .ob-mythos * { transition: none; animation: none; }
+}
