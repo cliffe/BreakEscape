@@ -1,0 +1,13 @@
+{
+  "key": "eaf571272efd947947f1aa6da4aeb0bf",
+  "npc": "karimi",
+  "text": "Bring me the clay jar off the seabed.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:34:51Z"
+}

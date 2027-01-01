@@ -58,6 +58,9 @@ import {
    
 } from './attack-words.js';
 
+/** The tag on a machine a landed email attachment took. */
+const PHISH_OPENED_TEXT = 'Opened from your email';
+
 /** The HTML drag events the renderer listens for, in order (a card dropped on a finding is a pointer shortcut). */
 export const DRAG_EVENTS = Object.freeze(['dragstart', 'dragend', 'dragover', 'drop']);
 
@@ -653,7 +656,9 @@ export class PanelsRenderer {
     /** The access tag of a session: "admin" when the server says so, nothing otherwise. */
     accessTagHtml(session) {
         const tag = accessTag(session);
-        return tag ? `<span class="network-access-tag" data-access="admin">${escapeHtml(tag)}</span>` : '';
+        // A machine a landed attachment took says where it came from (the server marks the session)
+        const from = session?.phish === true ? `<span class="network-access-tag" data-access="email">${escapeHtml(PHISH_OPENED_TEXT)}</span>` : '';
+        return from + (tag ? `<span class="network-access-tag" data-access="admin">${escapeHtml(tag)}</span>` : '');
     }
 
     /** Draw the bolt canvas into each placeholder the last render made. */

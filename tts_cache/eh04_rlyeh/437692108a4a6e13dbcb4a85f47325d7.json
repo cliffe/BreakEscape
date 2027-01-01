@@ -1,0 +1,13 @@
+{
+  "key": "437692108a4a6e13dbcb4a85f47325d7",
+  "npc": "brooks",
+  "text": "The concertina, lovely, ta!",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:26:55Z"
+}

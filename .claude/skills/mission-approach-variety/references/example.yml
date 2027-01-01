@@ -125,3 +125,12 @@ finds:                      # things taken from a place rather than given by a p
   - what: A file of tokens
     where: The harbour office PC, once the player is in
     reward: tokens
+# Optional: each feature in references/features.md is used, planned, or left out with a reason.
+# The checker lists the ids not covered yet.
+features:
+  D1: used
+  D3: used
+  N13: used
+  M6: used
+  S1: planned
+  A13: The player is an invited guest, so there is nobody to fool.

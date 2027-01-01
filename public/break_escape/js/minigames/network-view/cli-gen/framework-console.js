@@ -745,8 +745,8 @@ function confirmResult(offer, answer, view, mode, env = null) {
         const lines = framework
             ? [bracketed(slots(CHECK_SAFE_TEXT, { target: target(aim), reason: why }).trimEnd()), note(slots(NOT_REAL_TEXT, { f: alias }))]
             : [lineOf(span('[-]', 'bad'), span(` ${target(aim)} - ${alias} is not real.${why ? ` ${why}` : ''}`))];
-        const next = tryNextText('false_positive');
-        if (next) lines.push(note(next));
+        // The words both views say for a finding the check found false (ops-model refusalLine)
+        lines.push(note(refusalLine({ success: false, reason: 'false_positive' }, view, aim.finding.id)));
         return lines;
     }
     const lines = framework
@@ -858,7 +858,8 @@ function runFailure(aim, offer, answer, view) {
     // `why` quotes the finding's own summary, so its placeholder ids and dates are shown as everywhere else; a line the
     // tool's message already said (a need) is not said again
     const whyShown = findingText(kindNow(aim, finding), why, advisoryOf(view));
-    if (!why.startsWith(refusalText(reason)) && !(whyShown && text.includes(whyShown))) lines.push(note(whyShown));
+    // A false finding always gets the sentence both views say, whatever the tool's line was
+    if ((reason === 'false_positive' || !why.startsWith(refusalText(reason))) && !(whyShown && text.includes(whyShown))) lines.push(note(whyShown));
     // `Run check first.` already says what to do next
     if (next && reason !== 'not_confirmed') lines.push(note(next));
     return lines;

@@ -1042,6 +1042,8 @@ module BreakEscape
       entry = record[:object]
       row = { 'id' => record[:id], 'kind' => 'device', 'name' => entry['name'] }
       row['sprite'] = entry['sprite'] if entry['sprite'].present?
+      kind = NetworkModel.machine_kind(entry)
+      row['machineKind'] = kind if kind
       row['responding'] = false if host_service_off?(entry)
       ops_add_host_fields!(row, record[:id], record[:network], record[:services])
     end

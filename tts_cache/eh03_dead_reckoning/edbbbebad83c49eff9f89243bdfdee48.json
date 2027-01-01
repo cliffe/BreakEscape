@@ -1,0 +1,13 @@
+{
+  "key": "edbbbebad83c49eff9f89243bdfdee48",
+  "npc": "luis",
+  "text": "I would be so glad of the old brass diving helmet, my friend.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:15Z"
+}

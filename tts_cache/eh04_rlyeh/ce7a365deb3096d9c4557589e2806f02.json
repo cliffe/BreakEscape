@@ -1,0 +1,13 @@
+{
+  "key": "ce7a365deb3096d9c4557589e2806f02",
+  "npc": "brooks",
+  "text": "Try the captain's cabin. That's where I last saw it.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:56Z"
+}

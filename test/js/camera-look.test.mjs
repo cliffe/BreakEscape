@@ -389,3 +389,303 @@ test('onTake: a running look is already put back when the listener runs', () => 
     r.look.take('x');
     assert.deepEqual(seen, { x: 3, y: 7 });
 });
+
+// ---- south, arrival: false, a glimpse inside the look (CL1) ----------------------------------------------------------
+
+import { lookOffsetSouth, hudCutPx } from '../../public/break_escape/js/systems/camera-look.js';
+
+test('an old setting reads and plays exactly as before (same settings, same offsets)', () => {
+    const old = { y: 0.5, global: 'doom_level', steps: [35, 55, 80, 100] };
+    assert.deepEqual(Object.keys(lookSettings(old)).sort(), ['global', 'marginPx', 'ms', 'panMs', 'steps', 'x', 'y']);
+    const a = rig({ start: 'door_steps' });
+    a.run(3000);
+    const b = rig({ start: 'door_steps' });
+    b.w.settings.door_steps = { ...old, side: 'north', arrival: true };
+    b.run(3000);
+    assert.deepEqual(b.offsets, a.offsets, 'explicit north and arrival: true change nothing');
+    assert.equal(Math.max(...a.offsets), 900 - (400 + 0.5 * 32) + 40 - 195);
+    assert.equal(a.offsets[a.offsets.length - 1], 7);
+});
+
+test('settings: side south, arrival false and glimpse appear only when set', () => {
+    const s = lookSettings({ y: 11, side: 'south', arrival: false, global: 'g', steps: [1], glimpse: { texture: 't', edgeY: 11.5 } });
+    assert.equal(s.side, 'south');
+    assert.equal(s.arrival, false);
+    assert.deepEqual(s.glimpse, { texture: 't', edgeY: 11.5 });
+    const n = lookSettings({ y: 1, side: 'east', arrival: 'no', glimpse: [1] });
+    assert.equal('side' in n || 'arrival' in n || 'glimpse' in n, false, 'unknown values fall back to the old behaviour');
+});
+
+test('bottom bar cut: measured from the bar top on screen, scaled to the view (1280x720, 1366x768, 844x390)', () => {
+    // A 108 px bar (the themed tray) along the canvas's bottom; zoom 1 and 2 (the world view is the canvas / zoom).
+    for (const [w, h] of [[1280, 720], [1366, 768], [844, 390]]) {
+        const canvasRect = { top: 0, height: h, width: w };
+        for (const zoom of [1, 2]) {
+            const viewH = h / zoom;
+            assert.equal(hudCutPx({ viewH, canvasRect, hudTop: h - 108 }), 108 / zoom, `${w}x${h} zoom ${zoom}`);
+        }
+        // The sum a south look makes: the row ends marginPx above the bar, at every size
+        const viewH = h / 2, hudCut = hudCutPx({ viewH, canvasRect, hudTop: h - 80 });
+        const o = lookOffsetSouth({ playerY: 900, targetY: 1400, viewH, marginPx: 40, hudCut });
+        const centre = 900 - o.y;
+        const visibleBottom = centre + viewH / 2 - hudCut;
+        assert.equal(Math.round(visibleBottom), 1440, `${w}x${h}: row 40 px above the bar`);
+    }
+    // A canvas scaled by CSS (shown at half size): the bar's CSS px are converted by the shown height
+    assert.equal(hudCutPx({ viewH: 720, canvasRect: { top: 0, height: 360 }, hudTop: 306 }), 108);
+    // No bar over the canvas, or no DOM: nothing cut
+    assert.equal(hudCutPx({ viewH: 720, canvasRect: { top: 0, height: 720 }, hudTop: 800 }), 0);
+    assert.equal(hudCutPx({ viewH: 720, canvasRect: null, hudTop: 600 }), 0);
+});
+
+test('south offset: the mirror of north; never raises the view; bounds clamp', () => {
+    // player 900, row 1100, view 390, bar cut 54: centre = 1100 + 40 + 54 - 195 = 999, offset 900 - 999
+    assert.deepEqual(lookOffsetSouth({ playerY: 900, targetY: 1100, viewH: 390, marginPx: 40, hudCut: 54 }), { y: -99, reason: null });
+    // already in view: the row is above the bar with the margin to spare
+    assert.equal(lookOffsetSouth({ playerY: 900, targetY: 950, viewH: 390, marginPx: 40, hudCut: 54 }).reason, 'in view');
+    // a south look never raises the view (the mirror of "a look never lowers the view")
+    assert.equal(lookOffsetSouth({ playerY: 900, targetY: 700, viewH: 390, marginPx: 40, currentY: 0 }).reason, 'in view');
+    // bounds: the view's bottom may not pass the bounds' bottom
+    const b = lookOffsetSouth({ playerY: 900, targetY: 1400, viewH: 390, marginPx: 40, bounds: { y: 0, height: 1200 } });
+    assert.equal(b.y, 900 - 1200 + 195);
+    // A 16x10-tile room (320 px) with bounds set to the room: the clamp would hold the view at the room's bottom, so
+    // the sea below (row 11) could not come into view. The game's main camera has no bounds (useBounds false), so the
+    // clamp does not apply there and the view reaches the sea painted below the room.
+    const room = { y: 0, height: 320 };
+    const clamped = lookOffsetSouth({ playerY: 160, targetY: 11 * 32, viewH: 360, marginPx: 40, hudCut: 54, bounds: room });
+    const free = lookOffsetSouth({ playerY: 160, targetY: 11 * 32, viewH: 360, marginPx: 40, hudCut: 54 });
+    assert.equal(free.y, 160 - 352 - 40 - 54 + 180);
+    assert.ok(clamped.y === null || clamped.y > free.y, 'bounds the size of the room stop short of the sea');
+});
+
+function rigS({ reduced = false, settings = {}, rail = 0, gl: glMode = 'playing', start = 'deck', noPlayer = false } = {}) {
+    const player = { x: 300, y: 900 };
+    const offsets = [];
+    const cam = {
+        followOffset: { x: 3, y: 7 }, worldView: { height: 390, width: 844 }, _follow: player, useBounds: false,
+        setFollowOffset(x, y) { this.followOffset = { x, y }; offsets.push(y); }
+    };
+    const handlers = {};
+    const scene = { events: { on: (e, f) => { handlers[e] = f; }, once: (e, f) => { handlers[e] = f; }, off: (e) => { delete handlers[e]; } } };
+    const w = { t: 0, room: start, rail, block: null, listeners: new Set(), settled: [] };
+    w.settings = {
+        rail: {
+            y: 20, side: 'south', arrival: false, global: 'rail_watch', steps: [1], ms: 3000, panMs: 500,
+            glimpse: { texture: 'deep_one', edgeY: 20.5, seenGlobal: 'seen', missedGlobal: 'missed' }, ...settings
+        }
+    };
+    const gl = {
+        mode: glMode, calls: [], stops: [], live: null,
+        playNow(action, { onEnd }) {
+            this.calls.push({ action, t: w.t, y: cam.followOffset.y });
+            if (this.mode !== 'playing') return this.mode;
+            this.live = { onEnd, t0: w.t };
+            return 'playing';
+        },
+        stop(why) { this.stops.push(why); const l = this.live; this.live = null; l?.onEnd(w.t - l.t0 >= 300, why); },
+        finish(seen = true) { const l = this.live; this.live = null; l.onEnd(seen, 'done'); }
+    };
+    const look = createCameraLook(scene, {
+        now: () => w.t, room: () => w.room, setting: (id) => w.settings[id],
+        roomTop: (id) => (id === 'rail' ? 400 : 2000), roomLeft: () => 0,
+        global: (n) => (n === 'rail_watch' ? w.rail : undefined),
+        player: () => player, cam: () => cam, reduced: () => reduced,
+        blockedBy: (o) => lookBlockedBy(w.block ? { [w.block]: () => true } : {}, null, o),
+        listen: (fn) => w.listeners.add(fn), unlisten: (fn) => w.listeners.delete(fn),
+        roomIds: () => ['deck', 'rail'], hudCut: () => 54,
+        // noPlayer: the real default glimpse and settle, reading globalThis.window
+        ...(noPlayer ? {} : { glimpse: () => gl, settle: (action, seen) => w.settled.push(seen ? action.seenGlobal : action.missedGlobal) })
+    });
+    const run = (ms) => { const end = w.t + ms; while (w.t < end) { w.t += 16; handlers.update?.(); } };
+    const press = (e = { type: 'pointerdown' }) => { for (const f of [...w.listeners]) f(e); };
+    return { look, cam, player, w, gl, run, press, offsets, handlers };
+}
+const SOUTH_Y = 900 - (400 + 20 * 32) - 40 - 54 + 195;   // -89
+
+test('south look: dips to the row above the bar and comes back', () => {
+    const r = rigS({ start: 'rail', settings: { arrival: true, glimpse: undefined } });
+    r.run(1000);
+    assert.equal(r.look.state(), 'playing');
+    assert.equal(Math.min(...r.offsets), SOUTH_Y);
+    r.run(3000);
+    assert.equal(r.look.state(), 'done');
+    assert.deepEqual(r.cam.followOffset, { x: 3, y: 7 });
+});
+
+test('arrival: false, step already reached when the page loads: recorded, never played, missed set once', () => {
+    const r = rigS({ start: 'rail', rail: 1 });
+    r.run(5000);
+    assert.equal(r.offsets.length, 0);
+    assert.equal(r.gl.calls.length, 0);
+    assert.deepEqual(r.look.memory().rail, { seen: true, lastStep: 1 });
+    assert.deepEqual(r.w.settled, ['missed']);
+    r.w.room = 'deck'; r.run(500); r.w.room = 'rail'; r.run(3000);
+    assert.equal(r.offsets.length, 0, 'coming back does not replay it');
+    assert.deepEqual(r.w.settled, ['missed'], 'not twice');
+    // The same on a page where the player starts elsewhere (the room seen first from away)
+    const r2 = rigS({ start: 'deck', rail: 1 });
+    r2.run(500); r2.w.room = 'rail'; r2.run(4000);
+    assert.equal(r2.offsets.length, 0);
+    assert.deepEqual(r2.w.settled, ['missed']);
+});
+
+test('arrival: false: no look on arriving; the step while there plays it, with the creature, seen', () => {
+    const r = rigS({ start: 'deck' });
+    r.run(500);
+    r.w.room = 'rail'; r.run(3000);
+    assert.equal(r.offsets.length, 0, 'no arrival look');
+    r.w.rail = 1; r.run(200);
+    assert.equal(r.look.state(), 'playing');
+    r.run(600);
+    // The creature starts on the frame after the view reached its target (panMs 500), not before
+    assert.equal(r.gl.calls.length, 1);
+    assert.equal(r.gl.calls[0].y, SOUTH_Y, 'started with the view settled');
+    assert.equal(r.gl.calls[0].action.room, 'rail');
+    assert.equal(r.look.glimpseStateForTest(), 'playing');
+    r.run(4000);
+    assert.equal(r.look.state(), 'playing', 'the view stays while the creature plays, past ms');
+    assert.equal(r.cam.followOffset.y, SOUTH_Y);
+    r.gl.finish(true);
+    r.run(200);
+    assert.equal(r.cam.followOffset.y, SOUTH_Y, 'holds afterGlimpseMs');
+    r.run(1000);
+    assert.equal(r.look.state(), 'done');
+    assert.deepEqual(r.cam.followOffset, { x: 3, y: 7 });
+    assert.deepEqual(r.w.settled, ['seen']);
+});
+
+test('a step reached while away never plays and sets missed', () => {
+    const r = rigS({ start: 'rail' });
+    r.run(500);
+    r.w.room = 'deck'; r.run(300);
+    r.w.rail = 1; r.run(500);
+    assert.deepEqual(r.w.settled, ['missed']);
+    r.w.room = 'rail'; r.run(3000);
+    assert.equal(r.offsets.length, 0);
+    assert.deepEqual(r.w.settled, ['missed']);
+});
+
+test('a tap before the creature shows: both go, missed; a tap after it showed: seen', () => {
+    const r = rigS({ start: 'rail' });
+    r.run(300); r.w.rail = 1; r.run(300);
+    assert.equal(r.look.state(), 'playing');
+    r.press();
+    assert.equal(r.look.state(), 'pressed');
+    assert.equal(r.gl.calls.length, 0);
+    assert.deepEqual(r.w.settled, ['missed']);
+    assert.deepEqual(r.cam.followOffset, { x: 3, y: 7 });
+    const r2 = rigS({ start: 'rail' });
+    r2.run(300); r2.w.rail = 1; r2.run(1200);
+    assert.equal(r2.look.glimpseStateForTest(), 'playing');
+    r2.press();
+    assert.deepEqual(r2.gl.stops, ['look pressed'], 'the creature goes with the look');
+    assert.deepEqual(r2.w.settled, ['seen']);
+    r2.run(3000);
+    assert.deepEqual(r2.w.settled, ['seen'], 'never both, not twice');
+});
+
+test('held off by a chase, plays when it clears; left the room while held: missed', () => {
+    const r = rigS({ start: 'rail' });
+    r.run(300); r.w.block = 'playerHasChaser'; r.w.rail = 1; r.run(3000);
+    assert.equal(r.offsets.length, 0);
+    r.w.block = null; r.run(1500);
+    assert.equal(r.look.glimpseStateForTest(), 'playing');
+    r.gl.finish(true); r.run(2000);
+    assert.deepEqual(r.w.settled, ['seen']);
+    const r2 = rigS({ start: 'rail' });
+    r2.run(300); r2.w.block = 'playerHasChaser'; r2.w.rail = 1; r2.run(1000);
+    r2.w.room = 'deck'; r2.run(500);
+    assert.deepEqual(r2.w.settled, ['missed']);
+    r2.w.block = null; r2.w.room = 'rail'; r2.run(3000);
+    assert.equal(r2.offsets.length, 0, 'never plays later');
+});
+
+test('every other ending sets missed once: left the room, never on screen, knocked out, the fight takes the camera, the ending', () => {
+    const cases = {
+        'left room': (r) => { r.w.room = 'deck'; },
+        'knocked out': (r) => { r.w.block = 'playerIsKnockedOut'; },
+        'ending': (r) => { r.w.block = 'endingStoodDown'; },
+        'taken by cthulhu': (r) => r.look.take('cthulhu')
+    };
+    for (const [why, endIt] of Object.entries(cases)) {
+        const r = rigS({ start: 'rail' });
+        r.run(300); r.w.rail = 1; r.run(700);
+        assert.equal(r.look.glimpseStateForTest(), 'playing', why);
+        r.run(100);                                  // under GLIMPSE.seenMs on the fake
+        endIt(r); r.run(32);
+        assert.equal(r.look.state(), why);
+        assert.deepEqual(r.w.settled, ['missed'], why);
+        assert.deepEqual(r.cam.followOffset, { x: 3, y: 7 }, why);
+        r.run(3000);
+        assert.deepEqual(r.w.settled, ['missed'], `${why}: not twice`);
+    }
+    // Never on screen: the look gives up at the end of its hold and pans back; missed
+    const r = rigS({ start: 'rail', gl: 'off screen' });
+    r.run(300); r.w.rail = 1; r.run(5000);
+    assert.equal(r.look.state(), 'done');
+    assert.ok(r.gl.calls.length > 1, 'asked each frame of the hold');
+    assert.deepEqual(r.w.settled, ['missed']);
+    // The glimpse player busy or the values unusable: missed
+    for (const mode of ['busy', 'bad']) {
+        const rb = rigS({ start: 'rail', gl: mode });
+        rb.run(300); rb.w.rail = 1; rb.run(5000);
+        assert.equal(rb.gl.calls.length, 1, mode);
+        assert.deepEqual(rb.w.settled, ['missed'], mode);
+    }
+});
+
+test('reduced motion: cuts to the sea, the creature still shows, cuts back', () => {
+    const r = rigS({ start: 'rail', reduced: true });
+    r.run(300); r.w.rail = 1; r.run(300);
+    assert.equal(r.look.glimpseStateForTest(), 'playing');
+    r.gl.finish(true); r.run(4000);
+    assert.deepEqual([...new Set(r.offsets)], [SOUTH_Y, 7], 'no in-between');
+    assert.deepEqual(r.w.settled, ['seen']);
+});
+
+test('the row already in view: the look still runs the creature without moving', () => {
+    const r = rigS({ start: 'rail', settings: { y: 14 } });   // row 848 is in the view from 900
+    r.run(300); r.w.rail = 1; r.run(800);
+    assert.equal(r.look.glimpseStateForTest(), 'playing');
+    assert.deepEqual([...new Set(r.offsets)], [7]);
+    r.gl.finish(true); r.run(3000);
+    assert.deepEqual(r.w.settled, ['seen']);
+});
+
+test('no glimpse player on window: the look sets missed itself, once', () => {
+    const before = globalThis.window;
+    try {
+        // Each way to a miss: a look that plays, a step reached on reload, a step reached while away
+        const cases = {
+            played: { opts: { start: 'rail' }, go: (r) => { r.run(300); r.w.rail = 1; r.run(5000); } },
+            reload: { opts: { start: 'rail', rail: 1 }, go: (r) => r.run(3000) },
+            away: { opts: { start: 'deck' }, go: (r) => { r.run(500); r.w.rail = 1; r.run(500); r.w.room = 'rail'; r.run(3000); } }
+        };
+        for (const [name, c] of Object.entries(cases)) {
+            const events = [];
+            const globals = { seen: false, missed: false };
+            globalThis.window = { gameState: { globalVariables: globals }, eventDispatcher: { emit: (e) => events.push(e) } };
+            const r = rigS({ ...c.opts, noPlayer: true });
+            assert.doesNotThrow(() => c.go(r), name);
+            assert.deepEqual(globals, { seen: false, missed: true }, name);
+            assert.deepEqual(events, ['global_variable_changed:missed'], `${name}: written once`);
+        }
+    } finally {
+        if (before === undefined) delete globalThis.window; else globalThis.window = before;
+    }
+});
+
+test('the outcome is set when the glimpse ends, before the look does, and only once', () => {
+    for (const seen of [true, false]) {
+        const r = rigS({ start: 'rail' });
+        r.run(300); r.w.rail = 1; r.run(800);
+        assert.equal(r.look.glimpseStateForTest(), 'playing');
+        assert.deepEqual(r.w.settled, []);
+        r.gl.finish(seen);
+        assert.equal(r.look.state(), 'playing', 'the look is still on');
+        assert.deepEqual(r.w.settled, [seen ? 'seen' : 'missed']);
+        r.run(4000);
+        assert.equal(r.look.state(), 'done');
+        assert.deepEqual(r.w.settled, [seen ? 'seen' : 'missed']);
+    }
+});

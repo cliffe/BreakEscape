@@ -519,7 +519,9 @@ export default class NPCManager {
     // A room built for preload is dormant: its timers start at the room's first wake, which keeps the
     // timing a phone NPC had before preload (room preload S3a, S2 R1 m9). Not held: phone-chat contact
     // lists and the phone NPCs themselves stay awake; only these timers wait.
-    const timerHeld = !existingEntry && window.roomDormancy?.isNpcHeld?.(entry) === true;
+    // Outdoor load-ahead holds them too: a room loaded two steps out starts nothing until it is next to the player.
+    const timerHeld = !existingEntry && (window.roomDormancy?.isNpcHeld?.(entry) === true
+      || window.outdoorRooms?.isAheadHeld?.(entry.roomId) === true);
     const startTimers = () => {
     if (entry.timedMessages && Array.isArray(entry.timedMessages)) {
       entry.timedMessages.forEach((msg, msgIndex) => {
@@ -2996,13 +2998,19 @@ export default class NPCManager {
     return true;
   }
 
+  /** Start the timers held for a room, unless it is still asleep or still only loaded ahead (outdoor). */
+  startHeldTimers(roomId) {
+    if (window.roomDormancy?.isDormant?.(roomId) || window.roomDormancy?.isBuilding?.(roomId)) return;
+    if (window.outdoorRooms?.isAheadHeld?.(roomId)) return;
+    const timers = this._heldTimers?.get(roomId);
+    if (!timers) return;
+    this._heldTimers.delete(roomId);
+    for (const start of timers) { try { start(); } catch (e) { console.error('[NPCManager] held timer failed:', e); } }
+  }
+
   /** A room woke: replay what its NPCs held and start the timers that waited for it. */
   onRoomWoken(roomId) {
-    const timers = this._heldTimers?.get(roomId);
-    if (timers) {
-      this._heldTimers.delete(roomId);
-      for (const start of timers) { try { start(); } catch (e) { console.error('[NPCManager] held timer failed:', e); } }
-    }
+    this.startHeldTimers(roomId);
     // startHostile NPCs of this room turn hostile now, the way a first reveal does
     for (const [npcId, behavior] of window.npcBehaviorManager?.behaviors || []) {
       if (behavior?._announceRestoredOnWake && this.getNPC(npcId)?.roomId === roomId) {

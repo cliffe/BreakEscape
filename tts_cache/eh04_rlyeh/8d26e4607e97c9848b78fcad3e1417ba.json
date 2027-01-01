@@ -1,0 +1,13 @@
+{
+  "key": "8d26e4607e97c9848b78fcad3e1417ba",
+  "npc": "ito",
+  "text": "Thank you. The set's on the bridge. They call every few minutes.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:19:22Z"
+}

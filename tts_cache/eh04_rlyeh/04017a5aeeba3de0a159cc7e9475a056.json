@@ -1,0 +1,13 @@
+{
+  "key": "04017a5aeeba3de0a159cc7e9475a056",
+  "npc": "ito",
+  "text": "I saw the Skerry's lights turn away. Thank you for warning them. I'd still like my keepsake back.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:17:34Z"
+}

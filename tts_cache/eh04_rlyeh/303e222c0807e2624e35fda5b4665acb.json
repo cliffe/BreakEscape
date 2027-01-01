@@ -1,0 +1,13 @@
+{
+  "key": "303e222c0807e2624e35fda5b4665acb",
+  "npc": "bell",
+  "text": "You carried it up there for me. He heard it. The meter jumped.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:31:27Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "3905dedab5ebd5b5490c0c2c44a95575",
+  "npc": "brooks",
+  "text": "What d'you want?",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:24:24Z"
+}

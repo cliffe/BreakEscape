@@ -1,0 +1,13 @@
+{
+  "key": "c361734f4420a6be2f1f0c88f602bab8",
+  "npc": "solheim",
+  "text": "I am after the old chart of these waters.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:14:46Z"
+}
