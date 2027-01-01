@@ -326,7 +326,9 @@ export class NetworkLinks {
         const view = {
             ...entry,
             ...(body.techniques && typeof body.techniques === 'object' ? { techniques: body.techniques } : {}),
-            ...(body.techniqueHints ? { techniqueHints: body.techniqueHints } : {})
+            ...(body.techniqueHints ? { techniqueHints: body.techniqueHints } : {}),
+            // The mission has something to find by looking round a signed-in machine
+            ...(body.localLook === true ? { localLook: true } : {})
         };
         this.views.set(footholdId, view);
         const clean = cleanFoothold(entry);
