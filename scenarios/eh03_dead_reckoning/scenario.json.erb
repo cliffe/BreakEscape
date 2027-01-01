@@ -1663,8 +1663,9 @@ end
 # Steps 1, 2 and 3 put out every lamp and glow further towards the bow than these shares.
 v_fore_cuts = [0.75, 0.45, 0.2]
 # Milliseconds: first failure after the player steps out, then each step, then the last wait before the settled state.
-# BW3: timed to the arrival look (the room's cameraLook, about 0.2-0.5 s in, 4 s long, 0.7 s pans): steps 1-3 at 1.3,
-# 2.0 and 2.7 s fall in its hold, the settled night at 3.7 s as it pans back. Nothing here waits for the look.
+# Timed to the room's two cameraLooks (2.6 s each, 0.7 s pans). The first starts about 0.2-0.5 s in: steps 1 and 2 at 1.3
+# and 2.0 s fall in its hold, step 3 (the lamp by the door) at 2.7 s as it pans back. The settled night at 3.7 s starts the
+# second look, so a player who tapped the first one away still sees how it ended. Nothing here waits for a look.
 v_fore_ms = { 'first' => 1300, 'step' => 700, 'settle' => 1000, 'heave_again' => 3500 }
 v_fore_first_shake = [2, 400] # strength, ms
 # The sea once settled: roughness = people free (1-2) + the sea (0 clear, 1 fog, 2 lost). [strength, ms] per roughness.
@@ -1676,9 +1677,9 @@ v_fore_free = { 1 => ['globalVars.s_standing_n === 1 && globalVars.s_altar_n ===
                 2 => ['globalVars.s_standing_n >= 2', 'globalVars.s_standing_n === 1 && globalVars.s_altar_n >= 1',
                       'globalVars.s_standing_n === 0 && globalVars.s_altar_n >= 2'] }
 v_fore_gate = "globalVars.pq_finale === true && globalVars.ship_grade !== ''"
-# Bow lines, in crew order, after the arrival look (about 4.5 s). The gap is longer than a line stays up (at most about
+# Bow lines, in crew order, after the second look (about 6.5 s). The gap is longer than a line stays up (at most about
 # 7.2 s for 14 words), so one shows at a time.
-v_fore_bark = { 'base' => 5500, 'gap' => 7500 }
+v_fore_bark = { 'base' => 7500, 'gap' => 7500 }
 # BW3: the handler rings after the last bow line. Mapping conditions take && only, so one row per speaker who could be
 # last: that one has a line (the bow line's own condition, v_fore_line_conds) and each later member is away, one row per
 # way of being away (not in ship_lost_ids, or wronged; Beatrix: not handed anything and not in the list, or wronged, or
@@ -1708,8 +1709,8 @@ v_fore_fate = { 'best' => "The swell drops away. Under the keel there's only dee
                 'middle' => 'The sea floor is coming up under the keel, and it has streets on it. Something has climbed over the bow.',
                 'full' => 'The sea floor is right under the keel, and it has streets on it. Two things have climbed over the bow.',
                 'fed' => 'The engines have stopped. The ship sits dead over the spot, and two things have climbed over the bow.' }
-v_fore_fate_ms = 6000
-v_fore_empty_ring = 8000 # the handler's ring on a deck with no cultist, after the lights are back
+v_fore_fate_ms = 6700
+v_fore_empty_ring = 9000 # the handler's ring on a deck with no cultist, after the lights are back
 # Lamps on the drawn deck: the two bow beacons (row 3) go first, then the two lamp masts (row 8) and the moon fill,
 # last the port mast's floodlight pool on the deck by the door (the lamp a player coming in sees).
 v_fore_lamps = [{ 'x' => 12.53, 'y' => 3.0, 'color' => '#ffd9a0', 'radius' => 150, 'intensity' => 0.75 },
@@ -1760,7 +1761,10 @@ v_fore_settled = 'globalVars.s_fore_dark === 4 && globalVars.s_fore_free === 0'
 (1..v_s.size).flat_map { |n| v_s.combination(n).to_a }.each do |wronged|
   cond = v_s.map { |s| "globalVars.pq_#{s}_wronged #{wronged.include?(s) ? '===' : '!=='} true" }.join(' && ')
   gaps = wronged.map { |s| x, y = v_door_at[v_s.index(s)]; v_fore_gap.merge('x' => x, 'y' => y) }
-  v_fore_variants << v_fore_calm.merge('condition' => "#{v_fore_settled} && #{cond}", 'lights' => v_fore_calm['lights'] + gaps)
+  # BWR: the lamp by the door stays low and the deck isn't brightened, so this night doesn't look like the best one.
+  lamps = v_fore_calm['lights'].map { |l| l.equal?(v_fore_door_lamp) ? l.merge('intensity' => (l['intensity'] * 0.4).round(2)) : l }
+  v_fore_variants << v_fore_calm.merge('condition' => "#{v_fore_settled} && #{cond}", 'ambient' => '#747c9c', 'darkAmbient' => '#4c5576',
+                                       'fog' => v_fore_fog.call(0.26, 9), 'lights' => lamps + gaps)
 end
 v_fore_variants << v_fore_calm.merge('condition' => v_fore_settled)
 # Settled with someone guilty free: darker and foggier the rougher the sea; the door lamp dim at 1-2, gone at 3-4.
@@ -1768,6 +1772,11 @@ v_fore_variants << v_fore_calm.merge('condition' => v_fore_settled)
   3 => ['#444a68', '#303652', 0.44, 16], 4 => ['#3c425e', '#2a3048', 0.5, 18] }.each do |rough, (amb, dark, alpha, speed)|
   door = rough <= 2 ? [v_fore_door_lamp.merge('intensity' => (v_fore_door_lamp['intensity'] * 0.4).round(2))] : []
   door_glows = rough <= 2 ? v_fore_near.call(v_fore_glows, v_fore_cuts.last).map { |g| g.merge('intensity' => (g['intensity'] * 0.4).round(2)) } : []
+  # BWR: the empty place of anyone wrongly stopped shows on these nights too, as a cold glow over the dark.
+  door_glows += v_s.each_with_index.map do |s, i|
+    { 'x' => v_door_at[i][0], 'y' => v_door_at[i][1], 'color' => v_fore_gap['color'], 'radius' => v_fore_gap['radius'], 'intensity' => 0.4,
+      'condition' => "globalVars.pq_#{s}_wronged === true" }
+  end
   [1, 2].product([0, 1, 2]).select { |free, sea| free + sea == rough }.each do |free, sea|
     v_fore_variants << { 'condition' => "globalVars.s_fore_dark === 4 && globalVars.s_fore_free === #{free} && #{v_fore_sea.fetch(sea)}",
                          'ambient' => amb, 'darkAmbient' => dark, 'lights' => door + [v_fore_sea_glow] + v_fore_sea_lights, 'glow' => door_glows,
@@ -1984,7 +1993,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                  } +
                  v_fore_fate.flat_map { |grade, text|
                    [['globalVars.s_standing_n >= 1', text], ['globalVars.s_standing_n === 0 && globalVars.s_altar_n >= 1', text],
-                    ['globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0', "#{text} Not one cultist made it out here. Every one of them was stopped."]].map do |cond, msg|
+                    ['globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0', "#{text} Every cultist was stopped before they got out here."]].map do |cond, msg|
                      { 'eventPattern' => 'room_entered:foredeck', 'condition' => "globalVars.ship_grade === '#{grade}' && #{cond}", 'onceOnly' => true,
                        'delayMs' => v_fore_fate_ms, 'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => msg }] }
                    end
@@ -2188,8 +2197,9 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
     "foredeck": {
       "type": "room_eh03d_foredeck_v2", "door_sign": "Foredeck",
 <%# BW3: on first arrival the view swings from the door to the bow (20 x 11 tiles at 1280x720: x 7.5-27.5, y 0.75-12),
-    so the five at the bow (y 6.4-8), both sea shapes at the rail and the beacons (y 3) are seen as the lamps fail. %>
-      "cameraLook": { "x": 17.5, "y": 2, "ms": 4000, "panMs": 700 },
+    so the five at the bow (y 6.4-8), both sea shapes at the rail and the beacons (y 3) are seen as the lamps fail.
+    It swings there again once the night has settled (s_fore_dark 4), so a tap during the first look loses nothing. %>
+      "cameraLook": { "x": 17.5, "y": 2, "ms": 2600, "panMs": 700, "global": "s_fore_dark", "steps": [4] },
       "outdoor": { "openSides": ["north", "west", "east"],
                    "surround": [{ "image": "eh03_surround_foredeck", "x": -16, "y": -10, "parallax": 0 }] },
 <%# SA5: the lamps fail from the bow back as the player steps out, then settle by how the night went (v_fore_lighting, before the rooms). %>
@@ -2215,13 +2225,13 @@ v_b_gone = %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === t
 v_fore = [1, 2].map do |n|
   cond = "globalVars.ship_grade !== '' && globalVars.ship_grade !== 'best'" # best: nothing came up
   cond += " && globalVars.ship_grade !== 'middle'" if n == 2 # middle: one thing came up, as the closing card says
-  # BW4: both pace in the sea beside the bow rail, inside the arrival look (x 7.5-27.5). Hull (BW2 notes) is at y ~4.8
-  # at x 10.5/24.5 and ~6.4 at x 7.5/27.5, so every point is 2.4 tiles or more out to sea. 2 is port, 1 its starboard mirror.
-  v_deep_way = n == 2 ? [[10.5, 2.4, 6000], [7.5, 4.0, 1500]] : [[27.5, 4.0, 1500], [24.5, 2.4, 6000]]
+  # Both pace at the bow rail, inside the arrival look (x 7.5-27.5). Hull (BW2 notes) is at y ~4.8 at x 10.5/24.5 and ~6.4
+  # at x 7.5/27.5, so every point is about half a tile outside it (BWR: further out they seemed to float). 2 is port, 1 starboard.
+  v_deep_way = n == 2 ? [[10.5, 4.3, 6000], [7.5, 5.9, 1500]] : [[27.5, 5.9, 1500], [24.5, 4.3, 6000]]
   patrol = { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
                            'waypoints' => v_deep_way.map { |x, y, d| { 'x' => x, 'y' => y, 'dwellTime' => d } } } }
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
-    'position' => n == 1 ? { 'x' => 27.5, 'y' => 4.0 } : { 'x' => 10.5, 'y' => 2.4 },
+    'position' => n == 1 ? { 'x' => 27.5, 'y' => 5.9 } : { 'x' => 10.5, 'y' => 4.3 },
     'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
     'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
