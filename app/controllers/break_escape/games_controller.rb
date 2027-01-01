@@ -1865,6 +1865,9 @@ module BreakEscape
             return render json: { success: false, message: validation_error },
                          status: :unprocessable_entity
           end
+          # EH1: an extra blank card (writableCards.extraBlanks) comes once, from its holder
+          blank_claim = @game.extra_blank_claim!(@collectible_item, @collectible_location, source_npc_id)
+          return render_extra_blank_claim(blank_claim, item) if %i[already refused].include?(blank_claim)
           if @collectible_item.is_a?(Hash) && @game.planted_device?(@collectible_item)
             return render json: { success: false, message: BreakEscape::NetworkAccess::DEVICE_IN_USE },
                          status: :unprocessable_entity
