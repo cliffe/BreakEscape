@@ -433,7 +433,7 @@ test('south offset: the mirror of north; never raises the view; bounds clamp', (
     assert.ok(clamped.y === null || clamped.y > free.y, 'bounds the size of the room stop short of the sea');
 });
 
-function rigS({ reduced = false, settings = {}, rail = 0, gl: glMode = 'playing', start = 'deck' } = {}) {
+function rigS({ reduced = false, settings = {}, rail = 0, gl: glMode = 'playing', start = 'deck', noPlayer = false } = {}) {
     const player = { x: 300, y: 900 };
     const offsets = [];
     const cam = {
@@ -468,7 +468,8 @@ function rigS({ reduced = false, settings = {}, rail = 0, gl: glMode = 'playing'
         blockedBy: (o) => lookBlockedBy(w.block ? { [w.block]: () => true } : {}, null, o),
         listen: (fn) => w.listeners.add(fn), unlisten: (fn) => w.listeners.delete(fn),
         roomIds: () => ['deck', 'rail'], hudCut: () => 54,
-        glimpse: () => gl, settle: (action, seen) => w.settled.push(seen ? action.seenGlobal : action.missedGlobal)
+        // noPlayer: the real default glimpse and settle, reading globalThis.window
+        ...(noPlayer ? {} : { glimpse: () => gl, settle: (action, seen) => w.settled.push(seen ? action.seenGlobal : action.missedGlobal) })
     });
     const run = (ms) => { const end = w.t + ms; while (w.t < end) { w.t += 16; handlers.update?.(); } };
     const press = (e = { type: 'pointerdown' }) => { for (const f of [...w.listeners]) f(e); };
@@ -624,4 +625,42 @@ test('the row already in view: the look still runs the creature without moving',
     assert.deepEqual([...new Set(r.offsets)], [7]);
     r.gl.finish(true); r.run(3000);
     assert.deepEqual(r.w.settled, ['seen']);
+});
+
+test('no glimpse player on window: the look sets missed itself, once', () => {
+    const before = globalThis.window;
+    try {
+        // Each way to a miss: a look that plays, a step reached on reload, a step reached while away
+        const cases = {
+            played: { opts: { start: 'rail' }, go: (r) => { r.run(300); r.w.rail = 1; r.run(5000); } },
+            reload: { opts: { start: 'rail', rail: 1 }, go: (r) => r.run(3000) },
+            away: { opts: { start: 'deck' }, go: (r) => { r.run(500); r.w.rail = 1; r.run(500); r.w.room = 'rail'; r.run(3000); } }
+        };
+        for (const [name, c] of Object.entries(cases)) {
+            const events = [];
+            const globals = { seen: false, missed: false };
+            globalThis.window = { gameState: { globalVariables: globals }, eventDispatcher: { emit: (e) => events.push(e) } };
+            const r = rigS({ ...c.opts, noPlayer: true });
+            assert.doesNotThrow(() => c.go(r), name);
+            assert.deepEqual(globals, { seen: false, missed: true }, name);
+            assert.deepEqual(events, ['global_variable_changed:missed'], `${name}: written once`);
+        }
+    } finally {
+        if (before === undefined) delete globalThis.window; else globalThis.window = before;
+    }
+});
+
+test('the outcome is set when the glimpse ends, before the look does, and only once', () => {
+    for (const seen of [true, false]) {
+        const r = rigS({ start: 'rail' });
+        r.run(300); r.w.rail = 1; r.run(800);
+        assert.equal(r.look.glimpseStateForTest(), 'playing');
+        assert.deepEqual(r.w.settled, []);
+        r.gl.finish(seen);
+        assert.equal(r.look.state(), 'playing', 'the look is still on');
+        assert.deepEqual(r.w.settled, [seen ? 'seen' : 'missed']);
+        r.run(4000);
+        assert.equal(r.look.state(), 'done');
+        assert.deepEqual(r.w.settled, [seen ? 'seen' : 'missed']);
+    }
 });

@@ -114,3 +114,12 @@ test('cameraLook: unknown side, arrival false without a global, seen = missed ar
   has(southLook({ glimpse: { texture: 'deep_one', edgeY: 11.5, room: 'deck' } }), /ERROR.*room 'deck' is not this room/);
   has(southLook({ glimpse: { texture: 'deep_one', edgeY: 11.5, depth: 2 } }), /ERROR.*unknown key\(s\): depth/);
 });
+
+test('cameraLook: a glimpse with no arrival: false and no steps warns that it replays', { skip }, () => {
+  const warns = (look) => lookIssues(look).filter((s) => /WARNING.*replays on each page load/.test(s)).length;
+  assert.equal(warns(southLook({ arrival: undefined, steps: undefined })), 1);
+  assert.equal(warns(southLook({ arrival: true, steps: [] })), 1);
+  assert.equal(warns(southLook({ steps: undefined })), 0);
+  assert.equal(warns(southLook({ arrival: undefined })), 0);
+  assert.equal(warns({ y: 0.5 }), 0, 'no glimpse, no warning');
+});

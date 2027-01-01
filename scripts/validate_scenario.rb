@@ -7792,6 +7792,9 @@ def camera_look_extra_issues(rid, look, json_data)
     out << "❌ ERROR: '#{at}' glimpse must be an object (the glimpse action's keys)."
     return out
   end
+  if look['arrival'] != false && Array(look['steps']).none?(Numeric)
+    out << "⚠️ WARNING: '#{at}' has a glimpse with no arrival: false and no steps, so it replays on each page load."
+  end
   rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
   globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
   npc_nodes = {}
