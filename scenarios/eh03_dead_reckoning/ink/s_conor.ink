@@ -253,7 +253,7 @@ If Conor's one of them, that tone calls up whatever's down there, and nobody ash
 === conor_yes ===
 #set_global:s_fav_conor_agreed:true
 ~ s_fav_conor_agreed = true
-Conor Devlin: Grand. It's the Radio page on the scanner PC. #unlock_task:s_favour_conor
+Conor Devlin: Grand. It's the Channel switch on the scanner PC. #unlock_task:s_favour_conor
 -> hub.topics
 
 === conor_no ===

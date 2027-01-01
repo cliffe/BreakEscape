@@ -68,7 +68,7 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
     -> hub
 + {s_has_copier and not kit_card_copied} [Can I see your key card a second? #kind:tech] -> copy_card
 * {s_role_con_artist and not pq_finale} [Captain Owusu wants a count of the spares. What's the locker code? #kind:trick]
-    Kit: Fine by me. I'll write it down for you.
+    Kit: Fine by me. The spares locker's in the radio room. I'll write the code down.
     #give_item:notes:kit_spares_note
     Kit: There you go. Don't leave it lying about.
     -> hub
