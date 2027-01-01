@@ -959,7 +959,8 @@
               ]},
               {"_why": "Favours v4 (Hargreaves, H2): the world answers her speech. pq_ded_l_hargreaves_seen is set only on its last line. The lights dip; no glimpse, as the library has no water line to show one at. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_hargreaves_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
                 {"type": "lighting_dip"}
-              ]}
+              ]},
+              {"_why": "Favours v4 K6: opening the bar till by its PIN signs the till's admin screen in (lodge_till_screen reads lodge_fav_till_in). item_unlocked is emitted bare, hence the itemId test. Appended last.", "eventPattern": "item_unlocked", "condition": "data.itemId === 'lodge_till'", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_till_in": true}}
           ]
         },
         {
@@ -3116,7 +3117,10 @@
              { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "_comment": "Favours v4 (Wrona, W3): once, when the player walks into the bar while the sea steps door stands open. Every deal alike. Appended last.", "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_fav_door_open === true", "onceOnly": true, "cooldown": 0, "bark": "Someone's left the sea door open. There's spray all over my floor." },
             <%# Favours v4 K2 (BE0: the soaking shows until put right): once, when the player walks into the bar while he is still wet. Appended last. %>
-             { "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_fav_kwame_wet === true", "onceOnly": true, "cooldown": 0, "bark": "Mind the floor. I'm still drying off." }
+             { "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_fav_kwame_wet === true", "onceOnly": true, "cooldown": 0, "bark": "Mind the floor. I'm still drying off." },
+            <%# Favours v4 K7: the cellar pump on the till's admin screen. Once each; the second only after someone switched it back on (lodge_fav_pump_back), so the declared false never counts. Appended last. %>
+             { "eventPattern": "global_variable_changed:lodge_fav_pump_off", "condition": "value === true", "onceOnly": true, "cooldown": 0, "bark": "Who's turned the pump off? There's water over the cellar floor!" },
+             { "eventPattern": "global_variable_changed:lodge_fav_pump_off", "condition": "value === false && globalVars.lodge_fav_pump_back === true", "onceOnly": true, "cooldown": 0, "bark": "That's the pump going again. Thank you." }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -3703,6 +3707,44 @@
           "observations": "The bar till. A four-digit PIN keeps the drawer shut. A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, <%= dc_till_year %>.",
           "lockedHint": "A brass plate on the front reads: Licensed for the sale of wines, spirits and ale, <%= dc_till_year %>.",
           "contents": [ { "type": "notes", "id": "lodge_till_float", "name": "Float tally", "takeable": true, "readable": true, "text": "Float tally for the night, in Kwame's hand. Cash only." } ]
+        },
+        <%# Favours v4 K6: the till's admin screen, beside the till (pattern of lodge_flood_alarm). Signed in once the till is opened by its PIN (handler row sets lodge_fav_till_in). %>
+        {
+          "type": "pc", "id": "lodge_till_screen", "name": "Till screen", "sprite": "bp_monitor1", "position": { "x": 4.15, "y": 2.45 },
+          "takeable": false, "interactable": true, "active": true,
+          "observations": "The till's admin screen. Cellar pump: ON.",
+          "observationVariants": [
+            { "condition": "globalVars.lodge_fav_pump_off === true", "value": "The till's admin screen. Cellar pump: OFF. Sea water is seeping up through the cellar drain." }
+          ],
+          "_comment": "Favours v4 K6. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
+          "triggerOnInteract": [
+            { "type": "hint", "title": "Till screen", "message": "The till's admin screen. It stays locked until the till itself is opened.", "condition": "!globalVars.lodge_fav_till_in" },
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_till_in && globalVars.lodge_fav_pump_off",
+              "text": "Till admin screen.\nCellar pump: OFF\nDrains the cellar sump. Switching it off stops the drain.\nSea water is seeping up through the cellar drain.",
+              "confirmLabel": "Switch pump on", "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "lodge_fav_pump_back", "value": true },
+                { "type": "set_global", "key": "lodge_fav_pump_off", "value": false },
+                { "type": "play_sound", "sound": "item_interact_1" },
+                { "type": "hint", "title": "Till screen", "message": "Cellar pump: ON" }
+              ] },
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_till_in && !globalVars.lodge_fav_pump_off",
+              "text": "Till admin screen.\nCellar pump: ON\nDrains the cellar sump. Switching it off stops the drain.",
+              "confirmLabel": "Switch pump off", "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "lodge_fav_pump_off", "value": true },
+                { "type": "play_sound", "sound": "item_interact_1" },
+                { "type": "hint", "title": "Till screen", "message": "Cellar pump: OFF" }
+              ] },
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_till_in && !globalVars.pq_ded_l_barman_handed && !globalVars.lodge_fav_till_pw",
+              "text": "Till admin screen.\nAccount: k.mensah\nThe admin password is the old one.",
+              "confirmLabel": "Change password", "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "lodge_fav_till_pw", "value": true, "condition": "!globalVars.pq_ded_l_barman_handed" },
+                { "type": "play_sound", "sound": "item_interact_1" },
+                { "type": "hint", "title": "Till screen", "message": "Admin password changed." }
+              ] }
+          ]
         },
         {
           "type": "notes", "id": "lodge_cashup_slip", "name": "Cash-up slip", "position": { "x": 4.2, "y": 4.8 }, "takeable": true, "readable": true, "addToNotes": false,
@@ -7843,7 +7885,7 @@ CREDITS
         },
         "ded_l_barman": {
           "title": "Kwame's till",
-          "want": "Get Kwame Mensah back into the till.",
+          "want": "Get Kwame back into the till's admin screen.",
           "room": "lodge_bar",
           "steps": [
             {
@@ -9709,7 +9751,9 @@ CREDITS
     "lodge_fav_till_pw": false,
     "lodge_fav_mail_open": false,
     "lodge_fav_mail_left": false,
-    "lodge_fav_gwen_tool": false
+    "lodge_fav_gwen_tool": false,
+    "lodge_fav_till_in": false,
+    "lodge_fav_pump_back": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
