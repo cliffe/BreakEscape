@@ -309,20 +309,27 @@ Samira Haddad: After that? Keep it, love. I want nothing from you now.
 }
 ->->
 
-// The gift-given mark comes after the gift lines, so a chat cut before them leaves the topics choice.
+// Each gift mark sits directly before its line: ink runs both in one step, so the mark is set only when the line
+// and its tags are delivered, and a chat closed on the line does not give it twice.
 // The Hacker has a Wi-Fi box already and gets the cake. Anyone else gets the box and a capture log to read its catches.
 === samira_gift ===
 {v_role_technician:
+    ~ samira_reward_got = true
     Samira Haddad: You've a box of your own. Have the cake instead. It was Doreen's birthday and they've left half. #give_item:cake1:v_reward_cake #unlock_task:v_favour_samira #complete_task:v_favour_samira
 - else:
     {not samira_box_got:
-        Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap #unlock_task:v_favour_samira #complete_task:v_favour_samira
         ~ samira_box_got = true
+        // With a log already given, the box is the whole gift.
+        {v_log_given:
+            ~ samira_reward_got = true
+        }
+        Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap #unlock_task:v_favour_samira #complete_task:v_favour_samira
     }
     {not v_log_given and not samira_log_got:
-        Narrator: It comes with a capture log, for reading what the box catches. #give_item:capture_log:v_reward_capture_log
         ~ v_log_given = true
         ~ samira_log_got = true
+        ~ samira_reward_got = true
+        Narrator: It comes with a capture log, for reading what the box catches. #give_item:capture_log:v_reward_capture_log
     }
 }
 ~ samira_reward_got = true

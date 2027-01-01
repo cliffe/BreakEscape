@@ -334,14 +334,15 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 }
 ->->
 
-// The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
+// The gift-given mark sits directly before the gift line: ink runs both in one step, so it is set only when the
+// line and its tags are delivered, and a chat closed on the line does not give it twice.
 === lorna_gift ===
+~ lorna_reward_got = true
 {v_role_examiner:
     Lorna Petrie: You've one already. Take the staff supper, then. It's pizza, and nobody's stopped to eat it. #give_item:pizza_boxes1:v_reward_supper
 - else:
     Lorna Petrie: Here's the PIN cracker the keypad firm left. It's no use to me. #give_item:pin-cracker:v_reward_pin_cracker
 }
-~ lorna_reward_got = true
 ->->
 
 // Her favour's doing, while she locks the keepsake away. Said yes: the player minds the desk and the lifeboat

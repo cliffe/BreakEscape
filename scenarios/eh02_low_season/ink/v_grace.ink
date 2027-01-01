@@ -300,14 +300,15 @@ Grace Adeyemi: Not after that. Keep it.
 }
 ->->
 
-// The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
+// The gift-given mark sits directly before the gift line: ink runs both in one step, so it is set only when the
+// line and its tags are delivered, and a chat closed on the line does not give it twice.
 === grace_gift ===
+~ grace_reward_got = true
 {has_kit():
     Grace Adeyemi: You've a kit of your own. Take my first-aid kit. I bring it for the rocks. #give_item:first_aid_kit:v_reward_first_aid #unlock_task:v_favour_grace #complete_task:v_favour_grace
 - else:
     Grace Adeyemi: Have this fingerprint kit. The lab sent me two. #give_item:fingerprint_kit:v_reward_prints #unlock_task:v_favour_grace #complete_task:v_favour_grace
 }
-~ grace_reward_got = true
 ->->
 
 // The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.

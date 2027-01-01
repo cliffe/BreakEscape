@@ -293,11 +293,12 @@ Rhys Morgan: After that? Keep it. I'm done doing deals with you.
 }
 ->->
 
-// The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
+// The gift-given mark sits directly before the gift line: ink runs both in one step, so it is set only when the
+// line and its tags are delivered, and a chat closed on the line does not give it twice.
 // The tag matches the reward while v_favour_mythos is on (scenario.json.erb).
 === rhys_gift ===
-Rhys Morgan: There you go: 1,400 Mythos tokens. It's on the agency. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
 ~ rhys_reward_got = true
+Rhys Morgan: There you go: 1,400 Mythos tokens. It's on the agency. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
 ->->
 
 // The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.

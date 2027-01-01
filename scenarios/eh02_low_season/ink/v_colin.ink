@@ -302,14 +302,15 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 }
 ->->
 
-// The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
+// The gift-given mark sits directly before the gift line: ink runs both in one step, so it is set only when the
+// line and its tags are delivered, and a chat closed on the line does not give it twice.
 === colin_gift ===
+~ colin_reward_got = true
 {has_picks():
     Colin Thwaite: You've a set. Have my flask instead. There's brandy in it. #give_item:drink_can_flask:drink_can_flask #unlock_task:v_favour_colin #complete_task:v_favour_colin
 - else:
     Colin Thwaite: Take these picks. I'm forever locking my keys in the van. #give_item:lockpick:v_reward_pick #unlock_task:v_favour_colin #complete_task:v_favour_colin
 }
-~ colin_reward_got = true
 ->->
 
 // The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
