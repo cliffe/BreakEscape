@@ -1376,16 +1376,21 @@ test('closing the view stops the timer', async () => {
 
 test('an answer that lands after the view closed draws nothing, completes nothing and starts no timer (R1 t2)', async () => {
     setup();
-    await openManual({ refetchMs: 5000 });
+    await openManual({ refetchMs: 600000 });
     const m = view();
-    let release;
+    // Every request is held and let go together: on a busy machine a second one can start, and a
+    // test that kept only the newest would wait for the first for ever
+    const held = [];
+    let open = false;
+    const release = () => { open = true; held.splice(0).forEach(r => r()); };
     window.ApiClient.network = async (id) => {
         requests.push(['network', id]);
-        await new Promise(r => { release = r; });
+        if (!open) await new Promise(r => held.push(r));
         return { footholds: [{ ...foothold, hosts: [] }] };
     };
     const pending = m.refetch();
-    await flush();
+    for (let i = 0; i < 500 && !held.length; i++) await flush(1);
+    assert.ok(held.length, 'the request is on its way before the view closes');
     let renders = 0, completes = 0;
     m.render = () => { renders++; };
     const landed = links.landed.bind(links);
