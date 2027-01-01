@@ -1106,7 +1106,7 @@ v_objs = {
                v_key_lock.call('cabinet_key', v_cabinet_pins).merge('pickable' => false,
                  'wardedMessage' => 'Too fine to pick. Kit the bosun keeps its key.')),
     # Relics: an open bookcase, and a display case with a key lock (its key in the key cabinet; a pick set opens it too).
-    v_box.call('safe', 'captain_bookcase', "Captain's bookcase", 'bookcase', 5.4, 5.25, "The captain's bookcase. It has no lock.",
+    v_box.call('safe', 'captain_bookcase', "Captain's bookcase", 'bookcase', 7.62, 2.25, "The captain's bookcase. It has no lock.",
                [v_relic.call('relic_village', 'Map of the drowned villages', 'A folded map of a coast, with villages the sea has taken marked in red.')]),
     v_box.call('safe', 'display_case', 'Display case', 'hce_display_case1', 3.4, 5.6, 'A glass display case with a small key lock.',
                [v_relic.call('relic_bell', 'Bell from a drowned chapel', 'A small green bell. A label says it came up from a drowned chapel.'),
@@ -1427,10 +1427,11 @@ v_objs = {
                     { 'type' => 'hint', 'condition' => 'globalVars.s_fav_joan_done === true && globalVars.s_fav_joan_fixed === true',
                       'title' => 'Governor', 'message' => "The governor is back on, and the engine speed is limited." }] }],
                v_password.call(v_ship_login).merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
-    # Break-in (Joan): her laptop under the console, on the crew Wi-Fi. No keyboard way in (headless): the laptop's
-    # Networks app reaches it from anywhere the crew Wi-Fi does, so the engine-control door is no bar.
-    v_box.call('pc', 'joan_laptop', "Joan's laptop", 'laptop1', 4.6, 2.8,
-               "Joan's laptop, under the console. It is on the crew Wi-Fi.", [], v_joan_lock),
+    # Break-in (Joan): her laptop on the console beside the engine PC (BW4: it lay on the bare floor), on the crew Wi-Fi.
+    # No keyboard way in (headless): the laptop's Networks app reaches it from anywhere the crew Wi-Fi does, so the
+    # engine-control door is no bar.
+    v_box.call('pc', 'joan_laptop', "Joan's laptop", 'laptop1', 5.45, 1.95,
+               "Joan's laptop, on the console beside the engine PC. It is on the crew Wi-Fi.", [], v_joan_lock),
     # Office life: Joan's own kettle and bench.
     v_at.call({ 'type' => 'kettle1', 'id' => 'engine_kettle', 'name' => 'Engine room kettle', 'takeable' => false, 'private' => true, 'owner' => 'joan',
                 'affordance' => { 'satisfies' => 'thirst', 'restores' => 50, 'useSeconds' => 35, 'capacity' => 1,
@@ -1742,6 +1743,14 @@ v_fore_fog_rects = [[0, 0, 35, 2], [0, 2, 6, 11], [29, 2, 6, 11]]
 # round the bow; the fog covers the sea past them (x 0-6 and 29-35). None below row 13, where the hull is the map edge.
 v_fore_hull = ->(x) { x = 35 - x if x > 17.5; x <= 2.5 ? 13 - 1.56 * x : 9.1 - 0.533 * (x - 2.5) }
 v_fore_sea_rects = (3..10).map { |i| a = i * 2.5; [a, ([v_fore_hull.call(a), v_fore_hull.call(a + 2.5)].min - 0.95).round(2), 2.5, 0.8] }
+# BW4: the open water in the same bands, from the map's top edge to 0.15 above the rail (the sea read as flat black).
+v_fore_open_sea = (3..10).map { |i| a = i * 2.5; [a, 0, 2.5, ([v_fore_hull.call(a), v_fore_hull.call(a + 2.5)].min - 0.15).round(2)] }
+# Good night: still, lighter water (a few soft glints along the rail, moonlight on the sea past the bow). Bad night:
+# rough water glinting all over and cold light off it so the swell shows. Only good or bad matters, not who is guilty.
+v_fore_shimmer_calm = { 'color' => '#dce8f8', 'alpha' => 0.16, 'rects' => v_fore_sea_rects }
+v_fore_shimmer_rough = { 'color' => '#a8e0f0', 'alpha' => 0.55, 'rects' => v_fore_open_sea }
+v_fore_moon_sea = [{ 'x' => 17.5, 'y' => 1.2, 'color' => '#c8d8ff', 'radius' => 280, 'intensity' => 0.28 }]
+v_fore_sea_lights = [[10.5, 2.2], [24.5, 2.2], [17.5, 0.4]].map { |x, y| { 'x' => x, 'y' => y, 'color' => '#3f86a8', 'radius' => 120, 'intensity' => 0.32 } }
 # BW2B: the bow group stands on a shallow arc south and west of the twist spot (17.0, 6.0), in the free floor between
 # the bollards and the hatch, 1.6 tiles or more apart and over 3 tiles off the bow rail. Back by the door each of the
 # five has a place of their own (crew order), east of the way in round the vent, where they stand if they are innocent
@@ -1756,14 +1765,15 @@ v_fore_gap = { 'color' => '#c8d8ff', 'radius' => 44, 'intensity' => 0.6 }
 v_fore_door_lamp = v_fore_lamps.min_by { |l| v_fore_share.call(l) }
 v_fore_near = ->(list, cut) { list.select { |l| v_fore_share.call(l) <= cut } }
 v_fore_fog = ->(alpha, speed) { { 'color' => '#9ab0cc', 'alpha' => alpha, 'speed' => speed, 'direction' => 165, 'rects' => v_fore_fog_rects } }
-v_fore_calm = { 'ambient' => '#98a0c2', 'darkAmbient' => '#666f98', 'lights' => v_fore_lamps, 'glow' => v_fore_glows, 'fog' => v_fore_fog.call(0.14, 7) }
+v_fore_calm = { 'ambient' => '#98a0c2', 'darkAmbient' => '#666f98', 'lights' => v_fore_lamps + v_fore_moon_sea, 'glow' => v_fore_glows,
+                'fog' => v_fore_fog.call(0.14, 7), 'shimmer' => v_fore_shimmer_calm }
 v_fore_variants = []
 # Settled, nobody guilty free: every lamp back, a thin fog. First the nights with someone wrongly stopped (one row per set).
 v_fore_settled = 'globalVars.s_fore_dark === 4 && globalVars.s_fore_free === 0'
 (1..v_s.size).flat_map { |n| v_s.combination(n).to_a }.each do |wronged|
   cond = v_s.map { |s| "globalVars.pq_#{s}_wronged #{wronged.include?(s) ? '===' : '!=='} true" }.join(' && ')
   gaps = wronged.map { |s| x, y = v_door_at[v_s.index(s)]; v_fore_gap.merge('x' => x, 'y' => y) }
-  v_fore_variants << v_fore_calm.merge('condition' => "#{v_fore_settled} && #{cond}", 'lights' => v_fore_lamps + gaps)
+  v_fore_variants << v_fore_calm.merge('condition' => "#{v_fore_settled} && #{cond}", 'lights' => v_fore_calm['lights'] + gaps)
 end
 v_fore_variants << v_fore_calm.merge('condition' => v_fore_settled)
 # Settled with someone guilty free: darker and foggier the rougher the sea; the door lamp dim at 1-2, gone at 3-4.
@@ -1773,8 +1783,8 @@ v_fore_variants << v_fore_calm.merge('condition' => v_fore_settled)
   door_glows = rough <= 2 ? v_fore_near.call(v_fore_glows, v_fore_cuts.last).map { |g| g.merge('intensity' => (g['intensity'] * 0.4).round(2)) } : []
   [1, 2].product([0, 1, 2]).select { |free, sea| free + sea == rough }.each do |free, sea|
     v_fore_variants << { 'condition' => "globalVars.s_fore_dark === 4 && globalVars.s_fore_free === #{free} && #{v_fore_sea.fetch(sea)}",
-                         'ambient' => amb, 'darkAmbient' => dark, 'lights' => door + [v_fore_sea_glow], 'glow' => door_glows,
-                         'fog' => v_fore_fog.call(alpha, speed) }
+                         'ambient' => amb, 'darkAmbient' => dark, 'lights' => door + [v_fore_sea_glow] + v_fore_sea_lights, 'glow' => door_glows,
+                         'fog' => v_fore_fog.call(alpha, speed), 'shimmer' => v_fore_shimmer_rough }
   end
 end
 # The failure from the bow back: step 3, 2, 1 (first match, so the latest step first).
@@ -1786,8 +1796,10 @@ end
 v_fore_lighting = {
   'mode' => 'on', 'ambient' => '#8a92b4', 'darkAmbient' => '#58618a', 'panels' => false, 'lights' => v_fore_lamps, 'glow' => v_fore_glows,
   'fog' => v_fore_fog.call(0.26, 9),
-  'shimmer' => { 'color' => '#b8d0e8', 'alpha' => 0.2, 'rects' => v_fore_sea_rects },
-  'atmosphere' => { 'waterLap' => { 'rects' => v_fore_sea_rects.map { |x, y, w, h| { 'x' => x, 'y' => y, 'w' => w, 'h' => h, 'tint' => '#4a5668' } } } },
+  'shimmer' => { 'color' => '#b8d0e8', 'alpha' => 0.3, 'rects' => v_fore_open_sea },
+  # waterLap reads only this base block (variants do not reach it), so one lighter tint serves both nights: the light
+  # map darkens it on a bad one.
+  'atmosphere' => { 'waterLap' => { 'rects' => v_fore_open_sea.map { |x, y, w, h| { 'x' => x, 'y' => y, 'w' => w, 'h' => h, 'tint' => '#8ea6bc' } } } },
   'variants' => v_fore_variants
 }
 v_fore_shake = ->((strength, ms)) { { 'type' => 'screen_shake', 'strength' => strength, 'durationMs' => ms, 'inRooms' => ['foredeck'] } }
@@ -2204,12 +2216,13 @@ v_b_gone = %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === t
 v_fore = [1, 2].map do |n|
   cond = "globalVars.ship_grade !== '' && globalVars.ship_grade !== 'best'" # best: nothing came up
   cond += " && globalVars.ship_grade !== 'middle'" if n == 2 # middle: one thing came up, as the closing card says
-  patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
-                                     'waypoints' => [{ 'x' => 4.5, 'y' => 6.0, 'dwellTime' => 1500 }, { 'x' => 9.5, 'y' => 3.2, 'dwellTime' => 6000 }] } } : {}
-  # BW2A: bow-up deck (35x18). Both stand in the sea outside the slanted bow rail, about two tiles clear of it: 1 off
-  # the starboard bow, 2 pacing along the port bow towards the door end.
+  # BW4: both pace in the sea beside the bow rail, inside the arrival look (x 7.5-27.5). Hull (BW2 notes) is at y ~4.8
+  # at x 10.5/24.5 and ~6.4 at x 7.5/27.5, so every point is 2.4 tiles or more out to sea. 2 is port, 1 its starboard mirror.
+  v_deep_way = n == 2 ? [[10.5, 2.4, 6000], [7.5, 4.0, 1500]] : [[27.5, 4.0, 1500], [24.5, 2.4, 6000]]
+  patrol = { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
+                           'waypoints' => v_deep_way.map { |x, y, d| { 'x' => x, 'y' => y, 'dwellTime' => d } } } }
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
-    'position' => n == 1 ? { 'x' => 27.5, 'y' => 4.0 } : { 'x' => 4.5, 'y' => 6.0 },
+    'position' => n == 1 ? { 'x' => 27.5, 'y' => 4.0 } : { 'x' => 10.5, 'y' => 2.4 },
     'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
     'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
