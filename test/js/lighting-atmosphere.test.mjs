@@ -783,8 +783,11 @@ test('registerRoom with the keys builds them; atmosphere_off removes them and cl
   s.resolveRoomVariant(st, 5000);
   assert.equal(st.lantern, null);
   assert.equal(st.atmo, null);
-  assert.ok(s.scene.images.every(i => i.destroyed), 'every old sprite freed');
+  // Only the old glow is left, fading out (a variant change cross-fades its glows); it goes when the fade ends.
+  assert.equal(s.scene.images.filter(i => !i.destroyed).length, 1, 'fog and shimmer freed at once');
   s.updateAtmosphere(5100);
+  s.updateAtmosphere(5400);
+  assert.ok(s.scene.images.every(i => i.destroyed), 'every old sprite freed once the fade is over');
   assert.equal(s.scene.images.length, made, 'no new sprites while off');
   // The lantern stamps nothing while off.
   const calls = [];

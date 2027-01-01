@@ -201,6 +201,7 @@ test('configureRoom sets the plan on one faulty panel, and none without flicker'
 test('job_cleared variant (flicker: false) rebuilds the room with no faulty panel, steady mid-burst', () => {
   const sys = Object.assign(sysStub(), {
     configureRoom: LightingSystem.prototype.configureRoom,
+    keepGlowsFading: LightingSystem.prototype.keepGlowsFading,
     npcInRoom: () => false,
   });
   const block = { flicker: { dips: 3, dipMs: [150, 250], depth: 0.7 }, variants: [{ condition: 'globalVars.job_cleared === true', flicker: false }] };
