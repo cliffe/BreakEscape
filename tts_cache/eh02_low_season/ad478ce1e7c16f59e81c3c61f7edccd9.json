@@ -1,0 +1,13 @@
+{
+  "key": "ad478ce1e7c16f59e81c3c61f7edccd9",
+  "npc": "v_lorna",
+  "text": "Since you ask.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:42:27Z"
+}

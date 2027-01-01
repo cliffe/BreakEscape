@@ -1,0 +1,13 @@
+{
+  "key": "2dc8d0b196a8e4c1a86573992ce51803",
+  "npc": "v_samira",
+  "text": "That's the drowned village map, love, you're a marvel.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:56Z"
+}

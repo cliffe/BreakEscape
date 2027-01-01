@@ -1,0 +1,14 @@
+{
+  "key": "3412cbf0f66bbc1aaec32a89d5d3d99b",
+  "npc": "v_rhys",
+  "text": "Lovely light on it in that doorway. Set in an open door, it tells them the way in is theirs.",
+  "delivery": "cheerful",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:17Z"
+}

@@ -113,8 +113,18 @@ export const CANONICAL = Object.freeze({
     pass: '✓ The link looked right',
     fail: "That link doesn't look right to me.",
     redFlag: "Link destination doesn't match the real site (look-alike domain)",
-    missing: Object.freeze({ fail: "There's no page behind that link." })
+    missing: Object.freeze({ fail: "There's no page behind that link." }),
+    // A page built for somebody else (linkInfo.wrongPerson): the checklist line, said plainly.
+    wrongPerson: Object.freeze({ fail: 'This page was made for somebody else, not this person.' })
   })
+});
+
+/**
+ * Default miss replies, used when the target authors none for the cause. Only the
+ * wrong-person miss has one; the other causes fall back to replies.missed and the factor line.
+ */
+export const DEFAULT_MISS_REPLIES = Object.freeze({
+  missWrongPerson: "This page was made for somebody else. It asks me to sign in to something I don't use."
 });
 
 const DMARC_CLAUSE = Object.freeze({
@@ -498,10 +508,20 @@ function selectFactorHint(target, fail, header) {
   return isStr(h) ? h : null;
 }
 
-/** Why a link failed ('' when it did not): noPage, wrongService or wrongAddress (P6-2). */
+/** Whether the attached page was built for somebody else (set by the mail bridge's linkInfoFor). */
+function isWrongPersonLink(message) {
+  const info = message && message.linkInfo;
+  return !!(info && typeof info === 'object' && info.wrongPerson === true);
+}
+
+/**
+ * Why a link failed ('' when it did not): noPage, wrongPerson, wrongService or wrongAddress
+ * (P6-2), in that order of precedence.
+ */
 function linkCauseOf(target, message, linkState) {
   if (linkState === 'none') return 'noPage';
   if (linkState !== 'fail') return '';
+  if (isWrongPersonLink(message)) return 'wrongPerson';
   const brand = target && target.expectedLink && target.expectedLink.brandId;
   const used = message.linkInfo && message.linkInfo.brand;
   if (isStr(brand) && isStr(used) && used !== brand) return 'wrongService';
@@ -510,16 +530,19 @@ function linkCauseOf(target, message, linkState) {
 
 /**
  * P6-2 / P5-8 / P7-1: the target's reply for the cause of a link miss (replies.missNoPage,
- * missWrongService, missWrongAddress), or null. Shared by dataOnlyReply and the mail bridge's
- * live reply, so both read the same rule ahead of the one generic replies.missed.
+ * missWrongPerson, missWrongService, missWrongAddress), or null. Shared by dataOnlyReply and
+ * the mail bridge's live reply, so both read the same rule ahead of the one generic
+ * replies.missed. missWrongPerson falls back to DEFAULT_MISS_REPLIES when not authored.
  */
 export function causeMissReply(target, result) {
-  if (!target || !target.replies || !result || result.landed || result.firstFail !== 'linkCredible') return null;
-  const v = target.replies[MISS_KEY[result.linkCause]];
-  return isStr(v) ? v : null;
+  if (!target || !result || result.landed || result.firstFail !== 'linkCredible') return null;
+  const key = MISS_KEY[result.linkCause];
+  const v = target.replies && key ? target.replies[key] : null;
+  if (isStr(v)) return v;
+  return key && isStr(DEFAULT_MISS_REPLIES[key]) ? DEFAULT_MISS_REPLIES[key] : null;
 }
 
-const MISS_KEY = Object.freeze({ noPage: 'missNoPage', wrongService: 'missWrongService', wrongAddress: 'missWrongAddress' });
+const MISS_KEY = Object.freeze({ noPage: 'missNoPage', wrongPerson: 'missWrongPerson', wrongService: 'missWrongService', wrongAddress: 'missWrongAddress' });
 
 /**
  * evaluateMessage(target, message, ctx) -> EvalResult (00 section 3).
@@ -552,7 +575,10 @@ export function evaluateMessage(target, message, ctx) {
   let attachmentState = 'none';
   let linkState = 'none';
   for (const id of FACTOR_ORDER) {
-    const mode = modeFor(target, id, message, ctx);
+    // A page built for somebody else is always a miss, as the server judges it, so the link
+    // check is required for that send even on a target that does not otherwise ask for it.
+    const mode = id === 'linkCredible' && isStr(message.link) && isWrongPersonLink(message)
+      ? 'required' : modeFor(target, id, message, ctx);
     if (!mode) continue;
     if (id === 'senderTrust') {
       factors.push(entry(target, id, { pass: sender.pass, state: sender.state, mode, detail: sender.detail }));
@@ -596,7 +622,17 @@ export function evaluateMessage(target, message, ctx) {
       // judgeLink returns 'missing' when no link/page is attached; the factor entry keeps that
       // state (the missing/wrong hint reads it), but email_link reports it as 'none'.
       linkState = state === 'pass' ? 'pass' : state === 'fail' ? 'fail' : 'none';
-      factors.push(entry(target, id, { pass: state === 'pass', state, mode }));
+      const e = entry(target, id, { pass: state === 'pass', state, mode });
+      // A page built for somebody else keeps the 'fail' state (hints read it as a wrong page)
+      // but says plainly why, and drops the look-alike-domain red flag, which would not be true.
+      if (state === 'fail' && isWrongPersonLink(message)) {
+        const own = strings(target, id).wrongPerson;
+        const ownFail = own && typeof own === 'object' ? own.fail : null;
+        e.reply = pick(ownFail, CANONICAL.linkCredible.wrongPerson.fail);
+        e.line = e.reply;
+        e.redFlag = own && typeof own === 'object' && isStr(own.redFlag) ? own.redFlag : null;
+      }
+      factors.push(e);
     }
   }
 
@@ -665,7 +701,7 @@ export function evaluateMessage(target, message, ctx) {
     templateFlags,
     firstFail: failedRequired.length ? failedRequired[0].id : '',
     // P6-2 / P5-8: why the link failed, for a reply that names the cause: noPage (nothing
-    // attached), wrongService (a page for a different brand than the target uses) or
+    // attached), wrongPerson (a page built for somebody else), wrongService (a page for a different brand than the target uses) or
     // wrongAddress (the right service on an address that is not the target's own).
     linkCause: linkCauseOf(target, message, linkState),
     failCount: failedRequired.length,

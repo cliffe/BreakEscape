@@ -308,6 +308,80 @@ module BreakEscape
       end
     end
 
+    # ── a page built for somebody else (wrong-person send) ──────────────────────
+    #
+    # The rule (CaptureProofs#phish_page_built_for_someone_else?, twin of the browser's
+    # pageBuiltForSomeoneElse): a miss only when the build record names a targetId, it is not the
+    # mail's target, and the page's non-empty targets map does not list the mail's target. The
+    # table is shared with test/js/phish-two-pages-judge.test.mjs, so both sides give one verdict.
+
+    WRONG_PERSON_CASES = JSON.parse(
+      File.read(File.expand_path('../../fixtures/files/phish_wrong_person/cases.json', __dir__))
+    )['cases'].freeze
+
+    # The scenario with the page's targets map set to `keys` (nil removes it) and three people.
+    def wrong_person_scenario(keys)
+      scenario = se_scenario
+      page = scenario['social']['landingPages'][0]
+      if keys.nil?
+        page.delete('targets')
+      else
+        page['targets'] = keys.to_h { |k| [k, { 'linkThreshold' => 70, 'minDomainTier' => 2 }] }
+      end
+      scenario['social']['phishTargets'] = [{ 'id' => 'lord' }, { 'id' => 'pierce' }, { 'id' => 'open' }]
+      scenario
+    end
+
+    # A server build record that meets the threshold, saved for `target_id` (nil: no targetId).
+    def seeded_build(target_id)
+      entry = { 'pageId' => 'payroll_login', 'choices' => CONVINCING, 'credibility' => 90,
+                'meetsThreshold' => true, 'built' => true, 'at' => 1 }
+      entry['targetId'] = target_id unless target_id.nil?
+      { 'seLandingPages' => { 'payroll_login' => entry }, 'phishEvidenceMigrated' => true }
+    end
+
+    WRONG_PERSON_CASES.each do |row|
+      test "wrong-person table: #{row['name']}" do
+        build_game(wrong_person_scenario(row['pageTargets']), seeded_build(row['recordTarget']))
+        post_send(target_id: row['mailTarget'])
+        assert_response :success
+        assert_equal row['lands'], response.parsed_body['landed'], row['name']
+        assert_equal row['lands'], sends["#{row['mailTarget']}/kit_payroll_page"]['landed'], 'the stored send agrees'
+      end
+    end
+
+    test 'a send of a page built for somebody else answers exactly like a built-but-weak page' do
+      build_game(wrong_person_scenario(%w[lord]))
+      post_build(choices: WEAK)
+      post_send
+      assert_response :success
+      weak = response.parsed_body
+
+      build_game(wrong_person_scenario(%w[lord]))
+      post_build(choices: CONVINCING)
+      post_send(target_id: 'pierce')
+      assert_response :success
+      wrong = response.parsed_body
+
+      assert_equal weak.keys.sort, wrong.keys.sort, 'the same answer keys'
+      assert_equal false, wrong['landed']
+      assert_equal weak['reason'], wrong['reason'], 'the same reason as a weak page'
+      assert_nil wrong['retryable'], 'not retryable'
+      assert_equal %w[at kitId landed pageId targetId], sends['pierce/kit_payroll_page'].keys.sort,
+                   'the stored send has no new field'
+    end
+
+    test 'a landed send stays landed when the page is rebuilt for somebody else' do
+      build_game(wrong_person_scenario(%w[lord]))
+      post_build(choices: CONVINCING, target_id: 'lord')
+      post_send(target_id: 'lord')
+      assert_equal true, response.parsed_body['landed']
+      post_build(choices: CONVINCING, target_id: 'pierce')
+      post_send(target_id: 'lord')
+      assert_equal true, response.parsed_body['landed'], 'first-wins: a landed send is not taken back'
+      assert_equal true, sends['lord/kit_payroll_page']['landed']
+    end
+
     # ── guard (section 7): landed reads only the page threshold and authored target/kit ──
 
     test 'guard: a weak, mis-addressed message over a convincing page still lands' do

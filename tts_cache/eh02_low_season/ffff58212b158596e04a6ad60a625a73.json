@@ -1,0 +1,13 @@
+{
+  "key": "ffff58212b158596e04a6ad60a625a73",
+  "npc": "v_zadok",
+  "text": "Everyone knew. Everyone ate the fish.",
+  "voice": "Algenib",
+  "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:06:48Z"
+}
