@@ -126,11 +126,11 @@ test('the question about a person comes from PEOPLE_COSTS, with or without mail'
     assert.equal(m.peopleMost(false), 800);
     const q = m.personQuestion({ name: 'Mythos', person: 'Ruth', left: 6400, mail: true });
     assert.deepEqual(q, {
-        text: 'Use Mythos on Ruth? 100 tokens a post it reads (up to 8) and 100 a message it tries (up to 10), so at most 1,800. Sending is free. You have 6,400.',
+        text: 'Use Mythos on Ruth? 100 tokens a post it reads (up to 8) and 100 a message it tries (up to 10), so at most 1,800. Sending is free, and so are posts it has already read. You have 6,400.',
         yes: 'Use Mythos', no: 'Not now'
     });
     assert.equal(m.personQuestion({ name: 'Mythos', person: 'Ruth', left: 3200, mail: false }).text,
-        "Have Mythos read Ruth's feed? 100 tokens a post, up to 8, so at most 800. You have 3,200.");
+        "Have Mythos read Ruth's feed? 100 tokens a post, up to 8, so at most 800. Posts it has already read are free. You have 3,200.");
 });
 
 test('the lines at a person', () => {

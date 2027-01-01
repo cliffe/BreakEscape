@@ -226,7 +226,7 @@ module BreakEscape
       index = MythosClues.rng.rand([others.length, 1].max)
       right = count.zero? || roll < RIGHT_CHANCE || others.empty?
       clue = right ? target[:clue] : others[index]
-      pick = { 'right' => right, 'clue' => clue, 'person' => person }
+      pick = { 'right' => right, 'clue' => clue, 'person' => person, 'post' => post }
       picks[cell] = pick
       player_state[STATE_KEY] = rec.merge('count' => count + 1, 'picks' => picks)
       pick
@@ -269,6 +269,7 @@ module BreakEscape
     end
 
     # The hearsay entry. The same keys, in the same order, for a right and a wrong pick; only the clue named differs.
+    # `post` is the post Mythos read, so the page can fold it in any browser (nil on a pick stored without one).
     def mythos_clue_entry(cell, pick)
       target = mythos_cell_target(cell)
       return nil unless target && pick.is_a?(Hash) && pick['clue'].is_a?(String)
@@ -281,6 +282,7 @@ module BreakEscape
         'text' => "#{line}.",
         'subject' => target[:suspect],
         'source' => SOURCE,
+        'post' => pick['post'].is_a?(String) ? pick['post'] : nil,
         'hearsay' => { 'suspect' => target[:suspect], 'clue' => pick['clue'], 'slot' => target[:slot], 'source' => SOURCE }
       }
     end

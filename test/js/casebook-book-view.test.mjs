@@ -1105,7 +1105,7 @@ test('the clue card counts what the person\'s casebook page counts, something on
 });
 
 // A clue Mythos gave: once the player's own find settles it, its casebook entry says how the check came out.
-const RIGHT = 'You checked this another way. Mythos was right.';
+const RIGHT = 'You checked this another way, and Mythos was right.';
 const ADVICE = 'Always check what an AI tells you.';
 const mythosBook = async (clue, held, source = 'mythos', topic = false) => {
     const f = bookFx();
@@ -1131,6 +1131,32 @@ test('Mythos clue contradicted by a find: the entry says Mythos was wrong once, 
     assert.deepEqual(checkedOf(page), [ADVICE]);
     assert.match(page.textContent, /Heard from Mythos/);
     assert.equal(page.textContent.split(/Mythos was wrong/).length, 2);
+});
+
+// The player asks a person, whose answer earns the very cell Mythos read: hearsay itself, and still a fair check.
+const toldBook = async (clue, source) => {
+    const f = bookFx();
+    f.intelFacts.a_okafor_want.origin = { how: 'talk', from: `${A}venn` };
+    f.intelFacts.mythos_a_okafor_want = { label: 'Wants', text: 'Okafor is after something.', hearsay: { suspect: `${A}okafor`, clue, slot: 'want', source } };
+    const { social, globals } = pub(['a_okafor_want', 'mythos_a_okafor_want'], null, f);
+    return (await open({ social, globals })).scene.container.querySelector('.ded-book-person');
+};
+
+test('asking a person settles a Mythos clue, right or wrong, and the entry says so once', async () => {
+    const right = await toldBook('wants_codex', 'mythos');
+    assert.deepEqual(checkedOf(right), [RIGHT]);
+    assert.match(right.textContent, /backs Mythos up\./);
+    const wrong = await toldBook('wants_promotion', 'mythos');
+    assert.deepEqual(checkedOf(wrong), [ADVICE]);
+    assert.equal(wrong.textContent.split(/Mythos was wrong/).length, 2);
+    assert.match(wrong.textContent, /Mythos was wrong: .+ told you otherwise\./);
+});
+
+test('one person\'s word still does not settle another person\'s', async () => {
+    for (const clue of ['wants_codex', 'wants_promotion']) {
+        const page = await toldBook(clue, `${A}hale`);
+        assert.doesNotMatch(page.textContent, /up\.|was wrong/);
+    }
 });
 
 test('Mythos clue not settled: no extra line', async () => {

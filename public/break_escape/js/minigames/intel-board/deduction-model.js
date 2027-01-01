@@ -120,14 +120,15 @@ const sourceWord = (id, S) => (id === 'mythos' ? S.mythosName : id);
  * comes from the confirmed cells alone (D.hearsayState), never from the solution, so a guilty and an innocent subject read
  * the same: 'pencil' (unconfirmed), 'inked' (a confirmed cell backs it), 'struck' (a confirmed cell contradicts it).
  */
-export function hearsayView(ded, intel, S, people, held, ctx) {
+/** `mythosCtx`: what settles a note Mythos made, when that is more than what settles a person's word (`ctx`). */
+export function hearsayView(ded, intel, S, people, held, ctx, mythosCtx = ctx) {
     const out = {};
     for (const item of D.hearsayOf(ded, intel)) {
         if (!held.has(item.fact)) continue;
         const fact = intel[item.fact] || {};
         const p = people[item.source];
         const sourceName = (p && p.name) || sourceWord(item.source, S);
-        const state = HEARSAY_VIEW[D.mythosUnchecked(item, held) ? 'U' : D.hearsayState(item, ctx)];
+        const state = HEARSAY_VIEW[D.mythosUnchecked(item, held) ? 'U' : D.hearsayState(item, item.source === 'mythos' ? mythosCtx : ctx)];
         const stateWord = { inked: S.hearsayInked, struck: S.hearsayStruck, pencil: S.hearsayPencil }[state];
         const heard = fillString(S.hearsayHeard, { source: sourceName });
         const text = typeof fact.text === 'string' ? fact.text : '';
@@ -186,10 +187,11 @@ export function buildDeductionModel(social, globals, caseView, { allowSubmit = f
     const held = new Set(D.heldFromGlobals(g, intel));
     const evals = D.evaluateAll(held, ded, intel);
     const cellList = D.cellsOf(ded, intel);
-    // the book: a clue only someone told you backs or strikes no hearsay (the solver, fits and counts keep the full held)
+    // the book: a clue only someone told you backs or strikes no hearsay (the solver, fits and counts keep the full held).
+    // A note Mythos made is the exception: asking a person is a fair way to check it, so any held clue settles it.
     const bookMode = ded.casebook === 'book';
     const provedBy = bookMode ? new Set([...held].filter((f) => !factTold(intel[f]))) : held;
-    const hearsayBy = hearsayView(ded, intel, S, peopleOf(social), held, D.buildContext(provedBy, ded, intel));
+    const hearsayBy = hearsayView(ded, intel, S, peopleOf(social), held, D.buildContext(provedBy, ded, intel), D.buildContext(held, ded, intel));
     const heldCells = cellList.filter((c) => held.has(c.fact));
 
     const recovered = cellList.filter((c) => held.has(c.fact) && isFaded(g, c.fact)).map((c) => c.fact);
