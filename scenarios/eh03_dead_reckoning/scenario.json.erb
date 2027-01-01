@@ -391,6 +391,8 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_handler_first_wrong": false,
     "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
+<%# S3 (open screen): true while Beatrix is away from her seat (npc_left_post / npc_returned_post), so her warning bark is dropped once she is back. %>
+    "s_beatrix_away": false,
 <%# Approaches (PAGE_eh03 change 1): the rogue AP's room (its roomGlobal, '' when not hidden), its copy of the crew Wi-Fi,
     its sign-in page, the other phones' Log lines and the two catches. %>
     "s_ap_room": "",
@@ -1197,9 +1199,13 @@ v_objs = {
                                  "Beatrix's page, open in the browser. She never signed out.",
                                  "Beatrix Lund, signed in.\n\"Day one at sea! Off the north coast, heading north at twelve knots. Map below.\"\n" \
                                  "\"Late on deck. The officer says we turn east after the next buoy. Night night, my loves.\"")],
-               v_password.call(v_beatrix_login))
+               { 'lockType' => 'login' })
       # Approaches (change 1, SA3): Beatrix goes online here (her online need). Private with her as owner, so Luis keeps to
       # his tablet and each use is hers alone.
+      # S3 (open screen): a sign-in PC that admits only her account. Whenever she leaves her seat (a bite at the counter
+      # or urn, her bunk) she leaves it signed in (lockChance 0, in every game), so the player can claim her open screen
+      # until she sits back down; her awayTiming warning bark comes first. No idle lock, so no unwarned lock.
+      .merge('access' => { 'people' => ['beatrix'] }, 'workstation' => true, 'lockChance' => 0)
       .merge('private' => true, 'owner' => 'beatrix',
              'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 0, 'dy' => 1 } })),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
@@ -2027,7 +2033,23 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                                         'note' => 'Typed on the mess PC while your keylogger was on the lead.' },
                       'actions' => [{ 'type' => 'hint', 'openCapture' => 'mess_pc_keys', 'title' => 'Keylogger: login caught',
                                       'message' => "Beatrix's sign-in is in your capture log." }] }
-              h.merge('captureProof' => proofs, 'eventMappings' => (h['eventMappings'] || []) + [row]).to_json } %>,
+              # S3 (open screen), appended after the keylogger row so no earlier index moves. The same in every game:
+              # she says where she is going when she gets up for a bite or her bunk, and warns before she sits back down
+              # (awayTiming), which is when her open screen on the mess PC closes. No condition reads anything dealt.
+              away = [
+                { 'eventPattern' => 'npc_left_post:beatrix', 'cooldown' => 0, 'setGlobal' => { 's_beatrix_away' => true } },
+                { 'eventPattern' => 'npc_returned_post:beatrix', 'cooldown' => 0, 'setGlobal' => { 's_beatrix_away' => false } },
+                { 'eventPattern' => 'npc_left_post:beatrix', 'condition' => "data.need === 'thirst'", 'cooldown' => 60000,
+                  'bark' => "I'll just get a bite to eat, dear." },
+                { 'eventPattern' => 'npc_left_post:beatrix', 'condition' => "data.need === 'rest'", 'cooldown' => 60000,
+                  'bark' => 'Time for a little lie-down.' },
+                { 'eventPattern' => 'npc_return_warning:beatrix',
+                  'condition' => "globalVars.s_beatrix_away === true && data.objectId !== 'mess_pc'",
+                  'overMinigame' => true, 'cooldown' => 20000,
+                  'bark' => "That's better. Back to my seat." }
+              ]
+              h.merge('captureProof' => proofs, 'awayTiming' => { 'warnLeadSeconds' => 8 },
+                      'eventMappings' => (h['eventMappings'] || []) + [row] + away).to_json } %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,

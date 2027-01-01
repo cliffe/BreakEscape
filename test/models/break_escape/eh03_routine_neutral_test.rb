@@ -29,6 +29,9 @@ module BreakEscape
     BY_STATION = %w[needsKnownRooms].freeze
     # A trait of the person, so it may differ between people; the deal test still holds it the same in every deal.
     BY_PERSON = %w[habits].freeze
+    # A fixed trait of one named person, the same in every game whoever is guilty: Beatrix warns before she sits back
+    # down, because she leaves the mess PC signed in when she gets up (S3). Nobody else carries it.
+    ONE_PERSON = { 'awayTiming' => %w[beatrix] }.freeze
     # Never readable by a routine condition, whether or not a deal in these seeds happens to change it.
     FORBIDDEN_READS = /pq_\w+_revealed|pq_finale|\btc_\w+|deduction_|guilty|\brole/i
 
@@ -132,7 +135,11 @@ module BreakEscape
       end
       roomed = SUSPECTS.select { |id| people[id].key?('needsRooms') }
       assert roomed.sort == ONLINE_SUSPECTS.sort, "needsRooms is carried by #{roomed.join(', ')}"
-      keys = SUSPECTS.map { |id| (people[id].keys & (NPC_FIELDS - BY_STATION - BY_PERSON - %w[needsRooms])).sort }
+      ONE_PERSON.each do |field, who|
+        carriers = SUSPECTS.select { |id| people[id].key?(field) }
+        assert carriers.sort == who.sort, "#{field} is carried by #{carriers.join(', ')}"
+      end
+      keys = SUSPECTS.map { |id| (people[id].keys & (NPC_FIELDS - BY_STATION - BY_PERSON - ONE_PERSON.keys - %w[needsRooms])).sort }
       odd = SUSPECTS.zip(keys).reject { |_, k| k == keys.first }
       assert odd.empty?, "routine keys differ from #{SUSPECTS.first}'s: " +
                          odd.map { |id, k| "#{id} (#{((k - keys.first) | (keys.first - k)).join(', ')})" }.join(', ')
