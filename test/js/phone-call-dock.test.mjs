@@ -45,13 +45,13 @@ function el() {
 }
 
 /** A phone on a call, with the camera's calls written down. */
-function phone({ x = 0.3, wide = true, direction = 'outgoing', inRoom = 'nadia', callMode = true, terminal = false, camera = true, ringerCall } = {}) {
+function phone({ x = 0.3, wide = true, direction = 'outgoing', inRoom = 'nadia', callView, callMode = true, terminal = false, camera = true, ringerCall } = {}) {
     const log = [];
     const listeners = new Set();
     const query = { matches: wide, addEventListener: (n, f) => listeners.add(f), removeEventListener: (n, f) => listeners.delete(f) };
     globalThis.window = {
         matchMedia: (q) => { assert.equal(q, '(min-width: 778px)'); return query; },
-        npcManager: { getNPC: (id) => (id === 'nadia_phone' ? { id, inRoom, displayName: 'Nadia' } : null) },
+        npcManager: { getNPC: (id) => (id === 'nadia_phone' ? { id, inRoom, callView, displayName: 'Nadia' } : null) },
         phoneCallCamera: camera ? {
             start: (id, o) => log.push(`start ${id} ${o.side}`),
             stop: () => log.push('stop'),
@@ -216,4 +216,16 @@ test('a busy refusal marks the call for its "Busy" row; "seen" does not', () => 
         assert.equal(p.mg._busy === true, want, result);
         p.mg._callCloseNow();   // clears the beat's timer
     }
+});
+
+test('callView: false on the contact: the banner still rings, the camera never moves and the phone stays in the middle', () => {
+    const p = phone({ callView: false });
+    p.mg._openRingView('nadia_phone');
+    assert.ok(p.mg._ringView, 'the banner shows');
+    assert.equal(p.mg.roomVisible, true);
+    p.mg._endRingView();
+    p.mg._connectOutgoing('nadia_phone');
+    assert.deepEqual(p.docked(), []);
+    assert.equal(p.mg.roomVisible, false);
+    assert.ok(!p.log.some((l) => l.startsWith('start')), p.log.join());
 });

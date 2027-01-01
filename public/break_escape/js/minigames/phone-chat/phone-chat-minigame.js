@@ -2921,7 +2921,7 @@ export class PhoneChatMinigame extends MinigameScene {
             edge,
             onHangUp: () => this.closeConversation()
         });
-        window.phoneCallCamera?.start?.(npc.inRoom, { side: edge });
+        if (npc.callView !== false) window.phoneCallCamera?.start?.(npc.inRoom, { side: edge });
         this.roomVisible = true;   // npc-world-bubbles: their phone bubble draws over the room
     }
 
@@ -2960,8 +2960,9 @@ export class PhoneChatMinigame extends MinigameScene {
         const call = this.params?.ringerCall;
         if (this._docked || call?.direction !== 'outgoing' || !this.container) return;
         if (!this.ui?.isCallMode || this.ui.isTerminalTheme) return;
-        const personId = window.npcManager?.getNPC?.(this.currentNPCId)?.inRoom;
-        if (!personId) return;
+        const contact = window.npcManager?.getNPC?.(this.currentNPCId);
+        const personId = contact?.inRoom;
+        if (!personId || contact.callView === false) return;
         if (!call.dockSide) {
             const x = window.phoneCallCamera?.personScreenX?.(personId);
             call.dockSide = x > 0.6 && x <= 1 ? 'left' : 'right';
