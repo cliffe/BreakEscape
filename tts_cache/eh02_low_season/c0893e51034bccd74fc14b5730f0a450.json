@@ -1,0 +1,13 @@
+{
+  "key": "c0893e51034bccd74fc14b5730f0a450",
+  "npc": "v_colin",
+  "text": "Is that what I asked for, in your bag?",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:21:54Z"
+}
