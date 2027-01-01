@@ -146,7 +146,7 @@ test('ten techniques, each with a described family, one card and a source', () =
 test('each technique deduction answers every option and can be met', () => {
     const captured = (sc.triggers || []).flatMap((t) => t.actions || [])
         .filter((a) => a.type === 'add_capture').map((a) => a.capture?.targetId);
-    assert.equal((sc.techniqueDeductions || []).length, 2, 'two deductions');
+    assert.equal((sc.techniqueDeductions || []).length, 3, 'three deductions');
     for (const d of sc.techniqueDeductions) {
         assert.ok(d.lookAgain, `${d.id}: lookAgain`);
         assert.ok(d.options.every((o) => o.reply), `${d.id}: every option has a reply`);

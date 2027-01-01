@@ -189,6 +189,13 @@ module BreakEscape
                    'A silent text job keeps its empty text and null outcome')
     end
 
+    test 'a text job keeps its outcome global name, as a miss global is stored there' do
+      job = { 'jobId' => 'j1', 'kind' => 'text', 'text' => '', 'outcomeGlobal' => 'sr_dana_missed', 'remainingMs' => 100 }
+      @game.merge_mail_state!('jobs' => [job])
+
+      assert_equal job, mail['jobs'][0]
+    end
+
     test 'over 200 messages a mailbox drops read replies, then sent; never a seeded stub or unread mail' do
       seeded  = (1..5).map { |i| { 'id' => "seed#{i}", 'seeded' => true, 'read' => true, 'gameTime' => i } }
       replies = (1..5).map { |i| msg("reply#{i}", game_time: 100 + i) }

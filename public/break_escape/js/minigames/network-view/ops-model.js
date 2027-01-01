@@ -13,7 +13,7 @@
  * service line). S2 and S3 add the works-on line, need labels and alias lookups here.
  */
 
-import { CLASS_WORDS, tryNextText } from './attack-words.js';
+import { CLASS_WORDS, tryNextText, REAL_FINDING_TEXT } from './attack-words.js';
 
 /**
  * A refusal's `reason` code to words. No server answer carries display text. Every code any
@@ -28,7 +28,8 @@ export const REFUSAL_TEXT = Object.freeze({
     not_responding: 'That host is not responding.',
     not_needed: 'There is nothing more to find out here.',
     not_confirmed: 'That finding has not been confirmed yet.',
-    false_positive: 'That finding turned out to be false.',
+    // The Run's check, or an earlier one, settled the finding as false: the attack itself was not the fault
+    false_positive: 'The check shows this finding is a false positive, so no attack will work on it.',
     no_grant: 'This finding gives nothing to use.',
     fixed: 'That vulnerability has been fixed.',
     wrong_class: 'This attack is for a different kind of vulnerability from the one on this service.',
@@ -681,7 +682,13 @@ export function refusalLine(body, view = null, target = null, opts = {}) {
     return next ? `${line}${/[.!?]$/.test(line) ? '' : '.'} ${next}` : line;
 }
 
-function refusalWords(body, view, target, { findingShown = false } = {}) {
+function refusalWords(body, view, target, opts = {}) {
+    const line = refusalReason(body, view, target, opts);
+    // A wrong pick reaches only a confirmed finding (the server checks the finding first): say it is real
+    return body && WRONG_PICKS.includes(body.reason) ? `${REAL_FINDING_TEXT} ${line}` : line;
+}
+
+function refusalReason(body, view, target, { findingShown = false } = {}) {
     const why = body && (body.reason === 'wrong_class' || body.reason === 'wrong_family') ? whyLine(view, target, findingShown) : '';
     if (why) return why;
     const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';

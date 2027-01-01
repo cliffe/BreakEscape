@@ -1,0 +1,1904 @@
+{
+ "weak 20": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongAddress",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: That address isn't Quill's.",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: That address isn't Quill's.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 20,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 20,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "weak 45": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongAddress",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: That address isn't Quill's.",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: That address isn't Quill's.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 45,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 45,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "weak 59": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongAddress",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: That address isn't Quill's.",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: That address isn't Quill's.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "at 60": {
+  "result": {
+   "landed": true,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "",
+   "linkCause": "",
+   "failCount": 0,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+   "landed": true,
+   "firstFail": "",
+   "setGlobal": {
+    "tp_ava_clicked": true
+   }
+  },
+  "dataOnlyText": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": true
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": true,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "landed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 60,
+    "gatesPassed": true,
+    "meetsThreshold": true,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": true,
+     "noticed": false,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": true
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": true,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "landed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 60,
+    "gatesPassed": true,
+    "meetsThreshold": true,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": true,
+     "noticed": false,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "above 80": {
+  "result": {
+   "landed": true,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "",
+   "linkCause": "",
+   "failCount": 0,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+   "landed": true,
+   "firstFail": "",
+   "setGlobal": {
+    "tp_ava_clicked": true
+   }
+  },
+  "dataOnlyText": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": true
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": true,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "landed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 80,
+    "gatesPassed": true,
+    "meetsThreshold": true,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": true,
+     "noticed": false,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": true
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": true,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "landed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 80,
+    "gatesPassed": true,
+    "meetsThreshold": true,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": true,
+     "noticed": false,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "gate fail 80": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongAddress",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: That address isn't Quill's.",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: That address isn't Quill's.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 80,
+    "gatesPassed": false,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 80,
+    "gatesPassed": false,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "weak 59 unopened": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": false,
+    "via": "none",
+    "subjectTopic": "general"
+   },
+   "openLine": "Nothing about the sender or the subject made them open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: Who is this? I don't know this sender.",
+     "redFlag": "Sender address doesn't match the display name or a known contact",
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "Ava: Who is this? I don't know this sender."
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": null,
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "senderTrust",
+   "linkCause": "wrongAddress",
+   "failCount": 2,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: Who is this? I don't know this sender.",
+   "landed": false,
+   "firstFail": "senderTrust",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: Who is this? I don't know this sender.",
+  "onSend": {
+   "jobs": [],
+   "replyScheduled": false,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "",
+     "outcomeGlobal": null,
+     "landed": false
+    }
+   ],
+   "replyScheduled": false,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "weak 59 repeat": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongAddress",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: That address isn't Quill's.",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: That address isn't Quill's.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "weak 59 onMiss ask": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongAddress",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: That address isn't Quill's.",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null,
+   "habit": "ask"
+  },
+  "dataOnlyText": "Ava: That address isn't Quill's.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "weak 59 onMiss ignore": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongAddress",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null,
+   "habit": "ignore"
+  },
+  "dataOnlyText": "",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": false,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": false,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "quill_payroll",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ },
+ "weak 59 wrong service": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongService",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: That's not the payroll site. Wrong link?",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: That's not the payroll site. Wrong link?",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That's not the payroll site. Wrong link?",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "other_brand",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That's not the payroll site. Wrong link?",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   },
+   "page": {
+    "pageId": "ava_pay_page",
+    "targetId": "ava_phish",
+    "choices": {
+     "brand": "other_brand",
+     "purpose": "p_payslip",
+     "domainId": "d_quill_look",
+     "logo": null,
+     "wording": null,
+     "fields": [
+      "email",
+      "password"
+     ],
+     "padlock": true
+    },
+    "credibility": 59,
+    "gatesPassed": true,
+    "meetsThreshold": false,
+    "tellsFound": [],
+    "victim": {
+     "visited": true,
+     "submitted": false,
+     "noticed": true,
+     "domainId": "d_quill_look"
+    },
+    "built": true
+   },
+   "captures": null
+  }
+ }
+}

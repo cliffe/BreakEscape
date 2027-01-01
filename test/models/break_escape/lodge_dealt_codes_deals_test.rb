@@ -282,6 +282,10 @@ module BreakEscape
     ENGINE_NUMBER = /\.(?:#{ENGINE_NUMBER_KEYS.join('|')})\z/
     NOT_PLAYER_TEXT = /\.position\.[xy]\z|\.affordance\.useFrom\.d[xy]\z|\.lighting\.|\AglobalVariables\.lodge_ask_|\.globalVariables\.lodge_ask_|\.(?:#{ENGINE_NUMBER_KEYS.join('|')})\z/
 
+    # The favour token balance is a plain number the game counts with, not text about any lock, and it can equal a code
+    # the deal draws by chance. Only this global, only where its starting value is set.
+    TOKEN_BALANCE = /\A(?:globalVariables|playerRoles\[[^\]]+\]\.startGlobals)\.mythos_tokens\z/
+
     # { answer id => Set of values } over seeded renders, until no render has added one for a while
     def dealt_values
       @@dealt_values ||= sweep_dealt_values
@@ -314,7 +318,7 @@ module BreakEscape
         expected = expected_holders
         strings = []
         inv.walk(data, '') do |path, text|
-          next if sources[path] || NOT_PLAYER_TEXT.match?(path)
+          next if sources[path] || NOT_PLAYER_TEXT.match?(path) || TOKEN_BALANCE.match?(path)
 
           strings << [path, text, squash(text), NUMBER_WORD.match?(text)]
         end
