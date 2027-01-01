@@ -338,16 +338,29 @@ module BreakEscape
     end
 
     # What sits behind the lock asked about, so nothing there is offered as a way through it:
-    # { room: } for a door (the room it opens), { object: } for a locked object (its contents).
+    # { room:, open: } for a door (the room it opens, and the rooms reached without going through
+    # it), { object: } for a locked object (its contents). `open` is nil for a player standing in
+    # the door's room, where only that room itself counts as behind.
     def mythos_behind(target)
-      target[:kind] == 'door' ? { room: target[:room_id] } : { object: target[:lock]['id'] }
+      return { object: target[:lock]['id'] } unless target[:kind] == 'door'
+
+      room_id = target[:room_id]
+      { room: room_id, open: mythos_current_room == room_id ? nil : mythos_rooms_without(room_id) }
     end
 
-    # True when an item sits behind the lock being asked about: in the door's room, or inside the
-    # locked object at any depth. Rooms further on are not traced (no solver here).
+    # True when a room, and so anyone or anything in it, is behind the door asked about. Other
+    # locks are ignored (no solver here).
+    def mythos_room_behind?(room_id, behind)
+      return false unless behind && behind[:room]
+
+      room_id == behind[:room] || (!behind[:open].nil? && !behind[:open].include?(room_id))
+    end
+
+    # True when an item sits behind the lock being asked about: in a room behind the door, or
+    # inside the locked object at any depth.
     def mythos_behind?(where, behind)
       return false unless behind && where[:room]
-      return true if behind[:room] && where[:room] == behind[:room]
+      return true if mythos_room_behind?(where[:room], behind)
 
       behind[:object] ? Array(where[:chain]).include?(behind[:object]) : false
     end
@@ -361,7 +374,7 @@ module BreakEscape
       mythos_hint_givers.each do |giver|
         next unless giver['item'] == type && mythos_refs_match?(giver['opens'], refs)
 
-        route = mythos_giver_route(giver, tool)
+        route = mythos_giver_route(giver, tool, behind)
         routes << route if route
       end
       roles_mission = player_roles?
@@ -371,7 +384,7 @@ module BreakEscape
 
         copy = clone && CARD_TYPES.include?(type) && mythos_copy_opens?(item, where[:npc], clone)
         route = if where[:npc]
-                  mythos_holder_route(where[:npc], tool, roles_mission: roles_mission, clone: copy)
+                  mythos_holder_route(where[:npc], tool, roles_mission: roles_mission, clone: copy, behind: behind)
         elsif where[:room]
                   mythos_kept_route(where[:room], tool)
         end
@@ -398,13 +411,16 @@ module BreakEscape
 
     # A copy of this badge would open the lock, by the engine's own refusals: the holder lets it be
     # copied (record_card_clone!), and a DESFire copy is UID-only, taken only where acceptsUIDOnly.
-    def mythos_copy_opens?(card, npc, lock)
-      return false if npc.is_a?(Hash) && npc['cloneable'] == false
+    def mythos_copy_opens?(item, npc, lock)
+      return false unless npc.is_a?(Hash) && npc['cloneable'] != false
+
+      card = self.class.npc_card(npc) # the card a copy is taken from, not the itemsHeld entry
+      return false unless card && card['card_id'].present? && card['card_id'].to_s == item['card_id'].to_s
 
       !self.class.card_copy_uid_only?(card) || lock['acceptsUIDOnly'] == true
     end
 
-    def mythos_giver_route(giver, tool)
+    def mythos_giver_route(giver, tool, behind)
       npc_id = giver['giver']
       roles = giver['roles']
       return nil if roles.is_a?(Array) && !roles.include?(player_role_id)
@@ -412,6 +428,7 @@ module BreakEscape
 
       room = mythos_npc_room(npc_id)
       return nil if room.nil? # knocked out, departed or hidden: the offer is gone
+      return nil if mythos_room_behind?(room, behind)
 
       how = giver['how'] || 'ask'
       favour = giver['favour']
@@ -446,25 +463,28 @@ module BreakEscape
       { text: text, tool_line: "#{tool} opens it.", kit: false, rank: offered && opened ? 1 : 3, distance: mythos_distance(room) }
     end
 
-    def mythos_holder_route(npc, tool, roles_mission:, clone:)
+    def mythos_holder_route(npc, tool, roles_mission:, clone:, behind:)
       npc_id = npc['id']
       return nil unless npc_id.is_a?(String)
 
       ko_room = npc_defeated?(npc_id) ? mythos_ko_room(npc_id) : nil
       if ko_room
+        return nil if mythos_room_behind?(ko_room, behind)
+
         name = npc_encountered?(npc_id) ? mythos_npc_name(npc) : nil # unmet people stay unnamed
-        where = mythos_person_place(ko_room)
+        net = mythos_unreached_network(ko_room)
+        where = net ? ", their phone's on #{net}" : " #{mythos_person_place(ko_room)}"
         text = if name
-                 "#{name} had one. They're out cold #{where}, and what they carried is on the floor."
+                 "#{name} had one. They're out cold#{where}, and what they carried is on the floor."
         else
-                 "Someone who had one is out cold #{where}, and what they carried is on the floor."
+                 "Someone who had one is out cold#{where}, and what they carried is on the floor."
         end
         return { text: text,
                  tool_line: "#{tool} opens it.", kit: false, rank: 1, distance: mythos_distance(ko_room) }
       end
 
       room = mythos_npc_room(npc_id)
-      return nil if room.nil?
+      return nil if room.nil? || mythos_room_behind?(room, behind)
 
       met = npc_encountered?(npc_id)
       name = met ? mythos_npc_name(npc) : nil
@@ -544,21 +564,25 @@ module BreakEscape
       DeductionRoutes.npc_room(scenario_data, npc_id)
     end
 
-    # Where a named person is. A room the player has never been into is not named, unless their phone
-    # is on a WiFi the player can already see (the owner's one exception).
+    # Where a named person is. A room the player has never been into is not named; if their phone
+    # is on a WiFi the player can already see, the network is (the owner's one exception).
     def mythos_where(room_id)
-      if mythos_wifi_seen?(room_id) || (room_reached_durably?(room_id) && mythos_room_wifi?(room_id))
-        "their phone's on the WiFi #{mythos_room_words(room_id)}"
-      elsif room_reached_durably?(room_id)
-        "they were last seen #{mythos_room_words(room_id)}"
+      if room_reached_durably?(room_id)
+        seen = mythos_room_wifi?(room_id) ? "their phone's on the WiFi" : 'they were last seen'
+        "#{seen} #{mythos_room_words(room_id)}"
+      elsif (net = mythos_unreached_network(room_id))
+        "their phone's on #{net}"
       else
         "they're #{UNREACHED}"
       end
     end
 
-    # "in the Canteen", or the same words as the kept route for a room the player has not been into.
+    # The same for someone not named: follows "someone".
     def mythos_person_place(room_id)
-      room_reached_durably?(room_id) || mythos_wifi_seen?(room_id) ? mythos_room_words(room_id) : UNREACHED
+      return mythos_room_words(room_id) if room_reached_durably?(room_id)
+
+      net = mythos_unreached_network(room_id)
+      net ? "whose phone's on #{net}" : UNREACHED
     end
 
     def mythos_room_wifi?(room_id)
@@ -570,13 +594,18 @@ module BreakEscape
       room.is_a?(Hash) ? Array(room['objects']).select { |o| o.is_a?(Hash) && o['wifiAp'] == true } : []
     end
 
-    # The room's WiFi is one the player can already see: a network some held foothold reaches.
-    def mythos_wifi_seen?(room_id)
+    # For a room not yet reached, the display name (with "the") of a WiFi there that the player can
+    # already see: a network some held foothold reaches. nil otherwise, or if it has no name.
+    def mythos_unreached_network(room_id)
+      return nil if room_reached_durably?(room_id)
+
       room = room_data(room_id)
       nets = mythos_room_aps(room_id).filter_map { |ap| NetworkModel.network_of(ap, room) }
-      return false if nets.empty?
+      seen = nets.select { |net| held_foothold_ids.any? { |fid| player_reach(fid).include?(net) } }
+      name = seen.filter_map { |net| network_name(net).presence }.first
+      return nil unless name.is_a?(String)
 
-      held_foothold_ids.any? { |fid| nets.any? { |net| player_reach(fid).include?(net) } }
+      name.match?(/\A(the|a|an)\s/i) ? name : "the #{name}"
     end
 
     def mythos_room_words(room_id)
@@ -586,7 +615,7 @@ module BreakEscape
 
     # Rooms between the player and this room through the rooms' connections (a large number if none).
     def mythos_distance(room_id)
-      start = player_state['currentRoom'].is_a?(String) ? player_state['currentRoom'] : scenario_data['startRoom']
+      start = mythos_current_room
       return 0 if start == room_id
 
       seen = { start => 0 }
@@ -603,6 +632,23 @@ module BreakEscape
         end
       end
       999
+    end
+
+    def mythos_current_room
+      player_state['currentRoom'].is_a?(String) ? player_state['currentRoom'] : scenario_data['startRoom']
+    end
+
+    # Every room the player can walk to from here without ever entering `closed`, by connections
+    # declared on either side.
+    def mythos_rooms_without(closed)
+      seen = Set[mythos_current_room]
+      queue = seen.to_a
+      until queue.empty?
+        neighbour_room_ids(queue.shift).each do |nxt|
+          queue << nxt if nxt != closed && seen.add?(nxt)
+        end
+      end
+      seen
     end
 
     def mythos_any_global?(names)
