@@ -180,7 +180,7 @@ function talk(knot, picks, vars = {}) {
 test('the finished call sets the evening on the same line as the briefing, inside and outside', () => {
     for (const lodge_inside of [false, true]) {
         // An older game (no turn call) hears the key, the rules and the lesson offer in this call
-        const lines = talk('brief_call', ['Go on', 'Go on', 'work it out myself'], { lodge_inside });
+        const lines = talk('brief_call', ['Go on', 'work it out myself'], { lodge_inside });
         const at = (tag) => lines.findIndex((l) => l.tags.includes(tag));
         assert.ok(at('set_global:eh_briefing_done:true') >= 0);
         assert.equal(at(`set_global:${EVENING}:true`), at('set_global:eh_briefing_done:true'), 'one line, one moment');
@@ -212,7 +212,7 @@ test('the way below opens for a player who never heard the briefing: the thread 
 
 test('a call back after the clocks started does not promise a full hour', () => {
     // The hour is said by the turn call; an older game (no turn call) hears it in the first call
-    for (const [knot, picks, base] of [['turn_call', ['A sea god'], { lodge_turn_on: true }], ['brief_call', ['Go on', 'Go on'], {}]]) {
+    for (const [knot, picks, base] of [['turn_call', ['A sea god'], { lodge_turn_on: true }], ['brief_call', ['Go on'], {}]]) {
         const hour = (globals) => talk(knot, picks, { ...base, ...globals }).map((l) => l.text).join(' ');
         assert.match(hour({}), /You've got about an hour before the last bell\./, knot);
         const late = hour({ call_is_callback: true, lodge_brief_cut: true, [EVENING]: true });

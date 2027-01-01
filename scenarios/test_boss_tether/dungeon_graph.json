@@ -1,0 +1,25 @@
+{
+  "scenario": "test_boss_tether",
+  "start_room": "shrine",
+  "nodes": [
+    {
+      "id": "shrine",
+      "label": "Shrine",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "hall",
+      "label": "Hall",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "shrine",
+      "to": "hall",
+      "soft": false
+    }
+  ]
+}

@@ -120,6 +120,30 @@ export function showSuccessScreen(opts = {}, deps = {}) {
     return true;
 }
 
+const HELD_GUARDED = '#' + SUCCESS_SCREEN_ID + ' button, .bv-exit-btn';
+const guardedWindows = new WeakSet();
+
+/**
+ * A held Enter or Space presses nothing on the end screen or EXIT MISSION: repeats are stopped, and so is
+ * the release of a Space that went down somewhere else (a button clicks on release).
+ */
+export function installHeldKeyGuard(w = win()) {
+    if (!w?.addEventListener || guardedWindows.has(w)) return;
+    guardedWindows.add(w);
+    const downOn = new Map();
+    const on = (e) => e.key === 'Enter' || e.key === ' ';
+    w.addEventListener('keydown', (e) => {
+        if (!on(e)) return;
+        if (!e.repeat) downOn.set(e.key, e.target);
+        else if (e.target?.closest?.(HELD_GUARDED)) e.preventDefault();
+    }, true);
+    w.addEventListener('keyup', (e) => {
+        if (!on(e)) return;
+        if (e.target?.closest?.(HELD_GUARDED) && downOn.get(e.key) !== e.target) e.preventDefault();
+        downOn.delete(e.key);
+    }, true);
+}
+
 /** Close it and give the game back. Safe to call when it is not open. */
 export function closeSuccessScreen() {
     const doc = typeof document !== 'undefined' ? document : null;
@@ -200,6 +224,7 @@ export function returnLabel(opts = {}) {
 function openNow(opts, deps) {
     const doc = document;
     if (doc.getElementById(SUCCESS_SCREEN_ID)) return;
+    installHeldKeyGuard();
     shownThisLoad = true;
     // A CA episode ends on the shared conclusion screen, never on this one. That screen does NOT hide the
     // objectives panel on purpose: its X hands the way out to the panel's "End the episode" button, and a
@@ -265,6 +290,8 @@ function openNow(opts, deps) {
             `border:2px solid ${primary ? '#22ff88' : '#666'}`, 'cursor:pointer'
         ].join(';');
         b.addEventListener('click', onClick);
+        b.addEventListener('focus', () => { b.style.outline = '2px solid #ffffff'; b.style.outlineOffset = '2px'; });
+        b.addEventListener('blur', () => { b.style.outline = ''; });
         row.appendChild(b);
         return b;
     };
@@ -302,10 +329,18 @@ function openNow(opts, deps) {
             e.preventDefault();
             closeSuccessScreen();
         }
+        // Tab stays on this screen's buttons, not the game behind
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            const list = [...overlay.querySelectorAll('button')].filter((b) => !b.disabled);
+            const at = list.indexOf(doc.activeElement);
+            const to = at < 0 ? 0 : (at + (e.shiftKey ? -1 : 1) + list.length) % list.length;
+            list[to]?.focus();
+        }
         e.stopPropagation();
     };
     w?.addEventListener('keydown', keyHandler, true);
-    try { ret.focus(); } catch (e) { /* jsdom without focus */ }
+    try { (row.querySelector('[data-first-focus]') || ret).focus(); } catch (e) { /* jsdom without focus */ }
 }
 
 /** The screen after the credits of a topic-clue case (ui/case-outcome.js). Opens at once; true when it did. */
@@ -316,6 +351,7 @@ export function showOutcomeScreen(title, fill) {
 }
 
 if (typeof window !== 'undefined') {
+    installHeldKeyGuard(window);
     window.showOutcomeScreen = showOutcomeScreen;
     window.showSuccessScreen = showSuccessScreen;
     window.closeSuccessScreen = closeSuccessScreen;

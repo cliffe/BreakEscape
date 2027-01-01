@@ -48,6 +48,22 @@ test('new room objects are in their rooms, placed, with preloaded pictures', () 
     }
 });
 
+test('the staff rota hangs on clear wall by the front desk, not on the north door', () => {
+    // Owner, 29 Dec: it hung where the foyer's north door is drawn (doors.js placeNorthDoorSingle: a single north door
+    // sits 1.5 tiles in from the left, one tile wide). Positions are tiles, top-left of the picture (rooms.js setOrigin(0, 0)).
+    const rota = object('lodge_foyer', 'lodge_staff_rota');
+    const doorRight = 1.5 + 0.5;
+    assert.ok(rota.position.x >= doorRight + 1, `the rota starts at least a tile past the door frame (x ${rota.position.x})`);
+    const widthTiles = 30 / 32; // rota_board1 is 30 px wide
+    const wall = sc.rooms.lodge_foyer.objects.filter((o) => o.id !== rota.id && o.position && Math.abs(o.position.y - rota.position.y) < 0.5);
+    for (const o of wall) {
+        assert.ok(o.position.x >= rota.position.x + widthTiles || o.position.x + 0.6 <= rota.position.x, `clear of ${o.id}`);
+    }
+    // Above the front desk, where the staff work
+    const desk = object('lodge_foyer', 'front_desk_pc');
+    assert.ok(Math.abs(rota.position.x - desk.position.x) <= 1, 'over the front desk');
+});
+
 test('new files, contents and held items are with their holders, with preloaded pictures', () => {
     const items = [
         ['lodge_desk_signins', inside('lodge_foyer', 'front_desk_pc', 'lodge_desk_signins')],
