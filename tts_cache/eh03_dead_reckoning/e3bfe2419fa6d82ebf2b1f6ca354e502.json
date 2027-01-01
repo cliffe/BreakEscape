@@ -1,0 +1,13 @@
+{
+  "key": "e3bfe2419fa6d82ebf2b1f6ca354e502",
+  "npc": "beatrix",
+  "text": "Try the gear chest on the open deck. That's where I last saw it.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T23:54:37Z"
+}
