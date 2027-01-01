@@ -50,9 +50,8 @@ VAR v_sq_samira_yes = false
 VAR v_sq_samira_done = false
 VAR v_sq_samira_fixed = false
 VAR hk_off_talked = false
-// Rhys's favour: the fire door is wedged open. She won't tick her own check while it is.
+// Rhys's favour: the fire door is wedged open. She won't tick her own check while it is (her landing bark says so).
 VAR v_sq_rhys_open = false
-VAR hk_door_open_said = false
 
 === start ===
 { hk_met: -> hub }
@@ -72,11 +71,6 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
     Housekeeper: {&Back again, love?|Still up?|Need something, love?}
 - back == 1:
     ~ back = 2
-}
-// Her fire-door check while the door stands wedged open (once), until her thanks for it.
-{v_hk_door_asked and v_sq_rhys_open and not v_hk_logger_given and not hk_door_open_said:
-    ~ hk_door_open_said = true
-    Housekeeper: That fire door's stood open in a gale. I'm not ticking it till it's barred.
 }
 {
 - doom_threshold_squall and not v_hk_squall_said:
