@@ -968,9 +968,12 @@ export function lockedRouteGrant(data) {
     return !!data && data.clueText === true && data.locked === true && grantsOwnRouteFact(data);
 }
 
-/** True for an object still behind a password lock whose triggerOnInteract must wait for it. Exported for tests. */
+/**
+ * True for an object that opts in with `lockFirst: true` and is still behind a password lock: its triggerOnInteract
+ * waits for the unlock. Without the flag a locked object's actions fire on the tap. Exported for tests.
+ */
 export function lockedPasswordTrigger(data) {
-    return !!data && data.locked === true && data.lockType === 'password';
+    return !!data && data.lockFirst === true && data.locked === true && data.lockType === 'password';
 }
 
 /**
@@ -1302,8 +1305,8 @@ export function handleObjectInteraction(sprite) {
         // A locked object that grants one of its own route facts (topic clues' objectTexts wire exactly this:
         // a grant_fact on a fact in routeFacts) opens its lock first and gives nothing before (ENGINE_FIX_EXTRAS 2).
         // Once it opens, the same tap goes on to the grant (review R2, minor 3: unlockTarget calls _afterUnlockTap).
-        // A password lock on an object with actions (a sign-in screen) works the same way: nothing fires until
-        // it opens, and the opening tap goes on to the actions.
+        // `lockFirst` on a password lock (a sign-in screen) does the same: nothing fires until it opens, and the
+        // opening tap goes on to the actions.
         if (lockedRouteGrant(sprite.scenarioData) || lockedPasswordTrigger(sprite.scenarioData)) {
             const after = () => { stopWatching?.(); tapWhenFree(sprite); };
             sprite._afterUnlockTap = after;
