@@ -20,7 +20,8 @@
  *
  * Power and links. The server judges an outage or a host switched off from the globals, and the
  * browser is not given the networks block, so it cannot tell which globals matter: any
- * global_variable_changed counts, but only while a foothold is held. The change starts a round:
+ * global_variable_changed counts, except one to a number (a counter that may tick all game), and
+ * only while a foothold is held. The change starts a round:
  * stateSync (so the server has the new value), then the same quiet read of each held foothold's
  * stored view, whose own refresh() updates the room. Rounds start at least ROUND_GAP_MS apart,
  * and changes in between share one trailing round. A slow sync that lands later asks for another.
@@ -374,7 +375,8 @@ export class CompromiseMarks {
         if (dispatcher && typeof dispatcher.on === 'function' && this._listening !== dispatcher) {
             this._listening = dispatcher;
             for (const name of EVENTS) dispatcher.on(name, () => this.refresh());
-            dispatcher.on('global_variable_changed:*', () => this._changed());
+            // A number is a counter (tide, tokens, score), never a power or link switch
+            dispatcher.on('global_variable_changed:*', (data) => { if (typeof data?.value !== 'number') this._changed(); });
             // The view refetched only its own link while it was open
             dispatcher.on('network_view_closed', () => { if (this._owed) { this._owed = false; this._changed(); } });
         }

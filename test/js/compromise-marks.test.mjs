@@ -693,6 +693,12 @@ test('power off removes the mark and power on brings it back, each after a sync,
     assert.deepEqual(ids(), ['pw']);
 }));
 
+test('a counter (a global set to a number) asks the server nothing', () => powered(async ({ server }) => {
+    for (const value of [0, 1, 3200]) bus.emit('global_variable_changed:tide', { name: 'tide', value });
+    await later(5000);
+    assert.deepEqual(server.log, []);
+}));
+
 test('any global is limited to one round per 2 s: a burst sends two fetches, the second after the gap', () => powered(async ({ server, fetches }) => {
     change('unrelated');
     await later(0);
