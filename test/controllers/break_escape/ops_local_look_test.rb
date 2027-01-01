@@ -26,6 +26,8 @@ module BreakEscape
         'name' => 'Local misconfiguration',
         'worksOn' => { 'class' => 'misconfig', 'families' => %w[sudo_rule root_job service_perms] }
       }
+      # A card for the whole class, with no kinds of its own
+      data['techniques']['any_misconfig'] = { 'name' => 'Any misconfiguration', 'worksOn' => { 'class' => 'misconfig' } } if @class_card
       data['credentials']['lab_local'] = {
         'kind' => 'password', 'account' => 'labadmin', 'label' => 'Lab administrator password',
         'proof' => { 'technique_card' => CONF }
@@ -483,6 +485,22 @@ module BreakEscape
       assert_equal 'deskadmin', b_state.dig('sessions', 'desk_a', 'id')
     end
 
+    test 'a card for the whole class neither fits a settings file that was read nor is credited with it' do
+      @class_card = true
+      build
+      olu_in('lab_pc')
+      look('lab_pc', 'config')
+      game = Game.find(@game.id)
+      # It has worked on this PC before, through something else
+      game.player_state['opsKnack'] = { 'any_misconfig' => ['lab_pc'] }
+      game.define_singleton_method(:ops_held_techniques) { { 'any_misconfig' => 'some_card' } }
+      found = game.send(:ops_held_finding, CONF) || flunk('the settings file finding is held')
+      assert NetworkModel.technique_matches?(NetworkModel.techniques(game.scenario_data)['any_misconfig'], found[:service], found[:entry]),
+             'by class alone it would fit'
+      assert_empty game.send(:ops_fitting_cards, found)
+      assert_nil game.send(:ops_worked_with, found)
+    end
+
     test 'the settings file mistake settles at once and the password then signs in' do
       build
       body = olu_in('lab_pc')
@@ -503,7 +521,7 @@ module BreakEscape
       [CARD, 'card_stale'].each do |card|
         tried = use(CONF, card, pc: 'lab_pc')
         assert_equal false, tried['success'], "#{card}: #{tried}"
-        assert_match(/\Awrong_/, tried['reason'])
+        assert_equal 'wrong_class', tried['reason'], "#{card}: the same answer whatever the card's kind"
       end
 
       get b_path('keyring'), as: :json

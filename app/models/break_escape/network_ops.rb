@@ -440,7 +440,7 @@ module BreakEscape
       registry = NetworkModel.techniques(scenario_data)
       worked = ops_knack_record.select do |tid, hosts|
         hosts.include?(found[:host_id]) && registry.key?(tid) &&
-          NetworkModel.technique_matches?(registry[tid], service, found[:entry])
+          ops_card_fits?(registry[tid], service, found[:entry])
       end.keys
       worked.length == 1 ? worked.first : nil
     end

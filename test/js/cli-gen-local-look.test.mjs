@@ -479,7 +479,7 @@ for (const system of SYSTEMS) {
         }
     });
 
-    test(`${system}: a clean PC is set up properly, with every look done`, () => {
+    test(`${system}: a clean PC gives only neutral lines, with every look done`, () => {
         const paths = missionOf(system);
         for (const id of SEEDS) {
             const pc = pcOf(system, id, paths, [], [...LL.VIAS]);
