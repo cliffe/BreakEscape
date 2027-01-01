@@ -1565,13 +1565,32 @@ export class PersonChatMinigame extends MinigameScene {
         if (!this._questHolds) this._questHolds = new Map();
         const holds = this._questHolds;
         for (const id of ids) holds.set(id, (holds.get(id) || 0) + 1);
+        const story = this.inkEngine?.story; // kept: the answer may land after the chat has closed
         const clear = () => {
             for (const id of ids) {
                 const n = (holds.get(id) || 0) - 1;
                 if (n > 0) holds.set(id, n); else holds.delete(id);
             }
+            if (holds.size === 0) this._settleLandedHandIn(ids, story);
         };
         Promise.resolve(run).then(clear, clear);
+    }
+
+    /**
+     * A hand-in landed and the story has not moved past its #quest line: send that position to the server, so a
+     * reload before the thanks are all read still plays them. The next rest replaces it, so they play once.
+     */
+    _settleLandedHandIn(ids, story) {
+        const g = window.gameState?.globalVariables;
+        if (!story?.canContinue || !ids.some(id => g?.[`pq_${id}_handed`] === true && !g[`pq_${id}_refused`])) return;
+        pushDeductionGlobalsToStory(story);
+        try {
+            npcConversationStateManager.settleNPCState(this.npcId, story, {
+                k: this.npc?.lastEnteredKnot, c: this.npc?.currentKnot, x: closedByExit(this.npcId), sync: true
+            });
+        } catch (e) {
+            console.warn(`⚠️ Could not settle ${this.npcId}'s story after the hand-in:`, e.message);
+        }
     }
 
     /**
