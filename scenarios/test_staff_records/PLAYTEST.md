@@ -2,7 +2,7 @@
 
 Quayside Guest House. The takings are gone; one of three guests took them. Climb from reception to administrator on the front desk PC, copy one guest record, and check it against what the guests say.
 
-**Status of these steps.** Checked against the code; not yet run in a browser. The Console gives both front office PCs a Windows command shell, so the front desk sudo rule can only be found in the Panels view.
+**Status of these steps.** Checked against the code; not yet run in a browser. The Console opens the Front desk PC and the Lounge PC as Linux and the Office PC as Windows.
 
 ## Setup
 
@@ -37,16 +37,16 @@ Who took the takings is dealt per game. The thief was by the luggage room late o
 
 ## Console run
 
-Use a new game. Steps 1 to 4 as above, then switch the network view to **Console**. The sudo rule cannot be found here (the shell is Windows), so look round in Panels once, then go back to the Console.
+Use a new game. Steps 1 to 4 as above, then switch the network view to **Console**.
 
 | Type | Should show |
 |---|---|
 | `sweep` | the guest house network and its machines |
 | `nmap fd-desk-01` | KeyDesk 3.2 only; no line for the local mistake |
 | `signin fd-desk-01` | the sign-in prompt; use `imoreau` |
-| `msfconsole`, `sessions`, `sessions -i <n>` | a Windows command shell on the front desk PC |
-| `sudo -l` | `'sudo' is not recognized as an internal or external command` (known gap) |
-| (Panels) **Look round**, then back to Console, `exit` | back to the `msf` prompt |
+| `msfconsole`, `sessions`, `sessions -i <n>` | a Linux shell on the front desk PC |
+| `sudo -l` | the rule `(root) NOPASSWD: /opt/deskbook/bin/dbctl *`, then "(Something here looks out of place. It is on the list for this machine now.)" |
+| `exit` | back to the `msf` prompt |
 | `vulns` | the local finding, unconfirmed |
 | `use exploit/multi/local/setup_mistake_admin` then `check` | the finding confirmed |
 | `run` | a session as Desk administrator; `sessions` lists it |
