@@ -1075,7 +1075,7 @@ module BreakEscape
     # --- H7b L1: looking round a machine from inside (CONTRACT_LOOK.md) ------------------------
 
     # The four looks, in the order `looked` lists them.
-    LOOK_VIAS = %w[sudo cron perms config].freeze
+    LOOK_VIAS = NetworkModel::LOOK_VIAS
     # The `look` keys each shape copies to the session answer. A `settings` entry carries `file` only;
     # its `lines` arrive on the finding row once found.
     LOOK_SHAPE_KEYS = {
@@ -1084,7 +1084,7 @@ module BreakEscape
       'service_perms' => %w[service path acl],
       'settings' => %w[file]
     }.freeze
-    LOOK_FOUND_BY = { 'sudo_rule' => %w[sudo], 'root_job' => %w[cron perms], 'service_perms' => %w[perms] }.freeze
+    LOOK_FOUND_BY = NetworkModel::LOOK_FOUND_BY
     LOOK_LIST_MAX = 8
     LOOK_STRING_MAX = 200
 
@@ -1166,11 +1166,7 @@ module BreakEscape
     # The shape of a local weakness (its family, or `settings` for a settings-file mistake), or nil when
     # its family and foundBy do not go together: such a weakness is never shown or found.
     def ops_look_shape(entry)
-      return nil unless entry.is_a?(Hash) && LOOK_VIAS.include?(entry['foundBy'])
-      return (entry['foundBy'] == 'config' ? 'settings' : nil) unless entry.key?('family')
-
-      allowed = LOOK_FOUND_BY[entry['family']]
-      allowed&.include?(entry['foundBy']) ? entry['family'] : nil
+      NetworkModel.look_shape(entry)
     end
 
     # The looks done at a PC so far, in LOOK_VIAS order.

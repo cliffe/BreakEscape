@@ -1144,6 +1144,13 @@ module BreakEscape
       'unreachable'
     end
 
+    # NetworkModel.look_paths of this mission, worked out once per scenario.
+    def ops_look_paths
+      data = scenario_data
+      @ops_look_paths = [data.object_id, NetworkModel.look_paths(data)] unless @ops_look_paths&.first == data.object_id
+      @ops_look_paths.last
+    end
+
     # foothold_id: the foothold of the view being built; a technique session through it is listed on a
     # host that blocks remote sign-in too (plan 5.4, `openHere`).
     def host_row(pc, foothold_id = nil)
@@ -1153,6 +1160,9 @@ module BreakEscape
       row['machineKind'] = kind if kind
       system = NetworkModel.system_of(pc)
       row['system'] = system if system
+      # Looking round: the planted paths of the whole mission, the same on every sign-in row
+      paths = ops_look_paths
+      row['lookPaths'] = paths if paths
       # Discovery's fields (address by the host's own network; scanned and services once scanned)
       ops_add_host_fields!(row, pc['id'], object_network(pc), NetworkModel.services_of(pc))
       # H7b L1: the player's findings on the PC's local service, only when any are held
