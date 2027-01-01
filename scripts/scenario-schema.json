@@ -347,7 +347,8 @@
               "properties": {
                 "name": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Its name on screen. Default: Mythos." },
                 "cry": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What the player calls out when casting it. Default: the name and an exclamation mark." },
-                "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 12000. A machine costs 500 to start on and each attack 420." },
+                "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 3200. Looking over a machine costs 400, a run's first attack 800 and each one after it 200." },
+                "topUps": { "type": "boolean", "description": "True when the mission has more tokens to find or earn (an item's or a task's addGlobal on tokensGlobal). The help and the not-enough-tokens messages then say so; they never say where. Default: false." },
                 "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." }
               }
             }

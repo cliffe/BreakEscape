@@ -13,7 +13,7 @@ import { MinigameFramework } from '../framework/minigame-manager.js';
 import { ApiClient } from '../../api-client.js';
 import { objectIconUrl, onIconError } from './container-item-image.js';
 import { attachMoreBelowCue } from '../../utils/scroll-cue.js';
-import { classWord } from '../network-view/ops-model.js';
+import { classWord, knackLeftText } from '../network-view/ops-model.js';
 
 const SCENE_TYPE = 'laptop-notebook';
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -70,7 +70,7 @@ export function progressText(row) {
     const n = Array.isArray(row.machines) ? row.machines.length : 0;
     if (!n) return 'Not used on a network yet';
     const left = Math.max(1, row.knackAt - n);
-    return `Worked on ${n} ${n === 1 ? 'machine' : 'machines'}. ${left === 1 ? 'One' : left} more, somewhere else, and you'll have the knack.`;
+    return `Worked on ${n} ${n === 1 ? 'machine' : 'machines'}. ${knackLeftText(left)}.`;
 }
 
 // A mission with no questions answers 404: asked once, then left alone
