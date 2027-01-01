@@ -13,7 +13,7 @@ A good favour makes the player weigh all three.
 ## The rules
 
 1. Every suspect has exactly one, and the tool is the reward for it. Never add a second errand beside a favour they already ask. Other people get one where it suits them.
-2. The reward is a tool some role starts with, or tokens. Across the mission, rewards cover most of the roles' tools, and no tool is given by two people in one mission (everyone who gives one counts, suspect or not). A suspect's tool works on at least two other suspects, since the favour has already given their own clues.
+2. The reward is a tool some role starts with, tokens, or food (`food`: anything that restores health, so every role can use it, and it needs no `has_it`). Food opens nothing, so keep it to one person, for somebody who would plausibly hand it over and no other reward fits. Across the mission, rewards cover most of the roles' tools, and no reward is given by two people in one mission (everyone who gives one counts, suspect or not). A suspect's tool works on at least two other suspects, since the favour has already given their own clues.
 3. The player hears the reward before agreeing: one plain line from the person, and the task shows "Reward: <item>".
 4. The person holds the item from the start and hands it over when the quest is done. If the player accuses them and knocks them out, they drop it with everything else.
 5. Until the hand-over, nothing changes with guilt: same quest, same promised reward, same lines in every deal. What happens afterwards may differ.

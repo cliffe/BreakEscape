@@ -1,8 +1,8 @@
 require 'test_helper'
 require_relative '../../support/deduction_case_scenario'
 
-# A container lists a handed-over relic again and the server lets it be taken (left until after the release: once that
-# is refused, change the `again` step). This pins that the second copy is worth nothing.
+# A handed-over relic is refused when asked for a second time (handed_in_item_test.rb), and trying changes nothing:
+# no second hand-in, nobody else takes it, the same tide and ending.
 module BreakEscape
   class LodgeRelicRetakeTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
@@ -64,7 +64,7 @@ module BreakEscape
       [path]
     end
 
-    # Everybody has asked and `who` has been handed their relic. With `again`, the relic is then taken a second time.
+    # Everybody has asked and `who` has been handed their relic. With `again`, the player then tries to take the relic a second time.
     # With `bell`, the last bell has already rung before anybody asks.
     def handed_in(seed, who, again:, bell: false)
       game = game_for(seed)
@@ -88,8 +88,9 @@ module BreakEscape
       json_post(inventory_game_url(game), { action_type: 'remove', item: { type: item['type'], id: item['id'], name: item['name'] } })
       assert_not_includes held(game), item['id']
       if again
-        assert take(game, item).last['success'], 'today the server lets it be taken again'
-        assert_includes held(game), item['id']
+        status, body = take(game, item)
+        assert_equal [422, false], [status, body['success']], 'a handed-in relic cannot be taken again'
+        assert_not_includes held(game), item['id']
       end
       [game, suspects, item]
     end
@@ -117,7 +118,7 @@ module BreakEscape
       without_bag(game)
     end
 
-    test 'a relic taken a second time is worth nothing: no second hand-in, nobody else takes it, same tide and ending' do
+    test 'trying to take a relic a second time is worth nothing: no second hand-in, nobody else takes it, same tide and ending' do
       roles = []
       [1].each do |seed| # one deal holds both kinds of member
         game_for(seed).send(:deduction_suspects).each do |who|
@@ -135,7 +136,7 @@ module BreakEscape
           assert_equal before, without_bag(game), 'nobody else takes it'
 
           plain, = handed_in(seed, who, again: false)
-          assert_empty timeless(diff_keys(ending(plain), ending(game))), 'the ending is the same with and without the second copy'
+          assert_empty timeless(diff_keys(ending(plain), ending(game))), 'the ending is the same with and without the second try'
         end
       end
       assert_equal [false, true], roles.uniq.sort_by(&:to_s), 'both kinds of member were tried'
