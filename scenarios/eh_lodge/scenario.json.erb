@@ -254,7 +254,7 @@
   },
   "startItemsInInventory": [
     {
-      "type": "technique_card", "id": "card_forum", "name": "Field note: old forum builds", "technique_card": "forum_module", "takeable": true,
+      "type": "technique_card", "id": "card_forum", "name": "Field note: password-reset bypass", "technique_card": "forum_module", "takeable": true,
       "observations": "A folded note about an admin-reset vulnerability in old forum builds."
     },
     { "type": "technique_card", "id": "card_default", "name": "Technique: Default account sign-in", "technique_card": "default_logins", "sprite": "m09_box_taped1", "takeable": true, "observations": "Equipment often keeps the login it was sold with. Change it the day it's set up." },
@@ -355,8 +355,8 @@
           "observations": "Clips between a keyboard and its computer and catches what's typed. Tap one of the lodge's shared computers to fit it. You can take it back later." },
         { "type": "drop_box", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
           "observations": "Plug it into a network socket and it lets your laptop in. A socket by a shared PC, like the bar's, is a good place to start." },
-        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
-        { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
+        { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out." },
+        { "type": "technique_card", "id": "card_leftover", "name": "Technique: Old-account sign-in", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
         { "type": "rogue_ap", "id": "lodge_rogue_ap", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false, "onePerType": true,
           "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant, then tap the plant to set it up. It needs a room where people sit with their phones: the bar or the library.",
           "hideable": { "rooms": ["lodge_bar", "lodge_library", "lodge_hall"], "spots": "plants", "device": "planted_rogue_ap",
@@ -3802,7 +3802,7 @@
               "weaknesses": [
                 { "id": "old_build", "class": "unpatched", "severity": "medium",
                   "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
-                  "summary": "The stock page runs a build years old, with a known fault nobody patched.",
+                  "summary": "The stock page runs a build years old, with a known vulnerability nobody patched.",
                   "grants": { "record": true } }
               ]
             }
@@ -9297,7 +9297,7 @@ CREDITS
       ],
       "answer": "shared",
       "lookAgain": "Set the sign-in list beside the rota: who was due to count what, and which name did each count go under?",
-      "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
+      "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared-account sign-in", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
     },
     {
       "id": "lodge_maint_job",
@@ -12031,7 +12031,7 @@ CREDITS
     { "id": "lodge_tech_leftover_t", "startOnGlobal": "lodge_read_signins", "delayMs": 400, "waitUntilIdle": true, "actions": [
         { "type": "give_item", "item": { "type": "technique_card", "id": "card_leftover", "name": "Technique: Old-account sign-in", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." } } ] },
     { "id": "lodge_tech_fixed_t", "startOnGlobal": "lodge_read_update_page", "delayMs": 400, "waitUntilIdle": true, "actions": [
-        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." } } ] },
+        { "type": "give_item", "item": { "type": "technique_card", "id": "card_fixed", "name": "Technique: Remote exploit", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out." } } ] },
     {"id": "lodge_laptop_nudge_t", "_why": "Blind play 9D item 2: the attack laptop stayed shut for 27 minutes. Six minutes after the briefing, if the laptop has never been opened (laptop_desktop_opened sets lodge_laptop_opened, which the server keeps over a reload) and no scripted fight or the finale has begun, the handler sends one text on what the laptop is for. Held while the player is busy and for 4 s after.", "startOnGlobal": "lodge_evening_started", "delayMs": 360000, "waitUntilIdle": true, "idleForMs": 4000, "idleMaxWaitMs": 120000, "cancelOnGlobal": "lodge_laptop_opened", "condition": "!globalVars.lodge_laptop_opened && !globalVars.lodge_deep_a_line && !globalVars.lodge_deep_b_seen && !globalVars.pq_seal && !globalVars.pq_last_bell && !globalVars.pq_wrong_ko_finale && !globalVars.pq_finale && !globalVars.lodge_gone_below && !globalVars.deduction_closed", "setGlobal": {"lodge_laptop_nudge": true}}<% if cp_fed %>,
     <%# The fed cutscene's clocks (CULT_PENALTY §3; LODGE_REDRESS_PLAN rev 6 "framing and timing"), all from lodge_fed_below. The rise is held 6 s
         so the player sees Dagon before the chat covers the room. The 45 s fallback ends LOST only if the chat never opened (the fed knot's first
