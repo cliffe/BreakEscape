@@ -27,8 +27,7 @@ for (const [file, wrap, cls] of [
             const look = (id) => page.$eval(`#${id}`, (e) => { const c = getComputedStyle(e); return [c.filter, c.opacity]; });
             assert.notEqual((await look('open'))[0], 'grayscale(1)');
             assert.deepEqual(await look('needs'), ['grayscale(1)', '0.6']);
-            if (cls !== 'choice-button') assert.deepEqual(await look('ask'), await look('needs'));
-            else assert.deepEqual(await look('ask'), ['grayscale(1)', '1'], 'the label fades by colour, so its reason does not');
+            assert.deepEqual(await look('ask'), ['grayscale(1)', '1'], 'the label fades by colour, so its reason does not');
         } finally { await browser.close(); }
     });
 }
@@ -104,6 +103,25 @@ test('phone: the label of a locked reply is faded and its reason is at full stre
             });
             assert.ok(Math.abs(got.label - 0.6) < 0.01, `${theme}: label ${got.label}`);
             assert.deepEqual([got.button, got.reason, got.own, got.size], ['1', 1, '1', '18px'], theme);
+        }
+    } finally { await browser.close(); }
+});
+
+test('in person: the label of a locked choice is faded and its reason is at full strength, themed or plain', { skip }, async () => {
+    const browser = await chromium.launch();
+    try {
+        const page = await browser.newPage();
+        const style = css('person-chat-minigame.css', 'utilities.css', 'ui-themes.css');
+        for (const [theme, ink] of [['', 'rgb(255, 255, 255)'], ['data-ui-theme="x" style="--ui-text:#ffeecc"', 'rgb(255, 238, 204)']]) {
+            await page.setContent(`<style>${style}\n*{transition:none!important;animation:none!important}</style><div ${theme}><div class="person-chat-choices-container">
+                <button class="person-chat-choice-button" id="a" data-greyed="true" data-reason="Find it first">1. Locked</button></div></div>`);
+            const got = await page.$eval('#a', (e) => {
+                const alpha = (c) => { const m = /\/\s*([\d.]+)\)|rgba\([^)]*,\s*([\d.]+)\)/.exec(c); return m ? Number(m[1] ?? m[2]) : 1; };
+                const label = getComputedStyle(e), reason = getComputedStyle(e, '::after');
+                return { label: alpha(label.color), button: label.opacity, reason: reason.color, size: reason.fontSize };
+            });
+            assert.ok(Math.abs(got.label - 0.6) < 0.01, `${theme}: label ${got.label}`);
+            assert.deepEqual([got.button, got.reason, got.size], ['1', ink, '18px'], theme);
         }
     } finally { await browser.close(); }
 });

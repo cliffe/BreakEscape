@@ -302,3 +302,77 @@ test('UI: showConversation drops the stub flag, so a later call button adds no h
     assert.equal(hints(ui).length, 0);
     assert.equal(ui.elements.choicesContainer.children.length, 0);
 });
+
+// ---- a double tap on a row ---------------------------------------------------------------
+// "Call to talk" comes up where the row was, so the second tap of a double tap on the row rang at once
+const fwSrc = readFileSync(join(chat, '../framework/minigame-manager.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
+const { MinigameFramework: FW } = await import(dataUrl('class MinigameScene {}\n' + fwSrc));
+
+/** The real list listener and the real guard, over a list whose tap puts the hint under the finger. */
+function phoneWithList() {
+    const ui = makeUi();
+    const list = document.createElement('div');
+    list.innerHTML = '<div class="contact-item" data-npc-id="vector"></div><div class="contact-item" data-npc-id="other"></div>';
+    ui.container.append(list);
+    Object.assign(ui.elements, { contactList: list, backButton: document.createElement('button') });
+    ui.container.append(ui.elements.backButton);
+    let calls = 0, opened = 0;
+    const inst = Object.create(PhoneChatMinigame.prototype);
+    Object.assign(inst, { params: {}, container: ui.container, ui, gameState: { isActive: true }, npcManager: { getNPC: () => ({}) } });
+    ui.showContactList = () => {};
+    inst.addEventListener = (el, type, fn, o) => el?.addEventListener?.(type, fn, o);
+    inst.openConversation = () => {
+        opened += 1;
+        ui.setCallButton({ label: 'Call', ariaLabel: 'Call Vector' }, () => { calls += 1; });
+        ui.addChoices(stub);
+        ui.setHomeStubMenu(true);
+    };
+    let now = 10000;
+    FW.openTapGuard = new FW.openTapGuard.constructor({ now: () => now });
+    FW.openTapGuard.trusts = () => true;
+    FW.currentMinigame = inst;
+    dom.window.MinigameFramework = FW;
+    FW._armOpenTapGuard(inst, inst.container, {});
+    Object.assign(globalThis, { guardChoiceTaps: () => null, phoneCloseLocked: () => false });   // imports the stub header leaves out
+    inst.setupEventListeners();
+    const tap = (el, at, y = 262) => {
+        const fire = (type) => {
+            const e = new dom.window.MouseEvent(type, { bubbles: true, cancelable: true, clientX: 420, clientY: y, detail: 1 });
+            Object.defineProperty(e, 'pointerId', { value: at });
+            Object.defineProperty(e, 'pointerType', { value: 'touch' });
+            el.dispatchEvent(e);
+        };
+        now = at; fire('pointerdown');
+        now = at + 50; fire('pointerup'); fire('click');
+    };
+    const row = (id) => list.querySelector(`[data-npc-id="${id}"]`);
+    return { ui, inst, tap, row, calls: () => calls, opened: () => opened };
+}
+
+test('double tap: the second tap on a row does not press the "Call to talk" that came up under it', () => {
+    const p = phoneWithList();
+    p.tap(p.row('vector'), 20000);
+    assert.equal(p.opened(), 1);
+    assert.equal(hints(p.ui).length, 1);
+    p.tap(hints(p.ui)[0], 20150);
+    assert.equal(p.calls(), 0, 'it rang');
+    p.tap(hints(p.ui)[0], 21500);
+    assert.equal(p.calls(), 1, 'a later tap rings');
+});
+
+test('double tap: a quick tap elsewhere in the thread still counts', () => {
+    const p = phoneWithList();
+    p.tap(p.row('vector'), 30000, 225);
+    p.tap(hints(p.ui)[0], 30200, 300);
+    assert.equal(p.calls(), 1);
+});
+
+test('double tap: the second tap on Back does not open the row that came up under it', () => {
+    const p = phoneWithList();
+    p.inst._endSocialRun = p.inst._emitConversationClosed = () => {};
+    p.tap(p.ui.elements.backButton, 40000, 40);
+    p.tap(p.row('other'), 40150, 60);
+    assert.equal(p.opened(), 0);
+    p.tap(p.row('other'), 41500, 60);
+    assert.equal(p.opened(), 1);
+});
