@@ -854,7 +854,8 @@ v_mail_people = [
   { 'id' => 'brightdesk', 'kind' => 'sender', 'address' => 'support@brightdesk.example', 'forms' => { 'full' => 'Brightdesk Support' } }
 ]
 v_mail_addr = { 'samira' => 'haddadtours@quaysidemail.example', 'grace' => 'g.adeyemi@estuaryscience.example',
-                'colin' => 'c.thwaite@holdernessanglers.example' }
+                'colin' => 'c.thwaite@holdernessanglers.example', 'rhys' => 'rhys@rhysmorganphoto.example',
+                'lorna' => 'lorna@innsmouthguesthouse.example' }
 # Nine templates, shared by all three. The two decoy pretexts and the pushy ask are what a careful reader spots.
 v_mail_templates = {
   'from_named' => { 'part' => 'from', 'text' => '{sender_name} <{sender_address}>',
@@ -868,10 +869,13 @@ v_mail_templates = {
   'pre_invoice' => { 'part' => 'pretext', 'text' => "Last month's invoice is still unpaid. Please pay it by Friday.", 'urgency' => 'low', 'slots' => [] },
   'pre_prize' => { 'part' => 'pretext', 'text' => "You've won a £50 voucher in our autumn draw!", 'urgency' => 'low', 'slots' => [] },
   'ask_signin' => { 'part' => 'ask', 'text' => 'Sign in with your usual details to see it.', 'urgency' => 'low', 'slots' => [] },
-  'ask_hurry' => { 'part' => 'ask', 'text' => 'Sign in within the hour, or it will be cancelled.', 'urgency' => 'high', 'slots' => [] }
+  'ask_hurry' => { 'part' => 'ask', 'text' => 'Sign in within the hour, or it will be cancelled.', 'urgency' => 'high', 'slots' => [] },
+  'ask_read' => { 'part' => 'ask', 'text' => 'Have a look when you get a minute.', 'urgency' => 'low', 'slots' => [] }
 }
 v_mail_sets = { 'from' => ['from_named'], 'greeting' => %w[greet_hello greet_morning],
                 'pretext' => %w[pre_change pre_put_up pre_invoice pre_prize], 'ask' => %w[ask_signin ask_hurry] }
+# Plain-mail targets: no sign-in page, so the ask is a plain read. Samira's and Grace's sets stay as they are.
+v_plain_sets = v_mail_sets.merge('ask' => %w[ask_read ask_hurry])
 v_mail_targets = [
   { 'id' => 'samira_mail_phish', 'address' => v_mail_addr['samira'], 'displayName' => 'Samira Haddad',
     'subjects' => [{ 'id' => 's_coach', 'text' => "Thursday's coach", 'topic' => 'coach' },
@@ -927,7 +931,34 @@ v_mail_targets = [
       'landed' => 'Colin: Right you are.',
       'missed' => "Colin: Anything that matters, the harbourmaster rings me. I don't click links in mail. Never have."
     },
-    'outcome' => { 'setGlobal' => { 'v_phish_colin_landed' => true } } }
+    'outcome' => { 'setGlobal' => { 'v_phish_colin_landed' => true } } },
+  # Plain mail, same in every game; each catch points at something with another route.
+  { 'id' => 'rhys_mail', 'address' => v_mail_addr['rhys'], 'displayName' => 'Rhys Morgan',
+    'subjects' => [{ 'id' => 's_shots', 'text' => 'Shot list', 'topic' => 'brochure' },
+                   { 'id' => 's_quick', 'text' => 'Quick one', 'topic' => 'general' }],
+    'interests' => { 'topics' => ['brochure'] },
+    'primedFor' => { 'distinctiveValues' => ['shot_list'], 'minDistinct' => 1, 'trusts' => ['coastline'] },
+    'requiredFactors' => %w[senderTrust pretextRelevant],
+    'templateSets' => v_plain_sets,
+    'factorStrings' => {
+      'senderTrust' => { 'fail' => "Rhys: Who's this? I don't work for people I haven't heard of." },
+      'pretextRelevant' => { 'fail' => "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it." }
+    },
+    'replies' => { 'landed' => "Rhys: At last, cheers. I'll check it against my notes. They're under the lid of my bag in 16." },
+    'outcome' => { 'setGlobal' => { 'v_phish_rhys_landed' => true } } },
+  { 'id' => 'lorna_mail', 'address' => v_mail_addr['lorna'], 'displayName' => 'Lorna Petrie',
+    'subjects' => [{ 'id' => 's_system', 'text' => 'Booking system update', 'topic' => 'bookings' },
+                   { 'id' => 's_quick', 'text' => 'Quick one', 'topic' => 'general' }],
+    'interests' => { 'topics' => ['bookings'] },
+    'primedFor' => { 'distinctiveValues' => ['system_update'], 'minDistinct' => 1, 'trusts' => ['brightdesk'] },
+    'requiredFactors' => %w[senderTrust pretextRelevant],
+    'templateSets' => v_plain_sets,
+    'factorStrings' => {
+      'senderTrust' => { 'fail' => "Lorna: I don't know this sender. Hotel business comes from our own suppliers." },
+      'pretextRelevant' => { 'fail' => "Lorna: I don't know what this refers to. If it's a booking, ring the desk." }
+    },
+    'replies' => { 'landed' => "Lorna: Thanks, I'll do it after close. If your engineer needs the staff locker, the spare key's on the office board." },
+    'outcome' => { 'setGlobal' => { 'v_phish_lorna_landed' => true } } }
 ]
 v_mail_client = {
   'mailboxes' => [{ 'id' => 'agency' }],
@@ -939,7 +970,11 @@ v_mail_client = {
     { 'id' => 'c_grace', 'person' => 'v_grace', 'name' => 'Grace Adeyemi', 'addresses' => [v_mail_addr['grace']],
       'role' => 'Water scientist', 'targetId' => 'grace_laptop_phish' },
     { 'id' => 'c_colin', 'person' => 'v_colin', 'name' => 'Colin Thwaite', 'addresses' => [v_mail_addr['colin']],
-      'role' => 'Secretary, Holderness Sea Anglers', 'targetId' => 'colin_mail' }
+      'role' => 'Secretary, Holderness Sea Anglers', 'targetId' => 'colin_mail' },
+    { 'id' => 'c_rhys', 'person' => 'v_rhys', 'name' => 'Rhys Morgan', 'addresses' => [v_mail_addr['rhys']],
+      'role' => 'Photographer', 'targetId' => 'rhys_mail' },
+    { 'id' => 'c_lorna', 'person' => 'v_lorna', 'name' => 'Lorna Petrie', 'addresses' => [v_mail_addr['lorna']],
+      'role' => 'Manager, the Guest House', 'targetId' => 'lorna_mail' }
   ],
   'payloadKit' => [
     { 'id' => 'kit_samira_page', 'label' => 'webmail sign-in page', 'kind' => 'link', 'landingPageId' => 'samira_tour_login' },
