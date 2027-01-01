@@ -23,8 +23,9 @@ for (const f of ['attack-fit.js', 'attack-words.js', 'ops-model.js']) copyFileSy
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}');
 const F = await import(pathToFileURL(join(tmp, 'attack-fit.js')));
 
+// No -rjson: under bundle exec (CI) it loads the default json before the Gemfile's. The script requires json.
 const run = (body, input) => {
-    const r = rubySync(['-rjson', '-e', `require ${SCRIPT}\ninput = JSON.parse($stdin.read)\n${body}`],
+    const r = rubySync(['-e', `require ${SCRIPT}\ninput = JSON.parse($stdin.read)\n${body}`],
         { encoding: 'utf8', input: JSON.stringify(input), cwd: root, env: { ...process.env, LANG: 'C.UTF-8' } });
     assert.equal(r.status, 0, r.stderr);
     return JSON.parse(r.stdout);

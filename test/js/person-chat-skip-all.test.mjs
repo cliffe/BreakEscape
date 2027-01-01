@@ -143,6 +143,26 @@ test('Skip all reaches the next choice in one press, shows every line, voices no
     assert.equal(t.conv.engine.story.currentChoices.length, 2);
 }));
 
+test('the chat notes which of its lines carried #quest', withTimers(async () => {
+    world();
+    const t = await chat(inkFrom([
+        '-> start', '=== start ===',
+        'Dana Price: One.',
+        'Dana Price: You go to hand it over. #quest',
+        'Dana Price: Three.',
+        '-> END'
+    ]), 'start', 'sa_quest');
+    t.mg.showCurrentDialogue();
+    await drain();
+    assert.equal(t.mg._questTagLine, undefined);
+    while (!/hand it over/.test(last(t))) await tick(500);
+    assert.equal(t.mg._questTagLine, t.mg._lineSeq, 'the line on screen is the tagged one');
+    const tagged = t.mg._questTagLine;
+    while (!/Three/.test(last(t))) await tick(500);
+    assert.equal(t.mg._questTagLine, tagged);
+    assert.ok(t.mg._lineSeq > tagged, 'a later line has been shown');
+}));
+
 test('every tag on the skipped lines runs once, in ink order', withTimers(async () => {
     const events = world();
     const t = await chat(inkFrom(FOUR_THEN_CHOICE), 'start', 'sa_tags');

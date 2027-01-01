@@ -199,6 +199,40 @@ html .game-display-dialog {
   }
 }
 
+/* Mythos (ui/mythos-button.js): a third button, only in a mission that sets the assistant up.
+   Icon mythos.png is 32x32, shown at 2x. */
+#hud-mythos-button .combat-button-icon {
+  background: url('../assets/icons/mythos.png') no-repeat center / 64px 64px;
+}
+
+/* Armed: the face stays down on a violet bezel */
+#hud-mythos-button.armed {
+  --bezel: #b26bff;
+  --face: #4a2a6e;
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 3px 0 rgba(0, 0, 0, 0.45),
+    0 0 0 2px var(--bezel-dark),
+    0 0 0 9px var(--bezel),
+    0 0 0 11px var(--bezel-dark),
+    0 2px 0 11px var(--bezel-base);
+}
+
+/* The strip ends further left for three buttons, and less far for Mythos alone */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  body:has(#hud-mythos-button) #inventory-container {
+    right: 312px;
+  }
+  body:has(#hud-mythos-button:only-child) #inventory-container {
+    right: 128px;
+  }
+}
+
+/* Armed: the pointer changes over the game (mythos-cast.js sets it per device as well) */
+body.mythos-armed canvas {
+  cursor: crosshair;
+}
+
 /* Guard strain: four pips in a 2px-bordered strip on top of the block button, shown while strain is above 0 */
 #hud-strain {
   position: absolute;
@@ -741,6 +775,11 @@ body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::aft
         max-width: calc(100vw / var(--hud-zoom, 1) - 24px);
     }
 }
+/* The pill on its own second row (ui/hud-lanes.js pillRowTwo): the clock goes 8px under its foot (48px tall or more).
+   The doom bar's strip still moves the clock itself (has-doom-top). The class is only set on compact screens. */
+body.hud-pill-row2:not(.has-doom-top) #scenario-timer-display {
+    top: calc(var(--hud-pill-foot, calc(var(--hud-pill-top, 80px) + 48px)) + 8px);
+}
 /* Compact screens with a panel open: the stacked clock (about 84px tall, 92px from the top) sat on
    top of a full-screen minigame's text (the backup console's source names). While a minigame
    container is open the clock becomes one short line docked to the very top edge, over the panel
@@ -992,7 +1031,38 @@ body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::aft
 #vm-controls-btn { order: 0; }
 #music-widget-btn { order: 1; }
 #hud-techniques-button { order: 2; }
-#hud-menu-button { order: 3; }
+#hud-torch-button { order: 3; }
+#hud-menu-button { order: 4; }
+
+/* Torch switch (ui/torch-button.js): an inline 22x22 pixel grid at 2x. The beam shows only while it is on. */
+.hud-torch-icon {
+    display: block;
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+}
+#hud-torch-button .torch-beam { display: none; }
+#hud-torch-button.torch-on .torch-beam { display: inline; }
+#hud-torch-button:not(.torch-on) .torch-lens { fill: #6f7780; }
+/* Bright room: the button keeps its slot, greyed and still focusable. The same torch in dull greys, so it
+   still reads as a torch on the dark button (a whole-button fade left it nearly black) */
+#hud-torch-button[aria-disabled="true"] { cursor: default; border-color: #33334a; }
+#hud-torch-button[aria-disabled="true"] .torch-body,
+#hud-torch-button[aria-disabled="true"] .torch-head { fill: #646a72; }
+#hud-torch-button[aria-disabled="true"] .torch-hi { fill: #7c838b; }
+#hud-torch-button[aria-disabled="true"] .torch-sh,
+#hud-torch-button[aria-disabled="true"] .torch-switch { fill: #4a4f56; }
+#hud-torch-button[aria-disabled="true"] .torch-lens { fill: #565c64; }
+#hud-torch-button[aria-disabled="true"]:active { transform: none; }
+#hud-torch-button[aria-disabled="true"]:hover { filter: none; }
+/* Narrow phones: the row is full, so the torch sits under Menu (the row's right end), 8px below it */
+@media (max-width: 480px) {
+    #hud-torch-button { position: absolute; top: 66px; right: 0; }
+}
+#hud-torch-button:focus-visible {
+    outline: 2px solid #5fcf69;
+    outline-offset: 2px;
+}
 
 #hud-techniques-button:focus-visible {
     outline: 2px solid #5fcf69;

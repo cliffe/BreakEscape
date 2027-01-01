@@ -2399,6 +2399,24 @@ def drop_unlisted_poses(root, poses):
     return gone
 
 
+def carried_ko_drop(atlas_path, previous_entry):
+    """The koDrop already in an atlas's meta, to put back after a re-import. None when
+    there is none, or when it came from the death alias (the converter owns that one)."""
+    if not atlas_path.exists() or "falling-back-death" in (previous_entry.get("anim_alias") or {}):
+        return None
+    return json.loads(atlas_path.read_text()).get("meta", {}).get("koDrop")
+
+
+def restore_ko_drop(atlas_path, ko_drop):
+    """Put a carried koDrop into the new atlas, unless the converter set one itself."""
+    if ko_drop is None:
+        return
+    atlas = json.loads(atlas_path.read_text())
+    if "koDrop" not in atlas["meta"]:
+        atlas["meta"]["koDrop"] = ko_drop
+        atlas_path.write_text(json.dumps(atlas, indent=2))
+
+
 def convert_and_record(args, key, cid, character, export_dir):
     from convert_pixellab_to_spritesheet import process_character, canvas_setting
     assets = Path(args.assets_dir)
@@ -2414,11 +2432,14 @@ def convert_and_record(args, key, cid, character, export_dir):
     # animation aliases (e.g. falling-back-death -> taking-punch) are kept in the manifest.
     entry = {"canvas": getattr(args, "canvas", None),
              "anim_alias": getattr(args, "anim_alias", None) or {}}
+    manifest = json.loads(IMPORT_MANIFEST.read_text()) if IMPORT_MANIFEST.exists() else {}
+    atlas_path = assets / f"{key}.json"
+    ko_drop = carried_ko_drop(atlas_path, manifest.get(key, {}))
     if not process_character(export_dir, assets, key=key, canvas=canvas_setting(entry),
                              anim_alias=entry["anim_alias"] or None):
         sys.exit("conversion failed")
+    restore_ko_drop(atlas_path, ko_drop)
 
-    manifest = json.loads(IMPORT_MANIFEST.read_text()) if IMPORT_MANIFEST.exists() else {}
     # Fields this function owns are rebuilt from args; anything else recorded by hand or
     # by another tool (e.g. "copied_from") is carried over, not dropped.
     owned = {"character_id", "name", "size", "imported", "idle_from", "idle_from_rotations",

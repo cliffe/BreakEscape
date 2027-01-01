@@ -37,8 +37,8 @@ import {
     REMOTE_OFF_TEXT, NOT_RESPONDING_TEXT, NO_ROUTE_TEXT, SHARE_LOCKED_TEXT
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction } from './view-controls.js';
-import { findingCli, serviceCli, hostTarget } from './cli-gen/defaults.js';
-import { serviceKind } from './attack-fit.js';
+import { findingCli, serviceCli, hostTarget, hostName, shownWord, networkWord, serviceWord } from './cli-gen/defaults.js';
+import { serviceKind, ofKind } from './attack-fit.js';
 import { orderedAttacks } from './attack-order.js';
 import { realismFor, fill as fillRealism, slug } from './realism/index.js';
 
@@ -134,7 +134,7 @@ const T = Object.freeze({
     HELP_DB_NMAP: 'db_nmap: nmap from inside the console; it saves what it finds for hosts, services and vulns.',
     HELP_HOSTS: 'hosts: the machines you have found.',
     HELP_SERVICES: 'services: the services your scans listed.',
-    HELP_VULNS: 'vulns: the weak spots your checks found.',
+    HELP_VULNS: 'vulns: the vulnerabilities your checks found.',
     HELP_CREDS: 'creds: the passwords you hold, as your Captured passwords list shows them.',
     HELP_DESKTOP: 'desktop [n]: open the desktop of session n.',
     NO_SESSION_YET: 'No session held yet. Run a module that opens one.',
@@ -269,7 +269,8 @@ export function modulesOf(view) {
             const values = moduleValues(base);
             out.push({
                 ...base,
-                module: fillRealism(entry?.module || `exploit/multi/{proto}/{product_slug}_${slug(id)}`, values),
+                // A mission's own id never shows in the path: the attack's name stands for it (shownWord)
+                module: fillRealism(entry?.module || `exploit/multi/{proto}/{product_slug}_${slug(shownWord(id, attack.name))}`, values),
                 title: fillRealism(entry?.title || attack.name, values),
                 rank: entry?.rank || 'normal'
             });
@@ -430,7 +431,7 @@ function hostStatus(verb, e) {
     if (e.down || e.block?.route === 'down') return NO_ROUTE_TEXT;
     if (row.responding === false) return NOT_RESPONDING_TEXT;
     const action = row.kind === 'pc' ? hostAction(row) : null;
-    const id = row.id;
+    const id = hostName(row);
     if (verb === 'signin') {
         if (action === 'off') return REMOTE_OFF_TEXT;
         if (action === 'open') return fill(T.HAVE_SESSION, { host: id });
@@ -448,8 +449,8 @@ function hostStatus(verb, e) {
 function resourceStatus(verb, row) {
     const action = resourceAction(row);
     if (action === 'locked') return SHARE_LOCKED_TEXT;
-    if (verb === 'open') return fill(T.USE_LOOK, { id: row.id });
-    return fill(T.USE_OPEN, { id: row.id });
+    if (verb === 'open') return fill(T.USE_LOOK, { id: hostName(row) });
+    return fill(T.USE_OPEN, { id: hostName(row) });
 }
 
 /** The status sentence of a listed finding that has no offer for a verb. */
@@ -474,7 +475,7 @@ function hostEnts(st, verb, action, kinds) {
         const offer = st.offers.find(o => o.action === action && (o.ids?.hostId === row.id || o.ids?.resourceId === row.id));
         const exacts = str(row.address) ? [row.address] : [];
         ents.push({
-            ids: [row.id], exacts, offered: !!offer, offer, row, label: `${CONTROLS[action].verb} ${row.id}`,
+            ids: [...new Set([hostName(row), row.id])], exacts, offered: !!offer, offer, row, label: `${CONTROLS[action].verb} ${hostName(row)}`,
             status: () => [isHostRow(row) ? hostStatus(verb, e) : resourceStatus(verb, row)]
         });
     }
@@ -484,8 +485,9 @@ function hostEnts(st, verb, action, kinds) {
 function networkEnts(st) {
     return st.listed.nets.map(n => {
         const offer = st.offers.find(o => o.action === 'sweep' && o.ids?.networkId === n.id);
+        const word = networkWord(st.view, n.id);
         return {
-            ids: [n.id], exacts: n.range ? [n.range] : [], offered: !!offer, offer, net: n, label: `sweep ${n.id}`,
+            ids: unique([word, n.id]), exacts: n.range ? [n.range] : [], offered: !!offer, offer, net: n, label: `sweep ${word}`,
             status: () => [n.down ? NO_ROUTE_TEXT : T.NO_NETWORK]
         };
     });
@@ -513,7 +515,7 @@ function findingEnts(st, action) {
 }
 
 function techniqueEnts(st) {
-    return techniqueList(st.view).map(t => ({ ids: [t.id], exacts: [], offered: true, label: t.id, tech: t, status: () => [T.NOT_ON_OFFER] }));
+    return techniqueList(st.view).map(t => ({ ids: unique([shownWord(t.id, t.name), t.id]), exacts: [], offered: true, label: shownWord(t.id, t.name), tech: t, status: () => [T.NOT_ON_OFFER] }));
 }
 
 function moduleEnts(st) {
@@ -538,18 +540,19 @@ export function commandFor(offer, view) {
     const o = offer || {};
     const ids = o.ids || {};
     const verb = CONTROLS[o.action]?.verb;
+    const named = (id) => hostName(collectView(view).rows.find(e => e.row.id === id)?.row ?? { id });
     switch (o.action) {
         case 'sweep': {
             const net = collectView(view).nets.find(n => n.id === ids.networkId);
-            return `nmap -sn ${net?.range ?? ids.networkId}`;
+            return `nmap -sn ${net?.range ?? networkWord(view, ids.networkId)}`;
         }
-        case 'scan': return `nmap -sV ${ids.hostId}`;
+        case 'scan': return `nmap -sV ${named(ids.hostId)}`;
         case 'check': {
             const row = collectView(view).rows.find(e => e.row.id === ids.hostId)?.row;
             const service = (Array.isArray(row?.services) ? row.services : []).find(s => s && s.name === ids.service);
             const udp = service && serviceCli(service).protocol === 'udp';
             const port = service && service.port !== undefined && service.port !== null ? ` -p ${service.port}` : '';
-            return `nmap -sV --script vuln${udp ? ' -sU' : ''}${port} ${ids.hostId}`;
+            return `nmap -sV --script vuln${udp ? ' -sU' : ''}${port} ${named(ids.hostId)}`;
         }
         case 'confirm': {
             const m = moduleName(view, ids.findingId);
@@ -563,11 +566,12 @@ export function commandFor(offer, view) {
             if (m) return `msf > use ${m}; run`;
             // A held attack the console lists no module for (it does not suit the service): the game verb
             const alias = listedFindings(view).find(f => f.finding.id === ids.findingId)?.alias;
-            return alias && ids.techniqueId ? `use ${ids.techniqueId} on ${alias}` : null;
+            const attack = shownWord(ids.techniqueId, techniqueList(view).find(t => t.id === ids.techniqueId)?.name);
+            return alias && ids.techniqueId ? `use ${attack} on ${alias}` : null;
         }
-        case 'sign-in': return `${verb} ${ids.hostId}`;
-        case 'open': return `${verb} ${ids.hostId ?? ids.resourceId}`;
-        case 'observe': return `${verb} ${ids.resourceId}`;
+        case 'sign-in': return `${verb} ${named(ids.hostId)}`;
+        case 'open': return `${verb} ${named(ids.hostId ?? ids.resourceId)}`;
+        case 'observe': return `${verb} ${named(ids.resourceId)}`;
         case 'unplug': return verb;
         default: return null;
     }
@@ -642,7 +646,7 @@ function doHostVerb(st, verb, action, args, kinds) {
     const r = lookup(args[0], ents, verb);
     if (r.msg) return r.msg;
     // The sign-in screen takes over from the Terminal, so say so before it closes
-    const notes = verb === 'signin' && r.ent.offer?.action === 'sign-in' ? [fill(T.OPENING_SIGNIN, { host: r.ent.row.id })] : [];
+    const notes = verb === 'signin' && r.ent.offer?.action === 'sign-in' ? [fill(T.OPENING_SIGNIN, { host: hostName(r.ent.row) })] : [];
     return offerResult(st, r.ent.offer, notes);
 }
 
@@ -657,7 +661,8 @@ function serviceEnts(st, hostId) {
     return offersOf(st, 'check').filter(o => o.ids?.hostId === hostId).map(o => {
         const s = raw.find(x => x && x.name === o.ids.service) || {};
         const port = s.port !== undefined && s.port !== null ? String(s.port) : null;
-        return { ids: [o.ids.service], exacts: port ? [port] : [], offered: true, offer: o, port, service: s, label: `check ${hostId} ${o.ids.service}`, status: () => [T.NOT_ON_OFFER] };
+        const word = serviceWord(o.ids.service);
+        return { ids: unique([word, o.ids.service]), exacts: port ? [port] : [], offered: true, offer: o, port, service: s, label: `check ${row ? hostName(row) : hostId} ${word}`, status: () => [T.NOT_ON_OFFER] };
     });
 }
 
@@ -817,7 +822,7 @@ function doNmap(st, args) {
     } else if (services.length === 1) {
         chosen = services[0];
     } else {
-        return services.length ? portList() : message(fill(T.NO_SERVICES, { host: ent.row.id }));
+        return services.length ? portList() : message(fill(T.NO_SERVICES, { host: hostName(ent.row) }));
     }
     const protocol = serviceCli(chosen.service).protocol;
     if ((flags.has('-sU') ? 'udp' : 'tcp') !== protocol && (flags.has('-sU') || protocol === 'udp')) {
@@ -936,7 +941,7 @@ function doDesktop(st, args) {
     let row = null;
     if (args.length) {
         const n = Number(args[0]);
-        row = Number.isInteger(n) ? rows[n - 1] : rows.find(r => [r.id, r.address].some(k => k && norm(k) === norm(args[0])));
+        row = Number.isInteger(n) ? rows[n - 1] : rows.find(r => [r.id, hostName(r), r.address].some(k => k && norm(k) === norm(args[0])));
         if (!row) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(args[0]) }));
     } else if (st.mode.session && rows[Number(st.mode.session) - 1]) {
         row = rows[Number(st.mode.session) - 1];
@@ -956,7 +961,7 @@ const OPTION_VALUE_MAX = 40;
 /** Move the module to the same attack on another host or port (RHOSTS, RPORT): sends nothing. */
 function retarget(st, m, hostRow, port) {
     const product = str(m.service?.product) || str(m.service?.label) || m.service?.name || 'That service';
-    const hostWord = hostRow.id;
+    const hostWord = hostName(hostRow);
     const same = st.modules.filter(x => x.attackId === m.attackId && x.row.id === hostRow.id);
     if (!same.length) return message(fill(T.NOT_ON_HOST, { product, host: hostWord, port: m.service?.port ?? '<port>' }));
     let hits = same;
@@ -988,7 +993,7 @@ function doSet(st, args) {
     if (args.length < 2) return message(T.VALUE_NEEDED);
     const value = String(args[1]).replace(/[^ -~]/g, '?').slice(0, OPTION_VALUE_MAX);
     if (name === 'RHOSTS') {
-        const e = st.listed.rows.find(x => !x.down && [x.row.id, x.row.address].some(k => k && norm(k) === norm(value)));
+        const e = st.listed.rows.find(x => !x.down && [x.row.id, hostName(x.row), x.row.address].some(k => k && norm(k) === norm(value)));
         if (!e) return message(fill(T.NO_HOST, { host: safeEcho(value) }));
         const out = retarget(st, m, e.row, null);
         if (out) return out;
@@ -1236,7 +1241,7 @@ function argumentCandidates(st, verb, index, before) {
         case 'confirm': return index === 0 ? names(findingEnts(st, 'confirm')) : [];
         case 'check': {
             if (st.mode.prompt === 'msf') return [];
-            if (index === 0) return unique(offersOf(st, 'check').map(o => o.ids.hostId));
+            if (index === 0) return unique(offersOf(st, 'check').map(o => hostName(st.listed.rows.find(e => e.row.id === o.ids.hostId)?.row ?? { id: o.ids.hostId })));
             return index === 1 ? serviceEnts(st, before[0]).map(s => s.ids[0]) : [];
         }
         case 'use': {
@@ -1253,12 +1258,12 @@ function argumentCandidates(st, verb, index, before) {
             if (index === 0) return moduleOptions(m, st.mode).map(o => o.name).filter(n => verb === 'set' || (n !== 'RHOSTS' && n !== 'RPORT'));
             if (index !== 1 || verb !== 'set') return [];
             const name = String(before[0] ?? '').toUpperCase();
-            if (name === 'RHOSTS') return unique(st.modules.filter(x => x.attackId === m.attackId).map(x => x.row.id));
+            if (name === 'RHOSTS') return unique(st.modules.filter(x => x.attackId === m.attackId).map(x => hostName(x.row)));
             if (name === 'RPORT') return unique(st.modules.filter(x => x.attackId === m.attackId && x.row.id === m.row.id).map(x => String(x.service?.port ?? '')).filter(Boolean));
             if (name === 'SESSION') return sessionRows(st.view).map((r, i) => String(i + 1));
             return [];
         }
-        case 'search': return index === 0 ? unique(st.modules.flatMap(m => [m.alias, m.row.id, slug(m.service?.product)].filter(Boolean))) : [];
+        case 'search': return index === 0 ? unique(st.modules.flatMap(m => [m.alias, hostName(m.row), slug(m.service?.product)].filter(Boolean))) : [];
         case 'show': return index === 0 && st.mode.prompt === 'msf' ? ['options'] : [];
         case 'help': return index === 0 ? unique([...verbsOf(st.mode.prompt), 'nmap']) : [];
         default: return [];
