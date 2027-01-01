@@ -1,7 +1,7 @@
 {
-  "key": "f81287cbf139f9700fb493c03927c627",
+  "key": "d60fb9e5b51a95713341af217d3d455c",
   "npc": "v_housekeeper",
-  "text": "Head office hasn't been up these stairs in ten years. Nice try, love.",
+  "text": "Don't we all. No. It only comes off this trolley when a guest's locked out.",
   "voice": "Sulafat",
   "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh02_low_season",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T07:09:44Z"
+  "recorded_at": "2027-01-01T18:30:28Z"
 }
