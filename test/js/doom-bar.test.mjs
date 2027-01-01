@@ -1296,3 +1296,16 @@ test('R5: a message raised at the cap under an open chat goes stale once the rit
     assert.equal(alerts[0].options.staleIf(), true, 'dropped by the queue under the rite screen');
     h.uninstall();
 });
+
+test('casebook over a screen: the doom moves the same with it open and shut, for each pauseIn', async () => {
+    const screens = [null, { _sceneType: 'person-chat' }, { _sceneType: 'phone-chat' }, { _sceneType: 'ops-log' }];
+    for (const pauseIn of [[], ['vm'], ['conversation'], ['minigame'], ['conversation', 'minigame'], ['vm', 'conversation', 'minigame']]) {
+        for (const screen of screens) {
+            for (const vm of [false, true]) {
+                const shut = await ticks(pauseIn, (c) => { c.minigame = screen; c.vm = vm; });
+                const open = await ticks(pauseIn, (c) => { c.minigame = screen; c.vm = vm; window.__casebookPeekOpen = {}; });
+                assert.deepEqual(open, shut, `pauseIn ${JSON.stringify(pauseIn)}, ${screen?._sceneType}, vm ${vm}`);
+            }
+        }
+    }
+});

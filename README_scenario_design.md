@@ -3080,7 +3080,7 @@ These keys are documented in `.claude/skills/mission-atmosphere/references/featu
 - `dropShadows.skip`: a list of texture key prefixes whose props get no shadow, e.g. `["reception_table", "smalldesk"]` for a curved desk or a table on legs where the oval floats below the art.
 - `colorGrade` (top level, `systems/color-grade.js`) and `propAnimations` (`systems/prop-animations.js`).
 - Brownout: the `lighting_dip` action or ink tag `#lighting_dip[:level]` (`systems/lighting.js` header).
-- Shared side walls: a sheet one tile over a multiple of 5 wide shares its last column with the east room; sloped `sd2`/`sd2_grey` side doors need it; top-level `"sideWallDoorway": "through"` runs the wall top over the doorway, and the validator errors on objects under the shared column. `wallTop` sets the wall-top material (`systems/wall-tops.js`).
+- Shared side walls: a sheet one tile over a multiple of 5 wide shares its last column with the east room; sloped `sd2`/`sd2_grey` side doors need it; the wall top runs over every sloped doorway, black between the slants while it is open; top-level `"sideWallDoorway": "through"` adds a see-through crossing fade and the shared-column rules (the validator errors on objects under it, drops avoid it), and `"cut"` keeps the old cut-out look. `wallTop` sets the wall-top material (`systems/wall-tops.js`).
 - `roomTone` and `roomToneTypes` (top level, `systems/office-room-tone.js`, `js/data/room-tones.json`).
 
 ## Outdoor Rooms (Open Sides)

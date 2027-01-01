@@ -103,7 +103,7 @@ module BreakEscape
       switch(true)
       found = check('sam_pc', 'files')
       rows = found['findings'].to_h { |row| [row['id'], row] }
-      assert_equal %w[factory_accounts], rows[NEEDY]['fits']
+      assert_equal [], rows[NEEDY]['fits'], 'untested, and no card names the product'
       refute rows[NEEDY].key?('missing')
       assert_equal [], rows[GATED]['fits']
       assert_equal true, rows[GATED]['missing']
@@ -113,12 +113,32 @@ module BreakEscape
       check('sam_pc', 'web')
       rows = view_rows
       assert_equal true, rows[BANNER]['missing'], 'a decoy is treated like a weakness'
-      assert_equal %w[factory_accounts], rows[WEB]['fits']
+      assert_equal [], rows[WEB]['fits']
+      refute rows[WEB].key?('missing'), 'a held card fits, though it is not marked yet'
       assert_equal [], rows['sam_pc.web.patched_one']['fits']
       refute rows['sam_pc.web.patched_one'].key?('missing'), 'no held or unheld card fits it'
 
       ops_confirm(OFFICE, BANNER)
       assert_equal [], view_rows[BANNER].keys & %w[fits missing], 'shown false: nothing'
+    end
+
+    test 'show, untested: a card is marked only by product and version, and only if it alone fits best' do
+      scenario = data('show')
+      scenario['techniques']['listing_flaw']['worksOn'] = scenario['techniques']['build_flaw']['worksOn'].merge('class' => 'misconfig')
+      hold = lambda do |*cards|
+        state = { 'inventory' => cards.map { |id| card_entry(id) }, 'unlockedRooms' => NetworkRequests::OPEN_ROOMS + %w[server_room] }
+        hold_office_foothold(state, scenario)
+        sweep_and_scan('sam_pc')
+        check('sam_pc', 'web')['findings'].to_h { |row| [row['id'], row] }
+      end
+
+      # The generic card is the one that truly fits; nothing the player can see says so
+      assert_equal [], hold.call('card_factory')[WEB]['fits']
+      ops_confirm(OFFICE, WEB)
+      assert_equal %w[factory_accounts], view_rows[WEB]['fits'], 'tested: marked by the kind'
+
+      assert_equal %w[build_flaw], hold.call('card_factory', 'card_build', 'card_wrongver')[WEB]['fits']
+      assert_equal [], hold.call('card_factory', 'card_build', 'card_listing')[WEB]['fits'], 'two match equally'
     end
 
     test 'off: no fits or missing anywhere, also straight after on' do
@@ -143,7 +163,9 @@ module BreakEscape
 
     test 'a mission that starts on can be switched off and sends nothing' do
       build('show')
-      assert_equal %w[factory_accounts], check('sam_pc', 'files')['findings'].find { |r| r['id'] == NEEDY }['fits']
+      check('sam_pc', 'files')
+      ops_confirm(OFFICE, NEEDY)
+      assert_equal %w[factory_accounts], view_rows[NEEDY]['fits']
       switch(false)
       assert_nothing_marked(network_view(OFFICE))
     end

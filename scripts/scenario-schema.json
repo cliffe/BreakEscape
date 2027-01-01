@@ -330,6 +330,7 @@
       "description": "Ops skin K3 (S6 unit 21): how this scenario's network view looks by default. Sent in the bootstrap as authored (it names no host, address or finding). Read by public/break_escape/js/minigames/network-view/skin-choice.js; a player's own choice wins over it.",
       "properties": {
         "defaultSkin": { "type": "string", "enum": ["gui", "cli"], "description": "The skin used when the player has not chosen one: gui is Panels, cli is Terminal. Read by skin-choice.js." },
+        "hailMary": { "type": "boolean", "description": "true turns on trying everything: the Hail Mary button on each machine in the friendly view, and the try-everything command in the full console. Each tries every matching attack, one after another. Off by default." },
         "_comment": { "type": "string" }
       }
     },
@@ -376,8 +377,8 @@
     },
     "sideWallDoorway": {
       "type": "string",
-      "enum": ["through"],
-      "description": "Sloped (sd2) side doors: 'through' runs the wall top unbroken over the doorway and over anyone in it, with black between the slants while the door is open. Absent: the doorway is cut out of the wall top."
+      "enum": ["through", "cut"],
+      "description": "Sloped (sd2) side doors. Absent: the wall top runs unbroken over the doorway (shut or open) and over anyone in it, with black between the slants while the door is open; nothing fades. 'through': the same, plus a see-through crossing fade and the shared column's object rules (no authored object or dropped item on it). 'cut': the old look, the doorway cut out of the wall top."
     },
     "doorStyle": { "$ref": "#/definitions/doorStyle" },
     "wallTop": { "$ref": "#/definitions/wallTop" },

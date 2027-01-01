@@ -347,6 +347,7 @@ def network_ops_check_findings(json_data, carriers, err, warn)
       end
     end
     network_ops_check_unconfirmed(label, host, warn)
+    network_ops_check_written_ids(label, host, warn)
   end
   err.call("#{total} weaknesses and decoys in the scenario; at most #{NETWORK_OPS_MAX_FINDINGS}") if total > NETWORK_OPS_MAX_FINDINGS
 end
@@ -360,6 +361,19 @@ def network_ops_check_unconfirmed(label, host, warn)
 
   warn.call("#{label}: some of its weaknesses and decoys have `unconfirmed` and others do not; the difference can " \
             'show which is the decoy, so give it to all of them or none')
+end
+
+# A `realism` link gives a finding written advisory ids; the rest get generated ones. `vulns` lists every
+# finding's reference in one table, so a service with both could show which finding is real: all or none.
+def network_ops_check_written_ids(label, host, warn)
+  Array(host['services']).grep(Hash).each do |svc|
+    entries = (Array(svc['weaknesses']) + Array(svc['decoys'])).grep(Hash)
+    with = entries.count { |entry| entry['realism'].is_a?(String) && !entry['realism'].empty? }
+    next if with.zero? || with == entries.length
+
+    warn.call("#{label} service '#{svc['name'].to_s[0, 40]}': some of its weaknesses and decoys link `realism` and " \
+              'others do not; the references can show which is the decoy, so link all of them or none')
+  end
 end
 
 # S3 (OPS_CORE_PLAN.md 9.2): the technique card registry, card items, weakness grants and the
