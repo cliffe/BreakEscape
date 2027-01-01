@@ -1,0 +1,144 @@
+{
+  "scenario_id": "test_outdoor_load_ahead",
+  "scenario_name": "Test: outdoor load-ahead",
+  "scenario_brief": "TEST: outdoorLoadAhead (systems/outdoor-rooms.js). The rooms run quay_w (start), quay_e, cliff_top, cliff_path going east then north, with pier_end east of quay_e.\n\nFrom quay_w, both quay_e and cliff_top load. cliff_path loads only once you are in quay_e. pier_end never loads until you unlock it (PIN on the note on the west quay). The Reach the cliff top objective completes only when you step into the cliff top, not when it loads.",
+  "endGoal": "Engine test. No win condition.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "startRoom": "quay_w",
+  "outdoorLoadAhead": true,
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "globalVariables": {},
+  "objectives": [
+    {
+      "aimId": "test",
+      "title": "Walk to the cliff top",
+      "description": "Walk from the west quay to the cliff top without opening a door.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "reach_cliff",
+          "title": "Reach the cliff top",
+          "type": "enter_room",
+          "targetRoom": "cliff_top",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "quay_w": {
+      "type": "room_reception",
+      "door_sign": "West quay",
+      "connections": {
+        "east": "quay_e"
+      },
+      "outdoor": {
+        "openSides": ["east"]
+      },
+      "lighting": { "mode": "on" },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "pier_pin_note",
+          "name": "Pier PIN note",
+          "position": { "x": 3, "y": 7 },
+          "takeable": false,
+          "interactable": true,
+          "readable": true,
+          "text": "Pier PIN: 4271",
+          "observations": "A note pinned to a post. The pier gate is locked."
+        }
+      ]
+    },
+    "quay_e": {
+      "type": "room_reception",
+      "door_sign": "East quay",
+      "connections": {
+        "west": "quay_w",
+        "north": "cliff_top",
+        "east": "pier_end"
+      },
+      "outdoor": {
+        "openSides": ["west", "north"]
+      },
+      "lighting": { "mode": "on" },
+      "npcs": [
+        {
+          "id": "quay_guide",
+          "displayName": "Guide",
+          "npcType": "person",
+          "position": { "x": 5, "y": 5 },
+          "spriteSheet": "female_security_guard_v2",
+          "spriteTalk": "assets/characters/len_talk.png",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": { "facePlayer": false }
+        }
+      ],
+      "objects": []
+    },
+    "cliff_top": {
+      "type": "room_reception",
+      "door_sign": "Cliff top",
+      "connections": {
+        "south": "quay_e",
+        "north": "cliff_path"
+      },
+      "outdoor": {
+        "openSides": ["south", "north"]
+      },
+      "lighting": { "mode": "on" },
+      "objects": [
+        {
+          "type": "notes",
+          "id": "cliff_note",
+          "name": "Cliff note",
+          "position": { "x": 3, "y": 5 },
+          "takeable": false,
+          "interactable": true,
+          "readable": true,
+          "text": "You have reached the cliff top.",
+          "observations": "A weathered note."
+        }
+      ]
+    },
+    "cliff_path": {
+      "type": "room_reception",
+      "door_sign": "Cliff path",
+      "connections": {
+        "south": "cliff_top"
+      },
+      "outdoor": {
+        "openSides": ["south", "north"],
+        "backdrop": "outdoor_test_backdrop"
+      },
+      "lighting": { "mode": "on" },
+      "objects": []
+    },
+    "pier_end": {
+      "type": "room_reception",
+      "door_sign": "Pier end",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "4271",
+      "connections": {
+        "west": "quay_e"
+      },
+      "outdoor": {
+        "openSides": ["south"]
+      },
+      "lighting": { "mode": "on" },
+      "objects": []
+    }
+  }
+}

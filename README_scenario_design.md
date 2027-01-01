@@ -3136,6 +3136,7 @@ A room opts in with `"outdoor": { "openSides": ["east", "south"], "backdrop": "<
 - Each neighbour is handshaken (added to the server's `unlockedRooms`) one room ahead of contact, so a `roomReached`-style rule must not treat that as the player having been there; use a task on a position or an object in the room instead.
 - If a neighbour fails to load, the join keeps a temporary guard, retries with backoff (1, 2, 4, 8, then every 15 seconds), and bumping the guard retries at once and shows a short toast. The guard goes only after the neighbour is built.
 - Sound, NPC needs, combat and NPC conversation treat an open join as an open doorway across its shared span.
+- Load-ahead: a top-level `"outdoorLoadAhead": true` (off by default) also loads the open joins of each direct neighbour, so the next area is drawn one step early. No new ahead load starts once 6 outdoor rooms are loaded and not yet visited. The ahead room is drawn but not visited: no `room_entered`, no objectives, not discovered, no music change. Locked rooms never join. One side effect: the server serves the ahead room the ordinary way, so it joins `unlockedRooms` and its NPCs count as met one room earlier than before. Test scenario: `scenarios/test_outdoor_load_ahead`.
 - Not built yet: lighting feather across joins (`joinFeatherPx` is stored only). Test scenario: `scenarios/test_outdoor_open_rooms`.
 
 ### Scenery beyond the open sides (`outdoor.surround`)
