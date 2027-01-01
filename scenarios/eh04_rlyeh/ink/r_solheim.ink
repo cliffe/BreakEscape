@@ -49,6 +49,8 @@ VAR solheim_doing_yes = false
 VAR solheim_doing_no = false
 VAR solheim_doing_done = false
 VAR r_role_technician = false
+// Synced scenario global: set by whoever gives the player a capture log first (Jun or Ingrid), so nobody holds two.
+VAR r_log_given = false
 
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
@@ -330,12 +332,22 @@ Ingrid Solheim: Let me see. #quest:solheim
     ~ solheim_gift_taken = true
     Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
 - else:
-    { not solheim_box_given:
+    // FL6 A2: no second log. If nobody has given the player a log yet (r_log_given), she claims it with the box line
+    // and the log line follows; if Jun gave one first, the box line carries the task marks and there is no log line.
+    // A chat closed after the box line still owes the log (solheim_box_given), and never gives the box twice.
+    { not solheim_box_given and not r_log_given:
+        #set_global:r_log_given:true
+        ~ r_log_given = true
         ~ solheim_box_given = true
         Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
     }
     ~ solheim_gift_taken = true
-    Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:capture_log #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
+    { solheim_box_given:
+        Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:capture_log #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
+    - else:
+        ~ solheim_box_given = true
+        Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
+    }
 }
 ->->
 

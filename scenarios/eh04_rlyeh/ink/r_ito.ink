@@ -34,6 +34,8 @@ VAR ito_gift_taken = false
 VAR ito_told = false
 // The Hacker holds two keyloggers already, so gets the first-aid kit.
 VAR r_role_technician = false
+// Synced scenario global: set by whoever gives the player a capture log first (Jun or Ingrid), so nobody holds two.
+VAR r_log_given = false
 // Relic quest: the clue id they ask for (server). The engine sets pq_ito_ready while the player holds it.
 VAR pq_ito_wants = ""
 // Favour (FB4): tell the Skerry to stand off on the bridge radio. yes/no is the player's answer; done is set by the
@@ -314,6 +316,12 @@ Jun Ito: Oh, can I see? #quest:ito
     Jun Ito: You've got keyloggers already, so have the first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:ito_first_aid #unlock_task:r_favour_ito #complete_task:r_favour_ito
 - else:
     Jun Ito: Here's my spare keylogger. Plug it in behind a keyboard and it records every key pressed. #give_item:keylogger:ito_keylogger #unlock_task:r_favour_ito #complete_task:r_favour_ito
+    // FL6 A2: the log it writes to, unless Ingrid gave one first (r_log_given: never two logs in one bag).
+    { not r_log_given:
+        #set_global:r_log_given:true
+        ~ r_log_given = true
+        Jun Ito: And the log it writes to. It's all in there. #give_item:capture_log:ito_capture_log
+    }
 }
 ->->
 

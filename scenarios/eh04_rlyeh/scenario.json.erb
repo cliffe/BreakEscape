@@ -403,6 +403,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 <% end %>
     "mythos_tokens": 3200,
     "r_favour_mythos":<%= v_favour_mythos.to_json %>,
+    "r_log_given": false,
     "tc_openers": 0,
     "tc_breakins": 0,
     "tc_asked": 0,
@@ -1445,6 +1446,10 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                v_logger.merge('type' => 'keylogger', 'id' => 'ito_keylogger', 'takeable' => true, 'koDrop' => true,
                               'observations' => "Jun's spare keylogger. It records what is typed on a keyboard.",
                               'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' }),
+               # FL6 A2: the log the keylogger writes to, for a role without one. r_log_given (set by whoever gives a log
+               # first, Jun or Ingrid) keeps the player to one log.
+               v_capture_log.merge('id' => 'ito_capture_log', 'koDrop' => true,
+                                   'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' }),
                { 'type' => 'first_aid_kit1', 'id' => 'ito_first_aid', 'name' => 'First-aid kit',
                  'takeable' => true, 'healAmount' => 40, 'koDrop' => true,
                  'observations' => "Jun's first-aid kit. Use it if you get hurt.",
