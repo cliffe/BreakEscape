@@ -311,6 +311,21 @@ export function dismissCaptionFor(obj) {
 
 if (typeof window !== 'undefined') window.dismissCaptionFor = dismissCaptionFor;
 
+/**
+ * A device was fitted to, hidden in or taken back from a plant spot: the line about it was written for
+ * the state before, so it is put away at once. Takes the spot's sprite or its scenarioData. Text that
+ * changes with the state (observationsVariants) lifts the latch and shows.
+ */
+export function spotChanged(spot) {
+    if (!spot) return;
+    const sprite = spot.scenarioData ? spot : Object.values(window.rooms || {})
+        .flatMap(r => Object.values(r?.objects || {}))
+        .find(s => s?.scenarioData === spot || (!!spot.id && s?.scenarioData?.id === spot.id));
+    dismissCaptionFor(sprite);
+}
+
+if (typeof window !== 'undefined') window.spotChanged = spotChanged;
+
 let listenersInstalled = false;
 function installListeners() {
     if (listenersInstalled) return;
@@ -516,6 +531,10 @@ function targetText(pick) {
     }
     // A sign-in PC with a sticky note picture says so (slice 9.2 B)
     if (window.postitMarks?.label) text = window.postitMarks.label(t.scenarioData?.id, text);
+    // A spot with a device fitted stops saying what would go there: its name, unless the text has a fitted variant
+    if (window.takeBack?.fittedItemFor?.(t.scenarioData?.id) && text === t.scenarioData?.observations) {
+        text = t.scenarioData?.name || t.name || null;
+    }
     // A coffee machine, water cooler or fridge says what E gives (dispensers.js)
     if (window.dispensers?.label) text = window.dispensers.label(t, text);
     return text;

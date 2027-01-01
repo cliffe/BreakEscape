@@ -1,5 +1,5 @@
 // test_casebook_book: each suspect passes on one thing about the other. Both are hearsay, never proof.
-// Ravi's is proved false by the corridor rota; Jude's is backed by what Ines saw.
+// Ravi's is proved false by the two-clue note; Jude's is backed by what Ines saw.
 VAR se_intel_ok_hs_marlow_hall = false
 VAR se_intel_ok_hs_sethi_key = false
 

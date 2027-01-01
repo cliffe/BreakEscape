@@ -676,6 +676,7 @@ export class PinMinigame extends MinigameScene {
             // Fail securely - reject the attempt if we can't validate with server
             isCorrect = false;
         }
+        if (this.lateYes) return;
 
         // Record attempt
         const attempt = {
@@ -886,6 +887,10 @@ export class PinMinigame extends MinigameScene {
             // Call server API for validation, through the shared object-unlock retry so a correct
             // code on a route-room object is not refused during the pre-promotion window (§3.6).
             const response = await unlockWithRouteRoomRetry(targetType, targetId, enteredPin, 'pin');
+            // Closed while the server was answering: the yes still counts (unlock-system.js)
+            if (window.MinigameFramework && window.MinigameFramework.currentMinigame !== this) {
+                window.applyLatePadUnlock?.(lockable, targetType, response, 'PIN');
+            }
 
             // If server returned container contents, populate the lockable object
             if (response.success && response.hasContents && response.contents && lockable.scenarioData) {
@@ -1083,6 +1088,14 @@ export class PinMinigame extends MinigameScene {
         if (this.pinCrackerHelpElement) this.pinCrackerHelpElement.style.visibility = visibility;
     }
     
+    /** An earlier pad's yes for this lock arrived while this one is open: succeed as normal. */
+    acceptLateYes(response) {
+        if (this.lateYes || this.gameResult?.success) return;
+        this.lateYes = true;
+        this.serverResponse = response;
+        this.handleSuccess();
+    }
+
     handleSuccess() {
         this.isLocked = true;
         this.captured?.setDisabled(true);

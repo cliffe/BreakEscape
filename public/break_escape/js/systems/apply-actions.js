@@ -243,8 +243,9 @@ function runtimeCall(fn, type) {
  *                                      soon sync; syncSoon: true does so for a same-value re-set too
  *   grant_fact     { fact }          — grants an intel fact once (note, readiness) and
  *                                      toasts "Noted: <fact label>" (00 S15)
- *   emit_event     { event_name }    — fires a raw eventDispatcher event ({ source }, plus
- *                                      searchTapped: true when options.searchTapped is true)
+ *   emit_event     { event_name, callOut? } — fires a raw eventDispatcher event ({ source }, plus
+ *                                      searchTapped: true when options.searchTapped is true; a
+ *                                      call_out:<npcId> event also carries callOut's keys)
  *   complete_task  { taskId }        — marks an objective task complete
  *   unlock_object  { objectId }      — unlocks a world object (+ optional server persist)
  *   unlock_door    { room_id }       — adds room_id to gameState.unlockedRooms
@@ -654,7 +655,7 @@ export function catchCueLine(name, doing, outcome) {
 }
 
 export function applyActions(actions, options = {}) {
-    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null } = options || {};
+    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null, reconcile = false } = options || {};
     // The addToInventory promises started for give_item actions, in order, so a caller
     // (the timer dispatcher) can retry a give lost to the network. Each carries the action
     // it ran as `.action`: a give skipped by its condition starts no promise, so the list
@@ -684,7 +685,7 @@ export function applyActions(actions, options = {}) {
                     // value to re-fire). The only new behaviour is the broadcast to
                     // cached stories that declare the name; the open chat's story is
                     // left as before (openChat: false).
-                    writeGlobal(action.key, action.value, { emitAlways: true, openChat: false });
+                    writeGlobal(action.key, action.value, { emitAlways: true, openChat: false, reconcile });
                     console.log(`[applyActions] set_global ${action.key} =`, action.value);
                     // syncSoon (opt-in) is now redundant for a changed value (writeGlobal asks for a soon sync);
                     // kept for a same-value re-set, so the server still holds it before the next step reads it.
@@ -729,7 +730,11 @@ export function applyActions(actions, options = {}) {
                 if (action.event_name && window.eventDispatcher) {
                     // searchTapped: the effects of a body search the player tapped (deduction-runtime doSettle), so
                     // a mapping can speak only then (never on a leave, a reload or another accusation). Off otherwise.
-                    window.eventDispatcher.emit(action.event_name, { source, ...(options?.searchTapped === true ? { searchTapped: true } : {}) });
+                    // callOut: call_out:<npcId> only, its { to, staySeconds, urgent }. Any other key an
+                    // action carries stays off the event, as before
+                    const co = String(action.event_name).startsWith('call_out:') ? action.callOut : null;
+                    const extra = co && typeof co === 'object' && !Array.isArray(co) ? co : {};
+                    window.eventDispatcher.emit(action.event_name, { ...extra, source, ...(options?.searchTapped === true ? { searchTapped: true } : {}) });
                 }
                 break;
 
@@ -817,6 +822,12 @@ export function applyActions(actions, options = {}) {
                     // That cost is read whole: a phone cuts a warning or error at three lines, which lost
                     // "about five days longer" (sis01 at 390x844)
                     const cost = hintTone !== 'info' ? { whole: true } : {};
+                    // openCapture: a button that opens the capture log at that entry. No button
+                    // while no log is held (the message's words still say where to look).
+                    const captureId = action.openCapture;
+                    if (captureId && window.captureLog?.canShow?.()) {
+                        cost.action = { label: 'Open capture log', onPress: () => window.captureLog.show(captureId) };
+                    }
                     // title "": a flavour line with no heading. Missing title: the default.
                     const hintTitle = action.title === '' ? '' : (action.title || 'Intelligence Received');
                     // A hint on an object the player just clicked (triggerOnInteract) answers that

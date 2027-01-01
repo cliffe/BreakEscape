@@ -1,5 +1,4 @@
-[prompt|msf > ]use training/filehold/release_line; check
-[note|[*]] Checking 10.20.0.10:445
-[bad|[-]] 10.20.0.10:445 - The target is not vulnerable.
-  f2  False positive
-  The build number is only a label.
+[prompt|msf > ]use 3; check
+[note|[*]] 10.20.0.10:445 (File server) - Checking whether f2 is real
+[bad|[-]] 10.20.0.10:445 (File server) - f2 is not real. The build number is only a label.
+[note|Try another finding.]

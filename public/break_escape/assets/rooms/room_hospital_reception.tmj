@@ -506,7 +506,7 @@
                  "type":"",
                  "visible":true,
                  "width":24,
-                 "x":287,
+                 "x":284,
                  "y":160
                 }, 
                 {
@@ -518,7 +518,7 @@
                  "type":"",
                  "visible":true,
                  "width":24,
-                 "x":10,
+                 "x":12,
                  "y":160
                 }],
          "opacity":1,

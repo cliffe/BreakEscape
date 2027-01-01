@@ -59,13 +59,18 @@ test('the warning mapping follows every older mapping; only the known later one 
     const list = menon().eventMappings;
     const at = list.indexOf(warning());
     assert.ok(at >= 0, 'the warning mapping is in his list');
-    // Then tide slice 5's run-out set (the Deep One in the lodge), appended last
-    assert.deepEqual(list.slice(at + 1).map((m) => m.eventPattern), ['capture_confirmed:ded_l_menon',
+    // Then tide slice 5's run-out set (the Deep One in the lodge), in this order straight after it.
+    // Later slices append new rows after these (office life: seats, needs, exchanges); the old rows
+    // keep their positions, so pin the order and the start, not the end of the list.
+    const after = ['capture_confirmed:ded_l_menon',
         'global_variable_changed:tide_deep_in', 'global_variable_changed:tide_deep_in',
         'global_variable_changed:tide_deep_clear', 'global_variable_changed:tide_deep_clear',
         'npc_arrived:ded_l_menon',
         'game_loaded', 'game_loaded', 'game_loaded', 'game_loaded',
         'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall', 'room_entered:lodge_hall',
         // His own line at a body search the player tapped
-        'lodge_settle_beaten:ded_l_menon', 'lodge_settle_wronged:ded_l_menon']);
+        'lodge_settle_beaten:ded_l_menon', 'lodge_settle_wronged:ded_l_menon'];
+    assert.deepEqual(list.slice(at + 1, at + 1 + after.length).map((m) => m.eventPattern), after);
+    // Nothing older than the warning sits after it: every later row is one of the known set or newer
+    assert.ok(!list.slice(at + 1 + after.length).some((m) => m === warning()), 'the warning appears once');
 });
