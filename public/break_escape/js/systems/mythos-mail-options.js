@@ -92,7 +92,8 @@ export function buildMailOptions(d) {
             const tpl = templates[id];
             for (const f of fillings(tpl.slots, optionsFor, aboutValue)) {
                 const nameSlot = arr(tpl.slots).find((s) => s && s.type === 'name');
-                const label = nameSlot && f[nameSlot.id] ? f[nameSlot.id].label : (fillText(tpl, f) || name);
+                // {account_name} is the sending account's own name, as the composer fills it
+                const label = nameSlot && f[nameSlot.id] ? f[nameSlot.id].label : (fillText(tpl, { account_name: { label: name }, ...f }) || name);
                 out.sender.push({ key: `a:${acct.id}|${id}|${fillKey(f)}`, account: acct.id, from: id, slots: slotValues(f), label, about: aboutAny(f), aboutLabels: aboutLabels(f) });
             }
         }

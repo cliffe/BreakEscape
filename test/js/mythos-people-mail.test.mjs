@@ -187,7 +187,12 @@ test('lands and sends once: two tries charged, one send, learning line', async (
     assert.equal(out.drafts, 2);
     assert.equal(g()[TOKENS], 6400 - 2 * PEOPLE_COSTS.draft, 'the send is free');
     assert.equal(sentCount(), 1);
-    assert.equal(g().phish_ruth_landed, true, 'the same catch as a player send');
+    // As with a player send, the landed global is written when Ruth's reply job runs, not at Send.
+    const reply = scheduler.state.jobs.find((j) => j.kind === 'text' && j.targetId === 'ruth');
+    assert.equal(reply?.outcomeGlobal, 'phish_ruth_landed', 'the same catch as a player send');
+    assert.equal(g().phish_ruth_landed, undefined, 'not before the reply');
+    scheduler.tick(24 * 3600 * 1000);
+    assert.equal(g().phish_ruth_landed, true, 'written once the reply arrives');
     assert.equal(stripText(), "Sent. It worked because it came from someone Ruth knows, used Ruth's name and named the 10k. The details came from what you found out about her.");
     assert.equal(new Set(judged.slice(0, 2)).size, 2, 'never the same draft twice');
     assert.equal(strip().querySelector('.ob-mythos-skip').hidden, true, 'no Skip on the mail');
@@ -207,12 +212,13 @@ test('per-try lines: the judge reason with the person\'s authored line', async (
     const lines = [];
     const origAlert = window.gameAlert;
     const obs = new window.MutationObserver(() => { const t = stripText(); if (t && lines.at(-1) !== t) lines.push(t); });
-    opts.afterOpen = () => setTimeout(() => strip() && obs.observe(strip(), { subtree: true, childList: true, characterData: true }), 0);
+    // Watch the client's root from the moment it opens: the first try is shown before the run's first wait
+    opts.afterOpen = (scene) => obs.observe(scene.root, { subtree: true, childList: true, characterData: true });
     PEOPLE_PACE.tryMs = 20;
     await cast();
     obs.disconnect();
     window.gameAlert = origAlert;
-    assert.ok(lines.includes("From Operator: not someone Ruth knows. \"Sorry, who's this?\"") || lines.some((l) => /^From Operator: /.test(l)), lines.join(' | '));
+    assert.ok(lines.includes("From Operator: not someone Ruth knows. \"Sorry, who's this?\""), lines.join(' | '));
     assert.ok(lines.some((l) => /^From Sam Okoro: (someone Ruth knows\. She'd open this|a name Ruth trusts\. She'd open it)\. That would convince Ruth\.$/.test(l)), lines.join(' | '));
     close();
 });
