@@ -97,13 +97,15 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 // The key request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
 + {not karimi_done()} [Ask about... #kind:ask #ask_about] -> hub
-+ {karimi_reward_told and karimi_doing_done and not karimi_gift_taken and not pq_karimi_beaten and not pq_karimi_wronged} [Still got that for me? #kind:help]
++ {pq_karimi_handed and karimi_doing_done and not karimi_gift_taken and not pq_karimi_beaten and not pq_karimi_wronged} [Still got that for me? #kind:help]
     -> karimi_gift ->
     -> topics
 + {relic_open() and pq_karimi_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 // A chat closed before the favour was answered: the two answers wait here.
 + {relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [I'll keep the lookout. Be quick. #kind:help] -> doing_yes
 + {relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [Fetch your lamp later. I've things to do. #kind:say] -> doing_no
+// After a no, until the hand-in: one way to change their mind.
++ {relic_open() and pq_karimi_wants != "" and karimi_doing_no and not karimi_doing_done} [I'll keep the lookout. Be quick. #kind:help] -> change_mind
 + {pq_karimi_ready and pq_karimi_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_karimi_ready and pq_karimi_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
 + {pq_karimi_ready and pq_karimi_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
@@ -168,8 +170,25 @@ If Hamid's one of them, that hangs on the rail and shows them where to climb abo
 === doing_yes ===
 #set_global:karimi_doing_yes:true
 ~ karimi_doing_yes = true
-Hamid Karimi: Watch the basin. Anything you see goes on the tally.
+Hamid Karimi: Watch the basin. Shout if anything comes up.
 -> hub.topics
+
+=== change_mind ===
+#set_global:karimi_doing_no:false
+~ karimi_doing_no = false
+-> doing_yes
+
+// A yes they can't or won't carry out: take it back and hand over with no pay.
+=== doing_stuck ===
++ [I'll come back when it's done. #kind:say] -> hub.topics
++ [I can't stand your watch. Take it anyway. #kind:say] -> take_anyway
+
+=== take_anyway ===
+#set_global:karimi_doing_yes:false
+#set_global:karimi_doing_no:true
+~ karimi_doing_yes = false
+~ karimi_doing_no = true
+-> hand_in
 
 === doing_no ===
 #set_global:karimi_doing_no:true
@@ -212,7 +231,7 @@ Hamid Karimi: My post. Yes?
     -> doing_choice
 - karimi_doing_yes and not karimi_doing_done:
     Hamid Karimi: Lookout first. I still need that lamp.
-    -> hub.topics
+    -> doing_stuck
 }
 Hamid Karimi: Show me. #quest:karimi
 {
@@ -237,8 +256,10 @@ Hamid Karimi: Show me. #quest:karimi
     - pq_karimi_wants == "int_charts": Hamid Karimi: Ta for the chart.
     }
     -> errand_done
+- pq_karimi_refused == "kept":
+    Hamid Karimi: Suit yourself. I'll be at the rail.
 - else:
-    Hamid Karimi: Keep it for now.
+    Narrator: The hand-over didn't go through. Try again in a moment.
 }
 -> hub.topics
 
@@ -263,9 +284,15 @@ Hamid Karimi: Show me. #quest:karimi
 -> hub.topics
 
 // FB4 gift, every role: his pay. The Mythos setting picks what karimi_pay is (scenario, v_favour_mythos).
+// The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
 === karimi_gift ===
+// One give tag for both pays: the item's type and id are karimi_pay either way.
+{ r_favour_mythos:
+    Hamid Karimi: There you go. 1,400 Mythos tokens, all yours. #give_item:karimi_pay:karimi_pay
+- else:
+    Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay
+}
 ~ karimi_gift_taken = true
-Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay
 ->->
 
 === after_beaten ===

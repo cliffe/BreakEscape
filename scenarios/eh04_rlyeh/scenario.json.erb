@@ -2,8 +2,8 @@
 # Rough eh04 (ROUGH_EH04.md, ids in D1_IDS.md). Every code here is dealt per game and drawn without reading roles.
 # Lambdas only (no def), v_ prefix, rendered with to_json, never in a spoken line.
 require 'securerandom'
-# Favours (FB4): Hamid pays 1,400 Mythos once the setting that pays it is in main. False: he gives ship's biscuits.
-v_favour_mythos = false
+# Favours (FB4): Hamid pays 1,400 Mythos tokens. False would give ship's biscuits instead.
+v_favour_mythos = true
 v_rng = Random.new(SecureRandom.random_number(2**62))
 v_words = %w[sounding ballast hawser davit fathom swell shoal reef lantern tideway mooring gunwale]
 v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
@@ -183,6 +183,7 @@ end
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
+  "networkView": { "assistant": { "tokensGlobal": "mythos_tokens" } },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
     the player's ask only once the captain has given the job (cap_rules_told), so the capture replaces the captain's
@@ -272,7 +273,8 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 %>
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items,
-      'startGlobals' => { "r_role_#{id}" => true }.merge(id == 'con_artist' ? { 'r_has_copier' => true } : {}) } }) %>,
+      'startGlobals' => { "r_role_#{id}" => true }.merge(id == 'con_artist' ? { 'r_has_copier' => true } : {})
+                                                 .merge(id == 'technician' ? { 'mythos_tokens' => 6000 } : {}) } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["handler"], "observations": "My number's on speed dial." },
@@ -397,7 +399,8 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "<%= s %>_doing_no": false,
     "<%= s %>_doing_done": false,
 <% end %>
-    "r_favour_mythos": <%= v_favour_mythos.to_json %>,
+    "mythos_tokens": 3200,
+    "r_favour_mythos":<%= v_favour_mythos.to_json %>,
     "tc_openers": 0,
     "tc_breakins": 0,
     "tc_asked": 0,
