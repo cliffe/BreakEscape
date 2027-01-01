@@ -1191,7 +1191,8 @@ export class ObjectivesManager {
       if (last.success || !last.transient) return last;
       (this._answersLostHere ||= new Set()).add(taskId); // this page may have completed it without hearing so
       // A throttle answer: more POSTs inside two seconds only add to the throttle count.
-      if (last.throttled) return last;
+      // A timed-out one may still hold the row lock: the queue's backoff sends it again, not this loop.
+      if (last.throttled || last.timedOut) return last;
       if (i === attempts - 1) break; // no sleep after the final attempt
       const delay = 150 * Math.pow(2, i); // 150ms, 300, 600
       console.warn(`⏳ Transient failure completing ${taskId} (${last.error}); retrying in ${delay}ms`);
@@ -1361,7 +1362,7 @@ export class ObjectivesManager {
     if (this._pageHidden()) return;
     this._slowNoticeShown = true;
     // keep: the notice is never folded into "+N earlier updates" while a scene holds the toasts
-    w?.gameAlert?.('Still trying to save your progress', 'info', '', 4000, { low: true, keep: true, staleIf: () => !this._hasUnsavedRetries() });
+    w?.gameAlert?.('Still trying to save your progress', 'info', '', 4000, { low: true, keep: true, staleIf: () => !this._hasUnsavedRetries() || !!this._unsavedBox });
   }
 
   /**
@@ -1774,6 +1775,7 @@ export class ObjectivesManager {
     this.stopRetryTimer();
     this.retryQueue.clear();
     this._transientQueued.clear();
+    this._clearUnsavedResult();
     const w = globalThis.window;
     if (this._unloadGuardOn) w?.removeEventListener?.('beforeunload', this._onBeforeUnload);
     this._unloadGuardOn = false;
@@ -1859,6 +1861,81 @@ export class ObjectivesManager {
    * @param {boolean} [opts.quiet] a plain refusal is logged and dropped with no alert
    * @param {boolean} [opts.toast] false: no task toast and no aim toast for this completion (a mapping's "toast": false)
    */
+  /**
+   * The completion that ends the mission: if the server has not answered for it after 6 seconds
+   * (no connection, or a slow one), say the result is not saved. The retry queue keeps sending it.
+   */
+  _watchEndingSave(taskId) {
+    this.watchUnsavedResult(() => {
+      const task = this.taskIndex[taskId];
+      // In flight, or queued after a connection failure. A refusal claims nothing.
+      return !!task && (task.status === 'completing' || (this.retryQueue.has(taskId) && this._transientQueued.has(taskId)));
+    }, () => this._sendEndingNow(taskId));
+  }
+
+  /** "Try again": give up on a request still out, then send the ending at once. */
+  async _sendEndingNow(taskId) {
+    const task = this.taskIndex[taskId];
+    if (!task) return;
+    if (task.status === 'completing') {
+      this._postAborts?.get(taskId)?.abort();
+      for (let i = 0; i < 100 && task.status === 'completing'; i++) await new Promise((r) => setTimeout(r, 20));
+    }
+    if (task.status !== 'active' || this._abandoned) return;
+    this.retryQueue.delete(taskId);
+    await this.completeTask(taskId, { single: true, quiet: true });
+  }
+
+  /**
+   * After 6 seconds, show "not saved yet" if `waiting()` still holds. `tryNow` is its "Try again".
+   * Also used by the case's Finish (systems/deduction-runtime.js).
+   */
+  watchUnsavedResult(waiting, tryNow) {
+    if (this._unsavedTimer || this._unsavedBox || !globalThis.document?.createElement) return;
+    this._unsavedTimer = setTimeout(() => {
+      this._unsavedTimer = null;
+      if (this._conclusionHandled || this._abandoned || !waiting()) return;
+      this._showUnsavedResult(tryNow);
+    }, this._unsavedAfterMs ?? 6000);
+  }
+
+  _showUnsavedResult(tryNow) {
+    const box = document.createElement('div');
+    box.id = 'unsaved-result';
+    box.setAttribute('role', 'alert');
+    box.style.cssText = 'position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:200002;width:max-content;max-width:calc(100% - 32px);box-sizing:border-box;padding:12px 16px;background:#111111;border:2px solid #ffaa00;color:#ffaa00;font:20px "VT323",monospace;text-align:center';
+    const text = document.createElement('p');
+    text.textContent = "Your result isn't saved yet. We'll keep trying.";
+    text.style.cssText = 'margin:0 0 8px';
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.textContent = 'Try again';
+    again.style.cssText = 'padding:8px 16px;font:12px "Press Start 2P",monospace;background:#1d3a4d;color:#dddddd;border:2px solid #44aaff;border-radius:0;cursor:pointer';
+    again.addEventListener('click', async () => {
+      if (again.disabled) return;
+      again.disabled = true;
+      text.textContent = 'Trying again\u2026';
+      try { await tryNow(); } catch (e) { /* still not saved */ }
+      // Saved, or nothing left to retry: the box is gone already
+      again.disabled = false;
+      text.textContent = "Still not saved. We'll keep trying.";
+    });
+    box.append(text, again);
+    document.body.appendChild(box);
+    this._unsavedBox = box;
+  }
+
+  clearUnsavedResult() {
+    this._clearUnsavedResult();
+  }
+
+  _clearUnsavedResult() {
+    clearTimeout(this._unsavedTimer);
+    this._unsavedTimer = null;
+    this._unsavedBox?.remove();
+    this._unsavedBox = null;
+  }
+
   async completeTask(taskId, opts = {}) {
     // The wrapper keeps the old name (callers, tests and the ending hold replace or call it) and
     // drops the unlock hook's record after every exit of the body. The body marks `completing`
@@ -1909,7 +1986,9 @@ export class ObjectivesManager {
     const committedHere = this.wouldConcludeMission(task) && window.endingCheck?.commitIfNoQuestion?.('aim', { exceptTaskId: taskId });
 
     // Mark as completing immediately to block further event increments (race condition guard)
+    const endsMission = this.wouldConcludeMission(task);
     task.status = 'completing';
+    if (endsMission) this._watchEndingSave(taskId);
 
     console.log(`✅ Completing task: ${task.title}`);
 
@@ -1927,7 +2006,8 @@ export class ObjectivesManager {
       }
 
       // Every re-post made by a drain carries the abort timeout, so one hung request cannot hold the queue.
-      const postOpts = (opts.single || opts.timeout) ? { timeoutMs: this._retryPostTimeoutMs } : {};
+      // (and the ending's own POST does too, so a held one is queued and can be sent again)
+      const postOpts = (opts.single || opts.timeout || endsMission) ? { timeoutMs: this._retryPostTimeoutMs } : {};
       let response = await this.serverCompleteTaskWithRetry(taskId, opts.single ? 1 : 4, postOpts);
 
       // Inline retryable re-post (plan section 8.3): a `retryable` refusal
@@ -1950,6 +2030,9 @@ export class ObjectivesManager {
         void this.drainRetryQueue({ from: taskId }); // fire-and-forget: drain swallows its own errors
         response = await this.serverCompleteTask(taskId, postOpts);
       }
+
+      // Answered (saved, refused, or "not yet"): nothing is waiting on the connection any more
+      if (endsMission && !response.transient) this._clearUnsavedResult();
 
       if (!response.success && task._serverCompleted) {
         // The server completed this task itself (a credit) while its own POST was in flight and
@@ -2001,6 +2084,9 @@ export class ObjectivesManager {
             // "Not yet": the evidence is not on record. Queue it quietly. The next success,
             // /unlock or online event re-posts it; telling the player of a "sync problem" is wrong.
             console.info(`📋 ${taskId}: evidence not on record yet, queued`);
+          } else if (endsMission && response.transient) {
+            // The "not saved yet" box says this one (_watchEndingSave)
+            console.info(`📋 ${taskId}: ending not saved yet, queued`);
           } else if (opts.quiet || this._quietIds.has(taskId)) {
             console.info(`📋 ${taskId}: quiet save failed, queued`);
           } else if (!this._retryAlerted.has(taskId)) {
@@ -2731,13 +2817,19 @@ export class ObjectivesManager {
         body: Object.keys(body).length > 0 ? JSON.stringify(body) : undefined
       };
       if (timeoutMs && typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        init.signal = AbortSignal.timeout(timeoutMs);
+        // Its own controller, so "Try again" can give up on a hung request at once
+        const ctl = new AbortController();
+        const limit = AbortSignal.timeout(timeoutMs);
+        limit.addEventListener?.('abort', () => ctl.abort(limit.reason));
+        init.signal = ctl.signal;
+        (this._postAborts ||= new Map()).set(taskId, ctl);
       }
       response = await fetch(`/break_escape/games/${gameId}/objectives/tasks/${taskId}`, init);
     } catch (error) {
       // fetch() rejects on a network failure or an abort. Both are retryable.
       console.warn(`Server task completion error: ${error?.message || error}`);
-      return { success: false, transient: true, error: error?.message };
+      const timedOut = error?.name === 'TimeoutError' || error?.name === 'AbortError';
+      return { success: false, transient: true, timedOut, error: error?.message };
     }
 
     // 410: the game was restarted, so this page plays an old run. Nothing was written. Drop every
@@ -2874,6 +2966,7 @@ export class ObjectivesManager {
     // request) must not show again. A reload replay passes replay:true on a fresh page, so it is not held.
     if (this._conclusionHandled && !replay) return;
     this._conclusionHandled = true;
+    this._clearUnsavedResult();
     // The server concluded it: scenario timers stop for good (ui/scenario-timer-dispatcher.js)
     try { window.endScenarioTimersForMission?.(); } catch (e) { /* timers keep running */ }
     try { window.endingCheck?.commit?.('concluded'); } catch (e) { /* the stand-down is best effort */ }
