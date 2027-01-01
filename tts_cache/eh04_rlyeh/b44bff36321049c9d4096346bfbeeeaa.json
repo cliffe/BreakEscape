@@ -1,0 +1,13 @@
+{
+  "key": "b44bff36321049c9d4096346bfbeeeaa",
+  "npc": "brooks",
+  "text": "I'm after the ship in a bottle, if you're passing it.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:25Z"
+}

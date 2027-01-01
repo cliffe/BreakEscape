@@ -1,0 +1,13 @@
+{
+  "key": "006e4e8a7fde678117517cd95b187768",
+  "npc": "karimi_steps",
+  "text": "We're finished with you. Go and watch it from your deck.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:38:48Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "80f030a826a2eac0a372afef55757a37",
+  "npc": "ito",
+  "text": "If you find the little lighthouse model, may I have it?",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:18:34Z"
+}
