@@ -956,6 +956,9 @@
               {"_why": "Favours v4 K2: put right (his ink sets lodge_fav_kwame_wet false at 'Go and get dry'), the bucket and sign go for good. The done test keeps the declared false from counting. Appended last.", "eventPattern": "global_variable_changed:lodge_fav_kwame_wet", "condition": "value === false && globalVars.lodge_fav_hargreaves_done === true", "onceOnly": true, "cooldown": 0, "actions": [
                 {"type": "remove_world_item", "item": "lodge_kwame_mop_bucket", "roomId": "lodge_bar"},
                 {"type": "remove_world_item", "item": "lodge_kwame_wet_sign", "roomId": "lodge_bar"}
+              ]},
+              {"_why": "Favours v4 (Hargreaves, H2): the world answers her speech. pq_ded_l_hargreaves_seen is set only on its last line. The lights dip; no glimpse, as the library has no water line to show one at. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_hargreaves_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
+                {"type": "lighting_dip"}
               ]}
           ]
         },
