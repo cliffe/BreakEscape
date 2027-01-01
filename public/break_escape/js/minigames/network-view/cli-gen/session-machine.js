@@ -165,9 +165,9 @@ const T = Object.freeze({
         pluHead: 'code,item,price,vat_rate',
         plu: '<code>,<item>,<price>,<vat>',
         items: [['Tea', '1.80', '20.0'], ['Coffee', '2.40', '20.0'], ['Hot chocolate', '2.60', '20.0'], ['Bottled water', '1.20', '20.0'],
-            ['Orange juice', '1.90', '20.0'], ['Sandwich', '3.95', '0.0'], ['Sausage roll', '2.10', '0.0'], ['Flapjack', '1.75', '0.0'],
+            ['Orange juice', '1.90', '20.0'], ['Sandwich', '3.95', '0.0'], ['Sausage roll', '2.10', '20.0'], ['Flapjack', '1.75', '0.0'],
             ['Crisps', '1.10', '20.0'], ['Chocolate bar', '1.25', '20.0'], ['Newspaper', '2.20', '0.0'], ['Postcard', '0.80', '20.0'],
-            ['Stamp, first class', '1.65', '0.0'], ['Umbrella', '9.99', '20.0'], ['Tote bag', '0.50', '20.0'], ['Milk, one pint', '0.75', '0.0']],
+            ['First class stamp', '1.65', '0.0'], ['Umbrella', '9.99', '20.0'], ['Tote bag', '0.50', '20.0'], ['Pint of milk', '0.75', '0.0']],
         receiptsHead: '# Lane <lane> receipts for <date>: time, receipt, items, total, paid by',
         sale: '<time>  R<receipt>  <items> item(s)  £<total>  <tender>',
         tender: ['card', 'card', 'card', 'contactless', 'contactless', 'cash'],
@@ -388,9 +388,10 @@ function programsFor(row, system, R) {
     const list = [...byKey.values()];
     for (const p of list) {
         // The program's own settings come from its own product, service name and ports, never the machine's kind,
-        // so a service scanned later adds no line to one already shown
+        // so a service scanned later adds no line to one already shown. A kind that only dresses the machine
+        // (machineOnly: till, NAS, door controller) never sets them, so adding one leaves every program as it was.
         const words = `${p.product} ${p.name}`;
-        const own = KINDS.find(k => (k.words && k.words.test(words)) || p.ports.some(x => k.ports.includes(x.port)));
+        const own = KINDS.find(k => !k.machineOnly && ((k.words && k.words.test(words)) || p.ports.some(x => k.ports.includes(x.port))));
         p.settings = own?.settings || [];
         const tail = /^(.*\S)\s+v?(\d+(?:\.\d+)+)$/.exec(p.product);
         if (tail && (!p.version || p.version === tail[2])) [, p.product, p.version] = tail;
@@ -561,6 +562,150 @@ function throughSockets(sockets, f, shell, program, client) {
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Kinds with their own dressing: till, NAS, door controller
+// ---------------------------------------------------------------------------------------------
+
+/** Day of the week for a day number (days since 1970): 0 Sunday to 6 Saturday. 1 Jan 1970 was a Thursday. */
+const weekday = (abs) => (((abs % 7) + 7) + 4) % 7;
+const dateOf = (abs) => { const { y, m, d } = civil(abs); return `${y}-${p2(m)}-${p2(d)}`; };
+const clockOf2 = (t) => { const p = partsOf(t); return `${p.hh}:${p.mm}`; };
+const money = (pence) => `${Math.floor(pence / 100)}.${p2(pence % 100)}`;
+
+/**
+ * The days a kind's own logs cover: up to `n` days back to today, never the boot day or before it (the boot's own
+ * lines cover that), oldest first, each with its own stream.
+ */
+function logDays(clock, n, salt) {
+    const out = [];
+    for (let d = Math.min(clock.upDays, n) - 1; d >= 0; d--) out.push({ abs: clock.nowDay - d, ...clock.ago(d, salt) });
+    return out;
+}
+
+/** A line of a kind's own log: dated when there is a clock, and only once its time has come. */
+function kindLines(isoOf, now) {
+    const out = [];
+    const add = (t, prog, msg) => { if (now === null || t <= now - 60) out.push({ t, text: fill(T.kindLog, { stamp: isoOf(t), prog, msg }) }); };
+    const lines = () => out.sort((a, b) => a.t - b.t).map(l => l.text).slice(-56);
+    return { add, lines };
+}
+
+/**
+ * A shop till running Harbour POS: the lane program, the program that drives its printer, scanner and customer
+ * display, the touch screen, the price list and the day's receipts. Receipts, the end-of-day totals and the price
+ * list count agree with each other; a Sunday opens 10:00 to 16:00, other days 08:30 to 17:00.
+ */
+function tillDress({ R, now, clock }) {
+    const r = R('kind:till');
+    const product = 'Harbour POS';
+    const version = `4.${r.int(2, 6)}.${r.int(0, 9)}`;
+    const lane = r.int(1, 4);
+    const float = r.pick([100, 150, 200]);
+    const interval = r.pick([300, 600, 900]);
+    let code = 1000;
+    const items = T.till.items.filter(() => r.chance(0.85)).map(([item, price, vat]) => {
+        code += r.int(1, 4);
+        return { code, item, price, vat, pence: Math.round(Number(price) * 100) };
+    });
+    // One day's sales, from that day's own stream: the same list for the receipts file and the log
+    const salesOf = (abs) => {
+        const rd = R(`till:sales:${abs}`);
+        const sunday = weekday(abs) === 0;
+        const [open, close] = sunday ? [10 * 3600, 16 * 3600] : [8 * 3600 + 1800, 17 * 3600];
+        const n = sunday ? rd.int(14, 24) : rd.int(28, 50);
+        const times = Array.from({ length: n }, () => abs * 86400 + rd.int(open + 120, close - 60)).sort((a, b) => a - b);
+        return times.map(t => {
+            const count = rd.pick([1, 1, 1, 2, 2, 3, 4]);
+            let pence = 0;
+            for (let i = 0; i < count; i++) pence += rd.pick(items).pence;
+            return { t, count, pence, tender: rd.pick(T.till.tender) };
+        });
+    };
+    const done = (list) => list.filter(s => now === null || s.t <= now - 60);
+    const prog = '/opt/harbourpos/bin';
+    const cron = [['10 8 * * *', 'pos', `${prog}/posctl prices`], ['50 17 * * *', 'pos', `${prog}/posctl end-of-day`]];
+    return {
+        users: [['pos', 105, 105, product, '/var/lib/harbourpos', '/usr/sbin/nologin']],
+        groups: [['dialout', 20, ['pos']], ['pos', 105, []]],
+        member: ['pos'],
+        procs: [['root', '/usr/lib/xorg/Xorg :0 -nolisten tcp vt7'], ['pos', `${prog}/posd --lane ${lane}`], ['pos', `${prog}/periphd`],
+            ['pos', `${prog}/posui --display :0`]],
+        devices: [['ttyS0', 'crw-rw----', 'dialout'], ['ttyS1', 'crw-rw----', 'dialout'], ['ttyACM0', 'crw-rw----', 'dialout']],
+        packages: [['harbourpos', version], ['xserver-xorg-core', `2:21.1.${r.int(4, 11)}-1`]],
+        units: T.till.units.map(u => fill(u, { product })),
+        commands: cron.map(c => c[2]),
+        put(b, { isoOf, ageOf }) {
+            const fillT = (t, v) => fill(t, { product, version, lane, float, interval, ...v });
+            b.put(['etc', 'harbourpos', 'lane.conf'], fileNode('lane.conf', T.till.lane.map(t => fillT(t))));
+            b.put(['etc', 'harbourpos', 'float.cfg'], fileNode('float.cfg', T.till.float.map(t => fillT(t))));
+            b.put(['etc', 'cron.d', 'harbourpos'], fileNode('harbourpos', [...T.cronD.map(t => fill(t, { name: 'harbourpos', product })),
+                ...cron.map(([when, user, command]) => fill(T.cronJob, { when, user, command }))]));
+            b.put(['opt', 'harbourpos'], dirNode('harbourpos'));
+            b.put(['opt', 'harbourpos', 'VERSION'], fileNode('VERSION', [fill(T.version, { product, version })]));
+            b.put(['tmp', '.X11-unix'], dirNode('.X11-unix', 'root', 'root', 'drwxrwxrwt'));
+            b.put(['var', 'lib', 'harbourpos'], dirNode('harbourpos', 'pos', 'pos', 'drwxr-x---'));
+            b.put(['var', 'lib', 'harbourpos', 'plu.csv'], fileNode('plu.csv', [T.till.pluHead,
+                ...items.map(i => fill(T.till.plu, { code: i.code, item: i.item, price: i.price, vat: i.vat }))], 'pos', 'pos'));
+            // Receipts: yesterday's and today's so far, numbered on from one day to the next
+            b.put(['var', 'spool', 'harbourpos'], dirNode('harbourpos', 'pos', 'pos', 'drwxr-x---'));
+            if (now !== null && clock.upDays >= 2) {
+                const yesterday = clock.nowDay - 1;
+                let receipt = 20000 + ((yesterday * 41) % 60000) + R('till:receipt').int(0, 900);
+                for (const abs of [yesterday, clock.nowDay]) {
+                    const sales = done(salesOf(abs));
+                    if (!sales.length) continue;
+                    const name = `receipts-${dateOf(abs)}.log`;
+                    b.put(['var', 'spool', 'harbourpos', name], fileNode(name, [fill(T.till.receiptsHead, { lane, date: dateOf(abs) }),
+                        ...sales.map(x => fill(T.till.sale, { time: clockOf2(x.t), receipt: receipt++, items: x.count, total: money(x.pence), tender: x.tender }))],
+                    'pos', 'pos', '-rw-r-----', { age: ageOf(sales[sales.length - 1].t) }));
+                }
+            }
+            // Logs: the start at boot, then each day's prices, shift, sync and totals; the receipt roll now and then
+            const posd = kindLines(isoOf, now);
+            const periphd = kindLines(isoOf, now);
+            const boot = clock.boot + 5;
+            posd.add(boot, 'posd', fillT(T.till.posd[0]));
+            posd.add(boot + 1, 'posd', fillT(T.till.posd[1], { n: items.length }));
+            for (const i of [0, 1, 2]) periphd.add(boot + 1, 'periphd', T.till.periphd[i]);
+            for (const day of logDays(clock, 5, 'till:log')) {
+                const sales = salesOf(day.abs);
+                posd.add(day.abs * 86400 + 8 * 3600 + 600 + day.r.int(1, 40), 'posd', fillT(T.till.posd[4], { n: items.length }));
+                posd.add(sales[0].t - day.r.int(300, 1200), 'posd', fillT(T.till.posd[2]));
+                const close = day.abs * 86400 + 17 * 3600 + 3000 + day.r.int(1, 30);
+                posd.add(close, 'posd', fillT(T.till.posd[3], { n: sales.length }));
+                posd.add(close + day.r.int(2, 9), 'posd', fillT(T.till.posd[5], { n: sales.length }));
+                if (day.r.chance(0.35)) {
+                    const low = day.at(11, 15);
+                    periphd.add(low, 'periphd', T.till.periphd[3]);
+                    periphd.add(low + day.r.int(60, 400), 'periphd', T.till.periphd[4]);
+                }
+            }
+            b.put(['var', 'log', 'harbourpos'], dirNode('harbourpos', 'pos', 'adm', 'drwxr-xr-x'));
+            b.put(['var', 'log', 'harbourpos', 'posd.log'], fileNode('posd.log', posd.lines(), 'pos', 'adm'));
+            b.put(['var', 'log', 'harbourpos', 'periphd.log'], fileNode('periphd.log', periphd.lines(), 'pos', 'adm'));
+        }
+    };
+}
+
+/** Each dressed kind's dressing, by kind id. Every other kind has none and reads exactly as it did. */
+const KIND_DRESS = Object.freeze({ till: tillDress });
+
+/**
+ * STEP-UP FINDINGS: the one place a later piece adds a line to `crontab -l` (facts.cron, the session account's own
+ * crontab) or to `sudo -l` (facts.sudo, the rules for the session account). Today no kind has one, so every
+ * non-root session shows no crontab and no sudo rule, as the tests require.
+ *
+ * To add one (H7a, once the finding is confirmed): return it here for its kind, and write the matching file line
+ * too, so the tools and the files agree: a crontab line in /var/spool/cron/crontabs/<account>, or a sudo rule in
+ * /etc/sudoers.d/<package> (put there from the kind's dressing). A kind's package jobs in /etc/cron.d/<package>
+ * (the till's posctl jobs) run as its service account, never root and never the session's account, so none of
+ * them reads as a way up.
+ */
+// eslint-disable-next-line no-unused-vars
+function stepUp(ctx, dress) {
+    return { cron: [], sudo: null };
+}
+
 function linuxMachine(ctx) {
     const { f, R, now, clock, kind, programs } = ctx;
     const b = treeBuilder('', ['root', 'root', 'drwxr-xr-x']);
@@ -574,18 +719,32 @@ function linuxMachine(ctx) {
 
     // Time line: boot on a working morning 1 to 30 days ago; routine jobs in working hours since
     const { boot, bootDay, upDays, uptimeSeconds, login, onDay, ago } = clock;
+    // A kind with its own dressing (till, NAS, door controller): null for every other kind, which then reads as before
+    const dress = KIND_DRESS[kind.id] ? KIND_DRESS[kind.id](ctx) : null;
 
     // Users and groups
     const extraUsers = extraAccounts(programs, R);
-    const passwd = [...SYSTEM_USERS, ...extraUsers].map(u => fill(T.passwd, { name: u[0], uid: u[1], gid: u[2], gecos: u[3], home: u[4], shell: u[5] }));
+    const kindUsers = (dress?.users || []).filter(u => u[0] !== account);
+    const passwd = [...SYSTEM_USERS, ...kindUsers, ...extraUsers].map(u => fill(T.passwd, { name: u[0], uid: u[1], gid: u[2], gecos: u[3], home: u[4], shell: u[5] }));
     const kindGroups = (kind.groups || []).filter(g => SYSTEM_GROUPS.some(s => s[0] === g));
-    const groups = isRoot ? ['root'] : [account, ...kindGroups];
+    const groups = isRoot ? ['root'] : [account, ...kindGroups, ...(dress?.member || [])];
     if (!SYSTEM_USERS.some(u => u[0] === account)) {
         const gecos = plainText(f.displayName, 40).replace(/[:,\\]/g, ' ').trim();
         passwd.push(fill(T.passwd, { name: account, uid, gid: uid, gecos: `${gecos},,,`, home: `/home/${account}`, shell: '/bin/bash' }));
     }
     const groupLines = [...SYSTEM_GROUPS, ...extraUsers.map(u => [u[0], u[2]])].map(([g, gid]) =>
         fill(T.group, { name: g, gid, members: !isRoot && kindGroups.includes(g) ? account : '' }));
+    if (dress) {
+        // The kind's own groups after the system ones; its service accounts and the session's account as members
+        const kindGroupLines = [];
+        for (const [g, gid, members] of dress.groups) {
+            const list = [...members.filter(m => m !== account), ...(!isRoot && dress.member.includes(g) ? [account] : [])];
+            const at = [...SYSTEM_GROUPS, ...extraUsers.map(u => [u[0], u[2]])].findIndex(x => x[0] === g);
+            const line = fill(T.group, { name: g, gid, members: list.join(',') });
+            if (at >= 0) groupLines[at] = line; else kindGroupLines.push(line);
+        }
+        groupLines.splice(SYSTEM_GROUPS.length, 0, ...kindGroupLines);
+    }
     if (!SYSTEM_GROUPS.some(g => g[0] === account)) groupLines.push(fill(T.group, { name: account, gid: uid, members: '' }));
 
     // /etc
@@ -621,6 +780,10 @@ function linuxMachine(ctx) {
         const size = rx.pick([102687672, 205375344, 514937552]);
         mounts.push(mountOf('/dev/sdb1', 'ext4', size, Math.floor(size * (rx.int(12, 55) / 100)), target));
         fstab.push(fill(T.fstabLine, { source: '/dev/sdb1', target, type: 'ext4', options: 'defaults', pass: 2 }));
+    }
+    if (dress?.disk) {
+        mounts.push(dress.disk.mount);
+        fstab.push(fill(T.fstabLine, { source: dress.disk.mount.source, target: dress.disk.mount.target, type: 'ext4', options: 'defaults', pass: 2 }));
     }
     mounts.push(mountOf('tmpfs', 'tmpfs', runKb, runUsed, '/run'), mountOf('tmpfs', 'tmpfs', Math.floor(memKb / 8) * 4, 0, '/dev/shm'));
     b.put(['etc', 'fstab'], fileNode('fstab', fstab));
@@ -673,7 +836,7 @@ function linuxMachine(ctx) {
     const logind = proc('root', '/lib/systemd/systemd-logind', 1, boot + 4);
     proc('messagebus', '/usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only', 1, boot + 4);
     proc('root', '/sbin/agetty -o -p -- \\u --noclear - linux', 1, boot + 6, { tty: 'tty1' });
-    for (const [user, command] of kind.procs || []) proc(user, command, 1, boot + 5, {}, R(`pid:${command}`).int(400, 2800));
+    for (const [user, command] of [...(kind.procs || []), ...(dress?.procs || [])]) proc(user, command, 1, boot + 5, {}, R(`pid:${command}`).int(400, 2800));
     for (const p of programs) {
         const main = proc(p.user === 'www-data' ? 'root' : p.user, p.command, 1, boot + 6, {}, R(`pid:${p.key}`).int(400, 2800));
         p.pid = main.pid;
@@ -794,6 +957,7 @@ function linuxMachine(ctx) {
     s(boot + 4, 'rsyslogd', rsyslog.pid, fill(T.msg.rsyslog, { v: `8.2302.${rk.int(0, 3)}`, pid: rsyslog.pid }));
     s(boot + 4, 'systemd', 1, fill(T.msg.started, { unit: unit(2) }));
     s(boot + 4, 'systemd', 1, fill(T.msg.started, { unit: unit(12) }));
+    for (const u of dress?.units || []) s(boot + 5, 'systemd', 1, fill(T.msg.started, { unit: u }));
     for (const p of programs) s(boot + 6, 'systemd', 1, fill(T.msg.started, { unit: p.ssh ? unit(9) : unit(10, { product: p.title }) }));
     s(boot + 6, 'systemd', 1, fill(T.msg.reached, { unit: unit(11) }));
     const syncAt = boot + rk.int(20, 50);
@@ -844,6 +1008,7 @@ function linuxMachine(ctx) {
     const pkgs = [['base-files', `12.${rv.int(1, 9)}+bm${rv.int(1, 4)}`], ['tzdata', `2026${rv.pick(['a', 'b', 'c'])}-0+bm12u1`],
         ['ca-certificates', `2025${p2(rv.int(1, 12))}${p2(rv.int(1, 28))}`], ['man-db', `2.11.${rv.int(0, 2)}-${rv.int(1, 3)}`]];
     const upd = pkgs[rv.int(0, 2)];
+    pkgs.push(...(dress?.packages || []));
     for (const p of programs) if (p.product) pkgs.push([p.daemon, p.version || '1.0']);
     const installedAt = installTime(R, clock);
     const dpkg = [fill(T.dpkg, { stamp: isoOf(installedAt), msg: T.dpkgMsg[0] })];
@@ -889,7 +1054,11 @@ function linuxMachine(ctx) {
     procFile('loadavg', [fill(T.proc.loadavg, { a: load(), b: load(), c: load(), count: processes.length, last: lastPid })]);
     procFile('mounts', mounts.map(m => fill(T.proc.mounts, { source: m.source, target: m.target, type: m.type, options: m.type === 'tmpfs' ? 'rw,nosuid,nodev' : 'rw,relatime' })));
 
-    stubRoot(b, procs.map(p => p.command), R, ctx.kernel);
+    if (dress) {
+        dress.put(b, { stampOf, isoOf, ageOf, account, isRoot, mountOf: (target) => mounts.find(m => m.target === target) });
+        for (const [name, mode, group] of dress.devices) b.put(['dev', name], fileNode(name, [], 'root', group, mode, { bytes: 0 }));
+    }
+    stubRoot(b, [...procs.map(p => p.command), ...(dress?.commands || [])], R, ctx.kernel);
     // Dates: the system's own files from the install, what the kernel makes from the boot; logs and /tmp stay new
     const installAge = ageOf(installedAt);
     dateTree(b.root, (path) => {
@@ -910,6 +1079,7 @@ function linuxMachine(ctx) {
             ['XDG_RUNTIME_DIR', `/run/user/${isRoot ? 0 : uid}`]);
     }
     env.push(['_', '/usr/bin/env']);
+    const step = stepUp(ctx, dress);
 
     return {
         root: b.finish(),
@@ -918,7 +1088,7 @@ function linuxMachine(ctx) {
             // The live login is still on: minutes null. A reverse shell is no login at all.
             logins: ctx.opened === 'signin' ? [{ user: f.user, tty: 'pts/0', from: f.from, secondsAgo: now === null ? null : now - login, minutes: null }] : [],
             session: { signin: ctx.opened === 'signin', tty: ctx.opened === 'signin' ? 'pts/0' : '?', pid: shell.pid },
-            groups, cron: [], sudo: isRoot ? ['(ALL : ALL) ALL'] : null, uptimeSeconds, memory, load: loadFact
+            groups, cron: isRoot ? [] : step.cron, sudo: isRoot ? ['(ALL : ALL) ALL'] : step.sudo, uptimeSeconds, memory, load: loadFact
         },
         services: programs.map(p => ({ ports: p.ports.map(x => x.port), pid: p.pid, config: p.config, log: p.log }))
     };

@@ -1,0 +1,658 @@
+kind till, system linux, user jo, groups jo pos
+
+drwxr-xr-x root:root /bin
+drwxr-xr-x root:root /boot
+drwxr-xr-x root:root /dev
+drwxr-xr-x root:root /etc
+drwxr-xr-x root:root /etc/cron.d
+-rw-r--r-- root:root /etc/cron.d/harbourpos
+-rw-r--r-- root:root /etc/crontab
+-rw-r--r-- root:root /etc/fstab
+-rw-r--r-- root:root /etc/group
+-rw-r----- root:shadow (shadow) /etc/gshadow
+drwxr-xr-x root:root /etc/harbourpos
+-rw-r--r-- root:root /etc/harbourpos/float.cfg
+-rw-r--r-- root:root /etc/harbourpos/lane.conf
+-rw-r--r-- root:root /etc/hostname
+-rw-r--r-- root:root /etc/hosts
+-rw-r--r-- root:root /etc/issue
+-rw-r--r-- root:root /etc/motd
+-rw-r--r-- root:root /etc/os-release
+-rw-r--r-- root:root /etc/passwd
+-rw-r--r-- root:root /etc/resolv.conf
+-rw-r----- root:shadow (shadow) /etc/shadow
+drwxr-xr-x root:root /etc/ssh
+-rw-r--r-- root:root /etc/ssh/sshd_config
+-r--r----- root:root (admin) /etc/sudoers
+-rw-r--r-- root:root /etc/timezone
+drwxr-xr-x root:root /home
+drwxr-xr-x root:root /lib
+drwxr-xr-x root:root /opt
+drwxr-xr-x root:root /opt/harbourpos
+-rw-r--r-- root:root /opt/harbourpos/VERSION
+drwxr-xr-x root:root /opt/harbourpos/bin
+dr-xr-xr-x root:root /proc
+drwx------ root:root (admin) /root
+drwxr-xr-x root:root /run
+drwxr-xr-x root:root /run/lock
+drwxr-xr-x root:root /run/user
+drwxr-xr-x root:root /sbin
+drwxr-xr-x root:root /srv
+drwxr-xr-x root:root /sys
+drwxrwxrwt root:root /tmp
+drwxrwxrwt root:root /tmp/.X11-unix
+drwxr-xr-x root:root /usr
+drwxr-xr-x root:root /var
+drwxr-xr-x root:root /var/lib
+drwxr-x--- pos:pos /var/lib/harbourpos
+-rw-r--r-- pos:pos /var/lib/harbourpos/plu.csv
+drwxrwxr-x root:syslog /var/log
+drwxr-xr-x root:root /var/log/apt
+-rw-r--r-- root:root /var/log/apt/history.log
+-rw-r----- syslog:adm (admin) /var/log/auth.log
+-rw-r--r-- root:adm /var/log/dpkg.log
+drwxr-xr-x pos:adm /var/log/harbourpos
+-rw-r--r-- pos:adm /var/log/harbourpos/periphd.log
+-rw-r--r-- pos:adm /var/log/harbourpos/posd.log
+-rw-r----- syslog:adm (admin) /var/log/kern.log
+-rw-r----- syslog:adm (admin) /var/log/syslog
+drwxr-xr-x root:root /var/spool
+drwxr-x--- pos:pos /var/spool/harbourpos
+-rw-r----- pos:pos /var/spool/harbourpos/receipts-2026-12-30.log
+-rw-r----- pos:pos /var/spool/harbourpos/receipts-2026-12-31.log
+
+--- /etc/cron.d/harbourpos
+# /etc/cron.d/harbourpos: jobs the Harbour POS package runs
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+
+# minute  hour  day  month  weekday  user  command
+10 8 * * *	pos	/opt/harbourpos/bin/posctl prices
+50 17 * * *	pos	/opt/harbourpos/bin/posctl end-of-day
+
+--- /etc/fstab
+# /etc/fstab: the disks mounted at boot
+#
+# device  mount point  type  options  dump  pass
+/dev/sda1  /  ext4  errors=remount-ro  0  1
+
+--- /etc/group
+root:x:0:
+daemon:x:1:
+bin:x:2:
+sys:x:3:
+adm:x:4:
+tty:x:5:
+lp:x:7:
+www-data:x:33:
+shadow:x:42:
+disk:x:6:
+cdrom:x:24:
+sudo:x:27:
+audio:x:29:
+video:x:44:
+plugdev:x:46:
+staff:x:50:
+users:x:100:
+nogroup:x:65534:
+systemd-journal:x:999:
+systemd-network:x:998:
+systemd-timesync:x:997:
+netdev:x:106:
+messagebus:x:107:
+dialout:x:20:pos
+pos:x:105:jo
+jo:x:1018:
+
+--- /etc/harbourpos/float.cfg
+# Opening float for lane 2, counted at the start of each shift
+float = 200.00
+notes = 20 10 5
+coins = 2.00 1.00 0.50 0.20 0.10 0.05 0.02 0.01
+
+--- /etc/harbourpos/lane.conf
+# Harbour POS 4.2.6: settings for this lane
+# Shop-wide settings come from the back office at each sync
+
+[lane]
+number = 2
+currency = GBP
+vat_rates = 20.0 5.0 0.0
+receipt_footer = Thank you for shopping with us
+
+[devices]
+printer = /dev/ttyS0
+drawer = printer
+scanner = /dev/ttyACM0
+customer_display = /dev/ttyS1
+
+[sync]
+interval = 600
+spool = /var/spool/harbourpos
+
+[logging]
+dir = /var/log/harbourpos
+level = info
+
+--- /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
+messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
+sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
+pos:x:105:105:Harbour POS:/var/lib/harbourpos:/usr/sbin/nologin
+jo:x:1018:1018:Jo Vale,,,:/home/jo:/bin/bash
+
+--- /opt/harbourpos/VERSION
+Harbour POS 4.2.6
+
+--- /opt/harbourpos/bin/periphd
+ELF
+
+--- /opt/harbourpos/bin/posctl
+ELF
+
+--- /opt/harbourpos/bin/posd
+ELF
+
+--- /opt/harbourpos/bin/posui
+ELF
+
+--- /proc/mounts
+/dev/sda1 / ext4 rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
+
+--- /var/lib/harbourpos/plu.csv
+code,item,price,vat_rate
+1003,Tea,1.80,20.0
+1005,Coffee,2.40,20.0
+1008,Hot chocolate,2.60,20.0
+1009,Orange juice,1.90,20.0
+1011,Sandwich,3.95,0.0
+1013,Sausage roll,2.10,20.0
+1014,Flapjack,1.75,0.0
+1017,Chocolate bar,1.25,20.0
+1020,Newspaper,2.20,0.0
+1022,Postcard,0.80,20.0
+1024,First class stamp,1.65,0.0
+1027,Umbrella,9.99,20.0
+1031,Tote bag,0.50,20.0
+1035,Pint of milk,0.75,0.0
+
+--- /var/log/harbourpos/periphd.log
+2026-12-16 09:37:40 periphd: receipt printer ready on /dev/ttyS0
+2026-12-16 09:37:40 periphd: barcode scanner ready on /dev/ttyACM0
+2026-12-16 09:37:40 periphd: customer display ready on /dev/ttyS1
+2026-12-28 14:09:27 periphd: receipt paper low: change the roll
+2026-12-28 14:15:24 periphd: receipt paper roll changed
+2026-12-29 14:48:18 periphd: receipt paper low: change the roll
+2026-12-29 14:49:57 periphd: receipt paper roll changed
+
+--- /var/log/harbourpos/posd.log
+2026-12-16 09:37:39 posd: Harbour POS 4.2.6 starting on lane 2
+2026-12-16 09:37:40 posd: price list loaded: 14 items
+2026-12-27 08:10:39 posd: price list updated from the back office: 14 items
+2026-12-27 09:55:41 posd: shift opened, float counted
+2026-12-27 17:50:30 posd: sync: 23 sales sent to the back office
+2026-12-27 17:50:38 posd: end of day: 23 sales, totals printed
+2026-12-28 08:10:11 posd: price list updated from the back office: 14 items
+2026-12-28 08:44:36 posd: shift opened, float counted
+2026-12-28 17:50:02 posd: sync: 49 sales sent to the back office
+2026-12-28 17:50:06 posd: end of day: 49 sales, totals printed
+2026-12-29 08:10:02 posd: price list updated from the back office: 14 items
+2026-12-29 09:03:48 posd: shift opened, float counted
+2026-12-29 17:50:30 posd: sync: 33 sales sent to the back office
+2026-12-29 17:50:37 posd: end of day: 33 sales, totals printed
+2026-12-30 08:10:33 posd: price list updated from the back office: 14 items
+2026-12-30 08:16:19 posd: shift opened, float counted
+2026-12-30 17:50:06 posd: sync: 50 sales sent to the back office
+2026-12-30 17:50:12 posd: end of day: 50 sales, totals printed
+2026-12-31 08:10:36 posd: price list updated from the back office: 14 items
+2026-12-31 08:24:18 posd: shift opened, float counted
+2026-12-31 17:50:25 posd: sync: 41 sales sent to the back office
+2026-12-31 17:50:28 posd: end of day: 41 sales, totals printed
+
+--- /var/spool/harbourpos/receipts-2026-12-30.log
+# Lane 2 receipts for 2026-12-30: time, receipt, items, total, paid by
+08:34  R34300  2 item(s)  £2.85  contactless
+08:40  R34301  1 item(s)  £0.50  contactless
+08:43  R34302  2 item(s)  £5.85  contactless
+09:05  R34303  2 item(s)  £4.50  card
+09:11  R34304  1 item(s)  £1.75  contactless
+09:12  R34305  4 item(s)  £14.74  cash
+09:21  R34306  2 item(s)  £2.90  cash
+09:44  R34307  1 item(s)  £2.20  cash
+09:56  R34308  2 item(s)  £2.90  card
+10:10  R34309  3 item(s)  £6.65  contactless
+10:24  R34310  1 item(s)  £9.99  contactless
+10:46  R34311  2 item(s)  £6.35  contactless
+10:47  R34312  1 item(s)  £0.80  card
+11:05  R34313  4 item(s)  £15.24  card
+11:20  R34314  4 item(s)  £6.20  contactless
+11:29  R34315  2 item(s)  £2.60  card
+11:43  R34316  1 item(s)  £3.95  card
+11:53  R34317  1 item(s)  £3.95  card
+11:55  R34318  1 item(s)  £0.50  card
+12:07  R34319  1 item(s)  £1.90  card
+12:15  R34320  1 item(s)  £2.60  contactless
+12:16  R34321  1 item(s)  £2.40  contactless
+12:18  R34322  1 item(s)  £2.20  cash
+12:33  R34323  2 item(s)  £5.75  contactless
+12:35  R34324  2 item(s)  £2.50  contactless
+12:36  R34325  4 item(s)  £11.10  cash
+12:54  R34326  4 item(s)  £22.88  cash
+13:02  R34327  1 item(s)  £0.80  card
+13:13  R34328  2 item(s)  £13.94  cash
+13:23  R34329  1 item(s)  £3.95  cash
+13:29  R34330  1 item(s)  £0.80  contactless
+13:37  R34331  2 item(s)  £3.55  card
+13:40  R34332  3 item(s)  £22.38  card
+13:42  R34333  3 item(s)  £14.39  card
+13:58  R34334  3 item(s)  £12.69  card
+14:01  R34335  1 item(s)  £0.50  cash
+14:02  R34336  2 item(s)  £12.39  contactless
+14:10  R34337  2 item(s)  £3.45  card
+14:11  R34338  1 item(s)  £1.25  card
+14:16  R34339  1 item(s)  £0.80  card
+14:29  R34340  3 item(s)  £4.70  card
+14:49  R34341  1 item(s)  £1.90  contactless
+14:52  R34342  1 item(s)  £2.20  contactless
+15:00  R34343  1 item(s)  £0.75  cash
+15:11  R34344  2 item(s)  £10.49  card
+15:22  R34345  3 item(s)  £5.60  card
+16:03  R34346  4 item(s)  £8.90  card
+16:10  R34347  1 item(s)  £2.40  card
+16:27  R34348  3 item(s)  £22.08  card
+16:49  R34349  3 item(s)  £9.15  card
+
+--- /var/spool/harbourpos/receipts-2026-12-31.log
+# Lane 2 receipts for 2026-12-31: time, receipt, items, total, paid by
+08:32  R34350  2 item(s)  £2.50  contactless
+08:40  R34351  2 item(s)  £2.50  card
+09:07  R34352  4 item(s)  £5.45  card
+09:14  R34353  3 item(s)  £5.35  contactless
+09:14  R34354  3 item(s)  £6.80  card
+09:45  R34355  1 item(s)  £2.60  card
+09:48  R34356  1 item(s)  £2.40  card
+10:11  R34357  2 item(s)  £2.60  contactless
+11:21  R34358  4 item(s)  £8.65  card
+11:31  R34359  2 item(s)  £10.79  card
+11:38  R34360  4 item(s)  £7.30  card
+11:42  R34361  2 item(s)  £4.15  card
+11:48  R34362  4 item(s)  £10.40  contactless
+11:48  R34363  1 item(s)  £2.60  cash
+11:50  R34364  1 item(s)  £3.95  cash
+11:51  R34365  1 item(s)  £2.40  card
+12:08  R34366  2 item(s)  £2.90  contactless
+12:10  R34367  2 item(s)  £5.20  cash
+12:16  R34368  2 item(s)  £2.90  card
+12:17  R34369  3 item(s)  £21.23  contactless
+12:43  R34370  1 item(s)  £1.65  contactless
+13:16  R34371  3 item(s)  £5.05  card
+13:32  R34372  3 item(s)  £6.75  card
+13:42  R34373  1 item(s)  £2.60  contactless
+13:47  R34374  4 item(s)  £8.80  card
+13:57  R34375  2 item(s)  £4.00  card
+13:58  R34376  2 item(s)  £3.75  contactless
+14:00  R34377  3 item(s)  £6.60  card
+14:06  R34378  1 item(s)  £1.25  cash
+14:35  R34379  2 item(s)  £3.45  contactless
+14:37  R34380  1 item(s)  £0.75  contactless
+14:38  R34381  1 item(s)  £0.50  card
+14:46  R34382  4 item(s)  £8.60  contactless
+15:29  R34383  3 item(s)  £3.40  cash
+15:37  R34384  4 item(s)  £23.48  contactless
+15:42  R34385  1 item(s)  £2.20  cash
+15:44  R34386  3 item(s)  £6.50  card
+15:47  R34387  4 item(s)  £8.40  card
+16:05  R34388  1 item(s)  £1.90  contactless
+16:15  R34389  1 item(s)  £0.80  contactless
+16:58  R34390  4 item(s)  £15.64  contactless
+
+--- ps
+1 0 root Dec16 /sbin/init
+2 0 root Dec16 [kthreadd]
+3 2 root Dec16 [rcu_gp]
+4 2 root Dec16 [kworker/0:1-events]
+229 1 root Dec16 /lib/systemd/systemd-journald
+232 1 systemd-timesync Dec16 /lib/systemd/systemd-timesyncd
+241 1 root Dec16 /usr/sbin/cron -f
+263 1 root Dec16 /usr/sbin/rsyslogd -n -iNONE
+270 1 root Dec16 /lib/systemd/systemd-logind
+293 1 messagebus Dec16 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+311 1 root Dec16 /sbin/agetty -o -p -- \u --noclear - linux
+559 1 root Dec16 /usr/lib/xorg/Xorg :0 -nolisten tcp vt7
+591 1 pos Dec16 /opt/harbourpos/bin/posui --display :0
+1145 1 pos Dec16 /opt/harbourpos/bin/periphd
+1703 1 pos Dec16 /opt/harbourpos/bin/posd --lane 2
+1794 1 root Dec16 /usr/sbin/sshd -D
+4510 1 jo 21:50 bash
+
+--- sockets
+tcp 0.0.0.0:22 LISTEN sshd/1794
+
+--- mounts
+/dev/sda1 / 31%
+tmpfs /run 1%
+tmpfs /dev/shm 0%
+
+=====
+
+kind till, system linux, user jo, groups jo pos
+
+drwxr-xr-x root:root /bin
+drwxr-xr-x root:root /boot
+drwxr-xr-x root:root /dev
+drwxr-xr-x root:root /etc
+drwxr-xr-x root:root /etc/cron.d
+-rw-r--r-- root:root /etc/cron.d/harbourpos
+-rw-r--r-- root:root /etc/crontab
+-rw-r--r-- root:root /etc/fstab
+-rw-r--r-- root:root /etc/group
+-rw-r----- root:shadow (shadow) /etc/gshadow
+drwxr-xr-x root:root /etc/harbourpos
+-rw-r--r-- root:root /etc/harbourpos/float.cfg
+-rw-r--r-- root:root /etc/harbourpos/lane.conf
+-rw-r--r-- root:root /etc/hostname
+-rw-r--r-- root:root /etc/hosts
+-rw-r--r-- root:root /etc/issue
+-rw-r--r-- root:root /etc/motd
+-rw-r--r-- root:root /etc/os-release
+-rw-r--r-- root:root /etc/passwd
+-rw-r--r-- root:root /etc/resolv.conf
+-rw-r----- root:shadow (shadow) /etc/shadow
+drwxr-xr-x root:root /etc/ssh
+-rw-r--r-- root:root /etc/ssh/sshd_config
+-r--r----- root:root (admin) /etc/sudoers
+-rw-r--r-- root:root /etc/timezone
+drwxr-xr-x root:root /home
+drwxr-xr-x root:root /lib
+drwxr-xr-x root:root /opt
+drwxr-xr-x root:root /opt/harbourpos
+-rw-r--r-- root:root /opt/harbourpos/VERSION
+drwxr-xr-x root:root /opt/harbourpos/bin
+dr-xr-xr-x root:root /proc
+drwx------ root:root (admin) /root
+drwxr-xr-x root:root /run
+drwxr-xr-x root:root /run/lock
+drwxr-xr-x root:root /run/user
+drwxr-xr-x root:root /sbin
+drwxr-xr-x root:root /srv
+drwxr-xr-x root:root /sys
+drwxrwxrwt root:root /tmp
+drwxrwxrwt root:root /tmp/.X11-unix
+drwxr-xr-x root:root /usr
+drwxr-xr-x root:root /var
+drwxr-xr-x root:root /var/lib
+drwxr-x--- pos:pos /var/lib/harbourpos
+-rw-r--r-- pos:pos /var/lib/harbourpos/plu.csv
+drwxrwxr-x root:syslog /var/log
+drwxr-xr-x root:root /var/log/apt
+-rw-r--r-- root:root /var/log/apt/history.log
+-rw-r----- syslog:adm (admin) /var/log/auth.log
+-rw-r--r-- root:adm /var/log/dpkg.log
+drwxr-xr-x pos:adm /var/log/harbourpos
+-rw-r--r-- pos:adm /var/log/harbourpos/periphd.log
+-rw-r--r-- pos:adm /var/log/harbourpos/posd.log
+-rw-r----- syslog:adm (admin) /var/log/kern.log
+-rw-r----- syslog:adm (admin) /var/log/syslog
+drwxr-xr-x root:root /var/spool
+drwxr-x--- pos:pos /var/spool/harbourpos
+-rw-r----- pos:pos /var/spool/harbourpos/receipts-2026-12-31.log
+-rw-r----- pos:pos /var/spool/harbourpos/receipts-2027-01-01.log
+
+--- /etc/cron.d/harbourpos
+# /etc/cron.d/harbourpos: jobs the Harbour POS package runs
+SHELL=/bin/sh
+PATH=/usr/local/sbin:/usr/local/bin:/sbin:/bin:/usr/sbin:/usr/bin
+
+# minute  hour  day  month  weekday  user  command
+10 8 * * *	pos	/opt/harbourpos/bin/posctl prices
+50 17 * * *	pos	/opt/harbourpos/bin/posctl end-of-day
+
+--- /etc/fstab
+# /etc/fstab: the disks mounted at boot
+#
+# device  mount point  type  options  dump  pass
+/dev/sda1  /  ext4  errors=remount-ro  0  1
+
+--- /etc/group
+root:x:0:
+daemon:x:1:
+bin:x:2:
+sys:x:3:
+adm:x:4:
+tty:x:5:
+lp:x:7:
+www-data:x:33:
+shadow:x:42:
+disk:x:6:
+cdrom:x:24:
+sudo:x:27:
+audio:x:29:
+video:x:44:
+plugdev:x:46:
+staff:x:50:
+users:x:100:
+nogroup:x:65534:
+systemd-journal:x:999:
+systemd-network:x:998:
+systemd-timesync:x:997:
+netdev:x:106:
+messagebus:x:107:
+dialout:x:20:pos
+pos:x:105:jo
+jo:x:1018:
+
+--- /etc/harbourpos/float.cfg
+# Opening float for lane 2, counted at the start of each shift
+float = 200.00
+notes = 20 10 5
+coins = 2.00 1.00 0.50 0.20 0.10 0.05 0.02 0.01
+
+--- /etc/harbourpos/lane.conf
+# Harbour POS 4.2.6: settings for this lane
+# Shop-wide settings come from the back office at each sync
+
+[lane]
+number = 2
+currency = GBP
+vat_rates = 20.0 5.0 0.0
+receipt_footer = Thank you for shopping with us
+
+[devices]
+printer = /dev/ttyS0
+drawer = printer
+scanner = /dev/ttyACM0
+customer_display = /dev/ttyS1
+
+[sync]
+interval = 600
+spool = /var/spool/harbourpos
+
+[logging]
+dir = /var/log/harbourpos
+level = info
+
+--- /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
+messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
+sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
+pos:x:105:105:Harbour POS:/var/lib/harbourpos:/usr/sbin/nologin
+jo:x:1018:1018:Jo Vale,,,:/home/jo:/bin/bash
+
+--- /opt/harbourpos/VERSION
+Harbour POS 4.2.6
+
+--- /opt/harbourpos/bin/periphd
+ELF
+
+--- /opt/harbourpos/bin/posctl
+ELF
+
+--- /opt/harbourpos/bin/posd
+ELF
+
+--- /opt/harbourpos/bin/posui
+ELF
+
+--- /proc/mounts
+/dev/sda1 / ext4 rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
+
+--- /var/lib/harbourpos/plu.csv
+code,item,price,vat_rate
+1003,Tea,1.80,20.0
+1005,Coffee,2.40,20.0
+1008,Hot chocolate,2.60,20.0
+1009,Orange juice,1.90,20.0
+1011,Sandwich,3.95,0.0
+1013,Sausage roll,2.10,20.0
+1014,Flapjack,1.75,0.0
+1017,Chocolate bar,1.25,20.0
+1020,Newspaper,2.20,0.0
+1022,Postcard,0.80,20.0
+1024,First class stamp,1.65,0.0
+1027,Umbrella,9.99,20.0
+1031,Tote bag,0.50,20.0
+1035,Pint of milk,0.75,0.0
+
+--- /var/log/harbourpos/periphd.log
+2026-12-16 09:37:40 periphd: receipt printer ready on /dev/ttyS0
+2026-12-16 09:37:40 periphd: barcode scanner ready on /dev/ttyACM0
+2026-12-16 09:37:40 periphd: customer display ready on /dev/ttyS1
+2026-12-28 14:09:27 periphd: receipt paper low: change the roll
+2026-12-28 14:15:24 periphd: receipt paper roll changed
+2026-12-29 14:48:18 periphd: receipt paper low: change the roll
+2026-12-29 14:49:57 periphd: receipt paper roll changed
+
+--- /var/log/harbourpos/posd.log
+2026-12-16 09:37:39 posd: Harbour POS 4.2.6 starting on lane 2
+2026-12-16 09:37:40 posd: price list loaded: 14 items
+2026-12-28 08:10:11 posd: price list updated from the back office: 14 items
+2026-12-28 08:44:36 posd: shift opened, float counted
+2026-12-28 17:50:02 posd: sync: 49 sales sent to the back office
+2026-12-28 17:50:06 posd: end of day: 49 sales, totals printed
+2026-12-29 08:10:02 posd: price list updated from the back office: 14 items
+2026-12-29 09:03:48 posd: shift opened, float counted
+2026-12-29 17:50:30 posd: sync: 33 sales sent to the back office
+2026-12-29 17:50:37 posd: end of day: 33 sales, totals printed
+2026-12-30 08:10:33 posd: price list updated from the back office: 14 items
+2026-12-30 08:16:19 posd: shift opened, float counted
+2026-12-30 17:50:06 posd: sync: 50 sales sent to the back office
+2026-12-30 17:50:12 posd: end of day: 50 sales, totals printed
+2026-12-31 08:10:36 posd: price list updated from the back office: 14 items
+2026-12-31 08:24:18 posd: shift opened, float counted
+2026-12-31 17:50:25 posd: sync: 41 sales sent to the back office
+2026-12-31 17:50:28 posd: end of day: 41 sales, totals printed
+2027-01-01 08:10:03 posd: price list updated from the back office: 14 items
+2027-01-01 08:25:19 posd: shift opened, float counted
+
+--- /var/spool/harbourpos/receipts-2026-12-31.log
+# Lane 2 receipts for 2026-12-31: time, receipt, items, total, paid by
+08:32  R34341  2 item(s)  £2.50  contactless
+08:40  R34342  2 item(s)  £2.50  card
+09:07  R34343  4 item(s)  £5.45  card
+09:14  R34344  3 item(s)  £5.35  contactless
+09:14  R34345  3 item(s)  £6.80  card
+09:45  R34346  1 item(s)  £2.60  card
+09:48  R34347  1 item(s)  £2.40  card
+10:11  R34348  2 item(s)  £2.60  contactless
+11:21  R34349  4 item(s)  £8.65  card
+11:31  R34350  2 item(s)  £10.79  card
+11:38  R34351  4 item(s)  £7.30  card
+11:42  R34352  2 item(s)  £4.15  card
+11:48  R34353  4 item(s)  £10.40  contactless
+11:48  R34354  1 item(s)  £2.60  cash
+11:50  R34355  1 item(s)  £3.95  cash
+11:51  R34356  1 item(s)  £2.40  card
+12:08  R34357  2 item(s)  £2.90  contactless
+12:10  R34358  2 item(s)  £5.20  cash
+12:16  R34359  2 item(s)  £2.90  card
+12:17  R34360  3 item(s)  £21.23  contactless
+12:43  R34361  1 item(s)  £1.65  contactless
+13:16  R34362  3 item(s)  £5.05  card
+13:32  R34363  3 item(s)  £6.75  card
+13:42  R34364  1 item(s)  £2.60  contactless
+13:47  R34365  4 item(s)  £8.80  card
+13:57  R34366  2 item(s)  £4.00  card
+13:58  R34367  2 item(s)  £3.75  contactless
+14:00  R34368  3 item(s)  £6.60  card
+14:06  R34369  1 item(s)  £1.25  cash
+14:35  R34370  2 item(s)  £3.45  contactless
+14:37  R34371  1 item(s)  £0.75  contactless
+14:38  R34372  1 item(s)  £0.50  card
+14:46  R34373  4 item(s)  £8.60  contactless
+15:29  R34374  3 item(s)  £3.40  cash
+15:37  R34375  4 item(s)  £23.48  contactless
+15:42  R34376  1 item(s)  £2.20  cash
+15:44  R34377  3 item(s)  £6.50  card
+15:47  R34378  4 item(s)  £8.40  card
+16:05  R34379  1 item(s)  £1.90  contactless
+16:15  R34380  1 item(s)  £0.80  contactless
+16:58  R34381  4 item(s)  £15.64  contactless
+
+--- /var/spool/harbourpos/receipts-2027-01-01.log
+# Lane 2 receipts for 2027-01-01: time, receipt, items, total, paid by
+08:44  R34382  3 item(s)  £4.40  card
+08:57  R34383  1 item(s)  £1.80  contactless
+09:16  R34384  3 item(s)  £14.04  contactless
+09:20  R34385  1 item(s)  £3.95  card
+09:32  R34386  3 item(s)  £4.85  card
+09:34  R34387  3 item(s)  £7.10  card
+09:49  R34388  1 item(s)  £2.20  card
+10:04  R34389  1 item(s)  £2.40  contactless
+10:14  R34390  1 item(s)  £1.80  card
+10:14  R34391  2 item(s)  £4.80  contactless
+10:17  R34392  1 item(s)  £0.80  card
+10:27  R34393  1 item(s)  £1.75  card
+
+--- ps
+1 0 root Dec16 /sbin/init
+2 0 root Dec16 [kthreadd]
+3 2 root Dec16 [rcu_gp]
+4 2 root Dec16 [kworker/0:1-events]
+229 1 root Dec16 /lib/systemd/systemd-journald
+232 1 systemd-timesync Dec16 /lib/systemd/systemd-timesyncd
+241 1 root Dec16 /usr/sbin/cron -f
+263 1 root Dec16 /usr/sbin/rsyslogd -n -iNONE
+270 1 root Dec16 /lib/systemd/systemd-logind
+293 1 messagebus Dec16 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+311 1 root Dec16 /sbin/agetty -o -p -- \u --noclear - linux
+559 1 root Dec16 /usr/lib/xorg/Xorg :0 -nolisten tcp vt7
+591 1 pos Dec16 /opt/harbourpos/bin/posui --display :0
+1145 1 pos Dec16 /opt/harbourpos/bin/periphd
+1703 1 pos Dec16 /opt/harbourpos/bin/posd --lane 2
+1794 1 root Dec16 /usr/sbin/sshd -D
+4510 1794 root 10:18 sshd: jo [priv]
+4511 4510 jo 10:18 sshd: jo@pts/0
+4512 4511 jo 10:18 -bash
+
+--- sockets
+tcp 0.0.0.0:22 LISTEN sshd/1794
+tcp 10.30.0.20:22 ESTABLISHED sshd/4511
+
+--- mounts
+/dev/sda1 / 31%
+tmpfs /run 1%
+tmpfs /dev/shm 0%
