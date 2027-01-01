@@ -125,7 +125,7 @@ test('3: with the most at or above the balance the meter shows the balance alone
     assert.equal(meter(h), 'You have 900 tokens');
     q(h, HAIL).click();
     await settle();
-    assert.equal(asked[0].text, 'Use Mythos on Web gateway? 800 tokens for the first attack, then 200 for each one after. It stops as soon as one works. You have 900.');
+    assert.equal(asked[0].text, 'Use Mythos on Web gateway? 800 tokens for the first attack, then 200 for each one after. It stops as soon as one works. Trying all 3 of your attacks once comes to 1,200, or more if one fits two vulnerabilities. You have 900.');
     asked[0].resolve(false);
     await tick();
     h.end();

@@ -77,6 +77,9 @@ test('the five members\' matching choices have equal kinds', () => {
     let shared = 0;
     for (const [role, list] of roles) {
         if (new Set(list.map((x) => x.m)).size < 2) continue;
+        // Using what someone posted: each person has their own opener, honest or a pretext, fixed by the
+        // person and the same in every deal, so its kind says nothing about the case.
+        if (role === 'topics -> _rapport') continue;
         shared++;
         const kinds = new Set(list.map((x) => x.kind));
         assert.equal(kinds.size, 1, `${role}: ${list.map((x) => `${x.where}=${x.kind}`).join(', ')}`);
