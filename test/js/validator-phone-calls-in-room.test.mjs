@@ -93,6 +93,11 @@ test('a contact without inRoom is not looked at', { skip }, () => {
     assert.deepEqual(check((s, [, c]) => { delete c.inRoom; c.voice = { name: 'Puck' }; s.globalVariables = {}; }, ink), []);
 });
 
+test('callView is fine with inRoom and pointless without it', { skip }, () => {
+    assert.deepEqual(check((s, [, c]) => { c.callView = false; }), []);
+    fires(check((s, [, c]) => { c.callView = false; delete c.inRoom; }), WARN, 'callView does nothing without inRoom');
+});
+
 test('inRoom must name a person NPC', { skip }, () => {
     fires(check((s, [, c]) => { c.inRoom = 'nobody'; }), ERR, 'names no person NPC');
     fires(check((s, [, c]) => { c.inRoom = 'nadia_phone'; }), ERR, 'names no person NPC');
