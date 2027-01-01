@@ -57,14 +57,15 @@ VAR r_role_private_eye = false
 ~ bell_met = true
 { pq_bell_lost: -> hub }
 Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I drift off mid-sentence.
--> hub
+-> hub.topics
 
 === hub ===
 { pq_bell_beaten and not bell_beaten_seen: -> after_beaten }
 { pq_bell_wronged and not bell_wronged_seen: -> after_wronged }
 // A hand-in speech closed before its last line: the rest plays once on the next talk.
 { pq_bell_handed and not bell_told and not pq_bell_beaten and not pq_bell_wronged: -> speech }
-// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+// Topics return to hub.topics, so this top runs once per visit and always says one line: a reopened talk never
+// shows the last answer again. Done or fought: one cold line, never a return line.
 {
 - bell_done():
     ~ back = 0
@@ -87,12 +88,12 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 - pq_bell_handed and not bell_doing_done:
     ~ back = 0
     Dr Marcus Bell: Hello again. Was there something else?
-- back == 2:
+- back == 1:
+    ~ back = 2
+- else:
     ~ back = 0
     // Once a finding has been put to him, the warm first opener turns cool.
     Dr Marcus Bell: {&{bell_mark_heard:Oh. It's you.|Ah, yes. How can I help?}|I've a moment, if you're quick.|Oh, hello. What can I do?}
-- back == 1:
-    ~ back = 2
 }
 -> topics
 
@@ -101,7 +102,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 // The laptop request is once-only (*): the password note goes into the inventory and the ask cannot fail.
 // The Con Artist's locker ask shows only once the laptop or the job has been asked, so it takes that one's place.
 = topics
-+ {not bell_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {not bell_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_bell_handed and bell_doing_done and not bell_gift_taken and not pq_bell_beaten and not pq_bell_wronged} [Didn't you have something for me? #kind:help]
     -> bell_gift ->
     -> topics

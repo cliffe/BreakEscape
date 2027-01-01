@@ -32,8 +32,8 @@ VAR karimi_reward_told = false
 VAR karimi_gift_taken = false
 // Relic quest: the clue id they ask for (server). The engine sets pq_karimi_ready while the player holds it.
 VAR pq_karimi_wants = ""
-// Favour (FB4): keep the lookout while he fetches a lamp. yes/no is the player's answer; done is set when he comes
-// back (only after a yes). r_favour_mythos comes from the mission's Mythos setting: it picks the pay.
+// Favour (FB4): watch the water while he trims his lamp a few steps along the rail (he never leaves the deck).
+// yes/no is the player's answer; done is set when the lamp is lit again (only after a yes). r_favour_mythos comes from the mission's Mythos setting: it picks the pay.
 VAR karimi_doing_yes = false
 VAR karimi_doing_no = false
 VAR karimi_doing_done = false
@@ -52,21 +52,22 @@ VAR karimi_back_said = false
 ~ karimi_met = true
 { pq_karimi_lost: -> hub }
 Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
--> hub
+-> hub.topics
 
 === hub ===
 { pq_karimi_beaten and not karimi_beaten_seen: -> after_beaten }
 { pq_karimi_wronged and not karimi_wronged_seen: -> after_wronged }
 // A hand-in speech closed before its last line: the rest plays once on the next talk.
 { pq_karimi_handed and not karimi_told and not pq_karimi_beaten and not pq_karimi_wronged: -> speech }
-// FB4: back from fetching his lamp, the first talk after the player kept the lookout.
+// FB4: his lamp burns again, the first talk after the player watched the water.
 { karimi_doing_done and not karimi_back_said and not karimi_done() and not pq_karimi_lost:
     ~ karimi_back_said = true
     ~ back = 0
-    Hamid Karimi: Lamp's lit. Thanks for minding the rail.
+    Hamid Karimi: Lamp's burning again. Thanks for watching the water.
     -> topics
 }
-// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+// Topics return to hub.topics, so this top runs once per visit and always says one line: a reopened talk never
+// shows the last answer again. Done or fought: one cold line, never a return line.
 {
 - karimi_done():
     ~ back = 0
@@ -85,11 +86,11 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 - pq_karimi_lost:
     ~ back = 0
     Hamid Karimi: What.
-- back == 2:
-    ~ back = 0
-    Hamid Karimi: {&Yes? I'm listening.|Mm. What is it?|Go on, ask away.}
 - back == 1:
     ~ back = 2
+- else:
+    ~ back = 0
+    Hamid Karimi: {&Yes? I'm listening.|Mm. What is it?|Go on, ask away.}
 }
 -> topics
 
@@ -97,7 +98,7 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 // found), the locker key and the job (once each), the exit. The relic slot stays sticky while it is open.
 // The key request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
-+ {not karimi_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {not karimi_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_karimi_handed and karimi_doing_done and not karimi_gift_taken and not pq_karimi_beaten and not pq_karimi_wronged} [Still got that for me? #kind:help]
     -> karimi_gift ->
     -> topics
@@ -108,7 +109,7 @@ Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
     -> topics
 // A chat closed before the favour was answered: the two answers wait here.
 +{relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [I'll keep the lookout. Be quick. #kind:help] -> doing_yes
-+ {relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [Fetch your lamp later. I've things to do. #kind:say] -> doing_no
++ {relic_open() and pq_karimi_wants != "" and not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done} [See to your lamp later. I've things to do. #kind:say] -> doing_no
 // After a no, until the hand-in: one way to change their mind.
 + {relic_open() and pq_karimi_wants != "" and karimi_doing_no and not karimi_doing_done} [I'll keep the lookout. Be quick. #kind:help] -> change_mind
 + {pq_karimi_ready and pq_karimi_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
@@ -157,25 +158,24 @@ Hamid Karimi: Maybe. #quest_ask:karimi
 // Favour (FB4): the doing and the pay, then the player's own thought, then the answer. Same words whoever is dealt.
 // No stand-in: the pay is the same for every role.
 === doing_ask ===
-Hamid Karimi: And keep the lookout a minute while I fetch a lamp. This one's burnt out.
+Hamid Karimi: And watch the water a minute while I trim this lamp. It keeps going out.
 Hamid Karimi: The keepsake I asked for will hang on the lookout rail, once I have it.
-Hamid Karimi: Bring me the keepsake and keep the lookout, and I'll see you're paid.
 { r_favour_mythos:
-    Narrator: Hamid will give you 1,400 Mythos tokens.
+    Hamid Karimi: Bring me the keepsake and watch the water, and I'll pay you 1,400 Mythos tokens.
 - else:
-    Narrator: Hamid will give you a tin of ship's biscuits.
+    Hamid Karimi: Bring me the keepsake and watch the water, and I'll give you a tin of ship's biscuits.
 }
 -> doing_choice
 
 === doing_choice ===
-If Hamid's one of them, that keepsake on the rail shows them where to climb aboard. And I'll be alone at that rail. #speaker:player
+If Hamid's one of them, that keepsake on the rail shows them where to climb aboard. And my back will be to him. #speaker:player
 -> answers
 = answers
 * {not pq_karimi_ready} [Where should I look for it? #kind:ask]
     -> where ->
     -> answers
 + [I'll keep the lookout. Be quick. #kind:help] -> doing_yes
-+ [Fetch your lamp later. I've things to do. #kind:say] -> doing_no
++ [See to your lamp later. I've things to do. #kind:say] -> doing_no
 
 // Where the thing was last seen: the room only, the same sentence from all five. Sets nothing.
 === where ===
@@ -254,7 +254,7 @@ Hamid Karimi: My post. Yes?
 - not karimi_doing_yes and not karimi_doing_no and not karimi_doing_done:
     -> doing_choice
 - karimi_doing_yes and not karimi_doing_done:
-    Hamid Karimi: Lookout first. I still need that lamp.
+    Hamid Karimi: Watch the water first. This lamp's still out.
     -> doing_stuck
 }
 Hamid Karimi: Show me. #quest:karimi

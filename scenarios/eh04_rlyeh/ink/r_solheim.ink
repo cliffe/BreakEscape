@@ -63,14 +63,15 @@ VAR r_log_given = false
 ~ solheim_met = true
 { pq_solheim_lost: -> hub }
 Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your captain. Be quick.
--> hub
+-> hub.topics
 
 === hub ===
 { pq_solheim_beaten and not solheim_beaten_seen: -> after_beaten }
 { pq_solheim_wronged and not solheim_wronged_seen: -> after_wronged }
 // A hand-in speech closed before its last line: the rest plays once on the next talk.
 { pq_solheim_handed and not solheim_told and not pq_solheim_beaten and not pq_solheim_wronged: -> speech }
-// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+// Topics return to hub.topics, so this top runs once per visit and always says one line: a reopened talk never
+// shows the last answer again. Done or fought: one cold line, never a return line.
 {
 - solheim_done():
     ~ back = 0
@@ -89,11 +90,11 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 - pq_solheim_lost:
     ~ back = 0
     Ingrid Solheim: What now?
-- back == 2:
-    ~ back = 0
-    Ingrid Solheim: {&Say what you need.|Quick. I've a watch to keep.|You again. Be brief.}
 - back == 1:
     ~ back = 2
+- else:
+    ~ back = 0
+    Ingrid Solheim: {&Say what you need.|Quick. I've a watch to keep.|You again. Be brief.}
 }
 -> topics
 
@@ -102,7 +103,7 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 // the job is heard, so it takes the job's place.
 // #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
-+ {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_solheim_handed and solheim_doing_done and not solheim_gift_taken and not pq_solheim_beaten and not pq_solheim_wronged} [You had something to give me? #kind:help]
     -> solheim_gift ->
     -> topics

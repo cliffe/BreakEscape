@@ -54,14 +54,15 @@ VAR r_role_examiner = false
 ~ brooks_met = true
 { pq_brooks_lost: -> hub }
 Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's engine. Leave the engine room alone.
--> hub
+-> hub.topics
 
 === hub ===
 { pq_brooks_beaten and not brooks_beaten_seen: -> after_beaten }
 { pq_brooks_wronged and not brooks_wronged_seen: -> after_wronged }
 // A hand-in speech closed before its last line: the rest plays once on the next talk.
 { pq_brooks_handed and not brooks_told and not pq_brooks_beaten and not pq_brooks_wronged: -> speech }
-// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+// Topics return to hub.topics, so this top runs once per visit and always says one line: a reopened talk never
+// shows the last answer again. Done or fought: one cold line, never a return line.
 {
 - brooks_done():
     ~ back = 0
@@ -80,18 +81,18 @@ Aaliyah Brooks: Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's
 - pq_brooks_lost:
     ~ back = 0
     Aaliyah Brooks: What d'you want?
-- back == 2:
-    ~ back = 0
-    Aaliyah Brooks: {&You again. What is it this time?|Hands off my engine. What's up?|Still got that engine to mind. Go on, then.}
 - back == 1:
     ~ back = 2
+- else:
+    ~ back = 0
+    Aaliyah Brooks: {&You again. What is it this time?|Hands off my engine. What's up?|Still got that engine to mind. Go on, then.}
 }
 -> topics
 
 // Six at most, in order: Ask about, the relic slot (the ask, then "where" once the favour is answered, then the
 // hand-over for the one relic wanted), the story mark (greyed until found), the job (once), the exit.
 = topics
-+ {not brooks_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {not brooks_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_brooks_handed and brooks_doing_done and not brooks_gift_taken and not pq_brooks_beaten and not pq_brooks_wronged} [Weren't you giving me something? #kind:help]
     -> brooks_gift ->
     -> topics

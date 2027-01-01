@@ -42,13 +42,24 @@
 
   { "note": "Hamid: the thank-you after the lookout plays once, and only once the watch is kept" },
   { "talk": "karimi", "knot": "start" },
-  { "notSays": ["Lamp's lit."] },
+  { "notSays": ["Lamp's burning again."] },
   { "set": { "karimi_doing_yes": true, "karimi_doing_done": true } },
   { "talk": "karimi", "knot": "start" },
-  { "says": ["Lamp's lit."] },
+  { "says": ["Lamp's burning again."] },
   { "expect": { "karimi_back_said": true } },
   { "talk": "karimi", "knot": "start" },
-  { "notSays": ["Lamp's lit."] },
+  { "notSays": ["Lamp's burning again."] },
+
+  { "note": "Jun: after the stand-off and before the hand-in, one line that he saw the Skerry go, once" },
+  { "talk": "ito", "knot": "start" },
+  { "notSays": ["Skerry's lights turn away"] },
+  { "set": { "ito_doing_yes": true, "ito_doing_done": true } },
+  { "talk": "ito", "knot": "start" },
+  { "says": ["Skerry's lights turn away"] },
+  { "lines": { "*": 1 } },
+  { "talk": "ito", "knot": "start" },
+  { "notSays": ["Skerry's lights turn away"] },
+  { "set": { "ito_doing_yes": false, "ito_doing_done": false } },
 
  {"note": "solheim: agreed, then gave it up at the hand-in: the item is taken, no gift"},
  {"set": {"pq_solheim_wants": "key_bells", "pq_solheim_ready": true, "pq_solheim_handed": false, "pq_solheim_helped": false, "solheim_doing_yes": false, "solheim_doing_no": false, "solheim_doing_done": false}},
@@ -133,12 +144,12 @@
  {"expect": {"karimi_doing_yes": false, "karimi_doing_no": true}},
  {"note": "karimi: said no, then changed their mind before the hand-in"},
  {"set": {"pq_karimi_wants": "int_diving", "pq_karimi_ready": false, "pq_karimi_handed": false, "pq_karimi_helped": false, "karimi_doing_yes": false, "karimi_doing_no": false, "karimi_doing_done": false}},
- {"talk": "karimi", "knot": "start", "picks": ["Fetch your lamp later. I've things to do."]},
+ {"talk": "karimi", "knot": "start", "picks": ["See to your lamp later. I've things to do."]},
  {"talk": "karimi", "knot": "start"},
  {"offered": ["I'll keep the lookout. Be quick."]},
  {"talk": "karimi", "picks": ["I'll keep the lookout. Be quick."]},
  {"expect": {"karimi_doing_yes": true, "karimi_doing_no": false}},
  {"talk": "karimi", "knot": "start"},
- {"notOffered": ["I'll keep the lookout. Be quick.", "Fetch your lamp later. I've things to do."]}
+ {"notOffered": ["I'll keep the lookout. Be quick.", "See to your lamp later. I've things to do."]}
  ]
 }

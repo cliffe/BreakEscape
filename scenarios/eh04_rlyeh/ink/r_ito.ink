@@ -43,6 +43,8 @@ VAR pq_ito_wants = ""
 VAR ito_doing_yes = false
 VAR ito_doing_no = false
 VAR ito_doing_done = false
+// He has said he saw the Skerry turn away (once).
+VAR ito_standoff_said = false
 
 === function ito_done() ===
 ~ return pq_ito_beaten or pq_ito_wronged or pq_ito_revealed
@@ -56,14 +58,22 @@ VAR ito_doing_done = false
 ~ ito_met = true
 { pq_ito_lost: -> hub }
 Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
--> hub
+-> hub.topics
 
 === hub ===
 { pq_ito_beaten and not ito_beaten_seen: -> after_beaten }
 { pq_ito_wronged and not ito_wronged_seen: -> after_wronged }
 // A hand-in speech closed before its last line: the rest plays once on the next talk.
 { pq_ito_handed and not ito_told and not pq_ito_beaten and not pq_ito_wronged: -> speech }
-// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+// FB4: the first talk after the player told the Skerry to stand off, before the hand-in: he saw it go.
+{ ito_doing_done and not ito_standoff_said and not pq_ito_handed and not ito_done() and not pq_ito_lost:
+    ~ ito_standoff_said = true
+    ~ back = 0
+    Jun Ito: I saw the Skerry's lights turn away. Thank you for telling them.
+    -> topics
+}
+// Topics return to hub.topics, so this top runs once per visit and always says one line: a reopened talk never
+// shows the last answer again. Done or fought: one cold line, never a return line.
 {
 - ito_done():
     ~ back = 0
@@ -82,11 +92,11 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 - pq_ito_lost:
     ~ back = 0
     Jun Ito: Yes?
-- back == 2:
-    ~ back = 0
-    Jun Ito: {&Hello again. What's up?|Hi. Sorry, miles away. Yes?|Oh, hi. Go ahead.}
 - back == 1:
     ~ back = 2
+- else:
+    ~ back = 0
+    Jun Ito: {&Hello again. What's up?|Hi. Sorry, miles away. Yes?|Oh, hi. Go ahead.}
 }
 -> topics
 
@@ -94,7 +104,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 // found), the drawer key and the job (once each), the exit. The relic slot stays sticky while it is open.
 // The drawer request is once-only (*): the key goes into the inventory and the ask cannot fail.
 = topics
-+ {not ito_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {not ito_done()} [Ask about... #kind:ask #ask_about] -> hub.topics
 + {pq_ito_handed and ito_doing_done and not ito_gift_taken and not pq_ito_beaten and not pq_ito_wronged} [Was there something for me? #kind:help]
     -> ito_gift ->
     -> topics
@@ -155,7 +165,7 @@ Jun Ito: Um, let me think. #quest_ask:ito
 === doing_ask ===
 Jun Ito: And the Skerry keeps calling us. Their skipper wants to come alongside in this swell, and we'd both be holed.
 Jun Ito: Could you tell them to stand off? I'm no good at saying no. And I'd hang that by the foghorn, if you find it.
-Jun Ito: You can have my spare keylogger. If you've got those already, have the first-aid kit instead.
+Jun Ito: You can have my spare keylogger. Already carry a keylogger? Then have my first-aid kit instead.
 -> doing_choice
 
 === doing_choice ===
