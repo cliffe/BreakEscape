@@ -13,7 +13,8 @@ VAR menon_call_noted = false // Contact-local, never reset: the call's note was 
 
 // Silent home: the thread shows past calls and the Call button only.
 === start ===
-+ [(No messages.)]
++ [(Close.)]
+    #exit_conversation
     -> start
 
 === menon_call ===
@@ -51,7 +52,11 @@ AV desk, Ravi. If it's the projector, I know. I'm on it.
     ~ menon_call_said_open = true
     I wish. I only fit them. Who gets through is up to the office.
     -> menu
-+ [Sorry, wrong number.]
++ {not menon_call_said_doors and not menon_call_said_open} [Sorry, wrong number.]
     No worries. Ring back if anything catches fire.
+    #exit_conversation
+    -> DONE
++ {menon_call_said_doors or menon_call_said_open} [Thanks, Ravi. I'll let you get on.]
+    No worries. Shout if anything catches fire.
     #exit_conversation
     -> DONE

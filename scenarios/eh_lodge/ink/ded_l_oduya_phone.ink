@@ -14,7 +14,8 @@ VAR oduya_call_said_shop = false // Local to this call: reset on every dial
 VAR oduya_call_noted = false // Contact-local, never reset: the call's note was added once
 
 === start ===
-+ [(No messages.)]
++ [(Close.)]
+    #exit_conversation
     -> start
 
 === oduya_call ===
@@ -62,8 +63,12 @@ Oduya Books, Delphine speaking.
         Thank you! Twenty years, and someone rang to say so. That's made my evening. Say hello if you see me tonight.
     }
     -> menu
-+ [Sorry, I've got the wrong shop.]
++ {not oduya_call_said_chart and not oduya_call_said_shop} [Sorry, I've got the wrong shop.]
     Happens. If you ever want a damp old book, you have the number.
+    #exit_conversation
+    -> DONE
++ {oduya_call_said_chart or oduya_call_said_shop} [Thank you, Delphine. I'll let you get on.]
+    You're welcome. Goodbye for now.
     #exit_conversation
     -> DONE
 + {not oduya_call_said_shop and not se_intel_lodge_oduya_date} [Say something nice about the shop #needs:se_intel_lodge_oduya_date #needs_reason:needs_call_oduya]
