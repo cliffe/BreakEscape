@@ -157,6 +157,11 @@ export function markHighlights(text, highlights) {
     return out.length ? out : [{ text: body }];
 }
 
+// The words of the OSINT browser's folded post (osint-browser-minigame.js FOLD_OPEN; a test pins them
+// equal), and the note on the list row. Copied, not imported, like MAIL_MORE_BELOW_TEXT.
+export const MAIL_FOLD_OPEN = 'Read by Mythos. Open it to check.';
+export const MAIL_FOLD_NOTE = 'Read by Mythos';
+
 export class MailReader {
     /**
      * @param {HTMLElement} parent
@@ -184,6 +189,9 @@ export class MailReader {
      * @param {(record: object, h: object) => Node|null} [opts.paneRenderer]  draws a non-email message
      *        in place of the subject, headers, details and body; h is { bodyNode, showLink, showNote }.
      *        null keeps the email layout. The status line and afterBody still follow.
+     * @param {(record: object) => boolean} [opts.folded]  true: the list row says "Read by Mythos", and
+     *        selecting it shows sender, subject and a button in place of the message; onOpen waits
+     *        for the button
      * @param {(record: object|null) => void} [opts.beforePane]  called at the top of every pane redraw with the
      *        selected record (null when nothing is selected)
      */
@@ -192,6 +200,7 @@ export class MailReader {
         this.folder = 'inbox';
         this.records = [];
         this.selectedId = null;
+        this.foldedId = null;   // the selected message, while it waits behind its button
         this.detailsOpen = false;
         this._popLayer = null;
         this.linkNote = '';
@@ -228,13 +237,35 @@ export class MailReader {
         this._closeDetails();
         this.selectedId = id;
         this.linkNote = '';
+        this.foldedId = this.opts.folded?.(rec) ? rec.id : null;
+        if (this.foldedId === null) {
+            this._open(rec);
+            return true;
+        }
+        this.render();
+        if (this.readPane) this.readPane.scrollTop = 0;
+        this.readPane.querySelector?.('.mail-fold-open')?.focus?.();
+        return true;
+    }
+
+    /** Draw the selected message and tell the host it was opened. */
+    _open(rec) {
+        this.foldedId = null;
         this.opts.onOpen?.(rec);
         this.render();
         // A new message opens at its top, not at the scroll position of the one before it.
         if (this.readPane) this.readPane.scrollTop = 0;
         const heading = this.readPane.querySelector?.('.mail-subject');
         if (heading) { heading.tabIndex = -1; heading.focus?.(); }
-        return true;
+    }
+
+    /** Redraw the list alone, leaving the open message, its scroll and the row focus as they are. */
+    redrawList() {
+        const rows = () => [...(this.list.querySelectorAll?.('.mail-row') || [])];
+        const focused = rows().find((r) => r === document.activeElement)?.dataset.id;
+        this._renderList();
+        if (focused !== undefined) rows().find((r) => r.dataset.id === focused)?.focus?.();
+        this._more?.forEach((m) => m.update());
     }
 
     /** Back to the list (the narrow layout's Back button); also clears the selection on wide screens. */
@@ -294,6 +325,7 @@ export class MailReader {
             if (tag) sub.prepend(el('span', 'mail-row-tag', tag), document.createTextNode(' '));
             const body = el('span', 'mail-row-body');
             body.append(top, sub);
+            if (this.opts.folded?.(rec)) body.appendChild(el('span', 'mail-row-mythos', MAIL_FOLD_NOTE));
             row.append(mark, body);
             const badge = this.opts.rowBadge ? this.opts.rowBadge(rec) : null;
             // A badge may be a plain word (the mail/triage default: a success tick) or an object
@@ -358,6 +390,12 @@ export class MailReader {
             back.type = 'button';
             back.addEventListener('click', () => this.back());
             pane.appendChild(back);
+        }
+
+        if (this.foldedId === rec.id && rec.read !== true) {
+            this._destroyInfluenceBar();
+            this._renderFolded(rec, pane);
+            return;
         }
 
         const custom = this.opts.paneRenderer ? this.opts.paneRenderer(rec, {
@@ -461,6 +499,22 @@ export class MailReader {
 
         if (this.folder === 'sent') pane.appendChild(this._sentNote(rec));
         if (this.opts.afterBody) this.opts.afterBody(rec, pane);
+    }
+
+    /** A folded message: its subject and sender, and the button that opens it. */
+    _renderFolded(rec, pane) {
+        pane.appendChild(el('h2', 'mail-subject', rec.subject || '(no subject)'));
+        const { name, address } = fromLine(rec);
+        const head = el('dl', 'mail-headers');
+        const dd = el('dd');
+        dd.append(el('span', 'mail-from-name', name), document.createTextNode(' '),
+            el('span', 'mail-from-address', address ? `<${address}>` : ''));
+        head.append(el('dt', null, 'From'), dd);
+        pane.appendChild(head);
+        const btn = el('button', 'mail-fold-open', MAIL_FOLD_OPEN);
+        btn.type = 'button';
+        btn.addEventListener('click', () => this._open(rec));
+        pane.appendChild(btn);
     }
 
     /**

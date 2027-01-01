@@ -197,6 +197,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             // Opening a message is the player attending to the inbox, so the arrival
             // notice has served its purpose and is cleared (A11: it lingered).
             onOpen: (rec) => { this._clearNotice(); this._markRead(rec); },
+            // A message Mythos read and the player hasn't stays folded until they ask for it.
+            folded: (rec) => this.folder === 'inbox' && rec.read !== true && this._mythosRead().has(rec.id),
             // Thread follow-ups under the open reply (01 N8): "Choose a reply" or the
             // judged composer, from mailState.threads[key].expects.
             afterBody: (rec, pane) => this._renderFollowups(rec, pane),
@@ -206,8 +208,19 @@ export class MailClientMinigame extends SocialOverlayScene {
             onHighlight: (highlight) => this._saveHighlight(highlight),
             onSaveSelection: (text) => this._saveSelection(text)
         });
+        this.addEventListener(window, 'mythos-mail-read', () => this.reader.redrawList());
         this._refresh();
         this._loadFoundMail();
+    }
+
+    /** Ids of the messages Mythos has read in this game; none if the note is missing or unreadable. */
+    _mythosRead() {
+        try {
+            const ids = JSON.parse(window.localStorage.getItem(`mythos-looked:${window.breakEscapeConfig?.gameId || ''}:mail`));
+            return new Set(Array.isArray(ids) ? ids : []);
+        } catch (e) {
+            return new Set();
+        }
     }
 
     /**
