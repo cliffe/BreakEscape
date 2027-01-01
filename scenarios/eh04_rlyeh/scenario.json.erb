@@ -634,6 +634,7 @@ v_ot_rows = {
 }
 # RA1 (approach change 2): four location notes lie inside a container, not in sight. Their place names the container.
 # inSight stays as it was, so every seed deals the same; the server still withholds the text while the box is shut.
+# inSight true only makes the dealer cautious: no hidden clue is dealt to these four notes.
 v_ot_container = {
   'ot_loc_solheim' => 'Chart-table locker',
   'ot_loc_ito' => 'Radio spares drawer',
@@ -1024,7 +1025,7 @@ v_objs = {
                v_recorder_lock.merge('headless' => true)),
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"Feed offline since the storm.",
                [], v_password.call(v_bridge_login).merge('codeFoundIn' => %w[bridge_login_note incident_card solheim_watch_login])).tap { |h| h['position']['elevation'] = 10 },
-    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
+    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"Ingrid's locker beside the chart table, with a four-digit code lock.",
                [v_relic.call('relic_chart', 'Old sea chart', 'An old chart of these waters, soft at the folds.'),
                 v_ot_item.call('ot_loc_solheim')],
                v_pin.call(v_chart_locker_code).merge('dustable' => true, 'codeFoundIn' => %w[chart_code_note bell_locker_note])),
@@ -1040,7 +1041,7 @@ v_objs = {
     # Spot worked out from the neighbours, not rendered yet.
     v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 2.4, 4.95)
       .tap { |h| h['position']['elevation'] = 16 },
-    v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,'The radio spares drawer.',
+    v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,"Jun's radio spares drawer.",
                [v_items['solheim_recorder'], v_items['ito_handset'],
                 # Kits: a found keylogger, so any role can bug the bridge PC (onePerType: the technician keeps their own).
                 v_logger.merge('id' => 'r_found_logger', 'onePerType' => true,
