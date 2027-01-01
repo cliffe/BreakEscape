@@ -89,7 +89,7 @@ end
 v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
 %>
 {
-  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course. Five people could be behind it, and at least one of them is a cultist who answers to something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold pendant. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.",
+  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course. Five people could be behind it, and at least one of them is a cultist who answers to something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a marked black stone. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.",
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -392,7 +392,7 @@ v_tc_text = {
   'int_bottles' => ['Builds ships in bottles.', 'Ships in bottles; tweezers and patience.', 'I build ships in bottles.', 'ships in bottles'],
   'int_lighthouses' => ['Photographs old lighthouses.', 'Old lighthouses. Photographs every one.', 'Old lighthouses. I photograph them.', 'old lighthouses'],
   'int_charts' => ['Collects old sea charts.', 'Old sea charts. Boxes of them.', "Old sea charts. I've boxes of them.", 'old sea charts'],
-  'key_pendant' => ['Keeps a pale-gold pendant out of sight.', 'A pendant of pale gold, kept under the collar.', 'A pale-gold pendant, a family thing.', 'a pale-gold pendant'],
+  'key_pendant' => ['Keeps a marked black stone out of sight.', 'A black stone, cut all over with small marks.', 'A marked black stone, a family thing.', 'a marked black stone'],
   'key_medal' => ['Has a lifeboat medal.', 'A lifeboat medal, from years back.', 'My lifeboat medal, from years back.', 'a lifeboat medal'],
   'key_tattoo' => ['Has a wave tattooed on one wrist.', 'A wave, tattooed on one wrist.', 'Had this wave tattoo done years back.', 'a wave tattoo'],
   'bel_coin' => ['Carries an old coin from a wreck.', 'An old coin from a wreck. For luck.', 'An old wreck coin, for luck.', 'an old wreck coin'],
@@ -569,7 +569,7 @@ v_ot_sets = {
     'bel_whistle' => "Pinned up: a snapshot of them with a bosun's whistle on a cord."
   },
   'drawer' => {
-    'key_pendant' => 'At the back, wrapped in a cloth: a pale-gold pendant on a chain.',
+    'key_pendant' => 'At the back, wrapped in a cloth: a black stone weight, cut all over with small marks.',
     'key_medal' => 'At the back, wrapped in a cloth: a lifeboat medal in its box.',
     'key_tattoo' => 'At the back, wrapped in a cloth: a snapshot of their wave tattoo.',
     'bel_coin' => 'At the back, wrapped in a cloth: an old coin from a wreck.',
@@ -581,7 +581,7 @@ v_ot_sets = {
   },
   # SB4: Dev's document case, a second gold-rule route (his break-in, the phone, opens only by dusting).
   'papers' => {
-    'key_pendant' => 'In with the papers: a photo of them wearing a pale-gold pendant.',
+    'key_pendant' => 'In with the papers: a photo of them holding a black stone cut all over with small marks.',
     'key_medal' => 'In with the papers: a photo of them being given a lifeboat medal.',
     'key_tattoo' => 'In with the papers: a photo of them with a fresh wave tattoo.',
     'bel_coin' => 'In with the papers: a photo of them holding an old wreck coin.',
@@ -718,7 +718,7 @@ v_case = {
       'int_bottles' => { 'slot' => 'interests', 'label' => 'Ships in bottles', 'icon' => 'bottle-ship' },
       'int_lighthouses' => { 'slot' => 'interests', 'label' => 'Lighthouses', 'icon' => 'lighthouse' },
       'int_charts' => { 'slot' => 'interests', 'label' => 'Old sea charts', 'icon' => 'sea-chart' },
-      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Pale-gold pendant', 'icon' => 'gold-pendant', 'count' => 1 },
+      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Marked black stone', 'icon' => 'eh-relic-stone', 'count' => 1 },
       'key_medal' => { 'slot' => 'belongings', 'label' => 'Lifeboat medal', 'icon' => 'lifeboat-medal', 'count' => 3 },
       'key_tattoo' => { 'slot' => 'belongings', 'label' => 'Wave tattoo', 'icon' => 'relic-wave-tattoo', 'count' => 1 },
       'bel_coin' => { 'slot' => 'belongings', 'label' => 'Wreck coin', 'icon' => 'relic-coin' },
@@ -729,7 +729,7 @@ v_case = {
       'bel_whistle' => { 'slot' => 'belongings', 'label' => "Bosun's whistle", 'icon' => 'bosun-whistle' }
     },
     'profiles' => [
-      { 'id' => 'line1', 'label' => 'The gold', 'text' => 'Anyone with a pale-gold pendant.',
+      { 'id' => 'line1', 'label' => 'The stone', 'text' => 'Anyone with a marked black stone.',
         'rule' => { 'has' => 'key_pendant' } },
       { 'id' => 'line2', 'label' => 'The bells',
         'text' => 'Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out.',
