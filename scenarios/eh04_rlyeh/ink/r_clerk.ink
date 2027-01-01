@@ -98,5 +98,5 @@ Narrator: The Skerry cuts in on the channel. "Orme, this is Skerry. We can be al
 #set_global:ito_doing_done:true
 ~ ito_doing_done = true
 Narrator: "Understood, Orme. Standing off. Skerry out."
-Narrator: Through the bridge window, the Skerry's lights turn and draw away.
+Narrator: Through the bridge window, the Skerry's lights turn and draw away. Done. Tell Jun.
 -> hub

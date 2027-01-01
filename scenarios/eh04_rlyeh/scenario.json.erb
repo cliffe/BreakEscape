@@ -1288,7 +1288,7 @@ v_objs = {
                 'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'Reset the engine fuse?',
                                           'confirmLabel' => 'Pull the lever', 'cancelLabel' => 'Leave it',
                                           'onConfirm' => [{ 'type' => 'set_global', 'key' => 'brooks_doing_done', 'value' => true },
-                                                          { 'type' => 'hint', 'title' => 'Fuse box', 'message' => "The lights come on down the length of the room. Nobody's there." }] }] }, 6.7, 1.9)
+                                                          { 'type' => 'hint', 'title' => 'Fuse box', 'message' => "The lights come on down the length of the room. Nobody's there. Done. Tell Aaliyah." }] }] }, 6.7, 1.9)
   ],
   'brig' => v_s.each_with_index.map do |s, i|
     v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", *[[2.95, 3.0], [4.95, 3.0], [6.85, 3.3], [7.2, 5.0], [7.2, 7.7]][i],
