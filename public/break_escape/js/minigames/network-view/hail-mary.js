@@ -17,16 +17,22 @@ export function stillOpen(view, row, finding, workedBy = null) {
     return !worked || (worked.grant === 'session' && !isTechniqueSession(row.session));
 }
 
+/** Every attack listed for a weak spot, those of its shown kind first. */
+export function everyAttack(view, row, finding, kindShown = null) {
+    const { shown, more } = orderedAttacks(view, row, finding, { limit: Infinity, kindShown });
+    return [...shown, ...more];
+}
+
 /**
  * The runs for a machine, in order: `[{ findingId, attackId }]`. The best attack of every open weak
  * spot first, then every second best, and so on. A card with no item cannot be run and is left out.
  */
-export function hailMaryRuns(view, row, { workedBy = null } = {}) {
+export function hailMaryRuns(view, row, { workedBy = null, kindShown = null } = {}) {
     const lists = rowFindings(row)
         .filter(f => stillOpen(view, row, f, workedBy))
         .map(f => ({
             findingId: f.id,
-            ids: orderedAttacks(view, row, f, { limit: Infinity }).shown.filter(id => findTechnique(view, id)?.itemId)
+            ids: everyAttack(view, row, f, kindShown).filter(id => findTechnique(view, id)?.itemId)
         }));
     const out = [];
     for (let i = 0; lists.some(l => i < l.ids.length); i++) {

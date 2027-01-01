@@ -555,6 +555,11 @@ async function runScript(skin) {
     const body = richBody();
     const h = await mount(body, { params: { skin }, hold: true });
     for (const step of script(body)) {
+        // The map holds cards of another kind behind "Show N more"
+        if (skin === 'gui') {
+            const root = h.view().container;
+            while (root.querySelector('[data-more]')) { root.querySelector('[data-more]').click(); await settle(); }
+        }
         const offer = offersOf(h).find(step.find);
         assert.ok(offer, `${skin}: ${step.name} is offered`);
         await press(h, offer, skin === 'gui' ? (offer.action === 'use' ? 'select' : 'button') : 'typed');

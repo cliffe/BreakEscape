@@ -12,7 +12,7 @@ const { orderedAttacks, fitTier, onPeople } = await import(pathToFileURL(join(nv
 
 const SERVICE = { name: 'files', port: 445, product: 'Brackley ShareServe', version: '3.1' };
 const row = (service = SERVICE) => ({ id: 'h1', kind: 'server', services: [service] });
-const finding = (extra = {}) => ({ id: 'f1', service: 'files', class: 'misconfig', ...extra });
+const finding = (extra = {}) => ({ id: 'f1', service: 'files', ...extra });
 const view = (techniques) => ({ techniques });
 
 // Held order is the ids' sorted order (techniqueList)
@@ -108,7 +108,9 @@ test('attacks on people are never candidates', () => {
     assert.equal(onPeople(view(t), 'default_logins'), false);
 });
 
-test('the order never reads the finding class', () => {
+test('the order of an ask game never reads a hidden finding class', () => {
+    const view = (techniques) => ({ techniques, techniqueHints: 'ask' });
+    const finding = (extra) => ({ id: 'f1', service: 'files', status: 'suspected', kindHidden: true, ...extra });
     const t = { a: kind, b: product, c: exact, d: card('cleartext') };
     const base = orderedAttacks(view(t), row(), finding({ class: 'misconfig' }), { limit: 2 });
     for (const cls of ['unpatched', 'weak_auth', 'default_creds', 'cleartext', undefined]) {

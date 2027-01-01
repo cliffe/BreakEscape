@@ -144,6 +144,15 @@ export const REFETCH_IDLE_MS = 15000;
 // Which trip each foothold's log belongs to, so a log left by an earlier trip never opens a new one
 const LOG_TRIPS = new Map();
 
+// What worked on which finding, kept while the game page is open: the server says so only for some games
+const WINS = new WeakMap();
+function rememberedWins() {
+    const game = window.gameState;
+    if (!game || typeof game !== 'object') return new Map();
+    if (!WINS.has(game)) WINS.set(game, new Map());
+    return WINS.get(game);
+}
+
 /**
  * Whether the view is one the switch and the Terminal are for: a block carries `ops: true` or `swept: true`, or the
  * view offers a Sweep (a discovery block not yet swept, which the server marks `ops` only after the sweep).
@@ -240,6 +249,7 @@ export class NetworkViewMinigame extends MinigameScene {
         this._hadOps = false;
         this.status = 'loading';
         this.exitReason = 'close';
+        this.workedBy = rememberedWins();
         this.notice = null;
         this.stale = false;
         this._staleRefetched = false;
@@ -700,7 +710,7 @@ export class NetworkViewMinigame extends MinigameScene {
             ...(this.running ? { running: this.running } : {}),
             knackBy: this.knackBy,
             // What worked on which finding, while this screen is open (the server sends no such mark)
-            workedBy: (this.workedBy ??= new Map()),
+            workedBy: (this.workedBy ??= rememberedWins()),
             // One set for the view's life, so a renderer's kept scene sees later additions
             kindShown: (this.kindShown ??= new Set()),
             notice: this.notice,
@@ -1191,7 +1201,7 @@ export class NetworkViewMinigame extends MinigameScene {
         const gain = grant === 'credential' ? CREDENTIAL_GRANT_TEXT : grant === 'record' ? RECORD_GAINED_TEXT
             : sessionGrantText(this.lastGrant?.host, this.lastGrant?.who);
         if (this.lastGrant) this.lastGrant.findingId = finding;
-        (this.workedBy ??= new Map()).set(finding, {
+        (this.workedBy ??= rememberedWins()).set(finding, {
             name: findTechnique(this.view, card)?.name || '', grant, gain, access: this.lastGrant?.access
         });
         this.printerNoted = this.notePrinter(finding);
@@ -1299,7 +1309,7 @@ export class NetworkViewMinigame extends MinigameScene {
         const runsNow = () => {
             const row = this.allRows().find(r => r.id === rowId);
             if (!row) return [];
-            return hailMaryRuns(this.view, row, { workedBy: this.workedBy }).filter(r => !skip.has(r.findingId));
+            return hailMaryRuns(this.view, row, { workedBy: this.workedBy, kindShown: this.kindShown }).filter(r => !skip.has(r.findingId));
         };
         const key = (r) => JSON.stringify([r.findingId, r.attackId]);
         let queue = runsNow();

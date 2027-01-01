@@ -138,6 +138,9 @@ const rawCard = (view, id) => {
     return t && typeof t === 'object' ? t : null;
 };
 
+/** Whether a held card's own `worksOn` names this class of vulnerability. */
+export const ofKind = (view, id, cls) => !!cls && rawCard(view, id)?.worksOn?.class === cls;
+
 /** The held ids that are a usual fit for a finding's service, from its shown details and the cards only. */
 function usualFor(view, row, finding) {
     const service = rawServices(row).find(s => s.name === finding?.service) || null;

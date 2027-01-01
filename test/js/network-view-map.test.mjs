@@ -318,6 +318,7 @@ test('the bridge\'s attack selector is the one under the picked finding', async 
     const h = await mount(loadFixture('techniques'));
     await click(h, '[data-choose="web01"]');
     await click(h, '[data-finding="f10"] [data-action="select-finding"]');
+    await click(h, '[data-finding="f10"] [data-more]');
     const card = h.view().getTestState().techniques.find(t => t.id === 'phish');
     assert.ok(card.select.startsWith('[data-finding="f10"] '), card.select);
     await click(h, card.select);
@@ -341,6 +342,8 @@ test('a pick on another finding moves the pick, and Run acts on the finding the 
     const bar = () => root(h).querySelector('[data-techniques] .nv-runbar-pick').textContent;
     await click(h, PHISH);
     await click(h, '[data-choose="web01"]');
+    // f10 is of another kind than this card, so it waits behind "Show N more"
+    await click(h, '[data-finding="f10"] [data-more]');
     await click(h, '[data-finding="f10"] [data-technique="phish"] [data-action="select-technique"]');
     assert.equal(root(h).querySelector(PHISH).getAttribute('aria-pressed'), 'false');
     assert.match(bar(), /\(f10\)$/);

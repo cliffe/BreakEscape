@@ -38,7 +38,7 @@ import {
 } from './view-texts.js';
 import { CONTROLS, hostAction, resourceAction } from './view-controls.js';
 import { findingCli, serviceCli, hostTarget } from './cli-gen/defaults.js';
-import { attacksFor, serviceKind } from './attack-fit.js';
+import { attacksFor, serviceKind, ofKind } from './attack-fit.js';
 import { realismFor, fill as fillRealism, slug } from './realism/index.js';
 
 // ---------------------------------------------------------------------------------------------
@@ -250,7 +250,10 @@ export function modulesOf(view) {
     for (const f of listedFindings(view)) {
         const cli = findingCli(f.finding, f.service);
         const advisory = cli.advisories.length ? String(cli.advisories[0]) : '';
-        for (const id of attacksFor(view, f.row, f.finding)) {
+        // Those of the finding's kind first, where this (masked) view holds it; none is dropped
+        const cls = f.finding.kindHidden ? null : f.finding.class;
+        const ids = attacksFor(view, f.row, f.finding);
+        for (const id of [...ids.filter(i => ofKind(view, i, cls)), ...ids.filter(i => !ofKind(view, i, cls))]) {
             const attack = held.find(t => t.id === id);
             const entry = realismFor(id);
             if (!attack || (entry && entry.console !== true)) continue;

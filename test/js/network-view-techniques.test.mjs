@@ -202,6 +202,8 @@ const attack = (alias, card) => q(`[data-finding="${alias}"] [data-technique="${
 const pickEl = (alias, card) => q(`[data-finding="${alias}"] [data-technique="${card}"] [data-action="select-technique"]`);
 const pick = async (alias, card) => { pickEl(alias, card).click(); };
 const attackIds = (alias) => [...document.querySelectorAll(`[data-finding="${alias}"] [data-technique]`)].map(c => c.dataset.technique);
+// Where a finding's kind shows, cards of other kinds wait behind "Show N more"
+const showAll = () => { while (q('[data-more]')) q('[data-more]').click(); };
 const useBtn = () => q('[data-techniques] [data-action="use"]');
 const techCalls = () => calls.filter(c => c[0] === 'technique');
 
@@ -221,7 +223,8 @@ test('held cards but no machine answering: no Techniques panel', async () => {
 });
 
 test('the panel lists held cards with name and summary, no works-on line, and nothing says which card fits which finding', async () => {
-    setup(ENTRY());
+    // No class sent: the kind is not on screen, so the list is the service's whole
+    setup(ENTRY({}, { findings: [{ ...F1, class: undefined }, { ...F2, class: undefined }] }));
     await open();
     // The card naming the product and version comes first
     for (const alias of ['f1', 'f2']) assert.deepEqual(attackIds(alias), ['old_firmware', 'factory_defaults']);
@@ -270,6 +273,7 @@ test('hostile card names, summaries, works-on products and grant names are shown
 test('select a finding, select a card, Use: one request through perform with the held item id and the built finding id', async () => {
     setup(ENTRY());
     await open();
+    showAll();
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: true });
     useBtn().click();
     await settle();
@@ -324,6 +328,7 @@ test('the keyboard path: every control of the path is a focusable button and Ent
 test('a card on an unconfirmed finding is checked, then sent; a different card or finding makes its own call', async () => {
     setup(ENTRY());
     await open();
+    showAll();
     const d1 = deferred();
     techImpl = (fid, p) => (p.itemId === 'card_a_item' ? d1.p : Promise.resolve({ success: false, reason: 'not_confirmed' }));
     await pick('f2', 'factory_defaults');
@@ -352,6 +357,7 @@ test('a card on an unconfirmed finding is checked, then sent; a different card o
 test('a drag of a card onto a finding sends the same request as select-then-Use', async () => {
     setup(ENTRY());
     await open();
+    showAll();
     techImpl = async () => ({ success: true, grant: 'credential', keyringChanged: true });
     const card = attack('f2', 'factory_defaults');
     assert.equal(card.getAttribute('draggable'), 'true');
@@ -622,7 +628,8 @@ test('B1: the view lists the cards of the server body shape (top-level technique
     assert.deepEqual(Object.keys(answer).sort(), ['footholds', 'techniques']);
     assert.equal('techniques' in answer.footholds[0], false);
     await open();
-    assert.deepEqual(attackIds('f1'), ['old_firmware', 'factory_defaults']);
+    showAll();
+    assert.deepEqual(attackIds('f1'), ['factory_defaults', 'old_firmware']);
     assert.deepEqual(Object.keys(window.networkLinks.lastView('jack_a').techniques), ['factory_defaults', 'old_firmware']);
     assert.equal(M.techniqueItemId(window.networkLinks.lastView('jack_a'), 'factory_defaults'), 'card_a_item');
     // a body with no map (no card held) draws no panel, as before
@@ -945,6 +952,7 @@ const hintCalls = () => calls.filter(c => c[0] === 'hint');
 
 hintsTest('ask: the page holds no mark, and nothing is asked, before the hint press', 'ask', async () => {
     await mount(HINTED([mkFinding()]));
+    showAll();
     assert.ok(!/fit/i.test(markup()), markup());
     assert.equal(askBox().querySelectorAll('.nv-attack-pick').length, 2);
     assert.equal(hintCalls().length, 0);
@@ -1253,6 +1261,7 @@ test('a wrong pick says what the technique is for and what the machine shows, an
 hintsTest('ask: after the hint the fitting card carries the mark inside its button; a held card shows its picture', 'ask', async () => {
     hintImpl = null;
     await mount(HINTED([mkFinding()]));
+    showAll();
     window.inventory.items = [{ scenarioData: { type: 'technique_card', technique_card: 'factory_defaults', sprite: 'notes1' } }];
     hintImpl = async () => ['factory_defaults'];
     view().redraw();

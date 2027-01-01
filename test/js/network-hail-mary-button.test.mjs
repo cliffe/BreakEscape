@@ -331,8 +331,11 @@ test('one region stays on the page and speaks what the redrawn box says', async 
     h.end();
 });
 
-test('a card dropped on a false, fixed or worked finding sends nothing and says what the disabled Run says', async () => {
-    for (const [name, change] of [['false', { status: 'false' }], ['fixed', { status: 'confirmed', fixed: true }], ['worked', null]]) {
+test('a card dropped on a false, fixed or worked finding sends nothing and says why', async () => {
+    for (const [name, change, words] of [
+        ['false', { status: 'false' }, 'That vulnerability is false, so there is nothing to run against it.'],
+        ['fixed', { status: 'confirmed', fixed: true }, 'That vulnerability is already fixed, so there is nothing to run against it.'],
+        ['worked', null, 'That vulnerability has already been worked. Pick another one.']]) {
         const h = await open(body(3));
         const view = h.view();
         const finding = view.view.hosts.concat(...view.view.networks.map(n => n.hosts)).find(r => r.id === 'web').findings[0];
@@ -342,7 +345,7 @@ test('a card dropped on a false, fixed or worked finding sends nothing and says 
         const out = await view.renderer.dropCard('a1', finding.alias);
         assert.deepEqual(out, { sent: false }, name);
         assert.equal(uses(h).length, 0, name);
-        assert.equal(q(h, '.network-view-notice').textContent, 'Pick an attack under a vulnerability, then Run.', name);
+        assert.equal(q(h, '.network-view-notice').textContent, words, name);
         h.end();
     }
 });

@@ -27,7 +27,8 @@ const { mountLogPanel } = await load('terminal-log-panel.js');
 
 const host = () => { document.body.innerHTML = ''; const el = document.createElement('div'); document.body.appendChild(el); return el; };
 const texts = (el) => [...el.querySelectorAll('.network-term-line-out')].map(e => e.textContent);
-const logTexts = (log) => log.lines.map(l => l.map(s => s.text).join(''));
+// The panel has no commands to pick, so its own words stand in for the console's opening line
+const logTexts = (log) => log.lines.map(l => l.map(s => s.text).join('')).map(t => (t === FMT.OPENING_TEXT ? 'Commands show here as you work.' : t));
 
 test('draws the lines already there and each new one, as text only', () => {
     const log = FMT.logFor('p1', { create: true });

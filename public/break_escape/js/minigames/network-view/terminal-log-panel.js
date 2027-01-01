@@ -6,8 +6,18 @@
  * It draws only what the log holds, as text: a password the console shows from its own memory is
  * not in the log, so here it stays the mask. No input, no storage, no network.
  */
-import { logFor, onLogChange } from './terminal-format.js';
+import { logFor, onLogChange, OPENING_TEXT } from './terminal-format.js';
 import { createLineView } from './terminal-log-lines.js';
+
+/** The console's opening line offers commands this panel has none of: these words stand in for it here. */
+export const PANEL_OPENING_TEXT = 'Commands show here as you work.';
+// One stand-in per line, so the line view knows it again on the next draw
+const STAND_INS = new WeakMap();
+function standIn(line) {
+    if (line.length !== 1 || line[0]?.text !== OPENING_TEXT) return line;
+    if (!STAND_INS.has(line)) STAND_INS.set(line, [{ ...line[0], text: PANEL_OPENING_TEXT }]);
+    return STAND_INS.get(line);
+}
 
 export function mountLogPanel(el, footholdId) {
     const doc = el.ownerDocument;
@@ -34,7 +44,10 @@ export function mountLogPanel(el, footholdId) {
         // A host taken off the page without destroy(): stop watching
         if (panel.isConnected) shown = true;
         else if (shown) { destroy(); return; }
-        view.draw(logFor(footholdId)?.lines || []);
+        const lines = (logFor(footholdId)?.lines || []).map(standIn);
+        // Nothing run yet: one line high, so the vulnerabilities stay readable on a short screen
+        panel.classList.toggle('network-term-logpanel-empty', lines.length < 2);
+        view.draw(lines);
     }
 
     off = onLogChange(footholdId, refresh);

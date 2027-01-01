@@ -32,8 +32,8 @@ import {
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
-import { orderedAttacks } from './attack-order.js';
-import { hailMaryRuns } from './hail-mary.js';
+import { orderedAttacks, kindMatched } from './attack-order.js';
+import { hailMaryRuns, everyAttack } from './hail-mary.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -57,6 +57,10 @@ export const MAP_TEXT = Object.freeze({
     back: 'Back to map',
     services: 'Services',
     attacks: 'Attacks that match',
+    attacksForService: 'Attacks for this service',
+    dropFalse: 'That vulnerability is false, so there is nothing to run against it.',
+    dropFixed: 'That vulnerability is already fixed, so there is nothing to run against it.',
+    dropWorked: 'That vulnerability has already been worked. Pick another one.',
     more: (n) => `Show ${n} more`,
     noMatch: 'None of your attacks match this vulnerability.',
     pickAttack: 'Pick an attack under a vulnerability, then Run.',
@@ -86,6 +90,7 @@ export const BADGES = Object.freeze({
     scanned: 'Scanned',
     weak: 'Vulnerable',
     in: 'Got in',
+    signin: 'Sign-in found',
     off: 'Off'
 });
 
@@ -95,8 +100,10 @@ export function badgeOf(row, block, workedBy = null, view = null) {
     if (downState(row).down) return 'off';
     if (isTechniqueSession(row.session)) return 'in';
     const findings = rowFindings(row);
-    if (findings.some(f => workedOn(view, f, workedBy))) return 'in';
     if (row.kind === 'pc' && hostAction(row) === 'open') return 'in';
+    // A saved sign-in on its own is not yet a way in
+    const wins = findings.map(f => workedOn(view, f, workedBy)).filter(Boolean);
+    if (wins.length) return wins.every(w => w.grant === 'credential') ? 'signin' : 'in';
     if (findings.some(f => f.status !== 'false' && !isFixed(f))) return 'weak';
     if (rowServices(row).length) return 'scanned';
     if (block && isOpsBlock(block) && offersScan(row, block)) return 'new';
@@ -121,7 +128,7 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     if (block && isOpsBlock(block) && offersScan(row, block)) return `Next: scan ${name} to see what it runs.`;
     const findings = rowFindings(row);
     const worked = findings.find(f => workedOn(view, f, workedBy));
-    if (worked && row.kind === 'pc' && hostAction(row) === 'open') return 'Next: open the session to look around.';
+    if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) return 'Next: you are in. Press Open to look around.';
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && !workedOn(view, f, workedBy));
     if (open.length && techniqueList(view).length) return 'Next: read about the vulnerability, pick the attack that matches it, then Run.';
     if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
@@ -288,6 +295,11 @@ export class MapRenderer extends PanelsRenderer {
         this.chosen = hit.row.id;
         this.panelOpen = true;
         this._pendingStep = null;
+        // The line a dropped card left is about the machine it was dropped on
+        if (this.dropNote && this.dropNote.rowId !== this.chosen) {
+            if (this.scene?.notice === this.dropNote.text) this.ctx?.say?.(null);
+            this.dropNote = null;
+        }
         this.redraw();
         if (press && offersScan(hit.row, hit.block) && !this.isPending('scan', hit.row.id)) {
             this._send(this.offerFor('scan', hit.row.id));
@@ -372,7 +384,10 @@ export class MapRenderer extends PanelsRenderer {
         // A false, fixed or worked finding has no attacks to pick, so no Run: a drop says what Run does there
         const hit = findFinding(this.view, findingAlias);
         if (hit && !this.offersAttacks(hit.row, hit.finding)) {
-            this.ctx?.say?.(MAP_TEXT.pickAttack);
+            const why = hit.finding.status === 'false' ? MAP_TEXT.dropFalse : isFixed(hit.finding) ? MAP_TEXT.dropFixed
+                : workedOn(this.view, hit.finding, this.scene?.workedBy) ? MAP_TEXT.dropWorked : MAP_TEXT.pickAttack;
+            this.dropNote = { rowId: hit.row.id, text: why };
+            this.ctx?.say?.(why);
             return { sent: false };
         }
         return super.dropCard(cardId, findingAlias);
@@ -383,7 +398,7 @@ export class MapRenderer extends PanelsRenderer {
         const failed = this.scene?.failed?.get(f.id);
         if (!failed) return false;
         const held = techniqueList(this.view);
-        const ids = orderedAttacks(this.view, row, f, { limit: Infinity }).shown
+        const ids = everyAttack(this.view, row, f, this.scene?.kindShown)
             .filter(id => held.find(t => t.id === id)?.itemId);
         return ids.length > 0 && ids.every(id => failed.has(id));
     }
@@ -457,7 +472,7 @@ export class MapRenderer extends PanelsRenderer {
         if (!this.scene?.hailMary) return none;
         const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
-        const ready = running || (offered && hailMaryRuns(this.view, row, { workedBy: this.scene.workedBy }).length > 0);
+        const ready = running || (offered && hailMaryRuns(this.view, row, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }).length > 0);
         const status = h ? this.hailStatus(h) : (offered && !ready ? MAP_TEXT.hailNone : '');
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
@@ -480,7 +495,7 @@ export class MapRenderer extends PanelsRenderer {
 
     /** The ids listed for a weak spot, and those still behind "Show N more". */
     listedAttacks(row, f) {
-        const { shown, more } = orderedAttacks(this.view, row, f);
+        const { shown, more } = orderedAttacks(this.view, row, f, { kindShown: this.scene?.kindShown });
         // The player opened the list, or a hint names an attack that is behind the button
         const hinted = this.hintFitsBy.get(f.id);
         if (this.moreOpen.has(f.id) || hinted?.some(id => more.includes(id))) return { shown: [...shown, ...more], more: [] };
@@ -841,7 +856,7 @@ export class MapRenderer extends PanelsRenderer {
         const hintBtn = mode === 'ask' && !asked && cards.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';
-        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${MAP_TEXT.attacks}</p>${failed}${missing}`
+        return `<div class="nv-attacks" data-attacks><p class="nv-attacks-head">${kindMatched(this.view, row, f, this.scene?.kindShown) ? MAP_TEXT.attacks : MAP_TEXT.attacksForService}</p>${failed}${missing}`
             + `<ul class="nv-attack-list">${items}</ul>${moreBtn}${none}${hintBtn}</div>`;
     }
 

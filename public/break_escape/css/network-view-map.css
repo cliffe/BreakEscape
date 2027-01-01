@@ -211,6 +211,7 @@
 .nv-badge-scanned { color: #b8c4cc; }
 .nv-badge-weak { color: #ffe0a0; }
 .nv-badge-in { color: #8fe08f; }
+.nv-badge-signin { color: #d6c2ff; }
 .nv-badge-off { color: #868d93; }
 
 /* --------------------------------------------- machine pictures, 2px blocks */
@@ -1083,4 +1084,10 @@
     .nv-layout[data-panel-open="true"] .nv-target {
         transition: none;
     }
+}
+
+/* Commands with nothing run yet: one line, at every size */
+.nv-details .network-term-log.network-term-logpanel-empty {
+    height: auto;
+    min-height: 0;
 }
