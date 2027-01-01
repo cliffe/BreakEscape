@@ -71,11 +71,13 @@ module BreakEscape
       },
       'other_forms' => {
         'lock:lodge_hargreaves_phone' => [
+          'rooms.lodge_library.objects[lodge_hargreaves_cat_photo].text (date_words)',
           'social.intelFacts.lodge_hargreaves_date.text (date_words)',
           'social.osint.sites[lodge_tidings].profiles[1].posts[lodge_tid_b].date (date_words)'
         ],
         'lock:lodge_key_safe' => ['rooms.lodge_quay.npcs[ded_l_secretary_line].itemsHeld[lodge_key_safe_code].text (spaced)'],
         'lock:lodge_oduya_phone' => [
+          'rooms.lodge_bar.objects[lodge_oduya_bookmark].text (date_words)',
           'social.intelFacts.lodge_oduya_date.text (date_words)',
           'social.osint.sites[lodge_tidings].profiles[0].posts[lodge_tid_a].date (date_words)'
         ]
@@ -126,11 +128,13 @@ module BreakEscape
       'served_other_forms' => {
         'lock:lodge_hargreaves_phone' => [
           'bootstrap:social.intelFacts.lodge_hargreaves_date.text (date_words)',
-          'bootstrap:social.osint.sites[lodge_tidings].profiles[1].posts[lodge_tid_b].date (date_words)'
+          'bootstrap:social.osint.sites[lodge_tidings].profiles[1].posts[lodge_tid_b].date (date_words)',
+          'room/lodge_library:room.objects[lodge_hargreaves_cat_photo].text (date_words)'
         ],
         'lock:lodge_oduya_phone' => [
           'bootstrap:social.intelFacts.lodge_oduya_date.text (date_words)',
-          'bootstrap:social.osint.sites[lodge_tidings].profiles[0].posts[lodge_tid_a].date (date_words)'
+          'bootstrap:social.osint.sites[lodge_tidings].profiles[0].posts[lodge_tid_a].date (date_words)',
+          'room/lodge_bar:room.objects[lodge_oduya_bookmark].text (date_words)'
         ]
       },
       'container_status' => {
