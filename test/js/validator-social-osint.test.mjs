@@ -339,8 +339,8 @@ test('hideIf on the only source of a fact warns, on the block, its page or its p
     ['pierce_role', 'row_pierce', (s) => { s.social.osint.sites[0].pages[0].hideIf = 'gone'; }],
     ['pierce_trusts_jed', 'post_pierce_jed', (s) => { s.social.osint.sites[1].profiles[0].hideIf = ['gone']; }],
     ['pierce_trusts_jed', 'post_pierce_jed', (s) => { s.social.osint.sites[1].profiles[0].posts[0].hideIf = 'gone'; }],
-    // hidden on the fact held and something else: not every name is the fact's own
-    ['pierce_role', 'row_pierce', (s) => { teamRow(s).hideIf = ['gone', 'se_intel_pierce_role']; }]
+    // one gate waits for the note, the page's own does not
+    ['pierce_role', 'row_pierce', (s) => { teamRow(s).hideIf = 'se_intel_pierce_role'; s.social.osint.sites[0].pages[0].hideIf = 'gone'; }]
   ]) {
     const out = losing(fn);
     assert.equal(out.length, 1, out.join('\n'));
@@ -354,6 +354,7 @@ test('hideIf raises no such warning when every route out is covered', { skip }, 
     s.social.osint.sites[0].pages[0].blocks.push({ id: 'twin', text: 'x', fact: 'pierce_role', alsoAwards: true, ...(hideIf ? { hideIf } : {}) });
   };
   assert.deepEqual(losing((s) => { teamRow(s).hideIf = 'se_intel_pierce_role'; }), [], 'hidden only once noted');
+  assert.deepEqual(losing((s) => { teamRow(s).hideIf = ['gone', 'se_intel_pierce_role']; }), [], 'a list needs every name, the note included');
   assert.deepEqual(losing(twin()), [], 'granted by another element');
   assert.equal(losing(twin('gone')).length, 1, 'the other element can be hidden too');
   assert.deepEqual(losing((s) => { teamRow(s).hideIf = 'gone'; s.rooms.lab.onEnter = [{ type: 'grant_fact', fact: 'pierce_role' }]; }), []);

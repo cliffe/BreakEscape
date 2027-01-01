@@ -497,10 +497,10 @@ module ValidateSocial
       issues
     end
 
-    # A warning when every element granting the fact can be hidden before it is noted. One hidden only on the
-    # fact's own se_intel_ global goes after it is noted.
+    # A warning when every element granting the fact can be hidden before it is noted. A hideIf list needs
+    # every name true, so one that includes the fact's own se_intel_ global hides only after it is noted.
     def self.losable_source(fid, els)
-      losable = els.all? { |e| e[:gates].flatten.any? { |name| name != "se_intel_#{fid}" } }
+      losable = els.all? { |e| e[:gates].any? { |gate| !Array(gate).include?("se_intel_#{fid}") } }
       return [] if els.empty? || !losable
 
       names = els.map { |e| "'#{e[:id]}'" }.join(', ')
