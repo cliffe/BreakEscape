@@ -7,6 +7,8 @@
 // leaves by the sea steps, the same in every deal; the sea door opens at go-below while pq_ded_l_wrona_tool holds.
 // A cultist hand-in then reveals him. Accusing is engine-driven; the settle writes _beaten or _wronged.
 // wrona_reveal_replay is opened by a scenario eventMapping. Resting point: hub.topics.
+// Favours v4 (CONTRACT_V4): the offer follows the request; the storm bar is freed at the sea steps door (scenario).
+INCLUDE lodge_favours_shared.ink
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR wrona_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
@@ -69,6 +71,14 @@ VAR tc_mark_ded_l_wrona = false // Synced scenario global: the player read the P
 VAR wrona_mark_heard = false // NPC-local, saved with his variables: the story mark was talked through
 VAR ded_l_wrona_heard = false // Synced scenario global (set when another member was asked about him and refused; tone only)
 VAR wrona_heard_noted = false
+// Favours v4. Synced scenario globals (declared false in the scenario), except wrona_fav_heard.
+VAR player_role = "" // server-written role id (examiner has picks already)
+VAR lodge_fav_wrona_yes = false // the player agreed to free the storm bar
+VAR lodge_fav_wrona_no = false // the player said no: no tool tonight, the hand-in stays
+VAR lodge_fav_wrona_done = false // the bar was freed (scenario, at the door, only before the hand-in)
+VAR lodge_fav_wrona_tool = false // his tool was given (set on the give line)
+VAR lodge_fav_door_open = false // the sea steps door stands open
+VAR wrona_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -197,7 +207,10 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 * {not wrona_done() and not wrona_bag_asked and wrona_job_heard and wrona_night_heard and wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What's in the duffel? #kind:ask] -> wrona_bag
 + {not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold} [Ask about... #kind:ask #ask_about] -> wrona_ask_t
 + {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
-+ {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed} [I've found what you asked for. #kind:show] -> wrona_relic_give
+// The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
++ {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed and not lodge_fav_wrona_yes and not lodge_fav_wrona_no} [About the sea door bar. #kind:help] -> wrona_fav_back
++ {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [I've found what you asked for. #kind:show] -> wrona_relic_give
++ {not wrona_done() and pq_ded_l_wrona_handed and lodge_fav_wrona_done and not lodge_fav_wrona_tool} [Did you have something for me? #kind:ask] -> wrona_fav_tool
 + {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona #needs_reason:needs_mark] -> wrona_mark
 + {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
 + [I'll leave you in peace. #kind:leave]
@@ -345,9 +358,17 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 -> hub.topics
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
+// Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
+// thanks if the bar was never freed.
 === wrona_reveal ===
-Tomasz Wrona: That was the last piece. We are ready.
-Tomasz Wrona: Father Dagon comes in on tonight's tide, and I will be on the sea steps to meet him.
+{ not lodge_fav_wrona_done:
+    Tomasz Wrona: So. You brought it.
+}
+-> wrona_fav_tool_line ->
+-> wrona_piece_line ->
+{ lodge_fav_wrona_done:
+    Tomasz Wrona: He comes in on the water, and you have opened the door.
+}
 Tomasz Wrona: Stay ashore, if you are wise.
 Narrator: He takes what you brought him and goes. #set_global:pq_ded_l_wrona_seen:true
 -> END
@@ -389,7 +410,7 @@ Tomasz Wrona: Which of them?
     -> hub.topics
 }
 -> wrona_relic_want ->
--> hub.topics
+-> wrona_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.
 === wrona_relic_want ===
@@ -456,7 +477,92 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 { pq_ded_l_wrona_revealed:
     -> wrona_reveal
 }
+{ pq_ded_l_wrona_handed:
+    -> wrona_innocent
+}
 -> hub.topics
+
+// Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
+=== wrona_fav_offer ===
+~ wrona_fav_heard = true
+{ player_role == "examiner":
+    Tomasz Wrona: You carry picks already. Bring me {fav_piece_name(pq_ded_l_wrona_wants)}, and you have my father's hip flask. It is full.
+- else:
+    Tomasz Wrona: Bring me {fav_piece_name(pq_ded_l_wrona_wants)}, and you have my lock picks. They were my father's.
+}
+Tomasz Wrona: First, the storm bar on the sea steps door. It has rusted in. Free it for me.
+Tomasz Wrona: If a boat is in trouble, I go down those steps. I cannot shift it with these hands.
+-> wrona_fav_ask
+
+// The risk line, then yes, no or later. Later comes back through the hub's "About the sea door bar."
+=== wrona_fav_ask ===
+-> fav_risk_piece(pq_ded_l_wrona_wants) ->
+Narrator: If Wrona's one of them, you'll have opened the sea door for them.
+* [I'll free it for you. #kind:help]
+    ~ lodge_fav_wrona_yes = true
+    Tomasz Wrona: Good. Lean on it. It will go. #set_global:lodge_fav_wrona_yes:true
+* [No, not that door. #kind:say]
+    ~ lodge_fav_wrona_no = true
+    Tomasz Wrona: As you like. If you find the piece, I still want it. #set_global:lodge_fav_wrona_no:true
++ [Let me think about it. #kind:say]
+    Tomasz Wrona: Think, then. I am here till the bar shuts.
+- -> hub.topics
+
+=== wrona_fav_back ===
+{ not wrona_fav_heard: -> wrona_fav_offer }
+Tomasz Wrona: So. The bar on the sea door. Same as before.
+-> wrona_fav_ask
+
+// The tool line (A: picks, B: the Examiner's flask). Only if the bar was freed before the hand-in; once only.
+// The give tag and the global sit on the one line, so an early close after it keeps the gift.
+=== wrona_fav_tool_line ===
+{ lodge_fav_wrona_done and not lodge_fav_wrona_tool:
+    ~ lodge_fav_wrona_tool = true
+    { player_role == "examiner":
+        Tomasz Wrona: The flask. Drink it slowly. #give_item:drink_can_hip_flask:lodge_flask_wrona #set_global:lodge_fav_wrona_tool:true
+    - else:
+        Tomasz Wrona: Picks. Look after them. #give_item:lockpick:lodge_picks_wrona #set_global:lodge_fav_wrona_tool:true
+    }
+}
+->->
+
+// The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
+=== wrona_fav_tool ===
+-> wrona_fav_tool_line ->
+-> hub.topics
+
+// Innocent hand-in: the tool, then where the piece goes. He bars the door himself if it is still open.
+=== wrona_innocent ===
+-> wrona_fav_tool_line ->
+{ lodge_fav_wrona_done and lodge_fav_door_open:
+    Tomasz Wrona: That door. I will not leave it open, not with the water like this.
+    ~ lodge_fav_door_open = false
+    Narrator: He's gone a minute. When he comes back, the sea door is barred. #set_global:lodge_fav_door_open:false
+}
+Tomasz Wrona: This goes in my duffel. Anyone who wants it tonight can ask me.
+-> hub.topics
+
+// The cultist speech's piece line: the same words for every guest (WORDS_V4 0.3).
+=== wrona_piece_line ===
+{ pq_ded_l_wrona_wants:
+- "key_bells":
+    Tomasz Wrona: Someone will ring that bell at the font tonight, and Father Dagon will come up.
+- "int_charts":
+    Tomasz Wrona: That rock on the chart is Father Dagon, asleep.
+- "key_towns":
+    Tomasz Wrona: The old street still runs under the sand, right to our door. Father Dagon walks in by it.
+- "int_diving":
+    Tomasz Wrona: Father Dagon looks up through that window. Tonight he will see us.
+- "int_songs":
+    Tomasz Wrona: It keeps every voice on the same note. Father Dagon only answers to that.
+- "int_finds":
+    Tomasz Wrona: That jar filled Father Dagon's font once. It will fill it again.
+- "int_bottles":
+    Tomasz Wrona: While that was sealed, Father Dagon stayed under. We will open it tonight.
+- "int_lighthouses":
+    Tomasz Wrona: Those are the keepers' notes on turning Father Dagon back. Nobody will read them now.
+}
+->->
 
 === wrona_relic_refused ===
 {
