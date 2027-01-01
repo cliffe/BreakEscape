@@ -2118,6 +2118,8 @@ export class NPCNeedsSystem {
         if (this.world.inChatWith(id)) {
             if (s.mode !== 'frozen') {
                 s.prevMode = s.mode;
+                // NB1: a real walk home under way now (returnMoveId alone goes stale after an arrival)
+                s.frozenWalk = s.mode === 'returning' && !!s.returnMoveId;
                 s.mode = 'frozen';
                 if (s.job?.phase === 'using') s.job.useRemaining = Math.max(0, s.job.useUntil - this.clockMs);
                 // a chat at the door pauses the open_room hold, as it does a use (plan 2.3)
@@ -2144,7 +2146,7 @@ export class NPCNeedsSystem {
                 }
             } else if (s.mode === 'returning') {
                 // at its post: the own-desk returning tick; a real walk home with atPost true (NB1) goes on
-                this._goHome(s, { stayPut: s.atPost && !s.returnMoveId });
+                this._goHome(s, { stayPut: s.atPost && !s.frozenWalk });
             }
             return;
         }

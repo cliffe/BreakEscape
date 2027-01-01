@@ -165,6 +165,25 @@ test('NB1: a chat on the walk freezes it (no return_resumed), and the walk goes 
     assert.equal(evs(sys, 'return_resumed').length, 1, 'and the watch covers the walk again');
 });
 
+test('NB1: once home, a chat that ends in a return with no walk under way keeps the clerk at its desk (stale move id)', () => {
+    const { sys, w, s } = walkingHomeAtPost();
+    const home = s.home;
+    w.pos.clerk.x = home.x + 20; w.pos.clerk.y = home.y;
+    sys.onArrived('clerk', 'needs', { x: home.x, y: home.y, moveId: s.returnMoveId });
+    sys.step(NEEDS_TICK_MS);
+    assert.equal(s.mode, 'idle');
+    assert.ok(s.returnMoveId, 'the id of the finished walk is still there');
+    w.setChat('clerk');
+    sys.step(NEEDS_TICK_MS);
+    assert.equal(s.mode, 'frozen');
+    s.prevMode = 'returning';   // what _endAnswerer and _cancelMends do during a chat
+    const before = w.calls.moves.length;
+    w.setChat(null);
+    sys.step(NEEDS_TICK_MS);
+    assert.equal(s.atPost, true);
+    assert.equal(w.calls.moves.length, before, 'no walk: it never left the desk');
+});
+
 test('NB1: a script hold on the walk is not walked off by the 3-second rule', () => {
     const { sys, w, s } = walkingHomeAtPost();
     assert.equal(sys.control('clerk', 'suspend'), true);
