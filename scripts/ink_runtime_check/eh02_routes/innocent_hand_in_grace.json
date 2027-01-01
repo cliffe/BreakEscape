@@ -1,7 +1,7 @@
 { "steps": [
   {"note":"innocent: one tap, reaction, thanks and tool, no reveal"},
   {"talk":"grace","picks":[]},
-  {"set":{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true}},
+  {"set":{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true,"v_sq_grace_no":true}},
   {"answer":{"pq_v_grace_handed":true}},
   {"talk":"grace","picks":["I found your"]},
   {"tags":{"quest:v_grace":1,"give_item:fingerprint_kit:v_reward_prints":1}},

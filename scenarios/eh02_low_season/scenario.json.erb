@@ -366,6 +366,12 @@ v_rewards = {
                                      'takeable' => true, 'keyPins' => v_locker_pins, 'observations' => 'A small key, tagged STAFF LOCKER.' }
                                  end)]
 }
+# Grace's favour: Lorna writes down which rooms had the bottled water, and her ink hands over the page. Not a reward,
+# so no gate: her ink offers it only once the player has agreed to fetch it.
+v_water_list = { 'type' => 'notes', 'id' => 'v_water_list', 'name' => 'Water list', 'takeable' => true, 'readable' => true,
+                 'noticeStyle' => 'paper',
+                 'text' => "Rooms that had the bottled water, in Lorna's hand. Second landing: every room. First landing: most rooms.",
+                 'observations' => 'A page torn from a hotel notepad.' }
 # The world's answer when a guest's secret comes out, the same whatever that guest is.
 v_hit = ->(times) { { 'type' => 'play_sound', 'sound' => 'hit_impact', 'times' => times, 'gapMs' => 700 } }
 v_sound = ->(name) { { 'type' => 'play_sound', 'sound' => name } }
@@ -1373,7 +1379,7 @@ end
       "chatBackground": "assets/backgrounds/rooms/eh02_low_season_lobby.png",
       "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
       "npcs": [
-        <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4, v_rewards['lorna']) %>,
+        <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4, v_rewards['lorna'] + [v_water_list]) %>,
         { "id": "v_handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },

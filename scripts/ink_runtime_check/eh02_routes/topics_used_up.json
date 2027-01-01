@@ -44,7 +44,7 @@
   {"talk":"grace","picks":["let you get on"],"cutAfter":1},
   {"talk":"grace"},
   {"choiceCount":4},
-  {"set":{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true}},
+  {"set":{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true,"v_sq_grace_no":true}},
   {"talk":"grace"},
   {"choiceCount":4},
   {"offered":["I found your","let you get on"]},

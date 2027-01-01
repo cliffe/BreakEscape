@@ -20,9 +20,18 @@ VAR pq_v_grace_wronged = false
 VAR pq_v_grace_lost = false
 VAR pq_v_grace_refused = ""
 
-// Kits: these roles start with a print kit, so she thanks them and gives nothing (no second kit, no keylogger)
+// Kits: these roles start with a print kit, so she gives them her first-aid kit instead
 VAR v_role_examiner = false
 VAR v_role_private_eye = false
+// Her favour (scenario globals, so a reload keeps them): asked, yes or no, done (Lorna has written the water list),
+// put right (an innocent Grace has the bottles stopped).
+VAR v_sq_grace_asked = false
+VAR v_sq_grace_yes = false
+VAR v_sq_grace_no = false
+VAR v_sq_grace_done = false
+VAR v_sq_grace_fixed = false
+// Lorna gone (knocked out or found out) before she wrote the list: the hand-in goes ahead without it.
+VAR pq_v_lorna_revealed = false
 
 // Her own story state
 VAR grace_met = false
@@ -52,6 +61,9 @@ VAR pq_v_lorna_wronged = false
 
 === function has_kit() ===
 ~ return v_role_examiner or v_role_private_eye
+
+=== function lorna_gone() ===
+~ return pq_v_lorna_beaten or pq_v_lorna_wronged or pq_v_lorna_revealed
 
 // The relic she asked for, by its plain name.
 === function relic_name() ===
@@ -98,7 +110,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
 {pq_v_grace_lost and not grace_lost_seen: -> after_lost}
-{pq_v_grace_handed and not has_kit() and not grace_reward_got and not grace_reward_told: -> reward_again}
+{pq_v_grace_handed and not grace_reward_got and not grace_reward_told: -> reward_again}
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once she has beaten the player.
 {
@@ -124,13 +136,16 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 + [Ask about... #kind:ask #ask_about]
     -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_grace_handed and not has_kit() and not grace_reward_got} [You said you had something for me? #kind:ask]
++ {pq_v_grace_handed and not grace_reward_got} [You said you had something for me? #kind:ask]
     -> grace_gift ->
     -> hub.topics
 + {pq_v_grace_wants == "" and not pq_v_grace_handed} [Anything I can find for you? #kind:help]
     -> relic_ask
+// Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
++ {pq_v_grace_wants != "" and not pq_v_grace_handed and not pq_v_grace_ready and not v_sq_grace_yes and not v_sq_grace_no} [Is there anything else you need? #kind:help]
+    -> favour_ask
 + {pq_v_grace_wants != "" and not pq_v_grace_handed and pq_v_grace_ready} [I found your {relic_name()}. #kind:show]
-    -> quest_give
+    -> hand_in
 * [{tc_mark_v_grace: About your notes on the water|About something you found} #kind:show #needs:tc_mark_v_grace]
     -> mark_talk
 * [What are you working on? #kind:ask]
@@ -177,14 +192,50 @@ Grace Adeyemi: There is one thing. #quest_ask:v_grace
 -> relic_where ->
 -> hub
 
+// Her favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
+// ask skips straight to the risk. The same words whoever is dealt.
+=== favour_ask ===
+{not v_sq_grace_asked:
+    ~ v_sq_grace_asked = true
+    Grace Adeyemi: Lorna keeps a list of which rooms have had the bottled water. I need it before I can sign this batch off.
+    Grace Adeyemi: She won't give it to a tester. Would you ask her, and bring me the list with the other thing?
+    Grace Adeyemi: My spare fingerprint kit is yours for it. If you've one already, have my first-aid kit.
+}
+If Grace is one of them, Lorna's list tells her every room that drank the water, and everyone asleep in those rooms is hers tonight. #speaker:player
++ [I'll get the water list from Lorna for you. #kind:say]
+    ~ v_sq_grace_yes = true
+    Grace Adeyemi: Thank you. She's at the desk most of the night.
++ [No. That list stays with Lorna. #kind:say]
+    ~ v_sq_grace_no = true
+    Grace Adeyemi: As you like. I'd still take the other thing, if you find it.
+- -> hub
+
+// The hand-in choice: her favour first if it was never answered, a nudge if the list isn't got yet, else the
+// hand-in. With Lorna gone before she wrote it, the list can't be had, so the hand-in goes ahead without it.
+=== hand_in ===
+{
+- not v_sq_grace_yes and not v_sq_grace_no:
+    -> favour_ask
+- v_sq_grace_yes and not v_sq_grace_done and not lorna_gone():
+    Grace Adeyemi: Did Lorna give you the list? I need both.
+    -> hub
+}
+-> quest_give
+
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
-// The thanks is the same whatever her role; the print kit only for a role without one; a reveal follows. "kept" means she wasn't handed it.
+// The thanks and her gift are the same whatever her role (print kit, or her first-aid kit for a role with a kit);
+// then any reveal, or her innocent words (and, if she has the list, her stopping the bottles). "kept" means she wasn't handed it.
 === quest_give ===
 Grace Adeyemi: Really? Show me. #quest:v_grace
 {
 - pq_v_grace_handed:
     -> quest_thanks ->
     {pq_v_grace_revealed: -> quest_revealed}
+    {v_sq_grace_done:
+        Grace Adeyemi: Then nobody else gets that list. It stays in my head, and this stays locked in my case.
+        ~ v_sq_grace_fixed = true
+        Grace Adeyemi: I've told Lorna to stop putting bottles in the rooms until my results are back.
+    }
 - pq_v_grace_refused == "kept":
     Grace Adeyemi: Very well, I can wait.
 - else:
@@ -214,8 +265,10 @@ Grace Adeyemi: Not now; I'll take it in a little while.
 // Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
 === grace_gift ===
 ~ grace_reward_got = true
-{not has_kit():
-    Grace Adeyemi: Have this dusting kit; the lab sent two. It lifts prints off anything. #give_item:fingerprint_kit:v_reward_prints
+{has_kit():
+    Grace Adeyemi: You've a kit of your own. Take my first-aid kit. I bring it for the rocks. #give_item:first_aid_kit:v_reward_first_aid
+- else:
+    Grace Adeyemi: Have this fingerprint kit. The lab sent me two. #give_item:fingerprint_kit:v_reward_prints
 }
 ->->
 
@@ -253,8 +306,6 @@ Grace Adeyemi: I didn't thank you properly for finding it. I've something for yo
 
 === found_out_lines ===
 ~ grace_found_done = true
-Grace Adeyemi: The samples are for show. I came to make sure everyone in this hotel drinks the water.
-Grace Adeyemi: Tonight the Mother calls, and everyone who drank it walks down to her. Goodnight. #delivery: level, almost kind
 Narrator: Grace has what she came for. It's too late to stop her now. #exit_conversation
 -> END
 
@@ -291,7 +342,17 @@ Grace Adeyemi: You knocked someone out tonight, and now you want a chat. Be quic
 Grace Adeyemi: Yes. I put a bottle by every bed in this hotel, and I watched them drink.
 ->->
 
-// Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with (lore plan 6.3).
+// Her speech after a hand-in that reveals her, about the favour the player did or refused (favours, LINES_eh02 3).
+// Frightened but sure. With Lorna gone before the list was written, she skips the thanks for it.
 === quest_speech ===
-Grace Adeyemi: Thank you for finding it. It belongs to the Mother. She wants it back tonight.
+{
+- v_sq_grace_no:
+    Grace Adeyemi: You wouldn't get me the list. Then this goes in every crate, and I wait to see who gets up. #delivery: frightened but sure
+- v_sq_grace_done:
+    Grace Adeyemi: Thank you for the list. #delivery: frightened but sure
+    Grace Adeyemi: This goes in the water crates tonight, and it wakes every room on that list.
+- else:
+    Grace Adeyemi: This goes in the water crates tonight, and it wakes every room on that list. #delivery: frightened but sure
+}
+Grace Adeyemi: It frightens me. I'm doing it anyway.
 ->->

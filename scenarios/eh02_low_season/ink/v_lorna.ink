@@ -38,6 +38,13 @@ VAR v_lorna_squall_said = false
 // Set when she has already said it aloud at the desk (the lamp remarks); the chat line is then dropped.
 VAR v_lobby_rain_said = false
 VAR v_lobby_squall_said = false
+// Grace's favour (scenario globals): the player agreed to fetch the water list (yes), Lorna wrote it (done), an
+// innocent Grace had the bottles stopped (fixed). Her return line about it is said once per state.
+VAR v_sq_grace_yes = false
+VAR v_sq_grace_done = false
+VAR v_sq_grace_fixed = false
+VAR lorna_list_said = false
+VAR lorna_list_fixed_said = false
 
 // The other four, for her one line after anyone is knocked out (v_lorna_saw_ko)
 VAR v_lorna_saw_ko = false
@@ -114,6 +121,13 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
         {
         - pq_v_lorna_lost:
             Lorna Petrie: Stay that side of the desk. What is it?
+        - v_sq_grace_fixed and not lorna_list_fixed_said:
+            ~ lorna_list_fixed_said = true
+            ~ lorna_list_said = true
+            Lorna Petrie: Grace says no more bottles in the rooms till her results are back. I've stopped them.
+        - v_sq_grace_done and not v_sq_grace_fixed and not lorna_list_said:
+            ~ lorna_list_said = true
+            Lorna Petrie: Did that water list get to Grace? She said she needed it tonight.
         - pq_v_lorna_handed:
             Lorna Petrie: It's on the shelf behind the desk, thanks to you.
         - pq_v_lorna_wants != "":
@@ -145,6 +159,8 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 + {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and pq_v_lorna_ready} [I found your {relic_name()}. #kind:show] -> give
 * {not lorna_done()} [{tc_mark_v_lorna: About the cash water deliveries|About something you found} #kind:show #needs:tc_mark_v_lorna] -> mark_talk
 * {not lorna_done()} [Who brings the bottled water? #kind:ask] -> water
+// Grace's favour: shown once the player has agreed to fetch the list, until Lorna has written it.
++ {not lorna_done() and v_sq_grace_yes and not v_sq_grace_done} [Which rooms have had the bottled water? #kind:ask] -> water_list
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -185,6 +201,18 @@ Lorna Petrie: The water comes off my cousin's van, and head office pays whatever
 === water ===
 Lorna Petrie: A firm up the coast; I've signed for every crate since I took this place on in March.
 -> hub.topics
+
+// Grace's favour: the player's own thought, then ask or not. Set before the page is handed over, so a cut chat
+// never offers it twice. The same words in every deal.
+=== water_list ===
+Ask Lorna for the list of rooms that drank the water, for Grace? #speaker:player
++ [Ask her. #kind:ask]
+    Lorna Petrie: The water? Let me look.
+    Lorna Petrie: The whole of the second landing, that's the coach party. Most of the first. I'll jot the numbers down.
+    ~ v_sq_grace_done = true
+    Narrator: Lorna writes the room numbers on a hotel notepad and tears off the page. #give_item:notes:v_water_list
++ [Not yet. #kind:say]
+- -> hub.topics
 
 === relic_ask ===
 Lorna Petrie: Since you ask. #quest_ask:v_lorna
