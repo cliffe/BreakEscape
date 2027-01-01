@@ -95,6 +95,8 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
+import { allHeldTried } from './hail-mary.js';
+import { NONE_FIT_TEXT } from './attack-words.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
 import { assistantSettings } from './mythos.js';
@@ -823,7 +825,7 @@ export class NetworkViewMinigame extends MinigameScene {
         const log = this.opsLog(true);
         if (!log) return;
         const said = maskAnswer(this.view, answer, (this.kindShown ??= new Set()));
-        recordResult(log, offer, said, this.terminalView(), { askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode });
+        recordResult(log, offer, said, this.terminalView(), { noneFit: this.noneFits(offer?.target, answer), askMode: !!hintMode(this.view), mode: this.sentModes?.get(pendingKey(offer?.action, offer?.target)) ?? this.renderer?.mode });
     }
 
     /** The Terminal draws the log lines the scene just wrote itself (a row's own moves). */
@@ -1032,6 +1034,12 @@ export class NetworkViewMinigame extends MinigameScene {
         this.failed.set(id, (this.failed.get(id) ?? new Set()).add(use.card));
     }
 
+    /** A wrong pick that leaves no matching attack held untried on its finding. */
+    noneFits(target, answer) {
+        const hit = isWrongPick(answer) ? findFinding(this.view, parseUseTarget(target)?.finding) : null;
+        return !!hit && allHeldTried(this.view, hit.row, hit.finding, this.failed, this.kindShown);
+    }
+
     /** A redraw or a result that throws is logged; the key is already gone and the move goes on. */
     _safely(name, fn) {
         try { fn(); } catch (e) { console.warn(`[network-view] ${name} threw`, e); }
@@ -1210,7 +1218,9 @@ export class NetworkViewMinigame extends MinigameScene {
         // The map's result box under a finding says a Run's refusal: the screen's notice does not say it again
         const boxed = this.renderer.layout === 'map' && (action === 'use' || action === 'confirm')
             && !!findFinding(this.view, action === 'use' ? parseUseTarget(target)?.finding : target);
-        this.showNotice(boxed ? null : refusalLine(answer, this.view, target),
+        // With every matching attack tried, the notice (the Terminal's `show` draws it) says none fits
+        const spent = action === 'use' && this.noneFits(target, answer);
+        this.showNotice(boxed ? null : spent ? `${refusalLine(answer, this.view, target, { next: false })} ${NONE_FIT_TEXT}` : refusalLine(answer, this.view, target),
             action === 'scan' ? target : (hostId || null), key);
         this.rowNotice = !answer && ['sweep', 'scan'].includes(action) ? REQUEST_FAILED_TEXT : '';
         // A request with no reply is said on its row too (and a refusal redraws the Terminal's log)
