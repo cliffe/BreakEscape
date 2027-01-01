@@ -391,8 +391,9 @@ module BreakEscape
       top.one? ? top : []
     end
 
-    # "show" mode, on a finding no held card fits: whether some card in the scenario does. Only the
-    # yes is sent, never which card, how many or where.
+    # On a finding no held card fits ("show" mode, or a confirmed finding whose hint is open in "ask"
+    # mode): whether some card in the scenario does. Only the yes is sent, never which card, how many
+    # or where.
     def ops_fit_missing?(found)
       service = ops_finding_service(found)
       NetworkModel.techniques(scenario_data).values.any? do |technique|
@@ -479,9 +480,9 @@ module BreakEscape
         # "show" marks before any test, so then only from what the player can see
         untested = letter == 'u' && technique_hints_mode == 'show'
         row['fits'] = untested ? ops_visible_fit(found) : fitting
-        if row['fits'].empty? && fitting.empty? && technique_hints_mode == 'show' && ops_fit_missing?(found)
-          row['missing'] = true
-        end
+        # "ask" mode: only a confirmed finding, as a decoy has no technique to be missing
+        missing_sent = technique_hints_mode == 'show' || letter == 'c'
+        row['missing'] = true if row['fits'].empty? && fitting.empty? && missing_sent && ops_fit_missing?(found)
       end
       if letter == 'c'
         row['needs'] = ops_needs_rows(entry['needs'], found[:host_id])
