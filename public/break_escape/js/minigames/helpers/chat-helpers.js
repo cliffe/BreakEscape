@@ -392,7 +392,8 @@ export async function processGameActionTags(tags, ui, options = {}) {
                         const giveResult = await window.NPCGameBridge.giveItem(npcId, itemType, itemSelector || null);
                         if (giveResult.success) {
                             console.log('✅ Item given and server inventory synced:', giveResult);
-                            if (ui) ui.showNotification(`Received: ${giveResult.item.name}`, 'success');
+                            // Only when nothing else says it (npc-game-bridge `announced`)
+                            if (ui && !giveResult.announced) ui.showNotification(`Received: ${giveResult.item.name}`, 'success');
                         } else {
                             console.warn('⚠️ Item give failed:', giveResult);
                             // A refused repeat ask: the first give's own toast covers it

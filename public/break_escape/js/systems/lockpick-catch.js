@@ -141,7 +141,7 @@ function catchHintDispatcher() {
 function presentCatchHint(text) {
     window.gameAlert?.(text, 'info', '', 6000);
 }
-function showCatchHintOnce() {
+function showCatchHintOnce(caughtAt) {
     if (catchHintShown || catchHintWaiting) return;
     try {
         const setting = window.gameScenario?.catchHint;
@@ -165,6 +165,8 @@ function showCatchHintOnce() {
             // Left the room: drop the hint without spending the once-per-game flag
             if (roomAtCatch && window.currentPlayerRoom && window.currentPlayerRoom !== roomAtCatch) return;
             catchHintShown = true;
+            // The "Seen" cue (apply-actions.js) has already announced this catch
+            if (window.catchCueAt >= caughtAt) return;
             presentCatchHint(text);
         };
         const consider = () => {
@@ -263,7 +265,7 @@ function emitCatch(npcManager, npc, lockable, beforeEmit) {
         lockable,
         timestamp: Date.now()
     });
-    showCatchHintOnce();
+    showCatchHintOnce(now);
     return npc;
 }
 

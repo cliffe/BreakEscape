@@ -60,6 +60,7 @@ export class NPCGameBridge {
     const text = wording.text || wording.observations;
     // readOnOpen: the onRead waits until the player first opens the note in the notes minigame
     let deferred = false;
+    let toasted = false;
     // addToNotes:false: a tray item, not a Notepad page (the pickup toast says it was received)
     if (text && window.addNote && item.addToNotes !== false) {
       const body = wording.observations && wording.text ? `${wording.text}\n\nObservation: ${wording.observations}` : text;
@@ -70,6 +71,7 @@ export class NPCGameBridge {
       // addNote returns the existing note (marked read) for a duplicate: toast only a new one
       if (added && added.read !== true && window.gameAlert) {
         window.gameAlert(`Added "${item.name}" to your notes.`, 'info', 'Note Added', 3000);
+        toasted = true;
       }
     }
 
@@ -98,6 +100,7 @@ export class NPCGameBridge {
       collectionGroup: item.collection_group || null,
       roomId: window.currentPlayerRoom
     });
+    return toasted;
   }
 
   /**
@@ -450,11 +453,16 @@ export class NPCGameBridge {
       // (inventory.js announcePickup: the world-pickup wording, silent for notes and tray-filed items)
       window.announcePickup?.(tempSprite, addResult);
 
+      // Whether the gift already has its notice (pickup toast, "Into your bag", "Added to <holder>", or the
+      // note toast below), so the chat does not announce it a second time. Lock picks have none of these.
+      let announced = addResult.bag === true || (addResult.reason === 'added'
+        && !(/^notes\d*$/.test(item.type) && item.addToNotes !== false) && !/^lockpick(set)?$/.test(item.type));
+
       // Notes-family gifts have no inventory slot (inventory.js skips them), so
       // put them in the notepad the way reading a note in the world does,
       // and fire their onRead, or the player never sees what they were given.
       if (/^notes\d*$/.test(item.type)) {
-        this._receiveNote(item);
+        if (this._receiveNote(item)) announced = true;
       }
 
       // Remove from NPC's inventory (after server confirms)
@@ -470,7 +478,7 @@ export class NPCGameBridge {
         window.eventDispatcher.emit('npc_items_changed', { npcId });
       }
 
-      const result = { success: true, item, npcId };
+      const result = { success: true, item, npcId, announced };
       this._logAction('giveItem', { npcId, itemType, itemSelector }, result);
       return result;
     } catch (error) {

@@ -1314,6 +1314,7 @@ export function applyActions(actions, options = {}) {
                     if (!name || name === action.npc || name === cfg?.id) name = 'Someone';
                     const line = catchCueLine(name, action.doing, outcome);
                     const now = Date.now();
+                    window.catchCueAt = now; // lockpick-catch.js: this catch has its notice
                     const costed = outcome.applied === true && outcome.result?.delta < 0;
                     if (costed || !(now - (lastCatchCueAt.get(action.npc) ?? -Infinity) < CATCH_CUE_REPEAT_MS)) {
                         lastCatchCueAt.set(action.npc, now);
