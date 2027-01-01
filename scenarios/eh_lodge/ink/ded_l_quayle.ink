@@ -3,6 +3,9 @@
 // (ask, then hand in), the story mark (her phone password reset), show-me (earns the right to ask, nothing more),
 // leave. Six choices at most. Cool/Cold/Burned bands, the catch, the thaw and the settle lines are unchanged.
 // Resting point: hub.topics. The choices stay inside hub: a revisit re-enters the knot that owns them.
+// Favours v4 (CONTRACT_V4): the offer follows the request; the old words are read aloud at the library lectern
+// (scenario: lodge_lectern_kept_page). The raffle cards replace her old spoken tip.
+INCLUDE lodge_favours_shared.ink
 EXTERNAL se_influence(delta, reason)
 // Relic quest: the server answers through pq_ded_l_quayle_handed / _revealed / _beaten / _wronged and sets
 // pq_ded_l_quayle_ready while the relic is held; the client writes pq_ded_l_quayle_refused. The #quest tag sits on a
@@ -66,6 +69,13 @@ VAR quayle_mark_heard = false // NPC-local, saved with her variables: the story 
 // Ask-about (ASK_ABOUT_PLAN): ask the others about each other; a success gives one lead tip.
 VAR ded_l_quayle_heard = false // Synced scenario global (ask-about: set when another member's ask about this one failed; tone only)
 VAR quayle_heard_noted = false
+// Favours v4. Synced scenario globals (declared false in the scenario), except quayle_fav_heard.
+VAR player_role = "" // server-written role id (con_artist has blank cards already)
+VAR lodge_fav_quayle_yes = false // the player agreed to read the old words aloud
+VAR lodge_fav_quayle_no = false // the player said no: no tool tonight, the hand-in stays
+VAR lodge_fav_quayle_done = false // the words were read (scenario, at the lectern, only before the hand-in)
+VAR lodge_fav_quayle_tool = false // her raffle cards were given (set on the give line)
+VAR quayle_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -196,7 +206,10 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 * {not quayle_done() and not quayle_bag_asked and quayle_lecture_heard and quayle_society_heard and quayle_sea_heard and not ded_l_quayle_cold and not quayle_went_cold} [What's in the handbag? #kind:ask] -> quayle_bag
 + {not quayle_done() and not ded_l_quayle_cold and not quayle_went_cold} [Ask about... #kind:ask #ask_about] -> quayle_ask_t
 + {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> quayle_relic_ask
-+ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed} [I've found what you asked for. #kind:show] -> quayle_relic_give
+// The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
++ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_handed and not lodge_fav_quayle_yes and not lodge_fav_quayle_no} [About reading at the lectern. #kind:help] -> quayle_fav_back
++ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [I've found what you asked for. #kind:show] -> quayle_relic_give
++ {not quayle_done() and pq_ded_l_quayle_handed and lodge_fav_quayle_done and not lodge_fav_quayle_tool} [Did you have something for me? #kind:ask] -> quayle_fav_tool
 + {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle #needs_reason:needs_mark] -> quayle_mark
 + {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
 + [I'll let you get back to your book. #kind:leave]
@@ -332,11 +345,21 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 -> hub.topics
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
+// Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
+// thanks if the words were never read.
 === quayle_reveal ===
-// The relic hand-in has already said thank you.
-Prof. Harriet Quayle: Well. Now we can begin.
-Prof. Harriet Quayle: The tide bell has rung. I read the rite below, and Father Dagon wakes to my voice.
-Prof. Harriet Quayle: Don't follow me down.
+{ not lodge_fav_quayle_done:
+    Prof. Harriet Quayle: Thank you, dear. It means more than you know.
+}
+-> quayle_fav_tool_line ->
+{ lodge_fav_quayle_done:
+    Prof. Harriet Quayle: We were one voice short tonight, and you made it up.
+}
+-> quayle_piece_line ->
+{ lodge_fav_quayle_done:
+    Prof. Harriet Quayle: He'll know your voice now. I'm so glad it was you.
+}
+Prof. Harriet Quayle: Don't follow me down, dear. Stay in the warm.
 Narrator: She walks to the vestry. #set_global:pq_ded_l_quayle_seen:true
 -> END
 
@@ -373,7 +396,7 @@ Prof. Harriet Quayle: Who did you have in mind?
     -> hub.topics
 }
 -> quayle_relic_want ->
--> hub.topics
+-> quayle_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.
 === quayle_relic_want ===
@@ -431,12 +454,95 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 - else:
     Prof. Harriet Quayle: Thank you. That's just what I wanted.
 }
-// Her gift is a spoken tip (no item): a place to look, never a verdict.
-Prof. Harriet Quayle: One thing in return. The vestry reader keeps a door log. It opens one member's entry, so choose with care.
+// Favours v4: her old spoken tip (the vestry door log) is gone; the raffle cards replace it (WORDS_V4 s10 open 3).
 { pq_ded_l_quayle_revealed:
     -> quayle_reveal
 }
+{ pq_ded_l_quayle_handed:
+    -> quayle_innocent
+}
 -> hub.topics
+
+// Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
+=== quayle_fav_offer ===
+~ quayle_fav_heard = true
+{ player_role == "con_artist":
+    Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}, and you may have my whole unsold strip. More cards than you've got.
+- else:
+    Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}, and you may have my raffle cards. Nobody's buying them tonight.
+}
+Prof. Harriet Quayle: And one thing more. Read the old words on the library lectern aloud, so I can record them.
+Prof. Harriet Quayle: My voice won't carry these days. Take my recorder up there, and bring it back to me.
+-> quayle_fav_ask
+
+// The risk line, then yes, no or later. Later comes back through the hub's "About reading at the lectern."
+=== quayle_fav_ask ===
+-> fav_risk_piece(pq_ded_l_quayle_wants) ->
+Narrator: If Quayle's one of them, you'll have lent them your voice.
+* [I'll read them for you. #kind:help]
+    ~ lodge_fav_quayle_yes = true
+    Prof. Harriet Quayle: Thank you, dear. Read slowly. The recorder does the rest. #set_global:lodge_fav_quayle_yes:true
+* [No, I'd rather not. #kind:say]
+    ~ lodge_fav_quayle_no = true
+    Prof. Harriet Quayle: Perfectly fair. Bring the piece anyway, if you find it. #set_global:lodge_fav_quayle_no:true
++ [Let me think about it. #kind:say]
+    Prof. Harriet Quayle: Of course. My knees will keep me in this chair.
+- -> hub.topics
+
+=== quayle_fav_back ===
+{ not quayle_fav_heard: -> quayle_fav_offer }
+Prof. Harriet Quayle: Changed your mind, dear? Just the old words, read aloud at the lectern.
+-> quayle_fav_ask
+
+// The tool line (A: two raffle cards, B: the Con Artist's whole strip of four). Only if the words were read before
+// the hand-in; once only. The give tags and the global sit on the one line, so an early close after it keeps the gift.
+=== quayle_fav_tool_line ===
+{ lodge_fav_quayle_done and not lodge_fav_quayle_tool:
+    ~ lodge_fav_quayle_tool = true
+    { player_role == "con_artist":
+        Prof. Harriet Quayle: The whole strip, dear. Every last card. #give_item:blank_card:lodge_blank_quayle_a #give_item:blank_card:lodge_blank_quayle_b #give_item:blank_card:lodge_blank_quayle_c #give_item:blank_card:lodge_blank_quayle_d #set_global:lodge_fav_quayle_tool:true
+    - else:
+        Prof. Harriet Quayle: Your cards, dear. Every last one. #give_item:blank_card:lodge_blank_quayle_a #give_item:blank_card:lodge_blank_quayle_b #set_global:lodge_fav_quayle_tool:true
+    }
+}
+->->
+
+// The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
+=== quayle_fav_tool ===
+-> quayle_fav_tool_line ->
+-> hub.topics
+
+// Innocent hand-in: the tool, then where the piece goes. If the words were read, she deletes the recording.
+=== quayle_innocent ===
+-> quayle_fav_tool_line ->
+{ lodge_fav_quayle_done:
+    Prof. Harriet Quayle: I should never have asked you to read those words.
+    Narrator: She takes her recorder back and deletes the recording while you watch.
+}
+Prof. Harriet Quayle: This stays in my handbag until the tide turns. Nobody in this house is using it tonight.
+-> hub.topics
+
+// The cultist speech's piece line: the same words for every guest (WORDS_V4 0.3).
+=== quayle_piece_line ===
+{ pq_ded_l_quayle_wants:
+- "key_bells":
+    Prof. Harriet Quayle: Someone will ring that bell at the font tonight, and Father Dagon will come up.
+- "int_charts":
+    Prof. Harriet Quayle: That rock on the chart is Father Dagon, asleep.
+- "key_towns":
+    Prof. Harriet Quayle: The old street still runs under the sand, right to our door. Father Dagon walks in by it.
+- "int_diving":
+    Prof. Harriet Quayle: Father Dagon looks up through that window. Tonight he will see us.
+- "int_songs":
+    Prof. Harriet Quayle: It keeps every voice on the same note. Father Dagon only answers to that.
+- "int_finds":
+    Prof. Harriet Quayle: That jar filled Father Dagon's font once. It will fill it again.
+- "int_bottles":
+    Prof. Harriet Quayle: While that was sealed, Father Dagon stayed under. We will open it tonight.
+- "int_lighthouses":
+    Prof. Harriet Quayle: Those are the keepers' notes on turning Father Dagon back. Nobody will read them now.
+}
+->->
 
 === quayle_relic_refused ===
 {
