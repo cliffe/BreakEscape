@@ -97,7 +97,6 @@ for (const [why, set] of [
     ['ko', w => w.ko.add('ana')],
     ['hostile', w => w.hostile.add('ana')],
     ['chat', w => w.chat.add('ana')],
-    ['chat', w => { w.minigame = true; }],
     ['blocked', w => { w.player = { x: 200 + OWN_ROOM_DOORWAY_PX - 4, y: 100 }; }]
 ]) {
     test(`refused '${why}': the guest stays out and visible`, () => {
@@ -110,6 +109,18 @@ for (const [why, set] of [
         assert.equal(w.sprites.ana.visible, true);
         assert.equal(w.sys.isOffstage('ana'), false);
         assert.equal(w.events.length, 0);
+    });
+}
+
+for (const gateOpen of [true, false]) {
+    test(`a popup on the player's screen does not send the guest back (gate ${gateOpen ? 'open' : 'shut'})`, () => {
+        const w = world({ gateOpen });
+        w.minigame = true;
+        const h = w.sys.enterFor(w.door, 'ana');
+        w.nowMs = OWN_ROOM_SELF_OPEN_MS;
+        w.sys.tick();
+        assert.equal(h.why, 'offstage');
+        assert.ok(w.sys.isOffstage('ana'));
     });
 }
 
