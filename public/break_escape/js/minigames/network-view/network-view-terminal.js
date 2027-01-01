@@ -2019,8 +2019,9 @@ export class TerminalRenderer {
                 this._syncLog();
                 return false;
             }
-            // A file not read has no lines here: running on would print it empty on that PC alone, so the line fails
-            if (!answer.ok && request.via.includes('config')) return false;
+            // A settings file not read has no lines here (running on would print it empty on that PC alone), and a
+            // job file printed without its look would be read uncounted: either way the line fails
+            if (!answer.ok && (request.via.includes('config') || request.via.includes('cron'))) return false;
             if (answer.added) sh.rec.lookNote = true;
             if (!answer.ok) sh.rec.lookSkip = request.via;
             return true;

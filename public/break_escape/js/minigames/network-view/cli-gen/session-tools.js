@@ -1223,7 +1223,7 @@ function grep(c, args, input) {
     const files = [];
     const walk = (shown, path) => {
         const node = nodeAt(c.fs, path);
-        if (!node.dir) { files.push({ name: shown, node }); return; }
+        if (!node.dir) { files.push({ name: shown, node, path }); return; }
         if (!canRead(c, node) || !canEnter(c, node)) { say(`grep: ${clip(shown)}: Permission denied`); return; }
         for (const kid of sortNames(node.children)) {
             if (files.length > MAX_FLOW) return;
@@ -1246,7 +1246,7 @@ function grep(c, args, input) {
                 list.push(...files);
                 continue;
             }
-            list.push({ name, node: hit.node });
+            list.push({ name, node: hit.node, path: hit.path });
         }
     }
     const prefix = (list.length > 1 || recursive) && !f.h;
@@ -1260,7 +1260,7 @@ function grep(c, args, input) {
                 if (s.node.deny === 'shadow') { items.push(SHADOW); continue; }
                 lines = s.node.lines;
                 opened(c, s.node);
-                sawFile(c.fs, s.node);
+                sawFile(c.fs, s.node, s.path);
             }
             let count = 0;
             for (let k = 0; k < lines.length; k++) {

@@ -103,9 +103,10 @@ const noted = (s) => s.includes(LOOK_NOTE);
 
 const COMMANDS = {
     sudo: ['sudo -l'],
-    cron: ['crontab -l', 'ls /etc/cron.d', 'cat /etc/cron.d/rota'],
+    cron: ['crontab -l', 'ls /etc/cron.d', 'cat /etc/cron.d/rota', 'grep root /etc/cron.d/rota', 'grep -r root /etc/cron.d',
+        'grep -r root /etc'],
     perms: ['ls -l /opt/rota/sync.sh', 'ls -l /opt/rota', 'find /opt -writable', 'find /opt -perm -o+w'],
-    config: ['cat /etc/rota/db.conf', 'head /etc/rota/db.conf', 'tail /etc/rota/db.conf', 'grep a /etc/rota/db.conf', 'less /etc/rota/db.conf']
+    config: ['cat /etc/rota/db.conf', 'head /etc/rota/db.conf', 'tail /etc/rota/db.conf', 'grep a /etc/rota/db.conf', 'grep -r a /etc/rota', 'less /etc/rota/db.conf']
 };
 
 for (const [via, commands] of Object.entries(COMMANDS)) {
@@ -370,4 +371,22 @@ test('a failed config look fails the line alike on every PC, and the next one se
         assert.equal(t.posts.length, 2);
     }
     assert.equal(out[0], out[1]);
+});
+
+test('a failed cron look fails the line, the job unprinted, and the next one sends it again', async () => {
+    const { harmlessFor } = await load('cli-gen/local-look.js');
+    const { hostSeed } = await load('cli-gen/session-fs.js');
+    for (const mistake of [LOOKS.cron, null]) {
+        for (const read of [(f) => `cat ${f}`, (f) => `grep root ${f}`, () => 'grep -r root /etc/cron.d']) {
+            const t = setup({ mistake, fail: true });
+            const file = mistake ? mistake.file : harmlessFor('linux', hostSeed({ id: t.pc, kind: 'pc', name: 'Linux PC' })).job.file;
+            await t.shell();
+            const line = `${read(file)}; echo ran`;
+            const first = (await t.run(line)).split('\n').slice(1).join('\n');
+            assert.match(first, /so that line did not run/, line);
+            assert.doesNotMatch(first, /\* \* \*|^ran$/m, line);
+            assert.match(await t.run(line), /^ran$/m);
+            assert.equal(t.posts.length, 2);
+        }
+    }
 });
