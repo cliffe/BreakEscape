@@ -54,6 +54,7 @@ VAR hargreaves_vestry_noted = false
 VAR hargreaves_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR hargreaves_caught = false
+VAR lodge_fav_hargreaves_off = false // Synced scenario global: a fight refused the hand-in for good; hides the offer and closes the favour task as "Too late"
 VAR pq_ded_l_hargreaves_wants = "" // engine-written by #quest_ask:ded_l_hargreaves: the interests clue id of the relic she asks for
 VAR pq_finale = false // server-written when the last bell, a full tide or the way down opens the finale: relic asks and hand-ins are refused from then on
 VAR tc_mark_ded_l_hargreaves = false // Synced scenario global: the player has worked out where her photo was taken (story mark)
@@ -190,8 +191,8 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 + {not hargreaves_done() and not ded_l_hargreaves_cold} [Ask about... #kind:ask #ask_about] -> hargreaves_ask_t
 + {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
-+ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_no} [About your field notebook. #kind:help] -> hargreaves_fav_back
-+ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
++ {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_no} [About your field notebook. #kind:help] -> hargreaves_fav_back
++ {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
 + {not hargreaves_done() and pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool} [Did you have something for me? #kind:ask] -> hargreaves_fav_tool
 + {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: I could tell where your photo was taken, just from the picture.|About something you found} #kind:show #needs:tc_mark_ded_l_hargreaves #needs_reason:needs_mark] -> hargreaves_mark
 + [I'll let you get back to it. #kind:leave]
@@ -476,6 +477,10 @@ Mei Lin Hargreaves: This stays on my knee all night, where nobody can get at it.
     -> hargreaves_relic_want ->
 - pq_ded_l_hargreaves_refused == "kept":
     Mei Lin Hargreaves: Okay! Keep it safe for me.
+- pq_ded_l_hargreaves_refused == "accused":
+    // A fight closes the hand-in for good on the server: say so once, and take the offer away.
+    ~ lodge_fav_hargreaves_off = true
+    Mei Lin Hargreaves: Not after that fight. Keep it.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }
