@@ -3,9 +3,9 @@
 require 'test_helper'
 require 'open3'
 
-# R'lyeh: the camera recorder and the bridge PC can each be reached from the laptop, and the door log shows one picked
-# person. Each clue has its intended route and one mistake closes no clue off. Ids, sign-ins and words are read from the
-# rendered game at runtime; failure messages name ids only, never a value.
+# R'lyeh: the camera recorder can be reached from the laptop, the bridge PC only from its keyboard, and the door log
+# shows one picked person. Each clue has its intended route and one mistake closes no clue off. Ids, sign-ins and words
+# are read from the rendered game at runtime; failure messages name ids only, never a value.
 module BreakEscape
   class Eh04LaptopRoutesTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
@@ -13,7 +13,7 @@ module BreakEscape
     SCENARIO_PATH = Engine.root.join('scenarios/eh04_rlyeh/scenario.json.erb')
     NPC_MANAGER = Engine.root.join('public/break_escape/js/systems/npc-manager.js')
     RECORDER = 'camera_recorder.admin.maker_login'
-    BRIDGE = 'bridge_pc.remote.shared_login'
+    WATCH = 'camera_recorder.admin.watch_login'
 
     setup do
       @player = break_escape_demo_users(:test_user)
@@ -28,11 +28,12 @@ module BreakEscape
 
     # ---- the rendered game --------------------------------------------------------------------------------------
 
-    # A fresh dealt game standing by the access point, with the start items.
-    def new_game
+    # A fresh dealt game standing by the access point, with the start items and any cards named in `holding` (cards the
+    # player picks up later in the mission).
+    def new_game(holding: [])
       room = access_point[:room]
       state = { 'currentRoom' => room, 'unlockedRooms' => path_to(room), 'encounteredNPCs' => [], 'globalVariables' => {},
-                'inventory' => Array(@data['startItemsInInventory']).map(&:deep_dup) }
+                'inventory' => (Array(@data['startItemsInInventory']) + holding).map(&:deep_dup) }
       game = create_access_game(mission: break_escape_missions(:ceo_exfil), player: @player, scenario: @data.deep_dup,
                                 player_state: state)
       game.reload.deal_topic_clues!(seed: 1)
@@ -286,7 +287,7 @@ module BreakEscape
       assert holds?(game, 'recorder_upload_note'), 'recorder_upload_note: not held'
     end
 
-    # ---- the bridge PC ------------------------------------------------------------------------------------------
+    # ---- the recorder's second login, and the bridge PC ---------------------------------------------------------
 
     def with_upload_note(game)
       foothold = reach_findings!(game, 'camera_recorder')
@@ -295,45 +296,49 @@ module BreakEscape
       assert take_upload_note(game), 'recorder_upload_note: refused'
     end
 
-    test 'the bridge PC opens by shared_accounts only while the upload note is held' do
+    test "the recorder's watch login opens by shared_accounts only while the upload note is held" do
       game = new_game
-      fitting = card('shared_accounts', BRIDGE)
-      foothold = reach_findings!(game, 'bridge_pc')
-      confirm!(game, foothold, BRIDGE)
+      fitting = card('shared_accounts', WATCH)
+      foothold = reach_findings!(game, 'camera_recorder')
+      confirm!(game, foothold, WATCH)
 
-      body = use_card(game, foothold, BRIDGE, fitting)
+      body = use_card(game, foothold, WATCH, fitting)
       assert_equal 'need_unmet', body['reason'], 'without the upload note'
       assert_empty @messages, 'the missing note counted as a mistake'
-      assert_nil game.reload.send(:session_access, 'bridge_pc'), 'a session without the upload note'
+      assert_nil game.reload.send(:session_access, 'camera_recorder'), 'a session without the upload note'
 
       with_upload_note(game)
       _, note = placed_object('recorder_upload_note')
       assert value_of(note['text']) == npc('solheim').dig('creds', 'username'),
              'recorder_upload_note does not name the bridge PC account'
-      assert_equal true, use_card(game, foothold, BRIDGE, fitting)['success'], 'shared_accounts with the note'
-      assert_session(game, 'bridge_pc', 'by shared_accounts')
-      assert read_log(game, 'bridge_door_log', foothold: foothold).present?, 'bridge_door_log: no rows with a session'
+      assert_equal true, use_card(game, foothold, WATCH, fitting)['success'], 'shared_accounts with the note'
+      assert_session(game, 'camera_recorder', 'by shared_accounts')
+      assert read_log(game, 'recorder_stills', foothold: foothold).present?, 'recorder_stills: no rows with a session'
     end
 
-    test 'two wrong techniques on the bridge PC only warn: the Wi-Fi route stays open, and the keyboard signs in' do
+    test "two wrong techniques on the recorder's watch login only warn, and the bridge PC's keyboard signs in" do
+      assert_empty host('bridge_pc')[:services].to_a.flat_map { |s| Array(s['weaknesses']) },
+                   'a technique card can open the bridge PC'
       game = new_game
       with_upload_note(game)
-      foothold = reach_findings!(game, 'bridge_pc')
-      confirm!(game, foothold, BRIDGE)
-      first, second = wrong_cards(BRIDGE)
+      foothold = reach_findings!(game, 'camera_recorder')
+      confirm!(game, foothold, WATCH)
+      first, second = wrong_cards(WATCH)
 
-      assert_wrong(game, foothold, BRIDGE, first)
+      assert_wrong(game, foothold, WATCH, first)
       globals = game.reload.player_state['globalVariables']
-      assert_equal true, globals['lap_bridge_pc_warned'], 'first mistake: no warning'
+      warned = mappings(WATCH).flat_map { |m| Array(m['setGlobal']&.keys) }.grep(/_warned\z/).uniq
+      assert_not_empty warned, 'no row sets a warning'
+      assert warned.any? { |k| globals[k] == true }, 'first mistake: no warning'
       assert_equal 1, @messages.length, 'first mistake: one message'
 
-      assert_wrong(game, foothold, BRIDGE, second)
+      assert_wrong(game, foothold, WATCH, second)
       assert_empty game.reload.player_state['globalVariables'].select { |k, v| k.end_with?('_shut') && v },
                    'second mistake shut something'
       assert_equal 2, @messages.length, 'second mistake: one more message'
-      assert_equal true, use_card(game, foothold, BRIDGE, card('shared_accounts', BRIDGE))['success'],
+      assert_equal true, use_card(game, foothold, WATCH, card('shared_accounts', WATCH))['success'],
                    'shared_accounts after two mistakes'
-      assert_session(game, 'bridge_pc', 'after two mistakes')
+      assert_session(game, 'camera_recorder', 'after two mistakes')
 
       game = Game.find(game.id)
       keyboard_sign_in!(game, 'bridge_pc', password_from_captain(game))
@@ -373,31 +378,33 @@ module BreakEscape
           Array(s['weaknesses']).map { |w| NetworkModel.finding_id(h[:id], s['name'], w['id']) }
         end
       end
-      assert_equal [RECORDER, BRIDGE, TABLET, SURVEY].sort, hackable.sort
+      assert_equal [RECORDER, WATCH, TABLET, SURVEY].sort, hackable.sort
     end
 
     test 'the survey laptop opens by its fitting technique, and still does after one mistake' do
-      fitting = cards.find { |c| fits?(c, SURVEY) } || flunk('no card fits the survey laptop')
+      fitting = card('missing_updates', SURVEY)
       [0, 1].each do |mistakes|
-        game = new_game
+        game = new_game(holding: [fitting])
         foothold = reach_findings!(game, 'bell_laptop')
         confirm!(game, foothold, SURVEY)
         wrong_cards(SURVEY).first(mistakes).each { |c| assert_wrong(game, foothold, SURVEY, c) }
-        assert_equal true, use_card(game, foothold, SURVEY, fitting)['success'], "after #{mistakes} mistakes"
+        body = use_card(game, foothold, SURVEY, fitting)
+        assert_equal true, body['success'], "after #{mistakes} mistakes: #{body['reason']}"
         assert_session(game, 'bell_laptop', "after #{mistakes} mistakes")
       end
     end
 
     test 'two mistakes leave the survey laptop route open, and its keyboard still names the owner and signs in' do
-      game = new_game
+      fitting = card('missing_updates', SURVEY)
+      game = new_game(holding: [fitting])
       foothold = reach_findings!(game, 'bell_laptop')
       confirm!(game, foothold, SURVEY)
       wrong_cards(SURVEY).first(2).each { |c| assert_wrong(game, foothold, SURVEY, c) }
       assert_empty game.reload.player_state['globalVariables'].select { |k, v| k.end_with?('_shut') && v },
                    'two mistakes shut something'
       assert_equal 2, @messages.compact.length, 'the survey laptop warnings'
-      fitting = cards.find { |c| fits?(c, SURVEY) }
-      assert_equal true, use_card(game, foothold, SURVEY, fitting)['success'], 'the fitting card after two mistakes'
+      body = use_card(game, foothold, SURVEY, fitting)
+      assert_equal true, body['success'], "the fitting card after two mistakes: #{body['reason']}"
       assert_session(game, 'bell_laptop', 'after two mistakes')
 
       game = Game.find(game.id)

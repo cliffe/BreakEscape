@@ -434,8 +434,8 @@ module BreakEscape
         assert_equal [[true, { flag => true }]], down.map { |m| [m['onceOnly'], m['setGlobal']] }, witness
       end
       # New handler rows go last: saved onceOnly rows are keyed by their place in the list. CR3C added three rows
-      # (the camera recorder's warning, then the bridge PC's two) after the knock-out rows; CR6A added Jun's tablet's
-      # two after those, then the threat meter's rows, then the run deck message.
+      # (the camera recorder's warning, then two which were the bridge PC's and are now the recorder's Shared accounts
+      # ones, in the same places) after the knock-out rows; CR6A added Jun's tablet's two after those, then the threat meter's rows, then the run deck message.
       meter = %w[doom_shown] * 4 +
               %w[doom_threshold:ajar doom_threshold:opening doom_threshold:gaping].flat_map { |p| [p, p] } +
               %w[conversation_closed:handler_here global_variable_changed:pq_finale] +
@@ -444,10 +444,18 @@ module BreakEscape
               %w[global_variable_changed:pq_finale] * 6 +
               # RY40: the knock-out task's rows for the other flag, then the Door line's twin.
               %w[global_variable_changed:pq_finale] * 5 + %w[doom_shown]
-      assert_equal meter, handler_maps.last(meter.size).map { |m| m['eventPattern'] }
-      older = handler_maps[0...-meter.size]
+      # Appended after those since: the two needs_hold rows, then the rogue access point's twelve log rows. None is
+      # onceOnly, so no saved row depends on their places.
+      later = %w[global_variable_changed:pq_last_bell global_variable_changed:s_door_full] +
+              %w[global_variable_changed:pq_last_bell global_variable_changed:s_door_full
+                 global_variable_changed:pq_finale global_variable_changed:r_ap_room] +
+              %w[global_variable_changed:r_ap_room global_variable_changed:r_ap_clone_crew
+                 global_variable_changed:r_ap_portal_signin game_loaded].flat_map { |p| [p, p] }
+      assert_equal meter + later, handler_maps.last(meter.size + later.size).map { |m| m['eventPattern'] }
+      assert handler_maps.last(later.size).none? { |m| m['onceOnly'] }, 'a later row is onceOnly'
+      older = handler_maps[0...-(meter.size + later.size)]
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +
-             %w[network_technique_refused:bridge_pc.remote.shared_login] * 2 +
+             %w[network_technique_refused:camera_recorder.admin.watch_login] * 2 +
              %w[network_technique_refused:ito_tablet.screen.open_screen] * 2
       assert_equal cr3c, older.last(cr3c.size).map { |m| m['eventPattern'] }
       assert_equal WITNESSES.keys.map { |id| "npc_ko:#{id}" }.sort,
