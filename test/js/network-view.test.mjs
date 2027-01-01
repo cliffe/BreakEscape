@@ -42,6 +42,8 @@ copy('minigames/network-view/attack-words.js');
 copy('minigames/network-view/attack-fit.js');
 copy('minigames/network-view/attack-order.js');
 copy('minigames/network-view/hail-mary.js');
+copy('minigames/network-view/hail-runner.js');
+copy('minigames/network-view/mythos.js');
 copy('minigames/network-view/view-texts.js');
 copy('minigames/network-view/view-controls.js');
 copy('minigames/network-view/network-view-panels.js');

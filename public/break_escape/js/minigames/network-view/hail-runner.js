@@ -1,0 +1,227 @@
+/**
+ * THE RUNNER: every matching attack on one machine, one at a time
+ * ================================================================
+ *
+ * One runner for both views (the friendly view's button and the full console opened by a cast),
+ * so there are never two copies. Each step goes through the scene's own `dispatch`, the path of
+ * the player's own presses: requests, costs, noise and rewards are those of doing it by hand.
+ * One run at a time per scene; it stops on a press of Stop, on closing, on a switch of view, on
+ * unplugging, on a refusal, on a failed request and on a win (hail-mary.js stopReason).
+ *
+ * With the mission's assistant (mythos.js) it also sweeps and scans first when the machine is not
+ * yet seen or scanned, spends tokens and says its fixed lines into the console's log. A machine
+ * that turns out not to be there, or is already broken into, costs nothing.
+ */
+
+import { hailMaryRuns, stopReason } from './hail-mary.js';
+import { findTechnique, rowFindings, isWrongPick } from './ops-model.js';
+import { appendLine, logFor } from './terminal-format.js';
+import { writeGlobal } from '../../systems/global-writer.js';
+import {
+    TOKEN_COSTS, tokensLeft, afterCharge, largestCost, canStart, canAttack, consoleLine, vulnsWord, fitsWord, fillLine
+} from './mythos.js';
+
+// Tokens of an assistant with no global to keep them in: this page only, by name
+const MEMORY = new Map();
+
+/** The assistant's tokens: read now, spent after use, kept in its global (saved with the game) or in memory. */
+export function assistantWallet(settings) {
+    const globals = () => (typeof window !== 'undefined' ? window.gameState?.globalVariables : null) || null;
+    const left = () => {
+        if (!settings) return 0;
+        if (settings.tokensGlobal) return tokensLeft(settings, globals());
+        return MEMORY.has(settings.name) ? MEMORY.get(settings.name) : settings.tokens;
+    };
+    return {
+        left,
+        charge(cost) {
+            const now = afterCharge(left(), cost);
+            if (settings?.tokensGlobal && globals()) writeGlobal(settings.tokensGlobal, now);
+            else if (settings) MEMORY.set(settings.name, now);
+            return now;
+        }
+    };
+}
+
+/** For tests: forget the in-memory counts. */
+export function forgetAssistantMemory() { MEMORY.clear(); }
+
+// A cast waiting for the view it opens: { footholdId, hostId }, taken once by the view's starter
+let queuedCast = null;
+export function queueCast(cast) { queuedCast = cast && typeof cast.hostId === 'string' ? { ...cast } : null; }
+export function takeCast(footholdId) {
+    const c = queuedCast;
+    queuedCast = null;
+    return c && (!c.footholdId || c.footholdId === footholdId) ? c : null;
+}
+
+const machineName = (row, id) => row?.name || row?.hostname || id;
+
+/** The scene's run is over when the screen is closing or no longer live. */
+const goneFor = (scene) => () => !!(scene._reported || scene._ending || !scene.gameState?.isActive || scene.status !== 'ready');
+
+/** A line the assistant says, into this foothold's log (the console and the friendly view's log panel). */
+function say(scene, key, vars = {}) {
+    if (!scene.assistant || scene._reported || scene._ending) return;
+    appendLine(logFor(scene.footholdId, { create: true }), [{ text: consoleLine(scene.assistant.name, key, vars), cls: 'note' }]);
+    scene.resyncTerminal?.();
+}
+
+/** Whether a move's request reached the server (a refusal did; a press turned away or a request with no answer did not). */
+const reached = (out) => !!out?.sent && out.answer !== null && out.answer !== undefined;
+
+/** The button: start on this machine, or stop the one running. */
+export function hailPress(scene, rowId) {
+    if (scene.hail?.running) { stopHail(scene); return; }
+    runHail(scene, rowId);
+}
+
+/** No run after this one. The one already out still gets its answer. */
+export function stopHail(scene) {
+    const h = scene.hail;
+    if (!h?.running || h.stopped) return;
+    h.stopped = true;
+    h.wake?.();
+    scene.redraw();
+}
+
+/** Forget the line the last run left. */
+export function hailClear(scene) { if (!scene.hail?.running) scene.hail = null; }
+
+/** Before an assistant's run: sweep until the machine shows, then scan it. Resolves the row, or a reason to stop. */
+async function findAndScan(scene, rowId, h, spend) {
+    const gone = goneFor(scene);
+    const rowNow = () => scene.allRows().find(r => r.id === rowId) || null;
+    const tried = new Set();
+    while (!rowNow()) {
+        if (h.stopped || gone()) return { why: 'stopped' };
+        const sweep = scene.currentOffers().find(o => o.action === 'sweep' && !tried.has(o.target));
+        if (!sweep) { say(scene, 'notFound', { machine: rowId }); return { why: 'absent' }; }
+        tried.add(sweep.target);
+        const block = scene.networkBlocks?.().find(b => b.id === sweep.target);
+        say(scene, 'sweep', { network: block?.name || scene.view?.network?.name || sweep.target });
+        const out = await scene.dispatch(sweep, undefined);
+        if (!reached(out)) return { why: out?.sent === false ? 'stopped' : 'failed' };
+        if (rowNow()) spend.start();
+    }
+    const row = rowNow();
+    if (row.session) { say(scene, 'already', { machine: machineName(row, rowId) }); return { why: 'already' }; }
+    const scan = scene.currentOffers().find(o => o.action === 'scan' && o.target === rowId);
+    if (scan && row.scanned !== true) {
+        if (h.stopped || gone()) return { why: 'stopped' };
+        say(scene, 'scan', { machine: machineName(row, rowId) });
+        const out = await scene.dispatch(scan, undefined);
+        if (!reached(out)) return { why: out?.sent === false ? 'stopped' : 'failed' };
+        spend.start();
+        if (out.answer?.success === false) return { why: 'refused' };
+    }
+    return { row: rowNow() };
+}
+
+/**
+ * Every matching attack on one machine, one at a time, each through the Run button's own path
+ * (`dispatch`). Resolves the reason it ended: 'won', 'stopped', 'failed', 'refused', 'end',
+ * 'out' (no tokens left), 'absent' (not on a network held), 'already', 'none' (nothing fits).
+ */
+export async function runHail(scene, rowId) {
+    const gone = goneFor(scene);
+    const assistant = scene.assistant || null;
+    if (!(assistant || scene.hailMary) || scene.hail?.running || gone()) return null;
+    const wallet = assistant ? (scene.mythosWallet ??= assistantWallet(assistant)) : null;
+    let started = false;
+    let spent = 0;
+    const spend = {
+        start() { if (!started && wallet) { started = true; spent += TOKEN_COSTS.start; wallet.charge(TOKEN_COSTS.start); } },
+        attack() { if (wallet) { spent += TOKEN_COSTS.attack; wallet.charge(TOKEN_COSTS.attack); } }
+    };
+    // Vulnerabilities refused for a need the view did not yet show
+    const skip = new Set();
+    const runsNow = () => {
+        const row = scene.allRows().find(r => r.id === rowId);
+        if (!row) return [];
+        return hailMaryRuns(scene.view, row, { workedBy: scene.workedBy }).filter(r => !skip.has(r.findingId));
+    };
+    const key = (r) => JSON.stringify([r.findingId, r.attackId]);
+    if (assistant && !canStart(wallet.left())) {
+        scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine('out', { name: assistant.name }) };
+        say(scene, 'out');
+        scene.redraw();
+        return 'out';
+    }
+    let queue = runsNow();
+    // Without the assistant, the button only starts on a machine with something to run
+    if (!assistant && !queue.length) return null;
+    const h = scene.hail = { rowId, running: true, stopped: false, tried: 0, total: queue.length, name: '', message: '' };
+    scene.redraw();
+    let why = null;
+    let wonOn = null;
+    try {
+        if (assistant) {
+            const found = await findAndScan(scene, rowId, h, spend);
+            if (found.why) why = found.why;
+            else {
+                queue = runsNow();
+                h.total = queue.length;
+                const row = found.row;
+                if (!queue.length) { say(scene, 'noFit', { machine: machineName(row, rowId) }); why = 'none'; }
+                else {
+                    const open = rowFindings(row).filter(f => queue.some(r => r.findingId === f.id)).length;
+                    say(scene, 'plan', { vulns: vulnsWord(open), fits: fitsWord(queue.length) });
+                    say(scene, 'largest', { tokens: largestCost(queue.length, { started }) });
+                }
+            }
+        }
+        while (!why) {
+            if (h.stopped || gone()) { why = 'stopped'; break; }
+            const open = new Set(runsNow().map(key));
+            queue = queue.filter(r => open.has(key(r)));
+            const next = queue.shift();
+            if (!next) { why = 'end'; break; }
+            if (assistant && !canAttack(wallet.left(), { started })) { why = 'out'; break; }
+            const offer = scene.currentOffers().find(o => o.action === 'use'
+                && o.ids?.findingId === next.findingId && o.ids?.techniqueId === next.attackId);
+            if (!offer) continue;
+            h.total = h.tried + 1 + queue.length;
+            h.tried += 1;
+            h.name = findTechnique(scene.view, next.attackId)?.name ?? '';
+            if (assistant) say(scene, 'trying', { attack: h.name || next.attackId });
+            scene.redraw();
+            const out = await scene.dispatch(offer, undefined, { halted: () => h.stopped || gone() });
+            if (!out?.sent) h.tried -= 1;
+            if (assistant && reached(out)) { spend.start(); spend.attack(); }
+            if (out?.answer?.reason === 'need_unmet') skip.add(next.findingId);
+            why = stopReason(out, { stopped: h.stopped, last: !queue.length });
+            if (why === 'won') wonOn = next.findingId;
+            if (!why && assistant && isWrongPick(out?.answer)) say(scene, 'wrongPick');
+            if (!why && !h.stopped && !gone()) {
+                await new Promise(resolve => {
+                    const timer = setTimeout(resolve, scene.hailGapMs);
+                    h.wake = () => { clearTimeout(timer); resolve(); };
+                });
+            }
+        }
+    } catch (e) {
+        console.warn('[network-view] the runner threw', e);
+        why = 'failed';
+    }
+    h.running = false;
+    h.wake = null;
+    if (assistant) {
+        const row = scene.allRows().find(r => r.id === rowId);
+        const tried = h.tried;
+        const line = { won: 'won', end: 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: 'out' }[why];
+        if (line) say(scene, line, { machine: machineName(row, rowId), tried });
+        if (spent) say(scene, 'spent', { spent, left: wallet.left() });
+    }
+    if (scene.hail !== h) return why;
+    const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;
+    h.message = why === 'out' ? fillLine('out', { name: assistant.name })
+        : why === 'absent' || why === 'already' || why === 'none' ? ''
+            : `${why === 'end' ? 'Nothing got in.' : 'Stopped.'} ${tried}`;
+    // A win says itself in its own box; a machine with nothing to run leaves no line
+    if (why === 'won' || !h.message) scene.hail = null;
+    if (scene._reported || scene._ending) return why;
+    scene.redraw();
+    if (wonOn && scene.mounted === 'gui') scene.renderer.focusWin?.(wonOn);
+    return why;
+}

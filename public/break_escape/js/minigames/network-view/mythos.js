@@ -83,7 +83,7 @@ export const MYTHOS_LINES = Object.freeze({
     won: "I'm in. Session open on {machine}.",
     nothing: 'Nothing got in. Tried {tried}.',
     stopped: 'Stopped. Tried {tried}.',
-    refused: 'Refused: {reason} Stopped.',
+    refused: 'Refused. Stopped.',
     failed: 'No answer came back. Stopped.',
     spent: 'Spent {spent} tokens. {left} left.',
     out: 'Out of {name} tokens. Your attacks still work: pick one and press Run.',

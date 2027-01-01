@@ -95,7 +95,8 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
-import { hailMaryRuns, stopReason } from './hail-mary.js';
+import { hailPress, stopHail, hailClear, runHail } from './hail-runner.js';
+import { assistantSettings } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
@@ -236,6 +237,9 @@ export class NetworkViewMinigame extends MinigameScene {
         this.hailMary = params?.hailMary === true;
         this.hailGapMs = Number.isFinite(params?.hailGapMs) ? params.hailGapMs : HAIL_GAP_MS;
         this.hail = null;
+        // The mission's assistant (`networkView.assistant`, mythos.js), and the machine a cast from the room opened this view at
+        this.assistant = assistantSettings(params?.assistant);
+        this.castTarget = typeof params?.castTarget === 'string' && params.castTarget ? params.castTarget : null;
         // Once this view has had an ops block it keeps the Terminal and the switch until it closes (a view opened afresh works it out again)
         this._hadOps = false;
         this.status = 'loading';
@@ -487,6 +491,7 @@ export class NetworkViewMinigame extends MinigameScene {
         this.render();
         this.startRefetchTimer();
         this.emitViewed();
+        this.startCast();
         return answer;
     }
 
@@ -1244,86 +1249,28 @@ export class NetworkViewMinigame extends MinigameScene {
         return done;
     }
 
-    // ----- Hail Mary -----
+    // ----- the runner (hail-runner.js, shared by both views) -----
 
-    /** The Hail Mary button: start on this machine, or stop the one running. */
-    hailPress(rowId) {
-        if (this.hail?.running) { this.stopHail(); return; }
-        this.runHail(rowId);
-    }
+    /** The friendly view's button: start on this machine, or stop the one running. */
+    hailPress(rowId) { hailPress(this, rowId); }
 
     /** No run after this one. The one already out still gets its answer. */
-    stopHail() {
-        const h = this.hail;
-        if (!h?.running || h.stopped) return;
-        h.stopped = true;
-        h.wake?.();
-        this.redraw();
-    }
+    stopHail() { stopHail(this); }
 
-    /** Forget the line the last Hail Mary left. */
-    hailClear() { if (!this.hail?.running) this.hail = null; }
+    /** Forget the line the last run left. */
+    hailClear() { hailClear(this); }
 
-    /**
-     * Every matching attack on one machine, one at a time, each through the Run button's own path
-     * (`dispatch`), so requests, costs, noise and rewards are those of doing it by hand.
-     */
-    async runHail(rowId) {
-        const gone = () => !!(this._reported || this._ending || !this.gameState?.isActive || this.status !== 'ready' || this.mounted !== 'gui');
-        if (!this.hailMary || this.hail?.running || gone()) return;
-        // Weak spots refused for a need the view did not yet show
-        const skip = new Set();
-        const runsNow = () => {
-            const row = this.allRows().find(r => r.id === rowId);
-            if (!row) return [];
-            return hailMaryRuns(this.view, row, { workedBy: this.workedBy }).filter(r => !skip.has(r.findingId));
-        };
-        const key = (r) => JSON.stringify([r.findingId, r.attackId]);
-        let queue = runsNow();
-        if (!queue.length) return;
-        const h = this.hail = { rowId, running: true, stopped: false, tried: 0, total: queue.length, name: '', message: '' };
-        let why = null;
-        let wonOn = null;
-        try {
-            while (!why) {
-                if (h.stopped || gone()) { why = 'stopped'; break; }
-                const open = new Set(runsNow().map(key));
-                queue = queue.filter(r => open.has(key(r)));
-                const next = queue.shift();
-                if (!next) { why = 'end'; break; }
-                const offer = this.currentOffers().find(o => o.action === 'use'
-                    && o.ids?.findingId === next.findingId && o.ids?.techniqueId === next.attackId);
-                if (!offer) continue;
-                h.total = h.tried + 1 + queue.length;
-                h.tried += 1;
-                h.name = findTechnique(this.view, next.attackId)?.name ?? '';
-                this.redraw();
-                const out = await this.dispatch(offer, undefined, { halted: () => h.stopped || gone() });
-                if (!out?.sent) h.tried -= 1;
-                if (out?.answer?.reason === 'need_unmet') skip.add(next.findingId);
-                why = stopReason(out, { stopped: h.stopped, last: !queue.length });
-                if (why === 'won') wonOn = next.findingId;
-                if (!why && !h.stopped && !gone()) {
-                    await new Promise(resolve => {
-                        const timer = setTimeout(resolve, this.hailGapMs);
-                        h.wake = () => { clearTimeout(timer); resolve(); };
-                    });
-                }
-            }
-        } catch (e) {
-            console.warn('[network-view] Hail Mary threw', e);
-            why = 'failed';
-        }
-        h.running = false;
-        h.wake = null;
-        if (this.hail !== h) return;
-        const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;
-        h.message = `${why === 'end' ? 'Nothing got in.' : 'Stopped.'} ${tried}`;
-        // A win says itself in its own box
-        if (why === 'won') this.hail = null;
-        if (this._reported || this._ending) return;
-        this.redraw();
-        if (wonOn && this.mounted === 'gui') this.renderer.focusWin?.(wonOn);
+    /** Every matching attack on one machine, one at a time, through the Run button's own path. */
+    runHail(rowId) { return runHail(this, rowId); }
+
+    /** A cast from the room (params.castTarget): once, when the view first loads, at that machine. */
+    startCast() {
+        const target = this.castTarget;
+        if (!target || this._castStarted || !this.assistant) return;
+        this._castStarted = true;
+        this.openMachine = target;
+        if (this.mounted === 'gui') this.renderer.chosen = target;
+        this.castRun = this.runHail(target);
     }
 
     /** A Run the guard turned away (no request for the attack went out): said in the log and on the screen, with what to do. */
@@ -1416,6 +1363,8 @@ export class NetworkViewMinigame extends MinigameScene {
         }
         // The friendly view keeps its result box up: the player reads it and presses its Open button
         if (this.renderer.holdsWin?.(t?.finding)) return false;
+        // A run (hail-runner.js) that won stays at the console's prompt: the player opens the desktop
+        if (this.hail?.running) return false;
         const start = window.openRemoteDesktop;
         if (typeof start !== 'function' || this._reported || this._ending || this.status !== 'ready') return false;
         this.exitReason = 'handover';
