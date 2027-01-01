@@ -62,7 +62,8 @@ test('the warning mapping follows every older mapping; only the known later one 
     // Then tide slice 5's run-out set (the Deep One in the lodge), in this order straight after it.
     // Later slices append new rows after these (office life: seats, needs, exchanges); the old rows
     // keep their positions, so pin the order and the start, not the end of the list.
-    const after = ['capture_confirmed:ded_l_menon',
+    // His raffle-page capture row is retired in place (he spots the page's address), so its index is kept
+    const after = ['capture_confirmed_retired:ded_l_menon',
         'global_variable_changed:tide_deep_in', 'global_variable_changed:tide_deep_in',
         'global_variable_changed:tide_deep_clear', 'global_variable_changed:tide_deep_clear',
         'npc_arrived:ded_l_menon',

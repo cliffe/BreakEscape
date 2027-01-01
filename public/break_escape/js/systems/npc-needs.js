@@ -3361,11 +3361,17 @@ export class NPCNeedsSystem {
      * social media as for work, so it is passed over like a blocked one (to the next source and
      * the phone) and, with no phone, is the attempt that fails. A lockout at a borrowed PC (user
      * decision q36) is learnt by the check sent when the borrower sits down there, and the
-     * borrowed use then fails (see the use verdict).
+     * borrowed use then fails (see the use verdict). An NPC with `"socialPhoneOnly": true` skips
+     * 2, 3 and 5: the phone or nothing.
      */
     _socialCandidate(s, objects, pos, excludeId) {
         if (s.borrow && s.borrow.need === 'social_media') {
             return this._useCandidate(s, 'social_media', objects, pos, excludeId);
+        }
+        // socialPhoneOnly: nothing but their own phone, and nothing at all once it is gone
+        if (this._rec(s).socialPhoneOnly === true) {
+            s.giveUp = null;
+            return this._rec(s).phone !== false ? { kind: 'self', targetId: null } : null;
         }
         const stId = this._stationId(s);
         let station = null;

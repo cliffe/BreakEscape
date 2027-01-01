@@ -47,6 +47,9 @@ export const STOP_LABEL = 'Stop';
 /** The one answer to any line but `stop` typed while a run goes (`name`: the assistant's, else Hail Mary). */
 export const runningNote = (name) => `${name || 'Hail Mary'} is working. Type stop or press Ctrl+C to end the run.`;
 const KEY_ROW = Object.freeze([['tab', 'Tab'], ['up', 'Up'], ['enter', 'Enter']]);
+const PHONE_UPRIGHT = '(max-width: 600px) and (min-height: 500.02px) and (pointer: coarse)';
+// No colon among the keys: it labels no list beside it
+const STRIP_KEY_LABEL = 'Commands';
 const BACK_MARK = 'X';
 const PROMPT_AT_START = /^(\$|msf\s*(?:\(.*?\))?\s*>)(?:\s+|$)/i;
 
@@ -180,6 +183,7 @@ export class TerminalRenderer {
         this.wrap.append(body, this.form, this.keysEl);
         if (this.suggest) this.wrap.append(this.suggest.el);
         root.appendChild(this.wrap);
+        this._placeToggleWith(doc.defaultView?.matchMedia?.(PHONE_UPRIGHT));
         this.lines = createLineView(this.logEl, { decorate: drawSecret });
         this.listEl.hidden = this.folded;
         this.toggle.setAttribute('aria-expanded', this.folded ? 'false' : 'true');
@@ -201,6 +205,21 @@ export class TerminalRenderer {
         this._tabAttr();
         try { window.pauseKeyboardInput?.(); } catch (e) { /* a page with no key pause has nothing to pause */ }
         this.focusPrompt();
+    }
+
+    /** On an upright touch phone the fold button is a fourth key, so it costs no row of its own. */
+    _placeToggleWith(query) {
+        if (!query) return;
+        const place = () => {
+            const inKeys = query.matches === true;
+            this.toggle.className = `${inKeys ? 'network-term-key' : 'minigame-button'} network-term-fold`;
+            this.toggle.textContent = inKeys ? STRIP_KEY_LABEL : STRIP_LABEL;
+            // The list opens beside its button: under the keys here, over the log elsewhere
+            if (inKeys) { this.keysEl.append(this.toggle); this.keysEl.after(this.stripEl); }
+            else { this.stripEl.prepend(this.toggle); this.logEl.before(this.stripEl); }
+        };
+        place();
+        if (query.addEventListener) this._on(query, 'change', place);
     }
 
     unmount() {
@@ -265,11 +284,26 @@ export class TerminalRenderer {
             if (log) appendLine(log, this._echo(text));
             this.ctx?.stopRun();
         } else {
-            const note = runningNote(this.scene.assistant?.name);
-            const last = log?.lines?.[log.lines.length - 1];
-            if (log && last?.map(s => s.text).join('') !== cleanText(note)) appendLine(log, [span(note, 'note')]);
+            this._noteRunning();
         }
         this._syncLog();
+    }
+
+    /** Say once that a run is still going (not again while it is the last line). */
+    _noteRunning() {
+        const log = this._log(true);
+        const note = runningNote(this.scene.assistant?.name);
+        const last = log?.lines?.[log.lines.length - 1];
+        if (log && last?.map(s => s.text).join('') !== cleanText(note)) appendLine(log, [span(note, 'note')]);
+    }
+
+    /** A quick command tapped during a run: the note a typed line gets, and nothing else. Unplug still goes. */
+    _heldByRun(offer) {
+        if (!this._running() || offer?.action === 'unplug') return false;
+        this.lines?.follow();
+        this._noteRunning();
+        this._syncLog();
+        return true;
     }
 
     _on(el, name, fn) {
@@ -548,12 +582,13 @@ export class TerminalRenderer {
 
     _press(offer) {
         this.lines?.follow();
-        if (!this.ctx) return;
+        if (!this.ctx || this._heldByRun(offer)) return;
         this.ctx.perform(offer, offer.command ?? undefined);
         this.focusPrompt();
     }
 
     _pickTechnique(id) {
+        if (this._heldByRun()) return;
         this.useStep = id;
         this.input.value = cleanText(`use ${id} on `);
         this._tabAttr();
@@ -569,7 +604,7 @@ export class TerminalRenderer {
 
     _pressUse(offer) {
         this.lines?.follow();
-        if (!this.ctx) return;
+        if (!this.ctx || this._heldByRun(offer)) return;
         // The strip stays on the findings while the request is out, so the held one wears "Using..."; the answer ends the step
         this.input.value = '';
         this._tabAttr();

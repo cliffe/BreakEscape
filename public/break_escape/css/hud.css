@@ -1577,6 +1577,7 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
 .rite-below-line { color: #ffd166; }
 .rite-member { color: #e8f0e8; }
 .rite-sentence { color: #9fb4a0; }
+.rite-last-mistake { flex: 1 1 100%; color: #ffd166; }
 .rite-note { flex: 1 1 100%; min-height: 22px; color: #ff8a80; }
 .rite-note.rite-later { color: #b8b8c8; }
 /* GO BELOW stays at the foot of the card while the rest scrolls (a phone held sideways showed it below the fold). The
