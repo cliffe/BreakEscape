@@ -5,7 +5,7 @@
  {"set":{"pq_ded_l_quayle_wants":"int_lighthouses","pq_ded_l_quayle_ready":true,"lodge_fav_quayle_no":true}},
  {"answer":{"quest":{"pq_ded_l_quayle_handed":true,"pq_ded_l_quayle_revealed":true}}},
  {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},
- {"said":["The lighthouse album. Thank you","It means more than you know","Don't follow me down","She walks to the vestry"],"notSaid":["slides","vestry reader keeps a door log"]},
+ {"said":["The lighthouse album. Thank you","card reader in the vestry","It means more than you know","Don't follow me down","She walks to the vestry"],"notSaid":["slides","vestry reader keeps a door log"]},
  {"expect":{"pq_ded_l_quayle_seen":true}},
  {"talk":"quayle","knot":"hub","picks":[]},
  {"said":["The reading starts soon"],"notSaid":["[choice] I've found what you asked for.","[choice] Ask about","[choice] About something you found"]},

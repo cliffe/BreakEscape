@@ -10,7 +10,7 @@
  {"set":{"pq_ded_l_quayle_ready":true}},
  {"answer":{"quest":{"pq_ded_l_quayle_handed":true}}},
  {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},
- {"said":["You go to hand it over.","Your cards, dear","Look at that rigging"],"notSaid":["Now we can begin","Father Dagon"]},
+ {"said":["You go to hand it over.","Your cards, dear","Look at that rigging"],"notSaid":["Now we can begin","Father Dagon","card reader in the vestry"]},
  {"expect":{"pq_ded_l_quayle_handed":true,"pq_ded_l_quayle_seen":false,"lodge_fav_quayle_tool":true}},
  {"talk":"quayle","knot":"hub","picks":[]},
  {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything","[choice] Did you have something for me?"]},

@@ -1,7 +1,8 @@
 {"globals":{"lodge_topic_mode":true},
  "steps":[
  {"note":"oduya, topic mode: hand-in refused (item not held, kept), then accepted with the briefcase key; innocent, no reveal"},
- {"set":{"pq_ded_l_oduya_wants":"int_lighthouses","pq_ded_l_oduya_ready":true}},
+ {"note":"favours v4: the hand-in shows once the favour has an answer (here a no)"},
+ {"set":{"pq_ded_l_oduya_wants":"int_lighthouses","pq_ded_l_oduya_ready":true,"lodge_fav_oduya_no":true}},
  {"answer":{"quest":{"pq_ded_l_oduya_refused":"item not held"}}},
  {"talk":"oduya","knot":"hub","picks":["found what you asked for"]},
  {"said":["You go to hand it over.","You've not got it on you","album of lighthouse photographs","[choice] I've found what you asked for."],"notSaid":["spare key"]},

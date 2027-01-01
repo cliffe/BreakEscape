@@ -15,7 +15,8 @@
   {
    "set": {
     "pq_ded_l_wrona_wants": "key_bells",
-    "pq_ded_l_wrona_ready": true
+    "pq_ded_l_wrona_ready": true,
+    "lodge_fav_wrona_no": true
    }
   },
   {
@@ -39,7 +40,9 @@
   },
   {
    "talk": "barman",
-   "picks": []
+   "picks": [
+    "Not right now"
+   ]
   },
   {
    "notSaid": [
