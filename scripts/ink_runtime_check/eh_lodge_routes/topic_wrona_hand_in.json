@@ -11,7 +11,7 @@
  {"said":["Then hold on to it"]},
  {"answer":{"quest":{"pq_ded_l_wrona_handed":true}}},
  {"talk":"wrona","knot":"hub","picks":["found what you asked for","Just take this"]},
- {"said":["a rock where there is none","old harbour lamp","I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me."],"notSaid":["Father Dagon","That was the last piece"]},
+ {"said":["a rock where there is none","old harbour lamp"],"notSaid":["sea steps off the terrace","Father Dagon","That was the last piece"]},
  {"expect":{"pq_ded_l_wrona_handed":true,"pq_ded_l_wrona_seen":false}},
  {"talk":"wrona","knot":"hub","reload":"page","picks":[]},
  {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},

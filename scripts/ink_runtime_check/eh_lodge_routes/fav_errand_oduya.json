@@ -63,7 +63,7 @@
  {"set":{"lodge_fav_oduya_forfeit":false,"pq_ded_l_oduya_handed":false,"pq_ded_l_oduya_ready":true,"lodge_fav_oduya_yes":false,"lodge_fav_oduya_done":false,"lodge_fav_oduya_tool":false}},
  {"talk":"oduya","knot":"hub","reload":"wipe","picks":["flood alarm","silence it for you"]},
  {"talk":"oduya","knot":"hub","reload":true,"picks":["found what you asked for","Just take this. Keep the print kit"]},
- {"said":["The flood alarm by the vestry door is still on. Silence it and the print kit is yours","You go to hand it over"],"notSaid":["as agreed","nobody's listening","Leave that on"]},
+ {"said":["The flood alarm in the Great Hall is still on. Silence it and the print kit is yours","You go to hand it over"],"notSaid":["as agreed","nobody's listening","Leave that on"]},
  {"expect":{"pq_ded_l_oduya_handed":true,"lodge_fav_oduya_tool":false}},
  {"gave":{"lodge_key_oduya_briefcase":1}},
  {"talk":"oduya","knot":"hub","reload":true,"picks":[]},
@@ -140,7 +140,7 @@
  {"said":["[choice] About that job: I'll do it after all."]},
  {"expect":{"lodge_fav_oduya_no":true,"lodge_fav_oduya_yes":false}},
  {"talk":"oduya","knot":"hub","reload":true,"picks":["About what you asked me for","do it after all"]},
- {"said":["panel by the vestry door"]},
+ {"said":["panel by the window in the Great Hall"]},
  {"expect":{"lodge_fav_oduya_yes":true,"lodge_fav_oduya_no":false}},
  {"set":{"pq_ded_l_oduya_ready":true,"lodge_fav_oduya_done":true}},
  {"answer":{"quest":{"pq_ded_l_oduya_handed":true}}},
@@ -157,7 +157,7 @@
  {"expect":{"lodge_fav_oduya_no":true,"lodge_fav_oduya_yes":false}},
  {"said":[]},
  {"talk":"oduya","knot":"hub","reload":true,"picks":["found what you asked for","do that first"]},
- {"said":["is still on","panel by the vestry door"],"notSaid":["You go to hand it over"]},
+ {"said":["is still on","panel by the window in the Great Hall"],"notSaid":["You go to hand it over"]},
  {"expect":{"lodge_fav_oduya_yes":true,"lodge_fav_oduya_no":false,"pq_ded_l_oduya_handed":false,"pq_ded_l_oduya_ready":true}},
  {"gave":{}}
 ]}

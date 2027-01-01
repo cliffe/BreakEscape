@@ -2139,6 +2139,7 @@
           "locked": true,
           "lockType": "pin", "codeFoundIn": ["lodge_printer_jobs", "lodge_note_store_code"],
           "requires": "<%= lodge_store_pin %>",
+          "lockedHint": "Gwen looks after this store.",
           "wrongPinHint": "Gwen looks after the collection store.",
           "contents": [
             {
@@ -2346,7 +2347,12 @@
               "observations": "A phone charger with RM on the tag. Ravi swears by it."
             },
             { "type": "key", "id": "lodge_key_menon_case", "name": "Menon's flight case key", "opens_lock": "lodge_menon_flightcase_lock", "keyPins": [30, 35, 40, 45], "takeable": true, "observations": "A small brass key on a loop of gaffer tape: Ravi Menon's flight case.", "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
-            { "type": "rfid_cloner", "id": "lodge_copier_menon", "name": "Card copier", "sprite": "rfid_cloner", "onePerType": true, "takeable": true, "saved_cards": [],
+            { "type": "text_file", "id": "lodge_mythos_menon", "name": "mythos_tokens.txt", "sprite": "text_file", "takeable": true, "readable": true, "addToNotes": false,
+              "observations": "Ravi Menon's spare Mythos tokens.",
+              "text": "Mythos tokens: 1,400.\nThey buy Mythos's help on the network screens.\nSpare from the lodge website. Please use them. Ravi",
+              "onPickup": { "addGlobal": { "mythos_tokens": 1400 } },
+              "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
+            { "type": "rfid_cloner", "id": "lodge_copier_menon","name": "Card copier", "sprite": "rfid_cloner", "onePerType": true, "takeable": true, "saved_cards": [],
               "observations": "Ravi Menon's card copier, the one he enrols the hatch cards with. Reads a staff badge held close for a few seconds.",
               "onPickup": { "setVariable": { "lodge_card_copier_held": true } },
               "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
@@ -2573,10 +2579,10 @@
             { "type": "set_global", "key": "tide_lights_reset", "value": true, "condition": "globalVars.tide_lights_cost && !globalVars.tide_lights_back && !globalVars.tide_lights_reset" }
           ]
         },
-        <%# Favours v4 (Oduya): the flood alarm panel by the vestry stair, the lodge's way down to the cellars. Lit while
-            listening, dark while lodge_fav_alarm_off. Look only for now; Oduya's doing and the switch-back rows follow. %>
+        <%# Favours v4 (Oduya): the flood alarm panel on the hall's back wall, right of the sea window. Lit while
+            listening, dark while lodge_fav_alarm_off. %>
         {
-          "type": "pc", "id": "lodge_flood_alarm", "name": "Flood alarm", "sprite": "alarm_panel2", "position": { "x": 6.6, "y": 0.75 },
+          "type": "pc", "id": "lodge_flood_alarm", "name": "Flood alarm", "sprite": "alarm_panel2", "position": { "x": 5.75, "y": 0.75 },
           "takeable": false, "interactable": true, "active": true,
           "observations": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
           "observationVariants": [
@@ -10268,8 +10274,8 @@ CREDITS
       "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('menon', 'Ravi Menon') %>, "type": "manual", "status": "active", "scored": false,
         "reward": "A thank-you", "lostWhenKO": "ded_l_menon",
         "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed" } },
-        { "taskId": "lodge_fav_menon_job", "title": "Hold the piece up for his photo: terrace rail", "type": "manual", "status": "locked", "optional": true, "scored": false,
-        "reward": "What he promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_menon",
+        { "taskId": "lodge_fav_menon_job", "title": "Hold it up for his photo: terrace rail", "titleWhenGlobal": { "lodge_fav_menon_w_key_bells": "Hold the Saltings bell up for his photo: terrace rail", "lodge_fav_menon_w_int_charts": "Hold the 1801 chart up for his photo: terrace rail", "lodge_fav_menon_w_key_towns": "Hold the Old Ravensey map up for his photo: terrace rail", "lodge_fav_menon_w_int_diving": "Hold the helmet faceplate up for his photo: terrace rail", "lodge_fav_menon_w_int_songs": "Hold the concertina up for his photo: terrace rail", "lodge_fav_menon_w_int_finds": "Hold the clay jar handle up for his photo: terrace rail", "lodge_fav_menon_w_int_bottles": "Hold the ship in the bottle up for his photo: terrace rail", "lodge_fav_menon_w_int_lighthouses": "Hold the lighthouse album up for his photo: terrace rail" }, "type": "manual", "status": "locked", "optional": true, "scored": false,
+        "reward": "His gift, when you hand it over","skippedLabel": "not done", "lostWhenKO": "ded_l_menon",
         "lostWhenGlobal": { "pq_ded_l_menon_seen": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed" } } ] },
     { "aimId": "lodge_fav_quayle_aim", "title": "Prof. Quayle's favour", "description": "Prof. Quayle wants something back. If you do her job as well, you get the raffle cards she promised when you hand the piece over.", "status": "locked", "order": 7, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_quayle_asked" },
@@ -10300,7 +10306,7 @@ CREDITS
       "tasks": [ { "taskId": "lodge_fav_oduya_task", "title": "Delphine Oduya's keepsake", "titleWhenGlobal": <%= fav_task_titles.call('oduya', 'Delphine Oduya') %>, "type": "manual", "status": "active", "scored": false,
         "reward": "A thank-you", "lostWhenKO": "ded_l_oduya",
         "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed" } },
-        { "taskId": "lodge_fav_oduya_job", "title": "Silence the flood alarm: vestry door", "type": "manual", "status": "locked", "optional": true, "scored": false,
+        { "taskId": "lodge_fav_oduya_job", "title": "Silence the flood alarm: Great Hall", "type": "manual", "status": "locked", "optional": true, "scored": false,
         "reward": "What she promised, at the hand-in", "skippedLabel": "not done", "lostWhenKO": "ded_l_oduya",
         "lostWhenGlobal": { "pq_ded_l_oduya_seen": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed" } } ] },
     { "aimId": "lodge_fav_gwen_aim", "title": "The hatch card mail", "description": "Check the mail Gwen Pryce was sent about the cloakroom card system.", "status": "locked", "order": 11, "optional": true, "scored": false,

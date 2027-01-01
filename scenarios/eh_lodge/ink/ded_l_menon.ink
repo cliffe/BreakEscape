@@ -379,8 +379,11 @@ Ravi Menon: Who are you thinking of?
 -> menon_relic_hand
 
 === menon_fav_undone ===
-{ player_role == "con_artist":
+{
+- player_role == "con_artist":
     Ravi Menon: We still haven't done the photo at the terrace rail. Do that and the two blank cards are yours.
+- player_role == "examiner":
+    Ravi Menon: We still haven't done the photo at the terrace rail. Do that and the Mythos tokens are yours.
 - else:
     Ravi Menon: We still haven't done the photo at the terrace rail. Do that and the copier's yours.
 }
@@ -389,7 +392,9 @@ Ravi Menon: Who are you thinking of?
     -> hub.topics
 + {player_role == "con_artist"} [Just take this. Keep the cards. #kind:show]
     -> menon_relic_hand
-+ {player_role != "con_artist"} [Just take this. Keep the copier. #kind:show]
++ {player_role == "examiner"} [Just take this. Keep the tokens. #kind:show]
+    -> menon_relic_hand
++ {player_role != "con_artist" and player_role != "examiner"} [Just take this. Keep the copier. #kind:show]
     -> menon_relic_hand
 
 === menon_relic_hand ===
@@ -450,7 +455,11 @@ Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)}. And one favour: hol
 { player_role == "con_artist":
     Ravi Menon: Do the photo, then hand it over, and I'll find you two more blank raffle cards. Your card copier can write to them.
 - else:
-    Ravi Menon: Do the photo, then hand it over, and my card copier's yours. It's what I enrol the hatch cards with.
+    { player_role == "examiner":
+        Ravi Menon: Do the photo, then hand it over, and my Mythos tokens are yours. They buy Mythos's help on the network screens.
+    - else:
+        Ravi Menon: Do the photo, then hand it over, and my card copier's yours. It's what I enrol the hatch cards with.
+    }
 }
 Ravi Menon: Mind the sea steps. Things keep washing up on them tonight.
 -> menon_fav_ask
@@ -490,8 +499,11 @@ Ravi Menon: Still up for holding it at the rail for me? Same deal.
 === menon_fav_tool_line ===
 { lodge_fav_menon_done and not lodge_fav_menon_tool and not lodge_fav_menon_forfeit:
     ~ lodge_fav_menon_tool = true
-    { player_role == "con_artist":
+    {
+    - player_role == "con_artist":
         Ravi Menon: Two blank raffle cards, as promised. Enjoy them. #give_item:blank_card:lodge_blank_menon_a #give_item:blank_card:lodge_blank_menon_b #set_global:lodge_fav_menon_tool:true
+    - player_role == "examiner":
+        Ravi Menon: The Mythos tokens, as promised. Enjoy the help on the network screens. #give_item:text_file:lodge_mythos_menon #set_global:lodge_fav_menon_tool:true
     - else:
         Ravi Menon: The copier's yours, as promised. Enjoy it. #give_item:rfid_cloner:lodge_copier_menon #set_global:lodge_fav_menon_tool:true
     }
