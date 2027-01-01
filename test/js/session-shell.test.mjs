@@ -976,14 +976,11 @@ test('account folders: below a folder the session cannot open, every tool says d
     assert.deepEqual(said(win, 'dir C:\\Users\\nobody_here\\Desktop')[0], ['The system cannot find the path specified.']);
 });
 
-test('H1: an admin dir of C:\\Users lists every account that has had a session there', () => {
+test('H1: an admin dir of C:\\Users is the same whatever was signed in before', () => {
     const on = (session) => ({ ...winRow(session), id: 'zq_row_users' });
     const listed = (row) => texts(one(row, 'dir C:\\Users')).filter(l => l.includes('<DIR>')).map(l => l.split(/\s+/).at(-1));
-    assert.ok(listed(on({ username: 'samj' })).includes('samj'));
-    // signed in again as someone else, without admin: that profile only
-    assert.ok(!listed(on({ username: 'priya' })).includes('samj'));
-    const admin = listed(on({ username: 'itadmin', access: 'admin' }));
-    for (const name of ['samj', 'priya', 'itadmin', 'Public']) assert.equal(admin.filter(n => n === name).length, 1, name);
-    // another machine's accounts stay on that machine
-    assert.ok(!listed({ ...winRow({ username: 'itadmin', access: 'admin' }), id: 'zq_row_elsewhere' }).includes('samj'));
+    const first = listed(on({ username: 'itadmin', access: 'admin' }));
+    listed(on({ username: 'samj' }));
+    assert.deepEqual(listed(on({ username: 'itadmin', access: 'admin' })), first);
+    assert.deepEqual(first.filter(n => n !== '.' && n !== '..').sort(), ['Public', 'itadmin']);
 });
