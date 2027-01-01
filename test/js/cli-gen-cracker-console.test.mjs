@@ -142,7 +142,7 @@ test('a list whose ids are no longer earned sends only earned ids', () => {
 test('john errors: no arguments, unknown option, missing files, empty list, wrong kinds', () => {
     let s = mk();
     const none = run(s, 'john').lines;
-    assert.equal(text(none).split('\n')[4], 'Usage: john [OPTIONS] [PASSWORD-FILES]');
+    assert.equal(text(none).split('\n')[3], 'Usage: john [OPTIONS] [PASSWORD-FILES]');
     assert.deepEqual(notes(none), ['Give john a hash file, as in: john --wordlist=intel.txt rmorgan.hash']);
     assert.equal(text(run(s, 'john --fork=4 rmorgan.hash').lines).split('\n')[0], 'Unknown option: "--fork=4"');
     assert.equal(text(run(s, 'john nope.hash').lines).split('\n')[0], 'stat: nope.hash: No such file or directory');

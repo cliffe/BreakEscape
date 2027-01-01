@@ -60,7 +60,6 @@ export const TEXT = Object.freeze({
     SHOW_NONE: '0 password hashes cracked, 1 left',
     BANNER: 'John the Ripper 1.9.0-jumbo-1 OMP [linux-gnu 64-bit x86_64 AVX2 AC]',
     COPYRIGHT: 'Copyright (c) 1996-2019 by Solar Designer and others',
-    HOMEPAGE: 'Homepage: https://www.openwall.com/john/',
     USAGE: 'Usage: john [OPTIONS] [PASSWORD-FILES]',
     USE_HELP: 'Use --help to list all available options.',
     UNKNOWN_OPT: 'Unknown option: "<opt>"',
@@ -515,7 +514,7 @@ const FORMAT_NAMES = Object.freeze({ salted: ['sha512crypt', 'crypt'], fast: ['n
 
 function usageLines(state) {
     const first = hashFiles(state)[0];
-    return [span(TEXT.BANNER), span(TEXT.COPYRIGHT), span(TEXT.HOMEPAGE), span(''), span(TEXT.USAGE), span(''), span(TEXT.USE_HELP),
+    return [span(TEXT.BANNER), span(TEXT.COPYRIGHT), span(''), span(TEXT.USAGE), span(''), span(TEXT.USE_HELP),
         note(first ? fill(TEXT.N_NO_ARGS, { file: clip(first.name, 20) }) : TEXT.N_NO_HASHES)];
 }
 

@@ -54,6 +54,7 @@ import * as shell from './cli-gen/session-shell.js';
 import { systemOf } from './cli-gen/session-fs.js';
 import { macOf } from './cli-gen/host-address.js';
 import { nowMs } from './terminal-clock.js';
+import { createCrackRun } from './cracker-run.js';
 import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
 import { fetchDesktopAnswer, noteDesktopRefused } from '../../utils/desktop-answer.js';
 import { readInShell, warningUnanswered } from '../../utils/container-read.js';
@@ -292,6 +293,7 @@ export class TerminalRenderer {
         this._releaseList = null; // the held lines a release is running through (a shell that closes drops the rest)
         this._begunInShell = false; // the field held a shell line when the shell closed: the next Enter keeps it
         this._id = `network-term-${(counter += 1)}`;
+        this.crack = null; // john at `$` (cracker-run.js), made when first typed
     }
 
     // -----------------------------------------------------------------------------------------
@@ -382,6 +384,13 @@ export class TerminalRenderer {
         });
         this._on(this.form, 'submit', (e) => { e.preventDefault(); this._foldIfSmall(); this._enter(); });
         this._on(this.input, 'keydown', (e) => this._onKey(e));
+        // A soft keyboard may send no key: what it types while john runs is read and dropped
+        this._on(this.input, 'input', () => {
+            if (!this._cracking() || this.input.value === '') return;
+            const typed = this.input.value.slice(-1);
+            this.input.value = '';
+            this.crack.key(typed);
+        });
         this._on(this.input, 'input', () => { if (this.input.value !== this._tabAt) this._tabAt = null; this._tabAttr(); });
         // Ctrl+C away from the prompt stops a run (at the prompt _ctrl takes it first)
         this._on(doc, 'keydown', (e) => this._onCtrlC(e));
@@ -424,6 +433,8 @@ export class TerminalRenderer {
     unmount() {
         for (const [el, name, fn] of this._listeners) el.removeEventListener(name, fn);
         this._listeners = [];
+        this.crack?.dispose();
+        this.crack = null;
         this.suggest?.destroy();
         this.suggest = null;
         this.ctx = null;
@@ -481,14 +492,15 @@ export class TerminalRenderer {
 
     /** Ctrl+C stops the run. With text selected it is still the browser's copy. */
     _onCtrlC(e) {
-        if (e.defaultPrevented || !this._running() || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
+        if (e.defaultPrevented || !(this._running() || this._cracking()) || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
         const i = this.input;
         const win = i?.ownerDocument?.defaultView;
         if ((i && i.selectionStart !== i.selectionEnd) || String(win?.getSelection?.() ?? '') !== '') return;
         e.preventDefault();
         // As at the prompt: lines typed ahead are dropped with it. The Stop button only ends the run
         if (this._wait) this._wait.held = [];
-        this.ctx?.stopRun();
+        if (this._cracking()) this.crack.abort();
+        else this.ctx?.stopRun();
     }
 
     /** A line typed during a run: `stop` ends it; anything else stays in the prompt with one note. */
@@ -515,8 +527,26 @@ export class TerminalRenderer {
         if (log && last?.map(s => s.text).join('') !== cleanText(note)) appendLine(log, [span(note, 'note')]);
     }
 
+    // ----- while john runs in the foreground (cracker-run.js) -----
+
+    _cracking() { return this.crack?.holding() === true; }
+
+    _crackLine(words) {
+        this.crack ??= createCrackRun({
+            ...this.options.crack,
+            print: (lines) => {
+                const log = this._log(true);
+                if (log) for (const l of lines) appendLine(log, l);
+                this._syncLog();
+            },
+            done: () => { this._release(); this._drawSuggest(); this._syncLog(); }
+        });
+        this.crack.run(words);
+    }
+
     /** A quick command tapped during a run: the note a typed line gets, and nothing else. Unplug still goes. */
     _heldByRun(offer) {
+        if (this._cracking() && offer?.action !== 'unplug') { this.crack.key(); return true; }
         if (!this._running() || offer?.action === 'unplug') return false;
         this.lines?.follow();
         this._noteRunning();
@@ -671,7 +701,7 @@ export class TerminalRenderer {
     _release() {
         const wait = this._wait;
         // During a run the held lines and presses wait for its end (draw calls this again then), so none is refused and lost
-        if (!wait || wait.busy > 0 || wait.win || this._running()) return;
+        if (!wait || wait.busy > 0 || wait.win || this._running() || this._cracking()) return;
         const held = this._endWait();
         if (!held.length || !this.root || !this.input) return;
         const draft = this.input.value;
@@ -1153,6 +1183,12 @@ export class TerminalRenderer {
     _onKey(e) {
         // An input method is composing: its keys are its own (Up, Tab and Ctrl pick and confirm there)
         if (e.isComposing || e.keyCode === 229) return;
+        // While john runs, a key is q or a status request. Tab, Escape and the browser's own chords keep their use
+        if (this._cracking() && !e.ctrlKey && !e.metaKey && !e.altKey && (String(e.key).length === 1 || /^(Enter|Arrow|Backspace)/.test(e.key))) {
+            e.preventDefault();
+            this.crack.key(e.key);
+            return;
+        }
         if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && this._ctrl(String(e.key || '').toLowerCase(), e)) return;
         if (e.key === 'ArrowUp') { e.preventDefault(); this._walk(-1); return; }
         if (e.key === 'ArrowDown') { e.preventDefault(); this._walk(1); return; }
@@ -1295,6 +1331,7 @@ export class TerminalRenderer {
         if (!this.input) return;
         // Lines typed ahead are dropped, as a terminal drops them; the request out goes on and is not said to stop
         if (this._wait) this._wait.held = [];
+        if (this._cracking()) { this.input.value = ''; this._tabAttr(); this.crack.abort(); return; }
         const text = this.input.value;
         this.input.value = '';
         this._tabAttr();
@@ -1422,6 +1459,15 @@ export class TerminalRenderer {
         // During a run a new line goes no further (a blank one does nothing, as ever); a held line waits for the run's end (_release)
         if (this._running() && this.input.value.trim() !== '') { this._enterWhileRunning(this.input.value); if (focus) this.focusPrompt(); return; }
         const text = this.input.value;
+        // john holds the prompt: a line held from before waits for it; Enter is a key like any other
+        if (this._cracking()) {
+            if (echoed) { this._waitNow().held.push(text); return; }
+            this.input.value = '';
+            this._tabAttr();
+            this.crack.key(text);
+            if (focus) this.focusPrompt();
+            return;
+        }
         // A shell never needs a session just granted: its lines run now, under its own prompt, while a win is awaited too
         if (this._shellNumber() !== null) { this._shellLine(text, { focus, echoed }); return; }
         // A line begun in a shell that has since closed was never meant for msf: it stays in the field, unrun
@@ -1455,6 +1501,7 @@ export class TerminalRenderer {
         const put = (spans) => { if (log) appendLine(log, spans); };
         const putText = (t, cls) => put([span(t, cls)]);
         const logLocal = (r) => {
+            if (r.name === 'crack.console') { this._crackLine(r.args.words); return; }
             if (r.mode) this.mode = { ...r.mode };
             for (const l of localLines(r, this.view, this.mode, this.scene)) put(l);
         };
@@ -1503,6 +1550,7 @@ export class TerminalRenderer {
                 logLocal(result);
                 markListed(this._log(false), this.view);
                 return;
+            case 'crack.console': logLocal(result); return;
             case 'clear': this._clear(); return;
             case 'panels': this.ctx?.requestSkin('gui'); return;
             case 'exit':
