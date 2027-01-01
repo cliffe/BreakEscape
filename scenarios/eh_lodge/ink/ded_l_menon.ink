@@ -24,6 +24,7 @@ VAR pq_ded_l_menon_seen = false // ink-set (reveal shown)
 VAR pq_ded_l_menon_refused = "" // client-written: "" when the hand-in landed, else the refusal code
 VAR pq_ded_l_menon_beaten = false // server-written (accused, fought, beaten; guilty)
 VAR pq_ded_l_menon_wronged = false // server-written (accused, fought, beaten; innocent)
+VAR lodge_fav_menon_off = false // Synced scenario global: a fight refused the hand-in for good; hides the offer and closes the favour task as "Too late"
 VAR pq_ded_l_menon_wants = "" // engine-written by #quest_ask:ded_l_menon: the interests clue id of the relic he asks for
 VAR pq_finale = false // server-written when the last bell, a full tide or the way down opens the finale: relic asks and hand-ins are refused from then on
 VAR ded_l_menon_questions = 0
@@ -162,7 +163,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     ~ menon_heard_noted = true
     Ravi Menon: I hear you've been asking about me. You could just ask me. #delivery: a bit stung
 // FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the tool comes with it).
-- lodge_fav_menon_yes and lodge_fav_menon_done and not pq_ded_l_menon_handed and not pq_finale and not menon_done_noted:
+- lodge_fav_menon_yes and lodge_fav_menon_done and not pq_ded_l_menon_handed and not pq_finale and not lodge_fav_menon_off and not menon_done_noted:
     ~ menon_done_noted = true
     { pq_ded_l_menon_ready:
         Ravi Menon: Great photo, that. Now hand me the piece and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
@@ -205,12 +206,12 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 * {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
 * {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold} [What's in the laptop bag? #kind:ask] -> menon_bag
 + {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
-+ {not menon_done() and not pq_finale and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
++ {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
-+ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and not lodge_fav_menon_yes and not lodge_fav_menon_no} [About that photo at the rail. #kind:help] -> menon_fav_back
-+ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [I've found what you asked for. #kind:show] -> menon_relic_give
-+ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [Where should I look for it? #kind:ask] -> menon_where
-+ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and lodge_fav_menon_no and not lodge_fav_menon_yes} [About that job: I'll do it after all. #kind:help] -> menon_fav_yes
++ {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and not lodge_fav_menon_yes and not lodge_fav_menon_no} [About that photo at the rail. #kind:help] -> menon_fav_back
++ {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [I've found what you asked for. #kind:show] -> menon_relic_give
++ {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [Where should I look for it? #kind:ask] -> menon_where
++ {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and lodge_fav_menon_no and not lodge_fav_menon_yes} [About that job: I'll do it after all. #kind:help] -> menon_fav_yes
 + {not menon_done() and pq_ded_l_menon_handed and lodge_fav_menon_done and not lodge_fav_menon_tool and not lodge_fav_menon_forfeit} [Did you have something for me? #kind:ask] -> menon_fav_tool
 + {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon #needs_reason:needs_mark] -> menon_mark
 + [I'll let you get on. #kind:leave]
@@ -566,6 +567,10 @@ Ravi Menon: This stays on me till I'm home. Nobody's taking it down to the water
     -> menon_relic_want ->
 - pq_ded_l_menon_refused == "kept":
     Ravi Menon: Fair enough. Bring it over when you're ready.
+- pq_ded_l_menon_refused == "accused":
+    // A fight closes the hand-in for good on the server: say so once, and take the offer away.
+    ~ lodge_fav_menon_off = true
+    Ravi Menon: Not after that fight. Keep it.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

@@ -131,10 +131,10 @@ flowchart TD
   lock_lodge_siobhan_pc["Siobhan's PC<br/>Password lock"]
   lock_lodge_door_log["Door controller<br/>RFID lock"]
   lock_lodge_robing_chest["Robing chest<br/>PIN lock"]
-  grant_card_default{"Technique: Default logins<br/>(granted)"}
-  grant_card_urgency{"Technique: Urgency<br/>(granted)"}
-  grant_card_leftover{"Technique: Left-behind accounts<br/>(granted)"}
-  grant_card_fixed{"Technique: Missing updates<br/>(granted)"}
+  grant_card_default{"Technique: Default account sign-in<br/>(granted)"}
+  grant_card_urgency{"Technique: Urgency pressure<br/>(granted)"}
+  grant_card_leftover{"Technique: Old-account sign-in<br/>(granted)"}
+  grant_card_fixed{"Technique: Remote exploit<br/>(granted)"}
   card_lodge_secretary_card{"Staff card<br/>(Siobhan Doyle)"}
   signin_ded_l_menon{"Ravi Menon sign-in<br/>(r.menon)"}
   signin_lodge_saltgate_maint{"Saltgate maintenance sign-in<br/>(saltgate.maint)"}
@@ -189,24 +189,24 @@ flowchart TD
   cred_src_lodge_till_slip{"Till admin printout"}
   crackpw_ded_l_barman{"Kwame Mensah password"}
   tech_forum_module{"Password-reset bypass: Threadmill Forum"}
-  cred_src_card_forum{"Field note: old forum builds"}
+  cred_src_card_forum{"Field note: Password-reset bypass"}
   tech_default_logins{"Default account sign-in"}
-  cred_src_card_default{"Technique: Default logins"}
+  cred_src_card_default{"Technique: Default account sign-in"}
   tech_missing_updates{"Remote exploit"}
-  cred_src_card_fixed{"Technique: Missing updates (The Hacker only)"}
+  cred_src_card_fixed{"Technique: Remote exploit (The Hacker only)"}
   tech_guessable_passwords{"Guessable passwords"}
   cred_src_card_guessable{"Technique: Guessable passwords"}
   tech_shared_accounts{"Shared-account sign-in"}
   tech_leftover_accounts{"Old-account sign-in"}
-  cred_src_card_leftover{"Technique: Left-behind accounts (The Hacker only)"}
+  cred_src_card_leftover{"Technique: Old-account sign-in (The Hacker only)"}
   tech_read_in_clear{"Sniff sign-ins"}
   tech_editable_admin_jobs{"Jobs anyone can change"}
   tech_urgency{"Urgency pressure"}
-  cred_src_card_urgency{"Technique: Urgency (The Con Artist only)"}
+  cred_src_card_urgency{"Technique: Urgency pressure (The Con Artist only)"}
   tech_cover_story{"Pretexting"}
-  cred_src_card_cover_story{"Technique: Cover story (The Con Artist only)"}
+  cred_src_card_cover_story{"Technique: Pretexting (The Con Artist only)"}
   tech_borrowed_authority{"Authority impersonation"}
-  cred_src_card_authority{"Technique: Borrowed authority"}
+  cred_src_card_authority{"Technique: Authority impersonation"}
   tech_fake_page{"Phishing page"}
   cred_src_card_fake_page{"Technique: Fake sign-in page"}
   admin_at_lodge_doorctl_pc{"Door controller PC<br/>Administrator session"}
@@ -530,10 +530,10 @@ flowchart TD
   lock_lodge_siobhan_pc["Siobhan's PC<br/>Password lock"]
   lock_lodge_door_log["Door controller<br/>RFID lock"]
   lock_lodge_robing_chest["Robing chest<br/>PIN lock"]
-  grant_card_default{"Technique: Default logins<br/>(granted)"}
-  grant_card_urgency{"Technique: Urgency<br/>(granted)"}
-  grant_card_leftover{"Technique: Left-behind accounts<br/>(granted)"}
-  grant_card_fixed{"Technique: Missing updates<br/>(granted)"}
+  grant_card_default{"Technique: Default account sign-in<br/>(granted)"}
+  grant_card_urgency{"Technique: Urgency pressure<br/>(granted)"}
+  grant_card_leftover{"Technique: Old-account sign-in<br/>(granted)"}
+  grant_card_fixed{"Technique: Remote exploit<br/>(granted)"}
   card_lodge_secretary_card{"Staff card<br/>(Siobhan Doyle)"}
   signin_ded_l_menon{"Ravi Menon sign-in<br/>(r.menon)"}
   signin_lodge_saltgate_maint{"Saltgate maintenance sign-in<br/>(saltgate.maint)"}
@@ -588,24 +588,24 @@ flowchart TD
   cred_src_lodge_till_slip{"Till admin printout"}
   crackpw_ded_l_barman{"Kwame Mensah password"}
   tech_forum_module{"Password-reset bypass: Threadmill Forum"}
-  cred_src_card_forum{"Field note: old forum builds"}
+  cred_src_card_forum{"Field note: Password-reset bypass"}
   tech_default_logins{"Default account sign-in"}
-  cred_src_card_default{"Technique: Default logins"}
+  cred_src_card_default{"Technique: Default account sign-in"}
   tech_missing_updates{"Remote exploit"}
-  cred_src_card_fixed{"Technique: Missing updates (The Hacker only)"}
+  cred_src_card_fixed{"Technique: Remote exploit (The Hacker only)"}
   tech_guessable_passwords{"Guessable passwords"}
   cred_src_card_guessable{"Technique: Guessable passwords"}
   tech_shared_accounts{"Shared-account sign-in"}
   tech_leftover_accounts{"Old-account sign-in"}
-  cred_src_card_leftover{"Technique: Left-behind accounts (The Hacker only)"}
+  cred_src_card_leftover{"Technique: Old-account sign-in (The Hacker only)"}
   tech_read_in_clear{"Sniff sign-ins"}
   tech_editable_admin_jobs{"Jobs anyone can change"}
   tech_urgency{"Urgency pressure"}
-  cred_src_card_urgency{"Technique: Urgency (The Con Artist only)"}
+  cred_src_card_urgency{"Technique: Urgency pressure (The Con Artist only)"}
   tech_cover_story{"Pretexting"}
-  cred_src_card_cover_story{"Technique: Cover story (The Con Artist only)"}
+  cred_src_card_cover_story{"Technique: Pretexting (The Con Artist only)"}
   tech_borrowed_authority{"Authority impersonation"}
-  cred_src_card_authority{"Technique: Borrowed authority"}
+  cred_src_card_authority{"Technique: Authority impersonation"}
   tech_fake_page{"Phishing page"}
   cred_src_card_fake_page{"Technique: Fake sign-in page"}
   admin_at_lodge_doorctl_pc{"Door controller PC<br/>Administrator session"}
@@ -934,7 +934,7 @@ flowchart TD
   rc_lodge_quay_flask_7{"Hip flask"}
   rc_lodge_quay_water_barrel_8{"Water barrel"}
   rc_npc_handler_9("Handler")
-  rc_card_fake_page_10{"Technique: Fake sign-in page"}
+  rc_card_fake_page_10{"Technique: Phishing page"}
   rc_npc_siobhan_s_desk_line_11("Siobhan's desk line")
   rc_lodge_key_safe_code_12{"Key-safe code"}
   rc_npc_net_mender_13("Net-mender")
@@ -986,7 +986,7 @@ flowchart TD
   rc_lodge_foyer_post_tray_59{"Post tray"}
   rc_lodge_foyer_lost_box_60{"Lost-property box"}
   rc_npc_gwen_pryce_61("Gwen Pryce")
-  rc_card_cover_story_62{"Technique: Cover story"}
+  rc_card_cover_story_62{"Technique: Pretexting"}
   rc_lodge_spare_card_gwen_63{"Spare staff card"}
   rc_lodge_gwen_keys_64{"Gwen's keys"}
   rc_lodge_note_store_code_65{"Gwen's slip: collection store"}
