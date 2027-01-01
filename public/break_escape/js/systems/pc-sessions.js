@@ -272,6 +272,18 @@ function accessFields(s) {
     return s && s.access === 'admin' ? { access: 'admin' } : {};
 }
 
+/**
+ * What the machine reads (`look`) and the looks done there (`looked`) from a server session
+ * entry, each only when sent: only a PC with a local service has them. Held in the entry,
+ * never in publicSession; localOf() reads them.
+ */
+function localFields(s) {
+    return {
+        ...(Array.isArray(s?.look) && s.look.length ? { look: s.look } : {}),
+        ...(Array.isArray(s?.looked) && s.looked.length ? { looked: [...s.looked] } : {})
+    };
+}
+
 /** The remote fields of a server session entry (4.4): only a remote one carries them. */
 function remoteFields(s) {
     if (!s || s.remote !== true) return { remote: false, footholdId: null, host: null };
@@ -407,6 +419,7 @@ export class PcSessions {
                 ...(s.via === 'credential' ? credentialFields(s) : {}),
                 ...tokenFields(s),
                 ...pictureFields(s),
+                ...localFields(s),
                 // A locked session carries no level (the mirror drops it at the lock, as here)
                 ...(s.locked === true ? {} : accessFields(s)),
                 restored: true,
@@ -603,6 +616,23 @@ export class PcSessions {
     }
 
     /**
+     * The session's { look?, looked? } at pcId: {} when the PC has no local service, null with
+     * no session. Not part of get() or list().
+     */
+    localOf(pcId) {
+        const s = this.sessions.get(pcId);
+        return s ? localFields(s) : null;
+    }
+
+    /** The looks done at pcId, from a look answer. False with no session held there. */
+    noteLooked(pcId, looked) {
+        const s = this.sessions.get(pcId);
+        if (!s || !Array.isArray(looked)) return false;
+        Object.assign(s, localFields({ looked }));
+        return true;
+    }
+
+    /**
      * Every session, as [{ pcId, npcId, username, displayName, via }]; a remote one also
      * carries remote: true, footholdId and host (the capture log names a remote host from it).
      */
@@ -685,6 +715,7 @@ export class PcSessions {
             npcId: body.npcId, username: body.username ?? null, displayName: body.displayName ?? null, via: body.via || 'password',
             ...pictureFields(body),
             ...accessFields(body),
+            ...localFields(body),
             ...remoteFields(body)
         };
         this._replace(pcId, session);
@@ -750,13 +781,15 @@ export class PcSessions {
         if (!pcId || !session?.npcId) return null;
         const held = {
             npcId: session.npcId, username: session.username ?? null, displayName: session.displayName ?? null,
-            via: 'technique', ...pictureFields(session), ...accessFields(session), ...remoteFields(session)
+            via: 'technique', ...pictureFields(session), ...accessFields(session), ...localFields(session), ...remoteFields(session)
         };
         // A repeat grant (core plan 5.4) changes nothing: the same copy is already held, so no sign-out or sign-in fires.
         // The server's own word (`already: true`) says it is a repeat; a real step up at the same copy (user, then admin)
         // is a new grant and is recorded as a sign-in is (R2-A1)
         const now = this.sessions.get(pcId);
         if (now && now.via === 'technique' && now.npcId === held.npcId && now.footholdId === held.footholdId) {
+            // Either kind of repeat still takes what the machine reads now
+            if (already === true || now.access === held.access) Object.assign(now, localFields(session));
             if (already === true) {
                 // Only the level may differ (a dropped `access` coming back after a refused desktop): set it in place, no events
                 if (now.access !== held.access) {
@@ -838,6 +871,7 @@ export class PcSessions {
             ...(body.route && typeof body.route === 'object' ? { route: body.route } : {}),
             ...pictureFields(body),
             ...accessFields(body),
+            ...localFields(body),
             ...remoteFields(body),
             ...relayFields(body)
         };
@@ -882,7 +916,7 @@ export class PcSessions {
         if (!body || body.success === false || !body.npcId) {
             return { ok: false, reason: 'refused', message: body?.message || 'Sign in required' };
         }
-        const session = { npcId: body.npcId, username: body.username ?? null, displayName: body.displayName ?? null, via: 'claim', ...pictureFields(body), ...accessFields(body) };
+        const session = { npcId: body.npcId, username: body.username ?? null, displayName: body.displayName ?? null, via: 'claim', ...pictureFields(body), ...accessFields(body), ...localFields(body) };
         if (guest) session.guest = true;
         this._replace(pcId, session);
         // The owner came back while the claim was in flight: workstation_owner_returned
@@ -1181,7 +1215,7 @@ export class PcSessions {
         const fields = remoteFields(session);
         // A keyboard fetch drops a desktop route too (K4): no fromPcId in the answer, none here
         if (!fields.fromPcId) { delete s.fromPcId; delete s.fromHost; }
-        Object.assign(s, fields);
+        Object.assign(s, fields, localFields(session));
         // The level follows this answer and nothing remembered: `access: 'admin'` sets it, anything
         // else (and a locked entry) has none (S5a)
         if (session.access === 'admin' && s.locked !== true) s.access = 'admin'; else delete s.access;
