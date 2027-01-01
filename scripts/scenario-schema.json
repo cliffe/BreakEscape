@@ -4229,6 +4229,7 @@
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
+        "nearThreshold": {"type": "number", "description": "SE-B: opt-in near-miss band for a linked page. A page that passed its gates and scored at or above this, but under the page's linkThreshold for this target, still misses, with linkCause weakPage and the reply replies.missWeakPage: the person got as far as the password box and backed out. Must be under every landingPages[].targets[<this id>].linkThreshold. Not with a character or serverJudge. Checked by validate_social/mail.rb."},
         "expectedLink": {
           "type": "object",
           "properties": {"brandId": {"type": "string"}, "realDomain": {"type": "string"}},
@@ -4421,7 +4422,7 @@
         },
         "replies": {
           "type": "object",
-          "description": "Reply text; the judge reads `landed`. Optional link-miss replies, each used ahead of `missed` when a link send fails for that cause, in this order: `missNoPage` (no page attached), `missWrongPerson` (the page was built for somebody else; has a built-in default), `missWrongService` (a page imitating another service), `missWrongAddress` (the right service on a look-alike address). `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
+          "description": "Reply text; the judge reads `landed`. Optional link-miss replies, each used ahead of `missed` when a link send fails for that cause, in this order: `missNoPage` (no page attached), `missWrongPerson` (the page was built for somebody else; has a built-in default), `missWrongService` (a page imitating another service), `missWeakPage` (SE-B: a page scored in the nearThreshold band; needs nearThreshold), `missWrongAddress` (the right service on a look-alike address). `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
           "properties": {
             "onMiss": {
               "type": "object",
