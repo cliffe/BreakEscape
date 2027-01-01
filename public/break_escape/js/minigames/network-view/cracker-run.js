@@ -95,8 +95,9 @@ export function createCrackRun(deps = {}) {
         const refreshed = refresh();
         const r = CC.answer(game.state, hashId, seq, answer, now());
         game.state = r.state;
-        if (aborted.delete(hashId) && r.wait > 0) game.state = { ...game.state, restorable: hashId };
+        if (aborted.delete(hashId) && (r.wait > 0 || game.state.finishedAway.includes(hashId))) game.state = { ...game.state, restorable: hashId };
         print(r.lines);
+        if (!closed && r.lines.length) game.state = CC.seenAway(game.state, hashId);
         if (r.wait !== null) (closed ? game.live?.arm : arm)?.(hashId);
         done();
         await refreshed;
@@ -166,6 +167,14 @@ export function createCrackRun(deps = {}) {
 
     game.live = { arm };
     // a new console times a wait only after a fresh keyring answer
-    if (Object.keys(game.state.started).length) refresh().then(() => { if (!closed) armAll(); });
+    if (Object.keys(game.state.started).length) {
+        refresh().then(() => {
+            if (closed) return;
+            const away = CC.takeAway(game.state);
+            game.state = away.state;
+            print(away.lines);
+            armAll();
+        });
+    }
     return { run, holding, key, abort, dispose };
 }

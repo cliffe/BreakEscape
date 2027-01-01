@@ -261,7 +261,8 @@ test('Ctrl+C: status, Session aborted, a note; --restore picks the wait up witho
     const fa = C.abort(f.state, T0 + 1000);
     assert.deepEqual(notes(fa.lines), [C.TEXT.N_ABORT_FAST]);
     const quiet = C.answer(fa.state, 'h1', 1, ANSWERS.cracked, T0 + 2000);
-    assert.deepEqual(quiet.lines, []);
+    assert.deepEqual(text(quiet.lines), 'rmorgan.hash cracked while you were away. The password is in your keyring.');
+    assert.ok(!JSON.stringify(quiet).includes(PLANTED));
     assert.equal(CM.statusOf(quiet.state.runs.h1), 'cracked');
     assert.deepEqual(text(run(quiet.state, 'john rmorgan.hash').lines).split('\n').slice(-2), [C.TEXT.NONE_LEFT, C.TEXT.N_IN_KEYRING]);
 });

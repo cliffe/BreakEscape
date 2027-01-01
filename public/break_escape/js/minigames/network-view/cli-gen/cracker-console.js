@@ -93,7 +93,9 @@ export const TEXT = Object.freeze({
     N_ALREADY: 'This hash is already being cracked with your first list. Showing that run.',
     N_BUSY: 'john is already working on this hash. Wait for its answer.',
     N_WAIT: 'Working on it: about <s>s left. Press a key for status, Ctrl+C to stop.',
-    N_ABORT_WAIT: 'Stopped. Type john --restore to pick this crack up again.',
+    N_ABORT_WAIT: 'Back at the prompt. The crack goes on; john --restore shows it again.',
+    N_BG_CRACKED: '<file> cracked while you were away. The password is in your keyring.',
+    N_BG_DONE: '<file>: the crack finished. <outcome>',
     N_ABORT_FAST: 'Stopped. If it cracks, the password still goes to your keyring.',
     N_KEYRING: 'The password is now in your keyring.',
     N_IN_KEYRING: 'Cracked. The password is in your keyring.',
@@ -156,7 +158,8 @@ export function createState({ rows = [], crackFacts = [], intelFacts = {}, home 
         runs: {},
         started: {},
         fg: null,
-        restorable: null
+        restorable: null,
+        finishedAway: [] // hashes that finished out of the foreground and have not been noted on screen
     };
     s.runs = syncRuns(s, s.rows, s.crackFacts, s.intelFacts, nowMs);
     return s;
@@ -562,6 +565,12 @@ function john(state, args, nowMs) {
     if (o.bad !== null) return result(state, [bad(fill(TEXT.UNKNOWN_OPT, { opt: clip(o.bad, 40) })), note(TEXT.N_UNKNOWN_OPT)]);
     if (o.restore) {
         const id = state.restorable;
+        const over = id && own(state.runs, id);
+        if (over && ['cracked', 'nomatch', 'needMoreFacts', 'infeasible'].includes(CM.statusOf(over))) {
+            const file = hashFiles(state).find(h => h.row.id === id);
+            return result({ ...state, restorable: null },
+                [...doneLines(state, id, nowMs, CM.statusOf(over) === 'cracked', usernameOf(file.row)), ...outcomeNotes(over)]);
+        }
         const f = id && hashFiles(state).find(h => h.row.id === id);
         if (!f) return result(state, [bad(fill(TEXT.RESTORE_MISSING, { home: state.home })), note(TEXT.N_NO_RESTORE)]);
         return startRun(state, f, [], false, nowMs, { resume: true });
@@ -577,6 +586,7 @@ function john(state, args, nowMs) {
         return result(state, [span(TEXT.NONE_LOADED), note(fill(TEXT.N_FORMAT, { fmt: salted ? 'sha512crypt' : 'NT' }))]);
     }
     if (o.show) {
+        if (state.restorable === f.row.id && CM.statusOf(own(state.runs, f.row.id)) !== 'running') state = { ...state, restorable: null };
         const cracked = CM.statusOf(own(state.runs, f.row.id)) === 'cracked';
         const user = usernameOf(f.row);
         return result(state, cracked
@@ -611,6 +621,22 @@ export function command(state, words, nowMs = 0) {
     return headTail(state, verb, split.args, split.out);
 }
 
+function awayNote(state, hashId) {
+    const run = own(state.runs, hashId);
+    const file = clip(hashFiles(state).find(f => f.row.id === hashId)?.name || 'A hash', 40);
+    const outcome = outcomeNotes(run)[0]?.[0]?.text || '';
+    return note(fill(CM.statusOf(run) === 'cracked' ? TEXT.N_BG_CRACKED : TEXT.N_BG_DONE, { file, outcome }));
+}
+
+/** The note for one hash has been drawn. */
+export const seenAway = (state, hashId) => ({ ...state, finishedAway: state.finishedAway.filter(id => id !== hashId) });
+
+/** Notes not yet drawn (the console was shut when the answer came), each given once. */
+export function takeAway(state) {
+    const lines = state.finishedAway.filter(id => own(state.runs, id)).map(id => awayNote(state, id));
+    return { state: { ...state, finishedAway: [] }, lines };
+}
+
 /** A crack answer (or a refusal body) for request `seq`. Lines only while the run is in the foreground. */
 export function answer(state, hashId, seq, body, nowMs = 0) {
     const run = own(state.runs, hashId);
@@ -631,8 +657,12 @@ export function answer(state, hashId, seq, body, nowMs = 0) {
         if (!fg) return { state: next, lines: [], wait: left, done: false };
         return { state: next, lines: left > 0 ? [note(fill(TEXT.N_WAIT, { s: String(left) }))] : [], wait: left, done: false };
     }
+    // away from the prompt: one note, and --restore can still show the run
+    if (!fg) {
+        const away = { ...next, finishedAway: [...state.finishedAway.filter(id => id !== hashId), hashId] };
+        return { state: away, lines: [awayNote(away, hashId)], wait: null, done: true };
+    }
     if (state.restorable === hashId) next = { ...next, restorable: null };
-    if (!fg) return { state: next, lines: [], wait: null, done: true };
     const user = state.fg.user;
     const lines = [...doneLines(state, hashId, nowMs, st === 'cracked', user), ...outcomeNotes(took)];
     return { state: { ...next, fg: null }, lines, wait: null, done: true };

@@ -242,3 +242,30 @@ test('a wait settled elsewhere is not posted again', async () => {
     await t.clock.advance(0);
     assert.equal(t.posts.length, 1);
 });
+
+test('a crack that ends after Ctrl+C says so once, and --restore shows it', async () => {
+    const t = setup({ answers: [{ success: true, status: 'running', readyInSeconds: 20 }, CRACKED] });
+    await t.enter('john dchen.hash');
+    t.key('c', { ctrlKey: true });
+    await t.clock.advance(20000);
+    assert.equal(t.count('dchen.hash cracked while you were away.'), 1);
+    const done = t.count('Session completed');
+    await t.enter('john --restore');
+    assert.equal(t.count('Session completed'), done + 1);
+    assert.ok(!everything(t).includes(PLANTED));
+});
+
+test('a crack that ends while the console is shut is noted once on reopening', async () => {
+    let reply;
+    const t = setup({ answers: [() => new Promise(r => { reply = r; })] });
+    await t.enter('john rmorgan.hash');
+    t.r.unmount();
+    reply(CRACKED);
+    await tick();
+    t.open();
+    await t.enter('ls ~/loot');
+    await tick();
+    await t.enter('ls ~/loot');
+    assert.equal(t.count('rmorgan.hash cracked while you were away.'), 1);
+    assert.ok(!everything(t).includes(PLANTED));
+});
