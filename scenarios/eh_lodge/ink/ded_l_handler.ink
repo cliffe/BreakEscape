@@ -58,6 +58,10 @@ VAR handler_tip_forum_seen = false
 VAR handler_tip_key_seen = false
 VAR handler_tip_deduced_seen = false
 VAR handler_errands_told = false
+VAR handler_tip_rapport_seen = false
+// Noted from a member's Tidings post (synced scenario globals): the player has opened a feed
+VAR se_intel_lodge_oduya_date = false
+VAR se_intel_lodge_hargreaves_date = false
 // The opening lesson (OPENING_LESSON_R1, DL32 redesign): the call offers it. Earning a cell runs the case's
 // onEarn.<cell> on the server, which writes who and what (literal strings; server-owned, never written here).
 // Two mappings on this phone watch who and what: the first to change sets waiting and sends one nudge text.
@@ -131,6 +135,10 @@ VAR call_is_callback = false
 - "Mei Lin Hargreaves": ~ return pq_ded_l_hargreaves_revealed or pq_ded_l_hargreaves_beaten or pq_ded_l_hargreaves_wronged or pq_ded_l_hargreaves_handed
 }
 ~ return false
+
+=== function rapport_tip_due() ===
+// Said once. It takes the Where do I start? slot while due, so the menu grows no longer
+~ return not handler_tip_rapport_seen and (se_intel_lodge_oduya_date or se_intel_lodge_hargreaves_date)
 
 === function is_old_case ===
 ~ return rite_call < 0
@@ -356,11 +364,12 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 // Said once, the first time Go below shows through a public act alone; the same words whoever was caught
 { not handler_below_told and any_public() and not way_open():
     ~ handler_below_told = true
-    From now on you can go below whenever you choose. Just say Go below. #unlock_task:lodge_ready_below
+    From now on you can go below whenever you choose. Just say Go below. #unlock_task:lodge_ready_below #complete_task:lodge_open_way
 }
 + [Nothing for now. #kind:leave] -> hub_wait
 + { lodge_lesson_off and not lodge_lesson_on and lodge_lesson_n < 3 and not (pq_seal or pq_last_bell or pq_wrong_ko_finale or pq_finale) } [Show me how the clues work. #kind:ask] -> late_opt_in
-+ [Where do I start? #kind:ask] -> tips
++ { not rapport_tip_due() } [Where do I start? #kind:ask] -> tips
++ { rapport_tip_due() } [Can I use what I find out about people? #kind:ask] -> rapport_how
 + { not pq_finale and not anyone_fought() } [How do I accuse someone? #kind:ask] -> accuse_how
 + { not pq_finale } [The tide? #kind:ask] -> tide_how
 + { not (tool_bags_text and tool_devices_text and tool_raffle_text and tool_vestry_text and tool_office_text) } [The kit? #kind:ask]
@@ -427,7 +436,7 @@ Opening the way down. Go when you're ready, and not before. #exit_conversation
 
 === below_how ===
 // Hub only, until Go below takes its place in the menu. The tracker and the undercroft door both send the player here.
-You don't, yet. Catch someone who's in on it first. When they match a line of the key, accuse them and win the fight.
+You don't, yet. Catch someone who's in on it first. When they match a line of the key, accuse them and win the fight. #set_global:lodge_below_asked:true
 Then ask me again and I'll get the way opened.
 -> hub.choices
 
@@ -479,6 +488,12 @@ Everyone gives you something back for an errand, so a gift proves nothing.
 Do one for someone in on it and they unmask, and the tide rises.
 Hold each of them up against the key. That's all my wisdom.
 ~ handler_errands_told = true
+-> hub.choices
+
+=== rapport_how ===
+// Hub only, once. Unvoiced.
+~ handler_tip_rapport_seen = true
+People post more than they mean to. Note what you find about someone, and you can bring it up when you talk to them.
 -> hub.choices
 
 === accuse_how ===
