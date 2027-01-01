@@ -2259,9 +2259,6 @@
           },
           "captureProof": [
             {
-              "dropped": "lodge_raffle_card_menon"
-            },
-            {
               "planted": "lodge_keylogger_a",
               "on": "lodge_av_dock"
             },
@@ -2318,15 +2315,7 @@
               "eventPattern": "npc_used:lodge_raffle_drum",
               "condition": "data.npcId === \"ded_l_menon\" && data.tag === \"lodge_raffle_menon\"",
               "cooldown": 0,
-              "addCapture": {
-                "targetId": "ded_l_menon",
-                "roleLabel": "Webmaster and AV",
-                "kind": "credential",
-                "address": "r.menon",
-                "host": "Members' Night raffle page",
-                "note": "Signed in on the page the raffle card points at, then scanned at the drum. The same login opens his AV laptop in the hall and his profile on the members' portal PC in the foyer."
-              },
-              "bark": "Scanned. I'd have preferred a decent HDMI cable."
+              "bark": "That isn't the lodge's website."
             },
             {
               "eventPattern": "workstation_owner_returned:lodge_av_dock",
@@ -2379,7 +2368,7 @@
             },
             {
               "_comment": "Payoff audit P1: once the server accepts the raffle login (capture_confirmed never fires for a flawed card), say where it works. Once only, so a recheck shows nothing. Appended last so mapping indices stay stable.",
-              "eventPattern": "capture_confirmed:ded_l_menon",
+              <%# retired: Menon does not sign in on the raffle page, so nothing confirms; keeps mapping index %>"eventPattern": "capture_confirmed_retired:ded_l_menon",
               "onceOnly": true,
               "cooldown": 0,
               "actions": [{ "type": "hint", "title": "Raffle card scanned", "message": "Ravi Menon's login is in Catches. It opens his AV laptop in the hall and his profile on the members' portal PC in the foyer." }]
