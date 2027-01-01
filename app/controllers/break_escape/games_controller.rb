@@ -1886,6 +1886,9 @@ module BreakEscape
             return render json: { success: false, message: validation_error },
                          status: :unprocessable_entity
           end
+          # EH1: an extra blank card (writableCards.extraBlanks) comes once, from its holder
+          blank_claim = @game.extra_blank_claim!(@collectible_item, @collectible_location, source_npc_id)
+          return render_extra_blank_claim(blank_claim, item) if %i[already refused].include?(blank_claim)
           if @collectible_item.is_a?(Hash) && @game.planted_device?(@collectible_item)
             return render json: { success: false, message: BreakEscape::NetworkAccess::DEVICE_IN_USE },
                          status: :unprocessable_entity
@@ -5156,6 +5159,10 @@ module BreakEscape
       # A key is addressed by the lock it opens; everything else by its id.
       item_id = BreakEscape::ItemIdentity.identity_candidates(item).first
       item_name = item['name']
+      # EH1: an extra blank card is found by its id alone. They share a name with each other and with
+      # the main blank, and a match by name would answer with the wrong card.
+      extra_blank = @game.writable_extra_blank_ids.include?(item_id)
+      item_name = nil if extra_blank
 
       Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{log_safe(item_type)}, id=#{log_safe(item_id)}, name=#{log_safe(item_name)}"
 
@@ -5193,7 +5200,8 @@ module BreakEscape
 
       # Check if this is a starting item first (if so, skip all other checks)
       starting_item = @game.scenario_data['startItemsInInventory']&.find do |start_item|
-        start_item['type'] == item_type && (start_item['id'] == item_id || start_item['name'] == item_name)
+        start_item['type'] == item_type &&
+          (start_item['id'] == item_id || (!extra_blank && start_item['name'] == item_name))
       end
 
       if starting_item
