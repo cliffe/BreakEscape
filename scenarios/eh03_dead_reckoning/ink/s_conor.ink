@@ -11,7 +11,7 @@ VAR tc_mark_conor = false
 VAR pq_conor_wants = ""
 VAR pq_conor_ready = false
 VAR pq_conor_handed = false
-// Kits: these roles start with a print kit, so his thank-you is a keylogger
+// Kits: these roles start with a print kit, so his thank-you is the Wi-Fi test box
 VAR s_role_examiner = false
 VAR s_role_private_eye = false
 // Start screens: the Con Artist asks in the captain's name for his toolbox key.

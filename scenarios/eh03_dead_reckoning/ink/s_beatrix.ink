@@ -255,7 +255,7 @@ Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 
 // Favour (FB3): the second request, straight after she names the keepsake. Same words whatever her role.
 === doing_ask ===
-Beatrix Lund: And the grandchildren want to see where Granny is tonight, dear, but my hands are too shaky for the little mouse.
+Beatrix Lund: And the grandchildren want to see where Gran is tonight, dear, but my hands are too shaky for the little mouse.
 Beatrix Lund: My photo with the little map is ready on my tablet. Would you post it for me? Do both, and my lock picks are yours.
 Beatrix Lund: If you've picks already, have my pizza from the galley instead. It'll put you right if you're hurt.
 -> doing_choice

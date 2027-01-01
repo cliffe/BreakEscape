@@ -37,7 +37,7 @@ VAR c_weather = false
 {
 - pq_finale:
     #exit_conversation
-    Kit Barlow: Can't talk now. Later.
+    Kit Barlow: Can't talk now, mate.
     -> DONE
 - kit_phone_told or (kit_phone_cabins and kit_key_given):
     #exit_conversation
@@ -104,9 +104,16 @@ Kit Barlow: Never. Last thing I lend anyone, that was. Go on, what is it?
 
 = ask
 { s_phone_kit_stern_light and s_phone_kit_picks: -> told }
+{ kit_asked_cabins: -> known }
 { not s_phone_kit_stern_light: -> who }
 #exit_conversation
 Kit Barlow: That's a big ask from someone I hardly know. Come and have a proper chat in the mess, then ring me back.
+-> DONE
+
+// They have talked in person, so he knows who is ringing; still not enough to sort it by phone.
+= known
+#exit_conversation
+Kit Barlow: Not over the phone, mate. Come and find me in the mess and we'll sort it.
 -> DONE
 
 // Only his own answer held: he wants something from somebody else aboard.

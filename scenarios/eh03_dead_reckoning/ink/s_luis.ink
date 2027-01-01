@@ -316,7 +316,7 @@ Luis Ferreira: You found it? #quest:luis
     }
     ~ luis_found_seen = true
     ~ luis_told = true
-    Luis Ferreira: I'm going to feed them this myself, at the rail.
+    Luis Ferreira: I'm going to feed them this at the rail.
 - else:
     { not s_fav_luis_done:
         ~ luis_found_seen = true

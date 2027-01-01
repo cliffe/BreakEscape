@@ -339,7 +339,7 @@ Joan Kettering: Let's have a look. #quest:joan
 === joan_gift ===
 ~ joan_gift_taken = true
 { s_role_technician:
-    Joan Kettering: You've got one. Have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
+    Joan Kettering: You've a keylogger already, so have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 - else:
     Joan Kettering: Have this keylogger. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 }
