@@ -106,7 +106,7 @@ class CheckApproachesTest < Minitest::Test
   def test_a_tool_from_two_people
     data = example
     quest(data, 'eryl')['reward'] = 'phish'
-    assert_refused data, 'phish: given by 2 people; no tool is given by two people in one mission'
+    assert_refused data, 'phish: given by 2 people; no reward is given by two people in one mission'
   end
 
   def test_a_hidden_enemy_needs_all_three_fields_on_each_suspects_quest
@@ -169,6 +169,23 @@ class CheckApproachesTest < Minitest::Test
     data = example
     quest(data, 'eryl')['errand'] = quest(data, 'bram')['errand']
     assert_refused data, 'Two quests are the same errand'
+  end
+
+  def test_food_is_a_reward_that_every_role_can_use
+    data = example
+    eryl = quest(data, 'eryl')
+    eryl['reward'] = 'food'
+    eryl.delete('has_it')
+    out, = run_checker(data)
+    refute_match(/^ERROR.*eryl/i, out)
+    refute_includes out, 'the reward food is not'
+  end
+
+  def test_two_people_giving_food
+    data = example
+    quest(data, 'eryl')['reward'] = 'food'
+    quest(data, 'bram')['reward'] = 'food'
+    assert_refused data, 'food: given by 2 people; no reward is given by two people in one mission'
   end
 
   def test_two_token_quests_and_two_token_finds

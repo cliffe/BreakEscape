@@ -10,7 +10,7 @@
 // 9-slice skin, pixel fonts, no radius. Every string goes in with textContent.
 
 import { registerModal } from './modal-stack.js';
-import { tierFor, belowNowView } from '../systems/deduction-strings.js';
+import { tierFor, belowNowView, deductionStrings } from '../systems/deduction-strings.js';
 import { readout } from '../systems/doom-model.js';
 
 export const RITE_STRINGS = Object.freeze({
@@ -25,6 +25,14 @@ export const RITE_STRINGS = Object.freeze({
     lostBelow: 'You are too late to stop the rite.', // the server says the night is already lost (`fed`)
     lostBecause: 'Too late because: <parts>',
     lostNext: 'Go below to see how it ends, or start the evening again.',
+    lastWrongOne: 'You have made 1 wrong accusation.',
+    lastWrong: 'You have made <n> wrong accusations.',
+    lastMistakeOne: 'You have made 1 mistake.', // when a cultist helped is part of the count
+    lastMistakes: 'You have made <n> mistakes.',
+    lastNext: 'One more mistake, here or below, <ends>.',
+    lastOnly: 'One mistake, here or below, <ends>.', // nothing made yet: the limit is one
+    lastNextNoBack: 'One more mistake <ends>.', // no X: there is no "here" to go back to
+    lastOnlyNoBack: 'One mistake <ends>.',
     littleUp: 'a little higher:',
     littleDown: 'a little lower:',
     atRite: '<name> is at the rite.',
@@ -70,12 +78,28 @@ export const triggerHasX = (trigger) => X_TRIGGERS.has(trigger);
 const fill = (text, vars) => String(text).replace(/<(\w+)>/g, (m, k) => (k in vars ? String(vars[k]) : m));
 
 /**
+ * The warning that the next mistake is the last, from the server's `lastMistake` counts ({ wrong, helped }); '' without
+ * it. `ends` is the mission's deduction string lastMistakeEnds.
+ */
+function lastMistakeSentence(counts, ends, back) {
+    if (!counts || typeof counts !== 'object') return '';
+    const wrong = Math.max(0, counts.wrong | 0);
+    const helped = Math.max(0, counts.helped | 0);
+    const n = wrong + helped;
+    const vars = { n, ends: ends || deductionStrings().lastMistakeEnds };
+    if (!n) return fill(back ? RITE_STRINGS.lastOnly : RITE_STRINGS.lastOnlyNoBack, vars);
+    const made = helped ? (n === 1 ? RITE_STRINGS.lastMistakeOne : RITE_STRINGS.lastMistakes)
+        : (n === 1 ? RITE_STRINGS.lastWrongOne : RITE_STRINGS.lastWrong);
+    return `${fill(made, vars)} ${fill(back ? RITE_STRINGS.lastNext : RITE_STRINGS.lastNextNoBack, vars)}`;
+}
+
+/**
  * The screen's content, pure. `data` is the server's answer ({ level, max, drift, start?, causes: [{ amount, reason, count }] });
  * `display` is the gauge's own readout config: a feet gauge shows the tide in feet here too.
  * `atRite` is the names of members the player unmasked and handed to; `wronged` and `helped` the player's own settled acts.
  * `strings` is the mission's `doom.riteStrings` (riteOwnStrings); without it the view is exactly today's.
  */
-export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false, everyone = false, goNote = '', strings } = {}) {
+export function riteView({ trigger, data, tiers, display, atRite = [], wronged = 0, helped = 0, lost = 0, unavailable = false, everyone = false, goNote = '', strings, ends } = {}) {
     const own = riteOwnStrings(strings);
     // own.below replaces the uncaught-cultists line (unmasked), not RITE_STRINGS.below (the tier's "Below: <tier>.")
     const R = { ...RITE_STRINGS, ...(own.title ? { title: own.title } : {}), ...(own.below ? { unmasked: own.below } : {}), ...(own.start ? { start: own.start } : {}) };
@@ -126,6 +150,8 @@ export function riteView({ trigger, data, tiers, display, atRite = [], wronged =
         sentence: fed ? R.lostNext : trigger === 'all_revealed' ? R.allUnmasked
             : !everyone && (Array.isArray(atRite) ? atRite : []).some((n) => typeof n === 'string' && n) ? R.others : R.unmasked,
         goNote: typeof goNote === 'string' ? goNote.trim() : '',
+        // lastMistakeNoBack: what the line becomes if a tide takes the X away while the screen is up
+        ...(!fed && d.lastMistake ? { lastMistakeLine: lastMistakeSentence(d.lastMistake, ends, triggerHasX(trigger)), lastMistakeNoBack: lastMistakeSentence(d.lastMistake, ends, false) } : {}),
         // The screen's own headings and button, only when the mission gives any (openRiteScreen falls back to RITE_STRINGS)
         ...(own.why || own.noCauses || own.go || own.early ? { words: { ...(own.early ? { early: own.early } : {}), ...(own.why ? { why: own.why } : {}), ...(own.noCauses ? { noCauses: own.noCauses } : {}), ...(own.go ? { go: own.go } : {}) } } : {})
     };
@@ -289,6 +315,9 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
     more.setAttribute('aria-hidden', 'true');
     more.hidden = true;
     buttons.append(more, note, go);   // the note is pinned with the button, so "Going below..." is seen too
+    // Pinned too: a phone must not have to scroll to learn that the next mistake is the last
+    const lastMistake = view.lastMistakeLine ? el('div', 'rite-line rite-last-mistake', view.lastMistakeLine) : null;
+    if (lastMistake) note.before(lastMistake);
     card.appendChild(buttons);
     const restartRow = el('div', 'rite-restart-row');
     const restart = el('button', 'rite-btn rite-restart', R.restart);
@@ -350,6 +379,7 @@ export function openRiteScreen({ doc = document, view, onGoBelow, onRestart, con
         view.hasX = false;
         if (xButton) { try { xButton.remove(); } catch (e) { /* best effort */ } xButton = null; }
         overlay.dataset.trigger = 'tide';
+        if (lastMistake && view.lastMistakeNoBack) lastMistake.textContent = view.lastMistakeNoBack;
         showEarly(view.words?.early); // the tide forced it after all
         if (note.classList.contains('rite-later')) later();
         updateMore();

@@ -1005,6 +1005,9 @@ Author-facing rules are in `README_scenario_design.md`, "Work, frustration and w
   `"phone": false`; last, the own desk under a blocking policy, a use that fails with
   `social_blocked` and goes through 5.9 as a `failed` turn-back. Another NPC's desk is never a
   candidate (`_otherDesk`), so a kiosk sign-in PC is used only when borrowed.
+- **`"socialPhoneOnly": true`** on the record: the phone or nothing. No own PC, shared PC or
+  tablet is a candidate (a borrow still is). With the phone gone the need has no source and stays
+  unmet.
 - **The phone never parks.** When the phone is taken, `s.giveUp` is cleared, so the need never
   parks for want of a source, and a dead own PC (`_deadStation`) counts nothing for an NPC with a
   phone. Only an NPC with `"phone": false` parks `off` for a dead PC, as for work.

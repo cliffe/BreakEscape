@@ -18,8 +18,8 @@ const STOOD_TICKS = 3;
 export const MYTHOS_ROOM_LINES = Object.freeze({
     noRoute: "I can't reach it. Get onto its network first.",
     cantReach: "I can't get to it from here.",
-    noTokens: 'Out of {name} tokens. You can still attack it yourself.',
-    fewTokens: 'Not enough {name} tokens for this. You can still attack it yourself.',
+    noTokens: 'Out of {name} tokens: {left} left, {need} needed. You can still attack it yourself.',
+    fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still attack it yourself.',
     notDevice: 'Nothing there for {name} to talk to.',
     notNow: 'Not now: {name} cannot be cast in the middle of this.',
     already: 'Already in. Nothing spent.',
@@ -27,7 +27,8 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     noAnswer: 'No answer from the network yet. Try again.',
     unplugged: "I can't talk to it: it isn't on the network yet."
 });
-export const line = (key, name) => MYTHOS_ROOM_LINES[key].split('{name}').join(name);
+export const line = (key, name, vars = {}) => Object.entries({ ...vars, name })
+    .reduce((text, [k, v]) => text.split(`{${k}}`).join(v), MYTHOS_ROOM_LINES[key]);
 
 const isGone = (o) => !o || o.active === false || o.visible === false || o.alpha === 0;
 
@@ -51,10 +52,10 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     const signal = fx.playSignal || playSignal;
     const later = fx.later || ((fn, ms) => w.setTimeout(fn, ms));
 
-    const say = (key) => {
+    const say = (key, vars) => {
         const name = api.mythosConfig()?.name;
         // 'already' comes as the device opens: a warning is not held until its screen closes
-        if (name) w.gameAlert?.(line(key, name), key === 'already' ? 'warning' : 'info', name, 4000);
+        if (name) w.gameAlert?.(line(key, name, vars), key === 'already' ? 'warning' : 'info', name, 4000);
     };
 
     // ---- the outlines and the pointer ----
@@ -183,7 +184,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             takeDown();
             armed = false;   // one cast, then back to the hand (not disarm(): this cast goes on)
             changed();
-            if (!reach?.ok) { if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.(); say({ no_tokens: api.mythosConfig()?.tokens > 0 ? 'fewTokens' : 'noTokens', slow: 'noAnswer' }[reach?.reason] ?? 'noRoute'); return; }
+            if (!reach?.ok) { if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.(); say({ no_tokens: api.mythosConfig()?.tokens > 0 ? 'fewTokens' : 'noTokens', slow: 'noAnswer' }[reach?.reason] ?? 'noRoute', { left: reach?.left, need: reach?.need }); return; }
             // Already broken into: the device opens as it usually would
             if (reach.session && w.handleObjectInteraction) { say('already'); w.handleObjectInteraction(obj); return; }
             try { await api.mythosOpen({ hostId, footholdId: reach.footholdId, ...(reach.others ? { others: reach.others } : {}) }); }

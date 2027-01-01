@@ -14,7 +14,7 @@
  */
 
 import { pixelLabelSize, setPixelLabel, measurePixelLabel } from './pixel-label.js';
-import { pixelFontData, GNF_NATIVE_EM } from '../../utils/pixel-text.js';
+import { pixelFontData, setPixelColour, GNF_NATIVE_EM } from '../../utils/pixel-text.js';
 
 export const MIN_SCREEN_PX = 16;
 // x4 does not fit the six labels round a 6-pin lock (measured); x3 fits every pin count and view
@@ -477,6 +477,39 @@ function solveLayout({ font, pinXs, view, measure, prev, blocked = [] }) {
     return { font, labels: placed, fallbacks, solved, nodes: startBudget - budget };
 }
 
+/**
+ * The fitted (phone) canvas: every label and leader outside the springs, pins and keyway
+ * (x 100-500, y 70-290). Names above the springs, Hook Pick left of the lock, the wrench and
+ * Key Pin under the keyway. Driver Pin and Key Pin take their part's colour instead of a
+ * leader, which would have to cross a pin.
+ */
+export function layoutClearLabels({ scale, pinXs, view, measure }) {
+    const font = layoutTextScale(scale);
+    const labels = {};
+    const add = (id, lines, x, y, leader = null, color = TEACHING_LABEL.color) => {
+        const { w, h } = measure(lines, font);
+        labels[id] = { x: Math.round(x), y: Math.round(y), w, h, lines, leader, color, pin: -1 };
+        return labels[id];
+    };
+    const size = (lines) => measure(lines, font);
+    const lo = view.left + 1, hi = view.right - 1;
+    const topY = Math.max(view.top, PIN_TOP - 4 - size(['Spring']).h);
+    const px = Math.round(pinXs[0]);
+    const spring = add('spring', ['Spring'], px - size(['Spring']).w / 2, topY);
+    spring.leader = { x1: px, y1: spring.y + spring.h, x2: px, y2: PIN_TOP };
+    add('driver', ['Driver Pin'], spring.x + spring.w + 6, topY, null, '#55aaff');
+    const shear = add('shear', ['SHEAR LINE'], hi - size(['SHEAR LINE']).w, topY);
+    shear.leader = { x1: 510, y1: shear.y + shear.h, x2: 510, y2: SHEAR_Y };
+    const hook = add('hook', ['Hook', 'Pick'], lo, 110);
+    const hx = Math.round(hook.x + hook.w / 2);
+    hook.leader = { x1: hx, y1: hook.y + hook.h, x2: hx, y2: HOOK_SHAFT_Y };
+    const wrench = add('wrench', ['Tension Wrench'], lo, KEYWAY_BOTTOM + 2);
+    const wx = WRENCH_ARM_X + 5;
+    wrench.leader = { x1: wx, y1: wrench.y, x2: wx, y2: WRENCH_UPRIGHT.y + WRENCH_UPRIGHT.h };
+    add('key', ['Key Pin'], wrench.x + wrench.w + 24, wrench.y, null, '#ff6666');
+    return { font, labels, fallbacks: 0, solved: true };
+}
+
 // A leader as crisp 2px rectangles (no antialiasing): axis-aligned in practice, a stepped
 // line in the rare diagonal case
 export function leaderRects(l) {
@@ -545,17 +578,21 @@ export class LockLabels {
             ? (lines, f) => measurePixelLabel(chars, lines, f, LABEL_PAD_X, LABEL_PAD_Y)
             : (lines, f) => pixelLabelSize(setPixelLabel(t.spring, lines, f));
         const pinXs = p.pins.map((pin) => pin.container.x);
-        const blocked = this.coveredRects(onCanvas);
-        const key = [font, chars ? 'gnf' : 'web', view.left, view.top, view.right, view.bottom, pinXs.join(','), blockedSig(blocked)].join('|');
+        const fitted = !!p._lockFitApplied?.fit;
+        const blocked = fitted ? [] : this.coveredRects(onCanvas);
+        const key = [fitted, font, chars ? 'gnf' : 'web', view.left, view.top, view.right, view.bottom, pinXs.join(','), blockedSig(blocked)].join('|');
         if (key === this._last) return null;
         this._last = key;
-        const result = layoutLockLabels({ scale, pinXs, view, measure, prev: this._result, blocked });
+        const result = fitted
+            ? layoutClearLabels({ scale, pinXs, view, measure })
+            : layoutLockLabels({ scale, pinXs, view, measure, prev: this._result, blocked });
         const wc = p.tensionWrench;
         const offX = wc ? wc.x : 0, offY = wc ? wc.y : 0;
         for (const id of Object.keys(t)) {
             const box = result.labels[id];
             const label = t[id];
             setPixelLabel(label, box.lines, result.font);
+            for (const text of label.pixelLabel.texts || []) setPixelColour(text, box.color || TEACHING_LABEL.color);
             const inWrench = id === 'wrench' || id === 'hook';
             // Whole pixels, so the text is not resampled between canvas pixels
             label.setPosition(Math.round(inWrench ? box.x - offX : box.x), Math.round(inWrench ? box.y - offY : box.y));
