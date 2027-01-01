@@ -107,7 +107,7 @@ function reducedMotion() {
 }
 
 /** The strip at the foot of the browser: every line goes in by textContent. */
-export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now', withParts = false }) {
+export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now', withParts = false, fold = null }) {
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
         if (cls) n.className = cls;
@@ -146,6 +146,56 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
     stop.addEventListener('click', (e) => { e.preventDefault?.(); onStop(); });
     buttons.append(skip, stop);
     root.append(who, line, tokens, buttons);
+    // fold: { host, onFold }. Once the run has ended, on a screen up to 500px high, the strip folds to one row
+    // at the player's first touch or focus in host outside it; "Details" opens and closes the rest. The line
+    // keeps its full text (the cut is CSS only). Never while running; a taller screen unfolds it.
+    let folded = false;
+    let ended = false;
+    let details = null;
+    let armed = null;
+    let mq = null;
+    const setFolded = (f) => {
+        folded = f;
+        root.classList.toggle('ob-mythos--folded', f);
+        details?.setAttribute('aria-expanded', String(!f));
+        try { fold?.onFold?.(f); } catch (e) { /* the strip still folds */ }
+    };
+    const disarm = () => {
+        if (!armed) return;
+        fold.host?.removeEventListener?.('pointerdown', armed, true);
+        fold.host?.removeEventListener?.('focusin', armed, true);
+        armed = null;
+    };
+    const short = () => { try { return !!mq?.matches; } catch (e) { return false; } };
+    const syncFold = () => {
+        if (!root.isConnected && ended) { disarm(); mq?.removeEventListener?.('change', syncFold); return; }
+        if (!ended || !details) return;
+        if (!short()) { disarm(); details.hidden = true; if (folded) setFolded(false); return; }
+        details.hidden = false;
+        if (folded || armed || !fold.host?.addEventListener) return;
+        const h = (e) => {
+            if (root.contains(e.target)) return;
+            disarm();
+            setFolded(true);
+        };
+        armed = h;
+        // From the next task: a focus the ending itself moves is not the player's
+        (doc.defaultView?.setTimeout || setTimeout)(() => {
+            if (armed !== h) return;
+            fold.host.addEventListener('pointerdown', h, true);
+            fold.host.addEventListener('focusin', h, true);
+        }, 0);
+    };
+    if (fold) {
+        details = el('button', 'minigame-button ob-mythos-details', 'Details');
+        details.type = 'button';
+        details.hidden = true;
+        details.setAttribute('aria-expanded', 'true');
+        details.addEventListener('click', (e) => { e.preventDefault?.(); disarm(); setFolded(!folded); });
+        buttons.append(details);
+        try { mq = doc.defaultView?.matchMedia?.('(max-height: 500px)') || null; } catch (e) { mq = null; }
+        mq?.addEventListener?.('change', syncFold);
+    }
     // The mail half: the parts of the email, one row each, so the wording judged is on screen with the result
     let partsBox = null;
     let partsTitle = null;
@@ -194,6 +244,8 @@ export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, r
             skip.hidden = true;
             stop.hidden = true;
             if (onKey) { doc.removeEventListener?.('keydown', onKey); onKey = null; }
+            ended = true;
+            syncFold();
         }
     };
 }
@@ -731,7 +783,8 @@ async function mailRun(run, state) {
         onStop: () => { stopped = true; },
         onSkip: () => { if (replyWait) skipWait = true; else { skipping = true; state.skipped = true; } },
         skipLabel: 'Skip, show the finished email',
-        withParts: true
+        withParts: true,
+        fold: { host: client.root, onFold: (f) => client.root?.classList?.toggle('mail-client--mythos-folded', f) }
     });
     client.mountFoot?.(strip.root);
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
@@ -901,7 +954,7 @@ async function mailRun(run, state) {
             client.params.onSend = (...a) => {
                 client.params.onSend = hook;
                 strip.root.remove?.();
-                client.root?.classList?.remove('mail-client--mythos');
+                client.root?.classList?.remove('mail-client--mythos', 'mail-client--mythos-folded');
                 return typeof hook === 'function' ? hook(...a) : undefined;
             };
         }

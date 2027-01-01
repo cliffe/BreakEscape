@@ -517,3 +517,39 @@ test('the network view\'s out-of-reach line names a network only when the map sh
     assert.equal(noReachLine('Server network'), "I can't reach it. No route to Server network from your links: get onto it first.");
     for (const none of [null, undefined, '', '  ']) assert.equal(noReachLine(none), "I can't reach it. Get onto its network first.");
 });
+
+test('the player\'s own press that switches it off says so; a cast, a window or Escape does not', async () => {
+    const t = setup();
+    t.cast.toggle();
+    assert.equal(t.cast.armed(), true);
+    t.cast.toggle();
+    assert.equal(t.cast.armed(), false);
+    assert.deepEqual(t.s.lines, ['Mythos is off.']);
+    // After a cast the press turns it back on, silently
+    t.s.lines.length = 0;
+    t.cast.toggle();
+    t.tap(t.pc);
+    await flush();
+    assert.equal(t.cast.armed(), false);
+    assert.ok(!t.s.lines.includes('Mythos is off.'));
+    // Put away by itself (a window opens) or by disarm/Escape: nothing
+    t.cast.toggle();
+    t.s.lines.length = 0;
+    t.w.MinigameFramework = { currentMinigame: {} };
+    t.s.tick();
+    assert.equal(t.cast.armed(), false);
+    t.w.MinigameFramework = null;
+    t.cast.arm();
+    t.cast.disarm();
+    assert.deepEqual(t.s.lines, []);
+    // A press during a cast under way cancels it without the line
+    const held = setup();
+    held.s.hold = new Promise(() => {});
+    held.cast.toggle();
+    held.tap(held.pc);
+    await flush();
+    held.s.lines.length = 0;
+    held.cast.toggle();
+    assert.equal(held.cast.armed(), false);
+    assert.deepEqual(held.s.lines, []);
+});
