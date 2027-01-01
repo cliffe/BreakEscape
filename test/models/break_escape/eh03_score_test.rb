@@ -319,11 +319,14 @@ module BreakEscape
       assert_equal ['notes', false], objects.fetch('joan_drawer').values_at('type', 'takeable')
       refute objects.fetch('joan_drawer').key?('contents')
       # SH32 (owner point 25): scenery has no text and no handled type, so it offers nothing to click.
-      %w[engine_clipboard galley_counter].each do |id|
+      %w[galley_counter].each do |id|
         obj = objects.fetch(id)
         assert_equal false, obj['takeable'], id
         %w[contents observations text].each { |k| refute obj.key?(k), "#{id} #{k}" }
       end
+      # The clipboard is read for Dev's favour: readable, but it stays where it hangs and holds nothing.
+      clipboard = objects.fetch('engine_clipboard')
+      assert_equal [false, false], [clipboard['takeable'], clipboard.key?('contents')], 'engine_clipboard'
     end
 
     # SB3: each footlocker is an unlocked container with the owner's note on top.
