@@ -4020,6 +4020,8 @@ module BreakEscape
       # was made (see capture_secrets_for_client). The capture's address, host, note and the
       # revealSecret flag are not secret and stay.
       strip_capture_secrets!(filtered)
+      # Attachment foothold: which person's computer a landed attachment takes stays on the server.
+      withhold_phish_foothold_hosts!(filtered)
 
       # S8c R1: a headless record (social.characters.*.emailRecord, a mail contact's emailRecord)
       # keeps only the shipped habits, as a room NPC does: approvesPrompts and promptPatience

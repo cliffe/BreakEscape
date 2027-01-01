@@ -1,0 +1,276 @@
+{
+  "scenario_brief": "TEST: a malicious attachment.\n\nYou are testing Brightwell Lettings. Plug your drop box into the spare wall port, read what is lying about the office, then email Priya an attachment from the mail terminal. If Priya opens it, their computer shows as Compromised on your laptop's network map. Gareth will not open it. All names and values are made up.",
+  "endGoal": "Engine test. Get Priya to open an attachment, then open their computer from the network map.",
+  "version": "1.0",
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "startRoom": "office",
+
+  "player": {
+    "id": "player",
+    "displayName": "Pentester",
+    "spriteSheet": "female_hacker_hood_v2",
+    "spriteTalk": "assets/characters/female_hacker_hood_talk.png"
+  },
+
+  "networks": {
+    "office_lan": { "name": "Brightwell office network" }
+  },
+
+  "globalVariables": {
+    "contacts_known": true,
+    "se_intel_boards_quote": false,
+    "se_intel_boiler_visit": false,
+    "phish_priya_landed": false,
+    "phish_gareth_landed": false,
+    "phish_priya_attempts": 0,
+    "phish_gareth_attempts": 0
+  },
+
+  "objectives": [
+    {
+      "aimId": "foothold",
+      "title": "Get onto a computer",
+      "description": "Somebody here will open an attachment if the email makes sense to them.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        { "taskId": "priya_landed", "title": "Email an attachment that gets opened", "type": "custom", "status": "active" }
+      ]
+    }
+  ],
+
+  "social": {
+    "people": [
+      { "id": "priya", "kind": "cast", "address": "priya.nair@brightwell.example", "forms": { "full": "Priya Nair" } },
+      { "id": "gareth", "kind": "cast", "address": "gareth.lloyd@brightwell.example", "forms": { "full": "Gareth Lloyd" } }
+    ],
+
+    "intelFacts": {
+      "boards_quote": {
+        "text": "Priya is waiting for a quote from Oakfield Print.",
+        "subject": "priya",
+        "source": "office_board",
+        "provides": [ { "type": "document", "value": "print_quote", "label": "the window board quote", "kind": "distinctive", "attachmentKind": "document" } ]
+      },
+      "boiler_visit": {
+        "text": "Gareth is waiting for the boiler engineer's report.",
+        "subject": "gareth",
+        "source": "office_board",
+        "provides": [ { "type": "document", "value": "boiler_report", "label": "the boiler report", "kind": "distinctive", "attachmentKind": "document" } ]
+      }
+    },
+
+    "templates": {
+      "from_own": { "part": "from", "text": "{account_name} <{account_address}>", "slots": [] },
+      "greet_generic": { "part": "greeting", "text": "Hello,", "slots": [] },
+      "pretext_quote": { "part": "pretext", "text": "This is Oakfield Print, with the quote you asked for on the window boards.", "slots": [],
+        "implies": [ { "type": "document", "value": "print_quote" } ], "urgency": "low" },
+      "pretext_parcel": { "part": "pretext", "text": "There is a parcel waiting for you at our depot.", "slots": [], "urgency": "low" },
+      "pretext_password": { "part": "pretext", "text": "Your email password runs out today.", "slots": [], "urgency": "high" },
+      "ask_open": { "part": "ask", "text": "The details are in the attached file.", "slots": [], "needsAttachment": "document" }
+    },
+
+    "mailClient": {
+      "accounts": [
+        { "id": "guest", "address": "sales@oakfield-print.example", "displayName": "Oakfield Print",
+          "kind": "given", "person": null, "mailbox": "guest", "spoofsFrom": true }
+      ],
+      "mailboxes": [ { "id": "guest" } ],
+      "contacts": [
+        { "id": "priya", "person": "priya", "name": "Priya Nair", "addresses": ["priya.nair@brightwell.example"], "role": "Office manager", "revealedBy": "contacts_known", "targetId": "priya" },
+        { "id": "gareth", "person": "gareth", "name": "Gareth Lloyd", "addresses": ["gareth.lloyd@brightwell.example"], "role": "Lettings", "revealedBy": "contacts_known", "targetId": "gareth" }
+      ],
+      "seededMessages": [
+        { "id": "welcome", "mailbox": "guest",
+          "from": { "name": "Test lead", "address": "lead@testers.example" },
+          "to": "sales@oakfield-print.example", "subject": "Your test address",
+          "body": "This mailbox is set up to look like one of Brightwell's suppliers. Check the office for something they are expecting.",
+          "time": "08:05", "unread": true, "folder": "inbox" }
+      ],
+      "payloadKit": [
+        { "id": "kit_quote", "label": "Quote.docx", "kind": "document" }
+      ],
+      "checklistTiming": "onSend",
+      "showRedFlagMeter": false
+    },
+
+    "phishTargets": [
+      {
+        "id": "priya",
+        "serverJudge": true,
+        "address": "priya.nair@brightwell.example",
+        "displayName": "Priya Nair",
+        "subjects": [ { "id": "s_quote", "text": "Your quote", "topic": "supplier" }, { "id": "s_action", "text": "Action needed", "topic": "general" } ],
+        "interests": { "topics": ["supplier"] },
+        "emailReplyDelay": 2,
+        "templateSets": { "from": ["from_own"], "greeting": ["greet_generic"],
+                          "pretext": ["pretext_parcel", "pretext_quote", "pretext_password"], "ask": ["ask_open"] },
+        "primedFor": { "distinctiveValues": ["print_quote"], "minDistinct": 1, "trusts": ["*"],
+                       "story": "waiting for a quote from Oakfield Print" },
+        "requiredFactors": ["pretextRelevant"],
+        "replies": { "landed": "Great, thanks. Opening it now.",
+                     "missed": "I don't know what this is about, so I haven't opened anything." },
+        "outcome": { "setGlobal": { "phish_priya_landed": true } },
+        "foothold": { "networkHost": "priya_pc", "account": "priya" }
+      },
+      {
+        "id": "gareth",
+        "serverJudge": true,
+        "address": "gareth.lloyd@brightwell.example",
+        "displayName": "Gareth Lloyd",
+        "subjects": [ { "id": "s_quote", "text": "Your quote", "topic": "supplier" }, { "id": "s_action", "text": "Action needed", "topic": "general" } ],
+        "interests": { "topics": ["lettings"] },
+        "emailReplyDelay": 2,
+        "templateSets": { "from": ["from_own"], "greeting": ["greet_generic"],
+                          "pretext": ["pretext_parcel", "pretext_quote", "pretext_password"], "ask": ["ask_open"] },
+        "primedFor": { "distinctiveValues": ["boiler_report"], "minDistinct": 1, "trusts": ["*"],
+                       "story": "never opens an attachment they did not ask for" },
+        "requiredFactors": ["pretextRelevant"],
+        "replies": { "missed": "I haven't asked anyone for a file, so I won't be opening this. If it's real, ring the office first." },
+        "outcome": { "setGlobal": { "phish_gareth_landed": true } }
+      }
+    ]
+  },
+
+  "startItemsInInventory": [
+    {
+      "type": "notes",
+      "id": "attack_laptop",
+      "name": "Attack laptop",
+      "sprite": "laptop1",
+      "takeable": true,
+      "droppable": false,
+      "laptopDesktop": true,
+      "holds": { "captures": true, "items": true },
+      "observations": "Your laptop. The network map is on it.",
+      "contents": [
+        { "type": "notes", "id": "app_map", "name": "Network map", "takeable": false, "observations": "Network map.", "laptopApp": { "kind": "network-view" } },
+        { "type": "text_file", "id": "app_catches", "name": "Catches", "takeable": false, "observations": "Catches.", "laptopApp": { "kind": "capture-log", "badge": "captures", "target": "attack_laptop" } }
+      ]
+    }
+  ],
+
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Brightwell Lettings",
+      "network": "office_lan",
+      "connections": {},
+      "objects": [
+        {
+          "type": "pc",
+          "id": "kit_dropbox",
+          "name": "Network drop box",
+          "sprite": "drop_box1",
+          "position": { "x": 2, "y": 7 },
+          "takeable": true,
+          "rogueDevice": true,
+          "observations": "Your drop box. It plugs into a wall port."
+        },
+        {
+          "type": "pc",
+          "id": "wall_port",
+          "name": "Spare wall port",
+          "sprite": "network_rack1",
+          "position": { "x": 8, "y": 7 },
+          "takeable": false,
+          "networkJack": true,
+          "jackConfirm": "Plug the drop box into this port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A spare network port. Your drop box would fit.",
+          "observations": "A spare network port on the wall."
+        },
+        {
+          "type": "notes",
+          "id": "office_board",
+          "name": "Office noticeboard",
+          "position": { "x": 4, "y": 1 },
+          "takeable": false,
+          "readable": true,
+          "readDisplay": "gameDisplay",
+          "addToNotes": true,
+          "text": "THIS WEEK\n\nWindow boards: Priya has asked Oakfield Print for a quote. It should arrive by email today.\n\nGareth is still waiting for the boiler engineer's report.\n\nFridge is being cleaned on Friday.",
+          "revealsFacts": ["boiler_visit"],
+          "observations": "The office noticeboard."
+        },
+        {
+          "type": "mail_terminal",
+          "id": "foothold_mail_terminal",
+          "name": "Mail Terminal",
+          "position": { "x": 2, "y": 3 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "Your test mailbox, set up to look like Oakfield Print.",
+          "minigameData": { "accountIds": ["guest"], "defaultAccount": "guest" }
+        },
+        {
+          "type": "pc",
+          "id": "priya_pc",
+          "name": "Priya's PC",
+          "host": "BL-DESK-01",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": false,
+          "access": { "roles": ["manager"] },
+          "observations": "Priya's computer.",
+          "contents": [
+            { "type": "text_file", "id": "priya_rents", "name": "rent arrears.txt", "takeable": false, "readable": true,
+              "text": "Rent arrears, December\n\nFlat 2, Mill Row: £640\nFlat 9, Canal Court: £415\n\nDo not send this outside the office." },
+            { "type": "text_file", "id": "priya_keys", "name": "key safe.txt", "takeable": false, "readable": true,
+              "text": "Key safe by the back door: 5823\n\nChange it when the cleaner leaves." }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "gareth_pc",
+          "name": "Gareth's PC",
+          "host": "BL-DESK-02",
+          "position": { "x": 6, "y": 5 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "loginPicker": false,
+          "access": { "roles": ["lettings"] },
+          "observations": "Gareth's computer."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "priya",
+          "displayName": "Priya Nair",
+          "npcType": "person",
+          "position": { "x": 8, "y": 3 },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "role": "manager",
+          "creds": { "username": "pnair", "password": "Test-Priya-Heron-4" },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:phish_priya_landed", "condition": "value === true", "onceOnly": true, "completeTask": "priya_landed" }
+          ]
+        },
+        {
+          "id": "gareth",
+          "displayName": "Gareth Lloyd",
+          "npcType": "person",
+          "position": { "x": 8, "y": 5 },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "behavior": { "facePlayer": true, "facePlayerDistance": 96 },
+          "role": "lettings",
+          "creds": { "username": "glloyd", "password": "Test-Gareth-Wren-8" },
+          "eventMappings": [
+            { "eventPattern": "global_variable_changed:phish_gareth_landed", "condition": "value === true", "onceOnly": true, "actions": [ { "type": "hint", "title": "Test fault", "message": "Gareth opened the file. That should not happen." } ] }
+          ]
+        }
+      ]
+    }
+  }
+}

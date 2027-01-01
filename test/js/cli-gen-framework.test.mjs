@@ -204,6 +204,28 @@ test('framework run: each refusal code, exploit/ and auxiliary/', () => {
     }
 });
 
+test('a false finding is said in the views’ words, after a check and after a run with either module', () => {
+    const sentence = 'The check shows this finding is a false positive, so no attack will work on it.';
+    const f3 = OM.findFinding(states, 'f3').finding;
+    assert.ok(plain(F.result(offer('confirm', f3.id), { success: true, finding: f3 }, states)).includes(`${sentence} Try another finding.`));
+    // After the tool's own lines, ours are the same whichever module ran
+    // The tool's lines: two for an exploit, three for an auxiliary module
+    const ours = Object.keys(kinds).map(kind => plain(F.result(runOffer(kind), { success: false, reason: 'false_positive' }, held, msfOn(kind), ENV))
+        .slice(kind === 'exploit' ? 2 : 1 + AUX_END.length));
+    assert.deepEqual(ours[0], [sentence, 'Try another finding.']);
+    assert.deepEqual(ours[1], ours[0]);
+});
+
+test('a wrong pick says in the console that the finding is real, then the views’ reason', () => {
+    for (const reason of ['wrong_class', 'wrong_family', 'wrong_product', 'wrong_version']) {
+        const why = `This finding is real. ${OM.refusalText(reason)}`;
+        for (const kind of Object.keys(kinds)) {
+            assert.ok(plain(F.result(runOffer(kind), { success: false, reason }, held, msfOn(kind), ENV)).includes(why), `${kind} ${reason}`);
+        }
+        assert.ok(plain(F.result(offer('use', fid('f1'), 'phish'), { success: false, reason }, states)).some(t => t.startsWith(why)), reason);
+    }
+});
+
 test('framework run: a wrong kind or variant names no other attack held', () => {
     for (const reason of ['wrong_class', 'wrong_family']) {
         for (const [kind, other] of [['exploit', 'default_logins'], ['auxiliary', 'missing_updates']]) {

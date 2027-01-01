@@ -2,14 +2,17 @@
  "steps":[
  {"note":"quayle, topic mode: ask what she wants, find it, hand it in; innocent, thanks and the tip, no reveal"},
  {"set":{"pq_ded_l_quayle_wants":"int_bottles"}},
- {"talk":"quayle","knot":"quayle_relic_ask","picks":[]},
+ {"note":"favours v4: the request ends on her favour; a yes answers it, the reading is done, and the hand-in pays the raffle cards once (they replace her old tip)"},
+ {"talk":"quayle","knot":"quayle_relic_ask","picks":["read them for you"]},
  {"said":["ship in a green bottle"],"notSaid":["[choice] I've found what you asked for."]},
+ {"expect":{"lodge_fav_quayle_yes":true}},
+ {"set":{"lodge_fav_quayle_done":true}},
  {"set":{"pq_ded_l_quayle_ready":true}},
  {"answer":{"quest":{"pq_ded_l_quayle_handed":true}}},
  {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},
- {"said":["You go to hand it over.","Look at that rigging","vestry reader keeps a door log"],"notSaid":["Now we can begin","Father Dagon"]},
- {"expect":{"pq_ded_l_quayle_handed":true,"pq_ded_l_quayle_seen":false}},
+ {"said":["You go to hand it over.","Your cards, dear","Look at that rigging"],"notSaid":["Now we can begin","Father Dagon","card reader in the vestry"]},
+ {"expect":{"pq_ded_l_quayle_handed":true,"pq_ded_l_quayle_seen":false,"lodge_fav_quayle_tool":true}},
  {"talk":"quayle","knot":"hub","picks":[]},
- {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything","[choice] Did you have something for me?"]},
  {"maxRun":9}
 ]}
