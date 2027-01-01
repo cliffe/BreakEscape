@@ -835,14 +835,14 @@ v_mail_targets = [
     'expectedLink' => { 'brandId' => 'quayside', 'realDomain' => 'quaysidemail.example' },
     'factorStrings' => {
       'senderTrust' => { 'fail' => "Samira: Who's this from, love? I don't know the name." },
-      'pretextRelevant' => { 'fail' => "Samira: I've no idea what this is about, love. I've a coach party to run." },
+      'pretextRelevant' => { 'fail' => "Samira: No idea what this is about. I've a coach party to run." },
       'linkCredible' => { 'fail' => "Samira: That sign-in page looks off to me. I'll leave it, thanks." }
     },
     'replies' => {
       'landed' => "Samira: Oh, thanks, love. Signing in now. If they've moved lunch again, Doreen will riot.",
       'missNoPage' => "Samira: There's no link in here, love. Where am I meant to look?",
       'missWrongService' => "Samira: That's not my webmail. I'm not typing my password into any old thing.",
-      'missWrongAddress' => "Samira: That web address is a bit off, love. I'll wait for the proper one.",
+      'missWrongAddress' => "Samira: That web address is a bit off. I'll wait for the proper one.",
       'missWrongPerson' => "Samira: That page is for some science lot, love. Nothing to do with me."
     },
     'outcome' => { 'setGlobal' => { 'v_phish_samira_landed' => true } } },
@@ -931,7 +931,7 @@ v_mail_pages = [
                    { 'id' => 'w_slips', 'slips' => true,
                      'text' => 'Youre mailbox is nearly ful. Sign in now to stop loosing messages.' }],
     'fields' => v_mail_fields,
-    'capture' => { 'address' => v_mail_addr['samira'], 'secret' => v_samira_mail, 'note' => 'Samira typed her tour mail sign-in into your webmail page.' },
+    'capture' => { 'address' => v_mail_addr['samira'], 'secret' => v_samira_mail, 'note' => 'Samira typed her tour mail sign-in into your webmail page. It also opens her inbox on the Guest PC in the lounge.' },
     'strings' => {
       'purposePass' => "✓ Page: a message about Thursday's coach is what the email promised.",
       'purposePartial' => "~ Page: a plain sign-in is believable, but it isn't the coach news the email promised.",
