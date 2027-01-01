@@ -589,7 +589,7 @@ export function installPhoneRinger(win = window) {
                     startKnot: (!outgoing && info.resume && npc.storyState) ? null : offer.knot,
                     ...((!outgoing && info.resume && npc.storyState) ? { resume: true, ...(offer.resume ? { resumeKnot: offer.knot } : {}) } : {}),
                     title: shownName(npc, null) || 'Phone',
-                    theme: npc.phoneTheme,
+                    theme: npc.inRoom ? undefined : npc.phoneTheme,   // inRoom: always the call screen
                     disableClose: !!offer.disableClose,
                     voiced: true,
                     callLabel: offer.callLabel || null,
@@ -809,7 +809,7 @@ export function installPhoneRinger(win = window) {
                     inkStoryPath: npc.storyPath,
                     startKnot: null,
                     phoneId: npc.phoneId,
-                    theme: npc.phoneTheme,
+                    theme: npc.inRoom ? undefined : npc.phoneTheme,   // inRoom: always the call screen
                     onInit: () => { if (dialled) return; dialled = true; setTimeout(dial, 0); },
                 });
             };

@@ -1,0 +1,322 @@
+{
+  "scenario_id": "test_phone_suspect",
+  "scenario_name": "Test: phoning people in the building",
+  "scenario_brief": "Engine test. Phone Nadia or Tom and watch them answer. Read the company site on the office computer for a better line. The store room is north of the corridor. Not a mission.",
+  "endGoal": "Engine test only.",
+  "startRoom": "office",
+  "startPosition": {
+    "x": 5,
+    "y": 3
+  },
+  "show_scenario_brief": "never",
+  "disableAttacks": true,
+  "globalVariables": {
+    "player_role": "",
+    "se_intel_ps_facilities_lead": false,
+    "se_intel_ps_lift_visit": false,
+    "se_intel_ps_store_code": false,
+    "se_osint_state": {}
+  },
+  "playerRoles": [
+    {
+      "id": "con_artist",
+      "name": "Con artist",
+      "summary": "You get people to let you in.",
+      "items": [
+        {
+          "type": "lockpick",
+          "id": "ps_role_0",
+          "name": "Lockpick",
+          "takeable": true,
+          "observations": "Lockpick.",
+          "puzzle_graph_unlocks": "store"
+        }
+      ]
+    },
+    {
+      "id": "technician",
+      "name": "Technician",
+      "summary": "You get machines to tell you things.",
+      "items": [
+        {
+          "type": "usb",
+          "id": "ps_role_1",
+          "name": "Hardware keylogger",
+          "takeable": true,
+          "observations": "Hardware keylogger.",
+          "sprite": "keylogger_flat"
+        }
+      ]
+    }
+  ],
+  "startItemsInInventory": [
+    {
+      "type": "phone",
+      "id": "ps_phone",
+      "name": "Your phone",
+      "takeable": true,
+      "phoneId": "player_phone",
+      "npcIds": [
+        "nadia_phone",
+        "tom_phone"
+      ],
+      "observations": "Your phone."
+    }
+  ],
+  "npcs": [
+    {
+      "id": "nadia_phone",
+      "displayName": "Nadia Rahman",
+      "npcType": "phone",
+      "phoneId": "player_phone",
+      "inRoom": "nadia",
+      "storyPath": "scenarios/test_phone_suspect/ink/nadia_phone.json",
+      "currentKnot": "start",
+      "avatar": "assets/characters/female_office_worker_headshot.png",
+      "voice": {
+        "name": "Aoede",
+        "style": "Office worker, thirties, London accent. Friendly and quick.",
+        "language": "en-GB"
+      },
+      "voiced": true,
+      "call": {
+        "knot": "call_store_code"
+      }
+    },
+    {
+      "id": "tom_phone",
+      "displayName": "Tom Ashe",
+      "npcType": "phone",
+      "phoneId": "player_phone",
+      "inRoom": "tom",
+      "storyPath": "scenarios/test_phone_suspect/ink/tom_phone.json",
+      "currentKnot": "start",
+      "avatar": "assets/characters/male_office_worker_headshot.png",
+      "voice": {
+        "name": "Puck",
+        "style": "Office worker, forties, Manchester accent. Dry and careful.",
+        "language": "en-GB"
+      },
+      "voiced": true,
+      "call": {
+        "knot": "call_store_code"
+      }
+    }
+  ],
+  "rooms": {
+    "office": {
+      "type": "room_office",
+      "door_sign": "Office",
+      "connections": {
+        "north": "corridor"
+      },
+      "npcs": [
+        {
+          "id": "nadia",
+          "displayName": "Nadia Rahman",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "storyPath": "scenarios/test_phone_suspect/ink/nadia.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Aoede",
+            "style": "Office worker, thirties, London accent. Friendly and quick.",
+            "language": "en-GB"
+          },
+          "needs": {
+            "social_media": {
+              "decayPerMin": 0.01,
+              "urgentAt": 10,
+              "initial": 100
+            }
+          },
+          "behavior": {
+            "facePlayer": false
+          },
+          "itemsHeld": [
+            {
+              "type": "phone_friendface",
+              "id": "nadia_mobile",
+              "name": "Nadia's phone",
+              "owner": "nadia",
+              "takeable": true
+            }
+          ]
+        },
+        {
+          "id": "tom",
+          "displayName": "Tom Ashe",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 5
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "storyPath": "scenarios/test_phone_suspect/ink/tom.json",
+          "currentKnot": "start",
+          "voice": {
+            "name": "Puck",
+            "style": "Office worker, forties, Manchester accent. Dry and careful.",
+            "language": "en-GB"
+          },
+          "needs": {
+            "social_media": {
+              "decayPerMin": 0.01,
+              "urgentAt": 10,
+              "initial": 100
+            }
+          },
+          "behavior": {
+            "facePlayer": false
+          },
+          "itemsHeld": [
+            {
+              "type": "phone_friendface",
+              "id": "tom_mobile",
+              "name": "Tom's phone",
+              "owner": "tom",
+              "takeable": true
+            }
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "type": "osint-workstation",
+          "id": "ps_browser",
+          "name": "Office computer",
+          "position": {
+            "x": 5,
+            "y": 2.5
+          },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "locked": false,
+          "observations": "A computer with the company website open.",
+          "minigameData": {
+            "siteIds": [
+              "company"
+            ]
+          }
+        }
+      ]
+    },
+    "corridor": {
+      "type": "hall_1x2gu",
+      "door_sign": "Corridor",
+      "connections": {
+        "south": "office",
+        "north": "store"
+      },
+      "npcs": [],
+      "objects": []
+    },
+    "store": {
+      "type": "room_it",
+      "door_sign": "Store room",
+      "locked": true,
+      "lockType": "pin",
+      "requires": "4821",
+      "connections": {
+        "south": "corridor"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "ps_shelf",
+          "name": "Shelf note",
+          "takeable": true,
+          "readable": true,
+          "text": "You got into the store room.",
+          "observations": "A note on a shelf."
+        }
+      ]
+    }
+  },
+  "social": {
+    "people": [
+      {
+        "id": "colin",
+        "kind": "cast",
+        "address": "c.webb@northgate.example",
+        "forms": {
+          "first": "Colin",
+          "full": "Colin Webb"
+        }
+      }
+    ],
+    "intelFacts": {
+      "ps_facilities_lead": {
+        "label": "Colin Webb runs facilities",
+        "text": "Colin Webb runs facilities at Northgate.",
+        "subject": "colin",
+        "source": "ps_row_colin",
+        "provides": []
+      },
+      "ps_lift_visit": {
+        "label": "Lift firm visits Friday",
+        "text": "The lift firm is due on Friday.",
+        "subject": "colin",
+        "source": "ps_note_lift",
+        "provides": []
+      }
+    },
+    "osint": {
+      "profile": "student",
+      "sites": [
+        {
+          "id": "company",
+          "name": "Northgate",
+          "url": "northgate.example",
+          "type": "company-site",
+          "pages": [
+            {
+              "id": "team",
+              "title": "Our Team",
+              "blocks": [
+                {
+                  "id": "ps_row_colin",
+                  "kind": "staff",
+                  "person": "colin",
+                  "name": "Colin Webb",
+                  "role": "Facilities lead",
+                  "address": "c.webb@northgate.example",
+                  "fact": "ps_facilities_lead"
+                }
+              ]
+            },
+            {
+              "id": "notes",
+              "title": "Building notes",
+              "blocks": [
+                {
+                  "id": "ps_note_lift",
+                  "kind": "p",
+                  "text": "Lift maintenance: the engineers are in on Friday.",
+                  "fact": "ps_lift_visit"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "friendface",
+          "name": "Friendface",
+          "url": "friendface.example",
+          "type": "social",
+          "profiles": []
+        }
+      ]
+    }
+  }
+}

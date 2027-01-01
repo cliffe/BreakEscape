@@ -2930,3 +2930,54 @@
     .messages-container .ask-noted-art::after { border-width: 3px; }
     .messages-container .ask-noted-icon { width: 24px; height: 24px; }
 }
+
+/* Ringing someone in the building (phone-ring-view.js): the phone is a banner and the room shows.
+   The container keeps its full size and its pointer events, so nothing under it can be tapped.
+   The doubled class outranks the framework's black backdrop on phones. */
+.minigame-container.phone-suspect-ringing.phone-suspect-ringing {
+    background: transparent;
+    overflow: hidden;
+}
+
+.minigame-container.phone-suspect-ringing > :not(.phone-ring-banner) {
+    visibility: hidden !important;
+}
+
+/* a child that sets its own visibility would otherwise stay on screen and tappable */
+.minigame-container.phone-suspect-ringing > :not(.phone-ring-banner) * {
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+.minigame-container .phone-ring-banner {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-sizing: border-box;
+    max-width: calc(100vw - 16px);
+    padding: 8px 8px 8px 16px;
+    background: #101820;
+    color: #e8f0f4;
+    border: 2px solid #3d5566;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    z-index: 2;
+}
+
+.minigame-container .phone-ring-banner-top { top: 8px; }
+.minigame-container .phone-ring-banner-bottom { bottom: 8px; }
+
+.minigame-container .phone-ring-banner-hangup {
+    flex-shrink: 0;
+    min-width: 96px;
+    min-height: 44px;
+    font-family: inherit;
+    font-size: 16px;
+    color: #fff;
+    background: #b3302b;
+    border: 2px solid rgba(0, 0, 0, 0.5);
+    cursor: pointer;
+}

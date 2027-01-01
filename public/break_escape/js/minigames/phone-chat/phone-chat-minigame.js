@@ -28,6 +28,7 @@ import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
 import { placeCallFromTags } from './phone-ring-config.js';
 import { startRingback, DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } from './phone-dial.js';
+import { openRingView, bannerEdge, screenFractionOf, ANSWER_BEAT_MS } from './phone-ring-view.js';
 
 // (kept in this file, not phone-ring-config: the phone tests rebuild this file with a fixed import list)
 /**
@@ -2757,12 +2758,13 @@ export class PhoneChatMinigame extends MinigameScene {
             this.ui.showConversation(npcId);
             this.ui.setCallStatus('calling');
             this._ringback = startRingback(window);
+            this._openRingView(npcId);
         }
         const decide = () => {
             this._dialTimer = null;
             if (!this.gameState?.isActive || this._ending) return;
             if (answers()) {
-                this._connectOutgoing(npcId);
+                if (this._ringView) this._pickUp(npcId); else this._connectOutgoing(npcId);
             } else if (screen) {
                 this._dialTimer = setTimeout(() => this._ringOut(), RING_OUT_MS);
             } else {
@@ -2772,7 +2774,37 @@ export class PhoneChatMinigame extends MinigameScene {
         if (screen) this._dialTimer = setTimeout(decide, DIAL_MS); else decide();
     }
 
+    /** An `inRoom` contact: shrink to the banner so the player can watch them answer. */
+    _openRingView(npcId) {
+        const npc = window.npcManager?.getNPC?.(npcId);
+        if (!npc?.inRoom || !this.container) return;
+        this._ringView = openRingView(this.container, {
+            name: window.npcManager?.contactShownName?.(npc) || npc.displayName || npcId,
+            edge: bannerEdge(screenFractionOf(npc.inRoom)),
+            onHangUp: () => this.closeConversation()
+        });
+    }
+
+    /** They picked up: the room stays on show for a beat, then the phone comes back with the story. */
+    _pickUp(npcId) {
+        this._ringback?.stop?.();
+        this._ringback = null;
+        this._ringView.pickedUp();
+        this._dialTimer = setTimeout(() => {
+            this._dialTimer = null;
+            this._endRingView();
+            if (!this.gameState?.isActive || this._ending) return;
+            this._connectOutgoing(npcId);
+        }, ANSWER_BEAT_MS);
+    }
+
+    _endRingView() {
+        this._ringView?.end();
+        this._ringView = null;
+    }
+
     _stopDial() {
+        this._endRingView();
         if (this._dialTimer) clearTimeout(this._dialTimer);
         this._dialTimer = null;
         this._ringback?.stop?.();
