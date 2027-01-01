@@ -90,11 +90,11 @@ test('a device is reached by its networkHost id', async () => {
 
 for (const [reason, want, tokens] of [
     ['no_route', "I can't reach it. Get onto its network first."],
-    ['no_tokens', 'Not enough Mythos tokens for this. You can still attack it yourself.'],
-    ['no_tokens', 'Out of Mythos tokens. You can still attack it yourself.', 0]
+    ['no_tokens', 'Not enough Mythos tokens for this: 900 left, 1200 needed. You can still attack it yourself.'],
+    ['no_tokens', 'Out of Mythos tokens: 0 left, 1200 needed. You can still attack it yourself.', 0]
 ]) {
     test(`${reason}${tokens === 0 ? ', none left' : ''}: a failing signal, the line, and no view`, async () => {
-        const t = setup({ reach: { ok: false, reason }, tokens });
+        const t = setup({ reach: { ok: false, reason, ...(reason === 'no_tokens' ? { left: tokens ?? 900, need: 1200 } : {}) }, tokens });
         t.cast.arm();
         t.tap(t.pc);
         await flush();
