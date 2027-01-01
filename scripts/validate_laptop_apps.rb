@@ -6,7 +6,7 @@
 # stays the sum of its apps' badges. Each laptopApp names a known kind,
 # sits inside a laptopDesktop laptop, and has at most one showWhen condition.
 
-LAPTOP_APP_KINDS = %w[networks network-view wifi-panel capture-log cracker rogue-ap page-builder osint-browser blank-card notebook].freeze
+LAPTOP_APP_KINDS = %w[networks network-view wifi-panel capture-log cracker rogue-ap page-builder osint-browser mail blank-card notebook].freeze
 LAPTOP_SHOW_WHEN_KEYS = %w[global item itemType arrived hasContent].freeze
 # The kinds with a content test (laptop-apps.js), the only ones hasContent can show
 LAPTOP_CONTENT_KINDS = %w[capture-log cracker page-builder blank-card].freeze
