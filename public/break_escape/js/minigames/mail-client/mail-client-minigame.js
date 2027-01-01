@@ -1060,6 +1060,11 @@ export class MailClientMinigame extends SocialOverlayScene {
             if (sendInfo.target) {
                 try { window.mailReaders?.onSent({ target: sendInfo.target, msgId: sendInfo.record?.id }); }
                 catch (err) { console.warn('mail reader failed:', err); }
+            } else {
+                // Nobody answers an unjudged contact, but one in the building still reads it
+                const contact = (this.config.contacts || []).find((c) => c && c.id === message.contactId);
+                try { window.mailReaders?.onSentToContact?.({ contact, msgId: sendInfo.record?.id }); }
+                catch (err) { console.warn('mail reader failed:', err); }
             }
             // A serverJudge target (lure judge port): the server judges the send and writes the landed
             // global; the client shows its own checklist and reply as before and never sets the global.

@@ -3940,6 +3940,8 @@
         "targetId": {"type": "string", "description": "A judged phishing target (social.phishTargets id). May be combined with `npc`: see judgedWhen"},
         "accountIds": {"type": "array", "items": {"type": "string"}},
         "npc": {"type": "string", "description": "Makes this an ink correspondent: the id of the NPC whose ink story is the email thread (README_scenario_design.md \"Ink-driven email\"). Defined by emailRecord on this contact, or an existing room or phone NPC"},
+        "inRoom": {"type": "string", "description": "A person NPC in a room: they are seen reading what the player sends, and any reply comes when they finish, never later than its own delay (systems/mail-readers.js). A contact with a targetId and no inRoom takes the target's"},
+        "readOn": {"type": "string", "enum": ["phone"], "description": "With inRoom: this person always reads on their phone, never at a desk computer"},
         "emailRecord": {
           "type": "object",
           "description": "A headless NPC record registered under `npc` (same shape as social.characters.*.emailRecord): storyPath, displayName, avatar, itemsHeld, replyDelaySeconds",

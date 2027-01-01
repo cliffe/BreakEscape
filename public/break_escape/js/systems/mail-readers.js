@@ -6,12 +6,18 @@
  * desk computer or their phone, and any reply comes forward to the moment they
  * finish. A reply is only ever brought forward, never put back.
  *
+ * An ordinary contact (`social.mailClient.contacts[]`) takes the same `inRoom` and
+ * `readOn` (onSentToContact). A contact with no `inRoom` but a `targetId` takes that
+ * phish target's link; with neither, nothing happens. Only what the player sends counts:
+ * chasers, timed emails and `# send_email` are not read.
+ *
  * An email sent while they are already reading gets its own buzz and read
  * afterwards, if there is still time before its reply is due. Nothing buzzes or
  * starts reading while the game menu has the game paused.
  *
  * Nothing here knows whether the email worked: onSent takes the target and the
- * message id, and keeps only the link, the reply time and the id. Nothing is
+ * message id (onSentToContact the contact, the id and the reply delay), and keeps
+ * only the link, the reply time and the id. Nothing is
  * saved, so after a reload a waiting reply keeps its saved time.
  *
  * The person's state, the buzz, the hold, the pose and the bubble belong to the
@@ -157,20 +163,50 @@ export class MailReaders {
 
     /** The player has sent `msgId` to `target`. Anything else passed in is ignored. */
     onSent({ target, msgId } = {}) {
-        const npcId = target?.inRoom;
+        if (!target) return;
+        // The same rule the reply job uses (the two kinds of target differ), worked out here
+        // because an unopened send has no job and must look the same as one that has.
+        this._sent(target, msgId, () => this.scheduler.replyDelayMs(typeof target.character === 'string' && target.character
+            ? { character: target.character } : { targetId: target.id }));
+    }
+
+    /**
+     * The player has sent `msgId` to an ordinary contact. `delayMs` is the delay the reply
+     * job was given; omit it for a contact nobody answers.
+     */
+    onSentToContact({ contact, msgId, delayMs } = {}) {
+        const link = this._contactLink(contact);
+        if (!link) return;
+        this._sent(link, msgId, () => {
+            if (Number.isFinite(delayMs)) return delayMs;
+            const own = contact.replyDelaySeconds;
+            return Number.isFinite(own) && own >= 0 ? own * 1000 : this.scheduler.replyDelayMs({});
+        });
+    }
+
+    // The contact's own inRoom, else that of the phish target it is also, so one person
+    // always behaves the same
+    _contactLink(contact) {
+        if (!contact) return null;
+        if (contact.inRoom) return contact;
+        if (!contact.targetId) return null;
+        const targets = this.scheduler?.scenario?.social?.phishTargets;
+        const list = Array.isArray(targets) ? targets : Object.values(targets || {});
+        return list.find(t => t?.id === contact.targetId) || null;
+    }
+
+    // link: { inRoom, readOn }. delayOf() is asked only when a new read is queued.
+    _sent(link, msgId, delayOf) {
+        const npcId = link.inRoom;
         if (typeof npcId !== 'string' || !npcId || !msgId || !this.phoneMoment) return;
         const pending = this.waiting.get(npcId);
         // A read already under way is not joined: later sends queue behind it, together
         const joins = pending?.reading ? pending.next : pending;
         if (joins) { joins.msgIds.push(msgId); return; }
         const sentAt = this.now();
-        // The same rule the reply job uses (the two kinds of target differ), worked out here
-        // because an unopened send has no job and must look the same as one that has.
-        const delay = this.scheduler.replyDelayMs(typeof target.character === 'string' && target.character
-            ? { character: target.character } : { targetId: target.id });
         const entry = {
-            msgIds: [msgId], sentAt, D: sentAt + delay, closedAt: null,
-            phoneOnly: target.readOn === 'phone', buzzed: null, reading: null
+            msgIds: [msgId], sentAt, D: sentAt + delayOf(), closedAt: null,
+            phoneOnly: link.readOn === 'phone', buzzed: null, reading: null
         };
         if (pending) pending.next = entry;
         else this.waiting.set(npcId, entry);

@@ -2,15 +2,18 @@
 
 require_relative '../../lib/break_escape/access_work' unless defined?(BreakEscape::AccessWork)
 
-# phishTargets[].inRoom: the person in a room who is seen reading what the player sends
-# (public/break_escape/js/systems/mail-readers.js). Silent unless a target sets inRoom.
+# phishTargets[].inRoom and mailClient.contacts[].inRoom: the person in a room who is seen
+# reading what the player sends (public/break_escape/js/systems/mail-readers.js).
+# Silent unless a target or contact sets inRoom (or a stray readOn).
 #
 #   error    inRoom names no person NPC in any room
 #   error    a character target's inRoom differs from its character's channels.person
 #   warning  the NPC has no needs, so they only stand still
 #   warning  the reply delay is too short for a read ever to show (mail-readers.js constants)
 #   warning  phone: false, and no computer of their own to read on (or readOn "phone")
-#   warning  readOn on a target without inRoom
+#   warning  readOn on a target or contact without inRoom
+#   error    (contacts) the contact's npc is a person in a room and inRoom names someone else
+#   error    (contacts) inRoom differs from that of the phish target named by targetId
 module ValidateSocial
   module MailReaders
     DEFAULT_DELAY = 20
@@ -34,15 +37,20 @@ module ValidateSocial
 
       targets = social['phishTargets']
       targets = targets.values if targets.is_a?(Hash)
-      linked, unlinked = Array(targets).grep(Hash).partition { |t| t.key?('inRoom') }
+      targets = Array(targets).grep(Hash)
+      client = social['mailClient']
+      contacts = client.is_a?(Hash) ? Array(client['contacts']).grep(Hash) : []
+      linked, unlinked = targets.partition { |t| t.key?('inRoom') }
       stray = unlinked.select { |t| t.key?('readOn') }.map do |t|
         "⚠️ MAIL READERS: phishTargets '#{t['id']}': readOn does nothing without inRoom"
       end
-      return stray if linked.empty?
+      return stray if linked.empty? && contacts.none? { |c| c.key?('inRoom') || c.key?('readOn') }
 
       people = room_people(ctx.json)
       characters = social['characters'].is_a?(Hash) ? social['characters'] : {}
-      stray + linked.flat_map { |t| target_issues(ctx.json, t, people, characters) }
+      by_id = targets.to_h { |t| [t['id'], t] }
+      stray + linked.flat_map { |t| target_issues(ctx.json, t, people, characters) } +
+        contacts.flat_map { |c| contact_issues(ctx.json, c, by_id[c['targetId']], people) }
     end
 
     def self.room_people(json)
@@ -56,7 +64,7 @@ module ValidateSocial
       where = "MAIL READERS: phishTargets '#{target['id']}'"
       id = target['inRoom']
       npc = people[id]
-      return ["❌ ERROR: #{where}: inRoom '#{id}' names no person NPC in any room"] unless npc
+      return [no_person(where, id)] unless npc
 
       issues = []
       character = characters[target['character']]
@@ -68,15 +76,56 @@ module ValidateSocial
                     "channels.person (#{person.inspect})"
         end
       end
+      delay = (target['character'] ? character['emailReplyDelay'] : target['emailReplyDelay']) || DEFAULT_DELAY
+      issues + read_issues(json, where, npc, delay, target['readOn'])
+    end
+
+    # `target` is the phish target the contact's targetId names, if any. A contact without
+    # inRoom takes that target's link, so the target's own checks cover it.
+    def self.contact_issues(json, contact, target, people)
+      where = "MAIL READERS: mailClient.contacts '#{contact['id']}'"
+      unless contact.key?('inRoom')
+        return [] unless contact.key?('readOn')
+        return ["⚠️ #{where}: readOn belongs on phishTargets '#{target['id']}', whose inRoom this contact takes"] \
+          if target&.key?('inRoom')
+
+        return ["⚠️ #{where}: readOn does nothing without inRoom"]
+      end
+
+      id = contact['inRoom']
+      npc = people[id]
+      return [no_person(where, id)] unless npc
+
+      issues = []
+      own = contact['npc']
+      if people.key?(own) && own != id
+        issues << "❌ ERROR: #{where}: inRoom '#{id}' differs from its npc '#{own}', who is a person in a room"
+      end
+      if contact['targetId'] && target.to_h['inRoom'] != id
+        issues << "❌ ERROR: #{where}: inRoom '#{id}' differs from phishTargets '#{contact['targetId']}' " \
+                  "inRoom (#{target.to_h['inRoom'].inspect}); set it on the target, which covers the contact too"
+      end
+      record = contact['emailRecord']
+      delay = contact['replyDelaySeconds'] || (record.is_a?(Hash) && record['replyDelaySeconds']) || DEFAULT_DELAY
+      issues + read_issues(json, where, npc, delay, contact['readOn'])
+    end
+
+    def self.no_person(where, id)
+      "❌ ERROR: #{where}: inRoom '#{id}' names no person NPC in any room"
+    end
+
+    # Whether a read by `npc` can ever be seen, for a target or a contact
+    def self.read_issues(json, where, npc, delay, read_on)
+      id = npc['id']
+      issues = []
       needs = npc['needs']
       issues << "⚠️ #{where}: '#{id}' has no needs, so they only stand still while reading" unless needs.is_a?(Hash) && !needs.empty?
-      delay = (target['character'] ? character['emailReplyDelay'] : target['emailReplyDelay']) || DEFAULT_DELAY
       if delay.is_a?(Numeric) && delay <= min_delay_seconds
         issues << "⚠️ #{where}: a reply delay of #{delay} s leaves no time for a read to show; " \
                   "it must be more than #{min_delay_seconds} s"
       end
       if npc['phone'] == false
-        if target['readOn'] == 'phone'
+        if read_on == 'phone'
           issues << "⚠️ #{where}: '#{id}' has phone: false but readOn is \"phone\", so they are never seen reading"
         elsif !own_computer?(json, npc)
           issues << "⚠️ #{where}: '#{id}' has phone: false and no computer of their own " \

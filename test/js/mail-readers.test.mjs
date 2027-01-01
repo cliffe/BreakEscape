@@ -525,3 +525,34 @@ for (const [name, set, state, nearDesk] of states) {
         assert.equal(got.nearDesk, nearDesk);
     });
 }
+
+// ── ordinary contacts ─────────────────────────────────────────────────────
+test('onSentToContact: own link, then the delay given, the contact delay, else 20 s', () => {
+    for (const [contact, delayMs, want] of [
+        [{ inRoom: 'ann', replyDelaySeconds: 40 }, 15000, 15000],
+        [{ inRoom: 'ann', replyDelaySeconds: 40 }, undefined, 40000],
+        [{ inRoom: 'ann', replyDelaySeconds: -1 }, undefined, 20000],
+        [{ inRoom: 'ann' }, undefined, 20000]
+    ]) {
+        const r = rig();
+        r.readers.onSentToContact({ contact, msgId: 'm1', delayMs, landed: true });
+        assert.deepEqual(r.readers.waiting.get('ann'), { msgIds: ['m1'], sentAt: T, D: T + want, closedAt: null, phoneOnly: false, buzzed: null, reading: null });
+    }
+});
+
+test('onSentToContact: no link, no read; an npc alone is not a link', () => {
+    const r = rig();
+    for (const contact of [null, { npc: 'ann' }, { targetId: 'nobody' }]) r.readers.onSentToContact({ contact, msgId: 'm1' });
+    r.readers.onSentToContact();
+    assert.equal(r.readers.waiting.size, 0);
+});
+
+test("onSentToContact shares the target's joining and queueing", () => {
+    const r = rig();
+    send(r, 'ann_mail', 'm1');
+    r.readers.onSentToContact({ contact: { targetId: 'ann_mail' }, msgId: 'm2' });
+    assert.deepEqual(r.readers.waiting.get('ann').msgIds, ['m1', 'm2']);
+    r.run(7000);
+    r.readers.onSentToContact({ contact: { inRoom: 'ann' }, msgId: 'm3' });
+    assert.deepEqual(r.readers.waiting.get('ann').next.msgIds, ['m3']);
+});
