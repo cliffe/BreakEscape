@@ -23,7 +23,8 @@
  *                      so the first repeated miss shows the softest rung hints[0]).
  *   preSendGate(target, message, ctx, held) -> { ok, reason, line }   (N11 runtime)
  *       held = { facts: [factId...], options: { <slotId>: <number of held options> } }
- *   dataOnlyReply(target, result) -> { text, landed, firstFail, setGlobal }  (N7)
+ *   dataOnlyReply(target, result, { priorFailures }?) -> { text, landed, firstFail, setGlobal, habit? }  (N7)
+ *   missReaction / missReplyText / onMissOf: replies.onMiss, a person's habit on an opened miss (SE-A)
  *   deriveSenderAuth(target, message, ctx) -> { read, claimedDomain, accountDomain }  (N8)
  *   computeTells(...) is internal; tells are on every EvalResult (N9).
  *   Constants: FACTOR_ORDER, CANONICAL, PRE_SEND_GATE_LINE, ATTACHMENT_STATES.
@@ -545,6 +546,63 @@ export function causeMissReply(target, result) {
 const MISS_KEY = Object.freeze({ noPage: 'missNoPage', wrongPerson: 'missWrongPerson', wrongService: 'missWrongService', wrongAddress: 'missWrongAddress' });
 
 /**
+ * SE-A: what a person does with an odd email they opened (replies.onMiss.habit). Fixed per
+ * person in the data; never varies by deal or guilt. "ignore" sends nothing back.
+ */
+export const MISS_HABITS = Object.freeze(['ignore', 'ask', 'ring', 'question', 'report']);
+
+/**
+ * The target's replies.onMiss, or null when it has none, is malformed, or the target is not a
+ * data-only client-judged target (a `character` writes its reply in ink; a `serverJudge` target
+ * is judged by the server): the runtime ignores onMiss there, as the validator reports.
+ */
+export function onMissOf(target) {
+  if (!target || isStr(target.character) || target.serverJudge === true) return null;
+  const om = target.replies && target.replies.onMiss;
+  if (!om || typeof om !== 'object' || Array.isArray(om) || !MISS_HABITS.includes(om.habit)) return null;
+  return om;
+}
+
+/**
+ * SE-A: the person's reaction to an opened email that did not land, or null (a landing, an
+ * unopened email, or no onMiss). `priorFailures` is the count of earlier failed sends to this
+ * target; an array line is indexed by it, holding at the last entry, so a second miss does not
+ * repeat the first line. Returns { habit, line, setGlobal }: line is null for "ignore" (no text
+ * whatever else is authored); setGlobal is the one miss global to set true on delivery, or null.
+ */
+export function missReaction(target, result, priorFailures = 0) {
+  if (!result || result.landed || !(result.open && result.open.opened !== false)) return null;
+  const om = onMissOf(target);
+  if (!om) return null;
+  let line = null;
+  if (om.habit !== 'ignore') {
+    const lines = Array.isArray(om.line) ? om.line.filter(isStr) : (isStr(om.line) ? [om.line] : []);
+    const n = Number.isInteger(priorFailures) && priorFailures > 0 ? priorFailures : 0;
+    line = lines.length ? lines[Math.min(n, lines.length - 1)] : null;
+  }
+  return { habit: om.habit, line, setGlobal: isStr(om.setGlobal) ? om.setGlobal : null };
+}
+
+/**
+ * SE-A: the one rule for a missed send's reply text, shared by dataOnlyReply and the mail
+ * bridge's dataOnlyText so the two never disagree. Order: the sent pretext's byChoice missed
+ * reply (passed in; only the bridge has one), the link-cause reply (causeMissReply), the
+ * person's onMiss line, replies.missed. Returns '' when the person ignores odd mail (nothing is
+ * sent back whatever else is authored), or null when none of these applies, for the caller's
+ * own fallback (the factor line or the open line).
+ */
+export function missReplyText(target, result, { byChoiceMissed = null, priorFailures = 0 } = {}) {
+  const reaction = missReaction(target, result, priorFailures);
+  if (reaction && reaction.habit === 'ignore') return '';
+  if (isStr(byChoiceMissed)) return byChoiceMissed;
+  const byCause = causeMissReply(target, result);
+  if (byCause) return byCause;
+  if (reaction && isStr(reaction.line)) return reaction.line;
+  const missed = target && target.replies && target.replies.missed;
+  return isStr(missed) ? missed : null;
+}
+
+/**
  * evaluateMessage(target, message, ctx) -> EvalResult (00 section 3).
  */
 export function evaluateMessage(target, message, ctx) {
@@ -754,26 +812,30 @@ export function preSendGate(target, message, ctx, held) {
  * setGlobal is the target's outcome.setGlobal, to apply on delivery, only on a landing.
  * A target with a character returns text null: its ink writes the reply.
  */
-export function dataOnlyReply(target, result) {
+export function dataOnlyReply(target, result, { priorFailures = 0 } = {}) {
   if (target && isStr(target.character)) {
     return { text: null, landed: !!result.landed, firstFail: result.firstFail, setGlobal: null };
   }
   let text;
+  const reaction = missReaction(target, result, priorFailures);
   if (result.landed) {
     text = pick(target && target.replies && target.replies.landed, 'Thanks, received.');
-  } else if (causeMissReply(target, result)) {
-    text = causeMissReply(target, result);
-  } else if (target && target.replies && isStr(target.replies.missed)) {
-    text = target.replies.missed; // an in-voice decline, in place of the factor's line (P3 N4)
   } else {
-    const first = result.factors.find((f) => f.mode === 'required' && !f.pass);
-    text = first ? first.reply : result.openLine;
+    // byChoice, cause, onMiss line, replies.missed (an in-voice decline, P3 N4), in one rule.
+    text = missReplyText(target, result, { priorFailures });
+    if (text === null) {
+      const first = result.factors.find((f) => f.mode === 'required' && !f.pass);
+      text = first ? first.reply : result.openLine;
+    }
   }
   const og = target && target.outcome && target.outcome.setGlobal;
-  return {
+  const out = {
     text,
     landed: !!result.landed,
     firstFail: result.firstFail,
-    setGlobal: result.landed && og ? { ...og } : null
+    // A landing sets the landed outcome only; an opened miss sets the person's miss global only.
+    setGlobal: result.landed && og ? { ...og } : (reaction && reaction.setGlobal ? { [reaction.setGlobal]: true } : null)
   };
+  if (reaction) out.habit = reaction.habit;
+  return out;
 }
