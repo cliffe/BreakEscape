@@ -1,10 +1,10 @@
-// R1 fix round (eh/plroutes-r1): the mail link log takes one flag and a wrong one burns it. It grants no casebook
-// cell since the move to topic clues, so the old closedBy route checks are gone.
+// A mistake never shuts a way in: the mail link log takes any number of wrong flags, the lodge's
+// password policy sets no attempt limit, and the reset desk's three tries come back after a wait.
+// (The file keeps its old name; the log used to burn on one wrong flag.)
 // Run with: bin/test-js test/js/lodge-proxy-log-burn-routes.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { rubySync } from './helpers/ruby-preload.mjs';
@@ -14,8 +14,6 @@ const r = rubySync(['-rerb', '-e', 'srand(1); puts ERB.new(STDIN.read).result(bi
     { input: readFileSync(join(root, 'scenarios/eh_lodge/scenario.json.erb'), 'utf8'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
 assert.equal(r.status, 0, r.stderr);
 const sc = JSON.parse(r.stdout);
-const ENGINE_BURN = 'ops_flag_burned:members_proxy';
-const BURN = 'lodge_proxy_log_burned';
 
 function findObject(id) {
     let found = null;
@@ -29,13 +27,24 @@ function findObject(id) {
     return found;
 }
 
-test('the mail link log burns on a wrong flag, under the source name the closing global is built from', () => {
+test('a wrong flag on the mail link log only says so', () => {
     const log = findObject('lodge_proxy_log');
     assert.ok(log, 'lodge_proxy_log exists');
-    assert.equal(log.minigameData.burnOnWrongFlag, true);
-    assert.equal(`ops_flag_burned:${log.minigameData.logSource}`, ENGINE_BURN);
-    assert.equal(typeof log.minigameData.instructionText, 'string');
-    assert.match(log.minigameData.instructionText, /wrong one locks the log/, 'the instruction warns it is one try');
-    assert.equal(sc.globalVariables[ENGINE_BURN], false, 'the engine burn global is declared, starting false');
-    assert.equal(sc.globalVariables[BURN], false, 'the closing global is declared, starting false');
+    const data = log.minigameData;
+    assert.equal(data.burnOnWrongFlag, undefined);
+    assert.equal(data.burnMessage, undefined);
+    assert.doesNotMatch(data.instructionText, /locks the log|one flag/);
+    for (const key of ['named', 'unnamed']) {
+        const note = data.wrongNotes?.[key];
+        assert.ok(typeof note === 'string' && note.length > 0 && note.length <= 200, `wrongNotes.${key}`);
+    }
+    assert.equal(sc.globalVariables[`ops_flag_burned:${data.logSource}`], undefined);
+    assert.equal(sc.globalVariables.lodge_proxy_log_burned, undefined);
+});
+
+test('no password or reset desk limit is permanent', () => {
+    assert.equal(sc.policies.lodge_default.maxAttempts, undefined);
+    const desk = sc.helpdesks.lodge_desk;
+    assert.equal(desk.onFailGlobal, undefined);
+    assert.equal(desk.maxTries, 3);
 });

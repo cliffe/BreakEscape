@@ -1741,11 +1741,10 @@
                 "logSource": "members_proxy",
                 "anomaly": { "rowId": "s1" },
                 "flagActionLabel": "Flag it",
-                "instructionText": "Click the row where one click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM. The office allows one flag: a wrong one locks the log.",
+                "instructionText": "Click the row where one click came before the notice went out. Flag that row to save it as a lead, then press CONFIRM.",
                 "flagCue": true,
-                "burnOnWrongFlag": true,
-                "burnMessage": "Wrong row. The office won't take another flag from you.",
                 "flaggedNote": "Flagged. Someone opened it before the notice went out.",
+                "wrongNotes": {"named": "Wrong row: it doesn't show a click made before the notice went out.", "unnamed": "Wrong row: it doesn't show a click made before the notice went out."},
                 "flagActions": [ { "type": "set_global", "key": "lodge_proxy_log_done", "value": true } ]
               }
             },
@@ -8936,13 +8935,12 @@ CREDITS
     }
   },
   "policies": {
-    "lodge_default": { "autoLockMin": null, "maxAttempts": 8, "usb": "allowed", "social": "allowed" }
+    "lodge_default": { "autoLockMin": null, "usb": "allowed", "social": "allowed" }
   },
   "helpdesks": {
     "lodge_desk": {
       "npc": "ded_l_secretary_line",
       "phoneLine": "ded_l_secretary_line",
-      "onFailGlobal": "lodge_reset_burned",
       "verify": "questions",
       "questions": ["staff_no", "manager"],
       "minCorrect": 2,
@@ -9423,8 +9421,6 @@ CREDITS
     "lodge_away_ded_l_secretary": false,
     "lodge_away_ded_l_menon": false,
     "lodge_pair_office_said": false,
-    "ops_flag_burned:members_proxy": false,
-    "lodge_proxy_log_burned": false,
     "lodge_eddie_met": false,
     "lodge_eddie_go": false,
     "lodge_eddie_left_bar": false,
@@ -9740,14 +9736,6 @@ CREDITS
       "on": "global_variable_changed:pq_last_bell",
       "where": { "value": true },
       "actions": [ { "type": "open_rite", "trigger": "auto" } ]
-    },
-    {
-      "id": "t_lodge_pq_proxy_log_burn",
-      "_why": "R1 m1: the proxy log's one-try burn (engine global ops_flag_burned:members_proxy, whose colon no trigger condition or DL7 gate can name) is copied to a plain global, so the three proxy-log routes can close on it (closedBy) and the grant above is gated on it.",
-      "on": "global_variable_changed:ops_flag_burned:members_proxy",
-      "where": { "value": true },
-      "once": true,
-      "actions": [ { "type": "set_global", "key": "lodge_proxy_log_burned", "value": true } ]
     },
     {
       "id": "t_lodge_lure_quayle_1", "on": "item_dropped:lodge_lv_quayle_1", "where": { "into": { "present": false } }, "once": false,
