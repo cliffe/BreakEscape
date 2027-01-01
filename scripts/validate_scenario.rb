@@ -13909,11 +13909,6 @@ def check_player_roles(json_data)
   issues
 end
 
-# Mythos at a person (networkView.assistant.people, playerRoles[].assistantUses; MYTHOS_PEOPLE.md 6.2).
-# assistantUses counts only where people is true: a people-only role elsewhere would get a Mythos that
-# still hacks machines, so it is an error. A role that sets the tokens global needs it declared, or the
-# count is ignored. A role that starts above the default with no assistantUses gets that many tokens for
-# machines: a warning, since it is usually a people role that forgot its uses.
 # A feed profile's `npc` (Mythos at a person): a room NPC, and at most one profile per NPC.
 def check_profile_npcs(json_data)
   social = json_data.is_a?(Hash) ? json_data['social'] : nil
@@ -13950,6 +13945,11 @@ def assistant_tokens_global(json_data)
   assistant.is_a?(Hash) && assistant['tokensGlobal'].is_a?(String) ? assistant['tokensGlobal'] : nil
 end
 
+# Mythos at a person (networkView.assistant.people, playerRoles[].assistantUses; MYTHOS_PEOPLE.md 6.2).
+# assistantUses counts only where people is true: a people-only role elsewhere would get a Mythos that
+# still hacks machines, so it is an error. A role that sets the tokens global needs it declared, or the
+# count is ignored. A role that starts above the default with no assistantUses gets that many tokens for
+# machines: a warning, since it is usually a people role that forgot its uses.
 def check_assistant_uses(json_data)
   return [] unless json_data.is_a?(Hash) && json_data['playerRoles'].is_a?(Array)
 
@@ -13960,10 +13960,11 @@ def check_assistant_uses(json_data)
   people = assistant && assistant['people'] == true
   tokens_global = assistant_tokens_global(json_data)
   declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
-  default_start = if tokens_global && declared[tokens_global].is_a?(Numeric) then declared[tokens_global]
-                  elsif assistant && assistant['tokens'].is_a?(Integer) then assistant['tokens']
-                  else 3200
-                  end
+  default_start =
+    if tokens_global && declared[tokens_global].is_a?(Numeric) then declared[tokens_global]
+    elsif assistant && assistant['tokens'].is_a?(Integer) then assistant['tokens']
+    else 3200
+    end
   issues = []
   json_data['playerRoles'].each_with_index do |role, idx|
     next unless role.is_a?(Hash)

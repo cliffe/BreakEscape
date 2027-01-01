@@ -34,7 +34,7 @@ import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched } from './attack-order.js';
 import { everyAttack } from './hail-mary.js';
-import { MYTHOS_LINES, fillLine, largestCost, canStart, outLine, withTopUps, tokensText } from './mythos.js';
+import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
@@ -633,7 +633,7 @@ export class MapRenderer extends PanelsRenderer {
             el.setAttribute('aria-label', fillLine('helpButton', { name: a.name }));
             el.title = fillLine('helpButton', { name: a.name });
         });
-        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, MYTHOS_LINES.help)); el.hidden = !open; });
+        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, helpText(a))); el.hidden = !open; });
     }
 
     /** While it runs, only Stop (and Unplug, the switch and X) can be pressed. */
