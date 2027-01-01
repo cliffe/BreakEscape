@@ -56,6 +56,13 @@ const cases = [
   ['rushed, minDistinct 1', rushed({ primedFor: { distinctiveValues: ['a'], minDistinct: 1 } }), /minDistinct is 1/, E],
   ['rushed, no high template', rushed({ templateSets: sets('ask_medium') }), /none of the target's pretext or ask templates is high urgency/, W],
   ['gates, nothing over the limit', gates({ templateSets: sets('ask_medium') }), /no pretext or ask template of the target goes over medium/, W],
+  ['gates with boostIfGlobal naming urgency', gates({ boostIfGlobal: { g: 'urgencyCalibrated' } }), /are ignored/, W],
+  ['gates with urgency advisory', gates({ advisoryFactors: ['urgencyCalibrated'] }), /are ignored/, W],
+  ['gates with urgency advisory in factors', gates({ factors: [{ id: 'urgencyCalibrated', mode: 'advisory' }] }), /are ignored/, W],
+  ['gates with urgency required in factors', gates({ factors: [{ id: 'urgencyCalibrated', mode: 'required' }] }), null],
+  ['gates, boostIfGlobal naming another factor', gates({ boostIfGlobal: { g: 'pretextRelevant' } }), null],
+  ['gates on a character target', gates({ character: 'c' }), /on_email ink must handle email_first_fail == urgencyCalibrated/, W],
+  ['rushed on a character target', rushed({ character: 'c' }), null],
 ];
 
 let results;
@@ -80,5 +87,49 @@ cases.forEach(([name, , expected, mark], i) => {
     assert.equal(out.length, 1, out.join('\n'));
     assert.ok(out[0].startsWith(mark), out[0]);
     assert.match(out[0], expected);
+  });
+});
+
+// JSON.stringify writes 2.0 as 2, so the Float is put in on the Ruby side.
+test('urgency lint: rushed with minDistinct written as 2.0', { skip }, () => {
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
+    require 'json'
+    t = JSON.parse(${JSON.stringify(JSON.stringify(rushed()))})
+    t['primedFor']['minDistinct'] = 2.0
+    json = { 'social' => { 'templates' => JSON.parse(${JSON.stringify(JSON.stringify(templates))}) } }
+    ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'])
+    puts JSON.generate(ValidateSocial::Mail.target_urgency(ctx, t, 't'))`;
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(JSON.parse(r.stdout.trim().split('\n').pop()), []);
+});
+
+// The closed-target decoy: a rushed person needs one detail fewer, so the decoy must carry none.
+const decoyTemplates = {
+  ...templates,
+  pre_none: { part: 'pretext', urgency: 'low' },
+  pre_one: { part: 'pretext', urgency: 'low', implies: [{ value: 'a' }] },
+  pre_two: { part: 'pretext', urgency: 'low', implies: [{ value: 'a' }, { value: 'b' }] },
+};
+const closed = (pretext, over = {}) => rushed({ templateSets: { pretext, ask: ['ask_high'] }, ...over });
+const decoyCases = [
+  ['rushed, decoy one detail short', closed(['pre_one', 'pre_two']), true],
+  ['rushed, decoy with no detail', closed(['pre_none', 'pre_two']), false],
+  ['not rushed, decoy one detail short', closed(['pre_one', 'pre_two'], { urgency: {} }), false],
+  ['rushed but no high template', closed(['pre_one', 'pre_two'], { templateSets: { pretext: ['pre_one', 'pre_two'], ask: ['ask_low'] } }), false],
+  ['rushed on serverJudge', closed(['pre_one', 'pre_two'], { serverJudge: true }), false],
+];
+decoyCases.forEach(([name, target, flagged]) => {
+  test(`decoy lint: ${name}`, { skip }, () => {
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
+      require 'json'
+      tpls = JSON.parse(${JSON.stringify(JSON.stringify(decoyTemplates))})
+      json = { 'social' => { 'templates' => tpls } }
+      ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'])
+      puts JSON.generate(ValidateSocial::Mail.closed_target_decoy(ctx, JSON.parse(${JSON.stringify(JSON.stringify(target))}), tpls, 't'))`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env });
+    assert.equal(r.status, 0, r.stderr);
+    const out = JSON.parse(r.stdout.trim().split('\n').pop());
+    assert.equal(out.length, flagged ? 1 : 0, out.join('\n'));
   });
 });

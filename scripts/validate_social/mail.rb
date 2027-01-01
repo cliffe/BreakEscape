@@ -458,6 +458,10 @@ module ValidateSocial
       return [] if distinct.empty?
 
       min = primed['minDistinct'].is_a?(Numeric) && primed['minDistinct'] > 0 ? primed['minDistinct'] : 1
+      # A rushed person passes one detail short on a high-urgency send, so the decoy must allow for that.
+      if t.dig('urgency', 'rushed') == true && t['serverJudge'] != true && urgency_levels(t, tpls).include?('high')
+        min = [min - 1, 1].max
+      end
       meta = value_meta(ctx)
       has_decoy = pretexts.any? { |tpl| pretext_distinct_reach(tpl, distinct, meta) < min }
       return [] if has_decoy
@@ -571,7 +575,9 @@ module ValidateSocial
         return [err("#{at}.rushed is set but the target does not require pretextRelevant, so no detail is needed for the rush to stand in for")]
       end
       p = t['primedFor'].is_a?(Hash) ? t['primedFor'] : {}
-      need = p['minDistinct'].is_a?(Integer) && p['minDistinct'].positive? ? p['minDistinct'] : 1
+      # JSON 2.0 parses to a Float here and to the integer 2 in the browser.
+      m = p['minDistinct']
+      need = m.is_a?(Numeric) && m.positive? && m == m.to_i ? m.to_i : 1
       if list(p['distinctiveValues']).empty?
         issues << err("#{at}.rushed is set but primedFor.distinctiveValues is empty, so the pretext needs no distinctive detail")
       elsif need < 2
@@ -591,6 +597,12 @@ module ValidateSocial
         return [err("#{at}.gates is set but #{why}, so there is no urgency limit to go over")]
       end
       issues = []
+      if names_urgency_as_optional?(t)
+        issues << warn_("#{at}.gates makes urgencyCalibrated required; boostIfGlobal/advisoryFactors naming it are ignored")
+      end
+      if t.key?('character')
+        issues << warn_("#{at}.gates is set on a character target; its on_email ink must handle email_first_fail == urgencyCalibrated")
+      end
       fs = t['factorStrings'].is_a?(Hash) && t['factorStrings']['urgencyCalibrated'].is_a?(Hash) ? t['factorStrings']['urgencyCalibrated'] : {}
       if blank?(fs['fail'])
         issues << err("#{where_fs(at)}.fail is missing; a careful person (urgency.gates) needs their own line for why the pressure put them off")
@@ -599,6 +611,13 @@ module ValidateSocial
         issues << warn_("#{at}.gates is set but no pretext or ask template of the target goes over #{max}, so the gate never fails a send")
       end
       issues
+    end
+
+    # Whether the target's boostIfGlobal or an advisory listing names urgencyCalibrated.
+    def self.names_urgency_as_optional?(t)
+      boost = t['boostIfGlobal'].is_a?(Hash) ? t['boostIfGlobal'].values : []
+      (boost + list(t['advisoryFactors'])).include?('urgencyCalibrated') ||
+        hash_list(t['factors']).any? { |f| f['id'] == 'urgencyCalibrated' && f['mode'] != 'required' }
     end
 
     def self.where_fs(at)
