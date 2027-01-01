@@ -11,7 +11,8 @@
  * - A post's fact entry is merged into the live gameScenario.social.intelFacts before the post is
  *   listed, so grantFact, the intel board and the evidence note read it as any other fact.
  * - npc_posted:<npcId> { npcId, postId, index, site, person } fires for a live post; an open osint
- *   browser re-renders on it.
+ *   browser re-renders on it. `hidden: true` marks a post nobody sees (hideIf): no toast, and the
+ *   phone does not count it.
  * - A toast "<name> posted on <site name>" shows when the poster's profile is shown on that site
  *   now (profileShown), visit or not, unless social.osint.postToasts is false. It names who and
  *   where, never the post or its fact. Plain text. When a held Friendface phone can show the post
@@ -314,10 +315,12 @@ export class SocialFeed {
                 data.replyTo = post.replyTo;
                 for (const k of REPLY_IDS) if (isStr(entry[k])) data[k] = entry[k];
             }
+            const hidden = this._postHidden(post);
+            if (hidden) data.hidden = true;
             this.deps.emit?.(`npc_posted:${npcId}`, data);
             const shown = this.deps.profileShown;
             const needsNamed = isStr(post.replyTo) && (isStr(entry.namedPerson) || isStr(entry.namedNpc));
-            if (this.deps.toastsOn?.() !== false && !this._postHidden(post) && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
+            if (this.deps.toastsOn?.() !== false && !hidden && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
                 const site = this.deps.siteName?.(item.site) || item.site;
                 // Ids only (nothing from the post's text): what the toast's Open button needs
                 const ctx = { npcId, postId: post.id, site: item.site, person: item.person };

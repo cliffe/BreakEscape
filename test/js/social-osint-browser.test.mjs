@@ -1404,3 +1404,19 @@ test('hideIf through the real feed: a reply whose post is not stored is judged o
     assert.match(text(s), /Text of r_alone\./);
     assert.doesNotMatch(text(s), /Text of r_gone\./);
 });
+
+test('hideIf: techniques are heard only from the posts and blocks on show', () => {
+    setGlobals({ private: true });
+    const profile = social.osint.sites.find((x) => x.id === 'social').profiles.find((p) => p.person === 'pierce');
+    profile.posts = [{ id: 'm_kept', text: 'Kept.' }, { id: 'm_gone', text: 'Gone.', hideIf: 'private' }];
+    profile.blocks = [{ id: 'b_kept', text: 'Kept too.' }, { id: 'b_gone', text: 'Gone too.', hideIf: 'private' }];
+    const heard = [];
+    window.heardTechniques = { mentioned: (thing) => heard.push(thing.id) };
+    try {
+        const s = open({ feed: null });
+        openProfile(s, 'pierce');
+        assert.deepEqual([...new Set(heard)].sort(), ['b_kept', 'm_kept']);
+    } finally {
+        delete window.heardTechniques;
+    }
+});

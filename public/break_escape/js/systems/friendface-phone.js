@@ -111,7 +111,8 @@ export class FriendfacePhones {
      */
     onPosted(data) {
         const npcId = data?.npcId;
-        if (!isStr(npcId)) return false;
+        // The feed marks a post its hideIf already hides (social-feed.js): nothing new to open
+        if (!isStr(npcId) || data.hidden === true) return false;
         const owners = concernedOwners(data);
         const counted = new Set();
         let hit = false;

@@ -540,8 +540,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
                 body.appendChild(thread);
             }
         }
-        for (const post of profile.posts || []) { heard(post); this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site); }
-        for (const b of profile.blocks || []) { heard(b); this._addBlock(body, b, site); }
+        const heardIfShown = (b) => { if (entryShown(b, this.globals)) heard(b); };
+        for (const post of profile.posts || []) { heardIfShown(post); this._addBlock(body, { kind: 'post', author: profile.person, ...post }, site); }
+        for (const b of profile.blocks || []) { heardIfShown(b); this._addBlock(body, b, site); }
         wrap.appendChild(body);
         return wrap;
     }
