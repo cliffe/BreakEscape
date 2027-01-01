@@ -1029,7 +1029,7 @@
    above it (the mail, the composer with its Send bar, the send verdict and the side panels) stops short
    of it, so it covers none of them. --mail-mythos-edge is the gap under the strip. The two sizes are set
    on .mail-client (unused without a strip), so the narrow and short rules below can change them. The strip
-   is tall enough for its line and the four parts of the email; where it is not, it scrolls. */
+   is tall enough for its line and the four parts of the email; anything longer scrolls. */
 .mail-client {
     --mail-mythos-h: 176px;
     --mail-mythos-edge: 16px;
@@ -1065,20 +1065,31 @@
 }
 /* Upright phone: name and tokens share a row, the line takes the middle, the buttons sit below. */
 @media (max-width: 767px) {
-    .mail-client { --mail-mythos-h: 248px; --mail-mythos-edge: 8px; }
+    .mail-client { --mail-mythos-h: 288px; --mail-mythos-edge: 8px; }
     .mail-client .ob-mythos { padding: 6px 8px; gap: 4px 8px; }
     .mail-client .ob-mythos .ob-mythos-who { order: -2; }
     .mail-client .ob-mythos .ob-mythos-tokens { order: -1; margin-left: auto; font-size: 18px; }
     .mail-client .ob-mythos .ob-mythos-line { flex-basis: 100%; }
 }
-/* A phone on its side: the line beside the buttons, the parts below; the strip scrolls inside itself. */
+/* A phone on its side: the line beside the buttons, the parts below in two columns so all four show;
+   anything longer scrolls inside the strip. */
 @media (min-width: 768px) and (max-height: 500px) {
-    .mail-client { --mail-mythos-h: 120px; --mail-mythos-edge: 4px; }
-    .mail-client .ob-mythos { padding: 6px 8px; flex-wrap: wrap; }
-    .mail-client .ob-mythos .ob-mythos-line { flex: 1 1 0; }
+    .mail-client { --mail-mythos-h: 140px; --mail-mythos-edge: 4px; }
+    .mail-client .ob-mythos { padding: 4px 8px; gap: 2px 8px; flex-wrap: wrap; }
+    .mail-client .ob-mythos .ob-mythos-line { flex: 1 1 0; line-height: 18px; }
+    .mail-client .ob-mythos .ob-mythos-parts-title,
+    .mail-client .ob-mythos .ob-mythos-part { line-height: 18px; }
+    .mail-client:not(.mail-client--phone) .ob-mythos .ob-mythos-parts-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; }
+    /* The send verdict's button sits beside the text here, not over its last lines. */
+    .mail-client.mail-client--mythos .mail-checklist > * { margin-right: 168px; }
+    .mail-client.mail-client--mythos .mail-checklist-edit,
+    .mail-client.mail-client--mythos .mail-checklist-done {
+        order: -1; align-self: flex-end; position: sticky; top: 0; bottom: auto;
+        margin: 0 0 -46px; box-shadow: none; clip-path: none;
+    }
 }
 /* The same under the phone layout, whatever the window's width. */
-.mail-client.mail-client--phone { --mail-mythos-h: 248px; --mail-mythos-edge: 8px; }
+.mail-client.mail-client--phone { --mail-mythos-h: 288px; --mail-mythos-edge: 8px; }
 .mail-client--phone .ob-mythos { padding: 6px 8px; gap: 4px 8px; flex-wrap: wrap; }
 .mail-client--phone .ob-mythos .ob-mythos-who { order: -2; }
 .mail-client--phone .ob-mythos .ob-mythos-tokens { order: -1; margin-left: auto; font-size: 18px; }
