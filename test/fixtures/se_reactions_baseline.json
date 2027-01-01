@@ -1,0 +1,1686 @@
+{
+ "ava landed": {
+  "result": {
+   "landed": true,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "",
+   "linkCause": "",
+   "failCount": 0,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+   "landed": true,
+   "firstFail": "",
+   "setGlobal": {
+    "tp_ava_clicked": true
+   }
+  },
+  "dataOnlyText": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": true
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": true,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "landed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": true
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": true,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "landed"
+   }
+  }
+ },
+ "ava opened miss: sender": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "subject",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: Who is this? I don't know this sender.",
+     "redFlag": "Sender address doesn't match the display name or a known contact",
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "Ava: Who is this? I don't know this sender."
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": null,
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "senderTrust",
+   "linkCause": "",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: Who is this? I don't know this sender.",
+   "landed": false,
+   "firstFail": "senderTrust",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: Who is this? I don't know this sender.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Who is this? I don't know this sender.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Who is this? I don't know this sender.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava opened miss: pretext": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: What office move? I'm waiting on my payslip, not this.",
+     "redFlag": "No plausible reason for this message to this person",
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "Ava: What office move? I'm waiting on my payslip, not this."
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "pretextRelevant",
+   "linkCause": "",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: What office move? I'm waiting on my payslip, not this.",
+   "landed": false,
+   "firstFail": "pretextRelevant",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: What office move? I'm waiting on my payslip, not this.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: What office move? I'm waiting on my payslip, not this.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "No plausible reason for this message to this person"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: What office move? I'm waiting on my payslip, not this.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "No plausible reason for this message to this person"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava unopened": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": false,
+    "via": "none",
+    "subjectTopic": "general"
+   },
+   "openLine": "Nothing about the sender or the subject made them open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: Who is this? I don't know this sender.",
+     "redFlag": "Sender address doesn't match the display name or a known contact",
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "Ava: Who is this? I don't know this sender."
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": null,
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "senderTrust",
+   "linkCause": "",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: Who is this? I don't know this sender.",
+   "landed": false,
+   "firstFail": "senderTrust",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: Who is this? I don't know this sender.",
+  "onSend": {
+   "jobs": [],
+   "replyScheduled": false,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "",
+     "outcomeGlobal": null,
+     "landed": false
+    }
+   ],
+   "replyScheduled": false,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava link noPage": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "missing",
+     "reply": "There's no page behind that link.",
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "There's no page behind that link."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "noPage",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "none"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: There's no link in this. Where's the payslip?",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: There's no link in this. Where's the payslip?",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: There's no link in this. Where's the payslip?",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: There's no link in this. Where's the payslip?",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava link wrongPerson": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "This page was made for somebody else, not this person.",
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "This page was made for somebody else, not this person."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongPerson",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "This page was made for somebody else. It asks me to sign in to something I don't use.",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "This page was made for somebody else. It asks me to sign in to something I don't use.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "This page was made for somebody else. It asks me to sign in to something I don't use.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "This page was made for somebody else. It asks me to sign in to something I don't use.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava link wrongService": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongService",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: That's not the payroll site. Wrong link?",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: That's not the payroll site. Wrong link?",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That's not the payroll site. Wrong link?",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That's not the payroll site. Wrong link?",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava link wrongAddress": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: That link doesn't look like Quill's payslip site to me.",
+     "redFlag": "Link destination doesn't match the real site (look-alike domain)",
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "Ava: That link doesn't look like Quill's payslip site to me."
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "linkCredible",
+   "linkCause": "wrongAddress",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "fail"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: That address isn't Quill's.",
+   "landed": false,
+   "firstFail": "linkCredible",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: That address isn't Quill's.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: That address isn't Quill's.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava repeat miss": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "subject",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: Who is this? I don't know this sender.",
+     "redFlag": "Sender address doesn't match the display name or a known contact",
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "Ava: Who is this? I don't know this sender."
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": null,
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "senderTrust",
+   "linkCause": "",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: Who is this? I don't know this sender.",
+   "landed": false,
+   "firstFail": "senderTrust",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: Who is this? I don't know this sender.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Who is this? I don't know this sender.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: Who is this? I don't know this sender.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "cara missed reply": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "subject",
+    "subjectTopic": "board"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": false,
+     "state": "fail",
+     "reply": "Sorry, who is this? I don't recognise the sender.",
+     "redFlag": "Sender address doesn't match the display name or a known contact",
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "Sorry, who is this? I don't recognise the sender."
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    }
+   ],
+   "claimedSender": null,
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [],
+   "templateFlags": [],
+   "firstFail": "senderTrust",
+   "linkCause": "noPage",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "none"
+  },
+  "dataOnlyReply": {
+   "text": "Cara: I'll ring Marta about this first.",
+   "landed": false,
+   "firstFail": "senderTrust",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Cara: I'll ring Marta about this first.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "cara_mail",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Cara: I'll ring Marta about this first.",
+     "outcomeGlobal": "tp_cara_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "cara_mail",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "cara_mail",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Cara: I'll ring Marta about this first.",
+     "outcomeGlobal": "tp_cara_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "cara_mail",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [],
+    "outcome": "failed"
+   }
+  }
+ },
+ "cara unopened": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": false,
+    "via": "none",
+    "subjectTopic": "general"
+   },
+   "openLine": "Nothing about the sender or the subject made them open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": false,
+     "state": "fail",
+     "reply": "Sorry, who is this? I don't recognise the sender.",
+     "redFlag": "Sender address doesn't match the display name or a known contact",
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "Sorry, who is this? I don't recognise the sender."
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    }
+   ],
+   "claimedSender": null,
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [],
+   "templateFlags": [],
+   "firstFail": "senderTrust",
+   "linkCause": "noPage",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "none"
+  },
+  "dataOnlyReply": {
+   "text": "Cara: I'll ring Marta about this first.",
+   "landed": false,
+   "firstFail": "senderTrust",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Cara: I'll ring Marta about this first.",
+  "onSend": {
+   "jobs": [],
+   "replyScheduled": false,
+   "gameResult": {
+    "targetId": "cara_mail",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "cara_mail",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "",
+     "outcomeGlobal": null,
+     "landed": false
+    }
+   ],
+   "replyScheduled": false,
+   "gameResult": {
+    "targetId": "cara_mail",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava replies.missed": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "subject",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: Who is this? I don't know this sender.",
+     "redFlag": "Sender address doesn't match the display name or a known contact",
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "Ava: Who is this? I don't know this sender."
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": null,
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "senderTrust",
+   "linkCause": "",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: not for me.",
+   "landed": false,
+   "firstFail": "senderTrust",
+   "setGlobal": null
+  },
+  "dataOnlyText": "Ava: not for me.",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: not for me.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "Ava: not for me.",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava byChoice missed": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "subject",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: Who is this? I don't know this sender.",
+     "redFlag": "Sender address doesn't match the display name or a known contact",
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "Ava: Who is this? I don't know this sender."
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": null,
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "senderTrust",
+   "linkCause": "",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: Who is this? I don't know this sender.",
+   "landed": false,
+   "firstFail": "senderTrust",
+   "setGlobal": null
+  },
+  "dataOnlyText": "BC missed",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "BC missed",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "BC missed",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "Sender address doesn't match the display name or a known contact"
+    ],
+    "tells": [
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ },
+ "ava byChoice landed": {
+  "result": {
+   "landed": true,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "✓ Relevant to the recipient"
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "",
+   "linkCause": "",
+   "failCount": 0,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: Brilliant, signing in now. Fingers crossed for the overtime.",
+   "landed": true,
+   "firstFail": "",
+   "setGlobal": {
+    "tp_ava_clicked": true
+   }
+  },
+  "dataOnlyText": "BC landed",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "BC landed",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": true
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": true,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "landed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "BC landed",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": true
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": true,
+    "redFlags": [],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "landed"
+   }
+  }
+ },
+ "ava byChoice plain miss": {
+  "result": {
+   "landed": false,
+   "open": {
+    "opened": true,
+    "via": "sender",
+    "subjectTopic": "payroll"
+   },
+   "openLine": "✓ They would open it",
+   "factors": [
+    {
+     "id": "senderTrust",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ Sender looked trusted",
+     "line": "✓ Sender looked trusted"
+    },
+    {
+     "id": "pretextRelevant",
+     "pass": false,
+     "state": "fail",
+     "reply": "Ava: What office move? I'm waiting on my payslip, not this.",
+     "redFlag": "No plausible reason for this message to this person",
+     "mode": "required",
+     "passLine": "✓ Relevant to the recipient",
+     "line": "Ava: What office move? I'm waiting on my payslip, not this."
+    },
+    {
+     "id": "linkCredible",
+     "pass": true,
+     "state": "pass",
+     "reply": null,
+     "redFlag": null,
+     "mode": "required",
+     "passLine": "✓ The link looked right",
+     "line": "✓ The link looked right"
+    }
+   ],
+   "claimedSender": "quill",
+   "fromAccount": "agency",
+   "hintIndex": 0,
+   "hint": null,
+   "advisory": {
+    "urgency": "low",
+    "senderAuth": "would-pass"
+   },
+   "tells": [
+    "senderTrust",
+    "linkCredible"
+   ],
+   "templateFlags": [],
+   "firstFail": "pretextRelevant",
+   "linkCause": "",
+   "failCount": 1,
+   "attachment": "none",
+   "link": "pass"
+  },
+  "dataOnlyReply": {
+   "text": "Ava: What office move? I'm waiting on my payslip, not this.",
+   "landed": false,
+   "firstFail": "pretextRelevant",
+   "setGlobal": null
+  },
+  "dataOnlyText": "BC plain",
+  "onSend": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "BC plain",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "No plausible reason for this message to this person"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  },
+  "withReply": {
+   "jobs": [
+    {
+     "targetId": "ava_phish",
+     "accountId": "agency",
+     "msgId": "m1",
+     "text": "BC plain",
+     "outcomeGlobal": "tp_ava_clicked",
+     "landed": false
+    }
+   ],
+   "replyScheduled": true,
+   "gameResult": {
+    "targetId": "ava_phish",
+    "landed": false,
+    "redFlags": [
+     "No plausible reason for this message to this person"
+    ],
+    "tells": [
+     "Sender address doesn't match the display name or a known contact",
+     "Link destination doesn't match the real site (look-alike domain)"
+    ],
+    "outcome": "failed"
+   }
+  }
+ }
+}

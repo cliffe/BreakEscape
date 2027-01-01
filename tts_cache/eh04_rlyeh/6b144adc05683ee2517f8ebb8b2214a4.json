@@ -1,0 +1,13 @@
+{
+  "key": "6b144adc05683ee2517f8ebb8b2214a4",
+  "npc": "bell",
+  "text": "You've a kit. Have my flask. It's good brandy.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:31:55Z"
+}

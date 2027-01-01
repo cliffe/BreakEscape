@@ -1,0 +1,13 @@
+{
+  "key": "e103d340ad5bb5c79946e923da027daf",
+  "npc": "kit",
+  "text": "Cold comes straight off that stone.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:43:14Z"
+}

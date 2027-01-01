@@ -355,7 +355,13 @@ module BreakEscape
       user = Game.scenario_room_npcs(first.data).find { |n| n['id'] == pc['owner'] }
       catches = Array(user['eventMappings']).filter_map { |m| m['addCapture'] }.select { |c| c['targetId'] == 'mess_pc_keys' }
       assert_equal user.dig('creds', 'username'), catches.sole['address'], 'the capture is for another account'
-      assert user.dig('creds', 'password') == pc['requires'], 'the keylogger capture does not open the mess PC'
+      # A sign-in PC takes the account itself; a locked one takes the same password. Compared without printing.
+      opens = if pc['lockType'] == 'login'
+                Array(pc.dig('access', 'people')).include?(user['id']) && user.dig('creds', 'password').present?
+      else
+                user.dig('creds', 'password') == pc['requires']
+      end
+      assert opens, 'the keylogger capture does not open the mess PC'
       fitted = Array(user['captureProof']).select { |p| p['on'] == 'mess_pc_bug' }.map { |p| p['planted'] }
       loggers = []
       each_hash(first.data) { |h| loggers << h['id'] if h['type'] == 'keylogger' && h['id'] }

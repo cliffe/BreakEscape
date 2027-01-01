@@ -9,12 +9,23 @@ VAR cap_pin_given = false
 VAR cap_login_given = false
 VAR cap_met = false
 VAR back = 0      // 0 nothing; 2 next visit opens with a return line
+// FB4 favour (Ingrid's doing): the player tells her Ingrid can keep the watch alone. She lies down in her cabin
+// and stays there, so she is found here for everything else. Same in every deal.
+VAR solheim_doing_yes = false
+VAR solheim_doing_done = false
+VAR cap_woken = false
 
 === start ===
 { not cap_met:
     ~ cap_met = true
     Captain Abena Owusu: You're the handler's investigator. Sit if you like. I can't, with this leg.
-    Captain Abena Owusu: I need five people at their posts to get us off this mud, and I can't trust any of them.
+    Captain Abena Owusu: I need five people at their posts to get us off this mud, and I can't trust any of them. #complete_task:r_talk_captain
+    -> hub
+}
+{ solheim_doing_done and not cap_woken:
+    ~ cap_woken = true
+    ~ back = 0
+    Captain Abena Owusu: Couldn't sleep anyway. What is it?
     -> hub
 }
 { back == 0 and cap_rules_told:
@@ -46,6 +57,7 @@ VAR back = 0      // 0 nothing; 2 next visit opens with a return line
 * {not cap_asked_engine} [What's wrong with the engine? #kind:ask] -> engine
 * {cap_asked_engine and not cap_pin_given} [Can I see the copy in your safe? #kind:ask] -> pin
 * {cap_asked_engine and not cap_login_given} [Can I get into the bridge PC? #kind:ask] -> login
++ {solheim_doing_yes and not solheim_doing_done} [Ingrid says she can keep the watch alone. Get some sleep. #kind:say] -> ingrid_watch
 + [That's all for now. #kind:leave]
     ~ back = 2
     Captain Abena Owusu: I'll be here. #exit_conversation
@@ -91,5 +103,21 @@ Captain Abena Owusu: The PIN's on that. Don't leave it lying about.
 #set_global:cap_login_given:true
 ~ cap_login_given = true
 #give_item:notes:bridge_login_note
-Captain Abena Owusu: That's the bridge login. Keep it to yourself.
+Captain Abena Owusu: That's Ingrid's login for the bridge PC. Keep it to yourself.
+-> hub
+
+// FB4: Ingrid's favour. The player can still back out here; the topic stays until it's done.
+=== ingrid_watch ===
+Captain Abena Owusu: She's sure? I've been awake since we hit, I'll admit.
++ [She's sure. Go and sleep. #kind:help] -> ingrid_watch_yes
++ [Actually, stay up a while. #kind:say]
+    Captain Abena Owusu: Right. I'll stay up, then.
+    -> hub
+
+=== ingrid_watch_yes ===
+#set_global:solheim_doing_done:true
+~ solheim_doing_done = true
+~ cap_woken = false
+Captain Abena Owusu: If Ingrid says so. I'll lie down here. Knock if you need me.
+Narrator: The captain turns down her lamp and lies down on her bunk. Through the wall, the bridge goes quiet.
 -> hub

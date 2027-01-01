@@ -40,7 +40,7 @@
   {"set": {"s_fav_luis_done": true, "pq_luis_ready": true}},
   {"answer": {"pq_luis_handed": true}},
   {"talk": "luis", "picks": ["Here's the bell"]},
-  {"tags": {"give_item:notes:gift_mythos_luis": 1}},
+  {"tags": {"give_item:mythos_token1:gift_mythos_luis": 1}},
   {"expect": {"luis_gift_taken": true}},
   {"talk": "luis"},
   {"notOffered": ["You were about to say?", "Here's", "Anything I can find"]},

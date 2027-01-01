@@ -1,0 +1,13 @@
+{
+  "key": "d2cf2909db6c76ac40040cb2547f127d",
+  "npc": "joan_phone",
+  "text": "Not now. My engine needs me.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:33:29Z"
+}

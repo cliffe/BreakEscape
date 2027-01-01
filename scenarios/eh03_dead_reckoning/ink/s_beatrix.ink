@@ -357,7 +357,7 @@ Beatrix Lund: Oh, is that the one? #quest:beatrix
 === job ===
 ~ beatrix_job_heard = true
 Beatrix Lund: It's quiet, the food is plentiful, and I can watch our little dot cross the map.
-Beatrix Lund: I'm not complaining about the food. Luis would hear.
+Beatrix Lund: I'm not complaining about the food. Luis would hear. #set_global:s_phone_luis_beatrix:true
 Beatrix Lund: The crew let me on their Wi-Fi, so my phone stays here sending my photos home.
 -> hub.topics
 

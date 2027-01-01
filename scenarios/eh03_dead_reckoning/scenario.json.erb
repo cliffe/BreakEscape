@@ -320,7 +320,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 # his Wi-Fi test box). Luis: Mythos tokens by v_favour_mythos, else sponge cake. Beatrix: picks (Examiner: pizza).
 # Luis holds both, because his ink names both tags (it picks one by s_favour_mythos); only the one in use drops on a
 # knock-out (koDrop false on the other, set after v_gifts).
-v_luis_mythos = { 'type' => 'notes', 'id' => 'gift_mythos_luis', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+v_luis_mythos = { 'type' => 'mythos_token1', 'id' => 'gift_mythos_luis', 'name' => '1,400 Mythos tokens', 'takeable' => true,
                   'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
 v_luis_cake = { 'type' => 'cake1', 'id' => 'gift_cake_luis', 'name' => 'Sponge cake', 'takeable' => true,
                 'healAmount' => 30, 'observations' => 'A sponge cake from the galley.' }
@@ -347,7 +347,7 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
-      "npcIds": ["handler"], "observations": "My number's on speed dial." },
+      "npcIds": ["handler", "kit_phone", "luis_phone", "joan_phone", "captain_phone"], "observations": "My number's on speed dial." },
     { "type": "case-file", "id": "ship_casebook", "name": "Casebook", "sprite": "casebook", "takeable": true,
       "observations": "Your casebook. What you find on each of the crew goes in here.",
       "minigameData": { "mode": "deduction" } },
@@ -377,6 +377,7 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
 <% end %>    "lap_joan_laptop_warned": false,
     "cap_range_told": false,
     "kit_asked_cabins": false,
+    "kit_key_given": false,
     "player_role": "",
     "s_role_examiner": false,
     "s_role_technician": false,
@@ -398,6 +399,8 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_handler_first_wrong": false,
     "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
+<%# S3 (open screen): true while Beatrix is away from her seat (npc_left_post / npc_returned_post), so her warning bark is dropped once she is back. %>
+    "s_beatrix_away": false,
 <%# Approaches (PAGE_eh03 change 1): the rogue AP's room (its roomGlobal, '' when not hidden), its copy of the crew Wi-Fi,
     its sign-in page, the other phones' Log lines and the two catches. %>
     "s_ap_room": "",
@@ -473,7 +476,16 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_fore_dark": 0,
     "s_fore_free": 0,
 <%# FB3: Beatrix's favour. Set when a cultist Beatrix is handed her keepsake: the boat astern closes in (Kit's lines). %>
-    "s_fav_boat_close": false
+    "s_fav_boat_close": false,
+<%# Phone calls to four of the crew (PHONE_SHIP): what the player has heard face to face that a call can use. %>
+    "s_phone_luis_beatrix": false,
+    "s_phone_luis_soup": false,
+    "s_phone_kit_stern_light": false,
+    "s_phone_kit_picks": false,
+    "s_phone_joan_years": false,
+    "s_phone_joan_dials": false,
+    "s_phone_captain_cabinet": false,
+    "s_phone_captain_sayso": false
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
 <%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
@@ -907,7 +919,16 @@ v_case = {
       'askNoOpener' => "Find something of <name>'s first: look at their things, or search their cabin.",
       'askHeardOnly' => "You've only heard talk about <name>. Find something of <name>'s first: look at their things, or search their cabin.",
       # The casebook's "how to make a call" line: a player didn't know that accusing means punching.
-      'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie."
+      'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie.",
+      # Greyed lines on a phone call: where to look, never the detail.
+      'needs_phone_luis_beatrix' => "Someone who eats in the mess has a view on his cooking.",
+      'needs_phone_luis_soup' => "Meet Luis in the mess first.",
+      'needs_phone_kit_light' => "Someone in the mess knows what Kit has on tonight.",
+      'needs_phone_kit_picks' => "Ask Kit about tools, face to face.",
+      'needs_phone_joan_years' => "Ask Joan about her engine, in person.",
+      'needs_phone_joan_dials' => "Meet Joan in engine control first.",
+      'needs_phone_captain_cabinet' => "Ask Kit about the cabins.",
+      'needs_phone_captain_sayso' => "Ask Kit about the key cabinet."
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -1024,7 +1045,7 @@ v_relic = lambda do |id, name, obs|
 end
 # Clue slice 2: a log viewer on a PC's desktop (topicClues.readers; root logSources).
 v_log_app = lambda do |id, name, source, obs|
-  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => name, 'takeable' => false,
+  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => name, 'sprite' => 'text_file', 'takeable' => false,
     'minigameData' => { 'logSource' => source }, 'observations' => obs }
 end
 v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certificate dated #{v_dev_pin[0, 2]}/#{v_dev_pin[2, 2]}/2019.\n" \
@@ -1083,7 +1104,7 @@ v_objs = {
                  'lockedHint' => 'Lock screen hint: Day and month I got my ticket.' }),
     # Favours (FB3): the chart shows Dev's course once set, and the captain's line again once he puts it right.
     v_on.call(v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
-                "The chart table. Tonight's chart is pinned down.", 1.5, 5.0, 'chart').merge(
+                "The chart table. Tonight's chart is pinned down. The night's log, the book you sign off, is beside it.", 1.5, 5.0, 'chart').merge(
                 'textVariants' => [
                   { 'condition' => 'globalVars.s_fav_dev_fixed',
                     'value' => "Pencilled in the margin of the chart: No bottom found. Do not anchor.\n" \
@@ -1213,9 +1234,13 @@ v_objs = {
                                  "Beatrix's page, open in the browser. She never signed out.",
                                  "Beatrix Lund, signed in.\n\"Day one at sea! Off the north coast, heading north at twelve knots. Map below.\"\n" \
                                  "\"Late on deck. The officer says we turn east after the next buoy. Night night, my loves.\"")],
-               v_password.call(v_beatrix_login))
+               { 'lockType' => 'login' })
       # Approaches (change 1, SA3): Beatrix goes online here (her online need). Private with her as owner, so Luis keeps to
       # his tablet and each use is hers alone.
+      # S3 (open screen): a sign-in PC that admits only her account. Whenever she leaves her seat (a bite at the counter
+      # or urn, her bunk) she leaves it signed in (lockChance 0, in every game), so the player can claim her open screen
+      # until she sits back down; her awayTiming warning bark comes first. No idle lock, so no unwarned lock.
+      .merge('access' => { 'people' => ['beatrix'] }, 'workstation' => true, 'lockChance' => 0)
       .merge('private' => true, 'owner' => 'beatrix',
              'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 0, 'dy' => 1 } })),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
@@ -1519,7 +1544,7 @@ v_locker_extra = { 'joan' => ' Spare overalls, ear defenders and a tin of hand c
                [{ 'type' => 'notes', 'id' => "locker_top_#{s}", 'name' => 'On top', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' }] +
                (in_locker ? [drawer_key] : [])),
-    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', *v_boots_at.fetch(s), 'A pair of sea boots in the cabin.'),
+    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_ship_sea_boots', *v_boots_at.fetch(s), 'A pair of sea boots in the cabin.'),
     v_look.call("shelf_#{s}", "#{f}'s books by the bunk", 'lodge_book_stack1', *v_books_at.fetch(s), 'A pile of books on the floor beside the bunk.'),
     # The gold rule: the bunk drawer is shut, so nothing in it is in sight, and no one thing shuts it and the break-in
     # at work together. Three drawers lock with a key in the footlocker; Joan's is unlocked, Conor's key is in his key box.
@@ -2057,8 +2082,21 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                      { 'eventPattern' => 'room_entered:foredeck', 'condition' => "globalVars.ship_grade === '#{grade}' && #{cond}", 'onceOnly' => true,
                        'delayMs' => v_fore_fate_ms, 'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => msg }] }
                    end
-                 }).map(&:to_json).join(",\n            ") %>
+                 }).map(&:to_json).join(",\n            ") %>,
+<%# PHONE_SHIP, appended last (check_mapping_index_drift): tell the player once who is in their phone. s_water_told is set by
+    both ways out of the opening on the quay, so every player gets this. It follows the water text. %>
+            { "eventPattern": "global_variable_changed:s_water_told", "condition": "value === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 45000, "waitUntilIdle": true, "message": "Kit, Luis, Joan and the captain are in your phone. Ring them if you like, but not from where they can see you." } }
           ] },
+<%# Phone calls (PHONE_SHIP): four of the crew are in the player's phone from the start. Same in every game. inRoom is the
+    room-record id of the person rung; displayName and voice match that record. %>
+<% [['kit', 'Kit Barlow', 'kit_barlow'], ['luis', 'Luis Ferreira', 'luis_ferreira'], ['joan', 'Joan Kettering', 'joan_kettering'],
+    ['captain', 'Captain Abena Owusu', 'abena_owusu']].each do |(who, shown, art)| %>
+        <%= { 'id' => "#{who}_phone", 'displayName' => shown, 'npcType' => 'phone', 'phoneId' => 'player_phone', 'inRoom' => who,
+              'storyPath' => "scenarios/eh03_dead_reckoning/ink/s_#{who}_phone.json", 'currentKnot' => 'start',
+              'avatar' => "assets/characters/#{art}_headshot.png", 'voiced' => true, 'voice' => v_voice.fetch(art),
+              'call' => { 'knot' => "call_#{who}" } }.to_json %>,
+<% end %>
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
     by itself. Not in the casebook's people, not on the phone. Same name, voice and art as the phone record. %>
@@ -2146,8 +2184,9 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "npcs": [
 <%# Slice 5 (CS10D): Luis signs in to the galley tablet on the galley account and has the sign-in stuck on it (writesDown):
     the server sends that note only at the tablet's keyboard. %>
-<%# Approaches (change 1, SA3): Luis starts down by the cot side, not beside the tablet, so his walk to it is seen. %>
-        <%= v_routine.call(v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 5.0, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
+<%# Approaches (change 1, SA3): Luis starts down by the cot side, not beside the tablet, so his walk to it is seen.
+    He stands between the near table and the cot, clear of the lane between the two west doors, so a tap on a door isn't a tap on him. %>
+        <%= v_routine.call(v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 4.6, 5.85, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
               n.merge('creds' => (n['creds'] || {}).merge('username' => 'galley', 'password' => v_galley_login),
                       'habits' => (n['habits'] || {}).merge('writesDown' => true)) }), 'mess').then { |n|
               v_ap_catch.call(n, 'galley_tablet', 'galley', 'his galley tablet', 'Luis') }.then { |n| v_ko_last.call(n) } %>,
@@ -2166,7 +2205,23 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                                         'note' => 'Typed on the mess PC while your keylogger was on the lead.' },
                       'actions' => [{ 'type' => 'hint', 'openCapture' => 'mess_pc_keys', 'title' => 'Keylogger: login caught',
                                       'message' => "Beatrix's sign-in is in your capture log." }] }
-              h.merge('captureProof' => proofs, 'eventMappings' => (h['eventMappings'] || []) + [row]).to_json } %>,
+              # S3 (open screen), appended after the keylogger row so no earlier index moves. The same in every game:
+              # she says where she is going when she gets up for a bite or her bunk, and warns before she sits back down
+              # (awayTiming), which is when her open screen on the mess PC closes. No condition reads anything dealt.
+              away = [
+                { 'eventPattern' => 'npc_left_post:beatrix', 'cooldown' => 0, 'setGlobal' => { 's_beatrix_away' => true } },
+                { 'eventPattern' => 'npc_returned_post:beatrix', 'cooldown' => 0, 'setGlobal' => { 's_beatrix_away' => false } },
+                { 'eventPattern' => 'npc_left_post:beatrix', 'condition' => "data.need === 'thirst'", 'cooldown' => 60000,
+                  'bark' => "I'll just make a cup of tea, dear." },
+                { 'eventPattern' => 'npc_left_post:beatrix', 'condition' => "data.need === 'rest'", 'cooldown' => 60000,
+                  'bark' => 'Time for a little lie-down.' },
+                { 'eventPattern' => 'npc_return_warning:beatrix',
+                  'condition' => "globalVars.s_beatrix_away === true && data.objectId !== 'mess_pc'",
+                  'overMinigame' => true, 'cooldown' => 20000,
+                  'bark' => "That's better. Back to my seat." }
+              ]
+              h.merge('captureProof' => proofs, 'awayTiming' => { 'warnLeadSeconds' => 8 },
+                      'eventMappings' => (h['eventMappings'] || []) + [row] + away).to_json } %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
@@ -2269,7 +2324,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "lighting": <%= v_fore_lighting.to_json %>,
       "locked": true, "lockType": "story",
       "npcUnlockRequires": { "serverGlobal": { "name": "pq_finale", "equals": true } },
-      "lockedHint": "No key or card opens this door. Sign off the night's log on the bridge, then press GO FORWARD. Signed it already? Message your Handler for GO FORWARD.",
+      "lockedHint": "No key or card opens this door. Sign off the night's log, the book beside the chart table on the bridge, then press GO FORWARD.Signed it already? Message your Handler for GO FORWARD.",
       "connections": { "south": "bridge" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
@@ -2288,16 +2343,14 @@ v_b_gone = %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === t
 v_fore = [1, 2].map do |n|
   cond = "globalVars.ship_grade !== '' && globalVars.ship_grade !== 'best'" # best: nothing came up
   cond += " && globalVars.ship_grade !== 'middle'" if n == 2 # middle: one thing came up, as the closing card says
-  # Both pace at the bow rail, inside the arrival look (x 7.5-27.5). Hull (BW2 notes) is at y ~4.8 at x 10.5/24.5 and ~6.4
-  # at x 7.5/27.5, so every point is about half a tile outside it (BWR: further out they seemed to float). 2 is port, 1 starboard.
-  v_deep_way = n == 2 ? [[10.5, 4.3, 6000], [7.5, 5.9, 1500]] : [[27.5, 5.9, 1500], [24.5, 4.3, 6000]]
-  patrol = { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
-                           'waypoints' => v_deep_way.map { |x, y, d| { 'x' => x, 'y' => y, 'dwellTime' => d } } } }
+  # Both stand at the bow rail, inside the arrival look (x 7.5-27.5), about half a tile outside the hull (BW2 notes: y ~4.8 at
+  # x 10.5/24.5; BWR: further out they seemed to float). 2 is port, 1 starboard. No patrol: the sea is closed to walkers, so
+  # every waypoint out there is moved to the nearest floor, which is the deck (BW5). No story, so no talk icon and no chat: they
+  # are scenery that breathes and turns to watch the player (BL2: the chat showed a 32px headshot blown up).
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
-    'position' => n == 1 ? { 'x' => 27.5, 'y' => 5.9 } : { 'x' => 10.5, 'y' => 4.3 },
-    'spriteSheet' => 'deep_one', 'spriteTalk' => 'assets/characters/deep_one_headshot.png', 'nonCombatant' => true,
-    'storyPath' => v_ink.call('deep'), 'currentKnot' => 'start',
-    'behavior' => { 'initiallyHidden' => true }.merge(patrol),
+    'position' => n == 1 ? { 'x' => 24.5, 'y' => 4.3 } : { 'x' => 10.5, 'y' => 4.3 },
+    'spriteSheet' => 'deep_one', 'nonCombatant' => true,
+    'behavior' => { 'initiallyHidden' => true },
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:ship_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
 # Every cultist still free stands out at the bow with their won speech (CS19A): ship_lost_ids is wronged + standing + altar
@@ -2475,7 +2528,7 @@ end
       "tasks": [
         { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (cabin off the open deck)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_find_changer", "title": "Before you sign: stop someone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
-        { "taskId": "s_sign_off", "title": "When you're sure, sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
+        { "taskId": "s_sign_off", "title": "When you're sure, sign the night's log book (bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
         { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your Handler)", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2, "scored": false,

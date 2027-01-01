@@ -1,0 +1,13 @@
+{
+  "key": "10f87449c8f1b7c9afd14f9d571c6b1a",
+  "npc": "joan_phone",
+  "text": "I've nothing to do till we reach the spot. Don't ring again.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:33:25Z"
+}

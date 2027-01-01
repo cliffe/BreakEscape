@@ -1,0 +1,13 @@
+{
+  "key": "350da0cd7ca781d0cebcfe04580e5c7b",
+  "npc": "luis_phone",
+  "text": "Everybody's eaten and nobody's sleeping. A normal night at sea.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:33:01Z"
+}

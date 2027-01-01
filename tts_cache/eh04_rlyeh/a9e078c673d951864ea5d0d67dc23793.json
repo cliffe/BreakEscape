@@ -1,0 +1,13 @@
+{
+  "key": "a9e078c673d951864ea5d0d67dc23793",
+  "npc": "bell",
+  "text": "Do hang on to it for me, just for now.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:30:52Z"
+}

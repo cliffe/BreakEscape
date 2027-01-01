@@ -271,8 +271,11 @@ module BreakEscape
       assert_equal 'bridge_watch', object('autopilot_pc').dig('access', 'people')&.first
       assert_equal 'ship_watch', object('satlink_terminal').dig('access', 'people')&.first
       assert(npc('ship_watch').dig('creds', 'password').to_s != ship, 'the sat-link account takes the ship login')
-      assert_equal 'password', object('mess_pc')['lockType']
-      assert(object('mess_pc')['requires'].to_s != ship, 'the mess PC takes the ship login')
+      # A sign-in PC: only Beatrix's account gets in, so she can leave her screen open.
+      assert_equal 'login', object('mess_pc')['lockType']
+      assert_equal ['beatrix'], object('mess_pc').dig('access', 'people')
+      assert_not_empty npc('beatrix').dig('creds', 'password').to_s
+      assert(npc('beatrix').dig('creds', 'password').to_s != ship, 'the mess PC takes the ship login')
       # The engine PC is a sign-in for the bridge watch account, which is the ship login.
       assert_equal 'login', object('engine_pc')['lockType']
       assert_equal 'bridge_watch', object('engine_pc').dig('access', 'people')&.first

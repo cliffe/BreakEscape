@@ -1,0 +1,13 @@
+{
+  "key": "c662b4c60078db780e8ea95f200ef3c7",
+  "npc": "solheim",
+  "text": "Find me the old brass diving helmet, please.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:14:29Z"
+}

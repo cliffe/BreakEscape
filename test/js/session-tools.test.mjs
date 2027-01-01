@@ -39,6 +39,13 @@ const run = (cmd, args, input = null, c = ctx()) => T.TOOLS.linux[cmd](c, args, 
 const out = (r) => r.items.filter(x => x.k === 'o').map(x => x.text);
 const all = (r) => r.items.map(x => `${x.k}:${x.text ?? ''}`);
 
+test('file: no text but a stated size is data; size 0 is empty', () => {
+    const tree = folder('', [file('cards.db', [], { bytes: 8192 }), file('none', [], { bytes: 0 }), file('blank', [])]);
+    const c = ctx({ root: tree, home: [] });
+    c.cwd = [];
+    assert.deepEqual(out(run('file', ['cards.db', 'none', 'blank'], null, c)), ['cards.db: data', 'none: empty', 'blank: empty']);
+});
+
 test('the reader splits pipes, chains and redirects, with quotes and variables', () => {
     const r = T.readLine(`grep -i 'a b' "$HOME"/x | sort -r && echo \\* ; ls ~ 2>/dev/null`, 'linux', { HOME: '/home/u' });
     assert.equal(r.list.length, 3);

@@ -1,0 +1,13 @@
+{
+  "key": "2744e0b6f9dda01a87c0713b2bf962e9",
+  "npc": "brooks",
+  "text": "That's my job done. I'm off up the steps.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:25Z"
+}

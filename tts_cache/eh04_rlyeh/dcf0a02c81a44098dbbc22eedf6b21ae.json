@@ -1,0 +1,13 @@
+{
+  "key": "dcf0a02c81a44098dbbc22eedf6b21ae",
+  "npc": "captain",
+  "text": "Keep it short. The leg's bad.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:22:56Z"
+}

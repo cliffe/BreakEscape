@@ -1,0 +1,13 @@
+{
+  "key": "aa15cf1bcb3db7eed968142c84a4c2ce",
+  "npc": "solheim",
+  "text": "I had the watch when she was lifted. The depth alarm never went off, and I didn't look at the screen.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:13:41Z"
+}

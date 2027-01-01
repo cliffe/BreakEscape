@@ -84,7 +84,7 @@ VAR luis_nudged = false
 ~ luis_met = true
 // With Beatrix down, no soup and no introduction: the hub says the one line.
 { luis_fought() or s_down_beatrix: -> hub }
-Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
+Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it. #set_global:s_phone_luis_soup:true
 -> hub
 
 === hub ===
@@ -229,7 +229,7 @@ Luis Ferreira: The Wi-Fi's only any good in here, so my phone never leaves the m
 // Favour (FB3): the second request, straight after he names the keepsake. Same words whatever his role.
 === doing_ask ===
 Luis Ferreira: And the fish in the cold store has gone off, my friend. It's in a pail at the stern rail.
-Luis Ferreira: Tip it over the side before it stinks the mess out. Kit has the stern light to fix tonight, so leave him a clean deck.
+Luis Ferreira: Tip it over the side before it stinks the mess out. Kit has the stern light to fix tonight, so leave him a clean deck. #set_global:s_phone_kit_stern_light:true
 Luis Ferreira: Do both, and I'll see you're paid for it, my friend.
 { s_favour_mythos:
     Narrator: Luis will give you 1,400 Mythos tokens.
@@ -360,7 +360,7 @@ Luis Ferreira: You found it? #quest:luis
 === luis_gift ===
 ~ luis_gift_taken = true
 { s_favour_mythos:
-    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:notes:gift_mythos_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
+    Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:mythos_token1:gift_mythos_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 - else:
     Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 }

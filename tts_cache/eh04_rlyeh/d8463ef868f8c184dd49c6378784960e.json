@@ -1,0 +1,13 @@
+{
+  "key": "d8463ef868f8c184dd49c6378784960e",
+  "npc": "captain",
+  "text": "I put my master card in the lifejacket locker, ready to abandon ship. It opens the engine room.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:23:25Z"
+}

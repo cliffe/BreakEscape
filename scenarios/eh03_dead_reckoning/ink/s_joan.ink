@@ -77,7 +77,7 @@ VAR joan_nudged = false
 { joan_met or joan_done(): -> hub }
 ~ joan_met = true
 { joan_fought(): -> hub }
-Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't touch anything with a dial on it.
+Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't touch anything with a dial on it. #set_global:s_phone_joan_dials:true
 -> hub
 
 === hub ===
@@ -207,7 +207,7 @@ Joan Kettering: Aye, it's mine, and it's off the books. Their engine program won
 === job ===
 ~ joan_job_heard = true
 Joan Kettering: Fuel, oil, cooling water, and me checking all three. The bridge asks for revs, and I decide how she gives them.
-Joan Kettering: Twenty years on this engine. I know every noise she makes.
+Joan Kettering: Twenty years on this engine. I know every noise she makes. #set_global:s_phone_joan_years:true
 -> hub.topics
 
 // Favour (FB3): the second request, straight after she names the keepsake. Same words whatever her role.

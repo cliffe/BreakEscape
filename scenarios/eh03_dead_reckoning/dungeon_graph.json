@@ -88,7 +88,7 @@
     },
     {
       "id": "lock_mess_pc",
-      "label": "Mess PC<br/>Password lock",
+      "label": "Mess PC<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -209,6 +209,12 @@
     {
       "id": "signin_luis",
       "label": "Luis Ferreira sign-in<br/>(galley)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_beatrix",
+      "label": "Beatrix Lund sign-in<br/>(blund)",
       "kind": "key",
       "optional": false
     },
@@ -751,6 +757,16 @@
     {
       "from": "signin_luis",
       "to": "lock_galley_tablet",
+      "soft": false
+    },
+    {
+      "from": "mess",
+      "to": "signin_beatrix",
+      "soft": false
+    },
+    {
+      "from": "signin_beatrix",
+      "to": "lock_mess_pc",
       "soft": false
     },
     {

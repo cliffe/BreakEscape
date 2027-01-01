@@ -1,0 +1,13 @@
+{
+  "key": "2ba8dc98c9a5285b564352b198b4721f",
+  "npc": "solheim",
+  "text": "Chain or no chain, it opens. I only wanted to be holding the wheel when it did.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:17:25Z"
+}
