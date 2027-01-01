@@ -10,20 +10,22 @@
  * message id, and keeps only the link, the reply time and the id. Nothing is
  * saved, so after a reload a waiting reply keeps its saved time.
  *
- * The hold, pose, bubble and buzz belong to the shared phone moment
- * (systems/npc-phone-moment.js, `window.npcPhoneMoment`). Without it this
- * module does nothing and replies arrive on today's timer.
+ * The person's state, the buzz, the hold, the pose and the bubble belong to the
+ * shared phone moment (systems/npc-phone-moment.js, `window.npcPhoneMoment`:
+ * stateOf, buzz, start, end). Without it this module does nothing and replies
+ * arrive on today's timer.
  */
 
 export const BUZZ_AFTER_CLOSE_MS = 1000;
 export const BUZZ_AFTER_SEND_MS = 6000;
 export const LEAD_MS = 1000;        // buzz, then this long before the read
+export const BUZZ_SOUND = 'muffled_buzz';
 export const READ_MS = 5000;
 export const MIN_READ_MS = 3000;    // a shorter read is not shown
 export const CHECK_MS = 1000;
 export const NEAR_DESK_PX = 64;     // two tiles
 const TILE = 32;
-const END_EARLY_SLACK_MS = 250;     // an end this close to the planned one counts as finished
+const TICK_SLACK_MS = 250;          // a timer tick this early still counts
 const NO_END_EVENT_MS = 10000;      // forget a moment whose end was never heard
 
 /**
@@ -81,47 +83,40 @@ function inDoorway(w, feet) {
 
 function inChat(w, id) {
     const world = w.npcNeedsSystem?.world;
-    if (world?.inChatWith) return !!world.inChatWith(id);
+    if (world?.inChatWith?.(id)) return true;
     const mg = w.MinigameFramework?.currentMinigame;
     return !!mg && mg.npcId === id && w.currentConversationMinigameType === 'person-chat';
 }
 
 /**
- * One person now: { state: 'free'|'busy'|'chat'|'gone', nearDesk, noPhone, faceAt }.
- * 'gone' covers knocked out, left, hidden, hostile, a room that is not loaded,
- * and a stopped mission.
+ * What the shared stateOf can't be relied on for:
+ * { state: 'free'|'busy'|'chat'|'gone', nearDesk, noPhone }.
+ * 'chat' is a chat with the player, 'busy' a chase, a flight or a doorway, and
+ * 'gone' a stopped mission. Knocked out, hostile, hidden, unloaded, desk-phone
+ * calls and scripted holds come from npcPhoneMoment.stateOf.
  */
 export function lookupPerson(npcId, w = typeof window !== 'undefined' ? window : {}) {
-    const gone = { state: 'gone', nearDesk: false, noPhone: false, faceAt: null };
-    const rec = w.npcManager?.getNPC?.(npcId);
-    if (!rec) return gone;
+    const rec = w.npcManager?.getNPC?.(npcId) || null;
     const behaviour = w.npcBehaviorManager?.getBehavior?.(npcId) || null;
-    const sprite = behaviour?.sprite || rec._sprite;
-    if (!sprite || sprite.active === false || sprite.visible === false || !sprite.body?.enable) return gone;
-    if (w.roomDormancy?.isNpcDormant?.(npcId) === true) return gone;
-    if (w.npcHostileSystem?.isNPCKO?.(npcId) || w.npcHostileSystem?.isNPCHostile?.(npcId)) return gone;
-    if (Number.isFinite(w.scenarioTimersStoppedSince?.())) return gone;
-
+    const sprite = behaviour?.sprite || rec?._sprite || null;
     const needs = w.npcNeedsSystem?.states?.get?.(npcId) || null;
-    const feet = sprite.body.center || sprite;
+    const feet = sprite?.body?.center || sprite;
     let nearDesk = false;
-    let faceAt = null;
-    const deskId = typeof rec.needsHome === 'string' ? rec.needsHome : null;
-    const desk = deskId ? ownDesk(w, deskId) : null;
+    const deskId = typeof rec?.needsHome === 'string' ? rec.needsHome : null;
+    const desk = deskId && feet ? ownDesk(w, deskId) : null;
     if (desk && !needs?.lockedOut?.has(deskId) && !w.npcNeedsSystem?._isOff?.(desk)
         && Math.hypot(desk.x - feet.x, desk.y - feet.y) <= NEAR_DESK_PX
         && (!behaviour?.roomId || behaviour.roomId === desk.roomId)
         && (w.npcSightOcclusion?.isClearBetween?.(feet, desk) ?? true)) {
         nearDesk = true;
-        faceAt = { x: desk.x, y: desk.y };
     }
 
     let state = 'free';
-    if (inChat(w, npcId)) state = 'chat';
-    else if (needs?.call || needs?.job?.phone || needs?.scriptSuspended || needs?.holdPending
-        || behaviour?.currentState === 'chase' || behaviour?.currentState === 'flee'
-        || inDoorway(w, feet)) state = 'busy';
-    return { state, nearDesk, noPhone: rec.phone === false, faceAt };
+    if (Number.isFinite(w.scenarioTimersStoppedSince?.())) state = 'gone';
+    else if (inChat(w, npcId)) state = 'chat';
+    else if (behaviour?.currentState === 'chase' || behaviour?.currentState === 'flee'
+        || (feet && inDoorway(w, feet))) state = 'busy';
+    return { state, nearDesk, noPhone: rec?.phone === false };
 }
 
 // ── the runtime ─────────────────────────────────────────────────────────────
@@ -130,7 +125,7 @@ export class MailReaders {
     /**
      * @param {Object} deps
      * @param {Object} deps.scheduler      the mail scheduler (replyDelayMs, hastenReplies)
-     * @param {Object} [deps.phoneMoment]  { start, end }; default window.npcPhoneMoment
+     * @param {Object} [deps.phoneMoment]  { stateOf, buzz, start, end }; default window.npcPhoneMoment
      * @param {function(string):Object} [deps.lookup]  lookupPerson
      * @param {function():number} [deps.now]
      * @param {Object} [deps.dispatcher]   default window.eventDispatcher
@@ -145,7 +140,8 @@ export class MailReaders {
     }
 
     get phoneMoment() {
-        return this._phoneMoment || (typeof window !== 'undefined' ? window.npcPhoneMoment : null) || null;
+        const m = this._phoneMoment || (typeof window !== 'undefined' ? window.npcPhoneMoment : null);
+        return typeof m?.stateOf === 'function' ? m : null;
     }
 
     get dispatcher() {
@@ -165,7 +161,7 @@ export class MailReaders {
             ? { character: target.character } : { targetId: target.id });
         this.waiting.set(npcId, {
             msgIds: [msgId], sentAt, D: sentAt + delay, closedAt: null,
-            phoneOnly: target.readOn === 'phone', reading: null
+            phoneOnly: target.readOn === 'phone', buzzed: null, reading: null
         });
     }
 
@@ -179,6 +175,7 @@ export class MailReaders {
         for (const [npcId, entry] of [...this.waiting]) {
             try {
                 if (entry.reading) this._watch(npcId, entry);
+                else if (entry.buzzed) this._startRead(npcId, entry);
                 else this._consider(npcId, entry);
             } catch (e) {
                 console.warn('[mail-readers] check failed', e);
@@ -187,47 +184,76 @@ export class MailReaders {
         }
     }
 
+    // One person now: the shared module's state, plus what only this module checks
+    _person(npcId) {
+        const shared = this.phoneMoment?.stateOf(npcId)?.state;
+        const own = this.lookup(npcId);
+        let state = own.state;
+        if (shared !== 'free' && shared !== 'busy') state = 'gone';
+        else if (state === 'free') state = shared;
+        return { ...own, state };
+    }
+
+    // No phone: only their own computer will do
+    _stateToRead(person, entry) {
+        if (person.state === 'free' && person.noPhone && (!person.nearDesk || entry.phoneOnly)) return 'busy';
+        return person.state;
+    }
+
+    // Waiting: buzz once they are free and there is time left
     _consider(npcId, entry) {
         const moment = this.phoneMoment;
         if (!moment) return this._drop(npcId, entry);
         const now = this.now();
-        const person = this.lookup(npcId);
-        let state = person.state;
-        // No phone: only their own computer will do, so wait for them to be at it
-        if (state === 'free' && person.noPhone && (!person.nearDesk || entry.phoneOnly)) state = 'busy';
+        const person = this._person(npcId);
         const plan = planRead({
-            D: entry.D, sentAt: entry.sentAt, closedAt: entry.closedAt, state,
+            D: entry.D, sentAt: entry.sentAt, closedAt: entry.closedAt,
+            state: this._stateToRead(person, entry),
             nearDesk: person.nearDesk, phoneOnly: entry.phoneOnly, now
         });
         if (plan.action === 'skip') return this._drop(npcId, entry);
         if (plan.action !== 'buzz') return;
+        moment.buzz(npcId, { sound: BUZZ_SOUND });
+        entry.buzzed = { readAt: now + LEAD_MS, ms: plan.readMs };
+    }
 
-        const ms = LEAD_MS + plan.readMs;
+    // A second after the buzz: read, or go back to waiting
+    _startRead(npcId, entry) {
+        const moment = this.phoneMoment;
+        if (!moment) return this._drop(npcId, entry);
+        const now = this.now();
+        const { readAt, ms } = entry.buzzed;
+        if (now < readAt - TICK_SLACK_MS) return;
+        entry.buzzed = null;
+        const person = this._person(npcId);
+        if (this._stateToRead(person, entry) !== 'free') return;
+
         const owner = `mail:${entry.msgIds[0]}`;
         const handle = moment.start(npcId, {
-            kind: 'read', ms, leadMs: LEAD_MS, sound: 'muffled_buzz', owner,
-            screen: plan.on, faceAt: plan.on === 'pc' ? person.faceAt : null
+            kind: 'read', where: person.nearDesk && !entry.phoneOnly ? 'pc' : 'phone',
+            ms, sound: null, owner
         });
-        if (!handle || handle.refused) return;          // try again next second
+        if (!handle || handle.refused) return;          // back to waiting
         if (handle.offscreen) return this._drop(npcId, entry);
         const event = `npc_phone_moment_ended:${npcId}`;
         const heard = data => {
-            if (data?.owner && data.owner !== owner) return;
-            const finished = this.now() >= entry.reading.endsAt - END_EARLY_SLACK_MS;
+            if (data?.kind !== 'read' || data.owner !== owner) return;
             this._drop(npcId, entry);
-            if (finished) for (const id of entry.msgIds) this.scheduler.hastenReplies(id, this.now());
+            // 'done' only when the read ran its whole time; any other reason cut it short
+            if (data.reason === 'done') for (const id of entry.msgIds) this.scheduler.hastenReplies(id, this.now());
         };
         entry.reading = { handle, endsAt: now + ms, event, heard };
         this.dispatcher?.on?.(event, heard);
     }
 
-    // A chat, a knock-out, a stop and the like end the read quietly: nothing has moved yet
+    // A chat, a knock-out, a stop and the like end the read quietly: nothing has moved yet.
+    // stateOf says 'busy' while our own moment runs, so only its 'gone' states count here.
     _watch(npcId, entry) {
-        const { state } = this.lookup(npcId);
+        const { state } = this._person(npcId);
         if (state === 'gone' || state === 'chat') {
             const { handle } = entry.reading;
             this._drop(npcId, entry);
-            this.phoneMoment?.end?.(handle);
+            this.phoneMoment?.end?.(handle, state);
         } else if (this.now() > entry.reading.endsAt + NO_END_EVENT_MS) {
             this._drop(npcId, entry);
         }

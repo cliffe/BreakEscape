@@ -65,15 +65,20 @@ function rig({ person = {}, moment = true } = {}) {
     scheduler.init({ scenario: { social: { ...social, mailClient: {} } } });
     scheduler._scenario = { social };
     const answer = {};
+    const shared = {};          // person id -> what the shared module's stateOf says
+    const buzzes = [];
     const phoneMoment = {
+        stateOf: id => ({ state: shared[id] ?? 'free', why: '' }),
+        buzz: (id, opts) => buzzes.push({ id, at: clock.t - T, ...opts }),
         start: (id, opts) => { calls.push({ id, at: clock.t - T, ...opts }); return answer.value ?? { n: calls.length, id }; },
-        end: h => calls.push({ ended: h.id })
+        end: (h, reason) => calls.push({ ended: h.id, reason })
     };
-    const lookup = id => ({ state: 'free', nearDesk: false, noPhone: false, faceAt: null, ...person, ...people[id] });
+    const lookup = id => ({ state: 'free', nearDesk: false, noPhone: false, ...person, ...people[id] });
     const readers = new MailReaders({ scheduler, phoneMoment: moment ? phoneMoment : null, lookup, now: () => clock.t, dispatcher });
-    const r = { clock, people, calls, answer, scheduler, readers, dispatcher, listeners };
+    const r = { clock, people, shared, buzzes, phoneMoment, calls, answer, scheduler, readers, dispatcher, listeners };
     r.run = (ms, each = 1000) => { for (let i = 0; i < ms; i += each) { clock.t += each; r.readers.check(); scheduler.tick(); } };
     r.end = (id, extra = {}) => dispatcher.emit(`npc_phone_moment_ended:${id}`, { kind: 'read', owner: calls.filter(c => c.id === id).at(-1)?.owner, reason: 'done', ...extra });
+    r.reads = () => calls.filter(c => c.kind === 'read');
     r.job = (msgId, targetId = 'ann_mail') => scheduler.scheduleTextJob({ targetId, accountId: 'a', msgId, text: 'Hi', landed: false });
     r.due = msgId => scheduler.exportJobs().find(j => j.msgId === msgId)?.remainingMs;
     return r;
@@ -83,7 +88,7 @@ const send = (r, targetId, msgId, extra = {}) => r.readers.onSent({ target: targ
 test('onSent keeps nothing of a result and ignores extra keys', () => {
     const r = rig();
     r.readers.onSent({ target: { ...target('ann_mail'), landed: true, replies: { landed: 'x' } }, msgId: 'm1', result: { landed: true }, landed: true, outcome: 'x' });
-    assert.deepEqual(r.readers.waiting.get('ann'), { msgIds: ['m1'], sentAt: T, D: T + 20000, closedAt: null, phoneOnly: false, reading: null });
+    assert.deepEqual(r.readers.waiting.get('ann'), { msgIds: ['m1'], sentAt: T, D: T + 20000, closedAt: null, phoneOnly: false, buzzed: null, reading: null });
 });
 
 test('nothing happens without inRoom, without a msgId or without the phone moment', () => {
@@ -120,8 +125,11 @@ test('a read: buzz 1 s after closing, and the reply comes forward when it ends',
     send(r, 'ann_mail', 'm1');
     r.readers.onMailClosed();
     r.run(1000);
-    assert.deepEqual(r.calls, [{ id: 'ann', at: 1000, kind: 'read', ms: 6000, leadMs: 1000, sound: 'muffled_buzz', owner: 'mail:m1', screen: 'phone', faceAt: null }]);
-    r.run(5000);
+    assert.deepEqual(r.buzzes, [{ id: 'ann', at: 1000, sound: 'muffled_buzz' }]);
+    assert.deepEqual(r.calls, [], 'the read starts a second after the buzz');
+    r.run(1000);
+    assert.deepEqual(r.calls, [{ id: 'ann', at: 2000, kind: 'read', where: 'phone', ms: 5000, sound: null, owner: 'mail:m1' }]);
+    r.run(4000);
     assert.equal(r.due('m1'), 14000, 'nothing moves until the read ends');
     r.run(1000);
     r.end('ann');
@@ -132,40 +140,118 @@ test('a read: buzz 1 s after closing, and the reply comes forward when it ends',
     assert.deepEqual([...r.listeners.values()].flat(), []);
 });
 
-test('at their desk the moment faces it', () => {
-    const r = rig({ person: { nearDesk: true, faceAt: { x: 1, y: 2 } } });
+test('at their desk they read on the computer', () => {
+    const r = rig({ person: { nearDesk: true } });
     send(r, 'ann_mail', 'm1');
-    r.run(6000);
-    assert.equal(r.calls[0].screen, 'pc');
-    assert.deepEqual(r.calls[0].faceAt, { x: 1, y: 2 });
+    r.run(7000);
+    assert.equal(r.calls[0].where, 'pc');
 });
 
 test("another feature's end does not count, and an early end leaves today's timer", () => {
     const r = rig();
     r.job('m1');
     send(r, 'ann_mail', 'm1');
-    r.run(6000);
+    r.run(7000);
     r.end('ann', { owner: 'call:ann_phone' });
+    r.end('ann', { kind: 'call' });
     assert.equal(r.readers.waiting.size, 1);
-    r.run(2000);
+    assert.equal(r.due('m1'), 13000, "somebody else's end moves nothing");
+    r.run(1000);
     r.end('ann', { reason: 'ko' });
     assert.equal(r.readers.waiting.size, 0);
     assert.equal(r.due('m1'), 12000);
 });
+
+for (const reason of ['ended', 'ko', 'gone', 'hostile', 'chat', 'unloaded', 'cap', undefined]) {
+    test(`a read ended with reason ${reason} moves nothing, however late`, () => {
+        const r = rig();
+        r.job('m1');
+        send(r, 'ann_mail', 'm1');
+        r.run(12000);
+        r.end('ann', { reason });
+        assert.equal(r.readers.waiting.size, 0);
+        assert.equal(r.due('m1'), 8000);
+    });
+}
 
 for (const state of ['chat', 'gone']) {
     test(`${state} mid-read ends the moment and keeps today's timer`, () => {
         const r = rig();
         r.job('m1');
         send(r, 'ann_mail', 'm1');
-        r.run(6000);
+        r.run(7000);
         r.people.ann = { state };
         r.run(1000);
-        assert.deepEqual(r.calls.at(-1), { ended: 'ann' });
+        assert.deepEqual(r.calls.at(-1), { ended: 'ann', reason: state });
         assert.equal(r.readers.waiting.size, 0);
+        assert.equal(r.due('m1'), 12000);
+    });
+}
+
+for (const state of ['ko', 'gone', 'hostile']) {
+    test(`stateOf ${state} mid-read ends the moment`, () => {
+        const r = rig();
+        send(r, 'ann_mail', 'm1');
+        r.run(7000);
+        r.shared.ann = state;
+        r.run(1000);
+        assert.deepEqual(r.calls.at(-1), { ended: 'ann', reason: 'gone' });
+        assert.equal(r.readers.waiting.size, 0);
+    });
+}
+
+test('stateOf busy mid-read (our own moment) leaves it running', () => {
+    const r = rig();
+    send(r, 'ann_mail', 'm1');
+    r.run(7000);
+    r.shared.ann = 'busy';
+    r.run(2000);
+    assert.equal(r.calls.length, 1);
+    assert.equal(r.readers.waiting.size, 1);
+});
+
+for (const state of ['ko', 'gone', 'hostile', 'offscreen']) {
+    test(`stateOf ${state} at the buzz: no buzz, no read, today's timer`, () => {
+        const r = rig();
+        r.shared.ann = state;
+        r.job('m1');
+        send(r, 'ann_mail', 'm1');
+        r.run(7000);
+        assert.deepEqual([r.buzzes.length, r.calls.length, r.readers.waiting.size], [0, 0, 0]);
         assert.equal(r.due('m1'), 13000);
     });
 }
+
+test('stateOf busy waits, then buzzes once free', () => {
+    const r = rig();
+    r.shared.ann = 'busy';
+    send(r, 'ann_mail', 'm1');
+    r.run(9000);
+    assert.equal(r.buzzes.length, 0);
+    r.shared.ann = 'free';
+    r.run(2000);
+    assert.deepEqual([r.buzzes[0].at, r.calls[0].at], [10000, 11000]);
+});
+
+test('not free when the second is up: back to waiting, then buzz and read again', () => {
+    const r = rig();
+    r.job('m1');
+    send(r, 'ann_mail', 'm1');
+    r.run(6000);
+    r.shared.ann = 'busy';
+    r.run(3000);
+    assert.deepEqual([r.buzzes.length, r.calls.length], [1, 0]);
+    r.shared.ann = 'free';
+    r.run(2000);
+    assert.deepEqual([r.buzzes.length, r.calls.length], [2, 1]);
+});
+
+test('a module without stateOf is treated as absent', () => {
+    const r = rig();
+    delete r.phoneMoment.stateOf;
+    send(r, 'ann_mail', 'm1');
+    assert.equal(r.readers.waiting.size, 0);
+});
 
 for (const state of ['busy', 'chat']) {
     test(`${state} before the buzz: checked each second, read once free`, () => {
@@ -175,8 +261,8 @@ for (const state of ['busy', 'chat']) {
         r.run(9000);
         assert.equal(r.calls.length, 0);
         r.people.ann = { state: 'free' };
-        r.run(1000);
-        assert.equal(r.calls[0].at, 10000);
+        r.run(2000);
+        assert.equal(r.calls[0].at, 11000);
     });
 }
 
@@ -194,11 +280,11 @@ test('no phone: reads only at their own computer, and not at all when readOn is 
     const away = rig({ person: { noPhone: true } });
     send(away, 'ann_mail', 'm1');
     away.run(20000);
-    assert.equal(away.calls.length, 0);
+    assert.equal(away.calls.length + away.buzzes.length, 0);
     const atDesk = rig({ person: { noPhone: true, nearDesk: true } });
     send(atDesk, 'ann_mail', 'm1');
-    atDesk.run(6000);
-    assert.equal(atDesk.calls[0].screen, 'pc');
+    atDesk.run(7000);
+    assert.equal(atDesk.calls[0].where, 'pc');
     atDesk.readers.waiting.clear();
     atDesk.readers.onSent({ target: { ...target('ann_mail'), readOn: 'phone' }, msgId: 'm2' });
     atDesk.run(8000);
@@ -209,14 +295,14 @@ test('a refused start is tried again; off screen is dropped', () => {
     const r = rig();
     r.answer.value = { refused: 'in_moment' };
     send(r, 'ann_mail', 'm1');
-    r.run(7000);
+    r.run(9000);
     assert.equal(r.calls.length, 2);
     r.answer.value = { offscreen: true };
-    r.run(1000);
+    r.run(2000);
     assert.equal(r.readers.waiting.size, 0);
 });
 
-for (const [when, ms] of [['before the buzz', 0], ['mid-read', 7000]]) {
+for (const [when, ms] of [['before the buzz', 0], ['between buzz and read', 6000], ['mid-read', 8000]]) {
     test(`a second email ${when} joins the first and both come forward`, () => {
         const r = rig();
         r.job('m1');
@@ -244,8 +330,8 @@ test('no reply is ever later than it was', () => {
                 r.clock.t += 1000;
                 if (closeAt !== 0 && s * 1000 === closeAt) r.readers.onMailClosed();
                 r.readers.check();
-                const c = r.calls.at(-1);
-                if (c?.ms && r.clock.t - T >= c.at + c.ms) r.end('ann');
+                const c = r.reads().at(-1);
+                if (c && r.clock.t - T >= c.at + c.ms) r.end('ann');
                 if (r.scheduler.tick()) delivered = s * 1000;
             }
             assert.ok(delivered !== null && delivered <= 20000, `close ${closeAt} busy ${busyFor}: ${delivered}`);
@@ -330,17 +416,11 @@ const states = [
     ['locked out', x => { x.s.lockedOut.add('pc'); }, 'free', false],
     ['computer off', x => { x.w.npcNeedsSystem._isOff = () => true; }, 'free', false],
     ['not a computer', x => { x.desk.desk = false; }, 'free', false],
-    ['on a desk phone', x => { x.s.call = { phoneId: 'p' }; }, 'busy', true],
-    ['scripted hold', x => { x.s.holdPending = true; }, 'busy', true],
     ['in a doorway', x => { x.w.rooms = { r: { doorSprites: [{ x: 100, y: 100 }] } }; }, 'busy', true],
     ['chasing', x => { x.w.npcBehaviorManager = { getBehavior: () => ({ sprite: x.sprite, currentState: 'chase' }) }; }, 'busy', true],
     ['in a chat', x => { x.w.npcNeedsSystem.world.inChatWith = () => true; }, 'chat', true],
-    ['knocked out', x => { x.w.npcHostileSystem = { isNPCKO: () => true }; }, 'gone', false],
-    ['hostile', x => { x.w.npcHostileSystem = { isNPCHostile: () => true }; }, 'gone', false],
-    ['hidden', x => { x.sprite.body.enable = false; }, 'gone', false],
-    ['unloaded room', x => { x.w.roomDormancy = { isNpcDormant: () => true }; }, 'gone', false],
-    ['no sprite', x => { x.w.npcManager.getNPC = () => ({}); }, 'gone', false],
-    ['mission stopped', x => { x.w.scenarioTimersStoppedSince = () => 5; }, 'gone', false]
+    ['no sprite', x => { x.w.npcManager.getNPC = () => ({}); }, 'free', false],
+    ['mission stopped', x => { x.w.scenarioTimersStoppedSince = () => 5; }, 'gone', true]
 ];
 for (const [name, set, state, nearDesk] of states) {
     test(`lookupPerson: ${name}`, () => {
