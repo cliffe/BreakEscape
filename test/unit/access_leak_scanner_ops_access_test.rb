@@ -327,6 +327,31 @@ class AccessLeakScannerOpsAccessTest < ActiveSupport::TestCase
     assert_includes owners(scan([grants], ops_steps: confirm_steps)), "ops:finding:#{S::FACTORY}"
   end
 
+  def used_row_owners(extra)
+    settled = [row({ 'success' => true, 'hostId' => 'sam_pc', 'service' => 'web' }, path: CHECK, method: 'POST'),
+               row({ 'success' => true, 'finding' => finding_row('confirmed', { 'needs' => [] }.merge(extra)) }, path: CONFIRM, method: 'POST')]
+    owners(scan(settled)).grep("ops:finding:#{S::FACTORY}")
+  end
+
+  test 'workedGrant on a settled finding row is one of session, credential or record' do
+    %w[session credential record].each { |grant| assert_empty used_row_owners('workedGrant' => grant), grant }
+    ['admin', 'root', '', nil, true, ['session']].each do |grant|
+      assert_includes used_row_owners('workedGrant' => grant), "ops:finding:#{S::FACTORY}", grant.inspect
+    end
+  end
+
+  test "a need row's level is admin, on a session need only" do
+    need = ->(kind, extra) { used_row_owners('needs' => [{ 'kind' => kind, 'label' => 'Sam desk', 'met' => false }.merge(extra)]) }
+    assert_empty need.call('session', 'level' => 'admin')
+    %w[credential item itemType global].each do |kind|
+      assert_empty need.call(kind, {}), "#{kind} with no level"
+      assert_includes need.call(kind, 'level' => 'admin'), "ops:finding:#{S::FACTORY}", kind
+    end
+    ['user', 'root', '', nil, true].each do |level|
+      assert_includes need.call('session', 'level' => level), "ops:finding:#{S::FACTORY}", level.inspect
+    end
+  end
+
   test 'a credential label or an item name shown elsewhere first is no false confirm leak (S2 R2 N5)' do
     scenario = data
     label = scenario['credentials']['lena_login']['label']
