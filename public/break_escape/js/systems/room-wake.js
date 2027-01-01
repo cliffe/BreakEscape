@@ -68,7 +68,8 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
     }
 
     const refusedOnce = new Set();  // rooms a 403 already re-ran the handshake for since the player last left
-    const refusedMeets = new Set(); // home areas the server said no to for meet(); cleared when the player changes area
+    const refusedMeets = new Set(); // home areas the server said no to for meet(); cleared when the player changes area or a door is unlocked
+    let unlocks = 0;                // an answer asked before an unlock is not remembered
 
     // What a confirmed answer changes on the client
     function promoted(roomId, resp) {
@@ -97,11 +98,12 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
 
     // One attempt only (begin() makes three): the player is waiting on a tap
     async function askToMeet(roomId, rec) {
+        const asked = unlocks;
         const resp = await attempt(roomId);
         if (pending.get(roomId) === rec) pending.delete(roomId);
         if (confirmed(resp)) { stats.ok += 1; promoted(roomId, resp); return 'met'; }
         if (!resp) return 'failed';
-        refusedMeets.add(roomId);
+        if (asked === unlocks) refusedMeets.add(roomId);
         return 'refused';
     }
 
@@ -148,6 +150,8 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
     return {
         needsMeet,
         meet,
+        /** A door was unlocked: what the server refused before, it may accept now. */
+        forgetRefusals() { unlocks += 1; refusedMeets.clear(); },
         /**
          * Called by updatePlayerRoom for the room under the player's feet, before currentPlayerRoom is set.
          * True means "hold: do not enter yet". The call repeats every frame, so it must be cheap.
@@ -304,6 +308,9 @@ export function createRoomWake({ win = globalThis.window } = {}) {
         const d = win.eventDispatcher;
         if (!d || installedOn === d || !enabled()) return false;
         installedOn = d;
+        const forget = () => win.firstEntry?.forgetRefusals?.();
+        d.on?.('door_unlocked', forget);
+        d.on?.('door_unlocked_by_npc', forget);
         d.on?.('door_opened', onDoorOpened);
         d.on?.('door_opened_by_npc', onDoorOpened);
         d.on?.('outdoor_join_opened', onDoorOpened);

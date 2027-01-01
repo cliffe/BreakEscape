@@ -43,6 +43,10 @@ export function trackKoSync(npcId, promise) {
   return promise;
 }
 
+// KO'd walkers the server has not met yet (room-wake.js needsMeet): their KO is kept out of the
+// state sync until it has, or the server would drop it and the client would not send it again.
+const koAwaitingMeet = new Set();
+
 // A hurt NPC (not KO'd) also records its HP, so a reload doesn't bring it back
 // at full health (7.1g, m08 E12): { hostile, ko, hp, maxHP }.
 function recordHostility(npcId, state) {
@@ -402,7 +406,9 @@ export function getKOFacing(npcId) {
 
 /** { npcId: { hostile, ko, hp?, maxHP?, facing? } } for the server (state-sync.js). */
 export function exportHostility() {
-  return Object.fromEntries(hostilityRecord);
+  const out = Object.fromEntries(hostilityRecord);
+  for (const id of koAwaitingMeet) if (out[id]) out[id] = { ...out[id], ko: false };
+  return out;
 }
 
 /**
@@ -769,10 +775,23 @@ function damageNPC(npcId, amount) {
     // refuses for an NPC it does not list there (422)
     const koRoom = window.npcBehaviorManager?.scenarioRoomOf?.(npcId) || npc?.roomId;
     if (window.RoomStateSync && koRoom) {
-      koSynced = withSyncRetries(() => window.RoomStateSync.updateNpcState(koRoom, npcId, {
+      const post = () => window.RoomStateSync.updateNpcState(koRoom, npcId, {
         isKO: true,
         currentHP: 0
-      }, { reportRefusal: true }), 'NPC KO state').catch(err => {
+      }, { reportRefusal: true });
+      // Somebody out of an area not yet opened: the server meets them first. Nothing on screen waits.
+      const meetFirst = async () => {
+        const result = await window.firstEntry.meet(npcId);
+        if (result === 'failed') return false;   // no answer: asked again on the retry delays
+        if (koAwaitingMeet.delete(npcId)) window.stateSync?.requestSoon?.();
+        return post();
+      };
+      const unmet = window.firstEntry?.needsMeet?.(npcId) === true;
+      if (unmet) koAwaitingMeet.add(npcId);
+      koSynced = withSyncRetries(unmet ? meetFirst : post, 'NPC KO state').finally(() => {
+        // Gave up on meeting: the record goes as it is (the server decides)
+        if (koAwaitingMeet.delete(npcId)) window.stateSync?.requestSoon?.();
+      }).catch(err => {
         console.error('Failed to sync NPC KO state to server:', err);
       });
       trackKoSync(npcId, koSynced);

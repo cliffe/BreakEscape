@@ -1636,6 +1636,11 @@ export default class NPCManager {
    *   wasHeld: its combatHeld before it left the queue
    */
   _attemptScriptedStart(c, run, { at = 0, wasHeld = false } = {}) {
+    // Somebody out of an area not yet opened: the server meets them first (never for anybody else)
+    if (!c._meetAsked && window.firstEntry?.needsMeet?.(c.npcId)) {
+      this._meetThenStart(c, run, { at, wasHeld });
+      return;
+    }
     let failed = false;
     const onStart = c.onStart;
     run({ ...c, onStart: (started) => { if (started) onStart?.(started); else failed = true; } });
@@ -1667,6 +1672,39 @@ export default class NPCManager {
     this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
     this.saveHeldConversations();
     this._pumpScriptedCallQueue();
+  }
+
+  /**
+   * Wait for firstEntry.meet() before a start. The wait holds the slot as a start delay does, so
+   * later conversations queue behind it. Any answer opens it ('failed' too: a story beat is never
+   * lost), and it is asked once per conversation. If something came up meanwhile it goes back to
+   * its place, at, and the pump opens it (an auto-challenge is stale by then, so it is dropped).
+   */
+  _meetThenStart(c, run, { at, wasHeld }) {
+    c._meetAsked = true;
+    const holding = this._startingScriptedCall(c);
+    this._scriptedCall = holding;
+    const go = () => {
+      if (this._scriptedCall !== holding) return;   // the manager was torn down
+      this._scriptedCall = null;
+      const hold = this._combatHold(c) || this._vmHold() || this._koHold();
+      if (!hold && !this._tutorialPromptHold() && !this._endingModalOpen() && !window.MinigameFramework.currentMinigame) {
+        this._scriptedCall = holding;
+        this._attemptScriptedStart(c, run, { at, wasHeld });
+        return;
+      }
+      if (c.dropIfBusy || (hold && c.dropInFight)) {
+        this._dropForCombat(c, 'the screen was taken while the server was asked');
+      } else if (hold) {
+        this._deferForCombat(c, { front: true });
+      } else {
+        c.combatHeld = wasHeld;
+        this._scriptedCallQueue.splice(Math.min(at, this._scriptedCallQueue.length), 0, c);
+        this.saveHeldConversations();
+      }
+      if (this._scriptedCallQueue.length) this._pumpScriptedCallQueue();
+    };
+    window.firstEntry.meet(c.npcId).then(go, go);
   }
 
   /**
