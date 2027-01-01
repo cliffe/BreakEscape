@@ -307,6 +307,12 @@
       "enum": ["safetynet", "cyber", "eldritch"],
       "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. 'eldritch' (Eldritch Hacker) rolls the credits over a pixel-art night sea that ebbs with the music, headed by the mission name (or the credits entry's headerText), with no panels, stamps, map, ticker, matrix rain or logo. Each theme sets which visualiser modes are enabled."
     },
+    "creditsStills": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^(?!.*\\.\\.)([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.png$" },
+      "description": "Still pictures shown over the night sea during the 'eldritch' credits: 1 to 6 PNG files, each 480x270 px, named relative to public/break_escape/assets (e.g. \"credits/lodge_1.png\"). Read by public/break_escape/js/music/credits-stills.js."
+    },
     "creditsOverlay": {
       "type": "object",
       "description": "Optional mission words for the safetynet credits overlay, replacing its generic filler. operation: the name in the header's OPERTN: row (stops the rotating operation names). ticker: the footer ticker, a string or an array of lines joined with the ██ separators. Either may be left out.",
@@ -2101,6 +2107,10 @@
         "showWhen": {
           "type": "string",
           "description": "A declared global: the bar draws once it is true (default: shown from the start). Crossings before then still run; their toasts are held (n11)."
+        },
+        "hideWhen": {
+          "type": "string",
+          "description": "A declared global: while it is true the bar, its tip and its card are hidden, whatever showWhen says; false again brings it back. Display only: level, drift, marks, effects and toasts carry on. Must not be the showWhen global."
         },
         "hideLabelsUntilNear": {
           "type": "boolean",

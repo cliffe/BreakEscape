@@ -6179,14 +6179,14 @@ export class NPCNeedsSystem {
      * gaps. A line is voiced (through _speak, overheard) only with the player in earshot, checked
      * line by line; otherwise it shows as the phone picture and the knot stays unplayed. Through a
      * gap the lock is held only while the player is in earshot. A chat with the speaker hangs up
-     * (`player`); KO, hostile, hidden, script-suspended or a lost answer job hangs up (`unavailable`).
+     * (`player`); KO, hostile, hidden, script-suspended, sent home to hold or a lost answer job hangs up (`unavailable`).
      */
     _tickCalls() {
         for (const id of [...this._calls.keys()].sort()) {
             const c = this._calls.get(id);
             const s = this.states.get(c.speakerId);
             const st = this.world.npcStatus(c.speakerId) || {};
-            if (!s || st.ko || st.hostile || st.hidden || st.dormant || s.scriptSuspended || s.blocked
+            if (!s || st.ko || st.hostile || st.hidden || st.dormant || s.scriptSuspended || s.holdPending || s.blocked
                 || (c.kind === 'colleague' && !(s.job?.phone && s.job.targetId === id))) { this._hangUp(c, 'unavailable'); continue; }
             if (this.world.inChatWith(c.speakerId)) { this._hangUp(c, 'player'); continue; }
             if (c.current && this.clockMs >= c.current.until) c.current = null;
