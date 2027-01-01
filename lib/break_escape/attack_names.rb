@@ -76,7 +76,7 @@ module BreakEscape
 
       works = entry['worksOn']
       product = works.is_a?(Hash) ? works['product'] : nil
-      return name.sub(PRODUCT_SLOT, product) if text?(product)
+      return name.sub(PRODUCT_SLOT) { product } if text?(product)
 
       row['nameWithoutProduct'] || name.sub(PRODUCT_SLOT, '').sub(/[\s:]+\z/, '')
     end

@@ -823,7 +823,7 @@ test('the view closes with the X or Esc only: no Close button, the X in the shar
     assert.ok(!list.contains(bar) && !list.contains(x), 'neither the bar nor the X is in the scroll area');
     const header = document.querySelector('.network-view-header');
     assert.deepEqual([...win.children].map(el => el.className.split(' ')[0]).filter(c => c !== 'minigame-header' && c !== 'minigame-message-container'),
-        ['console-titlebar', 'network-view-header', list.className.split(' ')[0], 'network-view-more', 'nv-details'],
+        ['console-titlebar', 'network-view-header', list.className.split(' ')[0], 'network-view-more', 'nv-sr-only', 'nv-details'],
         'bar, status strip, map, More below, commands bar');
     assert.ok(list.classList.contains('pixel-scroll'), 'the list scrolls with the pixel-art scrollbar');
     assert.ok(document.querySelector('.console-title').textContent.trim(), 'the title is in the shared bar');

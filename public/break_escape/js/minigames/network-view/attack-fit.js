@@ -20,7 +20,7 @@
  *     database port, say). test/js/attack-fit.test.mjs runs every class, family and kind through it.
  */
 
-import { rowFindings, hintMode, techniqueList } from './ops-model.js';
+import { rowFindings, techniqueList } from './ops-model.js';
 
 /** The kinds of service the table knows. 'unknown' is relevant to every attack. */
 export const SERVICE_KINDS = Object.freeze(['web', 'files', 'print', 'camera', 'remote', 'mail', 'db', 'router', 'pairing', 'pc', 'unknown']);
@@ -159,31 +159,4 @@ export function attacksFor(view, row, finding) {
     if (!usual.length) return held;
     const fits = Array.isArray(finding?.fits) ? finding.fits : [];
     return held.filter(id => usual.includes(id) || fits.includes(id));
-}
-
-/**
- * One machine's plan: its findings, each with the attacks worth listing, and the held attacks worth
- * listing anywhere on it, each with the findings it is listed for. `fits` (the server's) is carried
- * in show mode only, so an ask game's plan holds nothing the page did not already know.
- *   { findings: [{ id, alias, service, kind, attacks: [ids], missing? }],
- *     attacks: [{ id, name, summary, defence, findings: [ids], fits?: [ids] }] }
- */
-export function hostPlan(view, row) {
-    const show = hintMode(view) === 'show';
-    const findings = rowFindings(row).map(f => {
-        const entry = { id: f.id, alias: f.alias ?? '', service: f.service ?? '',
-            kind: serviceKind(rawServices(row).find(s => s.name === f.service) || null, row), attacks: attacksFor(view, row, f) };
-        // Show mode only, as the panels: an attack that works exists and the player does not hold it
-        if (show && f.missing === true) entry.missing = true;
-        return entry;
-    });
-    const all = rowFindings(row);
-    const services = rawServices(row);
-    const attacks = techniqueList(view).filter(t => findings.some(f => f.attacks.includes(t.id))
-        || services.some(s => relevant(t.id, rawCard(view, t.id), s, row))).map(t => {
-        const entry = { id: t.id, name: t.name, summary: t.summary, defence: t.defence ?? '', findings: findings.filter(f => f.attacks.includes(t.id)).map(f => f.id) };
-        if (show) entry.fits = all.filter(f => Array.isArray(f.fits) && f.fits.includes(t.id)).map(f => f.id);
-        return entry;
-    });
-    return { findings, attacks };
 }

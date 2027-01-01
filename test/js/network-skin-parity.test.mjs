@@ -586,7 +586,7 @@ test('7 one scripted sequence emits the same eight events, with their <name>:<id
 // 8: a switch
 // ---------------------------------------------------------------------------------------------
 
-test('8 a switch mid-sequence records no call and no event, and a selection is not carried across', async () => {
+test('8 a switch mid-sequence records no call and no event, and the Panels pick comes back with it', async () => {
     const h = await mount(richBody(), { params: { skin: 'gui' } });
     const offer = findOffer(h, 'use|phish|print01.web.old_banner');
     activate(q(h, '[data-technique="phish"] [data-action="select-technique"]'));
@@ -602,9 +602,9 @@ test('8 a switch mid-sequence records no call and no event, and a selection is n
     q(h, '.network-term-input').value = 'scan pr';
     await switchTo(h);
     assert.equal(mountedSkin(h), 'gui');
-    assert.equal(h.view().selectedTechnique, null, 'no card carried to Panels');
-    assert.equal(h.view().selectedFinding, null, 'no finding carried to Panels');
-    assert.equal(q(h, '[data-techniques] [data-action="use"]').disabled, true, 'Use is not ready');
+    assert.equal(h.view().selectedTechnique, 'phish', 'the Panels pick is still there');
+    assert.ok(h.view().selectedFinding);
+    assert.equal(q(h, '[data-techniques] [data-action="use"]').disabled, false, 'Use is ready');
     await switchTo(h);
     assert.equal(q(h, '[data-technique][data-finding] [data-action="use"]'), null, 'the Terminal starts at the list');
     assert.equal(q(h, '.network-term-input').value, '', 'no half line carried');

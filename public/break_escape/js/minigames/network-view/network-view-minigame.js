@@ -88,7 +88,7 @@ import {
     pendingKey, applyOpsAnswer, applyConfirmAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
-    parseUseTarget, findTechnique, refusalLine, isWrongPick, opensKind, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
+    parseUseTarget, findTechnique, refusalText, refusalLine, isWrongPick, opensKind, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
 } from './ops-model.js';
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, printCardsText, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
@@ -790,8 +790,9 @@ export class NetworkViewMinigame extends MinigameScene {
         if (this.renderer.chosen) this.openMachine = this.renderer.chosen;
         // What the map's Runs left, and the lists the player opened or asked about, come back with it
         if (this.renderer.results) {
-            const { results, hintFitsBy, moreOpen, moreHost } = this.renderer;
-            this.mapMemory = { results, hintFitsBy, moreOpen, moreHost };
+            const { results, hintFitsBy, hintError, moreOpen, moreHost, panelOpen, selectedFinding, selectedTechnique } = this.renderer;
+            this.mapMemory = { results, hintFitsBy, hintError, moreOpen, moreHost, panelOpen, selectedFinding, selectedTechnique,
+                restoreScroll: this.renderer.scrollPlace() };
         }
         this.renderer.unmount();
         if (want === 'cli') {
@@ -1305,9 +1306,12 @@ export class NetworkViewMinigame extends MinigameScene {
         const h = this.hail = { rowId, running: true, stopped: false, tried: 0, total: queue.length, name: '', message: '' };
         let why = null;
         let wonOn = null;
+        let last = null;
+        const listed = () => this.allRows().some(r => r.id === rowId);
         try {
             while (!why) {
-                if (h.stopped || gone()) { why = 'stopped'; break; }
+                if (h.stopped || gone()) { why = h.stopped ? 'stopped' : 'inactive'; break; }
+                if (!listed()) { why = 'gone'; break; }
                 const open = new Set(runsNow().map(key));
                 queue = queue.filter(r => open.has(key(r)));
                 const next = queue.shift();
@@ -1321,6 +1325,7 @@ export class NetworkViewMinigame extends MinigameScene {
                 this.redraw();
                 const out = await this.dispatch(offer, undefined, { halted: () => h.stopped || gone() });
                 if (!out?.sent) h.tried -= 1;
+                last = out;
                 if (out?.answer?.reason === 'need_unmet') skip.add(next.findingId);
                 why = stopReason(out, { stopped: h.stopped, last: !queue.length });
                 if (why === 'won') wonOn = next.findingId;
@@ -1339,11 +1344,21 @@ export class NetworkViewMinigame extends MinigameScene {
         h.wake = null;
         if (this.hail !== h) return;
         const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;
-        h.message = `${why === 'end' ? 'Nothing got in.' : 'Stopped.'} ${tried}`;
+        // "Stopped." is the player's own Stop; any other ending says what happened
+        const ending = why === 'end' ? 'Nothing got in.'
+            : why === 'stopped' ? 'Stopped.'
+            : why === 'refused' ? refusalText(last?.answer?.reason)
+            : why === 'failed' ? (last?.sent && !last.answer ? refusalText('no_answer') : 'The attack could not be sent.')
+            : 'The link is not ready.';
+        h.message = `${ending} ${tried}`;
         // A win says itself in its own box
         if (why === 'won') this.hail = null;
         if (this._reported || this._ending) return;
+        // The machine's panel has gone with it: the view's own notice says so
+        const lost = why !== 'won' && !listed();
+        if (lost) this.hail = null;
         this.redraw();
+        if (lost) this.showNotice(`That machine is no longer listed. ${tried}`);
         if (wonOn && this.mounted === 'gui') this.renderer.focusWin?.(wonOn);
     }
 

@@ -120,14 +120,15 @@ test('stopped while the test is out: no attack follows it', async () => {
     h.end();
 });
 
-for (const [name, answer] of [['a refusal', { success: false, reason: 'not_responding' }], ['a failed request', new Error('down')]]) {
+for (const [name, answer, said] of [['a refusal', { success: false, reason: 'not_responding' }, 'That host is not responding.'],
+    ['a failed request', new Error('down'), 'The link did not answer. Try again.']]) {
     test(`${name} stops it`, async () => {
         const h = await open(body(5));
         await click(h, HAIL);
         await step(h, answer);
         await step(h, WRONG);
         assert.equal(uses(h).length, 1);
-        assert.equal(statusText(h), 'Stopped. Tried 1 attack.');
+        assert.equal(statusText(h), `${said} Tried 1 attack.`);
         h.end();
     });
 }
@@ -238,5 +239,94 @@ test('once every matching attack has failed, the box points elsewhere in place o
     assert.doesNotMatch(box(), /pick another attack/i);
     assert.ok(box().includes('None of the attacks you hold fits this one. Another machine, or another way in, may work.'), box());
     assert.doesNotMatch(box(), /closed|used up|no more tries/i);
+    h.end();
+});
+
+test('two machines: one runs, the other shows no progress and cannot be chosen', async () => {
+    const b = body(3);
+    for (const host of [...b.footholds[0].hosts, ...b.footholds[0].networks.flatMap(x => x.hosts)]) {
+        if (host.id === 'web01') for (const f of host.findings) Object.assign(f, { status: 'confirmed', needs: [] });
+    }
+    const h = await open(b);
+    await click(h, HAIL);
+    const other = '[data-panel-host="web01"]';
+    assert.equal(q(h, `${other} .nv-hail-status`), null);
+    assert.ok([...root(h).querySelectorAll(`${other} button:not([data-hail])`)].every(x => x.disabled));
+    assert.equal(h.view().renderer.choose('web01'), false);
+    h.view().hailPress('web01');
+    assert.equal(h.view().hail.rowId, 'web', 'a press for another machine starts no second run');
+    await step(h, WRONG);
+    assert.equal(uses(h).length, 1);
+    h.end();
+});
+
+test('the machine leaves the view during a run: the ending is said in the notice', async () => {
+    const h = await open(body(5));
+    await click(h, HAIL);
+    const view = h.view();
+    const entry = view.view;
+    const without = (rows) => (rows || []).filter(r => r.id !== 'web');
+    view.view = { ...entry, hosts: without(entry.hosts), networks: entry.networks.map(n => ({ ...n, hosts: without(n.hosts) })) };
+    view.render();
+    await step(h, WRONG);
+    assert.equal(uses(h).length, 1);
+    assert.equal(view.hail, null);
+    assert.equal(q(h, '.network-view-notice').textContent, 'That machine is no longer listed. Tried 1 attack.');
+    assert.match(q(h, '.nv-said').textContent, /no longer listed/);
+    h.end();
+});
+
+test('closing in the gap between runs clears its timer', async () => {
+    const real = { set: globalThis.setTimeout, clear: globalThis.clearTimeout };
+    const gaps = new Set();
+    globalThis.setTimeout = (fn, ms, ...rest) => { const t = real.set(fn, ms, ...rest); if (ms === 60000) gaps.add(t); return t; };
+    globalThis.clearTimeout = (t) => { gaps.delete(t); real.clear(t); };
+    try {
+        const h = await open(body(5), { hailGapMs: 60000 });
+        await click(h, HAIL);
+        await step(h, WRONG);
+        assert.equal(gaps.size, 1);
+        const view = h.view();
+        h.end();
+        await settle();
+        assert.equal(gaps.size, 0);
+        assert.equal(view.hail.running, false);
+    } finally {
+        Object.assign(globalThis, { setTimeout: real.set, clearTimeout: real.clear });
+    }
+});
+
+test('a switch to the console and back keeps the pick, the opened list and the scroll place', async () => {
+    const places = new WeakMap();
+    const proto = window.Element.prototype;
+    const was = Object.getOwnPropertyDescriptor(proto, 'scrollTop');
+    Object.defineProperty(proto, 'scrollTop', { configurable: true, get() { return places.get(this) || 0; }, set(v) { places.set(this, v); } });
+    try {
+        const h = await open(body(6), { skin: 'gui' });
+        const panel = '[data-panel-host="web"]';
+        await click(h, `${panel} [data-more]`);
+        await click(h, `${panel} [data-technique="a6"] .nv-attack-pick`);
+        q(h, '.nv-target').scrollTop = 120;
+        h.view().pressSkin('cli');
+        h.view().pressSkin('gui');
+        await settle();
+        assert.equal(q(h, `${panel} [data-technique="a6"] .nv-attack-pick`).getAttribute('aria-pressed'), 'true');
+        assert.equal(q(h, `${panel} [data-more]`), null);
+        assert.equal(q(h, '.nv-target').scrollTop, 120);
+        h.end();
+    } finally {
+        if (was) Object.defineProperty(proto, 'scrollTop', was); else delete proto.scrollTop;
+    }
+});
+
+test('one region stays on the page and speaks what the redrawn box says', async () => {
+    const h = await open(body(3));
+    const live = q(h, '.nv-said');
+    assert.equal(live.getAttribute('aria-live'), 'polite');
+    await click(h, HAIL);
+    await step(h, WRONG);
+    assert.equal(q(h, '.nv-said'), live);
+    assert.match(live.textContent, /Did not work/);
+    assert.equal(q(h, '.nv-result').getAttribute('role'), null);
     h.end();
 });
