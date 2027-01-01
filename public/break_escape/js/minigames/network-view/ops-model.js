@@ -501,6 +501,10 @@ const KNACK_EARNED_TEXT = 'Knack: a check now settles what this fits.';
 export const TALK_WORKS_TEXT = 'For talking to people';
 export const WORKED_HERE_TEXT = 'Already worked here';
 
+/** What is left before the knack, for the attack's card and the laptop's Notebook: no closing stop. */
+export const knackLeftText = (left) => `${left === 1 ? 'One more machine' : `${left} more machines`} and you'll have the knack`;
+const KNACK_MEANS_TEXT = 'a check then confirms what it fits.';
+
 /** A held card's mastery lines, from the fields the server sends for it (none otherwise). */
 export function masteryLines(view, id) {
     const t = view?.techniques?.[id];
@@ -516,7 +520,9 @@ export function masteryLines(view, id) {
         out.push(KNACK_EARNED_TEXT);
     } else if (Number.isInteger(t?.knackAt) && !(t.worksOn?.class === 'talk' && !machines.length)) {
         const n = Array.isArray(t.machines) ? t.machines.length : 0;
-        out.push(`Worked on ${n} of ${t.knackAt} ${t.knackAt === 1 ? 'machine' : 'machines'}${worked}`);
+        out.push(n
+            ? `Worked on${worked || ` ${n} ${n === 1 ? 'machine' : 'machines'}`}. ${knackLeftText(Math.max(1, t.knackAt - n))}: ${KNACK_MEANS_TEXT}`
+            : `Get it to work on ${t.knackAt} ${t.knackAt === 1 ? 'machine' : 'machines'} and you'll have the knack: ${KNACK_MEANS_TEXT}`);
     } else if (worked) out.push(`Worked on${worked}`);
     return out;
 }

@@ -914,6 +914,17 @@
     .network-view-minigame .nv-attack-pick {
         justify-self: start;
     }
+
+    /* A long name wraps inside the card: row buttons are one line elsewhere, and ran off the edge here */
+    .network-view-minigame .nv-target .network-check,
+    .network-view-minigame .nv-target .nv-attack-pick {
+        box-sizing: border-box;
+        max-width: 100%;
+        margin-left: 0;
+        white-space: normal;
+        overflow-wrap: break-word;
+        text-align: left;
+    }
 }
 
 /* -------------------- a real map where there is room: nodes on a network line */

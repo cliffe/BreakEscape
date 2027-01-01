@@ -6,7 +6,7 @@
  * the outline, the walk and the signal). Three calls:
  *
  *   mythosConfig()                 null when the mission has no `networkView.assistant`, else
- *                                  { name, cry, tokens } (tokens: left now)
+ *                                  { name, cry, tokens, more? } (tokens: left now; more: that tokens can be had)
  *   mythosReach(hostId)            Promise of { ok: true, footholdId, price } (`taken: true` for a machine
  *                                  with nothing more to gain, as the glow; add `unseen: true` when the
  *                                  machine is not seen yet on a network the player holds and can
@@ -31,7 +31,7 @@
  * assistant says is a fixed line (minigames/network-view/mythos.js MYTHOS_LINES).
  */
 
-import { assistantSettings, canStart, largestCost } from '../minigames/network-view/mythos.js';
+import { assistantSettings, canStart, largestCost, MYTHOS_LINES } from '../minigames/network-view/mythos.js';
 import { assistantWallet, assistantStamp, queueCast, owesLooking, seenMachine, runPrice, askPrice } from '../minigames/network-view/hail-runner.js';
 import { mythosOffer } from '../minigames/network-view/network-view-map.js';
 
@@ -42,7 +42,7 @@ const settings = () => assistantSettings(win().gameScenario?.networkView?.assist
 export function mythosConfig() {
     const s = settings();
     if (!s) return null;
-    return { name: s.name, cry: s.cry, tokens: assistantWallet(s).left() };
+    return { name: s.name, cry: s.cry, tokens: assistantWallet(s).left(), ...(s.topUps ? { more: MYTHOS_LINES.topUps } : {}) };
 }
 
 // The mission's starting number: the player's role's, else the declared global's, else the
