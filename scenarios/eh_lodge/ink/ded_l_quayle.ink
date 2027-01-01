@@ -456,6 +456,26 @@ Prof. Harriet Quayle: Who did you have in mind?
     Prof. Harriet Quayle: You've already brought it. Thank you again.
     -> hub.topics
 }
+// FIX7: said yes, words not read yet: say so plainly before anything is handed over. Sticky choices, so the same
+// two are there every time the player comes back without the reading. Same words in every deal.
+{ lodge_fav_quayle_yes and not lodge_fav_quayle_done:
+    -> quayle_fav_undone
+}
+-> quayle_relic_hand
+
+=== quayle_fav_undone ===
+{ player_role == "con_artist":
+    Prof. Harriet Quayle: You haven't read the words at the lectern yet, dear. Do that and the whole strip is yours.
+- else:
+    Prof. Harriet Quayle: You haven't read the words at the lectern yet, dear. Do that and the cards are yours.
+}
++ [I'll do that first. #kind:say]
+    Prof. Harriet Quayle: Good. I'll be right here. #exit_conversation
+    -> hub.topics
++ [Just take this. Keep the cards. #kind:show]
+    -> quayle_relic_hand
+
+=== quayle_relic_hand ===
 Narrator: You go to hand it over. #quest:ded_l_quayle
 { pq_ded_l_quayle_refused != "":
     -> quayle_relic_refused
@@ -500,13 +520,13 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === quayle_fav_offer ===
 ~ quayle_fav_heard = true
-{ player_role == "con_artist":
-    Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}, and you may have my whole unsold strip. More cards than you've got.
-- else:
-    Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}, and you may have my raffle cards. Blank cards, really, the kind a card copier writes to. Nobody's buying them tonight.
-}
-Prof. Harriet Quayle: And one thing more. Read the old words on the library lectern aloud, so I can record them for the archive.
+Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}. And one thing more: read the old words on the library lectern aloud, so I can record them for the archive.
 Prof. Harriet Quayle: My voice shakes too much these days. Take my recorder to the lectern, and bring it back to me.
+{ player_role == "con_artist":
+    Prof. Harriet Quayle: Do that, and you may have my whole unsold strip of raffle cards. More cards than you've got.
+- else:
+    Prof. Harriet Quayle: Do that, and you may have my raffle cards. Blank cards, really, the kind a card copier writes to. Nobody's buying them tonight.
+}
 -> quayle_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About reading at the lectern."
