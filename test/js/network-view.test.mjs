@@ -35,6 +35,9 @@ copy('utils/parse-literal.js');
 copy('systems/global-writer.js');
 copy('utils/remote-host-text.js');
 copy('utils/sync-before-fetch.js');
+copy('utils/desktop-answer.js');
+copy('utils/container-read.js');
+copy('utils/read-action.js');
 copy('systems/network-links.js');
 copy('minigames/framework/base-minigame.js');
 copy('minigames/network-view/ops-model.js');
@@ -54,8 +57,12 @@ copy('minigames/network-view/skin-choice.js');
 copy('minigames/network-view/network-view-terminal.js');
 copy('minigames/network-view/terminal-suggest.js');
 copy('minigames/network-view/terminal-log-lines.js');
+copy('minigames/network-view/terminal-addresses.js');
+copy('minigames/network-view/terminal-clock.js');
+copy('minigames/network-view/cli-gen/clean-text.js');
 copy('minigames/network-view/terminal-log-panel.js');
 copy('minigames/network-view/cli-gen/defaults.js');
+copy('minigames/network-view/cli-gen/host-address.js');
 copy('minigames/network-view/realism/advisory.js');
 copy('minigames/network-view/realism/borrowed-authority.js');
 copy('minigames/network-view/realism/cover-story.js');
@@ -71,6 +78,17 @@ copy('minigames/network-view/realism/read-in-clear.js');
 copy('minigames/network-view/realism/shared-accounts.js');
 copy('minigames/network-view/realism/urgency.js');
 copy('minigames/network-view/cli-gen/scanner-output.js');
+copy('minigames/network-view/cli-gen/scanner-errors.js');
+copy('minigames/network-view/cli-gen/msf-table.js');
+copy('minigames/network-view/cli-gen/help-pages.js');
+copy('minigames/network-view/cli-gen/msf-route.js');
+copy('minigames/network-view/cli-gen/msf-banner.js');
+copy('minigames/network-view/cli-gen/session-fs.js');
+copy('minigames/network-view/cli-gen/session-desktop.js');
+copy('minigames/network-view/cli-gen/session-machine.js');
+copy('minigames/network-view/cli-gen/session-tools.js');
+copy('minigames/network-view/cli-gen/pivot.js');
+copy('minigames/network-view/cli-gen/session-shell.js');
 copy('minigames/network-view/cli-gen/framework-console.js');
 copy('minigames/network-view/cli-gen/registry.js');
 copy('minigames/network-view/network-view-minigame.js');
@@ -1547,4 +1565,17 @@ test('R2 n4: coming back to a visible tab asks at once', async () => {
         assert.ok(row('data-host-id', 'new_pc'));
     } finally { delete document.hidden; }
     closeView();
+});
+
+test('countHeldHashes counts held password hashes that are not cracked, and nothing else', async () => {
+    const { countHeldHashes } = await import(join(js, 'minigames/network-view/network-view-minigame.js'));
+    const before = window.keyring;
+    try {
+        window.keyring = { latest: [
+            { kind: 'hash', status: 'ready' }, { kind: 'hash', status: 'running' }, { kind: 'hash', status: 'infeasible' },
+            { kind: 'hash', status: 'cracked' }, { kind: 'password', source: 'capture' }, null
+        ] };
+        assert.equal(countHeldHashes(), 3);
+        for (const none of [undefined, {}, { latest: 'x' }]) { window.keyring = none; assert.equal(countHeldHashes(), 0); }
+    } finally { window.keyring = before; }
 });

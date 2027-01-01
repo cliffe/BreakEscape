@@ -1,28 +1,36 @@
-[head|Starting Nmap against print01]
-[note|Running vuln scripts on 80/tcp (web)]
-[head|Nmap scan report for ][head|print01]
-[ok|Host is up.]
-[head@8|PORT ][head@7|STATE ][head|SERVICE]
-[@8|80/tcp ][@7|open ]web
-[note|| ][head|web-default-creds:]
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|second-floor-printer.lab.lan][head| (10.221.42.123)]
+[ok|Host is up (][ok|0.000095s][ok| latency).]
+
+[head@7|PORT ][head@6|STATE ][head@8|SERVICE ][head|VERSION]
+[@7|80/tcp ][@6|open ][@8|http ]Brackley PrintPanel 2.0
+[note|| ][head|http-default-creds: ]
+[note||   ]VULNERABLE:
 [note||   ]Factory password still set on web
-[note|| ][note|IDs: ]CVE-0000-85698
-[note||     ][note|Finding: ]f1
-[note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]Medium
-[note||_    ]Summary for f1.
-[note|| ][head|web-unpatched:]
+[note||     ][note|State: ]LIKELY VULNERABLE
+[note||     ][note|Risk factor: ]Medium
+[note||       ]Summary for f1.
+[note||     ][note|Extra information:]
+[note||       ]finding f1
+[note||   ]Factory password still set on web
+[note||     ][note|State: ]VULNERABLE
+[note||     ][note|Risk factor: ]High
+[note||       ]Summary for f10.
+[note||     ][note|Extra information:]
+[note||_      ]finding f10
+[note|| ][head|http-unpatched: ]
+[note||   ]VULNERABLE:
 [note||   ]Outdated: known flaw on web
-[note|| ][note|IDs: ]CVE-0000-63313
-[note||     ][note|Finding: ]f2
-[note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]Low
-[note||_    ]Summary for f2.
-[note|| ][head|web-default-creds:]
-[note||   ]Factory password still set on web
-[note|| ][note|IDs: ]CVE-0000-54231
-[note||     ][note|Finding: ]f10
-[note||     ][note|State: ]Confirmed
-[note||     ][note|Risk: ]High
-[note||_    ]Summary for f10.
+[note||     ][note|State: ]LIKELY VULNERABLE
+[note||     ][note|IDs:  ]CVE:CVE-2026-963313
+[note||     ][note|Risk factor: ]Low
+[note||       ]Summary for f2.
+[note||     ][note|Disclosure date: ]2026-05-13
+[note||     ][note|Extra information:]
+[note||       ]finding f2
+[note||     ][note|References:]
+[note||_      ][note|https://advisories.example/]CVE-2026-963313
+MAC Address: 02:00:51:6B:0E:C6 (Unknown)
+
+[note|Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .]
 Nmap done: 1 IP address (1 host up) scanned

@@ -1,3 +1,11 @@
-[head@8|Name ][head@17|Current Setting ][head@10|Required ][head|Description]
-[@8|RHOSTS ][@17|print01 ][@10|yes ]The target host
-[@8|RPORT ][@17|80 ][@10|yes ]The target port
+
+[head|Module options (exploit/multi/http/brackley_printpanel_phish):]
+
+[@3|   ][head@8|Name    ][head@17|Current Setting  ][head@10|Required  ][head|Description]
+[@3|   ][@8|----    ][@17|---------------  ][@10|--------  ]-----------
+[@3|   ][@8|RHOSTS  ][@17|10.221.42.123    ][@10|yes       ]The target host(s), see https://docs.metasploit.com/docs/using-metasploit/basics/using-metasploit.html
+[@3|   ][@8|RPORT   ][@17|80               ][@10|yes       ]The target port
+
+
+View the full module info with the info, or info -d command.
+

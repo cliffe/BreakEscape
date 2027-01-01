@@ -1,0 +1,447 @@
+{
+  "scenario": "demo_ops_explore",
+  "start_room": "reception",
+  "nodes": [
+    {
+      "id": "lock_frontdesk_pc",
+      "label": "Front desk PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_jump_box",
+      "label": "Jump box<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_ops_nas",
+      "label": "Plant NAS<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_noor_haddad",
+      "label": "Noor Haddad sign-in<br/>(nhaddad)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "reception",
+      "label": "Reception",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_mo_lindqvist",
+      "label": "Mo Lindqvist sign-in<br/>(mlindqvist)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_ledger_admin",
+      "label": "Ledgerline administrator sign-in<br/>(ledgeradmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_wendell_briggs",
+      "label": "Wendell Briggs sign-in<br/>(wbriggs)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "comms_room",
+      "label": "Comms room",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_ledger_backup",
+      "label": "Ledgerline backup sign-in<br/>(ledgerbackup)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "device_kit_dropbox",
+      "label": "Network drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "jack_office_jack",
+      "label": "Wall network port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_office_lan",
+      "label": "Office network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_frontdesk_pc_ledgerline_books_gap",
+      "label": "Front desk PC<br/>ledgerline :8080<br/>unpatched / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_frontdesk_pc_reports_runs_as_admin",
+      "label": "Front desk PC<br/>reports :8091<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_comms_net",
+      "label": "Comms room network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_jump_box_shell_support_login",
+      "label": "Jump box<br/>shell :22<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_plant_net",
+      "label": "Plant network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "host_chiller_ctl",
+      "label": "Chiller controller<br/>(device)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "pivot_jump_box",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "pivot_frontdesk_pc",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "pivot_ops_nas",
+      "label": "+",
+      "kind": "gate",
+      "optional": false
+    },
+    {
+      "id": "cred_wendell_jump_key",
+      "label": "Wendell Briggs saved connection<br/>(wbriggs)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_jump_key_file",
+      "label": "Jump box key",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_update_gap",
+      "label": "Known update gap",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_update_gap",
+      "label": "Technique card: known update gap",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_open_settings",
+      "label": "Left-open settings",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_open_settings",
+      "label": "Technique card: left-open settings",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@frontdesk_pc",
+      "label": "Front desk PC<br/>Administrator session",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "reception",
+      "to": "lock_frontdesk_pc",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "signin_noor_haddad",
+      "soft": false
+    },
+    {
+      "from": "signin_noor_haddad",
+      "to": "lock_frontdesk_pc",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "signin_mo_lindqvist",
+      "soft": false
+    },
+    {
+      "from": "signin_mo_lindqvist",
+      "to": "lock_frontdesk_pc",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "signin_ledger_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_ledger_admin",
+      "to": "lock_frontdesk_pc",
+      "soft": false
+    },
+    {
+      "from": "comms_room",
+      "to": "signin_wendell_briggs",
+      "soft": false
+    },
+    {
+      "from": "signin_wendell_briggs",
+      "to": "lock_jump_box",
+      "soft": false
+    },
+    {
+      "from": "signin_wendell_briggs",
+      "to": "lock_ops_nas",
+      "soft": false
+    },
+    {
+      "from": "comms_room",
+      "to": "signin_ledger_backup",
+      "soft": false
+    },
+    {
+      "from": "signin_ledger_backup",
+      "to": "lock_ops_nas",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "device_kit_dropbox",
+      "soft": false
+    },
+    {
+      "from": "reception",
+      "to": "jack_office_jack",
+      "soft": false
+    },
+    {
+      "from": "device_kit_dropbox",
+      "to": "jack_office_jack",
+      "soft": false
+    },
+    {
+      "from": "jack_office_jack",
+      "to": "net_office_lan",
+      "soft": false
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_frontdesk_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_frontdesk_pc_ledgerline_books_gap",
+      "soft": false,
+      "label": "ledgerline"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_frontdesk_pc_reports_runs_as_admin",
+      "soft": false,
+      "label": "reports"
+    },
+    {
+      "from": "net_comms_net",
+      "to": "lock_jump_box",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_comms_net",
+      "to": "weak_jump_box_shell_support_login",
+      "soft": false,
+      "label": "shell"
+    },
+    {
+      "from": "net_plant_net",
+      "to": "host_chiller_ctl",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_plant_net",
+      "to": "lock_ops_nas",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "net_comms_net",
+      "soft": true,
+      "label": "link",
+      "undirected": true
+    },
+    {
+      "from": "net_comms_net",
+      "to": "net_plant_net",
+      "soft": true,
+      "label": "link",
+      "undirected": true
+    },
+    {
+      "from": "net_comms_net",
+      "to": "pivot_jump_box",
+      "soft": false
+    },
+    {
+      "from": "lock_jump_box",
+      "to": "pivot_jump_box",
+      "soft": false
+    },
+    {
+      "from": "pivot_jump_box",
+      "to": "net_office_lan",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "pivot_jump_box",
+      "to": "net_plant_net",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "pivot_frontdesk_pc",
+      "soft": false
+    },
+    {
+      "from": "lock_frontdesk_pc",
+      "to": "pivot_frontdesk_pc",
+      "soft": false
+    },
+    {
+      "from": "pivot_frontdesk_pc",
+      "to": "net_comms_net",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "net_plant_net",
+      "to": "pivot_ops_nas",
+      "soft": false
+    },
+    {
+      "from": "lock_ops_nas",
+      "to": "pivot_ops_nas",
+      "soft": false
+    },
+    {
+      "from": "pivot_ops_nas",
+      "to": "net_comms_net",
+      "soft": false,
+      "label": "pivot"
+    },
+    {
+      "from": "reception",
+      "to": "comms_room",
+      "soft": false
+    },
+    {
+      "from": "cred_src_jump_key_file",
+      "to": "cred_wendell_jump_key",
+      "soft": false
+    },
+    {
+      "from": "cred_wendell_jump_key",
+      "to": "lock_jump_box",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_update_gap",
+      "to": "tech_update_gap",
+      "soft": false
+    },
+    {
+      "from": "tech_update_gap",
+      "to": "weak_frontdesk_pc_ledgerline_books_gap",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_open_settings",
+      "to": "tech_open_settings",
+      "soft": false
+    },
+    {
+      "from": "tech_open_settings",
+      "to": "weak_frontdesk_pc_reports_runs_as_admin",
+      "soft": false
+    },
+    {
+      "from": "tech_open_settings",
+      "to": "weak_jump_box_shell_support_login",
+      "soft": false
+    },
+    {
+      "from": "weak_frontdesk_pc_ledgerline_books_gap",
+      "to": "lock_frontdesk_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_frontdesk_pc_reports_runs_as_admin",
+      "to": "lock_frontdesk_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_jump_box_shell_support_login",
+      "to": "lock_jump_box",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "signin_ledger_admin",
+      "to": "admin@frontdesk_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_frontdesk_pc_reports_runs_as_admin",
+      "to": "admin@frontdesk_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "lock_frontdesk_pc",
+      "to": "weak_frontdesk_pc_reports_runs_as_admin",
+      "soft": false
+    }
+  ]
+}

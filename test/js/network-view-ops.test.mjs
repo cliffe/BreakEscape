@@ -23,6 +23,7 @@ const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
+    'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
     'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/network-view/attack-order.js',
     'minigames/network-view/hail-mary.js', 'minigames/network-view/hail-runner.js', 'minigames/network-view/mythos.js',
@@ -33,8 +34,12 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/network-view-terminal.js',
     'minigames/network-view/terminal-suggest.js',
     'minigames/network-view/terminal-log-lines.js',
+    'minigames/network-view/terminal-addresses.js',
+    'minigames/network-view/terminal-clock.js',
+    'minigames/network-view/cli-gen/clean-text.js',
     'minigames/network-view/terminal-log-panel.js',
     'minigames/network-view/cli-gen/defaults.js',
+    'minigames/network-view/cli-gen/host-address.js',
     'minigames/network-view/realism/advisory.js',
     'minigames/network-view/realism/borrowed-authority.js',
     'minigames/network-view/realism/cover-story.js',
@@ -50,6 +55,17 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/realism/shared-accounts.js',
     'minigames/network-view/realism/urgency.js',
     'minigames/network-view/cli-gen/scanner-output.js',
+    'minigames/network-view/cli-gen/scanner-errors.js',
+    'minigames/network-view/cli-gen/msf-table.js',
+    'minigames/network-view/cli-gen/help-pages.js',
+    'minigames/network-view/cli-gen/msf-route.js',
+    'minigames/network-view/cli-gen/msf-banner.js',
+    'minigames/network-view/cli-gen/session-fs.js',
+    'minigames/network-view/cli-gen/session-desktop.js',
+    'minigames/network-view/cli-gen/session-machine.js',
+    'minigames/network-view/cli-gen/session-tools.js',
+    'minigames/network-view/cli-gen/pivot.js',
+    'minigames/network-view/cli-gen/session-shell.js',
     'minigames/network-view/cli-gen/framework-console.js',
     'minigames/network-view/cli-gen/registry.js',
     'minigames/network-view/network-view-minigame.js', 'utils/compromise-bolt.js']) copy(f);
@@ -1076,4 +1092,13 @@ test('R1 m6g: the guard turns away check and confirm when the API function is mi
     delete window.ApiClient.networkConfirm;
     assert.deepEqual(await view().perform({ action: 'confirm', target: F1.id }), { sent: false });
     assert.equal(view().pending.size, 0);
+});
+
+test('options sent with one request travel to the log with it, not with the console', async () => {
+    setup(SWEPT([PRINTER, PC]));
+    await open();
+    const offer = { action: 'scan', target: 'print01', ids: { hostId: 'print01' } };
+    const mode = { prompt: 'msf', module: null, technique: null, opts: { USERNAME: 'bob' } };
+    await view().rendererCtx().perform(offer, 'nmap print01', mode);
+    assert.equal([...view().sentModes.values()][0].opts.USERNAME, 'bob');
 });

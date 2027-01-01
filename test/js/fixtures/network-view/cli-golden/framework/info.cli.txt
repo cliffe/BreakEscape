@@ -1,12 +1,31 @@
-[head|Module: ]exploit/multi/http/brackley_printpanel_phish_sms
-[head|Name: ]Text message note
-[head|Rank: ]normal
-[head|Check: ]Yes
-[head|Description: ]Text message note: a note.
+
+[head|       Name: ]Text message note
+[head|     Module: ]exploit/multi/http/brackley_printpanel_phish_sms
+[head|    License: ]Metasploit Framework License (BSD)
+[head|       Rank: ]Normal
+
+[head|Check supported:]
+  Yes
+
+[head|Basic options:]
+[@2|  ][head@8|Name    ][head@17|Current Setting  ][head@10|Required  ][head|Description]
+[@2|  ][@8|----    ][@17|---------------  ][@10|--------  ]-----------
+[@2|  ][@8|RHOSTS  ][@17|10.221.42.123    ][@10|yes       ]The target host(s), see https://docs.metasploit.com/docs/using-metasploit/basics/using-metasploit.html
+[@2|  ][@8|RPORT   ][@17|80               ][@10|yes       ]The target port
+
+[head|Description:]
+  Text message note: a note.
+
 [head|References:]
-  TRN-0000-0001
-[head|Target: ]print01
-[head|Port: ]80
-[head|Finding: ]f2
-[head|Status: ]Confirmed
-[head|Risk: ]Medium
+  TRN-2026-0001
+
+[head|Finding (this console only):]
+[head|  Target: ]second-floor-printer.lab.lan (10.221.42.123)
+[head|  Port: ]80
+[head|  Finding: ]f2
+[head|  Status: ]Confirmed
+[head|  Risk: ]Medium
+
+
+View the full module info with the info -d command.
+

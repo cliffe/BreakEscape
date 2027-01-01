@@ -970,7 +970,7 @@ export class NPCNeedsSystem {
         if (!dest) return true;   // nothing to check against (a self job, or no current move)
         const px = Number.isFinite(arrival.x) ? arrival.x : pos.x;
         const py = Number.isFinite(arrival.y) ? arrival.y : pos.y;
-        if (Math.hypot(px - dest.x, py - dest.y) <= ARRIVAL_NEAR_PX) return true;
+        if (Math.hypot(px - dest.x, py - dest.y) <= ARRIVAL_NEAR_PX && !this._arrivedAcrossWall(s, px, py, dest)) return true;
         const logFar = () => this._log(id, 'arrival_far', {
             phase, target: s.job?.targetId ?? null,
             x: Math.round(px), y: Math.round(py),
@@ -997,6 +997,25 @@ export class NPCNeedsSystem {
             this._moveForPhase(s);
         }
         return false;
+    }
+
+    /**
+     * ARRIVAL_NEAR_PX is a straight line, so an arrival on the far side of a wall counted: a guest in
+     * the corridor "used" the bunk in the cabin beside it (the behaviour layer's 1.5 s hold inside a
+     * tile, or a path that ended at the door). True when the arrival point and the destination lie in
+     * different rooms and the walk between them is longer than ARRIVAL_NEAR_PX, or has no path. An
+     * open doorway between two rooms (a doorway object, a counter on a room edge) is a short walk and
+     * still counts; a world that cannot tell rooms or routes (stubs, a grid not ready) keeps the old rule.
+     */
+    _arrivedAcrossWall(s, px, py, dest) {
+        if (typeof this.world.roomAtPoint !== 'function') return false;
+        const here = this.world.roomAtPoint(px, py);
+        const there = this.world.roomAtPoint(dest.x, dest.y);
+        if (!here || !there || here === there) return false;
+        if (typeof this.world.routeLength !== 'function') return false;
+        const r = this.world.routeLength({ x: px, y: py }, { x: dest.x, y: dest.y }, { passGatesFor: s.npcId, detail: true });
+        if (!r?.known) return false;
+        return !(Number.isFinite(r.length) && r.length <= ARRIVAL_NEAR_PX);
     }
 
     /** A goToAndStay not issued by needs (a script): suspend needs for this NPC. */
@@ -6937,6 +6956,11 @@ export function createEngineWorld() {
             return { x: c.x, y: c.y, roomId: b.roomId };
         },
         npcDormant(id) { return W().roomDormancy?.isNpcDormant?.(id) === true; },
+        // The room whose floor holds a point (interaction-walls.js roomIdAtFeet), or null: arrivals
+        // are checked against the destination's room (_arrivedAcrossWall)
+        roomAtPoint(x, y) {
+            try { return W().interactionWalls?.roomIdAtFeet?.(x, y) || null; } catch (e) { return null; }
+        },
         npcStatus(id) {
             const b = behaviour(id);
             const hs = W().npcHostileSystem;

@@ -1,11 +1,11 @@
-[head|Starting Nmap against print01]
-[head|Nmap scan report for ][head|print01]
-[ok|Host is up.]
-[head@9|PORT ][head@7|STATE ][head@9|SERVICE ][head|VERSION]
-[@9|80/tcp ][@7|open ][@9|web ]Brackley PrintPanel 2.0
-[@9|445/tcp ][@7|open ][@9|files ]Brackley ShareServe 3.1
-[note||_id: ]web
-[note|| id: ]files (file share)
-[note||_banner: ]ShareServe ready
-[note|Service detection performed.]
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|second-floor-printer.lab.lan][head| (10.221.42.123)]
+[ok|Host is up (][ok|0.000095s][ok| latency).]
+Not shown: 998 <closed ports, reason>
+[head@8|PORT ][head@6|STATE ][head@13|SERVICE ][head|VERSION]
+[@8|80/tcp ][@6|open ][@13|http ]Brackley PrintPanel 2.0
+[@8|445/tcp ][@6|open ][@13|microsoft-ds ]Brackley ShareServe 3.1
+MAC Address: 02:00:51:6B:0E:C6 (Unknown)
+
+[note|Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .]
 Nmap done: 1 IP address (1 host up) scanned
