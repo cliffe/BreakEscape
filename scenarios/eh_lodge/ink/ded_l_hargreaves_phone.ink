@@ -47,6 +47,8 @@ Hello? Sorry, I don't know this number. Mei Lin speaking.
 + {not lodge_hargreaves_going_private and not se_intel_lodge_hargreaves_date} [Ask after someone at home #needs:se_intel_lodge_hargreaves_date #needs_reason:needs_call_tidings]
     -> menu
 + {not lodge_hargreaves_going_private and se_intel_lodge_hargreaves_date} [How's Biscuit? Three today, I hear.]
+    // The tag tells the engine at once; the assignment hides the choice for the rest of this call too.
+    ~ lodge_hargreaves_going_private = true
     Sorry, how do you... Oh. Tidings. Anyone can see that, can't they? From a number I don't know, that's a bit odd.
     Right. Going private. Still, thank you, I suppose. #set_global:lodge_hargreaves_going_private:true
     -> menu
