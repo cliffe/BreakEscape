@@ -69,7 +69,8 @@
 #   1b. RUN_OPENED_SCAN=1 test/models/break_escape/payload_scan_opened_state_test.rb, after step 1 and
 #      in the background beside steps 2 and 3 (the only other test-database user is step 1); a
 #      missing file is RED, so a rename cannot switch the scan off (opened_scan.txt). A crash of Ruby
-#      itself (exit 134 or 139, no runs line) is rerun, twice at most; a finding never is
+#      itself (exit 134 or 139 with no runs line, or the one in ActiveRecord's rollback) is rerun, three
+#      times at most; a finding never is
 #   2. MERGE_BATCH=1 SHELL_X_SEPARATE=1 bin/test-js -j $TRAIN_CHECK_JS_JOBS (default 8)   (js.txt)
 #   3. tools/playtest/train-smoke.mjs       (smoke.txt), in the background beside step 2 (below)
 # Steps 1 and 3 run beside the JS step 2 (TO1): the JS suite never opens the test database, and smoke
@@ -319,17 +320,22 @@ T_RUN0="$(date +%s)"
 # Seconds since an epoch start; "(<n>s)" for the end of a summary line.
 since() { echo "($(( $(date +%s) - $1 ))s)"; }
 # The opened-state scan. Ruby 2.7 itself sometimes dies part way (exit 134 abort, 139 segfault, and no
-# "N runs," line): that says nothing about the PR, so it runs again, twice at most, and each crashed log
-# is kept. A finding is exit 1 with a runs line and is never rerun; a third crash stays RED.
+# "N runs," line), or trips inside ActiveRecord's rollback (exit 1; lib/opened_scan_crash.rb says which
+# exits are only that). Neither says anything about the PR, so it runs again, three times at most, and each
+# crashed log is kept. Any other exit 1 is a finding and is never rerun; a fourth crash stays RED.
 run_opened_scan() {
-  local rc try
+  local rc try what
   rm -f "$OUT"/opened_scan.crash*.txt
-  for try in 1 2 3; do
+  for try in 1 2 3 4; do
     RUN_OPENED_SCAN=1 RBENV_VERSION=2.7.8 BE_TEST_WORKERS=1 bin/rails test "$OPENED_TEST" > "$OUT/opened_scan.txt" 2>&1; rc=$?
-    { [ "$rc" -eq 134 ] || [ "$rc" -eq 139 ]; } || break
-    grep -qE '^[0-9]+ runs, ' "$OUT/opened_scan.txt" && break
+    case "$rc" in
+      134|139) grep -qE '^[0-9]+ runs, ' "$OUT/opened_scan.txt" && break; what="Ruby crashed (exit $rc)" ;;
+      1) ruby tools/playtest/lib/opened_scan_crash.rb "$OUT/opened_scan.txt" >/dev/null 2>&1 || break
+         what="Ruby crash (attribute_set.rb:46)" ;;
+      *) break ;;
+    esac
     cp "$OUT/opened_scan.txt" "$OUT/opened_scan.crash$try.txt"
-    [ "$try" -lt 3 ] && echo "opened-scan: Ruby crashed (exit $rc), run $try of 3; running it again" >> "$SUM"
+    [ "$try" -lt 4 ] && echo "opened-scan: $what, run $try of 4; running it again" >> "$SUM"
   done
   return "$rc"
 }
