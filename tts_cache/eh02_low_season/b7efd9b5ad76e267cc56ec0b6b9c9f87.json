@@ -1,0 +1,13 @@
+{
+  "key": "b7efd9b5ad76e267cc56ec0b6b9c9f87",
+  "npc": "v_samira",
+  "text": "Packing for Thursday and I've lost track already. The spare key to my bag's sat in the desk in my room.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:54:10Z"
+}

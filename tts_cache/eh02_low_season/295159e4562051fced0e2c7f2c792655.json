@@ -1,0 +1,14 @@
+{
+  "key": "295159e4562051fced0e2c7f2c792655",
+  "npc": "v_lorna",
+  "text": "Colin tells everyone that one. I don't discuss other guests' bookings, so we'll leave it there.",
+  "delivery": "clipped",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:53:57Z"
+}
