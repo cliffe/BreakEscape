@@ -125,9 +125,8 @@ async function attemptBuild(body, deps) {
 // the order they were made. `wanted` is asked when the turn comes: false skips the post (null).
 function postInTurn(pageId, body, deps, wanted = () => true) {
     const before = buildTurns.get(pageId);
-    const turn = before
-        ? before.then(() => (wanted() ? attemptBuild(body, deps) : null))
-        : attemptBuild(body, deps);
+    const go = () => (wanted() ? attemptBuild(body, deps) : Promise.resolve(null));
+    const turn = before ? before.then(go) : go();
     const settled = turn.catch(() => {}).then(() => {
         if (buildTurns.get(pageId) === settled) buildTurns.delete(pageId);
     });
