@@ -49,18 +49,18 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Status**: lodge built and being tested (EH1); Innsmouth built, landing (#1440); ship and R'lyeh to follow.
 
 ### T3 Phone calls to suspects
-- **Does**: ring a suspect and trick them in a short chat that uses what the player found online.
-- **Use / skip**: suits the Con Artist. The player must be out of the person's sight, and the person is seen answering.
-- **Rules**: approved with all its features (1 Jan, evening). Quick, human, not a long conversation. A failed call never closes anything. Who falls for it is fixed and says nothing about guilt. Any role can call. A call gives notes and codes, not facts that count for the case.
-- **Set**: none yet. Plan in SE1's `PHONE_CALL_PLAN.md`.
-- **Status**: approved (1 Jan), being built by SE1.
+- **Does**: ring somebody in the building from the phone and talk them round in a short chat that uses what the player found online. The person is seen stopping, answering and hanging up. Text messages to the same person work the same way. Teaches that a caller who knows a few public facts sounds like they belong.
+- **Use / skip**: suits the Con Artist. Give each person who can be called a spot where the player sees them and they can't see the player. Somebody who is knocked out or gone gives no answer.
+- **Rules**: approved with all its features (1 Jan, evening). Quick, human, not a long conversation. A call never reveals more than a chat with that person would. It gives notes and codes, not facts that count for the case. A failed call never closes anything. Who falls for it is fixed and says nothing about guilt. Any role can call (1 Jan). The player can't ring somebody who can see them.
+- **Set**: a phone contact with `inRoom` (the room NPC's id) and `call: { "knot": ... }`, placed in a room's `npcs` (a top-level one never loads); `when` on the call entry. Research-gated lines are a pair of `+` choices on the fact's global, the locked one tagged `#needs:` and `#needs_reason:`. Replies in the contact's `home` knot work as messages. README, "Calling people in the building"; example `test_phone_suspect` (on the branch).
+- **Status**: built, landing (#1474), not on main yet.
 
 ### T4 People reading email
-- **Does**: a person in the building is seen reading what the player sends them. Their phone gives a muffled buzz, they read for a few seconds, at their own computer if they are near it and otherwise on their phone, and any reply arrives as they finish. Teaches that a phishing email lands with a real person at a particular moment.
-- **Use / skip**: phishing targets who are in the building. Leave `inRoom` out for someone who is elsewhere. Someone knocked out, gone, hostile, hidden or in a room not yet loaded isn't seen, and the reply keeps its usual time.
-- **Rules**: plan beside T3; replies never slower than today (1 Jan 17:02). They read on their phone or their PC; a muffled buzz, unlike the player's own phone, can bring a faster reply; they use the phone pose to read and answer (1 Jan, evening). The buzz, the read and the timing are the same whether or not the email works.
-- **Set**: `inRoom` (a person NPC id) on a phish target; `readOn: "phone"` for someone who never signs in at a computer. `emailReplyDelay` must be over 5 seconds for a read to show. README, phishing; example `test_mail_read`.
-- **Status**: built, landing (#1455), not on main yet.
+- **Does**: a person in the building is seen reading what the player sends them, whether it's a phishing email or an ordinary one to a mail contact. Their phone gives a muffled buzz, they read for a few seconds, at their own computer if they are near it and otherwise on their phone, and any reply arrives as they finish. Teaches that an email lands with a real person at a particular moment.
+- **Use / skip**: phishing targets and mail contacts who are in the building. Leave `inRoom` out for someone who is elsewhere, and on a contact whose slow reply is part of the story. Someone knocked out, gone, hostile, hidden or in a room not yet loaded isn't seen, and the reply keeps its usual time.
+- **Rules**: plan beside T3; replies never slower than today (1 Jan 17:02). They read on their phone or their PC; a muffled buzz, unlike the player's own phone, can bring a faster reply; they use the phone pose to read and answer (1 Jan, evening). The buzz, the read and the timing are the same whether or not the email works. Only what the player sends is read.
+- **Set**: `inRoom` (a person NPC id) on a phish target, or on a `social.mailClient.contacts[]` entry (opt-in; a contact with `targetId` takes the target's link); `readOn: "phone"` for someone who never signs in at a computer. `emailReplyDelay` must be over 5 seconds for a read to show. README, phishing, "Seen reading it"; example `test_mail_read`.
+- **Status**: built, landing, not on main yet. Phish targets: #1455. Ordinary mail contacts: branch `se1/mail-contacts`, no pull request yet.
 
 ---
 
@@ -166,11 +166,11 @@ Setting names are in ACCESS under each id. One line each; the ids match `coverag
 - **Status**: on main; the EH warning is landing.
 
 ### A18b Finding your own way up to admin
-- **Does**: look round a machine, spot a believable mistake, and become admin on it.
-- **Use / skip**: not every machine (1 Jan 16:55). Admin opens what is stored on that one machine, never every suspect's account.
-- **Rules**: owner's idea (1 Jan 17:10): a staff-only machine, where admin opens staff records and the player takes one clue of their choice, through the same choice as suspect chat. The path to admin works like the path to a vulnerability, in both the friendly view and the console: find, test, pick the attack that fits, run (1 Jan, evening). Approved (1 Jan, evening): the copied record is firm; one pick per staff machine and at most two such machines a mission; a cost only if the mission sets one; a destroyed clue stays lost; the player finds the mistake, then Mythos may test and attack.
-- **Set**: none yet. HACK2's plan; approved work A7.
-- **Status**: approved (1 Jan), being built by HACK2.
+- **Does**: look round a machine you're on, spot a believable mistake, and become admin on it. At a staff desk, admin also copies one guest record: the player picks a person and a topic and gets one firm clue. Teaches that a small slip in how a machine is set up hands over control of it.
+- **Use / skip**: not every machine (1 Jan 16:55). Admin opens what is stored on that one machine, never every suspect's account. A staff desk is one no suspect owns, can sign in to or is cached on.
+- **Rules**: owner's idea (1 Jan 17:10): a staff-only machine, where admin opens staff records and the player takes one clue of their choice, through the same choice as suspect chat. The path to admin works like the path to a vulnerability, in both the friendly view and the console: find, test, pick the attack that fits, run (1 Jan, evening). Approved (1 Jan, evening): the player finds the mistake, then Mythos may test and attack; the copied record is firm; one record per staff machine and at most two such machines a mission; a cost only if the mission sets one; a destroyed clue stays lost.
+- **Set**: on the sign-in PC's own service, `local: true`; on its weakness, `foundBy` (`sudo`, `cron`, `perms`, `config`) and `look`, with `grants.session.access: "admin"`. `system` (`linux` or `windows`) on a sign-in PC: once one PC has a planted mistake, set it on every sign-in PC, so it gives nothing away. Staff desks: `social.deduction.topicClues.staffRecords` (`pc`, `name`, `topics`, `doomSource`, `lines`). Examples `test_ops_local_step`, `test_staff_records` (on the branches).
+- **Status**: built, landing, not on main yet. Branches `hack2/step-up-console`, `hack2/admin-mission`, `hack2/records-window`, `hack2/records-pick-server`, `hack2/admin-reach`; no pull request yet.
 
 ---
 
@@ -288,6 +288,13 @@ Lockpick (`lockpick`, lock `lockType: "key"`), fingerprint kit (`fingerprint_kit
 - **Set**: `machineKind` (`till`, `nas`, `door_controller`, or another value in the schema's list) on a sign-in PC or a `hosts` entry. Left out, the console guesses from the machine. These three are Linux, so don't give them a Windows name or product. README, network view; example `test_ops_machines`.
 - **Status**: built, landing (#1451 till; #1456 storage box and door controller), not on main yet.
 
+### H11 Step up from a session you already hold
+- **Does**: in the console, an attack that turns an ordinary session into an admin one reads as one run from inside that machine, against the session number, with no address or port. Teaches that getting on and getting in charge are separate steps.
+- **Use / skip**: nothing to set up. It shows whenever a finding needs a session on its own machine. The friendly view works as before.
+- **Rules**: the same session number, now with admin rights. A wrong session number is refused with the right one; nothing is closed off.
+- **Set**: nothing. Example `test_ops_privilege`.
+- **Status**: built, landing (branch `hack2/step-up-console`), not on main yet.
+
 ### Hail Mary
 - **Rules**: replaced by Mythos in these missions (31 Dec). `networkView.hailMary` is reserved and does nothing.
 - **Status**: dropped in EH missions. Don't propose it.
@@ -332,7 +339,7 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 
 ### M7 No Mythos on a machine already taken
 - **Rules**: the orchestrator's ruling, 1 Jan 09:53 (the owner hasn't been asked): once the player has a session on a machine, Mythos isn't offered there, even if admin is still to be won. The player finishes by hand. It replaces earlier notes that said otherwise. Stepping up to admin (A18b) is a separate goal: once the player has found the mistake, Mythos may help there (1 Jan, evening).
-- **Status**: on main: with any session on a machine, Mythos isn't offered there.
+- **Status**: on main: with any session on a machine, Mythos isn't offered there. Stepping up with Mythos after the player finds the mistake is built, not on main yet (branch `hack1/step-up`).
 
 ### M8 Aimed at a person
 - **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part. If the email would work, Mythos sends it, once, for free; pressing Stop leaves the draft to the player. It never attaches a sign-in page: where an email needs one, it says so and leaves it to the player.
@@ -349,13 +356,16 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: built, landing (#1464), not on main yet.
 
 ### M10 Clues from Mythos are hearsay
-- **Does**: a clue Mythos gets directly counts as hearsay, marked unconfirmed.
-- **Rules**: owner, 1 Jan ~15:10: one in five is wrong; the first is always right; all its other advice is always right. Checking the clue another way settles it. No second route is required for such clues (15:11). No scoring change approved.
-- **Status**: approved, being built (HACK1). Don't use until it's on main.
+- **Does**: a clue Mythos gets directly, from a person's posts or from their mail, goes in the casebook as an unconfirmed Mythos note. From mail: once the player has a session on a machine, or has got into a mail account, Mythos can read its unread messages. Teaches that what an AI tells you needs checking at the source.
+- **Use / skip**: comes with M8 in a case mission. Posts need a feed tied to a person; mail needs accounts the player can get into.
+- **Rules**: owner, 1 Jan ~15:10: Mythos's first such clue is always right; later ones are wrong one time in five; all its other advice is always right. Asking a person or reading the original settles it. No second route is required for such clues (15:11). No scoring change approved. The server makes the pick and keeps it, so a reload never changes it. Posts and mail share one count.
+- **Set**: no setting of its own: `networkView.assistant.people: true` and a case. Posts: `npc` on a `social.osint` profile. Mail: `accountIds` on mail devices, or `mythosReads` on a sign-in PC; reading costs 100 tokens a message, at most 8. Examples `test_mythos_hearsay`, `test_mythos_mail` (on the branches).
+- **Status**: built, landing, not on main yet. Posts: #1469. Mail: branch `hack1/accounts-page`, no pull request yet.
 
-### M11 Early-catch reward and clues from compromised accounts
-- **Rules**: clues that only came from Mythos don't count towards the early unmasking reward until the player confirms them another way (1 Jan, evening). How Mythos reads clues from a compromised account is a separate plan (HACK1), built after M10.
-- **Status**: the early-catch rule is being built with M10 (HACK1); clues from compromised accounts follow.
+### M11 Early-catch reward for clues from Mythos
+- **Rules**: clues that only came from Mythos don't count towards the early unmasking reward until the player confirms them another way (1 Jan, evening).
+- **Set**: nothing.
+- **Status**: built, landing with M10, not on main yet.
 
 ---
 
