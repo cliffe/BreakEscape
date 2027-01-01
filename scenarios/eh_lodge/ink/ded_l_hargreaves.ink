@@ -67,6 +67,7 @@ VAR lodge_fav_hargreaves_no = false // the player said no: no tool tonight, the 
 VAR lodge_fav_hargreaves_done = false // Kwame came back with the notebook (set in Kwame's ink, only before the hand-in)
 VAR lodge_fav_hargreaves_tool = false // her tool was given (set on the give line)
 VAR hargreaves_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
+VAR hargreaves_gift_given = false // NPC-local: the tote key's give has run (the hub catches up after an early close)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -94,6 +95,10 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 { tide_deep_clear and ded_l_hargreaves_ran and not hargreaves_tide_said and not hargreaves_done() and not ded_l_hargreaves_burned:
     ~ hargreaves_tide_said = true
     Mei Lin Hargreaves: Oh my God! Three years writing about sea monsters, and when one actually turns up, I run!
+}
+// A close on "You go to hand it over." stops the chat before the gift and the tool: catch up here, once, either role.
+{ pq_ded_l_hargreaves_handed and not pq_ded_l_hargreaves_beaten and not pq_ded_l_hargreaves_wronged:
+    -> hargreaves_catch_up ->
 }
 {
 - hargreaves_done():
@@ -248,7 +253,8 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 { not lodge_fav_hargreaves_done:
     Mei Lin Hargreaves: Thank you. I really mean it.
 }
--> hargreaves_fav_tool_line ->
+// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
+-> hargreaves_catch_up ->
 { lodge_fav_hargreaves_done:
     Mei Lin Hargreaves: The sea wanted someone who isn't one of us. And you sent him.
 }
@@ -330,10 +336,11 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 }
 // The gift tag sits alone, so it lands with the first line shown and closing early can't lose it.
 { pq_ded_l_hargreaves_handed:
+    ~ hargreaves_gift_given = true
     #give_item:key:lodge_key_hargreaves_tote
 }
-// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
-{ pq_ded_l_hargreaves_revealed:
+// The tool first, the same for both roles, so closing on the thanks can't lose it (later calls then skip).
+{ pq_ded_l_hargreaves_handed:
     -> hargreaves_fav_tool_line ->
 }
 {
@@ -376,7 +383,7 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 - else:
     Mei Lin Hargreaves: Bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and you can have my PIN cracker. My supervisor lent it me and I never worked it out.
 }
-Mei Lin Hargreaves: Also, um. I dropped my field notebook on the quay steps, and I am not going back down there.
+Mei Lin Hargreaves: Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
 Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water tonight without a good reason.
 -> hargreaves_fav_ask
 
@@ -415,6 +422,15 @@ Mei Lin Hargreaves: Oh! Will you ask Kwame about my field notebook, then?
 }
 ->->
 
+// The hub's catch-up after a close on the hand-in's first line: the tote key, then the tool. Once each, no guilt.
+=== hargreaves_catch_up ===
+{ not hargreaves_gift_given:
+    ~ hargreaves_gift_given = true
+    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes. #give_item:key:lodge_key_hargreaves_tote
+}
+-> hargreaves_fav_tool_line ->
+->->
+
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
 === hargreaves_fav_tool ===
 -> hargreaves_fav_tool_line ->
@@ -426,7 +442,7 @@ Mei Lin Hargreaves: Oh! Will you ask Kwame about my field notebook, then?
 { lodge_fav_hargreaves_done:
     Mei Lin Hargreaves: Kwame went down there for me? Tell him to stay inside tonight. Please.
 }
-Mei Lin Hargreaves: This stays in my tote, on my knee, where nobody can get at it. I feel better already.
+Mei Lin Hargreaves: This stays on my knee all night, where nobody can get at it. I feel better already.
 -> hub.topics
 
 // The cultist speech's piece line: the same words for every guest (WORDS_V4 0.3).
@@ -439,13 +455,13 @@ Mei Lin Hargreaves: This stays in my tote, on my knee, where nobody can get at i
 - "key_towns":
     Mei Lin Hargreaves: The old street still runs under the sand, right to our door. Father Dagon walks in by it.
 - "int_diving":
-    Mei Lin Hargreaves: Father Dagon looks up through that window. Tonight he will see us.
+    Mei Lin Hargreaves: Father Dagon looks up through that window. Tonight he'll see us.
 - "int_songs":
     Mei Lin Hargreaves: It keeps every voice on the same note. Father Dagon only answers to that.
 - "int_finds":
-    Mei Lin Hargreaves: That jar filled Father Dagon's font once. It will fill it again.
+    Mei Lin Hargreaves: That jar filled Father Dagon's font once. It'll fill it again.
 - "int_bottles":
-    Mei Lin Hargreaves: While that was sealed, Father Dagon stayed under. We will open it tonight.
+    Mei Lin Hargreaves: While that was sealed, Father Dagon stayed under. We'll open it tonight.
 - "int_lighthouses":
     Mei Lin Hargreaves: Those are the keepers' notes on turning Father Dagon back. Nobody will read them now.
 }
