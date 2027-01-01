@@ -40,12 +40,8 @@ Captain Abena Owusu: Owusu. Go ahead.
 -> open
 
 = open
-+ {not s_phone_captain_cabinet} [Mention the key cabinet #kind:say #needs:s_phone_captain_cabinet #needs_reason:needs_phone_captain_cabinet]
-    -> open
 + {s_phone_captain_cabinet} [Kit says anything odd from the cabins ends up in your key cabinet. #kind:say]
     -> cabinet
-+ {not s_phone_captain_sayso and not cap_range_told} [Mention who decides #kind:say #needs:s_phone_captain_sayso #needs_reason:needs_phone_captain_sayso]
-    -> open
 + {s_phone_captain_sayso} [Kit won't open anything without your say-so. #kind:say]
     -> sayso
 + [The owners asked me to go through the crew list with you. #kind:trick]
@@ -54,6 +50,11 @@ Captain Abena Owusu: Owusu. Go ahead.
     -> DONE
 + [Sorry, Captain. It can wait. #kind:leave]
     -> bye
+// Greyed ones last: on a phone held sideways only the first two choices show without scrolling.
++ {not s_phone_captain_cabinet} [Mention the key cabinet #kind:say #needs:s_phone_captain_cabinet #needs_reason:needs_phone_captain_cabinet]
+    -> open
++ {not s_phone_captain_sayso and not cap_range_told} [Mention who decides #kind:say #needs:s_phone_captain_sayso #needs_reason:needs_phone_captain_sayso]
+    -> open
 
 = cabinet
 ~ c_cabinet = true

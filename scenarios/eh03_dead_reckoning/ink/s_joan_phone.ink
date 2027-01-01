@@ -45,12 +45,8 @@ Joan Kettering: Engine control. Who's this, and what do you want?
 -> open
 
 = open
-+ {not s_phone_joan_years} [Ask about her engine #kind:say #needs:s_phone_joan_years #needs_reason:needs_phone_joan_years]
-    -> open
 + {s_phone_joan_years} [Twenty years on one engine? I'd love to hear about her. #kind:say]
     -> years
-+ {not s_phone_joan_dials} [Put her mind at rest #kind:say #needs:s_phone_joan_dials #needs_reason:needs_phone_joan_dials]
-    -> open
 + {s_phone_joan_dials} [I've kept my hands off your dials, I promise. #kind:say]
     -> dials
 + [It's the bridge. We need more revs, now. #kind:trick]
@@ -59,6 +55,11 @@ Joan Kettering: Engine control. Who's this, and what do you want?
     -> DONE
 + [Sorry to bother you. #kind:leave]
     -> bye
+// Greyed ones last: on a phone held sideways only the first two choices show without scrolling.
++ {not s_phone_joan_years} [Ask about her engine #kind:say #needs:s_phone_joan_years #needs_reason:needs_phone_joan_years]
+    -> open
++ {not s_phone_joan_dials} [Put her mind at rest #kind:say #needs:s_phone_joan_dials #needs_reason:needs_phone_joan_dials]
+    -> open
 
 = years
 ~ c_years = true

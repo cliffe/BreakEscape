@@ -16,7 +16,8 @@ VAR kit_key_given = false
 VAR cap_range_told = false
 // Story stage (mission global his room ink also reads): the last act under way.
 VAR pq_finale = false
-// This phone story only: the pointer was given.
+// This phone story only: he has said by phone where cabin finds go; he has said how to get his key (nothing left to ask).
+VAR kit_phone_cabins = false
 VAR kit_phone_told = false
 // Said in this call (reset at each pick-up).
 VAR c_light = false
@@ -38,21 +39,23 @@ VAR c_weather = false
     #exit_conversation
     Kit Barlow: Can't talk now. Later.
     -> DONE
-- kit_phone_told:
+- kit_phone_told or (kit_phone_cabins and kit_key_given):
     #exit_conversation
     Kit Barlow: Still busy, mate. Anything else, come and find me.
     -> DONE
+- kit_phone_cabins:
+    // He already knows the voice: straight to what is still open (his key), no researched lines again.
+    ~ c_light = true
+    ~ c_picks = true
+    Kit Barlow: You again, mate. What is it this time?
+    -> warm
 }
 Kit Barlow: Kit here. Make it quick, I'm meant to be working.
 -> open
 
 = open
-+ {not s_phone_kit_stern_light} [Talk about his night's work #kind:say #needs:s_phone_kit_stern_light #needs_reason:needs_phone_kit_light]
-    -> open
 + {s_phone_kit_stern_light} [Luis says you've the stern light to sort tonight. #kind:say]
     -> light
-+ {not s_phone_kit_picks} [Ask about his tools #kind:say #needs:s_phone_kit_picks #needs_reason:needs_phone_kit_picks]
-    -> open
 + {s_phone_kit_picks} [Did your lock picks ever come back? #kind:say]
     -> picks
 + [Owners' office here. We need the spares locker code. #kind:trick]
@@ -61,6 +64,11 @@ Kit Barlow: Kit here. Make it quick, I'm meant to be working.
     -> DONE
 + [Sorry, you're busy. Another time. #kind:leave]
     -> bye
+// Greyed ones last: on a phone held sideways only the first two choices show without scrolling.
++ {not s_phone_kit_stern_light} [Talk about his night's work #kind:say #needs:s_phone_kit_stern_light #needs_reason:needs_phone_kit_light]
+    -> open
++ {not s_phone_kit_picks} [Ask about his tools #kind:say #needs:s_phone_kit_picks #needs_reason:needs_phone_kit_picks]
+    -> open
 
 = light
 ~ c_light = true
@@ -105,11 +113,11 @@ Kit Barlow: How do I know who this is, mate? Anyone in the mess could tell you w
 
 // Both researched lines held: the pointer (kept out of braces, where ink reads "|" as an alternative).
 = told
-~ kit_phone_told = true
 {
 - kit_asked_cabins and cap_range_told: -> told_key
 - kit_asked_cabins: -> told_sayso
 }
+~ kit_phone_cabins = true
 Kit Barlow: Anything I find gets locked in the captain's key cabinet, in her cabin. #add_note:Cabin finds\|Kit locks anything odd from the cabins in the captain's key cabinet. #set_global:s_phone_captain_cabinet:true #set_global:kit_asked_cabins:true
 #exit_conversation
 Kit Barlow: Right, back to work.
@@ -117,12 +125,14 @@ Kit Barlow: Right, back to work.
 
 // He has told the player about the cabins already: how to get into the cabinet, as he says it in the mess.
 = told_key
+~ kit_phone_told = true
 Kit Barlow: If the captain's happy, so am I. Come and find me and I'll give you my key. #add_note:Kit's cabinet key\|Kit will give you his key to the captain's key cabinet. Ask him in person.
 #exit_conversation
 Kit Barlow: Right, back to work.
 -> DONE
 
 = told_sayso
+~ kit_phone_told = true
 Kit Barlow: Talk to the captain first, in her cabin. Once she's happy with you, come and find me and I'll give you my key. #add_note:Kit's cabinet key\|Kit will give you his key to the captain's key cabinet once you've talked to the captain in her cabin. #set_global:s_phone_captain_sayso:true
 #exit_conversation
 Kit Barlow: Right, back to work.
