@@ -93,10 +93,13 @@ module BreakEscape
         name, kit = ROLES.fetch(role['id'])
         assert_equal name, role['name']
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
-        expected = { "s_role_#{role['id']}" => true }
-        expected['s_has_copier'] = true if role['id'] == 'con_artist'
-        assert_equal expected, role['startGlobals'], role['id']
-        expected.each_key { |g| assert_equal false, data['globalVariables'][g], g }
+        flags = { "s_role_#{role['id']}" => true }
+        flags['s_has_copier'] = true if role['id'] == 'con_artist'
+        # The Hacker also starts with Mythos tokens for the assistant; no other role does.
+        tokens = role['id'] == 'technician' ? { 'mythos_tokens' => 6000 } : {}
+        assert_equal flags.merge(tokens), role['startGlobals'], role['id']
+        flags.each_key { |g| assert_equal false, data['globalVariables'][g], g }
+        assert_equal 3200, data['globalVariables']['mythos_tokens']
       end
     end
 
@@ -229,14 +232,14 @@ module BreakEscape
     end
 
     # Which of a guest's tools the ink gives to which role is the ink's job; this checks there is one to give.
-    test 'every guest has a tool the role does not start with, save Joan for the technician' do
+    test 'every guest has something to give that the role does not start with' do
       only_doubles = data['playerRoles'].flat_map do |role|
         own = role['items'].map { |i| i['type'] }
         SUSPECTS.select { |id| npc(id)['itemsHeld'].to_a.all? { |i| own.include?(i['type']) } }
                 .map { |id| [role['id'], id] }
       end
-      # Known exception: Joan holds only a keylogger, and the technician starts with two.
-      assert_equal [%w[technician joan]], only_doubles
+      # Joan's stand-in covers the technician, who starts with two keyloggers.
+      assert_equal [], only_doubles
     end
 
     # Clue slice 2: roleSets (and requiredLocks) are gone. The footlockers and the log drawer lose their locks in a
