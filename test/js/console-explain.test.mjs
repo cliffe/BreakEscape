@@ -820,3 +820,64 @@ test('a mark counts only when the game classed it: text echoed or read from a fi
         assert.notEqual(explain(spans), null, spans.map(x => x.text).join(''));
     }
 });
+
+test('drawer: Enter or ? on a button inside a line is left to the button', () => {
+    const s = setup([UP(), OPEN()], {
+        decorate: (part, span) => {
+            if (!span.text.startsWith('80/')) return false;
+            part.innerHTML = '<button type="button">show</button>';
+            return true;
+        }
+    });
+    const button = s.box.querySelector('button');
+    for (const k of ['Enter', '?']) {
+        const e = new window.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true });
+        button.dispatchEvent(e);
+        assert.equal(e.defaultPrevented, false, k);
+        assert.equal(s.view.openNote(), null, k);
+    }
+    s.view.destroy();
+});
+
+test('drawer: a picked or opened line says whether its note is open, and the log says how to use it', () => {
+    const s = setup([UP(), OPEN()]);
+    const [up, port] = s.rows();
+    assert.match(s.box.getAttribute('aria-description'), /Up and Down.*Enter/);
+    s.key('ArrowUp');
+    assert.equal(port.getAttribute('aria-expanded'), 'false');
+    assert.equal(port.hasAttribute('aria-describedby'), false);
+    s.key('Enter');
+    assert.equal(port.getAttribute('aria-expanded'), 'true');
+    assert.equal(port.getAttribute('aria-describedby'), s.notes()[0].id);
+    s.tap(up);
+    assert.equal(port.getAttribute('aria-expanded'), 'false');
+    assert.equal(port.hasAttribute('aria-describedby'), false);
+    assert.equal(up.getAttribute('aria-expanded'), 'true');
+    s.key('Escape');
+    assert.equal(up.getAttribute('aria-expanded'), 'false');
+    s.view.destroy();
+    const named = document.createElement('div');
+    named.setAttribute('aria-label', 'Log');
+    createLineView(named).destroy();
+    assert.equal(named.hasAttribute('aria-description'), false);
+});
+
+test('drawer: a double click, made to select a word, leaves no note behind', () => {
+    const s = setup([UP(), OPEN()]);
+    const [up, port] = s.rows();
+    const click = (el, detail) => { s.mouse(el, 'pointerdown', { detail }); s.mouse(el, 'click', { detail }); };
+    click(up, 1);
+    click(up, 2);
+    assert.equal(s.view.openNote(), null);
+    click(up, 3);
+    assert.equal(s.view.openNote(), null);
+    // The second click may land on whatever moved under the pointer
+    click(port, 1);
+    click(s.box, 2);
+    assert.equal(s.view.openNote(), null);
+    // A note opened before the double click is not its doing
+    s.key('Enter');
+    click(up, 2);
+    assert.equal(s.view.openNote(), sentence(OPEN()));
+    s.view.destroy();
+});

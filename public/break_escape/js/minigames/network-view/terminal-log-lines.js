@@ -18,6 +18,8 @@
  * a line with one opens its note under it, and a second tap, or a tap on another line, closes it. With the
  * log focused, Up and Down pick such a line, "?" or Enter opens or closes its note, Escape closes it. One
  * note at a time; it is page-only (never in the log's lines) and goes with its line, on reset and on destroy.
+ * A picked or opened line carries aria-expanded (and aria-describedby while open). A double click selects
+ * text, so the note its first click opened is closed again.
  */
 import { explain as explainLine } from './cli-gen/explain.js';
 
@@ -56,6 +58,9 @@ const TAP_SLACK = 8;
 /** What in a line is its own control: a press on it is that control's, never the note's. */
 const CONTROL = 'button, a, input, select, textarea, label, [role="button"], [role="link"]';
 
+/** Said of a log with no name of its own, for a screen reader. */
+const KEYS_NOTE = 'Up and Down pick a line with an explanation; Enter opens it.';
+
 let noteIds = 0;
 
 export function createLineView(box, { decorate = null, explain = explainLine } = {}) {
@@ -66,6 +71,8 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
     // The line picked with Up and Down (an entry of drawn), or null
     let picked = null;
     let press = null;
+    // The note the last single click opened, so that a double click can take it back
+    let tapped = null;
     const notes = typeof explain === 'function';
     const doc = box.ownerDocument;
     const win = doc.defaultView;
@@ -114,6 +121,8 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         if (!open) return;
         open.el.remove();
         open.entry.el.classList.remove('network-term-explain-open');
+        open.entry.el.setAttribute('aria-expanded', 'false');
+        open.entry.el.removeAttribute('aria-describedby');
         open = null;
     }
 
@@ -138,6 +147,8 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         el.textContent = text;
         entry.el.after(el);
         entry.el.classList.add('network-term-explain-open');
+        entry.el.setAttribute('aria-expanded', 'true');
+        entry.el.setAttribute('aria-describedby', el.id);
         open = { entry, el };
         reveal(el);
     }
@@ -151,6 +162,7 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         picked = entry;
         if (!entry) return;
         entry.el.setAttribute('tabindex', '-1');
+        entry.el.setAttribute('aria-expanded', open?.entry === entry ? 'true' : 'false');
         entry.el.focus?.({ preventScroll: true });
         reveal(entry.el);
     }
@@ -215,6 +227,12 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         const p = press;
         press = null;
         if (e.defaultPrevented || e.button > 0) return;
+        // The second click of a double click: take back the note the first one opened
+        if (e.detail > 1) {
+            if (open && open === tapped) close();
+            return;
+        }
+        tapped = null;
         const target = e.target;
         if (target?.closest?.(CONTROL)) return;
         // A drag or a swipe is not a tap
@@ -227,6 +245,7 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         if (picked && picked !== entry) picked.el.removeAttribute('tabindex');
         picked = entry;
         toggle(entry);
+        tapped = open;
     }
 
     function onKey(e) {
@@ -250,6 +269,8 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
             return;
         }
         if (e.key === '?' || e.key === 'Enter') {
+            // A button or link drawn in a line keeps its own Enter
+            if (e.target !== box && e.target?.closest?.(CONTROL)) return;
             const entry = picked && drawn.includes(picked) ? picked : list[list.length - 1];
             if (!entry) return;
             e.preventDefault();
@@ -277,6 +298,7 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
 
     if (notes) {
         if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '0');
+        if (!box.hasAttribute('aria-label')) box.setAttribute('aria-description', KEYS_NOTE);
         box.addEventListener('pointerdown', onPointerDown);
         box.addEventListener('click', onClick);
         box.addEventListener('keydown', onKey);
