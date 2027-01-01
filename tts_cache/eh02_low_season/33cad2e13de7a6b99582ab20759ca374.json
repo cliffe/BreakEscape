@@ -1,0 +1,13 @@
+{
+  "key": "33cad2e13de7a6b99582ab20759ca374",
+  "npc": "v_samira",
+  "text": "Oh, the little lighthouse, and not a scratch on it!",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:35Z"
+}

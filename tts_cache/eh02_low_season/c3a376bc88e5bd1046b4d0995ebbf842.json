@@ -1,0 +1,13 @@
+{
+  "key": "c3a376bc88e5bd1046b4d0995ebbf842",
+  "npc": "v_grace",
+  "text": "There's an old lighthouse model here, and I want it.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:29Z"
+}

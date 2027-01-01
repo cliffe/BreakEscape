@@ -1,0 +1,13 @@
+{
+  "key": "da29cea620b0f4e4a9375768c05ea533",
+  "npc": "v_colin",
+  "text": "Hang on. That's it in your bag.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:22:00Z"
+}

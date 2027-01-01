@@ -1,0 +1,13 @@
+{
+  "key": "745d61adb8e73846d3426a58d6f739c1",
+  "npc": "v_lorna",
+  "text": "The phone rang and nobody answered. They'll take that as a quiet night.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:34Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "dfc2f8a2f31608d6173bb3661bfcb792",
+  "npc": "v_housekeeper",
+  "text": "Round's back on. I'll be up those stairs at two.",
+  "voice": "Sulafat",
+  "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:11:36Z"
+}

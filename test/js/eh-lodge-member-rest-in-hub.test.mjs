@@ -35,7 +35,8 @@ for (const who of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
         while (s.canContinue) s.Continue();
         return RELIC.map((r) => s.currentChoices.some((c) => c.text.startsWith(r)));
     };
-    const ready = { [`pq_ded_l_${who}_wants`]: 'x', [`pq_ded_l_${who}_ready`]: true };
+    // Favours v4: the hand-in is offered once the player has answered the favour (yes here; a no works the same).
+    const ready = { [`pq_ded_l_${who}_wants`]: 'x', [`pq_ded_l_${who}_ready`]: true, [`lodge_fav_${who}_yes`]: true };
     test(`${who}: relic choices go once the finale opens`, () => {
         assert.deepEqual(offered({}), [true, false]);
         assert.deepEqual(offered(ready), [false, true]);
