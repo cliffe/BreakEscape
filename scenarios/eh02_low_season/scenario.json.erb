@@ -178,7 +178,7 @@ v_door = lambda do |sign, south_of|
 end
 %>
 {
-  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and at least one of them is a cultist who worships something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold arm ring.Anyone who was at the slipway last night and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the slipway, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Leave the rest alone. When you are done, go to bed.",
+  "scenario_brief": "Low season in Innsmouth. Five people are staying at the hotel, or working in it, and at least one of them is a cultist who worships something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold arm ring. Anyone who was at the slipway last night and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the slipway, the drowned bells, drowned villages, a wave tattoo. Knock out the cultists. Leave the rest alone. When you are done, go to bed.",
   "endGoal": "Find out which of the five are cultists, then get through the night.",
   "show_scenario_brief": "on_resume",
   "skip_brief_popup_if_global": "pq_finale",
@@ -250,13 +250,13 @@ v_roles = [
     { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Capture log', 'sprite' => 'laptop1', 'takeable' => true,
       'holds' => { 'captures' => true, 'items' => true },
       'observations' => 'Where the sign-ins you catch are kept. Open it to read them.' },
-    # Rogue AP: one plant spot in the lounge and one in the lobby (map decor ids: room, picture, Tiled id). Rhys goes
-    # online in the lounge; the catch counts only with the box tucked in the lounge.
+    # Rogue AP: one plant spot, in the lounge (map decor id: room, picture, Tiled id). Rhys goes online in the
+    # lounge. Nobody in the lobby can be caught yet, so there is no spot there.
     { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
       'droppable' => false,
-      'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it in a pot plant in the lounge or the lobby, then set it up from its console.',
-      'hideable' => { 'rooms' => %w[lounge lobby],
-                      'spots' => %w[lounge_plant-large11-top-ani3_20 lobby_plant-large11-top-ani3_76],
+      'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it in a pot plant in the lounge, then set it up from its console.',
+      'hideable' => { 'rooms' => %w[lounge],
+                      'spots' => %w[lounge_plant-large11-top-ani3_20],
                       'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
                       'confirm' => 'Tuck the pocket rogue AP into this pot plant?',
                       'retrievable' => true, 'roomGlobal' => 'v_ap_room' } }]],
@@ -597,7 +597,7 @@ v_tc_text = {
   'int_bottles' => ['Builds ships in bottles.', 'Ships in bottles; tweezers and patience.', 'I build ships in bottles.', 'ships in bottles'],
   'int_lighthouses' => ['Builds models of old lighthouses.', 'Builds little models of old lighthouses.', 'I build models of old lighthouses.', 'lighthouse models'],
   'int_charts' => ['Collects old sea charts.', 'Old sea charts. Boxes of them.', "Old sea charts. I've boxes of them.", 'old sea charts'],
-  'key_pendant' => ['Keeps a pale-gold arm ring out of sight.', 'An arm ring of pale gold, kept up a sleeve.', 'A pale-gold arm ring, a family thing.', 'a pale-gold arm ring'],
+  'key_pendant' => ['Keeps a pale-gold arm ring out of sight.', 'A pale-gold arm ring, worn under the sleeve.', 'A pale-gold arm ring, a family thing.', 'a pale-gold arm ring'],
   'key_medal' => ['Has a lifeboat medal.', 'A lifeboat medal, from years back.', 'My lifeboat medal, from years back.', 'a lifeboat medal'],
   'key_tattoo' => ['Has a wave tattooed on one wrist.', 'A wave, tattooed on one wrist.', 'Had this wave tattoo done years back.', 'a wave tattoo'],
   'bel_coin' => ['Carries an old coin from a wreck.', 'An old coin from a wreck. For luck.', 'An old wreck coin, for luck.', 'an old wreck coin'],
@@ -744,7 +744,7 @@ v_ot_x = {
 # Approaches (PAGE_eh02 1-3): a second object on a belongings_1 cell shows the thing a new way, one whole text per
 # value (the set is a Hash, the form '%s'), never the first object's words.
 v_ot_own = {
-  'store' => { 'key_pendant' => 'has a pale-gold arm ring on, patterned with waves.', 'key_medal' => 'has a lifeboat medal pinned to the jacket.',
+  'store' => { 'key_pendant' => 'has a wave-patterned pale-gold arm ring on.', 'key_medal' => 'has a lifeboat medal pinned to the jacket.',
                'key_tattoo' => 'has a sleeve pushed up, showing a wave tattoo on the wrist.', 'bel_coin' => 'holds up an old wreck coin.',
                'bel_badge' => "has a museum volunteer's pass on a lanyard.", 'bel_compass' => 'holds a brass pocket compass, lid open.',
                'bel_spyglass' => 'has a folding spyglass in one hand.', 'bel_souwester' => "wears a yellow sou'wester against the rain.",
@@ -756,7 +756,7 @@ v_ot_own = {
                'bel_spyglass' => 'My folding spyglass, all the way out.', 'bel_souwester' => "My yellow sou'wester, drying by the door.",
                'bel_whistle' => "My bosun's whistle on its cord." }
     .transform_values { |s| %(A close-up in the photo app, captioned "#{s}") },
-  'tackle' => { 'key_pendant' => 'a pale-gold arm ring above the wrist.', 'key_medal' => 'a lifeboat medal pinned to the jumper.',
+  'tackle' => { 'key_pendant' => 'a pale-gold arm ring on the upper arm, showing below a rolled sleeve.', 'key_medal' => 'a lifeboat medal pinned to the jumper.',
                 'key_tattoo' => 'hauling a line, a wave tattoo on one wrist.', 'bel_coin' => 'holding up an old wreck coin.',
                 'bel_badge' => "a museum volunteer's pass clipped to the coat.", 'bel_compass' => 'checking a brass pocket compass.',
                 'bel_spyglass' => 'looking through a folding spyglass.', 'bel_souwester' => "in a yellow sou'wester.",
@@ -988,7 +988,7 @@ v_objs = {
     # Break-in (Samira): her tour bag, left behind the desk. Her key is in her room-desk drawer; a pick opens it too.
     v_break_in.call('samira_bag', "Samira's bag", 'eh_satchel', 3.2, 4.2,
                     "A tour leader's leather bag, left behind the desk. It has a small lock on the flap.",
-                    v_key_lock.call('samira_bag_key', v_bag_pins).merge('lockedHint' => 'No keypad on this one. It needs a key.')),
+                    v_key_lock.call('samira_bag_key', v_bag_pins).merge('lockedHint' => "No keypad on this one. It needs a key. Samira's room is 15.")),
     # Who sleeps where, by looking (BE0's standard): the register on the reception desk takes the map's notes slot there.
     { 'type' => 'notes', 'id' => 'guest_register', 'name' => 'Guest register', 'sprite' => 'notes1', 'takeable' => false,
       'readable' => true, 'noticeStyle' => 'paper', 'position' => 'as-type:notes',
@@ -1090,7 +1090,7 @@ v_objs = {
                   { 'type' => 'hint', 'condition' => 'globalVars.v_samira_mail_log_taken === true', 'title' => 'Keylogger',
                     'message' => 'You already have a copy of what it caught.' }
                 ] }, 6.4, 3.6),
-    v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left on in the lounge. It wants her password. Over the hotel Wi-Fi, your own laptop could have a go at it. It's a laptop. There's no keyboard lead to clip onto.",
+    v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left on, password locked. Your own laptop could try it over the hotel Wi-Fi. No keyboard lead to clip onto. Her sample chest may say more.",
                [v_mark_note.call('grace', "Grace's lab account")],
                v_target.call('grace', 'lounge-laptop-2', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Kelpwork Screen', 'version' => '4.2',
@@ -1122,7 +1122,7 @@ v_objs = {
     # Colin's box stands by his seat, so fetching its key from room 18 is not a walk to the far end of the hotel.
     v_box.call('safe', 'tackle_box', 'Tackle box', 'aes_toolbox1', 17.0, 5.0, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
                [v_mark_note.call('colin', "Under the tray of Colin's tackle box")],
-               v_key_lock.call('tackle_key', v_tackle_pins).merge('lockedHint' => 'No keypad on this one. It needs a key.')),
+               v_key_lock.call('tackle_key', v_tackle_pins).merge('lockedHint' => "No keypad on this one. It needs a key. Colin's room is 18.")),
     # Rogue AP: Rhys's tablet on the right end of the glass coffee table, about two tiles from where he stands. He goes
     # online on it from the free floor to the table's right; elevation draws it on the table top.
     { 'type' => 'notes', 'id' => 'rhys_tablet', 'name' => "Rhys's tablet", 'sprite' => 'tablet', 'takeable' => false,
@@ -1136,10 +1136,10 @@ v_objs = {
       'hiddenWith' => 'kit_rogue_ap', 'takeable' => false, 'interactable' => true, 'active' => true, 'wifiTwin' => true,
       'observations' => 'Your pocket rogue AP, tucked out of sight. Scan, copy a network and pick a sign-in page.',
       'apScan' => [
-        { 'ssid' => 'GuestHouse-Free', 'security' => 'open', 'signal' => 4, 'clients' => 2, 'inScope' => true,
+        { 'ssid' => 'GuestHouse-Free', 'security' => 'open', 'signal' => 4, 'clients' => 1, 'inScope' => true,
           'cloneGlobals' => { 'v_ap_clone_guest' => true },
           'cloneLog' => 'Copy of GuestHouse-Free up (open). Waiting for someone in this room to go online. Simulated: nothing real is sent.',
-          'knownClients' => [{ 'npcId' => 'v_rhys', 'label' => "Rhys's tablet" }, { 'npcId' => 'v_lorna', 'label' => "Lorna's phone" }] },
+          'knownClients' => [{ 'npcId' => 'v_rhys', 'label' => "Rhys's tablet" }] },
         { 'ssid' => 'Harbour-Chippy', 'security' => 'WPA2', 'signal' => 1, 'clients' => 1, 'inScope' => false,
           'refusal' => "Out of scope. That's the chip shop's network next door, not the hotel's." }
       ],
@@ -1154,7 +1154,7 @@ v_objs = {
                                      'fields' => %w[email password], 'logo' => false, 'padlock' => false } } }
       ] },
       'apCaptureLog' => [
-        { 'global' => 'v_rhys_caught', 'text' => "Rhys's tablet joined the copy; sign-in page submitted.", 'npcId' => 'v_rhys' },
+        { 'global' => 'v_rhys_caught', 'text' => "Rhys's tablet joined the copy; sign-in page submitted. Nobody else here uses this Wi-Fi.", 'npcId' => 'v_rhys' },
         { 'global' => 'v_down_rhys', 'text' => "Rhys is down. His tablet won't be going online again tonight." },
         { 'global' => 'v_ap_nobody_left', 'text' => "Nobody is going online any more, so this copy can't catch anyone now." }
       ] }
@@ -1187,7 +1187,7 @@ v_objs = {
                   'observations' => 'An account the maker set up and nobody changed.' }]),
     # Break-in (Colin): his fish-finder on charge on the shelf, still on the hotel Wi-Fi. Reached from the laptop only.
     v_box.call('pc', 'colin_finder', "Colin's fish-finder", 'tablet', 5.4, 2.2,
-               "Colin's fish-finder, on charge on the shelf. It is on the hotel Wi-Fi. Join that at the box on the Landing, by room 15, and your laptop can get at it. It has no keyboard lead, so there's nothing to clip a keylogger onto.", [],
+               "Colin's fish-finder, on charge. Join the hotel Wi-Fi at the box by room 15 and your laptop can reach it. No keyboard lead. Try his tackle box too.", [],
                v_target.call('colin', 'laundry-fishfinder', [
                  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Shoal Mirror', 'version' => '3.0',
                    'weaknesses' => [v_weak.call('colin', 'finder_screen', 'misconfig', 'open_screens',
@@ -1268,7 +1268,7 @@ end
 %>
   "rooms": {
     "lobby": {
-      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit_doors.call('lantern_lobby_w', 'lantern_lobby_e', lamp: 'lobby_office-misc-lamp4_28', ap: true) %>,
+      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit_doors.call('lantern_lobby_w', 'lantern_lobby_e', lamp: 'lobby_office-misc-lamp4_28') %>,
       "chatBackground": "assets/backgrounds/rooms/eh02_low_season_lobby.png",
       "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
       "npcs": [
@@ -1558,6 +1558,7 @@ end
                "lookup": { "text": "Pick another guest from the Pages list.",
                            "objective": "Click Add to notes on their page.", "objectiveTouch": "Scroll down their page and tap Add to notes." } } } },
 
+  "endChoices": { "nextMission": "eh03_dead_reckoning" },
   "creditsTheme": "eldritch",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "Low Season",
