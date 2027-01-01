@@ -795,7 +795,7 @@ function gcs(el) {
 // bar); its vertical rail is measured on its own (RAIL_SELECTOR) so it never enters topBarBottom.
 const TIMER = '#scenario-timer-display';
 const TIMER_AWAY_ATTR = 'data-hud-away';
-const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#toggle-buttons-container', TIMER,
+const TOP_BAR = ['.objectives-panel', '#music-widget-btn-anchor', '#hud-torch-button', '#toggle-buttons-container', TIMER,
   '#doom-bar:not(.doom-bar--rail)'];
 const RAIL_SELECTOR = '#doom-bar.doom-bar--rail';
 const DOOM_CARD = '.doom-card.doom-card--on';
@@ -1639,7 +1639,7 @@ function placeTimerStrip(doc, win, el, panel) {
 /** The lowest bottom edge (screen px) of the music and menu buttons in the top right quarter, or null. */
 function menuButtonsBottom(doc, vw, vh) {
   let bottom = null;
-  for (const sel of ['#music-widget-btn-anchor', '#toggle-buttons-container']) {
+  for (const sel of ['#music-widget-btn-anchor', '#hud-torch-button', '#toggle-buttons-container']) {
     const r = shownRect(doc?.querySelector(sel));
     if (r && r.top < vh / 2 && (r.left + r.right) / 2 > vw / 2) bottom = Math.max(bottom ?? r.bottom, r.bottom);
   }
@@ -2663,8 +2663,11 @@ export function applyLanes(doc = document, win = window, opts = {}) {
   const was = toastLook(doc);
   const shared = { panel: null };   // the panel's boxes, measured once for both passes
   let r = applyLanesPass(doc, win, { ...opts, shared });
+  // The pill changed rows: the lanes were measured with it in the old place, and the doom bar (which
+  // watches sizes, not positions) has to be told
+  if (r.pillMoved && typeof win.Event === 'function') win.dispatchEvent?.(new win.Event('be:pill-moved'));
   // A change in which speech cards wait changes the speech box too: place once more (never a third time for it)
-  if (r.block.away !== before || r.speechChanged) {
+  if (r.block.away !== before || r.speechChanged || r.pillMoved) {
     const mid = r.block.away;
     r = applyLanesPass(doc, win, { ...opts, shared });
     if (r.block.away !== mid) win.__hudLanesStarted?.relayout?.();
@@ -2694,12 +2697,82 @@ const CAPTION_WIDE = 'hud-caption-wide';   // css/hud.css
 
 // The objectives pill on a phone may use the width up to the menu buttons (review R1 M2). Held
 // sideways, the call banner sits over its end: while it does, the pill stops 8 px short of it.
+/**
+ * Portrait phones whose top-right row holds PILL_ROW2_BUTTONS or more buttons leave the folded objectives pill
+ * too little room for its words ("0/2" only): the pill then takes its own row under the buttons (body class
+ * PILL_ROW2_CLASS, top --hud-pill-top), beside the torch button that sits there on a narrow phone, and the
+ * countdown moves under it (css/hud.css). It does the same when fewer buttons still leave the pill under
+ * PILL_ROW1_MIN css px beside them, the width two lines of a task need without a cut word or "..." (110 px broke
+ * "Read" into "Rea d..." at 360, and more than that still ended lines in "...").
+ * Decided from the buttons, their left edge and the screen shape only (never the pill's own row), so it cannot flap.
+ */
+export const PILL_ROW2_BUTTONS = 4;
+export const PILL_ROW1_MIN = 180;
+export const PILL_ROW2_CLASS = 'hud-pill-row2';
+export function pillRowTwo({ compact, vw, vh, rowButtons, room = null }) {
+  if (!compact || !(vh > vw)) return false;
+  return rowButtons >= PILL_ROW2_BUTTONS || (Number.isFinite(room) && room < PILL_ROW1_MIN);
+}
+
+/** The pill's second-row spot: { top, right } in screen px, under the button row and left of the torch below it. */
+export function pillRowTwoSpot({ vw, row, torch = null, gap = LANE_GAP, gutter = SIDE_GUTTER }) {
+  const top = Math.round(row.bottom + gap);
+  const beside = torch && torch.top >= row.bottom - 1 ? torch.left - gap : vw - gutter;
+  return { top, right: Math.round(beside) };
+}
+
+/** The top-right button row's box and how many buttons stand in it (the torch on its own row below is not one). */
+function buttonRow(doc) {
+  const anchor = doc.querySelector('#music-widget-btn-anchor');
+  const row = shownRect(anchor);
+  if (!row) return { row: null, count: 0 };
+  let count = 0;
+  for (const c of Array.from(anchor.children || [])) {
+    const r = shownRect(c);
+    if (r && r.width > 0 && r.top < row.bottom - 1 && r.bottom > row.top + 1) count++;
+  }
+  return { row, count };
+}
+
+function setPillRowTwo(doc, on, topCss = null) {
+  const body = doc.body;
+  const root = doc.documentElement.style;
+  let moved = false;
+  if (body && body.classList.contains(PILL_ROW2_CLASS) !== on) { body.classList.toggle(PILL_ROW2_CLASS, on); moved = true; }
+  const want = on && topCss !== null ? `${topCss}px` : '';
+  if (root.getPropertyValue('--hud-pill-top') !== want) {
+    if (want) root.setProperty('--hud-pill-top', want); else root.removeProperty('--hud-pill-top');
+    moved = true;
+  }
+  return moved;
+}
+
+/** Sizes and places the objectives pill; true when it changed rows, so what was measured before is stale. */
 function sizePill(doc, m, ringSpot, stripEdge = null) {
   const pill = doc.querySelector('.objectives-panel');
-  if (!pill || !m.compact) return;
+  if (!pill || !m.compact) return setPillRowTwo(doc, false);
   const pr = shownRect(pill);
-  if (!pr) return;
+  if (!pr) return false;
+  const { row, count } = buttonRow(doc);
   const menu = Number.isFinite(m.menuLeft) && m.menuLeft < m.vw ? m.menuLeft : null;
+  // The pill's room beside the buttons (css px), as the row-one branch below works it out
+  const rowOneRoom = menu === null ? null : Math.floor((menu - 8 - pr.left) / zoomOf(pill));
+  if (row && pillRowTwo({ compact: m.compact, vw: m.vw, vh: m.vh, rowButtons: count, room: rowOneRoom })) {
+    const z = zoomOf(pill);
+    const spot = pillRowTwoSpot({ vw: m.vw, row, torch: shownRect(doc.querySelector('#hud-torch-button')) });
+    const moved = setPillRowTwo(doc, true, Math.round((spot.top / z) * 100) / 100);
+    const room = `${Math.max(44, Math.floor((spot.right - pr.left) / z))}px`;
+    const rs = doc.documentElement.style;
+    if (rs.getPropertyValue('--hud-pill-room') !== room) rs.setProperty('--hud-pill-room', room);
+    // The clock and the doom bar stand under the pill, which grows to two lines: give them its real foot
+    // (read after the width is set) and report a change, as nothing else tells the doom bar in time
+    const foot = `${Math.ceil(pill.getBoundingClientRect().bottom / z)}px`;
+    if (rs.getPropertyValue('--hud-pill-foot') === foot) return moved;
+    rs.setProperty('--hud-pill-foot', foot);
+    return true;
+  }
+  if (doc.documentElement.style.getPropertyValue('--hud-pill-foot')) doc.documentElement.style.removeProperty('--hud-pill-foot');
+  const moved = setPillRowTwo(doc, false);
   const ringEdge = m.vw > m.vh && ringSpot?.box && ringSpot.box.left > pr.left
     && ringSpot.box.top < pr.bottom && ringSpot.box.bottom > pr.top ? ringSpot.box.left : null;
   // The bar strip (placeTimerStrip) is a hard edge like the card: it already left the pill its minimum
@@ -2709,14 +2782,15 @@ function sizePill(doc, m, ringSpot, stripEdge = null) {
   if (menu === null && card === null) {
     // The menu buttons are gone: give the pill its CSS width back (review HUD_LANES_CENTRE m2)
     if (root.getPropertyValue('--hud-pill-room')) root.removeProperty('--hud-pill-room');
-    return;
+    return moved;
   }
   const z = zoomOf(pill);
-  let px = menu === null ? Infinity : Math.max(120, Math.floor((menu - 8 - pr.left) / z));
+  let px = menu === null ? Infinity : Math.max(44, Math.floor((menu - 8 - pr.left) / z));
   // The card is a hard edge: no 120 px floor past it, only enough for the icon
   if (card !== null) px = Math.min(px, Math.max(44, Math.floor((card - 8 - pr.left) / z)));
   const room = `${px}px`;
   if (root.getPropertyValue('--hud-pill-room') !== room) root.setProperty('--hud-pill-room', room);
+  return moved;
 }
 
 /**
@@ -3250,7 +3324,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
       mirror: { ...lanes.notify, left: m.vw - SIDE_GUTTER - col } };
   }
   const ringSpot = placeRingLayer(doc, win, lanes, measure, timerBox, { panelOpen, bossBox });
-  sizePill(doc, m, ringSpot, timerPlace?.name === 'strip' ? timerPlace.pillEdge : null);
+  const pillMoved = sizePill(doc, m, ringSpot, timerPlace?.name === 'strip' ? timerPlace.pillEdge : null);
   const block = placeNotifyBlock(doc, win, lanes, measure, prevBlock, ringSpot, timerBox, m.dockTop, clueFits ? clueShown : 0, dialog, bossHold);
   win.__hudLanes = { measured: m, lanes, boss, ringSpot, timerSpot: timerPlace, notifyAway: block.away, notifySpot: block.spot, toastSpot, pendingAnswers,
     fightColumn: m.fightColumn || 0 };
@@ -3259,7 +3333,7 @@ function applyLanesPass(doc, win, { cursor = null, shared = { panel: null } } = 
   const sticky = !!toasts && Array.from(toasts.children).some(t => t._toast && !(t._toast.duration > 0));
   const speechChanged = holdSpeechCards(speech, column && !kitBox ? (parseFloat(speech?.style.maxHeight) || 0) * (speech ? zoomOf(speech) : 1) : null,
     !!block.coversSpeech && !sticky);
-  return { measured: m, lanes, block, speechChanged };
+  return { measured: m, lanes, block, speechChanged, pillMoved };
 }
 
 /**

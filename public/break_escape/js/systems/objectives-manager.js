@@ -8,7 +8,7 @@
  * @module objectives-manager
  */
 
-import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase, taskRewardText } from '../utils/aim-closed-by-skip.js';
 import { isDesktopApp } from '../utils/desktop-app.js';
 
 /**
@@ -74,6 +74,17 @@ const TOAST_BATCH_GROUP = { task: 0, aim: 0, lost: 0, newAim: 1, unlock: 2 };
 /** A batch member's own staleIf; a throwing one keeps the member. */
 function toastMemberStale(member) {
   try { return member?.staleIf?.() === true; } catch { return false; }
+}
+
+/** A task's "New Task" message showed its reward, so the objective's toast need not. */
+function rewardToastShown(task) {
+  task._ownUnlockToast = true;
+  delete task._unlockToastDue;
+}
+
+/** That message was folded, merged or cut: the reward is still unsaid. */
+function rewardToastSkipped(task) {
+  delete task._unlockToastDue;
 }
 
 export class ObjectivesManager {
@@ -2516,10 +2527,21 @@ export class ObjectivesManager {
       this.unlockAim(task.onComplete.unlockAim);
     }
 
-    if (task.onComplete.setGlobal && window.gameState?.globalVariables) {
+    const { setGlobal, addGlobal } = task.onComplete;
+    // By the prototype: callers may run this method on a plain object
+    ObjectivesManager.prototype.applyGlobalWrites.call(this, { setGlobal, addGlobal });
+  }
+
+  /**
+   * Write a setGlobal map and add an addGlobal map (name -> number), then announce each key.
+   * A task's onComplete uses it, and so does an item's addGlobal once the server has counted
+   * it (inventory.js, the inventory add answer's addedGlobals).
+   */
+  applyGlobalWrites({ setGlobal = null, addGlobal = null } = {}) {
+    if ((setGlobal || addGlobal) && window.gameState?.globalVariables) {
       // Write every key, then announce: the live game keeps no key order in one setGlobal (jsonb)
       const announce = [];
-      Object.entries(task.onComplete.setGlobal).forEach(([varName, value]) => {
+      const write = (varName, value) => {
         const oldValue = window.gameState.globalVariables[varName];
         window.gameState.globalVariables[varName] = value;
         if (window.npcConversationStateManager) {
@@ -2528,6 +2550,14 @@ export class ObjectivesManager {
         // An unchanged value was already announced (a server credit wrote it through the shared
         // writer first), so listeners do not hear it a second time
         if (oldValue !== value) announce.push({ name: varName, value, oldValue });
+      };
+      Object.entries(setGlobal || {}).forEach(([name, value]) => write(name, value));
+      // addGlobal adds to what is there now. The server adds to its own copy and does not send
+      // the total back, so the amount is counted once on each side.
+      Object.entries(addGlobal || {}).forEach(([name, amount]) => {
+        if (!Number.isFinite(amount)) return;
+        const held = window.gameState.globalVariables[name];
+        write(name, (Number.isFinite(held) ? held : 0) + amount);
       });
       // A key a listener has since changed is skipped: that write announced itself.
       announce.forEach(data => {
@@ -2545,6 +2575,8 @@ export class ObjectivesManager {
     if (!task || task.status !== 'locked') return;
     
     task.status = 'active';
+    // Its "New Task" message is on the way; _ownUnlockToast is set only once that shows the reward
+    task._unlockToastDue = true;
     console.log(`🔓 Task unlocked: ${task.title}`);
     this.persistUnlock('task', taskId);
     this.revealAimForTask(task);
@@ -3664,6 +3696,12 @@ export class ObjectivesManager {
     const staleIf = () => members.every(toastMemberStale);
     // batchCount: a panel covering it before it could be read pulls it back once (notifications.js glimpsedBatch)
     const batchCount = c.count;
+    for (const m of members) {
+      if (m.kind !== 'unlock' || !m.subject) continue;
+      // Merged wording and lines past the cut carry no reward
+      if (!c.unlocks && c.text.includes(m.line) && taskRewardText(m.subject)) rewardToastShown(m.subject);
+      else rewardToastSkipped(m.subject);
+    }
     if (c.unlocks) return window.gameAlert?.(c.text, 'info', 'Objective Updated', 5000, { staleIf, refresh, batchCount });
     if (c.chime && window.playUISound) window.playUISound('objective_complete');
     return window.gameAlert?.(c.text, c.type, c.title, 5000, {
@@ -3885,13 +3923,14 @@ export class ObjectivesManager {
     const allOptional = tasks.every(t => t.optional === true || this.aimIndex[t.aimId]?.optional === true);
     const headline = `${tasks.length} new ${allOptional ? 'optional tasks' : 'tasks'}`;
     // A phone: the pill blinks and its count and sheet show the new tasks
-    if (window.objectivesPanel?.foldToast?.('New tasks', headline)) return;
+    if (window.objectivesPanel?.foldToast?.('New tasks', headline)) return tasks.forEach(rewardToastSkipped);
     if (window.gameAlert) {
       // Outside episodes each unlock joins the run's batch; a batch of unlocks only keeps this wording
       if (this instanceof ObjectivesManager && !this.isEpisodeToastQueue()) {
         tasks.forEach((t) => ObjectivesManager.prototype._batchToast.call(this, ObjectivesManager.prototype._unlockToastMember.call(this, t)));
         return;
       }
+      tasks.forEach(rewardToastSkipped);
       const text = ObjectivesManager.prototype._tasksUnlockedText.call(this, tasks);
       const staleIf = () => !tasks.some(t => t.status === 'active');
       ObjectivesManager.prototype.showDesktopToast.call(this, () => window.gameAlert(text, 'info', 'Objective Updated', 5000, {
@@ -3903,11 +3942,13 @@ export class ObjectivesManager {
   /** One unlocked task as a batch member; its show is the lone "New Task" toast. */
   _unlockToastMember(task) {
     const staleIf = () => task.status !== 'active';
-    const text = `New Task: ${task.title}`;
+    // task.reward: the player knows what the person gives before doing it
+    const reward = task._rewardSaidByAim ? '' : taskRewardText(task);
+    const text = reward ? `New Task: ${task.title}\n${reward}` : `New Task: ${task.title}`;
     return {
       kind: 'unlock', id: task.taskId || null, line: text, title: 'Objective Updated', group: TOAST_BATCH_GROUP.unlock,
       completes: false, overEpisode: false, staleIf, subject: task, alwaysQueue: false,
-      show: () => window.gameAlert(text, 'info', 'Objective Updated', 5000, { staleIf }),
+      show: () => { if (reward) rewardToastShown(task); return window.gameAlert(text, 'info', 'Objective Updated', 5000, { staleIf }); },
       meta: { text, title: 'Objective Updated', kind: 'unlock', id: task.taskId || null, staleIf },
     };
   }
@@ -3917,7 +3958,7 @@ export class ObjectivesManager {
   // by Finish) is dropped, not shown late beside "Episode complete".
   showTaskUnlockedNotification(task) {
     // A phone: the pill blinks and its count and sheet show the new task (H1 option A)
-    if (window.objectivesPanel?.foldToast?.('New task', task.title)) return;
+    if (window.objectivesPanel?.foldToast?.('New task', task.title)) return rewardToastSkipped(task);
     if (window.gameAlert) {
       const member = ObjectivesManager.prototype._unlockToastMember.call(this, task);
       if (ObjectivesManager.prototype._batchToast.call(this, member)) return;
@@ -3972,7 +4013,16 @@ export class ObjectivesManager {
       // with no active task for another reason (later tasks still locked) stays fresh.
       const staleIf = () => aim.status !== 'active'
         || (aim.tasks.some(t => t.status === 'completing') && !aim.tasks.some(t => t.status === 'active'));
-      const text = `New Objective: ${aim.title}`;
+      // The first open task's reward, unless that task says it itself in its "New Task" toast
+      const first = (aim.tasks || []).find(t => t.status === 'active');
+      // Its message still to come says it, except in an episode: there this toast shows first and the
+      // message may be merged away, so the reward is said here and left off that message
+      const episode = this.isEpisodeToastQueue?.() === true;
+      const covered = first && (first._ownUnlockToast || (first._unlockToastDue && !episode));
+      const said = first && !covered ? taskRewardText(first) : '';
+      if (said && first._unlockToastDue) first._rewardSaidByAim = true;
+      const reward = said ? `\n${said}` : '';
+      const text = `New Objective: ${aim.title}${reward}`;
       const show = () => window.gameAlert(text, 'info', 'Mission Updated', 5000, { staleIf });
       const meta = { text, title: 'Mission Updated', kind: 'newAim', id: aim.aimId || null };
       if (ObjectivesManager.prototype._batchToast.call(this, {

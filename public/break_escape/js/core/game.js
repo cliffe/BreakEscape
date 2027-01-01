@@ -584,6 +584,13 @@ export function preload() {
     this.load.image('lodge_gb_coat1', 'objects/lodge_gb_coat1.png');
     this.load.image('lodge_gb_coat2', 'objects/lodge_gb_coat2.png');
     this.load.image('lodge_gb_coat3', 'objects/lodge_gb_coat3.png');
+    this.load.image('eh_lodge_display_label', 'objects/eh_lodge_display_label.png');
+    this.load.image('eh_lodge_bookplate', 'objects/eh_lodge_bookplate.png');
+    this.load.image('eh_lodge_tie_clip', 'objects/eh_lodge_tie_clip.png');
+    this.load.image('eh_lodge_cloakroom_ticket', 'objects/eh_lodge_cloakroom_ticket.png');
+    this.load.image('eh_lodge_sherry_glass', 'objects/eh_lodge_sherry_glass.png');
+    this.load.image('eh_lodge_snack_bowl', 'objects/eh_lodge_snack_bowl.png');
+    this.load.image('eh_lodge_tobacco_tin', 'objects/eh_lodge_tobacco_tin.png');
     this.load.image('lodge_gb_robe1', 'objects/lodge_gb_robe1.png');
     this.load.image('lodge_gb_dottle1', 'objects/lodge_gb_dottle1.png');
     this.load.image('lodge_hook_board1', 'objects/lodge_hook_board1.png');
@@ -1245,6 +1252,25 @@ export function preload() {
     this.load.image('bp_monitor1', 'objects/bp_monitor1.png');
     this.load.image('sanitiser_bottle1', 'objects/sanitiser_bottle1.png');
     this.load.image('eh_hip_flask', 'objects/eh_hip_flask.png');
+    this.load.image('eh_keylogger', 'objects/eh_keylogger.png');
+    this.load.image('eh_lodge_bookplate', 'objects/eh_lodge_bookplate.png');
+    this.load.image('eh_lodge_cloakroom_ticket', 'objects/eh_lodge_cloakroom_ticket.png');
+    this.load.image('eh_lodge_display_label', 'objects/eh_lodge_display_label.png');
+    this.load.image('eh_lodge_oat_biscuits', 'objects/eh_lodge_oat_biscuits.png');
+    this.load.image('eh_lodge_oilskins', 'objects/eh_lodge_oilskins.png');
+    this.load.image('eh_lodge_phone_chat', 'objects/eh_lodge_phone_chat.png');
+    this.load.image('eh_lodge_sandwich', 'objects/eh_lodge_sandwich.png');
+    this.load.image('eh_lodge_sherry_glass', 'objects/eh_lodge_sherry_glass.png');
+    this.load.image('eh_lodge_snack_bowl', 'objects/eh_lodge_snack_bowl.png');
+    this.load.image('eh_lodge_thermos', 'objects/eh_lodge_thermos.png');
+    this.load.image('eh_lodge_tie_clip', 'objects/eh_lodge_tie_clip.png');
+    this.load.image('eh_lodge_tobacco_tin', 'objects/eh_lodge_tobacco_tin.png');
+    this.load.image('eh_lodge_zip_pocket', 'objects/eh_lodge_zip_pocket.png');
+    this.load.image('eh_photo_print', 'objects/eh_photo_print.png');
+    this.load.image('eh_ship_cloth_bundle', 'objects/eh_ship_cloth_bundle.png');
+    this.load.image('eh_ship_fish_finder', 'objects/eh_ship_fish_finder.png');
+    this.load.image('eh_ship_sample_bottle', 'objects/eh_ship_sample_bottle.png');
+    this.load.image('eh_ship_sea_boots', 'objects/eh_ship_sea_boots.png');
     this.load.image('eye_chart1', 'objects/eye_chart1.png');
     this.load.image('kitchen_counter_sink1', 'objects/kitchen_counter_sink1.png');
     this.load.image('undercounter_fridge1', 'objects/undercounter_fridge1.png');
@@ -2893,6 +2919,7 @@ export async function create() {
         window.seating?.cancelPendingSit?.();   // ...and a far tap on a seat (an in-reach cup tap left it armed: m01 touch)
         window.doorWalkDropOnward?.();   // ...and the onward part of a tap past a shut door (door-walk-in.js)
         pendingCoverRepick = null;   // ...and the arrival re-pick when an NPC covered that object
+        window.mythosCast?.newTap();   // ...and a walk to cast Mythos
         clearOverlapWalk();   // ...and a far tap on an overlap (overlap plan D2)
         coveredTapRetried = false;   // a new tap may retry a covered far target once
         window.__overlapStand = null; window.__overlapRetried = null;   // the live proofs read these per click
@@ -2921,6 +2948,7 @@ export async function create() {
         if (pointer.rightButtonDown()) {
             if (window.isWalkWaiting?.()) stopClickToMove();
             if (window.playerCombat) {
+                window.mythosCast?.disarm();   // fists, not Mythos
                 window.playerCombat.attack({ x: worldX, y: worldY });
             }
             return;
@@ -2961,31 +2989,9 @@ export async function create() {
             if (took) return;
         }
 
-        // A tap on anything else while still getting on a seat drops the sit (m01 touch): a cup tapped
-        // just after a chair must not end sitting down. A tap on that same seat is left to trySit.
-        if (window.seating?.isMounting?.()) {
-            const seat = window.seating.currentSeat();
-            const under = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable);
-            const slopAlpha = tapAlphaAt(this);
-            const onSeat = under.includes(seat)
-                && !under.some(o => o !== seat && opaqueAt(o, worldX, worldY, slopAlpha))
-                && !findNPCsAtPosition(worldX, worldY).some(n => opaqueNear(n, worldX, worldY, slopAlpha));
-            if (!onSeat) window.seating.standUp();   // while mounting this only cancels: no stand step
-        }
-
-        // A tap goes to the thing under the pointer (tap-pick.js). An in-reach thing acts at once;
-        // two or more in reach under or near the tap open the pick-one menu; out of reach, the
-        // player only walks (the user's rule: no "walk over and use it" entries).
-        // Order (overlap plan D1): a hostile under the tap first (D12); then, outside a fight, a far
-        // overlap: two or more things whose own opaque pixels hold the tap, none in reach, walks to
-        // a spot where all are in reach and stops (D2); then the in-reach gather (a far object or NPC
-        // under the tap drops in-reach things only near it, C3 U3 and UX access finding 6; seats
-        // give way to a far object, D6); then a far click on one thing, picked by pixels (D4), or
-        // today's NPC, object and door branches. An NPC walking away gives way to an object under
-        // the same tap (q55 d). Her figure counts with a 2 px slop (R2 m5); a FAR object of her room
-        // drawn above her and opaque at the tap covers her there (R2 M2); an in-reach one does not,
-        // so both are in the menu (D5). An in-reach object under the tap on its own pixels drops
-        // NPCs not under it (R2 m1).
+        // --- the tap's target, then the seat being got onto, then Mythos ---
+        // Before Mythos and the seat test, so all of them see one point (a near miss walked to a printer and only
+        // described it, Mythos still armed).
         // A tap 1-2 px off a small object's art (an emergency button, a card) is for that object:
         // snap it to the object's nearest opaque pixel, only when nothing has the tap exactly
         // (an object on its pixels, a door, an NPC figure) so every rule below sees an exact hit.
@@ -3002,6 +3008,48 @@ export async function create() {
                 }) : null;
             if (slop) { worldX = slop.x; worldY = slop.y; }
         }
+        // A tap on anything else while still getting on a seat drops the sit (m01 touch): a cup tapped
+        // just after a chair must not end sitting down. A tap on that same seat is left to trySit.
+        if (window.seating?.isMounting?.()) {
+            const seat = window.seating.currentSeat();
+            const under = findObjectsAtPosition(worldX, worldY).filter(o => o.interactable);
+            const slopAlpha = tapAlphaAt(this);
+            const onSeat = under.includes(seat)
+                && !under.some(o => o !== seat && opaqueAt(o, worldX, worldY, slopAlpha))
+                && !findNPCsAtPosition(worldX, worldY).some(n => opaqueNear(n, worldX, worldY, slopAlpha));
+            if (!onSeat) window.seating.standUp();   // while mounting this only cancels: no stand step
+        }
+
+        // Mythos armed (systems/mythos-cast.js): a device is cast at, walking into reach first; anything else
+        // clickable gets a line. Floor, doors, seats, hostiles and downed people go on as today.
+        if (window.mythosCast?.armed?.()) {
+            const alpha = tapAlphaAt(this);
+            if (window.mythosCast.tapAt({
+                objects: findObjectsAtPosition(worldX, worldY),
+                npcs: findNPCsAtPosition(worldX, worldY),
+                isSeat: isSeatOrSwivel,
+                onNpc: (n) => opaqueNear(n, worldX, worldY, alpha),
+                onPixels: (o) => opaqueAt(o, worldX, worldY, alpha),
+                inReach: (o) => isObjectInInteractionRange(o),
+                walk: (o) => walkToObjectThenUse(o, { tap: { x: worldX, y: worldY } })
+            })) return;
+        }
+
+        // --- end of the armed tap ---
+
+        // A tap goes to the thing under the pointer (tap-pick.js). An in-reach thing acts at once;
+        // two or more in reach under or near the tap open the pick-one menu; out of reach, the
+        // player only walks (the user's rule: no "walk over and use it" entries).
+        // Order (overlap plan D1): a hostile under the tap first (D12); then, outside a fight, a far
+        // overlap: two or more things whose own opaque pixels hold the tap, none in reach, walks to
+        // a spot where all are in reach and stops (D2); then the in-reach gather (a far object or NPC
+        // under the tap drops in-reach things only near it, C3 U3 and UX access finding 6; seats
+        // give way to a far object, D6); then a far click on one thing, picked by pixels (D4), or
+        // today's NPC, object and door branches. An NPC walking away gives way to an object under
+        // the same tap (q55 d). Her figure counts with a 2 px slop (R2 m5); a FAR object of her room
+        // drawn above her and opaque at the tap covers her there (R2 M2); an in-reach one does not,
+        // so both are in the menu (D5). An in-reach object under the tap on its own pixels drops
+        // NPCs not under it (R2 m1).
         const feetAtTap = window.player ? playerFeet(window.player) : null;
         const onPixels = (sprite) => opaqueAt(sprite, worldX, worldY, tapAlphaAt(this));
         const npcOnFigure = (sprite) => opaqueNear(sprite, worldX, worldY, tapAlphaAt(this));
@@ -4062,6 +4110,7 @@ function useObjectInReachOrWalk(obj) {
 // Face an in-reach object and use it (a tap, a pick from the menu, or a far tap's arrival)
 function useObjectInReach(obj) {
     if (seatNeedsWalkRound(obj)) { walkToObjectThenUse(obj); return; }
+    if (window.mythosCast?.takeUse?.(obj)) return;   // tapped while armed: never only looked at
     facePlayerToward(aimX(obj), obj.y); // faces from the body to the object's top edge (E scores with aimDiff in interaction-reach.js)
     if (window.getTutorialManager) window.getTutorialManager().notifyPlayerInteracted();
     if (window.handleObjectInteraction) window.handleObjectInteraction(obj);
@@ -4475,7 +4524,8 @@ if (typeof window !== 'undefined') {
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
     window.__pendingHandoverWalk = () => pendingHandoverWalk.get();
     // The E key (player.js) and the bridge's no-click moves drop both
-    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); pendingBodyLine.clear(); clearOverlapWalk(); };
+    window.stopPlayerWalk = () => { window.cancelClickToMove?.(); stopClickToMove(); };
+    window.__clearPendingTapUse = () => { pendingTapUse.clear(); pendingCoverRepick = null; pendingHandoverWalk.clear(); pendingNpcTalk.clear(); pendingPunchReach.clear(); pendingDoorUse.clear(); pendingBodyLine.clear(); clearOverlapWalk(); window.mythosCast?.newTap(); };
     window.roomHasActiveHostile = () => roomHasActiveHostile();
 }
 
@@ -4840,6 +4890,7 @@ function coveringNpcStillInReach(cover) {
 function useFarTapArrival(obj) {
     const cover = pendingCoverRepick;
     pendingCoverRepick = null;
+    if (window.mythosCast?.takeArrival?.(obj)) return;   // the walk was to cast at it
     if (cover && coveringNpcStillInReach(cover)) {
         openCoverArrivalMenu(cover, obj);
         return;

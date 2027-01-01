@@ -595,6 +595,16 @@
   --combat-button-size: 68px;
 }
 
+/* The themed button has no box-shadow bezel: armed Mythos is lit and outlined. It does not drop
+   as a pressed button does, and hud.css's 11px bezel is taken off: both ran into the label */
+[data-ui-theme] #hud-mythos-button.armed {
+  transform: none;
+  box-shadow: none;
+  filter: brightness(1.35);
+  outline: 3px solid #b26bff;
+  outline-offset: 2px;
+}
+
 [data-ui-theme] .combat-button {
   box-sizing: border-box;
   border-radius: 0;
@@ -778,6 +788,128 @@
     /* hud-lanes.js sets --hearts-lift when Block/Punch would meet them */
     bottom: calc(108px + var(--tray-scrollbar, 0px) + var(--hearts-lift, 0px));
     pointer-events: none; /* over the play area here: a tap walks (hud.css gives it the mouse from 481px) */
+  }
+}
+
+/* The assistant's token bar (health-ui.js setTokens), under the health display. Only a mission
+   with the assistant has it. The same height and frame as the health bar, in blue; a notch at
+   every typical whole job. */
+#health-ui-container.has-tokens {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+#health-ui-container.health-off .health-ui-display,
+[data-ui-theme] #health-ui-container.health-off .health-bar {
+  display: none;
+}
+
+.mythos-bar {
+  display: flex;
+  align-items: stretch;
+  box-sizing: border-box;
+  height: 28px;
+  padding-left: 10px; /* clear of the portrait ring, as the health fill is */
+  border: 2px solid #666666;
+  border-style: solid;
+  border-width: var(--ui-square-px, 2px);
+  border-image-source: var(--ui-square-image);
+  border-image-slice: var(--ui-square-slice);
+  border-image-width: var(--ui-square-px, 2px);
+  background: var(--ui-bar-track, #16181f);
+  background-clip: padding-box;
+  image-rendering: pixelated;
+}
+
+.mythos-bar-label {
+  width: 50px;
+  overflow: hidden;
+  white-space: nowrap;
+  align-self: center;
+  font-family: 'GNF', 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1;
+  color: #ffffff;
+}
+
+.mythos-bar-track {
+  position: relative;
+}
+
+.mythos-bar-fill {
+  height: 100%;
+  background: linear-gradient(#9cc8ff 0 2px, #2f7ff0 2px);
+}
+
+/* Notches over fill and empty track alike, so the jobs can be counted either way */
+.mythos-bar-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, transparent calc(100% - 2px), #8a93a8 calc(100% - 2px)) 0 0 / var(--mythos-segment, 30px) 100% repeat-x;
+  pointer-events: none;
+}
+
+.mythos-bar.mythos-bar-refused {
+  animation: mythos-bar-blink 0.3s steps(1, end) 3;
+}
+
+@keyframes mythos-bar-blink {
+  0%, 100% { filter: none; }
+  50% { filter: brightness(2.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mythos-bar.mythos-bar-refused { animation: none; }
+}
+
+/* A mission with the token bar (health-ui.js): health moves up so the bar sits under it, both
+   inside the group and right of the portrait. The group widens if the bar outreaches health. */
+[data-ui-theme] #player-hud-buttons:has(> #health-ui-container.has-tokens) {
+  width: max(252px, calc(60px + var(--token-bar-width, 0px)));
+}
+[data-ui-theme][data-health-style="bar"] #player-hud-buttons:has(> #health-ui-container.has-tokens) {
+  width: max(218px, calc(60px + var(--token-bar-width, 0px)));
+}
+[data-ui-theme] #player-hud-buttons #health-ui-container.has-tokens {
+  left: 60px;
+  top: 38px;
+}
+[data-ui-theme] #health-ui-container.has-tokens .health-ui-display {
+  margin-left: 18px; /* hearts start clear of the ring, where they always have */
+}
+[data-ui-theme][data-health-style="bar"] #player-hud-buttons #health-ui-container.has-tokens {
+  left: 60px;
+  top: 42px;
+}
+[data-ui-theme] #player-hud-buttons #health-ui-container.has-tokens.health-off {
+  top: 72px;
+}
+
+/* Low health pulses the hearts or health bar only: a glowing token bar would read as low tokens */
+[data-ui-theme] #health-ui-container.has-tokens.health-low {
+  animation: none;
+}
+[data-ui-theme] #health-ui-container.has-tokens.health-low .health-ui-display,
+[data-ui-theme] #health-ui-container.has-tokens.health-low .health-bar {
+  animation: health-low-pulse 0.9s ease-in-out infinite;
+}
+
+/* The same screens as the phone rule above: fixed over the ring, both rows */
+@media (max-width: 480px), (orientation: landscape) and (max-height: 500px) and (max-width: 725px) {
+  [data-ui-theme] #player-hud-buttons:has(> #health-ui-container.has-tokens),
+  [data-ui-theme][data-health-style="bar"] #player-hud-buttons:has(> #health-ui-container.has-tokens) {
+    width: 80px;
+  }
+  [data-ui-theme] #player-hud-buttons #health-ui-container.has-tokens,
+  [data-ui-theme][data-health-style="bar"] #player-hud-buttons #health-ui-container.has-tokens,
+  [data-ui-theme] #player-hud-buttons #health-ui-container.has-tokens.health-off {
+    left: 8px;
+    top: auto;
+  }
+  [data-ui-theme] #health-ui-container.has-tokens .health-ui-display {
+    margin-left: 0;
   }
 }
 

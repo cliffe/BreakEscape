@@ -18,7 +18,7 @@ export function serviceCli(service) {
     const cli = service && typeof service.cli === 'object' && service.cli !== null ? service.cli : {};
     const out = {
         protocol: text(cli.protocol) ?? 'tcp',
-        service: text(cli.service) ?? word(service?.name)
+        service: text(cli.service) ?? serviceWord(service?.name)
     };
     const banner = text(cli.banner);
     if (banner !== null) out.banner = banner;
@@ -66,9 +66,41 @@ function dateFor(advisory, seed) {
     return year ? `${year[1]}${date.slice(4)}` : '';
 }
 
-/** The address a command names for a host row: its `address`, else its id. */
+// Only where the mission has an assistant: every other mission draws exactly as before
+let naming = false;
+export function nameHosts(on) { naming = on === true; }
+
+/**
+ * The word the player reads and types for a host. An id with an underscore is the mission's own
+ * (`tm_pc_front`, which may also say what a thing is): the hostname is shown instead, else the name as
+ * one word. Any other id is a plain word already.
+ */
+export function hostName(row) {
+    return shownWord(row?.id, text(row?.host) ?? text(row?.name));
+}
+
+/** The same rule for anything with an id and a display name (a network, a technique). */
+export function shownWord(id, name) {
+    const own = word(id);
+    if (!naming || !own.includes('_')) return own;
+    const named = text(name);
+    return named && !named.includes('_') ? named.trim().replace(/\s+/g, '-') : own;
+}
+
+/** The word for a network of a view when it has no range to show: by its block's name, else the view's own. */
+export function networkWord(view, id) {
+    const block = (Array.isArray(view?.networks) ? view.networks : []).find(b => b?.id === id);
+    return shownWord(id, text(block?.name) ?? (view?.network?.id === id ? text(view?.network?.name) : null));
+}
+
+/** A service's name as a scan lists it: no underscores where the mission has an assistant. */
+export function serviceWord(name) {
+    return naming ? dashed(name) : word(name);
+}
+
+/** The address a command names for a host row: its `address`, else its word. */
 export function hostTarget(row) {
-    return text(row?.address) ?? word(row?.id);
+    return text(row?.address) ?? hostName(row);
 }
 
 /** The number of addresses a CIDR range holds, from its prefix; 0 when there is no usable prefix. */

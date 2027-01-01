@@ -5,7 +5,7 @@ export default Object.freeze({
     not_confirmed: '[-] Target not verified. Run check first.',
     false_positive: '[-] The target is not exploitable. {reason}',
     no_grant: '[-] This finding gives nothing to use. Try another finding.',
-    fixed: '[-] The target is not exploitable. That weak spot has been fixed.',
+    fixed: '[-] The target is not exploitable. That vulnerability has been fixed.',
     wrong_class: '[-] Exploit failed: target does not have this weakness.',
     wrong_family: '[-] Exploit failed: wrong variant.',
     wrong_product: '[-] Exploit aborted: target is {product}.',
