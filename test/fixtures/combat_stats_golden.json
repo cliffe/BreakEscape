@@ -7247,6 +7247,18 @@
     "tomasz_wrona"
    ]
   },
+  "test_hack_people": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "adeyemi",
+    "byrne",
+    "delgado",
+    "lund",
+    "petrov",
+    "shah"
+   ]
+  },
   "test_handed_notes": {
    "fightDifficulty": "story",
    "hostile": {},

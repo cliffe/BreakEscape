@@ -2,6 +2,10 @@
  * Mythos, cast in the room (tmp/handover/release-0401 ASSISTANT_DESIGN.md): the armed mode, the
  * outlines on what it can be cast at, and the cast itself. The run, the tokens and the setting are
  * systems/mythos-run.js, handed in as `api` ({ mythosConfig, mythosReach, mythosGlance, mythosAsk, mythosOpen }).
+ * Where the mission casts at people too (`assistant.people`), the api adds mythosUses (null when
+ * people is off, so every path below is today's), mythosPersonGlance, mythosPersonLine,
+ * mythosPersonReach, mythosPersonAsk and mythosPersonOpen. Every line about a person comes from the
+ * api (minigames/network-view/mythos.js MYTHOS_LINES), so nothing here says who might fall for an email.
  * Nothing here touches a network.
  */
 import { showCry, playSignal, BUBBLE_MS, SOUND } from './mythos-cast-fx.js';
@@ -40,6 +44,8 @@ export const line = (key, name, vars = {}) => Object.entries({ ...vars, name })
     .reduce((text, [k, v]) => text.split(`{${k}}`).join(v), MYTHOS_ROOM_LINES[key]);
 
 const isGone = (o) => !o || o.active === false || o.visible === false || o.alpha === 0;
+/** A room NPC's sprite (the cast at a person). */
+const isPerson = (o) => !!o && o._isNPC === true && typeof o.npcId === 'string' && o.npcId !== '';
 
 /** A sign-in PC or anything with a `networkHost`, and only while it is shown and clickable. Pure. */
 export function isCastable(obj) {
@@ -61,6 +67,26 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     const signal = fx.playSignal || playSignal;
     const later = fx.later || ((fn, ms) => w.setTimeout(fn, ms));
 
+    /** What the player's role may cast at: null when people is off (today), else ['machines'?, 'people'?]. */
+    const uses = () => {
+        const u = api.mythosUses?.();
+        return Array.isArray(u) ? u : null;
+    };
+    const canMachines = () => { const u = uses(); return !u || u.includes('machines'); };
+    const canPeople = () => uses()?.includes('people') === true;
+    /** A line about a person, already worded by the api. */
+    const sayText = (text, { whole = false } = {}) => {
+        const name = api.mythosConfig()?.name;
+        if (!name || typeof text !== 'string' || !text) return;
+        if (whole) w.gameAlert?.(text, 'info', name, 8000, { whole: true });
+        else w.gameAlert?.(text, 'info', name, 4000);
+    };
+    const sayPerson = (key, vars = {}) => sayText(api.mythosPersonLine?.(key, vars));
+    const calm = (n) => !w.npcHostileSystem?.isNPCKO?.(n.npcId) && !w.npcHostileSystem?.isNPCHostile?.(n.npcId);
+    const personGlance = (n) => (isPerson(n) && !isGone(n) && calm(n) ? api.mythosPersonGlance?.(n.npcId) || null : null);
+    /** The role cannot cast at people: the line says so, with what the player can still do themselves. */
+    const onlyMachines = (n) => sayPerson(api.mythosPersonGlance?.(n.npcId)?.mail ? 'onlyMachines' : 'onlyMachinesTalk', { npcId: n.npcId });
+
     const say = (key, vars) => {
         const config = api.mythosConfig();
         const name = config?.name;
@@ -78,6 +104,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     // ---- the outlines and the pointer ----
 
     const allObjects = () => Object.values(w.rooms || {}).flatMap(r => Object.values(r?.objects || {}));
+    const allPeople = () => Object.values(w.rooms || {}).flatMap(r => (Array.isArray(r?.npcSprites) ? r.npcSprites : []));
 
     function unoutline(obj) {
         const glow = outlines.get(obj);
@@ -97,7 +124,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         // Only what Mythos could work on glows: not a machine no held link reaches, nor one already taken.
         // Read from the views already fetched (mythosGlance), so no request goes out per tick
         const glows = (obj) => !api.mythosGlance || ['reach', 'maybe'].includes(api.mythosGlance(hostIdOf(obj)));
-        const want = armed ? new Set(allObjects().filter(o => isCastable(o) && glows(o))) : new Set();
+        const want = new Set(armed && canMachines() ? allObjects().filter(o => isCastable(o) && glows(o)) : []);
+        if (armed && canPeople()) for (const n of allPeople()) if (personGlance(n)) want.add(n);
         for (const obj of [...outlines.keys()]) if (!want.has(obj)) unoutline(obj);
         for (const obj of want) {
             if (outlines.has(obj)) continue;
@@ -121,6 +149,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         stoodAt = { x: p.x, y: p.y };
         if (stood >= STOOD_TICKS) { stoodAt = null; castHere(pending); }
     }
+
+    /** The cast at whatever the player aimed at: a person or a device. */
+    const start = (obj) => (isPerson(obj) ? castPerson(obj) : cast(obj));
 
     function setCursor(value) {
         const canvas = scene?.game?.canvas;
@@ -232,7 +263,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         w.stopPlayerWalk?.();
         // Still walking onto a seat: that walk would carry the player off and silently cancel the cast
         if (w.seating?.isMounting?.()) w.seating.standUp();
-        cast(obj);
+        start(obj);
     }
 
     /** Cast now if in reach, else walk there as a tap on it would (the arrival casts). */
@@ -240,6 +271,84 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         if (inReach(obj)) { castHere(obj); return; }
         pending = obj;
         if (walk(obj) === false) { pending = null; say('cantReach'); }
+    }
+
+    // ---- the cast at a person ----
+
+    let personTap = null;   // { walkToPerson, personInReach } from the last tap or key
+    let rewalked = null;    // the person already walked to a second time (they moved)
+
+    /** Cast now if in reach, else walk to them as a tap on them would (the arrival casts). */
+    function aimPerson(npc, tap) {
+        personTap = tap;
+        rewalked = null;
+        if (tap.personInReach?.(npc)) { castHere(npc); return; }
+        pending = npc;
+        if (typeof tap.walkToPerson !== 'function' || tap.walkToPerson(npc) === false) { pending = null; say('cantReach'); }
+    }
+
+    /**
+     * At the person (arrival, the walk's end or a tap in reach): they are checked again, since they
+     * may have walked off or turned hostile on the way. Someone who moved is walked to once more.
+     */
+    async function castPerson(npc) {
+        if (casting) return;
+        const cfg = api.mythosConfig();
+        const player = w.player;
+        if (!cfg || !player || !canPeople()) return;
+        // Turned hostile or knocked out on the way: that is today's tap now, and nothing is said or spent
+        if (isGone(npc) || !calm(npc)) return;
+        if (interrupted()) { say(!ko() && inChase() ? 'attacked' : 'notNow'); return; }
+        if (!personTap?.personInReach?.(npc)) {
+            if (rewalked !== npc && typeof personTap?.walkToPerson === 'function') {
+                rewalked = npc;
+                pending = npc;
+                if (personTap.walkToPerson(npc) !== false) return;
+                pending = null;
+            }
+            say('cantReach');
+            return;
+        }
+        const where = () => { const at = w.player.body?.center || w.player; return { x: at.x, y: at.y }; };
+        const from = where();
+        const synced = new Promise((r) => { if (scene?.events?.once) scene.events.once('postupdate', r); else r(); });
+        const mine = casting = { cancelled: false };
+        const off = () => mine.cancelled || interrupted() || !calm(npc)
+            || Math.hypot(where().x - from.x, where().y - from.y) > MOVED_PX;
+        const dropped = () => { if (!mine.cancelled && !ko() && !inChase() && inPanel()) say('notNow'); };
+        let takeDown = null;
+        try {
+            const reaching = Promise.resolve().then(() => api.mythosPersonReach(npc.npcId))
+                .catch((e) => { console.warn('[mythos] person reach failed', e); return { ok: false, text: line('cantReach', cfg.name) }; });
+            takeDown = cry(scene, player, cfg.cry);
+            const down = takeDown;
+            let up = true;
+            takeDown = () => { if (up) { up = false; down(); } };
+            later(takeDown, BUBBLE_MS);
+            w.soundManager?.play?.(SOUND);
+            const reach = await reaching;
+            await synced;
+            if (off()) { dropped(); return; }
+            const still = w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches === true;
+            const to = npc.getCenter?.() || { x: npc.x, y: npc.y };
+            const ran = await signal(scene, { x: w.player.x, y: w.player.y }, { x: to.x, y: to.y }, { fail: !reach?.ok, still, abort: off });
+            if (!ran || off()) { dropped(); return; }
+            takeDown();
+            armed = false;   // one cast, then back to the hand
+            changed();
+            // Every refusal before the question is free, and none says how they would take an email
+            if (!reach?.ok) {
+                if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.();
+                sayText(reach?.text, { whole: reach?.reason === 'no_tokens' });
+                return;
+            }
+            if (api.mythosPersonAsk && !(await api.mythosPersonAsk(reach))) return;
+            if (interrupted()) { dropped(); return; }
+            try { await api.mythosPersonOpen?.(reach.run); } catch (e) { console.warn('[mythos] person run failed', e); }
+        } finally {
+            if (casting === mine) casting = null;
+            if (mine.cancelled || off()) takeDown?.();
+        }
     }
 
     const handle = {
@@ -270,17 +379,27 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
          * @param {object} tap - { objects (clickable ones under the tap, topmost first), onPixels(o),
          *   people (a calm person is under the tap), walk(o), inReach(o) }
          */
-        handleTap({ objects = [], onPixels = () => true, people = false, walk, inReach }) {
+        handleTap({ objects = [], onPixels = () => true, people = false, persons = [], walk, inReach, walkToPerson, personInReach }) {
             if (!armed) return false;
             const solid = objects.find(onPixels);
             // What is drawn under the finger wins; a miss on its see-through part falls to a device's box
             const obj = (solid && isCastable(solid)) ? solid : (solid ? null : objects.find(isCastable));
             if (obj) {
+                // A role that works on people only: the machine is the player's own to hack, nothing spent
+                if (!canMachines()) { if (!casting) sayPerson('onlyPeople'); return true; }
                 if (held(obj)) { say('already'); handle.disarm(); return false; }
                 aim(obj, { walk, inReach });
                 return true;
             }
             if (casting) return true;
+            // A calm person under the tap, where the mission casts at people (tapAt keeps only calm ones)
+            const person = uses() ? persons.find(isPerson) : null;
+            if (person) {
+                if (!canPeople()) { onlyMachines(person); return true; }
+                if (!personGlance(person)) { sayPerson('notPerson', { npcId: person.npcId }); return true; }
+                aimPerson(person, { walkToPerson, personInReach });
+                return true;
+            }
             if (objects.length || people) {
                 say(solid?.scenarioData?.rogueDevice === true ? 'unplugged' : 'notDevice');
                 return true;
@@ -293,21 +412,31 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
          */
         tapAt({ objects = [], npcs = [], isSeat = () => false, onNpc = () => true, ...tap }) {
             if (!armed) return false;
-            const calm = (n) => !w.npcHostileSystem?.isNPCKO?.(n.npcId) && !w.npcHostileSystem?.isNPCHostile?.(n.npcId);
+            const persons = npcs.filter(n => onNpc(n) && calm(n));
             return handle.handleTap({
                 ...tap,
                 objects: objects.filter(o => o.interactable && !o.isSwivelChair && !isSeat(o)),
-                people: npcs.some(n => onNpc(n) && calm(n))
+                people: persons.length > 0,
+                persons
             });
         },
         /** The interact key while armed. `best` is what E would act on (interaction-reach.js). */
-        interact(best, { inReach }) {
+        interact(best, { inReach, personInReach }) {
             if (!armed) return false;
             if (casting) return true;
+            // E on a calm person, where the mission casts at people: the same choices as a tap on them
+            if (uses() && best?.kind === 'npc' && isPerson(best.target) && calm(best.target)) {
+                const person = best.target;
+                if (!canPeople()) { onlyMachines(person); return true; }
+                if (!personGlance(person)) { sayPerson('notPerson', { npcId: person.npcId }); return true; }
+                aimPerson(person, { personInReach: personInReach || inReach });
+                return true;
+            }
             const p = w.player;
-            const near = allObjects().filter(o => isCastable(o) && inReach(o))
+            const near = allObjects().filter(o => isCastable(o) && inReach(o) && canMachines())
                 .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
             const obj = near.includes(best?.target) ? best.target : near[0];
+            if (!obj && !canMachines() && best?.target && isCastable(best.target)) { sayPerson('onlyPeople'); return true; }
             if (obj) {
                 if (held(obj)) { say('already'); handle.disarm(); return false; }
                 castHere(obj);
@@ -321,12 +450,13 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         takeArrival(obj) {
             if (!pending || pending !== obj) return false;
             pending = null;
-            if (armed) cast(obj);
+            if (armed) start(obj);
             return true;
         },
         /** An armed tap reached the ordinary use of a device (a lost arrival, a menu pick): cast instead. */
         takeUse(obj) {
             if (!armed || !armedTap || !isCastable(obj)) return false;
+            if (!canMachines()) { if (!casting) sayPerson('onlyPeople'); return true; }
             if (held(obj)) { say('already'); handle.disarm(); return false; }
             castHere(obj);
             return true;
