@@ -16,6 +16,7 @@ KINDS = {
 }.flat_map { |kind, ids| ids.map { |id| [id, kind] } }.to_h.freeze
 GUILT = /\b(guilty|guilt|cultist|culprit|innocent)\b/i
 QUEST_KINDS = %w[fetch find_out fix message cover skill].freeze
+STAKES = %w[minds danger side doubt].freeze
 TOKENS = 'tokens'
 
 path = ARGV[0]
@@ -141,6 +142,29 @@ if quests || finds
     %w[what where reward].each { |key| error "#{name}: the find needs '#{key}'." if find[key].to_s.strip.empty? }
     reward = find['reward'].to_s
     error "#{name}: the reward #{reward} is not a tool any role starts with (or use tokens)." unless reward.empty? || good_reward.(reward)
+  end
+
+  quests.each_with_index do |quest, index|
+    quest = quest.is_a?(Hash) ? quest : {}
+    who = quest['person'] || "quest #{index + 1}"
+    stake = quest['stake'].to_s
+    if stake.empty?
+      warning "#{who}: nothing is at stake in this quest (stake: #{STAKES.join(', ')})."
+    elsif !STAKES.include?(stake)
+      error "#{who}: unknown stake '#{stake}' (use #{STAKES.join(', ')})."
+    elsif quest['stake_how'].to_s.strip.empty?
+      error "#{who}: say how the stake shows (stake_how)."
+    end
+    warning "#{who}: say what the quest leads to (later)." if quest['later'].to_s.strip.empty?
+    tool = quest['reward']
+    next unless suspects.key?(who) && approaches.include?(tool)
+
+    others = suspects.keys.count { |other| other != who && works.(other, tool) }
+    error "#{who}: the reward #{tool} works on #{others} of the other suspects; it should work on at least 2." if others < 2
+  end
+  staked = quests.count { |quest| (STAKES - %w[doubt]).include?(quest.to_h['stake'].to_s) }
+  if staked.positive? && staked * 2 < quests.size
+    error "Only #{staked} of #{quests.size} quests have something in the way, someone who minds or a side to take; at least half should."
   end
 
   people = quests.map { |quest| quest.to_h['person'] }.compact

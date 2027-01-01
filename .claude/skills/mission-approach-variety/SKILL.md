@@ -1,11 +1,11 @@
 ---
 name: mission-approach-variety
-description: Designs which approaches (talking, lock picking, card copying, keylogger, rogue Wi-Fi, phishing, hacking and the rest) work on which suspect in a Break Escape deduction mission, so that players can choose how to investigate but can't finish by repeating one trick on everybody. Builds a person-by-approach table, gives every "no" a believable security reason the player can find out cheaply, checks it with a script, then plans, builds and proves the changes. Trigger when the user asks to "vary the approaches", "give players different ways to get clues", "stop one approach solving everything", "not everyone should fall for phishing", "which approaches work on which suspect", "design the attack routes for a deduction game", "improve the approaches in an Eldritch Hacker mission", "plan the side quests", "choose the quest rewards", "give each suspect an errand", or when planning a new deduction or Eldritch Hacker mission. Also plans side quests whose rewards are other roles' tools.
+description: Designs which approaches (talking, lock picking, card copying, keylogger, rogue Wi-Fi, phishing, hacking and the rest) work on which suspect in a Break Escape deduction mission, so that players can choose how to investigate but can't finish by repeating one trick on everybody. Designs each suspect's favour and its reward in the same pass (what they want, what it takes to get, and the other role's tool it earns). Builds a person-by-approach table, gives every "no" a believable security reason the player can find out cheaply, checks it with a script, then plans, builds and proves the changes. Trigger when the user asks to "vary the approaches", "give players different ways to get clues", "stop one approach solving everything", "not everyone should fall for phishing", "which approaches work on which suspect", "design the attack routes for a deduction game", "improve the approaches in an Eldritch Hacker mission", "plan the side quests", "choose the quest rewards", "give each suspect an errand", "design the favours", "make the quests more interesting", or when planning a new deduction or Eldritch Hacker mission.
 ---
 
 # Mission approach variety
 
-For a deduction game: several suspects, clues about each, and a player who chooses how to get them. The player should always have a choice of approach, and should have to change approach as they go from person to person. Many people fall for a phishing email. Some won't, because nothing about them is online to make the email convincing, or because they check. Many computers have a vulnerability the player can use. Some are patched.
+For a deduction game: several suspects, clues about each, and a player who chooses how to get them. The player should always have a choice of approach, and should have to change approach as they go from person to person. Getting clues and doing favours are one design: a favour is a way to get that suspect's clues, and its reward is a new way to get everybody else's. Many people fall for a phishing email. Some won't, because nothing about them is online to make the email convincing, or because they check. Many computers have a vulnerability the player can use. Some are patched.
 
 Aims, in this order: fun, realistic Cyber Security, fair deduction. The lesson the player takes away is that people and systems are weak in different places, and that the defence that stopped them was a real one.
 
@@ -21,8 +21,8 @@ Aims, in this order: fun, realistic Cyber Security, fair deduction. The lesson t
 8. **It says nothing about guilt.** Which approaches work belongs to the person and is the same in every game, whoever is guilty. A guilty person is never the hard one to reach. No wording, cost or refusal differs with guilt.
 9. **Clever shortcuts stay.** Vary what works by who people are. Never add a rule, limit or cost to stop a player who works something out early.
 10. **People fill the gaps.** The player can ask anyone about anyone. When a tool fails on someone, somebody else should have something useful to say about them, so a player is never out of ideas. Talking alone still never settles a suspect.
-10. **Don't point at the answer.** The game never tells the player which approach to use on whom unless they turn hints on or ask for one. The reasons are there to be noticed.
-11. **Clues, dealing and story stay put.** This skill changes how sources are reached, not what the clues are or how the case deals them. If a source must move, that is a story change and goes in the plan as one.
+11. **Don't point at the answer.** The game never tells the player which approach to use on whom unless they turn hints on or ask for one. The reasons are there to be noticed.
+12. **Clues, dealing and story stay put.** This skill changes how sources are reached, not what the clues are or how the case deals them. If a source must move, that is a story change and goes in the plan as one.
 
 Rules 3 and 4 are the owner's "ideally": if a mission can't meet one without spoiling something better, say so in the plan with the reason.
 
@@ -32,7 +32,7 @@ Rules 3 and 4 are the owner's "ideally": if a mission can't meet one without spo
 - **Approach**: how the player gets to it. `references/approaches.md` lists the ones the engine has, their settings, and what makes each say no.
 - **Topic**: the kind of clue (in Eldritch Hacker: location, interests, belongings).
 - **The table**: `approaches.yml`, one cell per suspect and approach, and the side quests. `references/example.yml` is a complete one to copy.
-- **Side quest**: a favour whose reward is a tool another role starts with. `references/side-quests.md` has the rules.
+- **Favour** (or side quest): something a person asks for. A suspect's favour gives their clues, and its reward is a tool another role starts with. Each suspect has one, never a favour and a separate errand. People who aren't suspects can have one too. `references/side-quests.md` has the rules.
 
 A log that lists every suspect is one source reached by one approach. It is fine for it to show one topic about everyone. It breaks rule 4 only if that approach, with everything else it reaches, is enough to decide about nearly everyone.
 
@@ -59,12 +59,16 @@ Then fill the table from those lines, and check it from the player's side:
 - [ ] Prefer changing a setting on something already in the room (a second sign-in step, a patched service, an empty profile, a different lock) to adding objects. Prefer adding a route to removing one the player already has.
 - [ ] Reuse engine features that exist. A gap in the engine goes to the orchestrator as a request, never into the mission as a workaround.
 
-### Side quests, planned with the table
+### Favours and rewards, planned with the table
 
-A reward gives a role an approach it didn't start with, so the quests change the table. Plan them here, not later. `references/side-quests.md` has the rules and mistakes.
+A favour changes the table twice: it gives that suspect's clues (the `errand` column), and its reward gives a role an approach it didn't start with. Plan them here, not later. `references/side-quests.md` has the rules and mistakes.
 
 - [ ] Who holds which tool. For each role's starting tools, pick one or two people who would plausibly own one. Every suspect holds something, or tokens.
-- [ ] What errand earns it. One short favour each, a different kind for each, that shows something about the person. Write the line that names the reward before the player agrees, and what a role that already has the tool gets instead.
+- [ ] What they want, and what earns the tool. Start from the favour the person already asks, if the mission has one. A different kind for each, showing something about the person.
+- [ ] What's at stake in getting it: somebody minds, something is in the way, a side to take, or a doubt about what it's for. Then what it leads to later.
+- [ ] What the tool is good for. The favour has already given that person's clues, so the tool must work on at least two of the others. Put the most useful tools behind the favours a player can do early.
+- [ ] The gamble. Where a suspect may be one of the enemy, doing their favour can unmask them and make things worse. Say what happens in each case, and keep everything before the hand-over the same.
+- [ ] Write the line that names the reward before the player agrees, and what a role that already has the tool gets instead.
 - [ ] Check again with the rewards. For each role, its starting kit plus any one reward must still leave no single approach that settles every suspect. If a reward breaks that, move it to another person or give tokens.
 - [ ] Add `quests:` and, for a token file on a PC, `finds:` to the table. The checker prints what each role starts with and what it can earn.
 
@@ -72,7 +76,7 @@ Run the checker until it has no errors. Explain every warning you keep.
 
 ## Stage 3: the plan
 
-One page: the table before and after, each changed cell with its reason, tell and refusal line, the quests (person, errand, kind, reward, what it opens, the line that names it, new or changed), what is added to which room, new art or voiced lines needed, what each role starts with, and anything a rule had to give way to. Changes in order of value, so that a short weekend still gets the best ones. Have it reviewed by someone who hasn't seen it, against the rules above, and get the orchestrator's yes before building. Changes to the story, the scoring or the database need the owner's.
+One page: the table before and after, each changed cell with its reason, tell and refusal line, the favours (person, what they want, what's at stake, what it leads to, reward, who the tool works on, the line that names it, new or changed), what is added to which room, new art or voiced lines needed, what each role starts with, and anything a rule had to give way to. Changes in order of value, so that a short weekend still gets the best ones. Have it reviewed by someone who hasn't seen it, against the rules above, and get the orchestrator's yes before building. Changes to the story, the scoring or the database need the owner's.
 
 ## Stage 4: build
 
@@ -81,7 +85,7 @@ One page: the table before and after, each changed cell with its reason, tell an
 - [ ] Update the walkthrough, the hints and the lab sheet for every route added or changed.
 - [ ] Validator with no new errors; the mission's own route tests; the lock and key graph.
 - [ ] If the case deals clues, check that every deal can still be finished by every role.
-- [ ] Each quest giver holds the reward item from the start, the task shows "Reward: <item>", and knocking them out drops it.
+- [ ] Build each favour with its suspect's approaches, in the same commit. `references/side-quests.md`, "Building it", has the settings. The giver holds the reward item from the start, the task shows "Reward: <item>", and knocking them out drops it.
 
 ## Stage 5: proof in a browser
 
@@ -89,6 +93,8 @@ One page: the table before and after, each changed cell with its reason, tell an
 - [ ] A one-trick run: a tester uses one approach on everybody and reports how far they get and whether it felt like a choice or a wall. Do it for the approach the checker says reaches furthest.
 - [ ] A changing run: a tester who hasn't seen the table plays normally and says which approaches they used, on whom, and why they switched. Good sign: they switched because of something they noticed.
 - [ ] The two runs use different deals, and nothing about who was hard to reach differed with guilt.
+- [ ] In a mission with a hidden enemy, one favour done for an innocent person and one for an enemy: same request and promise, the tool is given both times, and it's kept after closing the chat early and after a reload.
+- [ ] The reward is used: a tester earns a tool by a favour and gets a clue about somebody else with it. Ask whether the favour felt like a chore, a risk or a good trade.
 - [ ] One quest per kind played through: the reward is named before agreeing, is handed over, and opens something. One giver knocked out first: the item drops.
 
 ## Report

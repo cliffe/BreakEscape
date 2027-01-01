@@ -94,7 +94,7 @@ class CheckApproachesTest < Minitest::Test
     quest(data, 'cole')['held_as'] = ''
     out, = run_checker(data)
     assert_includes out, "bram: the quest needs 'told'"
-    assert_includes out, 'bram: say what a role that already has phish gets instead'
+    assert_includes out, 'bram: say what a role that already has hack gets instead'
     assert_includes out, "cole: the quest needs 'held_as'"
   end
 
@@ -105,7 +105,7 @@ class CheckApproachesTest < Minitest::Test
 
   def test_a_tool_from_three_people
     data = example
-    quest(data, 'cole')['reward'] = 'phish'
+    quest(data, 'bram')['reward'] = 'phish'
     assert_refused data, 'phish: comes from 3 people'
   end
 
@@ -158,6 +158,35 @@ class CheckApproachesTest < Minitest::Test
   def test_a_reward_every_role_starts_with
     data = example
     data['kits'].each_value { |kit| kit << 'phish' unless kit.include?('phish') }
-    assert_refused data, 'bram: every role starts with phish, so it opens nothing new'
+    assert_refused data, 'cole: every role starts with phish, so it opens nothing new'
+  end
+
+  def test_a_quest_with_nothing_at_stake_or_nothing_later
+    data = example
+    %w[stake stake_how later].each { |key| quest(data, 'ash').delete(key) }
+    out, code = run_checker(data)
+    assert_equal 0, code, out
+    assert_includes out, 'WARN   ash: nothing is at stake in this quest'
+    assert_includes out, 'WARN   ash: say what the quest leads to'
+  end
+
+  def test_an_unknown_stake_and_a_stake_without_how
+    data = example
+    quest(data, 'ash')['stake'] = 'money'
+    quest(data, 'bram').delete('stake_how')
+    assert_refused(data, "ash: unknown stake 'money'")
+    assert_refused(data, 'bram: say how the stake shows')
+  end
+
+  def test_mostly_doubt_is_not_enough
+    data = example
+    %w[ash bram dara].each { |who| quest(data, who)['stake'] = 'doubt' }
+    assert_refused(data, 'Only 1 of 5 quests have something in the way')
+  end
+
+  def test_a_suspects_reward_must_work_on_others
+    data = example
+    data['suspects']['bram']['locks'] = { 'result' => 'no', 'why' => 'None', 'tell' => 'None', 'refusal' => 'None' }
+    assert_refused(data, 'ash: the reward locks works on 1 of the other suspects')
   end
 end

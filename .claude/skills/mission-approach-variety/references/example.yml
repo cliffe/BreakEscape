@@ -49,11 +49,15 @@ suspects:
     locks:   { result: "no", why: The bag never leaves them, tell: It's always on their shoulder, refusal: There's nothing here to open }
     hack:    { result: "yes", gives: [interests, belongings] }
 # Side quests: optional. One per suspect; others where it suits them. See references/side-quests.md.
+# stake: minds (somebody does), danger, side (to take) or doubt. later: what it leads to.
 # kind: fetch, find_out, fix, message, cover or skill. reward: an approach id some role starts with, or tokens.
 quests:
   - person: ash
     kind: fix
     errand: Get the ticket printer in the harbour office working again.
+    stake: danger
+    stake_how: The office floor is flooded and the lights are failing.
+    later: The harbour office has printed tickets on its counter next time.
     reward: locks
     told: "Fix that printer and you can have my old lock picks. I haven't touched them in years."
     has_it: "If you carry picks already, I'll give you the tokens from the tips jar."
@@ -61,26 +65,38 @@ quests:
   - person: bram
     kind: message
     errand: Tell the café owner that tonight's band has cancelled.
-    reward: phish
-    told: "Pass that on and I'll lend you the newsletter's mailing-list login."
-    has_it: "Got your own mailing list? Then have the tokens from the raffle."
-    held_as: Runs the harbour newsletter.
+    stake: side
+    stake_how: The owner asks who cancelled, and the player can cover for Bram or not.
+    later: The owner is short with Bram, or with the player, for the rest of the night.
+    reward: hack
+    told: "Pass that on and the old club laptop is yours. It's got all the network tools on it."
+    has_it: "Already got a laptop like that? Then have the tokens from the raffle."
+    held_as: Cleared out the sailing club's IT cupboard last week.
   - person: cole
     kind: cover
     errand: Mind the ticket booth for two minutes while they take a call.
-    reward: hack
-    told: "Keep the booth for me and the old club laptop is yours. It's got all the network tools on it."
-    has_it: "Already got a laptop like that? Take the tokens in the cash tin instead."
-    held_as: Cleared out the sailing club's IT cupboard last week.
+    stake: doubt
+    stake_how: The booth has the boat sign-out book in it, and Cole asks the player not to look.
+    later: Cole asks what they saw in the book.
+    reward: phish
+    told: "Keep the booth for me and I'll lend you the newsletter's mailing-list login."
+    has_it: "Got your own mailing list? Take the tokens in the cash tin instead."
+    held_as: Runs the harbour newsletter.
   - person: dara
     kind: find_out
     errand: Find out who keeps parking in their space.
+    stake: minds
+    stake_how: It's the café owner, who asks the player to keep quiet.
+    later: Dara and the café owner aren't speaking, or the owner slips the player a coffee.
     reward: tokens
     told: "Tell me who it is and the tokens in my coat pocket are yours."
     held_as: Keeps the tokens from selling raffle tickets.
   - person: eryl            # the harbour master, not a suspect
     kind: fetch
     errand: Bring back the tide tables left at the lighthouse.
+    stake: minds
+    stake_how: The keeper is still using them and won't lend them.
+    later: The keeper grumbles at the player about the missing tables.
     reward: phish
     told: "Fetch those and you can have the spare login for the port's email list."
     has_it: "You've got one? Then I'll pay you in tokens."
