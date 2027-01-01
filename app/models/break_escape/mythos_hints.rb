@@ -14,7 +14,8 @@ module BreakEscape
   #
   # A line is at most two sentences: what the lock needs, then who or where. It may say: the lock as the
   # page already shows it (pin count, pad length, how tries are limited), the player's own bag, and what a person offers anyone who talks to them, with the room they
-  # are in. Never a code, key pattern or password, and never which object or room holds a written code.
+  # are in. Never a code, key pattern or password, and never which object, room or person has a written
+  # code: only the kind of thing it is on, and whether that is in a room the player has been into.
   # Nothing here reads the case's truth, a suspect's guilt, a quest (whose payout depends on guilt) or
   # onBackfire, so the line is the same whoever is guilty.
   #
@@ -60,7 +61,12 @@ module BreakEscape
       'laptop' => 'a computer', 'workstation' => 'a computer', 'tablet' => 'a computer',
       'postit' => 'a sticky note', 'sticky_note' => 'a sticky note', 'whiteboard' => 'a whiteboard'
     }.freeze
-    OTHER_SOURCE_KIND = 'a piece of paper'
+    OTHER_SOURCE_KIND = 'something'
+    # Where a written code is, in general: never the room's name, the person's or the object's
+    SOURCE_PLACES = {
+      been: "in a room you've already been into", carried: 'that someone carries',
+      unreached: UNREACHED, unsure: 'somewhere'
+    }.freeze
 
     def mythos_hints_enabled?
       mythos_assistant_config.is_a?(Hash)
@@ -270,16 +276,19 @@ module BreakEscape
       pad = lock['lockType'] == 'pin'
       word = pad ? 'code' : 'password'
       opener = mythos_code_opener(lock)
-      if mythos_code_found?(lock, kind, id)
+      sources = mythos_code_sources(lock, mythos_behind(target))
+      if mythos_code_found?(lock, kind, id) || sources.any? { |src| src[:place] == :held }
         return { line: "#{opener} You've already picked up something with it on: go back over your notes.", free: false }
       end
 
-      sources = mythos_code_sources(lock)
       # No source listed: Mythos says only that it can't tell (one may just be unlisted), and charges nothing
       return mythos_free("#{opener} I can't tell where the #{word} is kept.") if sources.empty?
 
-      kinds = sources.map { |src| SOURCE_KINDS[src] || OTHER_SOURCE_KIND }.uniq.sort.first(2)
-      { line: "#{opener} The #{word} is on #{kinds.join(' or ')} somewhere: check the ones you find.", free: false }
+      # One place only, the easiest to get to, with the kinds of thing found there
+      place = SOURCE_PLACES.keys.find { |key| sources.any? { |src| src[:place] == key } }
+      kinds = sources.select { |src| src[:place] == place }.map { |src| SOURCE_KINDS[src[:type]] || OTHER_SOURCE_KIND }
+      kinds = kinds.uniq.sort.first(2)
+      { line: "#{opener} The #{word} is on #{kinds.join(' or ')} #{SOURCE_PLACES[place]}: check what you find.", free: false }
     end
 
     def mythos_code_opener(lock)
@@ -317,14 +326,37 @@ module BreakEscape
       pauses ? "it pauses after #{count} wrong #{tries}" : "#{count} #{tries} each time you open it"
     end
 
-    # The types of the lock's codeFoundIn sources (only types: never an id, name or room).
-    def mythos_code_sources(lock)
+    # The lock's codeFoundIn sources as { type:, place: }: only what kind of thing and roughly where,
+    # never an id, name or room. One shut behind this very lock is no way through it.
+    def mythos_code_sources(lock, behind)
       ids = Array(lock[FoundCodes::CODE_FOUND_IN_KEY]).grep(String)
       return [] if ids.empty?
 
-      types = []
-      mythos_each_item { |item, _where| types << item['type'].to_s if ids.include?(item['id']) }
-      types
+      held = Array(player_state['inventory']).grep(Hash).filter_map do |i|
+        i['id'] || (i['scenarioData']['id'] if i['scenarioData'].is_a?(Hash))
+      end
+      sources = []
+      mythos_each_item do |item, where|
+        next unless ids.include?(item['id'])
+
+        in_hand = held.include?(item['id'])
+        next if !in_hand && (mythos_behind?(where, behind) || mythos_carrier_behind?(where, behind))
+
+        place = in_hand ? :held : mythos_source_place(where)
+        next if place == :unsure && !SOURCE_KINDS.key?(item['type'].to_s) # nothing worth the tokens
+
+        sources << { type: item['type'].to_s, place: place }
+      end
+      sources
+    end
+
+    # With roles, itemsHeld lists every role's version, and a knocked-out person has dropped theirs, so
+    # neither is called carried.
+    def mythos_source_place(where)
+      return room_reached_durably?(where[:room]) ? :been : :unreached if where[:room]
+
+      npc_id = where[:npc]['id']
+      player_roles? || !npc_id.is_a?(String) || mythos_npc_room(npc_id).nil? ? :unsure : :carried
     end
 
     # The player has found a named source of this lock's code (the Captured passwords rule).
@@ -379,6 +411,15 @@ module BreakEscape
       return true if mythos_room_behind?(where[:room], behind)
 
       behind[:object] ? Array(where[:chain]).include?(behind[:object]) : false
+    end
+
+    # True when an item is on a person, standing or knocked out, in a room behind the door.
+    def mythos_carrier_behind?(where, behind)
+      npc_id = where[:npc] && where[:npc]['id']
+      return false unless npc_id.is_a?(String)
+
+      room = (npc_defeated?(npc_id) ? mythos_ko_room(npc_id) : nil) || mythos_npc_room(npc_id)
+      !room.nil? && mythos_room_behind?(room, behind)
     end
 
     # Every live route to one tool: hintGivers entries, items held by NPCs (see the module note on roles)
