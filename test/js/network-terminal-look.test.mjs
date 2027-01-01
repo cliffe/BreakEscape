@@ -473,7 +473,8 @@ test('the Console drops the local finds and offers of a locked or signed-out PC'
 });
 
 // ---- Two attack cards held, and a wrong attack on a local finding ----
-const { realismFor } = await load('realism/index.js');
+const { realismIds, realismFor } = await load('realism/index.js');
+const WRONG = realismIds().filter(id => id !== 'local_misconfig');
 const RIGHT = 'local_misconfig';
 const card = (id) => ({ name: `Card ${id}`, itemId: `card_${id}`, worksOn: { class: 'vulnerability' } });
 const modulePath = (id) => realismFor(id).module;
@@ -501,6 +502,7 @@ async function twoCards(order, found = 1) {
     return t;
 }
 const LOCAL_MODULE = modulePath(RIGHT);
+const NO_SERVICE = /:0\b|unknown service|Signing in/i;
 
 for (const order of [[RIGHT, 'default_logins'], ['default_logins', RIGHT]]) {
     test(`two cards (${order.join(', ')}): check then run with the right module sends its card and opens the admin session`, async () => {
@@ -523,6 +525,7 @@ for (const order of [[RIGHT, 'default_logins'], ['default_logins', RIGHT]]) {
         const said = await t.run('use default_logins f9');
         assert.deepEqual(t.sent.at(-1), ['technique', id, 'card_default_logins'], t.text());
         assert.match(said, /\[-\] This finding is real\./, said);
+        assert.ok(!NO_SERVICE.test(t.text()), t.text());
         await t.enter('msfconsole');
         await t.enter(`use ${LOCAL_MODULE}`);
         await t.enter('set SESSION 1');
@@ -546,3 +549,22 @@ test('two findings on one PC and two cards: every card on every finding is offer
         assert.deepEqual(t.sent.at(-1), ['technique', ...sent], `${line} (${alias}): ${said}`);
     }
 });
+
+for (const attack of WRONG) {
+    test(`a wrong ${attack} on a local finding prints the typed line and the refusal, nothing of its own`, async () => {
+        const t = await twoCards([RIGHT, attack]);
+        await t.enter('exit');
+        const said = await t.run(`use ${attack} f9`);
+        assert.deepEqual(t.sent.at(-1), ['technique', `${t.pc}.this_machine.rule`, `card_${attack}`], said);
+        const lines = [...t.root.querySelectorAll('.network-term-line-out')].map(e => e.textContent);
+        const at = lines.findLastIndex(l => l.includes(`use ${attack} f9`));
+        const after = lines.slice(at + 1).filter(l => l.trim());
+        // The Run's own check (said of the finding, not of the attack), then the refusal
+        const refusal = after.findIndex(l => l.startsWith('[-]'));
+        assert.equal(refusal, after.length - 1, after.join('\n'));
+        assert.ok(after.slice(0, refusal).every(l => /Checking whether f9|f9 is real|check tests the finding itself|You have a session/.test(l)), after.join('\n'));
+        assert.match(after[refusal], /^\[-\] This finding is real\. .*(different kind|didn't fit)/, after[refusal]);
+        assert.ok(!NO_SERVICE.test(t.text()), t.text());
+        assert.ok(!/no session was created/i.test(said), said);
+    });
+}
