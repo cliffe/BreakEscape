@@ -943,7 +943,9 @@
                 {"type": "play_sound", "sound": "hit_impact"},
                 {"type": "screen_shake", "strength": 3, "durationMs": 500},
                 {"type": "lighting_dip"}
-              ]}
+              ]},
+              {"_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Lock the screen file and her ink put it right. object_interacted is emitted bare, hence the objectId test. Once only: the lock file's onRead fires once, so a second open could not be locked again. Appended last.", "eventPattern": "object_interacted", "condition": "data.objectId === 'front_desk_pc' && globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_open": true}},
+              {"_why": "Favours v4 G5: leaving the foyer with the mail still open (before the hand-in) is remembered; Gwen says so at her next menu and locks it. room_exited is emitted bare, hence the roomId test. Appended last.", "eventPattern": "room_exited", "condition": "data.roomId === 'lodge_foyer' && globalVars.lodge_fav_mail_open === true && !globalVars.pq_ded_l_steward_handed && !globalVars.lodge_fav_mail_left", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_left": true}}
           ]
         },
         {
