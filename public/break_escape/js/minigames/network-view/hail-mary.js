@@ -41,14 +41,14 @@ export function hailMaryRuns(view, row, { workedBy = null, kindShown = null } = 
     return out;
 }
 
-/** Whether an answer gained a session or a sign-in. */
+/** Whether an answer gained something: a session, a sign-in or a record. Each ends a run as a win. */
 export const gained = (answer) => !!answer && answer.success !== false
-    && (answer.grant === 'session' || answer.grant === 'credential');
+    && (answer.grant === 'session' || answer.grant === 'credential' || answer.grant === 'record');
 
 /**
  * Why to stop after a run, or null to go on. `out` is what the Run resolved with (`{ sent, answer,
  * turnedAway? }`), `stopped` whether the player stopped it, `last` whether no run is left.
- *   'won'     a session or sign-in was gained
+ *   'won'     a session, sign-in or record was gained
  *   'stopped' the player stopped it
  *   'failed'  nothing went out, or no reply came
  *   'refused' a refusal that is not "wrong attack" or an unmet need (the scene leaves that finding out)
