@@ -155,18 +155,24 @@ v_prints = { 'type' => 'fingerprint_kit', 'name' => 'Fingerprint kit', 'takeable
 v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => true,
              'observations' => 'A small plug that goes between a keyboard and its computer and records what is typed.' }
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
+# Approaches (PAGE_eh03 change 1): the Hacker's pocket rogue AP, hidden behind the galley counter in the mess.
+v_rogue_ap = { 'type' => 'rogue_ap', 'sprite' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'takeable' => true,
+               'droppable' => false,
+               'observations' => "A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. " \
+                                 'Tuck it out of sight in the mess, then set it up from its console.' }
 # Start screens: the Hacker's extra laptop technique, and the Con Artist's extra talk technique.
 v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Missing updates',
                            'technique_card' => 'missing_updates', 'sprite' => 'technique_icon_mark-exclamation', 'takeable' => true,
                            'observations' => "One of your techniques. Use it from the laptop's Networks app." }
 v_roles = [
-  ['examiner', 'The Forensic Examiner', 'Evidence: reads what people leave behind.',
+  ['examiner', 'The Forensic Examiner', 'Evidence and locks: reads what people leave behind.',
    [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox display_case]),
-    v_prints.merge('id' => 's_role_prints')]],
-  ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
-   [v_logger.merge('id' => 's_role_logger_a'), v_logger.merge('id' => 's_role_logger_b'),
+    v_prints.merge('id' => 's_role_prints'),
     { 'type' => 'pin-cracker', 'id' => 's_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
-      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
+      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' }]],
+  ['technician', 'The Hacker', 'Laptop and Wi-Fi: extra hacking tools.',
+   [v_logger.merge('id' => 's_role_logger_a'), v_logger.merge('id' => 's_role_logger_b'),
+    v_rogue_ap,
     v_card_missing_updates]],
   ['con_artist', 'The Con Artist', 'People: more ways to con.',
    [{ 'type' => 'rfid_cloner', 'id' => 's_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
