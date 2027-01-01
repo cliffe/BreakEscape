@@ -438,3 +438,20 @@ test('build queue: a stale session token is not a refusal of the page, so the bu
     assert.equal(res.refused, undefined);
     assert.equal(_buildQueueSize(), 1);
 });
+
+test('the queue skips a page rebuilt while another page was being sent', async () => {
+    resetAll();
+    let landP1;
+    const sent = [];
+    const offline = () => { const p = Promise.reject(new Error('offline')); p.catch(() => {}); return p; };
+    const answers = [offline(), offline(), new Promise((r) => { landP1 = r; }), Promise.resolve({ ok: true })];
+    const deps = { window: WINDOW, fetch: (url, opts) => { sent.push(JSON.parse(opts.body).choices.brand); return answers.shift(); } };
+    await recordLandingPageBuild({ pageId: 'p1', targetId: 'lord', choices: { brand: 'p1' } }, deps);
+    await recordLandingPageBuild({ pageId: 'p2', targetId: 'lord', choices: { brand: 'p2 old' } }, deps);
+    const drain = drainBuildQueue(deps);
+    await recordLandingPageBuild({ pageId: 'p2', targetId: 'lord', choices: { brand: 'p2 new' } }, deps);
+    landP1({ ok: true });
+    await drain;
+    assert.deepEqual(sent, ['p1', 'p2 old', 'p1', 'p2 new']);
+    assert.equal(_buildQueueSize(), 0);
+});
