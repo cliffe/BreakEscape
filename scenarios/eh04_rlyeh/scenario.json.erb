@@ -1735,7 +1735,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
               "bark": "Wind's dropped to nothing. Flags hanging dead." },
             <%= v_hold_rows.call('captain_cabin', { 'tea' => 70 }).map(&:to_json).join(",\n            ") %>,
-<%# S1, Ingrid's doing: once the player sends her to bed she is gone from her spot (asleep behind the bunk curtain) until
+<%# S1, Ingrid's doing: once the player sends her to bed she is gone from her spot (asleep in her bunk, captain_bunk's picture) until
     the player wakes her at the bunk (cap_awake), which opens her chat ("Couldn't sleep anyway"). Each row has its
     room_entered twin, so a reload or a later visit finds her the same way. The pq_finale twin keeps her off the
     cabin after the muster even if a wake was saved. %>
@@ -1758,16 +1758,19 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
               "text": <%= "Bridge PC login: #{v_bridge_login}".to_json %> }
           ] }
       ],
-<%# S1: a clear marker over the map's bunk (the picture at 255-287 x, 94-155 y px). While she sleeps it says so and wakes
-    her; otherwise it is just her bunk. %>
+<%# S1: a clear marker over the map's bunk (the picture at 255-287 x, 94-155 y px). Its top left sits on the bunk's
+    (origin 0,0), so while she sleeps eh_captain_asleep1 (32x61) lies exactly over the map's bunk; spriteVariants also
+    applies at load, so a reload finds her asleep, and it swaps back when cap_awake is set. Otherwise it is just her bunk. %>
       "objects": <%= (v_objs["captain_cabin"] + [
         { 'type' => 'empty_spot1', 'id' => 'captain_bunk', 'name' => "Captain's bunk", 'takeable' => false,
-          'position' => { 'x' => 8.5, 'y' => 4.6 },
+          'position' => { 'x' => 7.96875, 'y' => 2.9375 },
+          'spriteVariants' => [{ 'condition' => 'globalVars.solheim_doing_done && !globalVars.cap_awake && !globalVars.pq_finale',
+                                 'value' => 'eh_captain_asleep1' }],
           'observations' => "The captain's bunk.",
           'observationVariants' => [{ 'condition' => 'globalVars.solheim_doing_done === true && !globalVars.cap_awake',
-                                      'value' => 'The curtain is drawn. The captain is asleep behind it.' }],
+                                      'value' => 'The captain is asleep in her bunk.' }],
           'triggerOnInteractWhen' => 'globalVars.solheim_doing_done && !globalVars.cap_awake',
-          'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'The captain is asleep behind the curtain. Wake her?',
+          'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'The captain is asleep. Wake her?',
                                     'confirmLabel' => 'Wake her', 'cancelLabel' => 'Let her sleep',
                                     'onConfirm' => [{ 'type' => 'set_global', 'key' => 'cap_awake', 'value' => true }] }] }
       ]).to_json %>
