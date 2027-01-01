@@ -1,5 +1,5 @@
 // The deduction runtime's clueCard / cluePopupCovers (slice 6a): the card data the popup reads. A case that has not
-// set cluePopup gets none (so its "Noted" toast stands, as the live lodge's does); a cell's total is the cells of that
+// set cluePopup gets none (so its "Noted" toast stands; the lodge opts in, so its clues show the card); a cell's total is the cells of that
 // suspect the player holds right now (never unseen ones, never role-dependent); hearsay gives a card with no total.
 // Run with: bin/test-js test/js/clue-popup-runtime.test.mjs
 import test from 'node:test';
@@ -152,9 +152,9 @@ test('the board grantFact path shows no Noted toast for a covered clue, and stil
     off.rt.uninstall();
 });
 
-test('lodge unchanged: eh_lodge does not opt in, so its "Noted" toast stays as it is', () => {
+test('eh_lodge opts in to the clue popup', () => {
     const lodge = readFileSync(join(here, '../../scenarios/eh_lodge/scenario.json.erb'), 'utf8');
-    assert.ok(!/cluePopup/.test(lodge));
+    assert.ok(/"cluePopup":\s*true/.test(lodge));
 });
 
 test('the real grant path: social-intel grantFact writes the global, then emits intel_collected, so clueCard counts the clue just earned', async () => {
