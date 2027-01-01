@@ -40,6 +40,115 @@ let holdTimer = null;
 // by a panel, so the release spaces the queue out (releaseSpaced). Other panels leave it false.
 let heldDuringChat = false;
 
+// ---- The knocked-out screen ----
+// From the knockout until the page Respawn reloads, every toast waits, warnings and errors too: anything
+// drawn then is dimmed behind the KNOCKED OUT card and times out unread. Toasts already up pause, hidden.
+// Respawn reloads the page, so saveKnockoutToasts() carries them across in sessionStorage and
+// restoreKnockoutToasts() puts them back in the hold. Without a reload the release poll resumes them.
+const KO_TOASTS_KEY = 'break_escape_ko_toasts';
+// Options that survive JSON. Action buttons and the staleIf/refresh functions cannot.
+const KO_SAVED_OPTIONS = ['html', 'verbatim', 'whole', 'brief', 'immediate', 'hint', 'low', 'foldCount', 'itemId',
+    'icon', 'neverWait', 'untilClose', 'overEpisode'];
+let koHolding = false;
+// After a restore, how long a fresh raise of the same words replaces the carried copy: the reload can
+// send them again (a server effect whose ran mark missed the save, a mapping that fires on load)
+const KO_REPEAT_MS = 10000;
+let koRepeatUntil = 0;
+
+// The fresh raise is the one to read: take the restored copy out of every line it can wait in
+function dropRestoredCopy(message, title) {
+    [heldNotifications, waitingToasts, deferredToasts].forEach((queue) => {
+        for (let i = queue.length - 1; i >= 0; i--) {
+            const q = queue[i];
+            if (!q[5]?.koRestored || q[0] !== message || q[2] !== title) continue;
+            clearTimeout(q.waitTimer);
+            queue.splice(i, 1);
+        }
+    });
+}
+
+function knockedOut(win = (typeof window !== 'undefined' ? window : {})) {
+    return win.playerHealth?.isKO?.() === true || win.breakEscapeRespawning === true
+        || win.gameOverScreen?.isShowing === true;
+}
+
+function setKnockoutHold(on) {
+    if (typeof document === 'undefined') return;
+    const container = document.getElementById('notification-container');
+    // Out of sight too: a paused toast would sit across the KNOCKED OUT title
+    if (container?.style) container.style.visibility = on ? 'hidden' : '';
+    container?.querySelectorAll('.notification').forEach((el) => {
+        if (el._toast && !el._toast.closing) setHold(el, '_koHeld', on);
+    });
+}
+
+/** The player has just gone down (ui/game-over-screen.js): pause what is up, hold what has not painted. */
+export function holdToastsForKnockout() {
+    koHolding = true;
+    setKnockoutHold(true);
+    holdForPanel(takeWaiting());
+    holdForPanel(takeDeferred());
+    if (!holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
+}
+
+// The screen has gone with the page still here: carry on, with every held toast's age starting again
+function resumeAfterKnockout() {
+    koHolding = false;
+    setKnockoutHold(false);
+    const now = Date.now();
+    heldNotifications.forEach((q) => {
+        q.heldAt = now;
+        q[5] = { ...(q[5] || {}), originAt: now };
+    });
+}
+
+function koGameId(win) {
+    const id = win.breakEscapeConfig?.gameId;
+    return id === undefined || id === null ? null : String(id);
+}
+
+/** Just before Respawn reloads the page: keep every toast still to be read, oldest first. */
+export function saveKnockoutToasts(win = window) {
+    const container = document.getElementById('notification-container');
+    const shown = [...(container?.querySelectorAll('.notification') || [])]
+        .map((el) => el._toast)
+        .filter((t) => t && !t.closing && !t.pulled)
+        .sort((a, b) => a.originAt - b.originAt)
+        .map((t) => [t.message, t.type, t.title, t.duration, false, { ...t.options, html: t.html, verbatim: t.verbatim }]);
+    holdForPanel(takeWaiting());
+    holdForPanel(takeDeferred());
+    dropStaleHeldNotifications();
+    const list = [...shown, ...heldNotifications].map(([message, type, title, duration, , options]) =>
+        [message, type, title, duration,
+            Object.fromEntries(KO_SAVED_OPTIONS.filter((k) => options?.[k] !== undefined).map((k) => [k, options[k]]))]);
+    try {
+        const id = koGameId(win);
+        if (id && list.length) win.sessionStorage.setItem(KO_TOASTS_KEY, JSON.stringify({ id, list }));
+    } catch (e) { /* no storage: the toasts are lost, as a reload loses them */ }
+}
+
+/** On load (core/game.js): put back what saveKnockoutToasts kept for this game, once. */
+export function restoreKnockoutToasts(win = window) {
+    let saved = null;
+    try {
+        saved = JSON.parse(win.sessionStorage.getItem(KO_TOASTS_KEY));
+        win.sessionStorage.removeItem(KO_TOASTS_KEY);
+    } catch (e) { return 0; }
+    if (!saved || saved.id !== koGameId(win) || !Array.isArray(saved.list)) return 0;
+    // keep: never folded into "earlier updates". The release poll shows them once no screen is up.
+    saved.list.forEach(([message, type, title, duration, options]) =>
+        pushHeld([message, type, title, duration, false, { ...options, keep: true, koRestored: true, originAt: Date.now() }]));
+    if (saved.list.length) koRepeatUntil = Date.now() + KO_REPEAT_MS;
+    if (saved.list.length && !holdTimer) holdTimer = setInterval(releaseHeldNotifications, HOLD_POLL_MS);
+    return saved.list.length;
+}
+
+if (typeof window !== 'undefined') {
+    window.holdToastsForKnockout = holdToastsForKnockout;
+    window.saveKnockoutToasts = saveKnockoutToasts;
+    window.restoreKnockoutToasts = restoreKnockoutToasts;
+}
+
 export function shouldHoldNotification(type, panelOpen) {
     return !!panelOpen && HOLDABLE_TYPES.has(type);
 }
@@ -520,6 +629,10 @@ export function capSeriesRuns(entries) {
 }
 
 function releaseHeldNotifications() {
+    if (knockedOut()) return;
+    if (koHolding) resumeAfterKnockout();
+    // Restored after a Respawn while the Mission Brief is about to open over them
+    if (window.missionBriefPending === true && heldNotifications.some((a) => a[5]?.koRestored)) return;
     dropStaleHeldNotifications();
     if (!panelExpected() && anyPanelOpen() && heldNotifications.some((args) => showsOverEpisode(args[5]))) {
         // Task and objective completions show over the kiosk even while it is open; the rest keep waiting
@@ -633,6 +746,7 @@ export function releaseSpaced(queue = heldNotifications, render = renderNotifica
  * The hold itself stays for later toasts either way.
  */
 export function flushHeldNotifications() {
+    if (knockedOut()) return 0;
     if (chatOpen()) return 0;
     if (anyPanelOpen() || panelExpected()) return 0;
     const waiting = takeWaitingForPhone();
@@ -900,6 +1014,7 @@ export function showNotification(message, type = 'info', title = '', duration = 
     const seen = replayOf !== null;
     if (seen) options = { ...options, originAt: replayOf.originAt };
     else if (typeof options?.originAt !== 'number') options = { ...options, originAt: Date.now() };
+    if (!seen && Date.now() < koRepeatUntil) dropRestoredCopy(message, title);
     // overChat, or a toastDuringCall toast over an open call or thread: painted now, no deferral
     const overChat = showsOverChat(options) || showsDuringCall(options);
     const panelOpen = !overChat && ((anyPanelOpen() && !showsOverEpisode(options)) || panelExpected());
@@ -907,7 +1022,7 @@ export function showNotification(message, type = 'info', title = '', duration = 
     // paint over an open chat. Hold it while any chat is open (chatOpen: a person-chat, a phone
     // call or thread); elsewhere it still shows at once, as before.
     const holdForChat = !overChat && chatOpen() && type === 'objective';
-    if (shouldHoldNotification(type, panelOpen) || holdForChat || shouldQueueBehindHeld(type, options)) {
+    if (knockedOut() || shouldHoldNotification(type, panelOpen) || holdForChat || shouldQueueBehindHeld(type, options)) {
         // Toasts still waiting for a place go into the hold first, so they stay ahead of
         // this one: a workstation popup (CyberChef, a lab sheet) holds toasts without
         // calling holdRecentNotifications (code review R2 n1).
@@ -981,7 +1096,7 @@ function paintDeferred(args) {
     if (typeof document === 'undefined' || toastIsStale(args[5]) || !refreshToastText(args)) return;
     const options = args[5];
     const panelOpen = (anyPanelOpen() && !showsOverEpisode(options)) || panelExpected();
-    if (shouldHoldNotification(args[1], panelOpen)) {
+    if (knockedOut() || shouldHoldNotification(args[1], panelOpen)) {
         holdForPanel(takeWaiting());
         args.heldAt = args.raisedAt;
         holdForPanel([args]);
@@ -1059,7 +1174,8 @@ function startCountdown(notification, duration, total = duration) {
 // Every timed toast stops its countdown while the pointer is over it or focus is inside it,
 // and carries on with the time it had left when both are gone.
 function isHeld(notification) {
-    return notification._hoverHeld === true || notification._focusHeld === true || notification._modalHeld === true;
+    return notification._hoverHeld === true || notification._focusHeld === true || notification._modalHeld === true
+        || notification._koHeld === true;
 }
 
 function pauseCountdown(notification) {
@@ -1758,7 +1874,7 @@ function showWaitingToast(args, overLimit) {
     // a replay that waited in the line past the age limit is stale news: drop it, and so is a
     // toast gone stale or (a batch) with nothing left in it since it joined the line
     if (dropAgedFeedback([args]) || toastIsStale(args[5]) || !refreshToastText(args)) return true;
-    if (shouldHoldNotification(args[1], anyPanelOpen() || panelExpected()) || (args.untilPhoneShut && (chatOpen() || phoneListShowing()))) {
+    if (knockedOut() || shouldHoldNotification(args[1], anyPanelOpen() || panelExpected()) || (args.untilPhoneShut && (chatOpen() || phoneListShowing()))) {
         // The rest of the line goes into the hold behind it, in order, and loses its stamps
         // (holdForPanel copies the entries): the next close spaces them afresh
         holdForPanel([args, ...takeWaiting()]);

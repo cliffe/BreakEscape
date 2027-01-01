@@ -1,7 +1,13 @@
 // Ingrid Solheim: the Skerry's mate, at the Orme's wheel. Clipped, a sailor's short orders, no small talk.
-// Same words whoever is dealt. The only dealt text is the two rumours (r_hs_mark_* stances, set by the engine).
-// Quest: the Skerry's recorder from the radio spares drawer (item solheim_recorder; steps solheim_p, solheim_k).
-// Mark answers (RLYEH_CLUE_MATRIX s4): the player says what they found; both readings are offered, so the ink reads no deal.
+// Same words whoever is dealt.
+// Quest: a relic from the deal (pq_solheim_wants, set by #quest_ask:solheim). Her thank-you is her watch login.
+// Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+
+// Story mark: the bridge PC left signed in (written by the server)
+VAR tc_mark_solheim = false
+
+// Relic quest: the clue id she asks for (server). The engine sets pq_solheim_ready while the player holds it.
+VAR pq_solheim_wants = ""
 
 // Server and engine globals
 VAR pq_solheim_taken = false
@@ -14,37 +20,30 @@ VAR pq_solheim_wronged = false
 VAR pq_solheim_ready = false
 VAR pq_solheim_early = false
 VAR pq_solheim_refused = ""
-VAR se_intel_solheim_e = false
-VAR se_intel_solheim_c = false
-VAR se_intel_solheim_p = false
-VAR se_intel_solheim_k = false
-VAR hearsay_dealt = false
-VAR r_hs_mark_brooks_p = false
-VAR r_hs_mark_karimi_k = false
-VAR se_intel_hs_brooks_p = false
-VAR se_intel_hs_karimi_k = false
-VAR pq_brooks_beaten = false
-VAR pq_brooks_wronged = false
-VAR pq_karimi_beaten = false
-VAR pq_karimi_wronged = false
 
 // Story state
 VAR solheim_met = false
 VAR solheim_job_heard = false
-VAR solheim_asked_e = false
-VAR solheim_asked_c = false
-VAR solheim_asked_p = false
-VAR solheim_asked_k = false
 VAR solheim_beaten_seen = false
 VAR solheim_wronged_seen = false
 VAR solheim_found_seen = false
-VAR solheim_left = false
+VAR back = 0      // 0 nothing; 2 next visit opens with a return line (friendly goodbyes only)
 VAR solheim_lost_seen = false
-VAR solheim_errand_heard = false
 VAR pq_finale = false
+// A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
+VAR solheim_reward_told = false
+VAR solheim_gift_taken = false
+// Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
+VAR cap_rules_told = false
+VAR r_bridge_pc_bugged = false
+VAR r_bridge_pc_captured = false
 
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
+
+// The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
+=== function relic_open() ===
+~ return not solheim_done() and not pq_solheim_lost and not pq_finale and not pq_solheim_handed
 
 === start ===
 { solheim_met or solheim_done(): -> hub }
@@ -57,7 +56,10 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 { pq_solheim_beaten and not solheim_beaten_seen: -> after_beaten }
 { pq_solheim_wronged and not solheim_wronged_seen: -> after_wronged }
 { pq_solheim_helped and not solheim_found_seen: -> errand_done }
-{ solheim_done():
+// Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
+{
+- solheim_done():
+    ~ back = 0
     {
     - pq_solheim_beaten:
         Ingrid Solheim: Nothing more. Go and steer it yourself.
@@ -66,69 +68,54 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
     - else:
         Ingrid Solheim: I'm off watch. Find someone else.
     }
-}
-{ not solheim_done():
-    {
-    - pq_solheim_lost and not solheim_lost_seen:
-        ~ solheim_lost_seen = true
-        ~ solheim_left = false
-        Narrator: After that fight, Ingrid won't take anything from you.
-    - pq_solheim_lost:
-        ~ solheim_left = false
-        Ingrid Solheim: What do you want?
-    - solheim_left:
-        ~ solheim_left = false
-        Ingrid Solheim: Say what you need.
-    }
+- pq_solheim_lost and not solheim_lost_seen:
+    ~ back = 0
+    ~ solheim_lost_seen = true
+    Narrator: After that fight, Ingrid won't take anything from you.
+- pq_solheim_lost:
+    ~ back = 0
+    Ingrid Solheim: What now?
+- back == 2:
+    ~ back = 0
+    Ingrid Solheim: {&Say what you need.|Quick. I'm steering.|You again. Talk while I steer.}
+- back == 1:
+    ~ back = 2
 }
 -> topics
 
+// Six at most, in order: Ask about, the relic slot (ask, then the hand-in while the relic is held), the story mark
+// (greyed until found), the job and the log check (once each), the exit.
+// #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
-+ {not pq_solheim_taken and not pq_solheim_lost and not solheim_errand_heard} [Is there anything you need?] -> errand
-+ {not pq_solheim_taken and not pq_solheim_lost and solheim_errand_heard} [About the recorder.] -> errand
-+ {not solheim_done() and not solheim_job_heard} [What happened on the Skerry?] -> job
-+ {not solheim_done() and se_intel_solheim_e and not solheim_asked_e} [About the engine room.] -> ask_e
-+ {not solheim_done() and se_intel_solheim_c and not solheim_asked_c} [About the camp ashore.] -> ask_c
-+ {not solheim_done() and se_intel_solheim_p and not solheim_asked_p} [About the Skerry's depth alarm.] -> ask_p
-+ {not solheim_done() and se_intel_solheim_k and not solheim_asked_k} [About your kit bag.] -> ask_k
-+ {not solheim_done() and hearsay_dealt and not se_intel_hs_brooks_p and not pq_brooks_beaten and not pq_brooks_wronged} [How's Aaliyah, the engineer, getting on?] -> rumour_brooks
-+ {not solheim_done() and hearsay_dealt and not se_intel_hs_karimi_k and not pq_karimi_beaten and not pq_karimi_wronged} [What about Hamid, the lookout?] -> rumour_karimi
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and not pq_solheim_handed and not pq_solheim_ready and not pq_solheim_early} [What was it you wanted?] -> reminder
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_early and not pq_solheim_handed and not pq_finale} [I've got the recorder.] -> early
-+ {not solheim_done() and not pq_solheim_lost and pq_solheim_taken and pq_solheim_ready and not pq_solheim_handed and not pq_finale} [Here's your recorder.] -> give
-+ [I'll leave you to it.]
-    ~ solheim_left = true
-    #exit_conversation
++ {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {solheim_reward_told and not solheim_gift_taken and not pq_solheim_beaten and not pq_solheim_wronged} [You had something to give me? #kind:help]
+    -> solheim_gift ->
+    -> topics
++ {relic_open() and pq_solheim_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
++ {pq_solheim_ready and pq_solheim_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_songs" and relic_open()} [Here's the old concertina. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_finds" and relic_open()} [Here's the clay jar off the seabed. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_bottles" and relic_open()} [Here's the ship in a bottle. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_lighthouses" and relic_open()} [Here's the little lighthouse model. #kind:show] -> hand_in
++ {pq_solheim_ready and pq_solheim_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
++ {not solheim_done()} [{tc_mark_solheim: About the bridge PC|About something you found} #kind:show #needs:tc_mark_solheim] -> mark_talk
+* {not solheim_done() and not solheim_job_heard} [What happened on the Skerry? #kind:ask] -> job
+* {r_bridge_pc_bugged and not r_bridge_pc_captured and cap_rules_told and not solheim_done() and not pq_solheim_lost} [Could you sign in on the bridge PC and check the log for me? #kind:trick] -> check_log
++ [I'll leave you to it. #kind:leave]
     {
     - solheim_done():
-        Ingrid Solheim: Go.
-    - not pq_solheim_lost:
-        Ingrid Solheim: Shut the door behind you. The wind gets in.
+        Ingrid Solheim: Go. #exit_conversation
+        -> hub.topics
+    - pq_solheim_lost:
+        #exit_conversation
+        -> hub.topics
+    - else:
+        ~ back = 2
+        Ingrid Solheim: Shut the door behind you. The wind gets in. #exit_conversation
+        -> hub
     }
-    -> hub.topics
-
-// Asking is not agreeing: the errand is taken on "I'll bring it." or when the player already holds the recorder.
-=== errand ===
-{ pq_solheim_early or pq_solheim_ready:
-    #set_global:pq_solheim_taken:true
-    ~ pq_solheim_taken = true
-    Ingrid Solheim: That's the Skerry's recorder you've got. I'll want it back at the wheel.
-    -> hub.topics
-}
-{ solheim_errand_heard:
-    Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
-- else:
-    ~ solheim_errand_heard = true
-    Ingrid Solheim: The Skerry's recorder. It's in the radio spares drawer, over there. Jun has the key, and I can't leave the wheel.
-    Ingrid Solheim: Bring it to me. I want to hear the Skerry's last night for myself.
-}
-+ [I'll bring it.]
-    #set_global:pq_solheim_taken:true
-    ~ pq_solheim_taken = true
-    Ingrid Solheim: Good. I'll be at the wheel.
-    -> hub.topics
-+ [Maybe later.]
-    -> hub.topics
 
 === job ===
 ~ solheim_job_heard = true
@@ -136,122 +123,82 @@ Ingrid Solheim: I had the watch when she was lifted. The depth alarm never went 
 Ingrid Solheim: That's on me. So I steer this one and I watch every number.
 -> hub.topics
 
-=== ask_e ===
-~ solheim_asked_e = true
-Ingrid Solheim: The engine room? What about it?
-+ [Your card opened it just before a setting changed.]
-    Ingrid Solheim: I was looking for the coffee.
-    -> hub.topics
-+ [Nothing. Just checking.]
-    Ingrid Solheim: Then let me steer.
-    -> hub.topics
-
-=== ask_c ===
-~ solheim_asked_c = true
-Ingrid Solheim: The camp. Yes?
-+ [The camp has your name and your job aboard.]
-    Ingrid Solheim: I called them about the weather. Everyone did.
-    -> hub.topics
-+ [Nothing. Just checking.]
-    Ingrid Solheim: I've never set foot in it.
-    -> hub.topics
-
-=== ask_p ===
-~ solheim_asked_p = true
-Ingrid Solheim: Say it.
-+ [It was muted from your wheel panel, in your watch.]
-    Ingrid Solheim: I never touched that panel.
-    -> hub.topics
-+ [Nothing. Just checking.]
-    Ingrid Solheim: I'll be asking myself about that alarm for a long time.
-    -> hub.topics
-
-=== ask_k ===
-~ solheim_asked_k = true
-Ingrid Solheim: You've been in my bag.
-+ [There's a map of this basin in it.]
-    Ingrid Solheim: I drew it off our sounder before we crossed.
-    -> hub.topics
-+ [Nothing. Just checking.]
-    Ingrid Solheim: Fine. Put it back how you found it.
-    -> hub.topics
-
-=== rumour_brooks ===
-~ se_intel_hs_brooks_p = true
-Ingrid Solheim: Aaliyah fixes anything, once she's finished complaining about it.
-{ r_hs_mark_brooks_p:
-    Ingrid Solheim: Aaliyah answered an email at breakfast and hid the screen. #grant_fact:hs_brooks_p
-- else:
-    Ingrid Solheim: Aaliyah took an email straight up to the captain. #grant_fact:hs_brooks_p
-}
+// Kits: she types the shared login at the bridge PC; the keylogger catches it. Same words whoever is dealt.
+=== check_log ===
+#set_global:r_bridge_pc_captured:true
+~ r_bridge_pc_captured = true
+Ingrid Solheim: Ten seconds. Watch the heading for me.
+Ingrid Solheim: There. Nothing in that log I didn't know. Back to the wheel.
 -> hub.topics
 
-=== rumour_karimi ===
-~ se_intel_hs_karimi_k = true
-Ingrid Solheim: Hamid has the best eyes on either ship.
-{ r_hs_mark_karimi_k:
-    Ingrid Solheim: I saw a map in Hamid's bag. It looked like this basin. #grant_fact:hs_karimi_k
-- else:
-    Ingrid Solheim: Hamid packed wet clothes and a torch. Nothing else. #grant_fact:hs_karimi_k
-}
+// The story mark (unlocked workstation). True whatever her role.
+=== mark_talk ===
+Ingrid Solheim: The bridge PC. Go on.
++ [You left it signed in when you went off watch. #kind:show]
+- Ingrid Solheim: The next watch only signs straight back in. Saves a minute.
++ [Anyone passing the bridge could use it as you. #kind:say]
+- Ingrid Solheim: And it would all go down under my name. Fair. I'll sign out from now on.
 -> hub.topics
 
-=== reminder ===
-Ingrid Solheim: The recorder. Radio spares drawer, Jun's key.
--> hub.topics
-
-=== early ===
-~ solheim_left = true
-#exit_conversation
+// Relic quest: what she asks for. The server picks it on #quest_ask and writes pq_solheim_wants.
+=== ask_relic ===
+Ingrid Solheim: Let me think. #quest_ask:solheim
 {
-- not se_intel_solheim_p and not se_intel_solheim_k:
-    Narrator: You decide to hold on to it until you've looked at the recorder dock on the bridge and in Ingrid's kit bag in the brig.
-- not se_intel_solheim_p:
-    Narrator: You decide to hold on to it until you've looked at the recorder dock on the bridge.
-- else:
-    Narrator: You decide to hold on to it until you've looked in Ingrid's kit bag in the brig.
+- pq_solheim_wants == "key_bells": Ingrid Solheim: I would like the bell from a drowned chapel, if you find it.
+- pq_solheim_wants == "key_towns": Ingrid Solheim: I would like the print of a drowned town, if you find it.
+- pq_solheim_wants == "int_diving": Ingrid Solheim: Find me the old brass diving helmet, please.
+- pq_solheim_wants == "int_songs": Ingrid Solheim: I want the old concertina, if it turns up.
+- pq_solheim_wants == "int_finds": Ingrid Solheim: There is a clay jar off the seabed I would like.
+- pq_solheim_wants == "int_bottles": Ingrid Solheim: Bring me the ship in a bottle when you see it.
+- pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Keep an eye out for the little lighthouse model for me.
+- pq_solheim_wants == "int_charts": Ingrid Solheim: I am after the old chart of these waters.
+- else: Ingrid Solheim: Nothing. I'm steering.
 }
 -> hub.topics
 
-=== give ===
-Narrator: You hold out the recorder. #quest:solheim
-{ pq_solheim_refused == "kept":
-    Ingrid Solheim: Then it stays where it is. I'll manage.
-    -> hub.topics
-}
-{ pq_solheim_refused == "finale":
-    Ingrid Solheim: Too late for that now. The muster's been called.
-    -> hub.topics
-}
-{ pq_solheim_refused == "accused":
+// The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever her role.
+=== hand_in ===
+Ingrid Solheim: Let me see. #quest:solheim
+{
+- pq_solheim_refused == "finale":
+    Ingrid Solheim: Too late. The muster's called.
+- pq_solheim_refused == "accused":
     Narrator: After that fight, Ingrid won't take anything from you.
-    -> hub.topics
-}
-{ pq_solheim_refused != "":
-    -> refused
-}
-{ pq_solheim_beaten:
-    -> after_beaten
-}
-{ pq_solheim_helped:
+- pq_solheim_handed:
+    ~ solheim_reward_told = true
+    {
+    - pq_solheim_wants == "key_bells": Ingrid Solheim: Thank you for the chapel bell, that is kind.
+    - pq_solheim_wants == "key_towns": Ingrid Solheim: Thank you for the print, I will keep it safe.
+    - pq_solheim_wants == "int_diving": Ingrid Solheim: Thank you for the diving helmet, I am grateful.
+    - pq_solheim_wants == "int_songs": Ingrid Solheim: Thank you for the concertina.
+    - pq_solheim_wants == "int_finds": Ingrid Solheim: The clay jar is exactly right, thank you.
+    - pq_solheim_wants == "int_bottles": Ingrid Solheim: Thank you for the ship in a bottle.
+    - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Thank you for the lighthouse model.
+    - pq_solheim_wants == "int_charts": Ingrid Solheim: The old chart, thank you, I am grateful.
+    }
+    -> solheim_gift ->
     -> errand_done
+- else:
+    Ingrid Solheim: Very well, keep it for now.
 }
-{ pq_solheim_handed:
-    Ingrid Solheim: Thank you. I trusted the alarm instead of the numbers. I'll keep this by the wheel and read it properly.
-    -> hub.topics
-}
--> refused
+-> hub.topics
 
+// After the hand-in (from hand_in, or from hub on the next talk if she was helped and it has not played).
 === errand_done ===
-~ solheim_found_seen = true
-Ingrid Solheim: Thank you. Whatever that recorder holds from the Skerry's last night leaves this ship with me.
-Ingrid Solheim: I've stood my last watch on your wheel.
-Ingrid Solheim: I want that Door open, and I'll be on the steps to see it. Goodbye.
+{ pq_solheim_helped:
+    ~ solheim_found_seen = true
+    Ingrid Solheim: I've stood my last watch on your wheel.
+    Ingrid Solheim: I want that Door open, and I'll be on the steps to see it. Goodbye.
+- else:
+    Ingrid Solheim: I'll keep it by the wheel.
+}
 -> hub.topics
 
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
--> hub.topics
+=== solheim_gift ===
+~ solheim_gift_taken = true
+Ingrid Solheim: Here's my watch login. #give_item:notes:solheim_watch_login
+Ingrid Solheim: Don't make a habit of it.
+->->
 
 === after_beaten ===
 ~ solheim_beaten_seen = true
@@ -264,12 +211,12 @@ Narrator: That didn't go through. Try again in a moment.
 
 === wronged_speech ===
 ~ solheim_wronged_seen = true
-Ingrid Solheim: I missed an alarm. That's the only thing I did wrong.
+Ingrid Solheim: I looked away from the screen once, on the Skerry. That doesn't make me one of them.
 Ingrid Solheim: Leave me be.
 ->->
 
 // Opened 3 s after she is knocked out (npc_ko mapping). Plays the beaten or wronged scene once, then closes;
-// closes silently if the fight has not settled either way.
+// otherwise (fight not settled, or the scene already seen) one neutral narrator line, then closes.
 === ko_scene ===
 {
 - pq_solheim_beaten and not solheim_beaten_seen:
@@ -277,6 +224,9 @@ Ingrid Solheim: Leave me be.
     -> caught_speech ->
 - pq_solheim_wronged and not solheim_wronged_seen:
     -> wronged_speech ->
+- else:
+    Narrator: Ingrid is out cold. #exit_conversation
+    -> END
 }
 #exit_conversation
 -> END

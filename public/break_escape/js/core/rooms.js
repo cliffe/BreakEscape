@@ -2661,6 +2661,8 @@ export function createRoom(roomId, roomData, position) {
         const outdoorOpen = initOutdoorRoom(roomId, roomData, position, map);
         // NPC needs room leash (npc-needs.js): the bootstrap scenario strips this room field
         if (Array.isArray(roomData?.needsPrivateTo)) rooms[roomId].needsPrivateTo = roomData.needsPrivateTo.slice();
+        // The room's camera look (systems/camera-look.js): the bootstrap scenario strips this room field too
+        if (roomData?.cameraLook && typeof roomData.cameraLook === 'object') rooms[roomId].cameraLook = { ...roomData.cameraLook };
 
         // Ensure window.rooms is updated
         window.rooms = rooms;

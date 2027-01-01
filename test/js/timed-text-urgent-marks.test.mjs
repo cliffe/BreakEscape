@@ -138,6 +138,7 @@ test('out-of-date texts are skipped by a declared global', () => {
 // [scenario, contact, mapping indices]
 const OVER = [
   ['eh03_dead_reckoning', 'handler', [41, 42, 43, 44, 48, 49, 50]],
+  ['eh04_rlyeh', 'handler', [8, 9, 35, 36, 37, 38, 39]],
   ['m03_ghost_in_the_machine', 'agent_0x99', [71, 72, 81, 86, 90, 92]],
   ['m04_critical_failure', 'agent_0x99', [17, 18, 19, 20, 103, 104, 112, 133, 135, 136, 137, 138, 139, 140, 141, 142, 157, 158]],
   ['m06_follow_the_money', 'agent_0x99_handler', [152, 153, 154]],

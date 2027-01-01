@@ -190,7 +190,15 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     const C = PICTURE.colours;
     const room = () => window.rooms?.[cfg.room];
     const origin = () => { const r = room(); return r?.position ? { x: r.position.x, y: r.position.y } : { x: 0, y: 0 }; };
-    const depth = () => { const r = room(); return glimpseDepth(r?.map?.width ?? 16, r?.position ?? { x: 0, y: 0 }); };
+    // The room's depth band. The view is made at scene create, usually before the deck room is loaded, so the room's
+    // planned position (window.roomPositions) stands in until it loads; null while neither is known. Every object is
+    // made through put() and moved by rebase() whenever the band changes, so none keeps a depth from {0, 0} (INV1:
+    // everyone on the deck drawn under the sky and hull until a reload).
+    const depth = () => {
+        const r = room(), pos = r?.position ?? window.roomPositions?.[cfg.room];
+        if (!pos) return null;
+        return glimpseDepth(r?.map?.width ?? window.roomDimensions?.[cfg.room]?.widthTiles ?? 16, pos);
+    };
     const tex = (k) => scene.textures?.exists?.(PICTURE.texturePrefix + k);
 
     let visible = false, rows = 0, dmg = 0, state = 'idle', destroyed = false;
@@ -200,34 +208,42 @@ export function createCthulhuView(scene, cfg, opts = {}) {
     let impacts = [];          // { s, at }: a landed slam's limb, drawn for IMPACT.goneMs
     let riseLayer = null;
 
-    const d0 = depth();
+    let d0 = depth() ?? glimpseDepth(16, { x: 0, y: 0 });
+    const placed = [];   // [object, offset from d0]
+    const put = (o, off = 0) => { placed.push([o, off]); return o.setDepth(d0 + off); };
+    const rebase = () => {
+        const d = depth();
+        if (d === null || d === d0) return;
+        d0 = d;
+        for (const [o, off] of placed) { try { o.setDepth(d0 + off); } catch (e) { /* destroyed */ } }
+    };
     const layers = {};
     for (const k of PICTURE.layers) {
         if (!tex(k)) continue;
-        layers[k] = scene.add.image(0, 0, PICTURE.texturePrefix + k).setOrigin(0, 0).setDepth(d0).setVisible(false);
+        layers[k] = put(scene.add.image(0, 0, PICTURE.texturePrefix + k).setOrigin(0, 0)).setVisible(false);
     }
     const flat = Object.keys(layers).length === 0;           // no art: flat shapes
     // Hit 1's torn-off piece, floating at the waterline in front of him (a crop of the tentacle layer).
     const chunk = tex('tentacle_left')
-        ? scene.add.image(0, 0, PICTURE.texturePrefix + 'tentacle_left').setOrigin(0, 0).setDepth(d0 + 0.00015).setVisible(false) : null;   // over its slick (g)
+        ? put(scene.add.image(0, 0, PICTURE.texturePrefix + 'tentacle_left').setOrigin(0, 0), 0.00015).setVisible(false) : null;   // over its slick (g)
     // Sky and sea to every edge, under him and over the room's own top band and the rooms round it (hidden, so
     // everything shows again, as soon as the fight is not on screen). Redrawn only when the room moves.
-    const world = scene.add.graphics().setDepth(d0 - 0.004).setVisible(false);
+    const world = put(scene.add.graphics(), -0.004).setVisible(false);
     // The ending's black gateway and water, under him (made when first drawn).
-    const vault = createGateway((layer) => scene.add.graphics().setDepth(d0 - (layer ? 0.0009 : 0.001)));
-    const g = scene.add.graphics().setDepth(d0 + 0.0001);
-    const bits = scene.add.graphics().setDepth(d0 + 0.00018);   // over the floating chunk: its wet rim and torn end     // ichor, eyes (flat), foam, torrent, spray, mist
+    const vault = createGateway((layer) => put(scene.add.graphics(), layer ? -0.0009 : -0.001));
+    const g = put(scene.add.graphics(), 0.0001);
+    const bits = put(scene.add.graphics(), 0.00018);   // over the floating chunk: its wet rim and torn end     // ichor, eyes (flat), foam, torrent, spray, mist
     // The pillars, over the picture's cut wing edges: a Graphics a half, moved as the gate closes and sinks.
     // From the shut on, a half is drawn short (`short` px: the rows on screen and a ruined crown) so it sinks out of
     // sight in that distance; short 0 is the whole pillar.
-    const stone = [-1, 1].map((side) => ({ side, g: scene.add.graphics().setDepth(d0 + 0.0002), inner: null, reach: 0, short: 0 }));
+    const stone = [-1, 1].map((side) => ({ side, g: put(scene.add.graphics(), 0.0002), inner: null, reach: 0, short: 0 }));
     // Cuts the sinking gate off at the waterline (only while it sinks, and only while shown).
     const sinkShape = scene.make?.graphics?.({ add: false }) ?? null;
     const sinkMask = sinkShape?.createGeometryMask?.() ?? null;
     let sunk = false, turn = 0;
-    const deck = scene.add.graphics().setDepth(d0 + 0.0003);  // shadows and tips on the deck (under people)
-    const limb = scene.add.graphics().setDepth(d0 + 0.0004);  // a landed slam's limb, put over the player as drawn
-    const fog = scene.add.graphics().setDepth(d0 + 0.00029);  // the ending's fog, under them; kept between updates
+    const deck = put(scene.add.graphics(), 0.0003);  // shadows and tips on the deck (under people)
+    const limb = put(scene.add.graphics(), 0.0004);  // a landed slam's limb, put over the player as drawn
+    const fog = put(scene.add.graphics(), 0.00029);  // the ending's fog, under them; kept between updates
 
     const now = () => (typeof opts.now === 'function' ? opts.now() : scene.time?.now ?? Date.now());
     const touch = opts.touch ?? touchNow();
@@ -329,8 +345,12 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (y !== camLast || x !== camLastX) { camLast = y; camLastX = x; setOffset(x, y); }
     };
     let camLastX = null;
+    // A room's camera look (systems/camera-look.js, through window: no import) puts its offset back and waits while
+    // the fight holds the camera, so the offset saved here is never the look's.
+    const lookHook = (fn) => { try { const l = typeof window !== 'undefined' ? window.cameraLook : null; l?.[fn]?.('cthulhu'); } catch (e) { /* none */ } };
     const frameOn = () => {
         if (saved) return;
+        lookHook('take');
         const fo = cam()?.followOffset;
         saved = { x: fo?.x ?? 0, y: fo?.y ?? 0 };
         camTo = null; camBase = null; camLast = null; camLastX = null; camModeLast = null;
@@ -340,6 +360,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         lockOn = false; lockFrom = 0;   // back in the room the normal framing, unless told again
         if (!saved) return;
         setOffset(saved.x, saved.y);
+        lookHook('release');
         saved = null; camTo = null; camBase = null; camLast = null; camLastX = null; camModeLast = null;
     };
 
@@ -378,14 +399,14 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         wakeTried = true;
         const k = pictureKey('_wake');
         if (k) {
-            wakeG = scene.add.graphics().setDepth(d0 - 0.0039).setVisible(false);
-            wakeImg = scene.add.image(0, 0, k).setOrigin(0, 0).setDepth(d0 - 0.0038).setVisible(false);
+            wakeG = put(scene.add.graphics(), -0.0039).setVisible(false);
+            wakeImg = put(scene.add.image(0, 0, k).setOrigin(0, 0), -0.0038).setVisible(false);
         }
         // The ship's cut-out sheet (room key + '_hull': the ship only, hard alpha, the picture's size and origin), just
         // over the sea, its marks and the wake: with it the sea runs under the whole picture and the marks up to the
         // hull. Shown only with the world. Not loaded: the sea stops at the picture's edges, clear of the hull.
         const h = pictureKey('_hull');
-        if (h) hullImg = scene.add.image(0, 0, h).setOrigin(0, 0).setDepth(d0 - 0.0037).setVisible(false);
+        if (h) hullImg = put(scene.add.image(0, 0, h).setOrigin(0, 0), -0.0037).setVisible(false);
         // The night city (room key + '_city'): on the horizon over the sky (the world, d0 - 0.004) and under the sea's
         // marks (d0 - 0.00395), so under the wake, hull, gateway, stone (d0 + 0.0002) and him. Not loaded: none made.
         const c = pictureKey('_city');
@@ -394,11 +415,11 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         // the picture's top) are darkened by the room's fill already, so a second, untinted copy cropped to that rect
         // lies over them: each pixel darkened once.
         if (c) {
-            cityImg = scene.add.image(0, 0, c).setOrigin(0, 0).setDepth(d0 + SCENERY.city.depth).setVisible(false);
-            cityFoot = scene.add.image(0, 0, c).setOrigin(0, 0).setDepth(d0 + SCENERY.city.depth + 0.000005).setVisible(false);
+            cityImg = put(scene.add.image(0, 0, c).setOrigin(0, 0), SCENERY.city.depth).setVisible(false);
+            cityFoot = put(scene.add.image(0, 0, c).setOrigin(0, 0), SCENERY.city.depth + 0.000005).setVisible(false);
         }
         // The sea's marks and foam (drawSeaMarks), over the painted world and under the wake, masked to seaRects.
-        seaG = scene.add.graphics().setDepth(d0 - 0.00395).setVisible(false);
+        seaG = put(scene.add.graphics(), -0.00395).setVisible(false);
         seaShape = scene.make?.graphics?.({ add: false }) ?? null;
         seaMask = seaShape?.createGeometryMask?.() ?? null;
         if (seaMask) seaG.setMask(seaMask);
@@ -625,7 +646,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
                 if (y0 >= by1 || y0 + E.strip <= by0) continue;
                 for (const side of [-1, 1]) {
                     if (side < 0 ? bx0 >= c : bx1 <= c) continue;
-                    const img = scene.add.image(0, 0, PICTURE.texturePrefix + k).setOrigin(0, 0).setDepth(d0).setVisible(false);
+                    const img = put(scene.add.image(0, 0, PICTURE.texturePrefix + k).setOrigin(0, 0)).setVisible(false);
                     strips.push({ img, k, j, side, y0, c });
                 }
             }
@@ -830,6 +851,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
 
     const draw = () => {
         if (destroyed) return;
+        rebase();
         if (visible) frame();
         const o = origin();
         const cx = Math.round(o.x + cfg.pictureX), lineY = Math.round(o.y + cfg.waterlineY);

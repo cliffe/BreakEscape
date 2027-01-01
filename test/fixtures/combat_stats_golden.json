@@ -1242,12 +1242,15 @@
     "captain_run",
     "clerk",
     "handler",
+    "handler_here",
     "ito_steps",
+    "ito_tablet_svc",
     "karimi_steps",
     "kit",
     "pilar",
     "r_deep_1",
     "r_deep_2",
+    "recorder_svc",
     "solheim_steps"
    ]
   },

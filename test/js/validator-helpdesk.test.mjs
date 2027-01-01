@@ -147,6 +147,19 @@ test('a desk with no maxTries takes the default: no error and no tries warning',
     assert.deepEqual(warnings(out), []);
 });
 
+test('stopSeconds: a whole number from 10 to 300, or absent; anything else is an error', { skip }, () => {
+    for (const ok of [10, 30, 300]) {
+        const sc = base();
+        desk(sc).stopSeconds = ok;
+        assert.deepEqual(errors(issues(sc)), [], String(ok));
+    }
+    for (const bad of [9, 301, 0, -30, 30.5, '30', null, true]) {
+        const sc = base();
+        desk(sc).stopSeconds = bad;
+        assertHas(errors(issues(sc)), 'stopSeconds must be a whole number from 10 to 300');
+    }
+});
+
 test('errors: questions rule with no questions, a question with no label, a long label', { skip }, () => {
     let sc = base();
     desk(sc).questions = []; delete desk(sc).minCorrect;
@@ -297,6 +310,7 @@ test('schema: the new keys are known, closed and server-only', { skip }, () => {
     assert.equal(hd['x-servedBy'], 'bootstrap helpdeskForms');
     assert.equal(hd.additionalProperties.additionalProperties, false);
     assert.equal(hd.additionalProperties.properties.npc['x-ref'], 'npc');
+    assert.deepEqual(['type', 'minimum', 'maximum'].map(k => hd.additionalProperties.properties.stopSeconds[k]), ['integer', 10, 300]);
     const creds = schema.definitions.npc.properties.creds.properties;
     assert.equal(creds.recovery['x-serverOnly'], true);
     assert.equal(creds.resetPassword['x-serverOnly'], true);

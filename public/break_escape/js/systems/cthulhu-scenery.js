@@ -1429,3 +1429,50 @@ export function drawFoamRing(g, x, lineY, k, { reduced = false } = {}) {
         g.fillRect(px, py, hash(i, 63) > 0.5 ? 4 : 2, 2);
     }
 }
+
+// ---- The Door Steps (eh04 RY36) ----------------------------------------------------------------------------------
+// The great Door's opening is the threat meter. On a phone the HUD hides most of the leaves, so passing into a wider
+// band while the player is in the Door's room also gives a short camera shake (none under reduced motion); the green
+// on the forecourt is the room's own lighting (scenario glows on doom_level). bands: the leaves' doom_level steps
+// (ajar, opening, gaping); shakes: [strength, ms] for arriving in each, as screen_shake takes them.
+export const DOOR_FEEL = Object.freeze({
+    room: 'door_steps',
+    bands: Object.freeze([35, 55, 80]),
+    shakes: Object.freeze([Object.freeze([2, 300]), Object.freeze([3, 350]), Object.freeze([4, 400])])
+});
+
+/** How many of the bands' steps a doom level has passed: 0 shut, 1 ajar, 2 opening, 3 gaping. */
+export function doorBand(level, bands = DOOR_FEEL.bands) {
+    const v = Number(level);
+    if (!Number.isFinite(v)) return 0;
+    let b = 0;
+    for (const at of bands) if (v >= at) b++;
+    return b;
+}
+
+/**
+ * The Door Steps' shake. tick() each frame: outside the room it only notes that the player is away (one string
+ * compare); on entering, or after a reload into the room, it takes the band as it stands and shakes for nothing.
+ * In the room, a step up shakes once (a jump of two steps shakes once, at the higher step's strength), a step down
+ * shakes nothing and is remembered, so the next step up shakes again. Under reduced motion the band is followed and
+ * nothing shakes. env: { room(), level(), reduced(), shake(strength, ms) }. Returns 'shake' when it shook.
+ */
+export function createDoorFeel(env, D = DOOR_FEEL) {
+    let inRoom = false, band = 0, shakes = 0;
+    return {
+        tick() {
+            if (env.room() !== D.room) { inRoom = false; return null; }
+            const b = doorBand(env.level(), D.bands);
+            if (!inRoom) { inRoom = true; band = b; return null; }
+            if (b === band) return null;
+            const up = b > band;
+            band = b;
+            if (!up || env.reduced()) return null;
+            const [strength, ms] = D.shakes[Math.min(b, D.shakes.length) - 1];
+            try { env.shake(strength, ms); } catch (e) { /* the shake only */ }
+            shakes++;
+            return 'shake';
+        },
+        state: () => ({ inRoom, band, shakes })
+    };
+}
