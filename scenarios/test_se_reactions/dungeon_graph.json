@@ -1,10 +1,6 @@
 {
   "scenario": "test_se_reactions",
   "start_room": "office",
-  "nodes": [
-
-  ],
-  "edges": [
-
-  ]
+  "nodes": [],
+  "edges": []
 }

@@ -7,7 +7,7 @@ VAR sr_hana_landed = false
 === start ===
 {sr_hana_missed:
     # speaker:npc
-    Hana sent me a dodgy email she'd been sent. I'm keeping an eye out for more like it.
+    Hana forwarded me a dodgy email. I'm keeping an eye out for more like it.
 - else:
     # speaker:npc
     Tom, IT. No one's reported anything to me today.
