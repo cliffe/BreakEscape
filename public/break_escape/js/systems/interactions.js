@@ -1394,6 +1394,7 @@ export function handleObjectInteraction(sprite) {
                         window.removeFromInventory?.(held);
                         const id = held?.scenarioData?.id;
                         window.takeBack?.noteFitted?.(sprite.scenarioData, id, held.scenarioData?.name);
+                        window.spotChanged?.(sprite);
                         // used_on names this object, so the server records the plant (capture
                         // proofs, engine plan section 6); awaited with one retry in apply-actions.js
                         if (id) window.sendInventoryRemove?.(id, { usedOn: sprite.scenarioData.id || null });
@@ -1413,6 +1414,7 @@ export function handleObjectInteraction(sprite) {
                 window.takeBack?.noteFitted?.(sprite.scenarioData, heldId, held.scenarioData?.name);
                 firePendingRead(sprite);
                 applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: plantId, objectData: sprite.scenarioData });
+                window.spotChanged?.(sprite);
             }).catch(err => console.warn('[Interaction] gated plant follow-up failed:', err));
             return;
         }

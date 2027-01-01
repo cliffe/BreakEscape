@@ -545,6 +545,15 @@ module BreakEscape
       BreakEscape::ServerEvidence.gate_splits?(scenario_data, gate, ->(name) { server_owned_global_name?(name) })
     end
 
+    # True when a door into room_id has an ownRoom gate. The server refuses every NPC unlock of such
+    # a room (dialogue, event mapping, needs trip or a console forge alike) and records nothing: a
+    # forged request cannot be told from a real one. The player earns it by its own lock only.
+    def own_room?(room_id)
+      return false if room_id.blank? || !scenario_data.is_a?(Hash)
+
+      BreakEscape::ServerEvidence.own_room?(scenario_data, room_id)
+    end
+
     # The gate (with openFor) on the door whose connectedRoom is `room_id`, or nil. Doors live
     # per-room, so the door into a room sits in the adjacent room's doors array.
     # The first matching door wins (BreakEscape::ServerEvidence holds the shared rule).
@@ -6716,6 +6725,9 @@ module BreakEscape
           # check on top, read for every NPC that can open it (SERVER_TRUST_FIX_PLAN.md S4).
           if method == 'npc'
             npc_id = attempt  # NPC id is passed as 'attempt'
+            # Own rooms: no NPC ever opens one for the player (the controller refuses first; this
+            # is the model's own guard for any other caller)
+            return false if own_room?(target_id)
             return false unless npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
 
             # A present key is always read: `null` is malformed and fails closed.
