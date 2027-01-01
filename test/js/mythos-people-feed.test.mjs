@@ -715,3 +715,24 @@ test('a grant that throws after filing the note still charges and shows it', asy
     assert.ok(postReadByMythos(settings, 'ruth', 'p_10k'));
     close();
 });
+
+test('a person run takes a finished mail box away and leaves one still going', async () => {
+    clueSetup();
+    const put = (stopHidden) => {
+        const box = document.createElement('div');
+        box.setAttribute('data-mythos-mailbox', '');
+        const stop = document.createElement('button');
+        stop.className = 'ob-mythos-stop';
+        stop.hidden = stopHidden;
+        box.appendChild(stop);
+        document.body.appendChild(box);
+        return box;
+    };
+    const finished = put(true);
+    const going = put(false);
+    await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.equal(finished.isConnected, false);
+    assert.equal(going.isConnected, true);
+    going.remove();
+    close();
+});

@@ -9,7 +9,9 @@
  *   runMail(source, quote, name, { onDone }) reads one message at a time in a strip in a fixed box on the page
  *                                            (it blocks nothing); resolves to the run's state, or null when it
  *                                            could not start (people off, wrong side, another run on)
- *   mailWaiting(host)                       unread messages on that machine, from what the page holds (no request)
+ *   mailWaiting(host)                       unread messages on that machine, from what the page holds (no request);
+ *                                            at least 1, or what the last quote said, for a box not loaded yet
+ *   mailUnloaded(host)                      true when a found account there has no mail on the page yet
  *   mailLookedByMythos()                    the Set of message ids Mythos has read in this game
  *   mythosBusy()                            true while any Mythos run is on (this one, a machine run, a person run)
  *
@@ -18,15 +20,18 @@
  */
 
 import { assistantSettings, tokensText, fillLine } from '../minigames/network-view/mythos.js';
-import { assistantWallet } from '../minigames/network-view/hail-runner.js';
+import { assistantWallet, closeFinishedMail } from '../minigames/network-view/hail-runner.js';
 import { resolveAccounts } from '../minigames/mail-client/mail-data.js';
 import { mythosUses } from './mythos-run.js';
 import { buildStrip, fileHearsayFacts, hearsayTaught, markHearsayTaught, possessive, PEOPLE_PACE, HEARSAY_TEACH } from './mythos-people.js';
 
+export { closeFinishedMail };
 export const MAIL_COSTS = Object.freeze({ message: 100, maxMessages: 8 });
 /** The run's pace (tests set it to 0). lineMs: each line stays this long. The finished strip stays until the
  *  player presses its X or starts another Mythos run. The answer wait is PEOPLE_PACE.answerMs, as mythosClue's. */
-export const MAILBOX_PACE = { lineMs: 1000 };
+export const MAILBOX_PACE = { lineMs: 1000, noneMs: 60000 };
+/** host -> { ids, at }: the last quote's message ids, for a machine whose mail the page does not hold yet. */
+const QUOTED = new Map();
 /** Lines of the offer that mailQuestion does not word. {name} is the setting's name. */
 export const MAIL_LINES = Object.freeze({
     busy: '{name} is still working. Stop it first, or wait.'
@@ -134,6 +139,7 @@ export async function quoteMail(src) {
     const cost = Number.isFinite(res.cost) ? res.cost : count * MAIL_COSTS.message;
     const left = assistantWallet(settings()).left();
     const afford = Math.max(0, Math.min(messages.length, Math.floor(left / MAIL_COSTS.message)));
+    if (s.host) QUOTED.set(s.host, { ids: messages, at: Date.now() });
     return { count, cost, messages, afford, ...s };
 }
 
@@ -175,6 +181,22 @@ function mailboxesOn(host) {
     return [...boxes];
 }
 
+/**
+ * The machine's mailboxes whose mail is not on the page: a found account with no seed yet. The same test as
+ * the mail program's _loadFoundMail (it fetches them when it opens). An account still locked is not listed.
+ */
+function notLoaded(boxes) {
+    const config = mailConfig();
+    const seeds = listOf(config.seededMessages);
+    return listOf(config.accounts).filter((a) => a.kind === 'found' && typeof a.unlockedBy === 'string' && a.unlockedBy
+        && boxes.has(a.mailbox || a.id) && !seeds.some((m) => m.mailbox === (a.mailbox || a.id)));
+}
+
+/** True when what this machine holds unread can only be learnt from the server. No request. */
+export function mailUnloaded(host) {
+    return sideOk({ host }) && notLoaded(new Set(mailboxesOn(host))).length > 0;
+}
+
 function recordOf(box, id) {
     const msgs = win()?.mailState?.mailboxes?.[box]?.messages;
     return Array.isArray(msgs) ? msgs.find((m) => m?.id === id) || null : null;
@@ -199,7 +221,15 @@ export function mailWaiting(host) {
         const read = rec ? rec.read === true : seed.unread !== true;
         if (!read && !looked.has(seed.id)) n += 1;
     }
-    return n;
+    if (!notLoaded(boxes).length) return n;
+    // A box the page does not hold: go by the last quote's ids that are not on the page
+    const quoted = QUOTED.get(host);
+    if (!quoted) return Math.max(n, 1);
+    const seeded = new Set(listOf(mailConfig().seededMessages).map((m) => m.id));
+    const extra = quoted.ids.filter((id) => !seeded.has(id) && !looked.has(id)).length;
+    if (extra) return n + extra;
+    // "None" holds for a short while only: timed mail may arrive
+    return Date.now() - quoted.at < MAILBOX_PACE.noneMs ? n : Math.max(n, 1);
 }
 
 /** The subject the page holds for a message, or null. */
@@ -240,21 +270,47 @@ async function askRead(src, id) {
     }
 }
 
-/** The fixed box the strip sits in: the top of the page, inside the safe area, narrow on a phone either way up. */
+const BOX_TOP = 'calc(8px + env(safe-area-inset-top, 0px))';
+/** Controls at the top of the screen the box must not cover: a minigame's X, music, VM, menu, objectives pill. */
+const TOP_CONTROLS = '#minigame-close, #music-widget-btn-anchor, .vm-controls-hud-btn, #hud-menu-button, #objectives-panel';
+
+/** 8px under the lowest control the box would overlap, never lower than 30% of the screen. Unmeasured: BOX_TOP. */
+function placeBox(doc, box) {
+    const w = doc.defaultView;
+    if (!w) return;
+    const width = w.innerWidth;
+    const limit = w.innerHeight * 0.3;
+    const own = box.getBoundingClientRect();
+    const left = own.width > 0 ? own.left : Math.max(8, (width - 640) / 2);
+    const right = own.width > 0 ? own.right : width - left;
+    let low = 0;
+    for (const el of doc.querySelectorAll(TOP_CONTROLS)) {
+        const r = el.getBoundingClientRect();
+        if (!(r.width > 0 && r.height > 0) || r.top >= limit || r.right <= left || r.left >= right) continue;
+        if (w.getComputedStyle(el).visibility === 'hidden') continue;
+        low = Math.max(low, r.bottom);
+    }
+    box.style.top = low ? `${Math.round(Math.min(low + 8, limit))}px` : BOX_TOP;
+}
+
+/**
+ * The fixed box the strip sits in: near the top of the page, below its controls, narrow on a phone either way
+ * up. box.__place() measures again; box.__gone() takes it and its listeners away.
+ */
 function mountBox(doc) {
     const box = doc.createElement('div');
     box.className = 'mythos-mailbox-box';
     box.setAttribute('data-mythos-mailbox', '');
     Object.assign(box.style, {
         position: 'fixed',
-        top: 'calc(8px + env(safe-area-inset-top, 0px))',
+        top: BOX_TOP,
         left: 'calc(8px + env(safe-area-inset-left, 0px))',
         right: 'calc(8px + env(safe-area-inset-right, 0px))',
         margin: '0 auto',
         maxWidth: '640px',
-        maxHeight: '40vh',
+        maxHeight: '30vh',
         overflowY: 'auto',
-        zIndex: '2500',
+        zIndex: '2000', // over minigames (1500), under toasts (2001)
         background: '#1a1a22',
         border: '2px solid #ffcc44',
         borderRadius: '0',
@@ -264,6 +320,15 @@ function mountBox(doc) {
         color: '#ffffff'
     });
     doc.body.appendChild(box);
+    const w = doc.defaultView;
+    box.__place = () => { try { placeBox(doc, box); } catch (e) { /* the box stays where it was */ } };
+    const events = ['resize', 'orientationchange'];
+    for (const type of events) w?.addEventListener(type, box.__place);
+    box.__gone = () => {
+        for (const type of events) w?.removeEventListener(type, box.__place);
+        box.remove();
+    };
+    box.__place();
     return box;
 }
 
@@ -295,7 +360,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
         onSkip: () => { skipping = true; state.skipped = true; }
     });
     box.appendChild(strip.root);
-    const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
+    const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); box.__place(); };
     const wait = async (ms) => {
         const until = Date.now() + ms;
         while (!stopped && !skipping && Date.now() < until) {
@@ -303,7 +368,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
         }
     };
     let teach = false;
-    const close = () => { box.remove(); };
+    const close = () => { box.__gone(); };
     const finish = (ended, text) => {
         state.ended = ended;
         if (text !== null) {
@@ -337,11 +402,13 @@ export async function runMail(src, quote, name, { onDone } = {}) {
                 return finish('tokens', `Not enough tokens for the next message (${tokensText(MAIL_COSTS.message)} tokens). Read ${messagesWord(state.read)} ${where}.${leftTail()}`);
             }
             const subject = subjectOf(id);
-            show(subject ? `Reading: ${subject}` : 'Reading the next message.');
+            show(subject ? `Reading: ${subject}` : 'Reading a message.');
             if (!skipping) await wait(MAILBOX_PACE.lineMs);
             if (stopped) break; // not asked for: not charged
             let got = await askRead(s, id);
             if (got.lost) got = await askRead(s, id);
+            // Lost twice: the server may have read it, so what was quoted can no longer be trusted
+            if (got.lost && s.host) QUOTED.delete(s.host);
             if (got.gone) return finish('gone', null);
             const res = got.res;
             if (!isObj(res) || res.read !== true || res.message !== id) { state.passed += 1; continue; }
@@ -368,14 +435,6 @@ export async function runMail(src, quote, name, { onDone } = {}) {
     } catch (e) {
         console.warn('Mythos: the mail run stopped', e);
         return finish('failed', `Stopped. Read ${messagesWord(state.read)} ${where}.${leftTail()}`);
-    }
-}
-
-/** Take away any finished mail strip still showing (another Mythos run is starting). A run still going is left. */
-export function closeFinishedMail(doc = win()?.document) {
-    if (!doc?.querySelectorAll) return;
-    for (const b of doc.querySelectorAll('[data-mythos-mailbox]')) {
-        if (![...b.querySelectorAll('.ob-mythos-stop')].some((x) => !x.hidden)) b.remove();
     }
 }
 
@@ -422,6 +481,7 @@ export async function offerMail(source, name, { quote = null, onDone } = {}) {
 /** Tests: forget this page's marks and the run lock, as a reload does. */
 export function forgetMailboxMemory() {
     RUNNING = false;
+    QUOTED.clear();
     const w = win();
     if (w) { w.__mythosMailLooked = null; w.__mythosMailLookedKey = null; }
 }

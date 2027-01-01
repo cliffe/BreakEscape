@@ -226,10 +226,10 @@ test('no clue: nothing for the case, same pace and price', async () => {
     assert.equal(granted.length, 0);
 });
 
-test('the subject line comes from the page, as text; a message the page lacks says the next one', async () => {
+test('the subject line comes from the page, as text; a message the page lacks is just a message', async () => {
     setup();
     await runMail({ host: 'host_agnes' }, { count: 3, cost: 300, messages: ['m1', 'm2', 'm_unknown'] }, 'PC-1');
-    assert.deepEqual(lines, ['Reading: Lunch', `Reading: Budget ${HOSTILE}`, 'Reading the next message.']);
+    assert.deepEqual(lines, ['Reading: Lunch', `Reading: Budget ${HOSTILE}`, 'Reading a message.']);
     assert.equal(window.__pwned, undefined);
     assert.equal(document.querySelector('.ob-mythos img'), null);
 });
@@ -444,4 +444,75 @@ test('a mail device that lists no account counts nothing: no button, no glow', (
         assert.equal(mb.mailDevice('host_agnes'), false, String(ids));
         assert.equal(mailWaiting('host_agnes'), 0, String(ids));
     }
+});
+
+/** The PC also holds a found account whose mail the page has not fetched. */
+function unloadedSetup() {
+    setup({ seeds: [{ id: 'm_old', mailbox: 'box_pc', subject: 'Old' }] });
+    window.rooms.office.objects.pc.scenarioData.contents[0].minigameData.accountIds = ['acct_pc', 'acct_found'];
+}
+
+test('a found account with no mail on the page counts until a quote says otherwise, and "none" wears off', async () => {
+    unloadedSetup();
+    assert.equal(mailWaiting('host_agnes'), 1);
+    assert.equal(mb.mailUnloaded('host_agnes'), true);
+    assert.equal(calls.length, 0); // no request to count
+    answer = () => ({ count: 2, cost: 200, messages: ['r1', 'r2'] });
+    await quoteMail({ host: 'host_agnes' });
+    assert.equal(mailWaiting('host_agnes'), 2);
+    answer = (body) => (body.message ? { read: true, message: body.message, charged: true, facts: {} } : { count: 0, cost: 0, messages: [] });
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['r1'] }, 'PC-1');
+    assert.deepEqual(lines.slice(-1), ['Reading a message.']);
+    assert.equal(mailWaiting('host_agnes'), 1); // r2
+    await quoteMail({ host: 'host_agnes' });
+    assert.equal(mailWaiting('host_agnes'), 0);
+    const ms = MAILBOX_PACE.noneMs;
+    MAILBOX_PACE.noneMs = 0;
+    assert.equal(mailWaiting('host_agnes'), 1);
+    MAILBOX_PACE.noneMs = ms;
+});
+
+test('a found account whose mail is on the page is counted from the page', () => {
+    unloadedSetup();
+    window.gameScenario.social.mailClient.seededMessages.push({ id: 'r_old', mailbox: 'box_ravi', subject: 'x' });
+    assert.equal(mailWaiting('host_agnes'), 0);
+    assert.equal(mb.mailUnloaded('host_agnes'), false);
+});
+
+test('an answer lost twice forgets the machine\'s quote', async () => {
+    unloadedSetup();
+    answer = () => ({ count: 2, cost: 200, messages: ['r1', 'r2'] });
+    await quoteMail({ host: 'host_agnes' });
+    assert.equal(mailWaiting('host_agnes'), 2);
+    answer = () => { throw new Error('no answer'); };
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['r1'] }, 'PC-1');
+    assert.equal(mailWaiting('host_agnes'), 1);
+    assert.equal(tokensNow(), 1000);
+});
+
+test('the box sits under the top controls it would cover, measures again on resize, and stops listening when gone', async () => {
+    setup();
+    const H = window.innerHeight;
+    const control = (id, rect) => {
+        const el = document.createElement('button');
+        el.id = id;
+        el.getBoundingClientRect = () => ({ width: rect.right - rect.left, height: rect.bottom - rect.top, ...rect });
+        document.body.appendChild(el);
+        return el;
+    };
+    const x = control('minigame-close', { left: 790, right: 830, top: 15, bottom: 55 });
+    control('hud-menu-button', { left: 0, right: 40, top: 8, bottom: 90 }); // off to the side: not overlapped
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.equal(box().style.top, '63px');
+    assert.equal(box().style.zIndex, '2000');
+    assert.equal(box().style.maxHeight, '30vh');
+    x.getBoundingClientRect = () => ({ left: 790, right: 830, top: 15, bottom: H, width: 40, height: H - 15 });
+    window.dispatchEvent(new window.Event('resize'));
+    assert.equal(box().style.top, `${Math.round(H * 0.3)}px`);
+    const gone = box();
+    gone.querySelector('.mythos-mailbox-close').click();
+    gone.style.top = '1px';
+    window.dispatchEvent(new window.Event('resize'));
+    window.dispatchEvent(new window.Event('orientationchange'));
+    assert.equal(gone.style.top, '1px');
 });

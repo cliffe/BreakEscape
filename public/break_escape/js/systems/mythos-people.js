@@ -15,7 +15,7 @@
  */
 
 import { PEOPLE_COSTS, tokensText, pronounWords } from '../minigames/network-view/mythos.js';
-import { assistantWallet } from '../minigames/network-view/hail-runner.js';
+import { assistantWallet, closeFinishedMail } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions } from './mythos-mail-options.js';
 import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
@@ -220,6 +220,7 @@ export async function runOnPerson(run) {
         if (typeof window !== 'undefined') window.gameAlert?.(state.line, 'info', settings.name, 4000);
         return state;
     }
+    closeFinishedMail();
     await readFeed(run, state);
     if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
     return state;

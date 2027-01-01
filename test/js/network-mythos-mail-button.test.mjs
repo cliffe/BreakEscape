@@ -105,3 +105,15 @@ test('closing the view removes the mail-read listener', async () => {
         assert.ok(removed.includes('mythos-mail-read'));
     } finally { window.removeEventListener = real; }
 });
+
+test('a machine run that starts takes a finished mail box away', async () => {
+    const { h, view } = await open({ held: false });
+    const box = document.createElement('div');
+    box.setAttribute('data-mythos-mailbox', '');
+    document.body.appendChild(box);
+    const run = view.runHail('web');
+    assert.equal(box.isConnected, false);
+    view.stopHail();
+    await run;
+    h.end();
+});
