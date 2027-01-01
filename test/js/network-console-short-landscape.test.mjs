@@ -33,7 +33,8 @@ test('the keyboard-up rule (hide the chips and the strip while the prompt has fo
     assert.match(coarse, FOCUS_HIDE);
     assert.match(coarse, /\.network-term\.network-term-open:has\(\.network-term-input:focus\) \.network-term-log \{ display: block; \}/);
     // Nowhere else hides them on focus
-    const rest = css.replace(coarse, '');
+    // (the 200px keyboard-up layout is coarse-only too)
+    const rest = css.replace(coarse, '').replace(blocks('(max-height: 300px) and (pointer: coarse)'), '');
     assert.doesNotMatch(rest, /:has\(\.network-term-input:focus\)[^{]*\{[^}]*display: none/);
 });
 

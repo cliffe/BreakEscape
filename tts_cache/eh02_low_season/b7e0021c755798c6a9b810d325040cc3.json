@@ -1,0 +1,14 @@
+{
+  "key": "b7e0021c755798c6a9b810d325040cc3",
+  "npc": "v_grace",
+  "text": "This goes in the water crates tonight, and it wakes everyone who's drunk the water.",
+  "delivery": "frightened but sure",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:01:31Z"
+}

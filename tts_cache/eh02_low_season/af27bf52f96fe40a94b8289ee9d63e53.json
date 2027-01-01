@@ -1,0 +1,13 @@
+{
+  "key": "af27bf52f96fe40a94b8289ee9d63e53",
+  "npc": "v_samira",
+  "text": "They say the old chapel bell from the bay is kept here, and I'd so like it.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:34Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "ca15541331134683a99887a065fcc8f6",
+  "npc": "v_colin",
+  "text": "Zadok's gone home. Nobody's watching the slipway now.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:05:36Z"
+}

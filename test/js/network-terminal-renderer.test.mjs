@@ -1452,7 +1452,7 @@ test('H1: a command typed as the answer to "Background session 1? [y/N]" is not 
         t.enter(typed);
         assert.equal(inShell(t), 1, typed);
         assert.equal(mark(), home, `${typed}: same folder, question gone`);
-        const after = lineTexts(t).slice(before.length);
+        const after = lineTexts(t).slice(before.length).map(l => l.trimEnd());
         assert.ok(after.includes('Background session 1? [y/N]'), typed);
         assert.ok(!after.some(l => /No such file|command not found|\/etc/.test(l)), `${typed}: nothing ran`);
         assert.equal(t.calls.length, 0, `${typed}: sends nothing`);

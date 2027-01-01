@@ -1,0 +1,13 @@
+{
+  "key": "f1ca0d2f39966b1e69bbdd4690a03237",
+  "npc": "v_lorna",
+  "text": "Fine. Bring it anyway and I'll lock it away myself.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:43:33Z"
+}

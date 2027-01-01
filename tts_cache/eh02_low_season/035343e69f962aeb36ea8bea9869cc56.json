@@ -1,0 +1,14 @@
+{
+  "key": "035343e69f962aeb36ea8bea9869cc56",
+  "npc": "v_samira",
+  "text": "What was that for? I'm a tour guide. I hand out lunch vouchers.",
+  "delivery": "shaken, angry",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:50Z"
+}
