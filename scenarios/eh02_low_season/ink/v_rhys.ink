@@ -131,7 +131,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
     Rhys Morgan: I felt that draught. You've done it, then. Have you got what I asked for?
 // Keepsake held and the door still barred: the hand-in choice says the nudge, so the status does not.
 - pq_v_rhys_ready:
-    Rhys Morgan: Is that my {relic_name()} you've got there?
+    Rhys Morgan: Is that what I asked for? You found it!
 - v_sq_rhys_yes and not v_sq_rhys_done:
     Rhys Morgan: That fire door's still barred, mind. Third landing, right at the end.
 - pq_v_rhys_wants != "":
@@ -211,7 +211,7 @@ Rhys Morgan: Now you mention it. #quest_ask:v_rhys
 }
 // Already in the bag: he says so, not where he last saw it.
 {pq_v_rhys_ready:
-    Rhys Morgan: Is that my {relic_name()} you've got there?
+    Rhys Morgan: Hang on, you've already got it on you!
 - else:
     -> relic_where ->
 }
