@@ -60,7 +60,7 @@ export function startCount(s, left) {
     const name = s.tokensGlobal;
     const role = playerRole();
     const set = name ? role?.startGlobals?.[name] ?? scenario?.globalVariables?.[name] : null;
-    return Math.max(Number.isFinite(set) && set >= 0 ? set : s.tokens, left);
+    return Math.max(Number.isFinite(set) && (set > 0 || (set === 0 && s.people === true)) ? set : s.tokens, left);
 }
 
 /** What the token bar draws, or null: `{ name, left, start, perJob }` (a typical job is two attacks). */

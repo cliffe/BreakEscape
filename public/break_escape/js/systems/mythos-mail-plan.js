@@ -55,6 +55,8 @@ export function verdictOf(result) {
         opened: !!(result.open && result.open.opened),
         sender,
         // 'address' when the name is one they trust and only the address is wrong: then the name may still work
+        // Only the sender check failed: that turns on the address, so the same name at another address may pass
+        senderAuthOnly: !authOk && !failsRequired('senderTrust'),
         senderDetail: trust && trust.state === 'mismatch' && trust.detail === 'address' ? 'address' : null,
         greeting: !failsRequired('addressedTo'),
         pretext: !failsRequired('pretextRelevant'),
@@ -95,7 +97,8 @@ export function createMailPlan(options, { known = [], maxTries = 10, page = null
     const byKey = {};
     for (const s of STEPS) byKey[s] = new Map(lists[s].map((o) => [o.key, o]));
     const memo = { sender: new Map(), greeting: new Map(), pretext: new Map(), subject: new Map() };
-    // Senders that failed, by who (one name: every address it goes with fails the same way): 'bad', or 'weak'
+    // Senders that failed, by who (one name: every address it goes with fails the same way, unless only the
+    // sender check failed, which turns on the address): 'bad', or 'weak'
     // when it passed its checks but did not get the mail opened (only a subject that opens it can save it)
     const whoOf = (key) => { const o = byKey.sender.get(key); return o && typeof o.who === 'string' ? o.who : key; };
     const senderFailed = new Map();
@@ -122,7 +125,7 @@ export function createMailPlan(options, { known = [], maxTries = 10, page = null
             memo.sender.set(keys.sender, v.sender);
             const failedAs = v.sender === 'bad' ? 'bad' : v.sender === 'weak' && !v.opened ? 'weak' : null;
             const who = whoOf(keys.sender);
-            if (failedAs && v.senderDetail !== 'address' && senderFailed.get(who) !== 'bad') senderFailed.set(who, failedAs);
+            if (failedAs && v.senderDetail !== 'address' && v.senderAuthOnly !== true && senderFailed.get(who) !== 'bad') senderFailed.set(who, failedAs);
         }
         if (typeof keys.greeting === 'string') memo.greeting.set(keys.greeting, v.greeting);
         if (typeof keys.pretext === 'string') {
@@ -244,7 +247,10 @@ export function createMailPlan(options, { known = [], maxTries = 10, page = null
             // Every sender failed: no candidate is left, so this is the sender ending (settled() is empty)
             // Nobody opened it though some sender passed its checks: the subject was the trouble, not only the sender
             const subjectFault = [...memo.sender.values()].includes('weak');
-            if (!c) return { kind: 'stop', why: everOpened ? 'unconvincing' : 'unopened', subjectFault: !everOpened && subjectFault, settled: settled() };
+            // No greeting they accept, with senders never tried: the greeting is the trouble, whoever it comes from
+            const greetingFault = lists.greeting.every((o) => memo.greeting.get(o.key) === false)
+                && lists.sender.some((o) => !memo.sender.has(o.key) && !senderFailed.has(whoOf(o.key)));
+            if (!c) return { kind: 'stop', why: everOpened ? 'unconvincing' : 'unopened', subjectFault: !everOpened && subjectFault && !greetingFault, ...(greetingFault ? { at: 'greeting' } : {}), settled: settled() };
             if (tries >= maxTries) return { kind: 'stop', why: 'cap', settled: settled() };
             return { kind: 'try', parts: c.parts, key: c.key };
         }
@@ -256,7 +262,7 @@ export function createMailPlan(options, { known = [], maxTries = 10, page = null
  * Returns { kind: 'send' | 'stop', why?, parts?, tries, keys: [every combination judged] }.
  */
 export function planRun(options, judge, { known = [], maxTries = 10, page = null } = {}) {
-    const plan = createMailPlan(options, { known, maxTries, page });
+    const plan = createMailPlan(options, { known, maxTries, page: page ?? '' });
     const keys = [];
     for (;;) {
         const step = plan.next();

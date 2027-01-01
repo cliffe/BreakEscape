@@ -1167,13 +1167,14 @@ test('Skip during the wait ends the wait', async () => {
 });
 
 // Item 4: a role that starts with 0 tokens draws a bar of 0, not the default length
-test('startCount takes a role start of 0', async () => {
+test('startCount takes a role start of 0 where people is on', async () => {
     const { startCount } = await imp('systems/mythos-run.js');
     setup();
     window.gameScenario.playerRoles = [{ id: 'tech', startGlobals: { [TOKENS]: 0 } }];
     g().player_role = 'tech';
-    const s = assistantSettings({ tokens: 6400, tokensGlobal: TOKENS });
+    const s = assistantSettings({ tokens: 6400, tokensGlobal: TOKENS, people: true });
     assert.equal(startCount(s, 0), 0);
+    assert.equal(startCount(assistantSettings({ tokens: 6400, tokensGlobal: TOKENS }), 0), 6400, 'people off: as it always was');
     assert.equal(startCount(s, 300), 300, 'longer while the player holds more');
     delete window.gameScenario.playerRoles;
 });
@@ -1559,5 +1560,46 @@ test('18b: section 7 person: the one paid try ends on the page line when the pag
     setup({ s: { target: { requiredFactors: ['senderTrust', 'addressedTo', 'pretextRelevant', 'linkCredible'] } } });
     const plain = await withPageCause(undefined, () => cast());
     assert.equal(plain.ended, 'needs-more');
+    close();
+});
+
+test('18b: a real saved page: the same page is not paid for again, a changed one is judged afresh', async () => {
+    setup();
+    window.gameScenario.social.mailClient.payloadKit.find((k) => k.id === 'kit_link').landingPageId = 'lp1';
+    window.gameScenario.social.landingPages = [{ id: 'lp1', targets: { ruth: {} } }];
+    const page = (credibility) => { g().se_landing_pages = { lp1: { built: true, choices: { domain: 'a' }, credibility, meetsThreshold: credibility > 50 } }; };
+    const links = [];
+    // Mythos starts a fresh draft and attaches no page itself, so the test puts the built page on it, as a
+    // client that attaches one does. The judge's page factor fails only while the saved page is weak
+    const castWithPage = async () => {
+        const { judgeDraft: judge, openCompose: open } = MailClientMinigame.prototype;
+        MailClientMinigame.prototype.openCompose = function (x) { open.call(this, x); if (this.composer) this.composer.link = 'kit_link'; };
+        MailClientMinigame.prototype.judgeDraft = function (m) {
+            const r = judge.call(this, m);
+            links.push(this.composer.link);
+            const ok = g().se_landing_pages.lp1.meetsThreshold;
+            return ok ? r : { ...r, landed: false, linkCause: 'weakPage', factors: [...r.factors, { id: 'linkCredible', mode: 'required', pass: false, state: 'fail' }] };
+        };
+        try { return await cast(); } finally { Object.assign(MailClientMinigame.prototype, { judgeDraft: judge, openCompose: open }); }
+    };
+    page(20);
+    const first = await castWithPage();
+    assert.equal(first.ended, 'page');
+    assert.equal(first.drafts, 1);
+    assert.deepEqual(links, ['kit_link'], 'the page was on the draft that was judged');
+    close();
+    const same = await castWithPage();
+    assert.equal(same.spent, 0, 'the same page is not paid for again');
+    assert.equal(same.ended, 'page');
+    close();
+    page(40);
+    const changed = await castWithPage();
+    assert.equal(changed.drafts, 1, 'still weak, but changed: tried once more');
+    assert.equal(changed.ended, 'page');
+    close();
+    page(80);
+    const good = await castWithPage();
+    assert.equal(good.ended, 'sent', 'a good page goes');
+    assert.equal(sentCount(), 1);
     close();
 });

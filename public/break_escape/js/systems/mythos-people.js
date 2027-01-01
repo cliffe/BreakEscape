@@ -860,11 +860,11 @@ async function mailRun(run, state) {
     const lastFail = {}; // by step: the last failing factor a try met, for the ending
     const isBad = { sender: (v) => v.sender === 'bad' || (v.sender === 'weak' && !v.opened), greeting: (v) => v.greeting === false, pretext: (v) => v.pretext === false };
     const noneIs = { sender: `is someone ${name} knows`, greeting: `uses ${name}'s name`, pretext: `gives ${name} a reason to read on` };
-    const stopLine = (why, settled) => {
+    const stopLine = (why, settled, part = null) => {
         if (why === 'page') return pageLine;
         if (why === 'unopened-subject') {
             failed.add('pretext');
-            return `None of the subjects you tried would get ${name} to open it, and none of your senders is someone they trust. Find out what they care about. Nothing sent.`;
+            return `None of the subjects tried would get ${name} to open it, and none of your senders is someone they trust. Find out what they care about. Nothing sent.`;
         }
         if (why === 'cap') {
             const found = settled.map((s) => STEP_WORD[s]);
@@ -874,7 +874,7 @@ async function mailRun(run, state) {
         }
         // Nothing left: the part that failed and where to look, the same words for everyone, then the
         // person's own authored answer to it (the lesson). Never whether anything would work, never the clue.
-        const at = why === 'unopened' ? 'sender' : STEPS[Math.min(settled.length, 3)];
+        const at = part || (why === 'unopened' ? 'sender' : STEPS[Math.min(settled.length, 3)]);
         failed.add(at);
         const look = {
             sender: `None of the senders you hold is someone ${name} trusts. You need the name and address of someone they deal with.`,
@@ -898,7 +898,7 @@ async function mailRun(run, state) {
         if (step.kind === 'stop') {
             const fresh = !plan.tries && known.length && step.why !== 'cap';
             const why = step.subjectFault ? 'unopened-subject' : step.why;
-            end(step.why, fresh ? `Nothing new to try on ${name}. ${stopLine(why, step.settled)}` : stopLine(why, step.settled));
+            end(step.why, fresh ? `Nothing new to try on ${name}. ${stopLine(why, step.settled, step.at)}` : stopLine(why, step.settled, step.at));
             return;
         }
         if (step.kind === 'send') { await sendIt(step.parts); return; }
