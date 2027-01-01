@@ -277,6 +277,27 @@ module BreakEscape
       end
     end
 
+    def pc_triggers(node = @data, found = [])
+      case node
+      when Hash
+        found.concat(Array(node['contents']).select { |i| i.key?('triggerOnInteract') }) if node['type'] == 'pc'
+        node.each_value { |v| pc_triggers(v, found) }
+      when Array
+        node.each { |v| pc_triggers(v, found) }
+      end
+      found
+    end
+
+    test 'the mission allows unlimited tries' do
+      assert_equal true, @data['unlimitedTries']
+    end
+
+    test "every tappable trigger on a PC's desktop is a text file" do
+      items = pc_triggers
+      assert_not_empty items, 'the mission has triggers inside a PC'
+      assert_equal [], items.reject { |i| i['type'] == 'text_file' }.map { |i| i['id'] || i['name'] }
+    end
+
     test 'the favour tasks do not change the possible score' do
       totals = [@data, @data.merge('objectives' => @data['objectives'][0...-1])].map do |data|
         game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
