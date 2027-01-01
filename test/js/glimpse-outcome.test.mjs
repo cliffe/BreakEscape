@@ -139,3 +139,16 @@ test('playNow: starts at once when on screen, hands seen back to its owner, writ
     assert.equal(r2.g.settleOutcome(act(), true), null);
     assert.deepEqual(r2.w.writes, ['missed']);
 });
+
+test('a gap between frames (a hidden tab) is not time seen', () => {
+    for (const gap of [900, 5000]) {
+        resetGlimpseWarnings();
+        const r = rig();
+        r.g.play(act()); r.run(48);
+        r.w.t += gap;                                          // no frames while hidden; the clock runs on
+        r.handlers.update?.();
+        r.w.band = { x0: 0, y0: 0, x1: 1000, y1: 300 };
+        r.run(3000);
+        assert.deepEqual(r.w.writes, ['missed'], `${gap} ms gap`);
+    }
+});

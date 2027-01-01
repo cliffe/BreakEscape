@@ -17,7 +17,7 @@
  * Once playing, any new press (pointer or key, not a held key's repeat) ends it at once and still reaches the game;
  * so do leaving the room, any of those covers and the scene shutting down. It only moves the camera's follow offset
  * (the same way systems/cthulhu-view.js frames the fight) and always puts back the offset it found. Nothing is
- * stored or synced; the player is never held. A room without the setting is never looked at.
+ * stored or synced (apart from a glimpse's pair of globals, below); the player is never held. A room without the setting is never looked at.
  *
  * South: "side": "south" brings row y into view marginPx above the top of the bottom bar (#inventory-container, read
  * on screen and converted to world px by the view's scale), so a look can dip to water below a deck. Its "already in
@@ -29,14 +29,18 @@
  * room) runs a glimpse inside the look: it starts on the frame after the view has settled on its target (driven by
  * the look, no timer of its own), and the look holds until it has finished, then CAMERA_LOOK.afterGlimpseMs more,
  * then pans back. If it is not on screen by the end of the hold, the look gives up. Whatever ends the look (a tap,
- * leaving, a cover, the camera taken) ends the glimpse too. Then exactly one of seenGlobal / missedGlobal is set true
- * (systems/glimpse.js settles it: seen only if the shape was on screen for GLIMPSE.seenMs), unless either already is.
+ * leaving, a cover, the camera taken) ends the glimpse too. As the glimpse ends (or the look, if it never started)
+ * exactly one of seenGlobal / missedGlobal is set true (seen only if the shape was on screen for GLIMPSE.seenMs),
+ * unless either already is; with no glimpse player installed the look sets it itself.
  * With arrival: false, a step that will never play (reached elsewhere, on reload, or left before it could play) sets
  * missedGlobal, so a mission's job waiting on the pair always completes.
  *
  * Installed as window.cameraLook by core/game.js. Other modules call it through window only (no static import).
  * The maths is in pure functions (lookSettings, stepFor, shouldLook, lookOffset, lookOffsetX, lookShare, lookBlockedBy).
  */
+
+import { glimpseOutcomePair, settleGlimpseOutcome } from './glimpse.js';
+import { writeGlobal } from './global-writer.js';
 
 const TILE = 32;
 
@@ -230,8 +234,10 @@ function defaultEnv(scene) {
             return hudCutPx({ viewH, canvasRect, hudTop });
         },
         glimpse: () => win?.glimpse,
-        // Sets one of a glimpse's seenGlobal / missedGlobal (systems/glimpse.js, through global-writer.js).
-        settle: (action, seen) => win?.glimpse?.settleOutcome?.(action, seen),
+        // Sets one of a glimpse's seenGlobal / missedGlobal: the glimpse player's, or the same rule here without one.
+        settle: (action, seen) => (typeof win?.glimpse?.settleOutcome === 'function'
+            ? win.glimpse.settleOutcome(action, seen)
+            : settleGlimpseOutcome(glimpseOutcomePair(action), !!seen, (n) => win?.gameState?.globalVariables?.[n], writeGlobal)),
         blockedBy: (o) => lookBlockedBy(win, doc, o),
         listen: (fn) => { win?.addEventListener?.('pointerdown', fn, true); win?.addEventListener?.('keydown', fn, true); },
         unlisten: (fn) => { win?.removeEventListener?.('pointerdown', fn, true); win?.removeEventListener?.('keydown', fn, true); }
@@ -252,6 +258,13 @@ export function createCameraLook(scene, envOverrides = {}) {
     const cam = () => { try { return env.cam() || null; } catch (e) { return null; } };
     const setOffset = (x, y) => { try { cam()?.setFollowOffset?.(x, y); } catch (e) { /* none */ } };
 
+    // The running look's glimpse outcome, once: when the glimpse ends, or when the look ends without one.
+    const record = (g) => {
+        if (g.recorded) return;
+        g.recorded = true;
+        try { env.settle(g.action, g.seen === true); } catch (e) { /* none */ }
+    };
+
     const end = (why) => {
         const l = live;
         if (!l) return;
@@ -261,7 +274,7 @@ export function createCameraLook(scene, envOverrides = {}) {
         if (l.gl) {
             // The creature goes with the look; its onEnd records whether it was truly seen.
             if (l.gl.state === 'playing') { try { env.glimpse()?.stop?.(`look ${why}`); } catch (e) { /* gone */ } }
-            try { env.settle(l.gl.action, l.gl.seen === true); } catch (e) { /* none */ }
+            record(l.gl);
         }
         lastResult = why;
         console.log(`[cameraLook] ended: ${why}`);
@@ -326,7 +339,7 @@ export function createCameraLook(scene, envOverrides = {}) {
             if (!g.settled) { g.settled = true; return; }
             let r = 'bad';
             try {
-                r = env.glimpse()?.playNow?.(g.action, { onEnd: (seen) => { g.seen = !!seen; g.state = 'ended'; } }) ?? 'bad';
+                r = env.glimpse()?.playNow?.(g.action, { onEnd: (seen) => { g.seen = !!seen; g.state = 'ended'; record(g); } }) ?? 'bad';
             } catch (e) { r = 'bad'; }
             if (r === 'playing') { g.state = 'playing'; l.ms = Math.max(l.ms, t + panFor(l) + CAMERA_LOOK.afterGlimpseMs); }
             else if (r !== 'off screen') g.state = `failed: ${r}`;

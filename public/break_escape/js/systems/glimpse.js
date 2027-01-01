@@ -1,7 +1,7 @@
 /**
  * glimpse: a moment the player may or may not have seen. A dark shape (the top rows of any atlas frame) shows at a
- * water line, sinks under it, and a pale ring opens where it went. About 1.6 s, no text, nothing to click, nothing
- * stored, nothing synced. Run by the `glimpse` action (apply-actions.js calls window.glimpse.play), usually from a
+ * water line, sinks under it, and a pale ring opens where it went. About 1.6 s, no text, nothing to click; nothing
+ * is stored or synced unless it has the seenGlobal / missedGlobal pair (below). Run by the `glimpse` action (apply-actions.js calls window.glimpse.play), usually from a
  * scenario timer whose setGlobal makes it once per game.
  *
  * action: { type: 'glimpse', room, texture, frame, tint ('#rrggbb'), alpha (0.1-1), showPx (4-80, rows above the
@@ -42,8 +42,9 @@ export const GLIMPSE = Object.freeze({
     settleMs: Object.freeze({ min: 0, max: 3000, dflt: 500 }),
     quickPollMs: 50,     // the poll under a cover when settleMs is shorter than pollMs
     marginPx: 12,        // the shape must be this far inside the visible band, top and sides
-    bottomMarginPx: 4,
-    seenMs: 300,         // drawn on screen this long (ms) counts as seen (seenGlobal)   // less at the bottom: it starts as a player heading north is about to lose sight of it
+    bottomMarginPx: 4,   // less at the bottom: it starts as a player heading north is about to lose sight of it
+    seenMs: 300,         // drawn on screen this long (ms) counts as seen (seenGlobal)
+    seenStepMs: 100,     // the most one frame adds to that: a hidden tab stops frames while the clock runs on
     alpha: Object.freeze({ min: 0.1, max: 1, dflt: 0.85 }),
     showPx: Object.freeze({ min: 4, max: 80, dflt: 36 }),
     fadeMs: Object.freeze({ min: 0, max: 1000, dflt: 250 }),
@@ -309,7 +310,7 @@ export function createGlimpse(scene, envOverrides = {}) {
             let band = null;
             try { band = env.band(); } catch (e) { /* none */ }
             const half = c.frameW / 2;
-            if (band && glimpseOnScreen({ x0: l.spot.x - half, x1: l.spot.x + half, y0: top, y1: l.spot.lineY }, band)) l.visibleMs += Math.max(0, t - l.lastT);
+            if (band && glimpseOnScreen({ x0: l.spot.x - half, x1: l.spot.x + half, y0: top, y1: l.spot.lineY }, band)) l.visibleMs += Math.min(GLIMPSE.seenStepMs, Math.max(0, t - l.lastT));
         }
         l.lastT = t;
         if (l.ring) {
