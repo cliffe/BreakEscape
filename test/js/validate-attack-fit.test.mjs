@@ -108,7 +108,7 @@ test('old attack names in mission text and technique names are warned about', { 
 test('ordinary prose, author notes and new names are left alone', { skip }, () => {
     assert.deepEqual(run(OLD, {
         _comment: 'Fake sign-in page',
-        text: 'Urgency matters: default logins and shared accounts are common. Your cover story holds.',
+        name: 'Technique: Urgency pressure', text: 'Urgency matters: default logins and shared accounts are common. Your cover story holds.',
         name: 'Pretexting',
         techniqueFamilies: { cleartext: 'Read in the clear', fixed: { name: 'Missing updates' } },
         rooms: { hall: { objects: [{ type: 'notes', name: 'Cover story' }] } }
