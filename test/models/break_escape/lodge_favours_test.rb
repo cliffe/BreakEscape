@@ -1,0 +1,294 @@
+# frozen_string_literal: true
+
+require 'test_helper'
+
+# EH1 lodge favours: each guest's thank-you tool, the extra blank cards, the lasting effects of a favour and what the
+# browser is told at the start. Runs on the real eh_lodge scenario, read through each test's own game.
+#
+# Rule for this file: no dealt value, code or guilty member is printed or put in a failure message. Assert with a
+# boolean and a fixed message, so Minitest never dumps scenario data.
+module BreakEscape
+  module LodgeFavours
+    PATH = Engine.root.join('scenarios/eh_lodge/scenario.json.erb')
+    ROLES = %w[examiner technician con_artist private_eye].freeze
+    GUESTS = %w[menon quayle wrona hargreaves oduya].freeze
+
+    def self.by_role(usual, other, others)
+      ROLES.to_h { |role| [role, others.include?(role) ? other : usual] }
+    end
+
+    # Guest => role => the tool ids that role is given (side-quests/CONTRACT_V4.md).
+    TOOLS = {
+      'menon' => by_role(%w[lodge_copier_menon], %w[lodge_blank_menon_a lodge_blank_menon_b], %w[con_artist]),
+      'quayle' => by_role(%w[lodge_blank_quayle_a lodge_blank_quayle_b],
+                          %w[lodge_blank_quayle_a lodge_blank_quayle_b lodge_blank_quayle_c lodge_blank_quayle_d],
+                          %w[con_artist]),
+      'wrona' => by_role(%w[lodge_picks_wrona], %w[lodge_flask_wrona], %w[examiner]),
+      'hargreaves' => by_role(%w[lodge_cracker_hargreaves], %w[lodge_brandy_hargreaves], %w[examiner]),
+      'oduya' => by_role(%w[lodge_prints_oduya], %w[lodge_firstaid_oduya], %w[examiner private_eye technician])
+    }.freeze
+    TYPES = { 'lodge_copier_menon' => 'rfid_cloner', 'lodge_picks_wrona' => 'lockpick',
+              'lodge_cracker_hargreaves' => 'pin-cracker', 'lodge_prints_oduya' => 'fingerprint_kit' }.freeze
+
+    FAVOUR_GLOBALS = (GUESTS.product(%w[yes no done tool]).map { |s, k| "lodge_fav_#{s}_#{k}" } +
+                      %w[door_open alarm_off kwame_wet kwame_lied pump_off till_pw mail_open mail_left]
+                        .map { |k| "lodge_fav_#{k}" }).freeze
+    LASTING = %w[door_open alarm_off kwame_wet pump_off mail_open].map { |k| "lodge_fav_#{k}" }.freeze
+
+    def self.rendered
+      @rendered ||= ScenarioBinding.render(File.read(PATH)).to_s
+    end
+
+    def tool_ids(guest)
+      TOOLS.fetch(guest).values.flatten.uniq
+    end
+
+    def new_game(role: 'examiner', seed: 1)
+      game = Game.new(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                      scenario_data: JSON.parse(LodgeFavours.rendered))
+      game.deal_topic_clues!(seed: seed, strict: true)
+      game.save!
+      assert game.choose_player_role!(role)[:status] == :ok, "#{role}: the role is taken"
+      game
+    end
+
+    def npc_and_room(game, npc_id)
+      game.scenario_data['rooms'].each do |room_id, room|
+        npc = Array(room['npcs']).find { |n| n['id'] == npc_id }
+        return [npc, room_id] if npc
+      end
+      flunk "#{npc_id}: not in any room"
+    end
+
+    def guest_npc(game, guest)
+      npc_and_room(game, "ded_l_#{guest}").first
+    end
+
+    def held_entry(game, guest, id)
+      Array(guest_npc(game, guest)['itemsHeld']).find { |i| i['id'] == id }
+    end
+  end
+
+  class LodgeFavoursTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+    include LodgeFavours
+
+    # Every room open and every guest met, so a refusal can only come from the item's own gate.
+    def open_up!(game)
+      game.reload
+      game.player_state['unlockedRooms'] = game.scenario_data['rooms'].keys
+      game.player_state['encounteredNPCs'] = (Array(game.player_state['encounteredNPCs']) +
+                                              GUESTS.map { |s| "ded_l_#{s}" }).uniq
+      game.save!
+      game
+    end
+
+    def hand_in!(game, guest)
+      game.reload
+      (game.player_state['globalVariables'] ||= {})["pq_ded_l_#{guest}_handed"] = true
+      game.save!
+    end
+
+    def take(game, guest, id)
+      game.reload
+      game.player_state['currentRoom'] = npc_and_room(game, "ded_l_#{guest}").last
+      game.save!
+      entry = held_entry(game, guest, id)
+      post "/break_escape/games/#{game.id}/inventory",
+           params: { action_type: 'add', item: entry.slice('id', 'type', 'name'), source_npc_id: "ded_l_#{guest}" },
+           as: :json
+      response.status
+    end
+
+    def copies(game, id)
+      Array(game.reload.player_state['inventory']).count { |i| (i['scenarioData'] || i)['id'] == id || i['id'] == id }
+    end
+
+    test 'each tool is held by its giver, gated on that hand-in, with koDrop' do
+      game = new_game
+      GUESTS.each do |s|
+        tool_ids(s).each do |id|
+          entry = held_entry(game, s, id)
+          assert !entry.nil?, "#{id}: held by #{s}"
+          gate = entry['giveRequires']
+          name = gate.is_a?(Hash) && gate.keys == ['serverGlobal'] ? gate['serverGlobal'] : nil
+          name = name['name'] if name.is_a?(Hash)
+          assert name == "pq_ded_l_#{s}_handed", "#{id}: gated on #{s}'s hand-in"
+          assert entry['koDrop'] == true, "#{id}: koDrop"
+          assert entry['type'] == TYPES.fetch(id, entry['type']), "#{id}: its type"
+          assert entry['type'] == 'blank_card', "#{id}: a blank card" if id.include?('_blank_')
+        end
+      end
+    end
+
+    # One game per role: refused before the hand-in, given after it, never twice.
+    LodgeFavours::ROLES.each do |role|
+      test "#{role}: every giver's tool is refused before the hand-in, given after it, and not given twice" do
+        game = open_up!(new_game(role: role))
+        GUESTS.each do |s|
+          ids = TOOLS.fetch(s).fetch(role)
+          assert ids.any?, "#{role}: a tool from #{s}"
+          ids.each do |id|
+            assert take(game, s, id) == 422, "#{role} #{id}: refused before the hand-in"
+            assert copies(game, id).zero?, "#{role} #{id}: nothing added"
+          end
+          hand_in!(game, s)
+          ids.each do |id|
+            status = take(game, s, id)
+            assert status == 200, "#{role} #{id}: given after the hand-in (status #{status})"
+            assert copies(game, id) == 1, "#{role} #{id}: in the inventory"
+            take(game, s, id)
+            assert copies(game, id) == 1, "#{role} #{id}: a second ask adds no second copy"
+          end
+        end
+      end
+    end
+
+    # A card written on is used up: the server must not hand the same blank out again.
+    test 'a used blank card is refused a second time' do
+      game = open_up!(new_game(role: 'con_artist'))
+      %w[menon quayle].each do |s|
+        hand_in!(game, s)
+        TOOLS.fetch(s).fetch('con_artist').each do |id|
+          assert take(game, s, id) == 200, "#{id}: given"
+          post "/break_escape/games/#{game.id}/inventory", params: { action_type: 'remove', item: { id: id } }, as: :json
+          assert copies(game, id).zero?, "#{id}: used up"
+          assert take(game, s, id) == 422, "#{id}: refused the second time"
+        end
+      end
+    end
+
+    # The role branch itself lives in the ink; this checks that the giver's compiled story has a give tag that
+    # resolves, as NPCGameBridge.giveItem resolves it, to every tool in the table.
+    test 'each giver\'s story has a give tag for every one of its tools' do
+      game = new_game
+      GUESTS.each do |s|
+        npc = guest_npc(game, s)
+        story = File.read(Engine.root.join(npc.fetch('storyPath')))
+        tags = story.scan(/give_item:([\w-]+)(?:[|:]([\w ]+))?/).map { |type, sel| [type, sel&.strip&.downcase] }
+        # Two tags on one line hand out two items, so the same tag twice resolves to the next match.
+        reached = tags.flat_map do |type, selector|
+          Array(npc['itemsHeld']).select do |i|
+            i['type'] == type && (selector.nil? || [i['id'], i['opens_lock'], i['key_id'], i['name']]
+                                                     .compact.map { |v| v.to_s.downcase }.include?(selector))
+          end.map { |i| i['id'] }
+        end
+        missing = tool_ids(s) - reached
+        assert missing.empty?, "#{s}: no give tag reaches #{missing.join(', ')}"
+      end
+    end
+
+    test 'writableCards.extraBlanks lists exactly the blank cards the givers hold' do
+      game = new_game
+      main = game.writable_blank_id
+      held = GUESTS.flat_map { |s| Array(guest_npc(game, s)['itemsHeld']) }
+                   .select { |i| i['type'] == 'blank_card' && i['id'] != main }.map { |i| i['id'] }
+      listed = game.scenario_data.dig('writableCards', 'extraBlanks')
+      table = GUESTS.flat_map { |s| tool_ids(s) }.grep(/_blank_/)
+      assert listed.is_a?(Array), 'extraBlanks is a list'
+      assert listed.sort == held.sort, 'extraBlanks matches the blanks the givers hold'
+      assert listed.sort == table.sort, 'and the contract table'
+    end
+
+    def sync!(game, globals)
+      put "/break_escape/games/#{game.id}/sync_state",
+          params: { currentRoom: game.scenario_data['startRoom'], globalVariables: globals }, as: :json
+      assert response.successful?, "sync answers #{response.status}"
+    end
+
+    # Everything the server holds but the globals, plus the rooms' own lock flags.
+    def world(game)
+      game.reload
+      { state: game.player_state.except('globalVariables'),
+        tide: game.tide_events_state,
+        tide_globals: game.player_state.fetch('globalVariables', {}).slice(*game.server_tide_global_names),
+        locks: game.scenario_data['rooms'].transform_values { |r| r['locked'] } }
+    end
+
+    test 'the lasting effects of a favour leave the tide and the room locks as they were' do
+      game = new_game
+      config = JSON.generate(game.scenario_data.values_at('doom', 'tideEvents', 'tide'))
+      freeze_time do
+        sync!(game, {})
+        LASTING.each do |name|
+          assert !config.include?(name), "#{name}: no tide or doom setting reads it"
+          before = world(game)
+          sync!(game, { name => true })
+          assert game.reload.player_state.dig('globalVariables', name) == true, "#{name}: the server took it"
+          after = world(game)
+          changed = before.keys.reject { |k| before[k] == after[k] }
+          changed += before[:state].keys.reject { |k| before[:state][k] == after[:state][k] }
+          assert changed.empty?, "#{name}: changed #{changed.join(', ')}"
+        end
+      end
+    end
+
+    test 'the favour globals are declared, all false' do
+      declared = new_game.scenario_data['globalVariables']
+      FAVOUR_GLOBALS.each do |name|
+        assert declared.key?(name), "#{name}: declared"
+        assert declared[name] == false, "#{name}: starts false"
+      end
+    end
+
+    # Every (path => value) in the start data whose key belongs to this guest's favour.
+    def favour_keys(game, guest)
+      pattern = /lodge_fav_#{guest}(_|\z)|pq_ded_l_#{guest}(_|\z)/
+      out = {}
+      walk = lambda do |node, path|
+        case node
+        when Hash
+          node.each do |k, v|
+            here = "#{path}/#{k}"
+            out[here] = v if k.to_s.match?(pattern)
+            walk.call(v, here)
+          end
+        when Array then node.each_with_index { |v, i| walk.call(v, "#{path}[#{i}]") }
+        end
+      end
+      walk.call(JSON.parse(JSON.generate(game.filtered_scenario_for_bootstrap)), 'bootstrap')
+      walk.call(game.player_state, 'state')
+      out
+    end
+
+    test 'what the browser is sent at the start about a favour does not differ by guilt' do
+      GUESTS.each do |s|
+        found = {}
+        (1..60).each do |seed|
+          game = new_game(seed: seed)
+          guilty = TopicClues.dealt(game.scenario_data)['guilty'].include?("ded_l_#{s}")
+          found[guilty] ||= favour_keys(game, s)
+          break if found.size == 2
+        end
+        assert found.size == 2, "#{s}: a deal each way"
+        with, without = found.values_at(true, false)
+        assert with.any?, "#{s}: there are favour keys to compare"
+        differing = (with.keys | without.keys).reject { |k| with.key?(k) && without.key?(k) && with[k] == without[k] }
+        assert differing.empty?, "differs by guilt: #{differing.join(', ')}"
+      end
+    end
+
+    # NEXT_ROWS item 16. The toast would double the fight tip.
+    test 'at every fight difficulty no boss area attack has a hit message' do
+      data = new_game.scenario_data
+      blocks = []
+      walk = lambda do |node|
+        case node
+        when Hash
+          blocks << node if node['areaAttack'].is_a?(Hash)
+          node.each_value { |v| walk.call(v) }
+        when Array then node.each { |v| walk.call(v) }
+        end
+      end
+      walk.call(data['rooms'])
+      assert blocks.any?, 'there are boss area attacks'
+      failed = %w[story standard hard].select do |dial|
+        blocks.any? do |base|
+          patches = Array(base['phases']).map { |p| p.dig('set', 'areaAttack') } + [base.dig('byDifficulty', dial, 'areaAttack')]
+          patches.compact.inject(base['areaAttack']) { |acc, patch| acc.merge(patch) }['hitMessage'].to_s.strip != ''
+        end
+      end
+      assert failed.empty?, "hit message at difficulty: #{failed.join(', ')}"
+    end
+  end
+end
