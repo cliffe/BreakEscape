@@ -622,9 +622,10 @@ test('creds: a count of held, uncracked hashes is one note after the list; no co
     const rows = [{ owner: 'R. Patel', source: 'captured', where: 'Phish page', value: 'never-printed' }];
     assert.ok(!flat(F.creds(rows)).some(l => /hash/.test(l)));
     const three = F.creds(rows, 3);
-    assert.deepEqual(three[three.length - 1], [{ text: 'You hold 3 captured password hashes that are not cracked yet. Your capture log opens the cracker.', cls: 'note' }]);
+    assert.deepEqual(three.slice(-2), [[{ text: 'You hold 3 captured password hashes that are not cracked yet. Your capture log opens the cracker.', cls: 'note' }],
+        [{ text: 'Crack a captured hash at the $ prompt: ls ~/loot, then john.', cls: 'note' }]]);
     assert.ok(!JSON.stringify(three).includes('never-printed'));
-    assert.equal(flat(F.creds(null, 1)).pop(), 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.');
+    assert.equal(flat(F.creds(null, 1)).at(-2), 'You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker.');
     for (const bad of [0, -2, 1.5, '2', null]) assert.ok(!flat(F.creds([], bad)).some(l => /hash/.test(l)), String(bad));
 });
 

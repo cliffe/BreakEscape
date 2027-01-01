@@ -175,6 +175,7 @@ const SKIP = {
 "Could not load your passwords. Type creds to try again."
 "You hold 1 captured password hash that is not cracked yet. Your capture log opens the cracker."
 "You hold <n> captured password hashes that are not cracked yet. Your capture log opens the cracker."
+"Crack a captured hash at the $ prompt: ls ~/loot, then john."
 "Type open <host> to use it."
 "Type sessions -i <n> to use it."
 "(prompt added by this console; a raw shell may show none)"
@@ -576,7 +577,10 @@ const SAMPLES = {
     denied: v => [plain(`bash: ${v.path}: Permission denied`), plain(`bash: cd: ${v.path}: Permission denied`)],
     'no-such': v => [plain(`bash: ${v.path}: No such file or directory`), plain(`bash: cd: ${v.path}: No such file or directory`)],
     'win-denied': () => [plain('Access is denied.')],
-    'door-card': v => [plain(`2026-12-30 08:07:42 ${v.host}: door ${v.n} opened by card at reader ${v.n}`)]
+    'door-card': v => [plain(`2026-12-30 08:07:42 ${v.host}: door ${v.n} opened by card at reader ${v.n}`)],
+    'john-salted': () => [plain('Loaded 1 password hash (sha512crypt, crypt(3) $6$ [SHA512 256/256 AVX2 4x])')],
+    'john-nt': () => [plain('Loaded 1 password hash (NT [MD4 256/256 AVX2 8x3])')],
+    'john-nomatch': () => [[{ text: 'No match', cls: 'note' }]]
 };
 // Parts that must never turn up in a sentence ("root" and fixed words are not variable)
 const PARTS = ['host', 'addr', 'other', 'name', 'n', 'm', 'port', 'user', 'cve', 'cmd', 'path', 'mac', 'lat'];
@@ -610,6 +614,20 @@ test('a typed line is matched on its prompt only', () => {
     }
     // A printed line is not read as a prompt
     assert.equal(explain(plain('mabel@hut:~$')), null);
+});
+
+test('john: the Loaded lines and the no-match note as the console prints them', async () => {
+    const C = await imp('minigames/network-view/cli-gen/cracker-console.js');
+    const row = (id, salted, username) => ({ id, kind: 'hash', token: 'AAAA', salted, status: 'ready', account: { username } });
+    const s = C.createState({ rows: [row('h1', false, 'a'), row('h2', true, 'b')] });
+    const said = (lines) => lines.map(ruleOf).filter(Boolean);
+    const fast = C.command(s, ['john', 'a.hash']);
+    assert.deepEqual(said(fast.lines), ['john-nt']);
+    assert.deepEqual(said(C.command(s, ['john', 'b.hash']).lines), ['john-salted']);
+    const end = C.answer(fast.state, 'h1', fast.post.seq, { success: true, status: 'nomatch' });
+    assert.deepEqual(said(end.lines), ['john-nomatch']);
+    assert.equal(explain(plain('No match')), null, 'only as a note');
+    for (const id of ['john-salted', 'john-nt', 'john-nomatch']) assert.equal(RULES.find(r => r.id === id).weight, 2, id);
 });
 
 test('lines with no fixed wording get nothing', () => {
@@ -1169,17 +1187,19 @@ test('drawer: toNewest chooses again in a shorter log, never while the player ha
         s.view.toNewest();
         assert.equal(MARKED(s), 0);
         g.size.h = 40;
+        s.view.toNewest(); // the new size is seen first, as the ResizeObserver sees it
+        assert.equal(MARKED(s), 2);
         s.box.scrollTop = 0;
         s.box.dispatchEvent(new window.Event('scroll'));
         s.view.toNewest();
         assert.equal(s.box.scrollTop, 0);
-        assert.equal(MARKED(s), 0, 'scrolled up: left alone');
+        assert.equal(MARKED(s), 2, 'scrolled up: left alone');
         const more = [...lines, UP()];
         s.view.draw(more);
-        assert.equal(MARKED(s), 0, 'nor by new lines');
+        assert.equal(MARKED(s), 2, 'nor by new lines');
         // A new answer while scrolled up, then back at the end: the "?" moves to it
         s.view.draw([...more, [{ text: '$ ', cls: 'prompt' }], OPEN(), NONE()]);
-        assert.equal(MARKED(s), 0);
+        assert.equal(MARKED(s), 2);
         g.size.h = 200;
         s.box.scrollTop = 999;
         s.box.dispatchEvent(new window.Event('scroll'));
@@ -1187,6 +1207,91 @@ test('drawer: toNewest chooses again in a shorter log, never while the player ha
     } finally { g.restore(); }
     s.view.destroy();
 });
+
+/** Runs `fn` with a stub ResizeObserver on the window; `resize()` calls every live one. */
+function withSizes(fn) {
+    const live = new Set();
+    window.ResizeObserver = class {
+        constructor(cb) { this.cb = cb; }
+        observe() { live.add(this); }
+        disconnect() { live.delete(this); }
+    };
+    try { fn({ live, resize: () => live.forEach(o => o.cb([])) }); } finally { delete window.ResizeObserver; }
+}
+const LONG = () => [OPEN(), ...Array.from({ length: 19 }, NONE)];
+const scrolled = (box) => box.dispatchEvent(new window.Event('scroll'));
+const atEnd = (box) => box.scrollTop === box.scrollHeight - box.clientHeight;
+/** A log 168 high with twenty lines of 20, at its newest. */
+function tall(fn) {
+    const s = setup([]);
+    const g = laid(s.box, 168);
+    const lines = LONG();
+    s.view.draw(lines);
+    try { assert.ok(atEnd(s.box) && s.box.scrollTop > 0); fn(s, g.size, lines); } finally { g.restore(); s.view.destroy(); }
+}
+
+test('drawer: a box made shorter keeps following, whether a line or a scroll comes first', () => {
+    // shrunk by the Stop button, then a scroll event, then the next line
+    tall((s, size, lines) => {
+        size.h = 100;
+        scrolled(s.box);
+        assert.ok(atEnd(s.box), 'the shrink is not the player scrolling up');
+        s.view.draw([...lines, NONE()]);
+        assert.ok(atEnd(s.box));
+    });
+    // a draw that adds nothing sees the new height too, and remembers it
+    tall((s, size, lines) => {
+        size.h = 100;
+        s.view.draw(lines);
+        assert.ok(atEnd(s.box));
+        s.box.scrollTop = 0;
+        scrolled(s.box);
+        s.view.draw([...lines, NONE()]);
+        assert.equal(s.box.scrollTop, 0, 'the next scroll is the player\'s own');
+    });
+});
+
+test('drawer: a size change with no new line goes to the newest; the Stop button going is the same', () => withSizes(({ live, resize }) => {
+    tall((s, size, lines) => {
+        s.view.draw([...lines, NONE()]);
+        size.h = 100;
+        resize();
+        assert.ok(atEnd(s.box), 'shorter');
+        size.h = 168;
+        resize();
+        scrolled(s.box);
+        assert.ok(atEnd(s.box), 'and back');
+        s.view.draw([...lines, NONE(), NONE()]);
+        assert.ok(atEnd(s.box), 'still following');
+    });
+    assert.equal(live.size, 0, 'destroy disconnects');
+}));
+
+test('drawer: a player who has scrolled up keeps their place through a size change', () => withSizes(({ resize }) => {
+    tall((s, size, lines) => {
+        s.box.scrollTop = 0;
+        scrolled(s.box);
+        for (const h of [100, 168]) {
+            size.h = h;
+            resize();
+            scrolled(s.box);
+            s.view.draw(lines);
+            assert.equal(s.box.scrollTop, 0, `height ${h}`);
+        }
+        s.view.draw([...lines, NONE()]);
+        assert.equal(s.box.scrollTop, 0);
+    });
+}));
+
+test('drawer: the hint stays in view as the last line when the box shrinks', inGame('hint-shrink', () => withSizes(({ resize }) => {
+    tall((s, size) => {
+        assert.equal(s.box.lastElementChild.className, lineLog.HINT_CLASS);
+        size.h = 100;
+        resize();
+        assert.ok(atEnd(s.box));
+        assert.equal(s.box.lastElementChild.getBoundingClientRect().bottom, 100);
+    });
+})));
 
 test('drawer: a slow double click takes back the note its first click opened', async () => {
     const s = setup([OPEN()]);
