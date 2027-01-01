@@ -1,4 +1,4 @@
 { "steps": [
   {"note":"every order of choices and events for an innocent"},
-  {"explore":{"talk":"rhys","never":["caught_speech","quest_speech","quest_revealed","found_out","found_out_lines"],"reaches":["quest_thanks","quest_early","after_fight","saw_ko"],"events":[{"pq_v_rhys_taken":true},{"pq_v_rhys_early":true},{"pq_v_rhys_taken":true,"pq_v_rhys_ready":true},{"pq_v_rhys_wronged":true},{"pq_v_grace_beaten":true}]}}
+  {"explore":{"talk":"rhys","never":["caught_speech","quest_speech","quest_revealed","found_out","found_out_lines"],"reaches":["relic_ask","quest_thanks","after_fight","after_lost","saw_ko"],"events":[{"pq_v_rhys_wants":"int_lighthouses"},{"pq_v_rhys_wants":"int_lighthouses","pq_v_rhys_ready":true},{"pq_v_rhys_lost":true},{"pq_v_rhys_wronged":true},{"pq_v_grace_beaten":true}]}}
 ] }

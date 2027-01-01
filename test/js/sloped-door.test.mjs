@@ -75,8 +75,10 @@ const mapJson = (w, rows = 10) => {
 };
 let mapOverride = null;
 const tilemaps = { get: (t) => { const w = Number(/^w(\d+)/.exec(t)[1]); const j = mapOverride?.(t, w) || mapJson(w); return { json: j }; } };
+// Most tests here pin the old cut-out look ("cut"), which they were written for; the default look (no key) is tested
+// under "scenario key sideWallDoorway" below, with keyed(null)
 function layout(spec, style = 'sd2') {
-    const sc = { startRoom: Object.keys(spec)[0], rooms: {}, ...(style ? { doorStyle: style } : {}) };
+    const sc = { startRoom: Object.keys(spec)[0], rooms: {}, sideWallDoorway: 'cut', ...(style ? { doorStyle: style } : {}) };
     for (const [id, [w, connections]] of Object.entries(spec)) sc.rooms[id] = { type: `w${w}`, connections };
     window.gameScenario = sc;
     const positions = rooms.calculateRoomPositions({ cache: { tilemap: tilemaps } });
@@ -176,7 +178,7 @@ function fakeScene() {
         setFrame(f) { this.frame = f; return this; }, setFlipX(v) { this.flipX = v; return this; },
         setOrigin(x, y) { this.origin = [x, y]; return this; }, setDepth(d) { this.depth = d; return this; },
         setAlpha(a) { this.alpha = a; return this; }, setVisible(v) { this.visible = v; return this; },
-        setTint(c) { this.tint = c; return this; }, clearTint() { this.tint = undefined; return this; }, setTexture(k) { this.key = k; return this; }, setActive(v) { this.active = v; return this; }, play(k) { this.played = k; return this; }, once() {},
+        setTint(c) { this.tint = c; return this; }, clearTint() { this.tint = undefined; return this; }, setTexture(k) { this.key = k; return this; }, setCrop(x, y, w, h) { this.isCropped = x !== undefined; this.crop = this.isCropped ? [x, y, w, h] : null; return this; }, setActive(v) { this.active = v; return this; }, play(k) { this.played = k; return this; }, once() {},
         on(ev, fn) { ((this.listeners ||= {})[ev] ||= []).push(fn); return this; },
         off(ev, fn) { if (this.listeners?.[ev]) this.listeners[ev] = this.listeners[ev].filter(f => f !== fn); return this; },
         destroy() { this.active = false; this.destroyed = true; }
@@ -2010,7 +2012,7 @@ test('a failure at the lintel image (the fourth image throws) destroys the other
 // ---- scenario key sideWallDoorway ----
 // Every canvas call and image of a doorway built, opened and shut. The fixture was written by this function from
 // 3b242adb50's doors.js and door-styles.js (before the key existed): WRITE_SIDE_DOOR_GOLDEN=1.
-const SIDE_GOLDEN = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/side-door-no-key.json');
+const SIDE_GOLDEN = join(dirname(fileURLToPath(import.meta.url)), 'fixtures/side-door-cut.json');
 const stacking = await import(join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js/utils/room-stacking.js'));
 // Layer depths and seams as core/rooms.js installs them: without them here the golden leans on earlier tests
 function withRoomFacts(run) {
@@ -2019,7 +2021,12 @@ function withRoomFacts(run) {
     window.roomLayerDepthsFor = (id) => stacking.roomLayerDepths(window.roomDimensions[id].widthTiles, window.rooms[id].position);
     try { return run(); } finally { [window.seamPairsForRoom, window.roomLayerDepthsFor] = saved; }
 }
-const keyed = (value) => (value === undefined ? {} : { mutate: (sc) => { sc.sideWallDoorway = value; } });
+// undefined: the harness's "cut"; null: no key at all (the default look); else that value
+const keyed = (value) => {
+    if (value === undefined) return {};
+    if (value === null) return { mutate: (sc) => { delete sc.sideWallDoorway; } };
+    return { mutate: (sc) => { sc.sideWallDoorway = value; } };
+};
 const snapImages = (w) => w.scene.images.map(i => [i.key, i.depth, i.origin ?? null, i.visible, i.alpha, !!i.destroyed]);
 function sideDoorRun(style, value) {
     return withRoomFacts(() => {
@@ -2099,21 +2106,35 @@ const goldenRuns = (style, value) => ({
     [`${style} open one room`]: ['a', 'b'].map(first => sideDoorOneRoomOpenRun(style, first, value))
 });
 
-test('without sideWallDoorway a doorway draws call for call as before the key', () => {
-    if (process.env.WRITE_SIDE_DOOR_GOLDEN) {
-        writeFileSync(SIDE_GOLDEN, JSON.stringify({ ...goldenRuns('sd2'), ...goldenRuns('sd2_grey') }) + '\n');
-        return;
-    }
-    const golden = JSON.parse(readFileSync(SIDE_GOLDEN, 'utf8'));
-    for (const style of ['sd2', 'sd2_grey']) {
-        for (const value of [undefined, 'cut']) {
-            for (const [name, run] of Object.entries(goldenRuns(style, value))) assert.deepEqual(run, golden[name], `${name} ${value}`);
+// "cut": the look from before the key, as recorded then. No key: the default look. WRITE_SIDE_DOOR_GOLDEN=cut|default
+// records one of them again
+const DEFAULT_GOLDEN = join(dirname(SIDE_GOLDEN), 'side-door-default.json');
+for (const [label, value, file] of [['cut', 'cut', SIDE_GOLDEN], ['default', null, DEFAULT_GOLDEN]]) {
+    test(`${label}: a sloped doorway draws call for call as recorded`, () => {
+        if (process.env.WRITE_SIDE_DOOR_GOLDEN) {
+            if (process.env.WRITE_SIDE_DOOR_GOLDEN === label) writeFileSync(file, JSON.stringify({ ...goldenRuns('sd2', value), ...goldenRuns('sd2_grey', value) }) + '\n');
+            return;
+        }
+        const golden = JSON.parse(readFileSync(file, 'utf8'));
+        for (const style of ['sd2', 'sd2_grey']) {
+            for (const [name, run] of Object.entries(goldenRuns(style, value))) assert.deepEqual(run, golden[name], name);
+        }
+    });
+}
+
+test('no key: with one room loaded the wall top is over the shut door, and stays as the far room loads', () => {
+    for (const first of ['a', 'b']) {
+        const { log } = sideDoorOneRoomRun('sd2', first, null);
+        const [parts] = [...doors.doorwayStyleParts.values()];
+        for (const [step, images] of log) {
+            const [, , , visible, alpha] = images.find(i => i[0] === parts.topKey);
+            assert.deepEqual([visible, alpha], [true, 1], `${first} first, ${step}`);
         }
     }
 });
 
-test('sideWallDoorway through: unbroken cap, no frame tops or lintel; black above the leaf only while open', () => {
-    const { s, door } = sideDoorRun('sd2_grey', 'through');
+for (const value of ['through', null]) test(`sideWallDoorway ${value ?? 'absent'}: unbroken cap, no frame tops or lintel; black above the leaf only while open`, () => {
+    const { s, door } = sideDoorRun('sd2_grey', value);
     const [parts] = [...doors.doorwayStyleParts.values()];
     const strip = s.ops.filter(o => o[0] === parts.topKey);
     assert.equal(strip.filter(o => o[1] === 'fillRect').length, 0);
@@ -2232,7 +2253,18 @@ test('through: a door restored open (propped, after a reload) stands open with t
     assert.ok(w);
 });
 
-test('without the key a restored door still swings and nothing listens on the leaf', () => {
+test('no key: a door restored open stands open with the black at once, no swing', () => {
+    buildWorld(PAIR, ['a', 'b'], 'sd2', keyed(null));
+    buildBoth();
+    sides('a')[0].proppedOpening = true;
+    openSides('a', null, { passedByHook: true });
+    const leaf = animatedLeaves()[0];
+    assert.equal(leaf.played, undefined);
+    assert.equal(leaf.frame, ds.DOOR_STYLES.sd2.side.openFrame);
+    assert.equal(voidState(), 'front');
+});
+
+test('"cut": a restored door still swings and nothing listens on the leaf', () => {
     delete window.doorGates;
     buildWorld(PAIR, ['a', 'b']);
     buildBoth();
@@ -2374,15 +2406,17 @@ test('through crossing: hidden parts are not written; dispose forgets the fade',
     doors.updateSideWallThrough(1500);
 });
 
-test('without the key (or "cut") the crossing fade writes nothing and never reads the NPCs', () => {
-    for (const value of [undefined, 'cut']) {
+test('no key or "cut": nothing fades while a figure crosses, and the NPCs are never read', () => {
+    for (const value of [null, 'cut']) {
         const { parts, door } = crossingWorld(value);
         window.player = bodyAt(door.x, door.y);
-        const before = JSON.stringify([parts.top.alpha, parts.top.visible, parts.cut.alpha, parts.cut.visible]);
+        const state = () => JSON.stringify([parts.top.alpha, parts.top.visible, parts.cut.alpha, parts.cut.visible]);
         let read = 0;
-        for (let t = 0; t < 1000; t += 100) doors.updateSideWallThrough(t, () => { read++; return []; });
-        assert.equal(JSON.stringify([parts.top.alpha, parts.top.visible, parts.cut.alpha, parts.cut.visible]), before, String(value));
+        for (let t = 0; t < 1000; t += 100) doors.updateSideWallThrough(t, () => { read++; return [bodyAt(door.x, door.y)]; });
+        assert.equal(state(), JSON.stringify([1, true, 1, true]), String(value));
         assert.equal(read, 0);
+        // the wall top stays above every figure of the two rooms, the bottom wedge above one in the doorway
+        assert.ok(parts.top.depth > parts.cut.depth && parts.cut.depth === door.y + 27.5);
     }
 });
 
@@ -2394,4 +2428,174 @@ test('sharedSideWallColumns: the column over the strip rows with "through", none
     assert.equal(cols[0].x, d.x - 16); assert.equal(cols[0].w, 32); assert.ok(cols[0].h > 0);
     crossingWorld(undefined);
     assert.deepEqual(doors.sharedSideWallColumns(), []);
+    crossingWorld(null);
+    assert.deepEqual(doors.sharedSideWallColumns(), [], 'no key: drops may still land there');
+});
+
+// ---- the doorway's rows: a third room or a neighbouring flat door trims the strip only outside them ----
+// Geometry table: a shared column (hall col 10 = bar col 0), the pair at three offsets, a slanted doorway at three
+// heights, and a third room above or below on the column ending or starting inside, at the edge of and just outside
+// the pair's rows and the doorway's rows; a room beside that misses the column; flat doors 1-5 tiles above and below;
+// a second slanted door. In every case the strip covers the doorway rows, no clear rect touches the cap there, and the
+// depth is in front of anyone crossing.
+const doorwayRowsCase = (label, pair, others, doorY, flatYs = [], slopedYs = [doorY]) => {
+    const [r0, r1] = ds.slopedDoorwayRows(doorY);
+    const spanTop = Math.max(pair[0].y, pair[1].y), spanBottom = Math.min(pair[0].y + pair[0].h, pair[1].y + pair[1].h);
+    const want0 = Math.max(r0, spanTop), want1 = Math.min(r1, spanBottom);
+    const span = ds.slopedWallTopSpan(336, pair, others, slopedYs);
+    assert.ok(span, `${label}: a strip`);
+    assert.ok(span.top <= want0 && span.bottom >= want1, `${label}: rows ${want0}-${want1} inside ${span.top}-${span.bottom}`);
+    assert.ok(span.depth >= want1 + 16, `${label}: depth ${span.depth} in front of a figure at the doorway's foot (${want1 + 16})`);
+    const keep = ds.sd2CutKeepCols();
+    const h = span.bottom - span.top;
+    for (const [x, y, w, rh] of ds.wallTopStripClearRects(span.top, h, keep, [], flatYs, ds.SD2_SQUARE_BLOCK, slopedYs)) {
+        const capHit = keep.some(([c0, c1]) => x <= c1 && x + w - 1 >= c0);
+        const rowHit = y + span.top < want1 && y + span.top + rh > want0;
+        assert.ok(!(capHit && rowHit), `${label}: clear [${x},${y},${w},${rh}] cuts the cap over the doorway`);
+    }
+};
+
+test('doorway rows table: third rooms, flat neighbours and a second slanted door never break the strip over a slanted doorway', () => {
+    let n = 0;
+    for (const by of [0, 64, -64]) {
+        const A = { x: 0, y: 0, w: 352, h: 320 }, B = { x: 320, y: by, w: 352, h: 320 };
+        const spanTop = Math.max(0, by), spanBottom = Math.min(320, by + 320);
+        for (const doorY of [spanTop + 80, spanTop + 144, spanBottom - 32]) {
+            const [r0, r1] = ds.slopedDoorwayRows(doorY);
+            doorwayRowsCase(`only the pair by ${by} door ${doorY}`, [A, B], [], doorY); n++;
+            for (const anchor of [spanTop, r0, r1, spanBottom]) {
+                for (const d of [-33, -1, 0, 1, 33]) {
+                    for (const [x, w] of [[0, 352], [320, 352], [300, 80]]) {
+                        const edge = anchor + d;
+                        const below = { x, y: edge, w, h: 400 }, above = { x, y: edge - 400, w, h: 400 };
+                        if (edge > spanTop) { doorwayRowsCase(`below at ${edge} (x ${x}) by ${by} door ${doorY}`, [A, B], [below], doorY); n++; }
+                        if (edge < spanBottom) { doorwayRowsCase(`above ending ${edge} (x ${x}) by ${by} door ${doorY}`, [A, B], [above], doorY); n++; }
+                        if (edge > spanTop && edge < spanBottom) { doorwayRowsCase(`above and below at ${edge} (x ${x}) by ${by} door ${doorY}`, [A, B], [above, below], doorY); n++; }
+                    }
+                }
+            }
+            doorwayRowsCase(`a room beside, off the column, by ${by} door ${doorY}`, [A, B], [{ x: 672, y: doorY - 20, w: 320, h: 320 }], doorY); n++;
+            for (let k = 1; k <= 5; k++) {
+                for (const s of [-1, 1]) {
+                    const f = doorY + s * 32 * k;
+                    doorwayRowsCase(`flat door ${s * k} tiles away by ${by} door ${doorY}`, [A, B], [], doorY, [f]); n++;
+                    doorwayRowsCase(`second slanted door ${s * k} tiles away by ${by} door ${doorY}`, [A, B], [], doorY, [], [doorY, f]); n++;
+                }
+            }
+        }
+    }
+    assert.ok(n > 500, `${n} cases`);
+});
+
+test('doorway rows: away from any slanted doorway a third room and a flat door still trim as before', () => {
+    const A = { x: 0, y: 0, w: 352, h: 320 }, B = { x: 320, y: 0, w: 352, h: 320 };
+    const below = { x: 0, y: 224, w: 352, h: 200 };
+    assert.deepEqual(ds.slopedWallTopSpan(336, [A, B], [below], [96]), { top: 0, bottom: 224, depth: 288 }, 'doorway 48-112 is clear of the room below');
+    const north = { x: 0, y: -320, w: 352, h: 320 };
+    assert.deepEqual(ds.slopedWallTopSpan(336, [A, B], [north], [200]), { top: 56, bottom: 320, depth: 328 });
+    assert.deepEqual(ds.slopedWallTopSpan(336, [A, B], [north], [80]), { top: 0, bottom: 320, depth: 328 }, 'the band stops at the doorway top');
+    const keep = ds.sd2CutKeepCols();
+    assert.deepEqual(ds.wallTopStripClearRects(0, 320, keep, [], [260], ds.SD2_SQUARE_BLOCK, [80]).pop(), [0, 116, 32, 160], 'no overlap: the flat clear whole');
+    assert.deepEqual(ds.wallTopStripClearRects(0, 320, keep, [], [200], ds.SD2_SQUARE_BLOCK, [100]).pop(), [0, 116, 32, 100], 'overlap: only the rows below the doorway');
+});
+
+// Through the real doors.js: a third room on the column (injected into roomPositions by geometry), rooms loaded in
+// either order or one alone, every sloped style, the default look and "through". The strip's rows, depth and clears
+// keep the cap over the doorway; the square and the threshold are cropped clear of the strip's columns.
+test('doorway rows through doors.js: third rooms, load orders, one room, every sloped style; the square never shows under the strip', () => {
+    const sloped = Object.keys(ds.DOOR_STYLES).filter(k => ds.doorParts(k, 'side')?.kind === 'sloped');
+    assert.ok(sloped.length >= 2, sloped.join());
+    let n = 0;
+    for (const style of sloped) for (const value of [null, 'through']) for (const order of [['a', 'b'], ['b', 'a'], ['a'], ['b']]) {
+        const probe = buildWorld(PAIR, ['a', 'b'], style, keyed(value));
+        const door = sides('a')[0];
+        const ya = probe.L.positions.a.y, yb = probe.L.positions.b.y;
+        const spanTop = Math.max(ya, yb), spanBottom = Math.min(ya + probe.L.dims.a.heightPx, yb + probe.L.dims.b.heightPx);
+        const [r0, r1] = ds.slopedDoorwayRows(door.y);
+        const thirds = [null];
+        for (const d of [-33, -1, 0, 1, 33]) {
+            for (const edge of [r0 + d, r1 + d, spanTop + d, spanBottom + d]) {
+                thirds.push({ x: door.x - 100, y: edge, w: 200, h: 400 }, { x: door.x - 100, y: edge - 400, w: 200, h: 400 });
+            }
+        }
+        for (const third of thirds) {
+            const w = buildWorld(PAIR, order, style, keyed(value));
+            if (third) { window.roomPositions.c = { x: third.x, y: third.y }; window.roomDimensions.c = { widthPx: third.w, heightPx: third.h, widthTiles: third.w / 32, heightTiles: third.h / 32 }; }
+            try {
+                for (const id of order) doors.buildDoorStyleParts(id);
+                const label = `${style} ${value} ${order.join('')} third ${JSON.stringify(third)}`;
+                const p = stripOf();
+                assert.ok(p?.top, `${label}: a strip`);
+                const h = w.scene.canvasSizes.get(p.topKey)[1];
+                const top = p.top.y - p.top.origin[1] * h;
+                assert.ok(top <= Math.max(r0, spanTop) + 1e-6 && top + h >= Math.min(r1, spanBottom) - 1e-6, `${label}: strip ${top}-${top + h} over the doorway ${r0}-${r1}`);
+                assert.ok(p.top.depth >= r1 + 16, `${label}: depth ${p.top.depth} in front of a crossing figure`);
+                const cuts = w.scene.cleared.filter(c => c[0] === p.topKey && c[1] + c[3] > 20 && c[2] + top < r1 && c[2] + c[4] + top > r0 && c[4] !== h);
+                assert.deepEqual(cuts, [], `${label}: no cap cleared over the doorway`);
+                assert.deepEqual(p.square.crop, [0, 0, 22, 64], `${label}: shut square cropped`);
+                doors.markSlopedDoorwayOpen(door.x, door.y);
+                assert.deepEqual(p.square.crop, [0, 0, 22, 64], `${label}: threshold cropped`);
+                doors.markSlopedDoorwayClosed?.(door.x, door.y);
+                assert.deepEqual(p.square.crop, [0, 0, 22, 64], `${label}: shut again, cropped`);
+                n++;
+            } finally { delete window.roomPositions.c; delete window.roomDimensions.c; }
+        }
+    }
+    assert.ok(n > 300, `${n} cases`);
+});
+
+test('doorway rows: "cut" keeps the square whole', () => {
+    loaded();
+    assert.equal(stripOf().square.isCropped, undefined);
+});
+
+// test_sloped_door's room_g: a room north of the second room of a pair, laid out by the engine. The doorway sits at
+// the lowest eligible height, inside the back-wall band the room north takes out of the strip: before the fix the
+// strip started 64 rows down and missed the doorway's top rows.
+test('a room north of the pair, laid out by the engine (test_sloped_door room_g): the old span missed the doorway top; the strip covers it', () => {
+    const spec = { a: [11, { east: 'b' }], b: [10, { west: 'a', north: 'g' }], g: [10, { south: 'b' }] };
+    const w = buildWorld(spec, ['a', 'b'], 'sd2', keyed(null));
+    const door = sides('a')[0];
+    assert.equal(door.doorProperties.sloped, true);
+    const rect = (id) => ({ x: w.L.positions[id].x, y: w.L.positions[id].y, w: w.L.dims[id].widthPx, h: w.L.dims[id].heightPx });
+    const [r0, r1] = ds.slopedDoorwayRows(door.y);
+    const old = ds.slopedWallTopSpan(door.x, [rect('a'), rect('b')], [rect('g')]);
+    assert.ok(old.top > r0, `the old span started at ${old.top}, under the doorway top ${r0}`);
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    const p = stripOf(), h = w.scene.canvasSizes.get(p.topKey)[1];
+    const top = p.top.y - p.top.origin[1] * h;
+    assert.ok(top <= r0 && top + h >= r1 && p.top.depth >= r1 + 16, `strip ${top}-${top + h} depth ${p.top.depth}`);
+});
+
+// Fix round 4: the strip reaches over the head of anyone crossing (an 80 px cell stands up to 82 rows above doorY)
+test('strip top: a sloped door covers heads, with and without a room above; a flat door leaves the strip as it was', () => {
+    const A = { x: 0, y: 0, w: 352, h: 320 }, B = { x: 352, y: 0, w: 320, h: 320 }, north = { x: 0, y: -256, w: 352, h: 320 };
+    for (const others of [[], [north]]) {
+        for (const y of [80, 112, 144]) {
+            const span = ds.slopedWallTopSpan(336, [A, B], others, [y]);
+            assert.ok(span.top <= Math.max(0, y - 82), `sloped at ${y}, ${others.length} above: top ${span.top}`);
+        }
+    }
+    assert.equal(ds.slopedWallTopSpan(336, [A, B], [], []).top, 0, 'flat, no room above');
+    assert.equal(ds.slopedWallTopSpan(336, [A, B], [north], []).top, 64, 'flat, room above: the band stays in the room layers');
+    const keep = ds.sd2CutKeepCols();
+    const flatRows = (flat, sloped) => ds.wallTopStripClearRects(0, 640, keep, [], [flat], undefined, [sloped]).filter(r => r[2] === 32).map(r => [r[1], r[1] + r[3]]);
+    assert.deepEqual(flatRows(400, 200), [[256, 416]], 'flat door below: the heads at the slanted one keep the cap');
+    assert.deepEqual(flatRows(200, 400), [[56, 216]], 'flat door above: cleared as before');
+    assert.deepEqual(flatRows(340, 200), [[216, 356]]);
+});
+
+test('strip: the back-wall band is cropped off while either room of the pair fades, and comes back', () => {
+    const spec = { a: [11, { east: 'b' }], b: [10, { west: 'a', north: 'g' }], g: [10, { south: 'b' }] };
+    buildWorld(spec, ['a', 'b'], 'sd2', keyed(null));
+    doors.buildDoorStyleParts('a'); doors.buildDoorStyleParts('b');
+    const p = stripOf(), crops = [];
+    p.top.setCrop = (...r) => crops.push(r);
+    assert.equal(p.bandH, 64, 'the strip starts at the pair top, under a room north');
+    let k = 1;
+    window.behindWallFade = { kOf: id => (id === 'b' ? k : 1) };
+    try {
+        doors.updateWallTopBand(); k = 0.6; doors.updateWallTopBand(); doors.updateWallTopBand(); k = 1; doors.updateWallTopBand();
+    } finally { delete window.behindWallFade; }
+    assert.deepEqual(crops, [[0, 64, 32, p.topH - 64], []]);
 });

@@ -1,6 +1,6 @@
 { "steps": [
   {"note":"knocked out as one of them"},
-  {"talk":"lorna","picks":["Quiet tonight","have a look"]},
+  {"talk":"lorna","picks":["find my own way"]},
   {"set":{"pq_v_lorna_beaten":true}},
   {"talk":"lorna"},
   {"visits":{"after_beaten":1,"caught_speech":1,"quest_speech":0}},

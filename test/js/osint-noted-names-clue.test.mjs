@@ -116,7 +116,7 @@ test('a fact already on the page reads as before', async () => {
     assert.equal(s.live.textContent, 'Noted: Ash keeps a boat.');
 });
 
-test('case pack: noting a line opens the next person with one, says "Noted" once, then the list', async () => {
+test('case pack: noting a line stays on the same person\'s page and says "Noted" there', async () => {
     const { social } = setup();
     social.deduction.topicClues = {};
     const profile = (id) => ({ person: id, name: id, blocks: [{ id: `${id}_profile`, text: `About ${id}.`, fact: `tc_${id}_interests_0` }], posts: [] });
@@ -125,21 +125,11 @@ test('case pack: noting a line opens the next person with one, says "Noted" once
     window.gameState.globalVariables[model.STATE_KEY] = { visited: ['coastclub', 'coastclub.bram'], at: 'coastclub.bram' };
     const scene = open();
     await settle();
-    const lines = () => [...scene.main.querySelectorAll('.ob-feedback-text')].map((e) => e.textContent);
-    const tap = (id) => scene.main.querySelector(`.ob-block[data-id="${id}_profile"]`).click();
 
-    tap('bram');
-    assert.equal(model.keyOf(scene.place), 'coastclub.cole');
-    assert.equal(lines().length, 1);
-    assert.match(lines()[0], /^Noted/);
-
-    tap('cole');
-    assert.equal(model.keyOf(scene.place), 'coastclub.ash', 'wraps to the person still to note');
-    tap('ash');
-    assert.equal(model.keyOf(scene.place), 'coastclub', 'back to the list after the last');
-    assert.equal(lines().length, 1);
-
-    scene.go('coastclub.bram');
-    assert.equal(model.keyOf(scene.place), 'coastclub.bram', 'any person still opens by hand');
+    scene.main.querySelector('.ob-block[data-id="bram_profile"]').click();
+    assert.equal(model.keyOf(scene.place), 'coastclub.bram', 'no jump to the next member');
+    const lines = [...scene.main.querySelectorAll('.ob-feedback-text')].map((e) => e.textContent);
+    assert.equal(lines.length, 1);
+    assert.match(lines[0], /^Noted/);
     assert.equal(scene.main.querySelector('.ob-carried'), null);
 });

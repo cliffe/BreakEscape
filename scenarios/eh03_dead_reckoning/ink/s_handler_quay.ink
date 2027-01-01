@@ -16,14 +16,18 @@ VAR s_call_answered = false
 // Kits: s_call_answered lifts the hold on fights once this chat closes (t_s_hold_on_quay_close), even closed early.
 ~ s_call_answered = true
 Background[assets/backgrounds/rooms/eh_lodge_quay.png]:
-Narrator[none]: The captain of the Patience Orme, a cargo ship, asked SAFETYNET for help. Someone in her crew kept changing her course, a little each watch.
+Narrator[none]: The captain of the Patience Orme, a cargo ship, asked SAFETYNET for help. Someone aboard kept pushing her off course, a little each watch.
 Narrator[none]: Every change pointed at one patch of sea that the chart showed as empty. The crew called it the spot. The chart was wrong.
-Narrator[none]: I caught you on the quay before she sailed.
-handler_quay: Five of her crew could be doing it. At least one of them is a cultist, and they want her at the spot.
+Narrator[none]: Your handler caught you on the quay before she sailed.
+handler_quay: Five people aboard could be behind it. At least one of them is a cultist, and they want her at the spot.
 handler_quay: You sail with them tonight. Find out who before she gets there, because you'll be aboard when she does.
-// THE KEY (K1, K2): replace these two lines together. s_handler.ink key_again repeats them word for word.
-handler_quay: Watch for four signs. Down by the steering gear at night. A second handset. An errand that doesn't add up. Tonight's track pencilled to the spot.
-handler_quay: Any two of those four, and they're a cultist.
+handler_quay: They look like anyone else. You tell them by what they have, where they've been and what they're into.
+// THE KEY (plan V3 section 9, DL10): the three profile texts, same words as scenario_brief and the casebook.
+// s_handler.ink key_again repeats them word for word. If the profiles change, change these three lines.
+handler_quay: Anyone with a pale-gold pendant is a cultist.
+handler_quay: So is anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out.
+handler_quay: Or anyone with any three of these: the stern rail, the drowned bells, drowned villages, a wave tattoo.
+handler_quay: Start with the web search on your laptop. Beatrix Lund is the only passenger, and her booking is online.
 + [You're not coming? #kind:ask]
     handler_quay: I get seasick. I'll be on the other end of your phone.
     -> sail
@@ -37,6 +41,6 @@ Background[assets/backgrounds/rooms/eh_lodge_quay.png]:
 // own line after the last spoken one (on that line itself the chat would close before it shows). They set
 // s_briefing_done and close the chat; handler_quay's conversation_closed mapping then opens the casebook with its
 // key showing (openKey). See README_scenario_design.md, "Ending an opening chat on the casebook".
-Narrator[none]: She sailed that evening, with you aboard. By midnight she was off course again. Your casebook has the four signs, and room for whatever you find.
+Narrator[none]: She sailed that evening, with you aboard. By midnight she was off course again. Your casebook has the three ways to tell, and room for whatever you find.
 # set_global:s_briefing_done:true # exit_conversation
 -> DONE

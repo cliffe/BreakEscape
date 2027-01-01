@@ -113,11 +113,24 @@ function faults(minText) {
         const rs = [...range.getClientRects()], b = el.getBoundingClientRect(), row = el.closest('.ded-book-who').getBoundingClientRect();
         if (!(rs.length === 1 && rs[0].right <= Math.min(b.right, row.right) + 0.5 && rs[0].left >= row.left - 0.5)) bad.push(`name cut ${first}`);
     }
+    // the "more" cue, shown whether or not this case overflows: above the footer's background (6px over its top), off its words and buttons
+    const cue = rootEl.querySelector('.ded-more-cue'), foot = rootEl.querySelector('.ded-book-foot');
+    if (cue && foot && shown(foot)) {
+        const was = cue.hidden;
+        cue.hidden = false;
+        window.scene._deduction._liftMoreCue();
+        const c = cue.getBoundingClientRect();
+        if (!(c.height > 0) || c.top < 0) bad.push('more cue not on screen');
+        if (c.bottom > foot.getBoundingClientRect().top - 6 + 0.5) bad.push('more cue on the footer');
+        const range = document.createRange(); range.selectNodeContents(foot);
+        if ([...range.getClientRects(), ...[...foot.querySelectorAll('button')].map((b) => b.getBoundingClientRect())].some((r) => r.width > 0 && hit(r, c))) bad.push('more cue over footer words or a button');
+        cue.hidden = was;
+    }
     return [...new Set(bad)];
 }
 
 /** Open a page at one size and run every page of the book through faults(). */
-async function walk(w, h) {
+async function walk(w, h, { data = sc, only = null } = {}) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, deviceScaleFactor: 1 });
     const page = await ctx.newPage();
     const errors = [];
@@ -134,8 +147,18 @@ async function walk(w, h) {
         await page.evaluate(() => document.fonts.ready);
         await page.waitForTimeout(150);
         found[name] = await page.evaluate(faults, MIN_TEXT_PX);
+        if (process.env.SHOT_DIR && name === 'person') await page.screenshot({ path: join(process.env.SHOT_DIR, `person_${w}x${h}.png`) });
     };
     try {
+        if (only) {
+            await page.goto('http://h.test/');
+            await page.evaluate(mount, { sc: data, closed: false });
+            await page.evaluate(() => document.fonts.ready);
+            await page.waitForTimeout(300);
+            const extra = await page.evaluate(only);
+            if (process.env.SHOT_DIR) await page.screenshot({ path: join(process.env.SHOT_DIR, `book_${w}x${h}.png`) });
+            return { errors, extra };
+        }
         for (const closed of [false, true]) {
             const tag = closed ? 'closed ' : '';
             await page.goto('http://h.test/');
@@ -159,5 +182,22 @@ for (const [w, h] of SIZES) {
         assert.deepEqual(Object.fromEntries(Object.entries(found).filter(([, bad]) => bad.length)), {}, `faults at ${w}x${h}`);
     });
 }
+
+test('at 1280x800 the column heading "This morning" takes two lines at most and overlaps no row', { skip }, async () => {
+    const long = structuredClone(sc);
+    long.social.deduction.slots[0].short = 'This morning';
+    const { errors, extra } = await walk(1280, 800, { data: long, only: () => {
+        const words = [...document.querySelectorAll('.ded-book-head .ded-slot-short')].find((e) => e.textContent === 'This morning');
+        const range = document.createRange(); range.selectNodeContents(words);
+        const rects = [...range.getClientRects()].filter((r) => r.width > 0);
+        const rows = [...document.querySelectorAll('.ded-book-row')].map((r) => r.getBoundingClientRect());
+        return { lines: new Set(rects.map((r) => Math.round(r.top))).size, rows: rows.length,
+            over: rects.some((a) => rows.some((b) => a.left < b.right && a.right > b.left && a.top < b.bottom - 0.5 && a.bottom > b.top + 0.5)) };
+    } });
+    assert.deepEqual(errors, [], 'no page errors');
+    assert.ok(extra.lines >= 1 && extra.lines <= 2, `lines: ${extra.lines}`);
+    assert.ok(extra.rows > 0, 'rows drawn');
+    assert.equal(extra.over, false, 'heading over a row');
+});
 
 test.after(async () => { if (browser) await browser.close(); });

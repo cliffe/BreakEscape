@@ -130,11 +130,11 @@ module BreakEscape
 
     # Aim-level `scored: false` changes a total only in these: each scores one aim fewer than the old rule.
     # The test_tide_* names here are tide-events demos, whose bonus aim is unscored; eh_lodge has the same hidden aim.
-    ONE_AIM_FEWER = %w[eh_lodge m07_architects_gambit test_tide_caller test_tide_guest test_tide_lights test_tide_queue test_tide_sleepwalker test_topic_clues].freeze
+    ONE_AIM_FEWER = %w[eh02_low_season eh03_dead_reckoning eh_lodge m07_architects_gambit test_tide_caller test_tide_guest test_tide_lights test_tide_queue test_tide_sleepwalker test_topic_clues].freeze
     # A topic-clue case scores two aims only: its verdicts aim and its conclusion aim are both unscored.
     # eh_lodge leaves four unscored: the members' night, stopping the rite (its conclusion), the verdicts and the
-    # hidden tide aim.
-    AIMS_FEWER = Hash.new(1).merge('eh_lodge' => 4, 'test_topic_clues' => 2).freeze
+    # hidden tide aim. eh02_low_season and eh03_dead_reckoning leave three: the night, its ending and the verdicts.
+    AIMS_FEWER = Hash.new(1).merge('eh02_low_season' => 3, 'eh03_dead_reckoning' => 3, 'eh_lodge' => 4, 'test_topic_clues' => 2).freeze
 
     test 'every scenario keeps its aim and task totals, except those with an unscored aim' do
       root = Engine.root.join('scenarios')

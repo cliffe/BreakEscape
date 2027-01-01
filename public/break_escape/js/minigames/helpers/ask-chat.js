@@ -27,6 +27,7 @@
  */
 import { AskMenu, askKey, askNoted } from './ask-menu.js';
 import { gateContextFor, localAsked, refusalText } from './choice-gate.js';
+import { makeCasebookPeekButton } from '../../ui/casebook-peek.js';
 import { fillString } from '../../systems/deduction-strings.js';
 import { syncBeforeFetch } from '../../utils/sync-before-fetch.js';
 
@@ -112,9 +113,20 @@ export class ChatAskMenu {
         const items = this.menu.open();
         if (!items.length) return false;
         this.io.nudge('');
-        this.io.render(items);
+        this._render(items);
         this._showLeft();
         return true;
+    }
+
+    /** A level's items as choices, with the Casebook button after them (owner point 15): the casebook opens over
+     *  this level and closing it comes back to the same choices, nothing asked. No button without a casebook. */
+    _render(items) {
+        this.io.render(items);
+        const box = typeof this.io.box === 'function' ? this.io.box() : null;
+        if (!box || typeof box.appendChild !== 'function') return;
+        const win = this._w();
+        const btn = makeCasebookPeekButton({ doc: win.document || document, w: win, className: this.io.peekClass || '' });
+        if (btn) box.appendChild(btn);
     }
 
     /** The count of questions this speaker will still answer, under a level (the cap is one for person and phone). */
@@ -160,7 +172,7 @@ export class ChatAskMenu {
         const r = this.menu.choose(i);
         if (r.type === 'none') return;
         this.io.nudge('');
-        if (r.type === 'level') { this.io.render(this.menu.items()); this._showLeft(); return; }
+        if (r.type === 'level') { this._render(this.menu.items()); this._showLeft(); return; }
         if (r.type === 'hub') { this.io.restoreHub(); return; }
 
         // r.type === 'ask'. busy is set before the first await, so a second quick tap does nothing.
@@ -187,13 +199,13 @@ export class ChatAskMenu {
                 this._showNoted(r);
             }
             const next = this.menu.afterAnswer(r.about);
-            if (next.type === 'level') { this.io.render(this.menu.items()); this._showLeft(); }
+            if (next.type === 'level') { this._render(this.menu.items()); this._showLeft(); }
             else this.io.restoreHub();
             return;
         }
         // A refusal: its reason as the nudge, and the same level again (plan B 5.2)
         const ctx = askContextFor(this.npcId, this._w());
-        this.io.render(this.menu.items());
+        this._render(this.menu.items());
         this._showLeft();
         this.io.nudge(refusalText(res?.reason, ctx?.gateCtx) || refusalText('request', ctx?.gateCtx));
     }
