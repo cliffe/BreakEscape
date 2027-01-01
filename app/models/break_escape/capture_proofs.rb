@@ -120,6 +120,12 @@ module BreakEscape
       'not_fitted' => 'Nothing of yours is fitted there.'
     }.freeze
 
+    # True while this hideable device is hidden. An item used on an object is not counted: a
+    # mission may give another copy of it.
+    def device_hidden?(item_id)
+      item_id.present? && hidden_devices_for_client.any? { |e| e['item'] == item_id.to_s }
+    end
+
     # POST /inventory action_type 'hide'. Returns { ok: true, hidden: { item, on, room } } (also
     # for an idempotent repeat), or { ok: false, reason:, message: } with a `hidden` entry when
     # the item is already hidden elsewhere. One save!: the plantedItems append and the removal

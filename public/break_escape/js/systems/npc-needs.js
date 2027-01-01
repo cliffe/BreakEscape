@@ -492,6 +492,11 @@ export function seededRoll(seed, npcId, salt = '') {
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+/** A visit cell's id for logs and job.targetId: "cell:<x>,<y>". */
+function visitCellId(c) {
+    return c && Number.isFinite(c.x) && Number.isFinite(c.y) ? `cell:${Math.round(c.x)},${Math.round(c.y)}` : null;
+}
 const round2 = v => Math.round(v * 100) / 100;
 const asList = v => (Array.isArray(v) ? v : (v == null ? [] : [v]));
 
@@ -1652,15 +1657,17 @@ export class NPCNeedsSystem {
      */
     control(npcId, cmd, opts = {}) {
         const s = this.states.get(npcId);
+        // keepSaved (an urgent call): this session changes, the saved hold stays as the mapping left it
+        const save = held => { if (!opts.keepSaved) this._saveHold(npcId, held); };
         if (!s) {
             // A "resume" before the NPC's room has loaded: clear the saved hold, or register puts it back
-            if (cmd === 'resume') this._saveHold(npcId, false);
+            if (cmd === 'resume') save(false);
             return false;
         }
         // needsMinHomeS does not outlast a suspend or a resume
         if (cmd === 'suspend' || cmd === 'suspend_at_post' || cmd === 'resume') { s.homeHold = null; s.fitLeave = null; s.fitAwayUntil = 0; }
         if (cmd === 'suspend_at_post') {
-            this._saveHold(npcId, !opts.walks);
+            save(!opts.walks);
             if (s.scriptSuspended) {
                 s.holdPending = false;
                 this._log(npcId, 'suspended', { reason: 'already' });
@@ -1689,7 +1696,7 @@ export class NPCNeedsSystem {
             if (s.job) this._abortJob(s, 'suspend', { cancel: true });
             s.mode = 'idle';
             s.scriptSuspended = true;
-            if (!opts.restored) this._saveHold(npcId, !opts.walks);
+            if (!opts.restored) save(!opts.walks);
             this._log(npcId, 'suspended', { reason: opts.restored ? 'restored' : 'mapping' });
             return true;
         }
@@ -1697,13 +1704,13 @@ export class NPCNeedsSystem {
             if (s.holdPending) {
                 // Still on the way home: it carries on as a normal return (and may choose again)
                 s.holdPending = false;
-                this._saveHold(npcId, false);
+                save(false);
                 this._log(npcId, 'resumed', { pending: true });
                 return true;
             }
-            if (!s.scriptSuspended) { this._saveHold(npcId, false); return false; }
+            if (!s.scriptSuspended) { save(false); return false; }
             s.scriptSuspended = false;
-            this._saveHold(npcId, false);
+            save(false);
             this._goHome(s);
             this._log(npcId, 'resumed');
             return true;
@@ -2049,6 +2056,16 @@ export class NPCNeedsSystem {
         if (Array.isArray(owner)) return owner;
         if (typeof owner === 'string' && owner) return [owner];
         return [];
+    }
+
+    /**
+     * Own rooms (gate.ownRoom): another guest's room, loaded because the player opened it, is never a
+     * candidate at all (no leashed note, no refusal that ends the search): a guest only considers the
+     * furniture of a room private to him.
+     */
+    _othersOwnRoom(s, o) {
+        if (!o?.roomId || typeof this.world.isOwnRoom !== 'function' || !this.world.isOwnRoom(o.roomId)) return false;
+        return this._roomForbidden(s, o.roomId);
     }
 
     /** Room rules for any object; `private` only for a use (deliveries ignore it, OQ26). */
@@ -2520,7 +2537,7 @@ export class NPCNeedsSystem {
         // hidden object (revealOnGlobal not true), nor a magnet this NPC does not know of or that is
         // gone or empty. quiet: a magnet look that found nothing notes nothing and parks nothing.
         const sat = objects.filter(o => o.affordance && asList(o.affordance.satisfies).includes(name) && o.id !== excludeId && !this._isOff(o)
-            && !this._hidden(o) && !this._magnetBarred(s, o) && !this._otherDesk(s, name, o));
+            && !this._hidden(o) && !this._magnetBarred(s, o) && !this._otherDesk(s, name, o) && !this._othersOwnRoom(s, o));
         const free = sat.filter(o => this._free(s, o));
         // Wanting a shared PC somebody only sits at gets them up, as a refused player does
         if (!quiet) {
@@ -2756,7 +2773,9 @@ export class NPCNeedsSystem {
         const dead = need ? this._deadStation(s, need) : null;
         if (dead) return { reason: 'off', targetId: dead };
         const permitted = sat.filter(o => this._permitted(s, o, true));
-        if (sat.length && !permitted.length) return null;
+        // Only forbidden sources: no park, unless a known room lists the need (a refused source never
+        // ends the search: the trip to that room is still on, BRIEF_FIX3 item 2)
+        if (sat.length && !permitted.length) return need && s.knownRooms && Object.values(s.knownRooms).some(l => l.includes(need)) ? { reason: 'no_source' } : null;
         const sorted = [...permitted].sort((a, b) => {
             const da = Math.hypot(a.x - pos.x, a.y - pos.y), db = Math.hypot(b.x - pos.x, b.y - pos.y);
             return da - db || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
@@ -2943,6 +2962,9 @@ export class NPCNeedsSystem {
             const seq = typeof this.world.gridSeq === 'function' ? this.world.gridSeq() : Infinity;
             if (seq > h.seqAtOpen || this.clockMs - h.openedAt >= OPEN_ROOM_GRID_WAIT_MS) {
                 this._log(id, 'open_room_done', { room: roomId, need: job.need });
+                // The room was open already, so the trip changed nothing: if its source still cannot be
+                // used (a blocked use cell), do not walk to the same door again at once (the live loop)
+                if (h.why === 'already_open') s.cooldowns[`open_room:${roomId}`] = this.clockMs + FAIL_COOLDOWN_MS;
                 this._emit(`npc_visit_done:${id}`, { npcId: id, kind: v.kind, at: { ...v.at }, data: v.data });
                 // only when this NPC opened the door: already_open and player_opened were someone else's doing
                 if (h.why === 'opened' && !h.announced && !h.repeat) { h.announced = true; this._emit(`npc_opened_room:${id}`, { npcId: id, roomId, need: job.need, why: h.why }); }
@@ -3553,13 +3575,77 @@ export class NPCNeedsSystem {
      */
     enqueueVisit(npcId, { kind = 'visit', at, useSeconds, data } = {}) {
         const s = this.states.get(npcId);
-        if (!s || !at || (typeof at.objectId !== 'string' && typeof at.npcId !== 'string')) return false;
-        s.visits.push({ kind, at: { ...at }, useSeconds, data: data ?? null, queuedAt: this.clockMs, triedAt: -Infinity });
-        this._log(npcId, 'visit_queued', { kind, target: at.objectId || at.npcId });
+        const cellOk = at?.cell && Number.isFinite(at.cell.x) && Number.isFinite(at.cell.y);
+        if (!s || !at || (typeof at.objectId !== 'string' && typeof at.npcId !== 'string' && !cellOk)) return false;
+        s.visits.push({ kind, at: { ...at, ...(cellOk ? { cell: { ...at.cell } } : {}) }, useSeconds, data: data ?? null, queuedAt: this.clockMs, triedAt: -Infinity });
+        this._log(npcId, 'visit_queued', { kind, target: at.objectId || at.npcId || visitCellId(at.cell) });
         return true;
     }
 
+    /**
+     * BRIEF_CALLOUT: a guest called out of their own room (npc-own-rooms.js) goes to `at` ({ objectId }
+     * or { cell: {x, y, roomId?} }) and stays `seconds`, ahead of any other queued visit. Visits start
+     * before needsMinHomeS is read, so the time-at-home hold does not apply.
+     */
+    callOutVisit(npcId, at, seconds, { urgent = false, replace = false } = {}) {
+        const s = this.states.get(npcId);
+        if (!s) return false;
+        if (urgent) {
+            // Ahead of everything: a script's hold ends for this session (the saved one stays, so a
+            // reload holds them again), and the job (and an earlier call) is dropped
+            if (s.scriptSuspended || s.holdPending) this.control(npcId, 'resume', { keepSaved: true });
+            s.holdPending = false;
+            s.visits = s.visits.filter(v => !v.data?.callOut);
+            if (s.job) this._abortJob(s, 'called', { cancel: true });
+            this.world.cancelMove(npcId);
+            if (s.mode !== 'frozen') s.mode = 'idle';
+        } else if (replace) {
+            // Another spot for the same call: the walk to the old one is dropped
+            this.callOutDrop(npcId);
+        }
+        const secs = Number(seconds);
+        if (!this.enqueueVisit(npcId, { kind: 'visit', at, useSeconds: Number.isFinite(secs) ? clamp(secs, 0, 600) : undefined, data: { callOut: true } })) return false;
+        s.visits.unshift(s.visits.pop());
+        s.selectRetryAt = 0;
+        return true;
+    }
+
+    /**
+     * BRIEF_CALLOUT urgent: the guest has just been put back on stage where they stand; hold them there
+     * (suspended, not saved: a reload puts them at their usual spot) until a mapping resumes the needs.
+     * The stale `blocked` flag is cleared so the unblock rule does not walk them home first.
+     */
+    callOutHold(npcId) {
+        const s = this.states.get(npcId);
+        if (!s) return false;
+        // Already held by the story (in this session, or saved): that saved hold is the mission's to clear
+        const held = s.scriptSuspended || s.holdPending || this.world.getGlobal?.(needsHoldGlobal(npcId)) === true;
+        this.control(npcId, 'suspend', held ? { keepSaved: true } : { walks: true });
+        // stop where they are: a walk to the door or an earlier call's spot goes no further
+        s.visits = s.visits.filter(v => !v.data?.callOut);
+        this.world.cancelMove(npcId);
+        s.blocked = false;
+        this._log(npcId, 'call_out_held');
+        return true;
+    }
+
+    /** The called guest's walk is dropped where they are (the player is in the way; own rooms). */
+    callOutDrop(npcId) {
+        const s = this.states.get(npcId);
+        if (!s) return;
+        s.visits = s.visits.filter(v => !v.data?.callOut);
+        if (s.job?.visit?.data?.callOut) {
+            this._abortJob(s, 'called', { cancel: true });
+            if (s.mode !== 'frozen') s.mode = 'idle';
+        }
+    }
+
     _visitPlace(s, v) {
+        // A cell (a called guest's spot): stand there; nothing to look up
+        if (v.at.cell) {
+            if (v.at.cell.roomId && this._roomForbidden(s, v.at.cell.roomId)) { v.why = 'room_forbidden'; return null; }
+            return { targetId: visitCellId(v.at.cell), cell: { x: v.at.cell.x, y: v.at.cell.y, ...(v.at.cell.roomId ? { roomId: v.at.cell.roomId } : {}) } };
+        }
         if (v.at.objectId) {
             const obj = this.world.getObject(v.at.objectId);
             // v.why: the last reason no visit could start, read as the reason if the visit times out
@@ -4482,7 +4568,14 @@ export class NPCNeedsSystem {
         }
         // Own-desk work never moves the NPC: seated, its body sits ~30 px off the home cell, and a
         // move would stand it up (goToAndStay unseats)
-        if (dist <= HOME_EPS || (s.atPost && this._atOwnPost(s))) { job.moveId = null; this._arrivals.set(id, { synthetic: true, moveId: null }); return; }
+        if (dist <= HOME_EPS || (s.atPost && this._atOwnPost(s))) {
+            // Already on the spot, but a walk may still be in flight (home, just out of an own room
+            // at this door): stop it, or she strolls off while the job takes her as here
+            // Only a walk this system started: another owner's move (and its arrival callback) and a
+            // patrol carry on
+            if (!s.atPost && this.world.moveOwner?.(id) === 'needs') this.world.cancelMove?.(id);
+            job.moveId = null; this._arrivals.set(id, { synthetic: true, moveId: null }); return;
+        }
         // SIMS-2: stamp this move's id so a stale arrival for a superseded move is ignored.
         const moveId = this._nextMoveId();
         job.moveId = moveId;
@@ -6792,6 +6885,7 @@ export function createEngineWorld() {
         roomIds: () => Object.keys(liveRooms()),
         // Room leash: a loaded room's needsPrivateTo (createRoom keeps it; the bootstrap scenario
         // strips room fields it does not list, so the scenario copy is only a fallback)
+        isOwnRoom(roomId) { return !!W().doorGates?.isOwnRoom?.(roomId); },
         roomPrivateTo(roomId) {
             const v = W().rooms?.[roomId]?.needsPrivateTo ?? W().gameScenario?.rooms?.[roomId]?.needsPrivateTo;
             return Array.isArray(v) ? v : null;
@@ -6985,14 +7079,14 @@ export function createEngineWorld() {
                     // would open for the player for good on her first trip (E-Gate R1 M1).
                     const lockedRoom = p.locked !== false;
                     if (gate || lockedRoom) {
-                        if (!(gate && lockedRoom && this.npcMayUnlock(id, roomId) && this.gateSplits(gateCfg))) continue;
+                        if (!(gate && (lockedRoom || gateCfg?.ownRoom) && (gateCfg?.ownRoom || this.npcMayUnlock(id, roomId)) && this.gateSplits(gateCfg))) continue;
                     }
                     const b = back[p.direction] || [0, 0];
                     const cell = pm.findNearestWalkableWorldCell(wx + b[0] * TILE, wy + b[1] * TILE, 1);
                     if (!cell) continue;
                     const len = this.routeLength(pos, cell, { passGatesFor: id, ...(avoidRooms.length ? { avoidRooms } : {}) });
                     if (len == null) continue;
-                    if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y }, gate, lockedRoom } };
+                    if (!best || len < best.len) best = { len, d: { fromRoom: p.roomId || rid, roomId, x: wx, y: wy, cell: { x: cell.x, y: cell.y }, gate, lockedRoom, ...(gateCfg?.ownRoom ? { ownRoom: true, direction: p.direction } : {}) } };
                 }
             }
             return best ? best.d : null;
@@ -7050,6 +7144,7 @@ export function createEngineWorld() {
         // requires that string on every known-room gate (a cloner alone is an error there), and the
         // server makes the real split call; this only stops the client planning a trip it would refuse.
         gateSplits(cfg) {
+            if (cfg?.ownRoom === true) return true;   // own room: the guest goes offstage (npc-own-rooms.js), the room never loads
             return typeof cfg?.playerMayPassIf === 'string' && cfg.playerMayPassIf !== '';
         },
         // Does the NPC have scenario permission to unlock `roomId`? True when the record's
@@ -7072,6 +7167,15 @@ export function createEngineWorld() {
         // not yet encountered, so the server denies it) settles 'refused' with why 'open_refused',
         // which _advanceOpenRoom fails the job on.
         unlockRoomForNpc(door, id) {
+            // Own room: the guest goes offstage (npc-own-rooms.js). Fail closed: an ownRoom door never
+            // reaches the server unlock below, which would open the room for the player for good.
+            const own = W().npcOwnRooms?.enterFor?.(door, id);
+            if (own) return own;
+            if (door?.ownRoom || W().doorGates?.groupAtPosition?.(door?.x, door?.y)?.cfg?.ownRoom) {
+                const loaded = !!(door?.roomId && W().rooms?.[door.roomId]);
+                return { state: loaded ? 'opened' : 'refused', why: loaded ? 'already_open' : 'own_room_unavailable', npcId: id,
+                    openedAt: loaded ? (W().npcNeedsSystem?.clockMs ?? 0) : null, seqAtOpen: loaded ? this.gridSeq() : null };
+            }
             const h = { state: 'pending', why: null, seqAtOpen: null, openedAt: null, npcId: id };
             const clock = () => W().npcNeedsSystem?.clockMs ?? 0;
             let timer = null;
@@ -7426,6 +7530,10 @@ export function createEngineWorld() {
             const b = behaviour(id);
             const at = b?.npcBodyPos?.();
             return !!(at && b._playerBeside?.(at.x, at.y));
+        },
+        /** Who asked for the walk in flight ('needs', 'walk', ...); undefined: none, or a patrol. */
+        moveOwner(id) {
+            return behaviour(id)?._moveOwner;
         },
         cancelMove(id) {
             W().npcBehaviorManager?.cancelMove?.(id);

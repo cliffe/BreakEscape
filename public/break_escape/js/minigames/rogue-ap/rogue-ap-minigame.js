@@ -231,15 +231,19 @@ export class RogueApMinigame extends MinigameScene {
         const p = this.pane;
         if (!p || !this.more) return false;
         let more = (p.scrollHeight - p.clientHeight - p.scrollTop) > 2;
-        // The Start row is pinned to the pane's foot, so it is always in view: judge by the row above it
-        let last = p.lastElementChild;
-        if (last?.classList?.contains('rogue-ap-start-row')) last = last.previousElementSibling;
-        if (more && last) {
-            // Margin or padding can leave a few pixels to scroll after the last row is fully in view:
-            // nothing is hidden then, so no cue. Skipped when there is no layout (both edges at 0).
-            const lastBottom = last.getBoundingClientRect().bottom;
+        // The Start row is pinned to the pane's foot, so it is always in view and covers what runs under it:
+        // judge the rows above it against its top. All of them: side by side, the note ends lower in the
+        // left column than the page preview that comes after it.
+        let rows = Array.from(p.children || []);
+        const start = rows.find(c => c.classList?.contains('rogue-ap-start-row'));
+        rows = rows.filter(c => c !== start);
+        if (more && rows.length) {
             const paneBottom = p.getBoundingClientRect().bottom;
-            if ((lastBottom || paneBottom) && lastBottom <= paneBottom + 1) more = false;
+            const s = start?.getBoundingClientRect();
+            const boxes = rows.map(c => c.getBoundingClientRect());
+            // A row beside the Start row (the preview, side by side) is cut only by the pane itself
+            const cut = boxes.some(r => r.bottom > (s?.top && !(r.left >= s.right) ? s.top : paneBottom) + 1);
+            if ((paneBottom || boxes.some(r => r.bottom)) && !cut) more = false;
         }
         this.more.hidden = !more;
         return more;
