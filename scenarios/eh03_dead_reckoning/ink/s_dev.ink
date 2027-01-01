@@ -223,7 +223,7 @@ If Dev's one of them, I'll have steered everyone aboard off the captain's line, 
 - (answers)
 + [I'll set your course. #kind:say] -> dev_yes
 + [I'd rather not touch the course. #kind:say] -> dev_no
-+ {not pq_dev_ready and not dev_fought()} [Where should I look for it?]
++ {not pq_dev_ready and not dev_fought() and not dev_where} [Where should I look for it?]
     -> dev_where ->
     -> answers
 
@@ -232,7 +232,7 @@ If Dev's one of them, I'll have steered everyone aboard off the captain's line, 
 {
 - pq_dev_wants == "key_bells": Dev Raman: Try the captain's cabin. That's where I last saw it.
 - pq_dev_wants == "key_towns": Dev Raman: Try the captain's cabin. That's where I last saw it.
-- pq_dev_wants == "int_diving": Dev Raman: Look out on the deck. That's where I last saw it.
+- pq_dev_wants == "int_diving": Dev Raman: Look on the open deck. That's where I last saw it.
 - pq_dev_wants == "int_finds": Dev Raman: Try the radio room. That's where I last saw it.
 - pq_dev_wants == "int_songs": Dev Raman: Try the mess. That's where I last saw it.
 - pq_dev_wants == "int_bottles": Dev Raman: Try the captain's cabin. That's where I last saw it.

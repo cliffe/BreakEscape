@@ -232,7 +232,7 @@ If Conor's one of them, that tone calls up whatever's down there, and nobody ash
 - (answers)
 + [I'll move the set for you. #kind:say] -> conor_yes
 + [I'll leave the radio where it is. #kind:say] -> conor_no
-+ {not pq_conor_ready and not conor_fought()} [Where should I look for it?]
++ {not pq_conor_ready and not conor_fought() and not conor_where} [Where should I look for it?]
     -> conor_where ->
     -> answers
 
@@ -241,7 +241,7 @@ If Conor's one of them, that tone calls up whatever's down there, and nobody ash
 {
 - pq_conor_wants == "key_bells": Conor Devlin: Try the captain's cabin. That's where I last saw it.
 - pq_conor_wants == "key_towns": Conor Devlin: Try the captain's cabin. That's where I last saw it.
-- pq_conor_wants == "int_diving": Conor Devlin: Look out on the deck. That's where I last saw it.
+- pq_conor_wants == "int_diving": Conor Devlin: Look on the open deck. That's where I last saw it.
 - pq_conor_wants == "int_finds": Conor Devlin: Try the radio room. That's where I last saw it.
 - pq_conor_wants == "int_songs": Conor Devlin: Try the mess. That's where I last saw it.
 - pq_conor_wants == "int_bottles": Conor Devlin: Try the captain's cabin. That's where I last saw it.

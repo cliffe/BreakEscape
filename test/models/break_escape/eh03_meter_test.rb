@@ -36,6 +36,10 @@ module BreakEscape
       MARKS.find { |m| condition.to_s.include?("s_sea_#{m}") }
     end
 
+    def stern_lamp?(variant)
+      variant['condition'].to_s.include?('s_fav_luis_done')
+    end
+
     test 'thresholds sit where the plan puts them and hold only the allowed actions' do
       by_id = doom['thresholds'].to_h { |t| [t['id'], t] }
       assert_equal({ 'haze' => 35, 'fog' => 55, 'lost' => 80, 'rite' => 100 }, by_id.transform_values { |t| t['at'] })
@@ -58,21 +62,38 @@ module BreakEscape
 
     test 'sea variants run lost, fog, haze in every room that has them' do
       SEA_ROOMS.each do |r|
-        marks = variants(r).map { |v| sea_mark(v['condition']) }.compact
+        marks = variants(r).reject { |v| stern_lamp?(v) }.map { |v| sea_mark(v['condition']) }.compact
         assert marks.any?, "room #{r} has no sea variant"
         assert_equal marks.sort_by { |m| MARKS.index(m) }, marks, "room #{r} variant order"
         assert_equal marks.uniq, marks, "room #{r} repeats a mark"
       end
     end
 
+    # A favour puts the stern lamp out. First match wins, so its variants come before the plain sea ones, and there is one
+    # for each sea mark and one for a calm sea, each with the same fog as the deck has with the lamp lit.
+    test 'the open deck with the stern lamp out keeps the sea order and the same fog' do
+      with_lamp = data['rooms'].keys.select { |r| variants(r).any? { |v| stern_lamp?(v) } }
+      assert_equal %w[open_deck], with_lamp, 'rooms with a stern lamp variant'
+      out, plain = variants('open_deck').partition { |v| stern_lamp?(v) }
+      assert_equal out, variants('open_deck').first(out.size), 'the stern lamp variants come first'
+      assert_equal MARKS + [nil], out.map { |v| sea_mark(v['condition']) }, 'one per sea mark, then the calm sea'
+      base = data.dig('rooms', 'open_deck', 'lighting')
+      fogs = plain.to_h { |v| [sea_mark(v['condition']), v['fog']] }.merge(nil => base['fog'])
+      out.each do |v|
+        assert_equal fogs[sea_mark(v['condition'])], v['fog'], "fog with the lamp out, sea #{sea_mark(v['condition'])}"
+        assert_equal 1, (base['lights'] - v['lights']).size, 'one lamp is out'
+        assert_empty v['lights'] - base['lights'], 'no lamp is added'
+      end
+    end
+
     # The foredeck's lamps go out in steps in the ending, so it changes lights too: only as part of that sequence
-    # (s_fore_dark), and there lamps may be dropped. The bridge keeps every light.
+    # (s_fore_dark), and there lamps may be dropped. The bridge keeps every light. The open deck's are the stern lamp's.
     test 'variants leave atmosphere alone, and only the bridge and the foredeck change lights' do
       data['rooms'].each do |r, room|
         variants(r).each do |v|
           refute v.key?('atmosphere'), "room #{r} variant sets atmosphere"
           refute v.key?('emitters'), "room #{r} variant sets emitters"
-          next unless v.key?('lights')
+          next if !v.key?('lights') || stern_lamp?(v)
 
           assert_includes %w[bridge foredeck], r, "room #{r} variant sets lights"
           if r == 'foredeck'

@@ -125,7 +125,7 @@ v_fav_plain = {
              { 'type' => 'hint', 'title' => 'Engine room', 'message' => 'The lights dip. The engine keeps its steady beat.' }],
   'conor' => [{ 'type' => 'lighting_dip', 'level' => 0.6, 'ms' => 800 },
               { 'type' => 'hint', 'title' => 'Radio room', 'message' => 'The lights flicker. The radio stays on sixteen.' }],
-  'luis' => [{ 'type' => 'hint', 'title' => 'Mess', 'message' => 'The stern light is still burning. Nothing looks in at the window.' }],
+  'luis' => [{ 'type' => 'hint', 'title' => 'Mess', 'message' => 'The stern light is still burning. The window stays dark.' }],
   'beatrix' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 },
                 { 'type' => 'hint', 'title' => 'Kit', 'message' => 'Lights dipped. No boat out there, though.' }]
 }
@@ -254,7 +254,7 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
 <%# The Mythos assistant: its token count lives in the mythos_tokens global. %>
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "You can learn more attacks aboard." },
 <%# A wrong attack or password never closes an approach (the owner's rule for every Eldritch Hacker mission). %>
   "unlimitedTries": true,
 <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
@@ -889,6 +889,7 @@ v_case = {
       # Off Course: the defaults build a sentence from the label, which reads badly here.
       'askCostLine' => 'Each question pushes us a little further off course.',
       'stayedNoProof' => 'You had no proof on <name>, so we stay off course.',
+      'lastMistakeEnds' => 'ends the voyage',
       'logPickFound' => 'Where <name> was: <found>.',
       'askNoOpener' => "Find something of <name>'s first: look at their things, or search their cabin.",
       'askHeardOnly' => "You've only heard talk about <name>. Find something of <name>'s first: look at their things, or search their cabin.",
@@ -1095,7 +1096,7 @@ v_objs = {
                   'observations' => "The spare master card. #{v_sleeve}" },
                 { 'type' => 'notes', 'id' => 'crew_list', 'name' => 'Crew list', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'text' => v_crew_list, 'observations' => 'The crew list, with certificate dates.' },
-                v_key.call('display_case_key', 'Display case key', v_case_pins, "A small brass key with a tag: Captain's display case."),
+                v_key.call('display_case_key', 'Glass case key', v_case_pins, "A small brass key with a tag: Captain's glass case."),
                 # Kits: finds (plan 2). The copier sets s_has_copier when picked up, so Kit's copy choice shows for any role.
                 # Favours (FB3): the prints kit find went; Conor gives one after his hand-in.
                 { 'type' => 'rfid_cloner', 'id' => 's_found_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
@@ -1108,7 +1109,8 @@ v_objs = {
     # Relics: an open bookcase, and a display case with a key lock (its key in the key cabinet; a pick set opens it too).
     v_box.call('safe', 'captain_bookcase', "Captain's bookcase", 'bookcase', 5.4, 5.0, "The captain's bookcase. It has no lock.",
                [v_relic.call('relic_village', 'Map of the drowned villages', 'A folded map of a coast, with villages the sea has taken marked in red.')]),
-    v_box.call('safe', 'display_case', 'Display case', 'hce_display_case1', 3.4, 5.6, 'A glass display case with a small key lock.',
+    # Named without "display": a container whose name holds a computer word opens as a PC desktop.
+    v_box.call('safe', 'display_case', 'Glass case', 'hce_display_case1', 3.4, 5.6, 'A glass case with a small key lock.',
                [v_relic.call('relic_bell', 'Bell from a drowned chapel', 'A small green bell. A label says it came up from a drowned chapel.'),
                 v_relic.call('relic_bottle_ship', 'Ship in a bottle', 'A tiny three-master in a bottle, rigging and all.')],
                v_key_lock.call('display_case_key', v_case_pins).merge('pickable' => true))
@@ -1203,6 +1205,7 @@ v_objs = {
                                             'value' => 'Your keylogger is on the lead, out of sight. Tap the lead again to take it back.' }],
                 'requiresItem' => 'keylogger', 'consumesItem' => true,
                 'takeBack' => { 'clearGlobal' => 's_mess_pc_bugged' },
+                'affordance' => { 'busyBlocksFitting' => { 'of' => 'mess_pc' } },
                 'requiresItemHint' => 'Just the keyboard lead.',
                 'requiresItemCondition' => 'globalVars.s_mess_pc_bugged !== true',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
@@ -2290,8 +2293,7 @@ end
       { "from": 0, "label": "On line" }, { "from": 35, "label": "Drifting" }, { "from": 55, "label": "Fogbound" },
       { "from": 80, "label": "Lost" }, { "from": 100, "label": "Muster" }
     ] },
-    "strings": { "riseTitle": "Further off course", "fallTitle": "Back towards our line", "summedTitle": "{title}", "cardNext": "Next: {threshold}",
-                 "lastMistakeEnds": "ends the voyage" },
+    "strings": { "riseTitle": "Further off course", "fallTitle": "Back towards our line", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
     "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "What's moved our course",
                      "noCauses": "Nothing you did pushed us off course.", "start": "Already off course when you came aboard.",
                      "go": "GO FORWARD", "below": "Any cultist you haven't caught will be waiting on the foredeck.",
