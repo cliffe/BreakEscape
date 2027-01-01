@@ -115,15 +115,16 @@ test('the Net-mender goes back to his nets about every three minutes', () => {
     }
 });
 
-// Slice 2A: the three shared PCs. Each sees a suspect on social media in every seed's 20 minutes and two or more
-// different ones across the seeds, and every suspect bar the phone-only one signs in at one within 6 minutes of
-// room wake (a phone use does not count).
+// Slice 2A: the three shared PCs. Each sees at least one suspect on social media in every seed's 20 minutes and two
+// or more different ones across the seeds, and every suspect bar the phone-only one signs in at one within 6 minutes
+// of room wake (a phone use does not count). It does not check how long a PC then goes quiet, or that a PC has two
+// users within one seed: the portal PC can have one user and long gaps, and the game tells the player it is slow.
 const SHARED_PCS = ['lodge_portal_pc', 'lodge_bar_pc', 'lodge_catalogue_pc'];
 const SIGN_IN_MAX_S = 360;
 const PHONE_ONLY = 'ded_l_oduya';   // socialPhoneOnly: never signs in at a shared PC
 const TICKS_PER_S = 4;   // the sim log's t counts quarter seconds
 
-test('each shared PC gets regular users, and every suspect who uses them signs in within 6 minutes', () => {
+test('each shared PC has a suspect user in every seed and two across seeds; every suspect bar the phone-only one signs in within 6 minutes', () => {
     const allUsers = new Map(SHARED_PCS.map((pc) => [pc, new Set()]));
     for (const { seed, r } of runs) {
         const uses = r.log.filter((e) => e.ev === 'job_start' && e.need === 'social_media' && SUSPECTS.includes(e.npc) && SHARED_PCS.includes(e.target));
