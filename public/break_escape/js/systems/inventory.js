@@ -1418,8 +1418,16 @@ export async function addToInventory(sprite) {
         const itemData = sprite.scenarioData;
         
         // More robust duplicate check - compare by identifier, or by id/opens_lock if available
-        const heldCopy = window.inventory.items.find(item => {
+        // The key ring is one tray item carrying the first key's data: look at every key on it
+        const held = window.inventory.items.flatMap(item =>
+            item?.scenarioData?.type === 'key_ring' ? (window.inventory.keyRing?.keys || [item]) : [item]);
+        const heldCopy = held.find(item => {
             if (!item || !item.scenarioData) return false;
+            // Keys with no id and no lock are told apart by their cuts, not only by name
+            if (itemData.type === 'key' && !(itemData.id || window.lockRef(itemData))
+                && JSON.stringify(itemData.keyPins || itemData.key_pins) !== JSON.stringify(item.scenarioData.keyPins || item.scenarioData.key_pins)) {
+                return false;
+            }
             
             const existingIdentifier = createItemIdentifier(item.scenarioData);
             if (existingIdentifier === itemIdentifier) {
@@ -1440,7 +1448,12 @@ export async function addToInventory(sprite) {
             return false;
         });
 
-        if (heldCopy) {
+        // The same item (same id) hidden in a plant is still the player's (plant-hiding.js). Not for a
+        // copy the server already holds: the tray follows the server.
+        const hiddenAway = !sprite._restoredFromSave && !sprite._serverAdded && !!itemData.id &&
+            window.plantHiding?.hidden?.has(itemData.id) === true;
+
+        if (heldCopy || hiddenAway) {
             console.log(`Item ${itemIdentifier} (id: ${itemData.id || window.lockRef(itemData) || 'none'}) is already in inventory - removing from environment`);
             
             // Remove from environment even if already in inventory

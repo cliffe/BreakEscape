@@ -775,6 +775,15 @@
   #bond-vis-overlay .bv-footer { display: none; }
 }
 
+/* Upright phones: beside EXIT MISSION the mission name got about eight letters a line and broke
+   inside words. The logo takes the width the name needs (the whole row if it must), and the button
+   drops to the right of the badges, or of its own row where they are hidden. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #bond-vis-overlay .bv-logo { flex: 1 1 auto; }
+  #bond-vis-overlay .bv-header > div[style] { order: 2; flex: 1 1 0; }
+  #bond-vis-overlay .bv-close-btn { order: 3; margin-left: auto; }
+}
+
 /* ── Eldritch Hacker credits (creditsTheme "eldritch") ──────────────────────
    The credits roll over a night sea (js/music/eldritch-sea.js, put on screen by
    eldritch-sea-view.js) in place of the visualiser: only the mission name, the
@@ -795,6 +804,28 @@
   pointer-events: none;
 }
 #bond-vis-overlay:not(.bv-eldritch) .bv-sea { display: none; }
+/* A mission's credits stills (credits-stills.js): over the sea, under the header, controls and credits */
+#bond-vis-overlay.bv-eldritch .bv-stills {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+#bond-vis-overlay.bv-eldritch .bv-still {
+  position: absolute;
+  max-width: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  /* drawn outside the picture, so it never scales it, and off screen where it fills the window */
+  outline: 2px solid #2F6F6A;
+}
+/* the sea goes nearly black behind a still; credits-stills.js fades it with the still */
+#bond-vis-overlay.bv-eldritch .bv-stills-dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+}
 #bond-vis-overlay.bv-eldritch .bv-matrix,
 #bond-vis-overlay.bv-eldritch .bv-logo-sprite,
 #bond-vis-overlay.bv-eldritch .bv-title-block p,

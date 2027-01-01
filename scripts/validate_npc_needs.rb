@@ -68,6 +68,7 @@ module ValidateNpcNeeds
     check_breakable(json, npcs, objs, issues)
     check_phones(json, npcs, objs, issues)
     check_room_tone(json, objs, issues)
+    check_depart_limit(json, npcs, issues)
     issues
   end
 
@@ -1618,6 +1619,34 @@ module ValidateNpcNeeds
     (v.is_a?(Array) ? v : [v]).select { |x| x.is_a?(String) && !x.empty? }
   end
 
+  # needsDepartLimit (scenario level): { count, windowS }, how many needs NPCs may leave their posts
+  # together before the next own-routine leaver waits (systems/npc-needs-depart-limit.js). The engine
+  # treats a bad shape as off, so it is an error here.
+  DEPART_LIMIT_KEYS = %w[count windowS].freeze
+
+  def self.check_depart_limit(json, npcs, issues)
+    return unless json.key?('needsDepartLimit')
+
+    v = json['needsDepartLimit']
+    unless v.is_a?(Hash)
+      issues << "❌ ERROR: needsDepartLimit must be an object { \"count\": 1-50, \"windowS\": seconds above 0, at most 600 }."
+      return
+    end
+    extra = v.keys.reject { |k| DEPART_LIMIT_KEYS.include?(k) || k.start_with?('_') }
+    issues << "❌ ERROR: needsDepartLimit has unknown field(s) #{extra.join(', ')}; only count and windowS." unless extra.empty?
+    c = v['count']
+    unless c.is_a?(Integer) && c.between?(1, 50)
+      issues << '❌ ERROR: needsDepartLimit.count must be a whole number from 1 to 50.'
+    end
+    w = v['windowS']
+    unless w.is_a?(Numeric) && w.positive? && w <= 600
+      issues << '❌ ERROR: needsDepartLimit.windowS must be a number of seconds above 0, at most 600.'
+    end
+    return if npcs.any? { |_room, n| n['needs'].is_a?(Hash) && !n['needs'].empty? }
+
+    issues << '⚠️ WARNING: needsDepartLimit is set but no NPC has needs, so it does nothing.'
+  end
+
   # needsMinHomeS: a stay at home between a job and the next need pick (seconds of the needs clock).
   def self.check_min_home(npc, issues)
     return unless npc.key?('needsMinHomeS')
@@ -1787,7 +1816,11 @@ module ValidateNpcNeeds
       if has_on_use && t1 > T1_WARN_MIN
         issues << "⚠️ WARNING: #{where} need '#{name}' first fires after #{t1.round(1)} min (T1 > #{T1_WARN_MIN.round} min) and the NPC has an onUse hook; lower initial or raise decayPerMin, or a player may never see the beat."
       end
-      targets.each { |t| room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues, known_for?(npc, t.room, name)) }
+      targets.each do |t|
+        next if own_room_of?(json, t.room, nid)   # served offstage by the own-room gate; never walked to
+
+        room_warnings(json, where, "need '#{name}' target '#{t.id}'", t, home_room, issues, known_for?(npc, t.room, name))
+      end
     end
 
     check_known_rooms(json, npc, where, home_room, needs, objs, npcs, issues) if npc.key?('needsKnownRooms')
@@ -1983,6 +2016,16 @@ module ValidateNpcNeeds
     walk.call(json, nil)
   end
 
+  # True when a door into `room` has an ownRoom gate naming the NPC.
+  def self.own_room_of?(json, room, npc_id)
+    json['rooms'].is_a?(Hash) && json['rooms'].values.any? do |r|
+      r.is_a?(Hash) && Array(r['doors']).any? do |d|
+        d.is_a?(Hash) && d['connectedRoom'] == room && d['gate'].is_a?(Hash) && d['gate']['ownRoom'] == true &&
+          list(d['gate']['openFor']).include?(npc_id)
+      end
+    end
+  end
+
   def self.known_for?(npc, room, need)
     k = npc['needsKnownRooms']
     k.is_a?(Hash) && k[room].is_a?(Array) && k[room].include?(need)
@@ -2046,7 +2089,12 @@ module ValidateNpcNeeds
       if npc['eventMappings'].is_a?(Hash) && npc['eventMappings'].values.any? { |m| m.is_a?(Hash) && list(m['unlockDoor']).include?(room) }
         issues << "❌ ERROR: #{tag} relies on an unlockDoor in a hash-shaped eventMappings; the server reads eventMappings as an array only (keyed by index), so it refuses that unlock. Make eventMappings an array."
       end
-      issues << "❌ ERROR: #{tag} is locked; an NPC only opens an unlocked, shut room, unless the NPC has permission (unlockable or an unlockDoor mapping)." if r['locked'] == true && !npc_may_unlock?(npc, room)
+      # An own room (gate.ownRoom naming the NPC): the guest goes in offstage and never asks the
+      # server, so no unlock permission is needed (check_own_rooms errors if one is listed)
+      own_doorway = known_room_doorway_entries(json, room, sources).any? do |d|
+        d['gate'].is_a?(Hash) && d['gate']['ownRoom'] == true && list(d.dig('gate', 'openFor')).include?(npc['id'])
+      end
+      issues << "❌ ERROR: #{tag} is locked; an NPC only opens an unlocked, shut room, unless the NPC has permission (unlockable or an unlockDoor mapping)." if r['locked'] == true && !npc_may_unlock?(npc, room) && !own_doorway
       list.each do |need|
         if !(needs.is_a?(Hash) && needs.key?(need))
           issues << "❌ ERROR: #{tag} lists need '#{need}', which is not one of the NPC's needs."
@@ -2064,6 +2112,10 @@ module ValidateNpcNeeds
       gates = doorway.select { |d| d['gate'].is_a?(Hash) && d['gate']['enabled'] != false }
       if gates.any? { |d| !list(d.dig('gate', 'openFor')).include?(npc['id']) }
         issues << "❌ ERROR: #{tag} has a gated door on the doorway the NPC would use; a gate is the player's to pass, so an NPC not on the gate's openFor may not open it."
+      elsif own_doorway
+        # Own room: check_own_rooms (validate_scenario.rb) holds its rules; the gate always splits
+        # and the client plans the trip from gate.ownRoom alone
+        nil
       elsif !gates.empty? || (r['locked'] == true && npc_may_unlock?(npc, room))
         # The gate/locked-room route takes BOTH halves: the NPC on the gate's openFor and permitted
         # to unlock the room, and a gate that splits the rooms (else her unlock would open the room

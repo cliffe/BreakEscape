@@ -183,8 +183,11 @@ export class NPCGameBridge {
             if (response.success) {
                 console.log(`✅ Server validated NPC unlock: ${npcId} can unlock ${roomId}`);
                 
+                // An own room (gate.ownRoom) the player has not earned: the NPC opening it lets
+                // only the NPC in, so nothing is recorded as unlocked on this page
+                const ownShut = !!window.doorGates?.isOwnRoom?.(roomId) && !window.doorGates?.isEarned?.(roomId);
                 // Update door sprites that lead to this room
-                const doorSprites = this._findAllDoorSpritesForRoom(roomId);
+                const doorSprites = ownShut ? [] : this._findAllDoorSpritesForRoom(roomId);
                 if (doorSprites.length > 0) {
                     console.log(`🚪 Found ${doorSprites.length} door sprite(s) to update`);
                     doorSprites.forEach(doorSprite => {
@@ -196,12 +199,12 @@ export class NPCGameBridge {
                 }
 
                 // Update scenario and runtime data
-                if (window.gameScenario && window.gameScenario.rooms && window.gameScenario.rooms[roomId]) {
+                if (!ownShut && window.gameScenario && window.gameScenario.rooms && window.gameScenario.rooms[roomId]) {
                     window.gameScenario.rooms[roomId].locked = false;
                     console.log(`🔓 Unlocked room ${roomId} in gameScenario`);
                 }
 
-                if (window.rooms && window.rooms[roomId]) {
+                if (!ownShut && window.rooms && window.rooms[roomId]) {
                     window.rooms[roomId].locked = false;
                     console.log(`🔓 Unlocked room ${roomId} in runtime rooms`);
                 }

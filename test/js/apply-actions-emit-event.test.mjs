@@ -48,3 +48,12 @@ test('searchTapped: true marks the event', () => {
     applyActions([act], { source: 'deduction_server', searchTapped: true });
     assert.deepEqual(emitted, [['lodge_settle_beaten:ded_l_x', { source: 'deduction_server', searchTapped: true }]]);
 });
+
+test('callOut is the payload of a call_out event only; source still wins; a non-object is ignored', () => {
+    emitted.length = 0;
+    applyActions([{ type: 'emit_event', event_name: 'call_out:ana', callOut: { to: 'desk', staySeconds: 9, source: 'spoof' } }]);
+    applyActions([{ type: 'emit_event', event_name: 'call_out:ben', callOut: ['no'], data: { urgent: true } }]);
+    applyActions([{ type: 'emit_event', event_name: 'x', callOut: { a: 1 }, data: { b: 2 } }]);
+    assert.deepEqual(emitted, [['call_out:ana', { to: 'desk', staySeconds: 9, source: 'scenario' }],
+        ['call_out:ben', { source: 'scenario' }], ['x', { source: 'scenario' }]]);
+});

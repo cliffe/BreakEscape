@@ -185,7 +185,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
     ~ quayle_tide_noted = true
     Prof. Harriet Quayle: The windows are weeping. This building does that at spring tides, and tonight isn't one.
 - else:
-    Prof. Harriet Quayle: {&The library is the only quiet room tonight. I can't blame you for coming back.|Back among the books. Mind the armchair. It's mine.|Returned? The lecture hall must be worse than I thought.}
+    Prof. Harriet Quayle: {&Back again? I'll take that as a compliment.|You again. The lecture must be worse than I thought.|Still here? Good. Members' Night needs the company.}
 }
 -> topics
 
@@ -220,7 +220,7 @@ Prof. Harriet Quayle: You assaulted me, and you were wrong. Leave me be. #delive
     ~ se_influence(5, "talk")
 }
 Prof. Harriet Quayle: Reef surveys, and one slide of the speaker's boat. The boat got the applause.
-Prof. Harriet Quayle: I introduced him, then retired in here. My knees and the hall chairs are no longer on speaking terms.
+Prof. Harriet Quayle: I introduced him, then retired to the library. My knees and the hall chairs are no longer on speaking terms.
 -> hub.topics
 
 === quayle_talk_society ===
@@ -484,3 +484,12 @@ Prof. Harriet Quayle: So anyone could ring up as me. She ought to ring me back o
 === function quayle_done() ===
 // A public act has happened: the quest hand-in revealed them, or they were accused (beaten/wronged).
 ~ return pq_ded_l_quayle_revealed or pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged
+
+// Office life exchange (scenario "exchanges" on ded_l_quayle, with ded_l_hargreaves): played once at a chatter spot, heard_quayle_hargreaves_busy marks it.
+// Unprefixed lines are Quayle's; the partner's lines carry the partner's id. True at any point in the evening: the hall cake stand is never taken away.
+=== quayle_hargreaves_busy ===
+ded_l_hargreaves: Is there always cake on Members' Night?
+Never. It's to impress the guests.
+ded_l_hargreaves: Then I'll have a slice while it lasts.
+Leave one for me, dear.
+-> END

@@ -679,7 +679,7 @@ Client only:
 | field | where | meaning | default |
 |---|---|---|---|
 | `captureProof` | npc | list of one or more proofs; any one holding is enough (schema 4954) | none |
-| proof `{planted, on?}` | proof | server saw the item leave the inventory at that object, or a hide of a `hideable` item (no `on`), or `on` a jack a foothold came from | |
+| proof `{planted, on?, inRoom?, whileGlobals?}` | proof | server saw the item leave the inventory at that object, or a hide of a `hideable` item (no `on`), or `on` a jack a foothold came from | |
 | proof `{dropped}` | proof | server accepted a player drop of that item (must be `droppable`) | |
 | proof `{session}` | proof | someone signed in at that sign-in PC | |
 | `addCapture.proof` | npc mapping | shorthand, counted for the account whose username equals `address`, else the carrying NPC (schema 5127) | |
@@ -693,7 +693,9 @@ Client only:
 **Events.** None specific.
 **Validator.** `scripts/validate_capture_log.rb` (called at `validate_scenario.rb:8815`). Errors: two routes writing the same `targetId` (line 30); `proof` on an `add_capture` action ("put it on the account holder as captureProof", 77); a shorthand resolving to no account holder (91); a proof of unknown shape (161); `planted` naming no item (172) or no object taking it (180, 207); `dropped` naming a non-`droppable` item (216); `session` naming no sign-in PC (221); `captureProof` on an NPC with no account (241); empty list (246); a scenario that declares proofs where an account that opens something has none (297). Warnings: session proof also holding for another account (230); object asks for the item by type or name (201); capture writes a non-password secret (269); proof set but password opens nothing (280); capture route and password with no proof where none is declared (300).
 **Shown in.** `lab_physical_pentest` (best demo), `test_access_devices`, `test_access_networks`, `test_access_keyring`, `test_capture_log`, `test_secret_leaks`; `demo_access_tour` uses `proof`.
-**Known limits.** A reload keeps the proof (server state); taking a planted device back does not undo it. No backlog entry found.
+**Narrowing a planted proof.** `inRoom` (room id) and `whileGlobals` (`{ name: value }`) make it hold only while the server's record puts the item in that room and the stored globals match. With either set, the jack-foothold route is not used. **The device's place is checked by the server. The cloning flag is written by the browser**: it is a synced global, so a player who edits their own game can set it. That limit is accepted; see N8.
+
+**Known limits.** A reload keeps the proof (server state). Taking a planted device back does not undo a capture already stored as proven (`latched_proof?`, only for a `hideable.retrievable` item).
 **Plan vs code.** None found.
 **Unverified.** `docs/achitechture/PHYSICAL_PENTEST_FEEDBACK_PLAN_ENGINE.md` section 6 not re-read.
 
@@ -1413,6 +1415,8 @@ The full demo is `scenarios/test_access_devices/scenario.json.erb:85-215`.
 **Unverified.** Behaviour of the key minigame in join mode; the rogue AP console was not live-tested.
 
 **Techniques on a machine with no accounts (EH1).** A weakness reached over a network may say `grants: {"record": true}`, for a device with nothing to sign in to, such as a printer. Using the fitting card is written down on the server (`opsUsed`, the knack record and the log) and the player is told that it worked on this machine; no session, sign-in or keyring entry is made, and every check of an ordinary use still applies. A weakness or decoy may also carry `unconfirmed` (under 160 characters): the finding says this until the player has checked it, and `summary` is not sent before then. Give it to every finding on a host or to none, or the difference can show which is the decoy (the validator warns). Demo: the Raffle printer in `scenarios/test_eh_laptop`.
+
+**Moving the rogue AP between rooms.** `hideable.retrievable` adds the take-back (`POST /inventory`, `action_type: "retrieve"`) and `hideable.roomGlobal` names the room for mapping conditions. A `captureProof` with `inRoom` and `whileGlobals` releases a password only for the room the device sits in. The room comes from the server's record of the hide. The cloning flag (`cloneGlobals`) is written by the browser and can be forged by a player who edits their own game. Test mission: `scenarios/test_rogue_wifi`.
 
 ### N9 Port security
 **One line.** `portSecurity: true` on a jack makes the switch refuse every device: no foothold, the device stays in the inventory, and a message names the fix.
