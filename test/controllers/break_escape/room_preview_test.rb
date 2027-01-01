@@ -261,5 +261,41 @@ module BreakEscape
       assert_response :success
       assert_equal [], Array(game.reload.player_state['encounteredNPCs'])
     end
+
+    test 'outdoor doorway: the next outdoor area answers as a preview and writes nothing' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      before = snapshot(game)
+      preview(game, 'slip')
+      assert_response :success
+      body = JSON.parse(response.body)
+      assert_equal true, body['preview']
+      assert_equal false, body['promoted']
+      assert_includes JSON.generate(body['room']), '"sam"'
+      assert_equal before, snapshot(game)
+      assert_equal [], Array(game.player_state['encounteredNPCs'])
+      refute_includes game.player_state['unlockedRooms'], 'slip'
+    end
+
+    test 'outdoor doorway: locked, indoor and two-doorways-away rooms are forbidden' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      before = snapshot(game)
+      %w[shed store stairs].each do |room|
+        preview(game, room)
+        assert_response :forbidden, room
+      end
+      assert_equal before, snapshot(game)
+    end
+
+    test 'outdoor doorway: forbidden without the setting' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor(opt_in: false))
+      preview(game, 'slip')
+      assert_response :forbidden
+    end
+
+    test 'outdoor doorway: the setting opens no plain GET' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      get room_game_url(game, room_id: 'slip'), as: :json
+      assert_response :forbidden
+    end
   end
 end

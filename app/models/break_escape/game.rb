@@ -955,6 +955,34 @@ module BreakEscape
       false
     end
 
+    # Outdoor doorways (outdoorLoadAhead): the area behind a plain doorway between two outdoor rooms
+    # may be previewed from the side the player has reached. One doorway only, never through a lock,
+    # second step, gate, or (until unlocked) a person or story condition. Pure, like the walk above.
+    def outdoor_doorway_previewable?(room_id)
+      return false unless scenario_data.is_a?(Hash) && scenario_data['outdoorLoadAhead'] == true
+      return false unless room_id.is_a?(String) && outdoor_room?(room_id)
+      return false if room_second_step?(room_id)
+
+      unless room_unlocked?(room_id)
+        room = room_data(room_id)
+        return false if room['locked'] || room.key?('npcUnlockRequires') || room.key?('access')
+      end
+      return true if room_reached_durably?(room_id)
+
+      neighbour_room_ids(room_id).any? do |near|
+        room_reached_durably?(near) && outdoor_room?(near) &&
+          !edge_door_gated?(near, room_id) && !edge_door_gated?(room_id, near)
+      end
+    end
+
+    # True for a room with at least one open side (systems/outdoor-rooms.js openSidesOf).
+    def outdoor_room?(room_id)
+      room = room_data(room_id)
+      outdoor = room.is_a?(Hash) ? room['outdoor'] : nil
+      sides = outdoor.is_a?(Hash) ? outdoor['openSides'] : nil
+      sides.is_a?(Array) && (sides & %w[north south east west]).any?
+    end
+
     def room_preload_enabled?(override = false)
       return true if override && !Rails.env.production?
 

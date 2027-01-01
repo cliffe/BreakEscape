@@ -105,5 +105,73 @@ module BreakEscape
       game.previewable_room?('annexe')
       assert_equal before, [game.reload.player_state, game.updated_at]
     end
+
+    def outdoor(unlocked = %w[quay], opt_in: true)
+      scenario = RoomPreviewScenario.outdoor(opt_in: opt_in)
+      yield scenario['rooms'] if block_given?
+      build(scenario, unlocked)
+    end
+
+    test 'outdoor doorway: an unlocked outdoor room next to a reached outdoor room' do
+      game = outdoor
+      assert game.outdoor_doorway_previewable?('slip')
+      assert game.outdoor_doorway_previewable?('yard')
+      refute game.previewable_room?('slip'), 'the roomPreload walk is unchanged'
+    end
+
+    test 'outdoor doorway: off without the setting, or when it is not exactly true' do
+      refute outdoor(opt_in: false).outdoor_doorway_previewable?('slip')
+      scenario = RoomPreviewScenario.outdoor.merge('outdoorLoadAhead' => 'true')
+      refute build(scenario, %w[quay]).outdoor_doorway_previewable?('slip')
+    end
+
+    test 'outdoor doorway: indoor, unknown, locked and two-doorways-away rooms are refused' do
+      game = outdoor
+      %w[store shed stairs nowhere].each { |id| refute game.outdoor_doorway_previewable?(id), id }
+      refute game.outdoor_doorway_previewable?(nil)
+      refute game.outdoor_doorway_previewable?('')
+    end
+
+    test 'outdoor doorway: an outdoor room entered from indoors is not asked for' do
+      scenario = RoomPreviewScenario.outdoor.merge('startRoom' => 'store')
+      game = build(scenario, %w[store])
+      refute game.outdoor_doorway_previewable?('slip'), 'the only reached neighbour is indoors'
+    end
+
+    test 'outdoor doorway: empty or unknown open sides do not count, on either room' do
+      refute outdoor { |r| r['slip']['outdoor']['openSides'] = [] }.outdoor_doorway_previewable?('slip')
+      refute outdoor { |r| r['slip']['outdoor']['openSides'] = ['up'] }.outdoor_doorway_previewable?('slip')
+      refute outdoor { |r| r['quay']['outdoor']['openSides'] = [] }.outdoor_doorway_previewable?('slip')
+    end
+
+    test 'outdoor doorway: a gate on either room of the edge blocks it' do
+      near = outdoor { |r| r['quay']['doors'] = [{ 'connectedRoom' => 'slip', 'gate' => { 'openFor' => [] } }] }
+      refute near.outdoor_doorway_previewable?('slip')
+      far = outdoor { |r| r['slip']['doors'] = [{ 'connectedRoom' => 'quay', 'gate' => { 'openFor' => [] } }] }
+      refute far.outdoor_doorway_previewable?('slip')
+    end
+
+    test 'outdoor doorway: secondStep is refused, npcUnlockRequires and access until unlocked' do
+      refute outdoor { |r| r['slip']['secondStep'] = { 'kind' => 'code' } }.outdoor_doorway_previewable?('slip')
+      refute outdoor(%w[quay slip]) { |r| r['slip']['secondStep'] = { 'kind' => 'code' } }
+        .outdoor_doorway_previewable?('slip')
+      { 'npcUnlockRequires' => { 'task' => 't' }, 'access' => [] }.each do |key, value|
+        refute outdoor { |r| r['slip'][key] = value }.outdoor_doorway_previewable?('slip'), key
+        assert outdoor(%w[quay slip]) { |r| r['slip'][key] = value }.outdoor_doorway_previewable?('slip'), key
+      end
+    end
+
+    test 'outdoor doorway: a room already reached is served, a locked one only once unlocked' do
+      assert outdoor(%w[quay shed]).outdoor_doorway_previewable?('shed')
+      assert outdoor(%w[quay slip]).outdoor_doorway_previewable?('stairs')
+      assert outdoor.outdoor_doorway_previewable?('quay')
+    end
+
+    test 'outdoor doorway: writes nothing' do
+      game = outdoor
+      before = [game.player_state.deep_dup, game.updated_at]
+      game.outdoor_doorway_previewable?('slip')
+      assert_equal before, [game.reload.player_state, game.updated_at]
+    end
   end
 end

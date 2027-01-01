@@ -15,6 +15,32 @@ module RoomPreviewScenario
   MUG = { 'type' => 'dirty_mugs1', 'id' => 'office_mugs', 'name' => 'Abandoned Mugs',
           'takeable' => true, 'needsTag' => 'dirty_mugs', 'position' => { 'x' => 4, 'y' => 7 } }.freeze
 
+  # Outdoor doorways (outdoorLoadAhead): quay (start) has a plain doorway to slip and a locked one to
+  # shed. Beyond the slip is `stairs` (two doorways from the quay); `store` is indoors. `yard` is a
+  # further doorway off the quay, for a test to add a condition to.
+  def outdoor(opt_in: true)
+    room = lambda do |connections, extra = {}|
+      { 'type' => 'room_office', 'connections' => connections, 'outdoor' => { 'openSides' => ['east'] },
+        'objects' => [], 'npcs' => [] }.merge(extra)
+    end
+    scenario = {
+      'scenario_brief' => 'Outdoor doorway probe',
+      'startRoom' => 'quay',
+      'rooms' => {
+        'quay' => room.call({ 'south' => 'slip', 'north' => 'shed', 'west' => 'yard' }),
+        'slip' => room.call({ 'north' => 'quay', 'south' => 'store', 'west' => 'stairs' },
+                            'npcs' => [{ 'id' => 'sam', 'displayName' => 'Sam', 'npcType' => 'person',
+                                         'position' => { 'x' => 4, 'y' => 4 } }]),
+        'shed' => room.call({ 'south' => 'quay' }, 'locked' => true, 'lockType' => 'key', 'requires' => 'shed_key'),
+        'yard' => room.call({ 'east' => 'quay' }),
+        'stairs' => room.call({ 'east' => 'slip' }),
+        'store' => { 'type' => 'room_office', 'connections' => { 'north' => 'slip' }, 'objects' => [], 'npcs' => [] }
+      }
+    }
+    scenario['outdoorLoadAhead'] = true if opt_in
+    scenario
+  end
+
   def chain(opt_in: true, ward: false)
     scenario = {
       'scenario_brief' => 'Room preview probe',
