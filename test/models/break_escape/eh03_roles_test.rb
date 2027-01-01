@@ -210,12 +210,20 @@ module BreakEscape
       assert_equal [%w[s_found_revolver key_cabinet]], guns.map { |item, where| [item['id'], where] }
     end
 
-    test 'each tool a role brings can also be found, and a suspect holds one only as a thank-you' do
+    test 'the cabinet holds the copier, Conor and Joan give the other tools, and a suspect holds one only as a thank-you' do
       finds = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
-      assert_equal %w[fingerprint_kit key_cabinet], finds['s_found_prints']
       assert_equal %w[rfid_cloner key_cabinet], finds['s_found_copier']
-      assert_equal %w[keylogger conor_toolbox], finds['s_found_logger']
       assert_equal({ 's_has_copier' => true }, object('s_found_copier').dig('onPickup', 'setVariable'))
+      loose = placed.select { |_, where| %w[key_cabinet conor_toolbox].include?(where) }
+      assert_empty loose.select { |item, _| %w[fingerprint_kit keylogger].include?(item['type']) }.map { |item, _| item['id'] }
+      data['playerRoles'].each do |role|
+        own = role['items'].map { |i| i['type'] }
+        { 'fingerprint_kit' => 'conor', 'keylogger' => 'joan' }.each do |tool, giver|
+          next if own.include?(tool)
+
+          assert(npc(giver)['itemsHeld'].to_a.any? { |i| i['type'] == tool }, "#{role['id']} cannot get a #{tool}")
+        end
+      end
       SUSPECTS.each do |id|
         held = npc(id)['itemsHeld'].to_a.select { |i| TOOLS.include?(i['type']) }
         held.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], "#{id}: #{i['id']}") }
@@ -276,19 +284,18 @@ module BreakEscape
       assert_ink(/\A\{ cap_range_told: -> hub \}\n#set_global:cap_range_told:true\n~ cap_range_told = true\nCaptain: /, start)
     end
 
-    test "the engine room takes the master card, the card Kit wears (no item) or Luis's pass card" do
+    test 'the engine room takes the master card or the card Kit wears (no item)' do
       kit = npc('kit')
       assert_not_empty kit_card_id
       assert_equal false, kit['staff']
       assert_empty((kit['itemsHeld'] || []).select { |i| i['type'] == 'keycard' }.map { |i| i['id'] })
       room = data['rooms']['engine_control']
       assert_equal 'rfid', room['lockType']
-      assert_equal 3, Array(room['requires']).size
+      assert_equal 2, Array(room['requires']).size
       # Compared without printing: card ids are a secret.
       assert(room['requires'].include?(kit_card_id), "engine_control does not take Kit's card")
       master = npc('captain')['itemsHeld'].find { |i| i['id'] == 'master_card' }['card_id']
-      pass = npc('luis')['itemsHeld'].find { |i| i['id'] == 'gift_steward_card' }['card_id']
-      assert(room['requires'].sort == [master, kit_card_id, pass].sort, 'engine_control takes some other card')
+      assert(room['requires'].sort == [master, kit_card_id].sort, 'engine_control takes some other card')
     end
 
     test "the con artist's copy of Kit's card opens engine control, and nothing opens it without one" do
@@ -457,7 +464,7 @@ module BreakEscape
     end
 
     test 'found tools a role may already hold are one per type, and the cabinet says what opens it' do
-      %w[s_found_prints s_found_copier s_found_revolver s_found_logger].each do |id|
+      %w[s_found_copier s_found_revolver].each do |id|
         assert_equal true, object(id)['onePerType'], id
       end
       warded = object('key_cabinet')['wardedMessage']
