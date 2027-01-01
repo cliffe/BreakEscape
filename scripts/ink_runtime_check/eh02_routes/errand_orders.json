@@ -17,7 +17,7 @@
   {"talk":"samira","picks":["I found your"]},
   {"answer":{"pq_v_samira_handed":true}},
   {"talk":"samira","picks":["I found your"]},
-  {"tags":{"quest:v_samira":2,"give_item:keylogger:v_reward_logger":1}},
+  {"tags":{"quest:v_samira":2,"give_item:keylogger:v_reward_logger":0}},
   {"expect":{"pq_v_samira_handed":true}},
   {"notOffered":["I found your"]},
   {"note":"rhys"},

@@ -19,7 +19,7 @@ VAR pq_v_colin_wronged = false
 VAR pq_v_colin_lost = false
 VAR pq_v_colin_refused = ""
 
-// Kits: this role starts with picks, so his thank-you is a keylogger
+// Kits: this role starts with picks, so he thanks them and gives nothing (no second set, no keylogger)
 VAR v_role_examiner = false
 
 // Story state
@@ -52,6 +52,9 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
+=== function has_picks() ===
+~ return v_role_examiner
+
 // The relic he asked for, by its plain name.
 === function relic_name() ===
 {
@@ -77,8 +80,8 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
 { pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen: -> after_found_out }
-{ pq_v_colin_handed and not colin_done() and not colin_reward_got and not colin_reward_told: -> reward_again }
-{ pq_v_colin_handed and not colin_done() and colin_reward_got and not colin_cleared_seen: -> after_cleared }
+{ pq_v_colin_handed and not colin_done() and not has_picks() and not colin_reward_got and not colin_reward_told: -> reward_again }
+{ pq_v_colin_handed and not colin_done() and (colin_reward_got or has_picks()) and not colin_cleared_seen: -> after_cleared }
 { pq_v_colin_lost and not colin_lost_seen and not colin_done(): -> after_lost }
 { not v_colin_saw_ko and others_down() and not colin_done(): -> saw_ko }
 // Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once he has been
@@ -111,7 +114,7 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 // Ask about, then the relic slot (ask, then hand-in once held, then gone), the story mark, his once-only choice, the exit.
 + {not colin_done()} [Ask about... #kind:ask #ask_about] -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_colin_handed and not colin_done() and not colin_reward_got} [What was it you wanted to give me? #kind:ask]
++ {pq_v_colin_handed and not colin_done() and not has_picks() and not colin_reward_got} [What was it you wanted to give me? #kind:ask]
     -> colin_gift ->
     -> hub.topics
 + {not colin_done() and pq_v_colin_wants == "" and not pq_v_colin_handed} [Anything I can find for you? #kind:help] -> relic_ask
@@ -174,7 +177,7 @@ Colin Thwaite: Might be. #quest_ask:v_colin
 ->->
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
-// The thanks and the tool are the same whatever his role; a reveal follows. "kept" means he wasn't handed it.
+// The thanks is the same whatever his role; the picks only for a role without a set; a reveal follows. "kept" means he wasn't handed it.
 === give ===
 Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 {
@@ -210,9 +213,8 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 // Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
 === colin_gift ===
 ~ colin_reward_got = true
-{
-- v_role_examiner: Colin Thwaite: Have this. Somebody left it down here, and it's not mine. #give_item:keylogger:v_reward_logger_colin
-- else: Colin Thwaite: Take these picks; I'm forever locking the keys in the van. #give_item:lockpick:v_reward_pick
+{not has_picks():
+    Colin Thwaite: Take these picks; I'm forever locking the keys in the van. #give_item:lockpick:v_reward_pick
 }
 ->->
 

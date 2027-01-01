@@ -25,9 +25,6 @@ VAR samira_met = false
 VAR samira_speech_done = false
 VAR samira_caught_done = false
 VAR samira_found_done = false
-VAR samira_reward_got = false
-// The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
-VAR samira_reward_told = false
 VAR samira_lost_seen =false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
@@ -94,7 +91,6 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
 {pq_v_samira_revealed: -> found_out}
 {pq_v_samira_lost and not samira_lost_seen: -> after_lost}
-{pq_v_samira_handed and not samira_reward_got and not samira_reward_told: -> reward_again}
 {not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once she has beaten the player.
 {
@@ -119,10 +115,6 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 = topics
 + [Ask about... #kind:ask #ask_about]
     -> hub
-// A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_samira_handed and not samira_reward_got} [What was it you had for me? #kind:ask]
-    -> samira_gift ->
-    -> hub.topics
 + {pq_v_samira_wants == "" and not pq_v_samira_handed} [Anything I can find for you? #kind:help]
     -> relic_ask
 + {pq_v_samira_wants != "" and not pq_v_samira_handed and pq_v_samira_ready} [I found your {relic_name()}. #kind:show]
@@ -183,7 +175,8 @@ Samira Haddad: Funny you should ask. #quest_ask:v_samira
 // One tap: the engine's hand-over popup (questConfirm "vouch") is the only warning. The #quest tag rides on a spoken
 // reaction line (README "A tool as the thank-you"): on a line with no text, ink would build the next line before the
 // server answers. That line shows before the popup, so it reads right whether she is handed it or not.
-// Only a real hand-in (pq_v_samira_handed) brings the thanks and the tool, the same whatever her role, then any reveal.
+// Only a real hand-in (pq_v_samira_handed) brings the thanks, the same whatever her role, then any reveal. No gift:
+// the keylogger she once gave is now the housekeeper's favour (approaches plan 4).
 // Kept at the popup: pq_v_samira_refused is "kept", and the choice comes back while she still wants it held.
 === quest_give ===
 Samira Haddad: You found it? Oh, let's see. #quest:v_samira
@@ -214,22 +207,7 @@ Samira Haddad: Hang on to it a minute; I can't think straight just now.
 - pq_v_samira_wants == "int_songs": Samira Haddad: A concertina, and it still wheezes, oh, thank you!
 - else: Samira Haddad: Oh, thank you, love.
 }
--> samira_gift ->
 ->->
-
-// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
-=== samira_gift ===
-~ samira_reward_got = true
-Samira Haddad: A coach passenger left this gadget behind; it logs typing, apparently. #give_item:keylogger:v_reward_logger
-->->
-
-// The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
-// The gift itself is the choice in topics, which stays until it is taken.
-=== reward_again ===
-~ back = 0
-~ samira_reward_told = true
-Samira Haddad: Before I forget, I've something for you, for finding it.
--> hub.topics
 
 // Where the thing she asked for was last seen (the relics never move).
 === relic_where ===

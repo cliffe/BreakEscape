@@ -35,6 +35,12 @@ VAR doom_threshold_squall = false
 VAR v_zadok_rain_said = false
 VAR v_hk_rain_said = false // Synced scenario global (her bark mapping sets it too)
 VAR v_hk_squall_said = false
+// Her one favour (approaches plan 4), scenario globals so a reload keeps them: she asks the player to check the
+// fire door on the back stairs; her room_entered:landing_3 mapping sets v_hk_door_checked once asked; then she
+// gives her one keylogger (itemsHeld v_hk_logger). No quest, no guest named.
+VAR v_hk_door_asked = false
+VAR v_hk_door_checked = false
+VAR v_hk_logger_given = false
 
 === start ===
 { hk_met: -> hub }
@@ -66,6 +72,17 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 + [I've a question about one of the rooms. #kind:ask] -> rooms
 + {not hk_key_lent} [Could I borrow your master key? #kind:ask] -> key_ask
 * {hk_key_lent} [Thanks for the key. #kind:say] -> key_again
++ {not v_hk_door_asked} [Anything I can do for you? #kind:help]
+    ~ v_hk_door_asked = true
+    Housekeeper: You could check the fire door on the back stairs is shut. It bangs all night in this wind.
+    -> hub
++ {v_hk_door_asked and not v_hk_door_checked} [Which door was it? #kind:ask]
+    Housekeeper: The fire door on the back stairs, love. Through the door at the end.
+    -> hub
++ {v_hk_door_checked and not v_hk_logger_given} [The fire door's shut. #kind:say]
+    ~ v_hk_logger_given = true
+    Housekeeper: Bless you. Here, a keylogger. It came in a box of old office cables, and it's no use to me. #give_item:keylogger:v_hk_logger
+    -> hub
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation

@@ -20,7 +20,7 @@ VAR pq_v_grace_wronged = false
 VAR pq_v_grace_lost = false
 VAR pq_v_grace_refused = ""
 
-// Kits: these roles start with a print kit, so her thank-you is a keylogger
+// Kits: these roles start with a print kit, so she thanks them and gives nothing (no second kit, no keylogger)
 VAR v_role_examiner = false
 VAR v_role_private_eye = false
 
@@ -49,6 +49,9 @@ VAR pq_v_lorna_wronged = false
 
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
+
+=== function has_kit() ===
+~ return v_role_examiner or v_role_private_eye
 
 // The relic she asked for, by its plain name.
 === function relic_name() ===
@@ -95,7 +98,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
 {pq_v_grace_lost and not grace_lost_seen: -> after_lost}
-{pq_v_grace_handed and not grace_reward_got and not grace_reward_told: -> reward_again}
+{pq_v_grace_handed and not has_kit() and not grace_reward_got and not grace_reward_told: -> reward_again}
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once she has beaten the player.
 {
@@ -121,7 +124,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 + [Ask about... #kind:ask #ask_about]
     -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_grace_handed and not grace_reward_got} [You said you had something for me? #kind:ask]
++ {pq_v_grace_handed and not has_kit() and not grace_reward_got} [You said you had something for me? #kind:ask]
     -> grace_gift ->
     -> hub.topics
 + {pq_v_grace_wants == "" and not pq_v_grace_handed} [Anything I can find for you? #kind:help]
@@ -175,7 +178,7 @@ Grace Adeyemi: There is one thing. #quest_ask:v_grace
 -> hub
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
-// The thanks and the tool are the same whatever her role; a reveal follows. "kept" means she wasn't handed it.
+// The thanks is the same whatever her role; the print kit only for a role without one; a reveal follows. "kept" means she wasn't handed it.
 === quest_give ===
 Grace Adeyemi: Really? Show me. #quest:v_grace
 {
@@ -211,9 +214,8 @@ Grace Adeyemi: Not now; I'll take it in a little while.
 // Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
 === grace_gift ===
 ~ grace_reward_got = true
-{
-- v_role_examiner or v_role_private_eye: Grace Adeyemi: Have this keylogger. Someone tried to use it on my laptop. #give_item:keylogger:v_reward_logger_grace
-- else: Grace Adeyemi: Have this dusting kit; the lab sent two. It lifts prints off anything. #give_item:fingerprint_kit:v_reward_prints
+{not has_kit():
+    Grace Adeyemi: Have this dusting kit; the lab sent two. It lifts prints off anything. #give_item:fingerprint_kit:v_reward_prints
 }
 ->->
 

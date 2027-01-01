@@ -224,12 +224,11 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 # has set pq_v_<g>_handed (the relic hand-in). The revolver stays in lost property.
 v_gate = ->(g, item) { item.merge('giveRequires' => { 'serverGlobal' => "pq_v_#{g}_handed" }) }
 v_rewards = {
-  # A role that starts with the tool is given a keylogger instead (used up in play, so a second is worth having).
-  'colin' => [v_gate.call('colin', v_pick.merge('id' => 'v_reward_pick', 'onePerType' => true)),
-              v_gate.call('colin', v_logger.merge('id' => 'v_reward_logger_colin'))],
-  'grace' => [v_gate.call('grace', v_prints.merge('id' => 'v_reward_prints', 'onePerType' => true)),
-              v_gate.call('grace', v_logger.merge('id' => 'v_reward_logger_grace'))],
-  'samira' => [v_gate.call('samira', v_logger.merge('id' => 'v_reward_logger'))],
+  # A role that starts with the tool gets thanks and no gift (their ink says nothing of one). The keylogger is the
+  # housekeeper's favour, not a guest's (approaches plan 4); Samira's favour gives the relic's clue only.
+  'colin' => [v_gate.call('colin', v_pick.merge('id' => 'v_reward_pick', 'onePerType' => true))],
+  'grace' => [v_gate.call('grace', v_prints.merge('id' => 'v_reward_prints', 'onePerType' => true))],
+  'samira' => [],
   'lorna' => [v_gate.call('lorna', { 'type' => 'key', 'id' => 'v_reward_master_key', 'opens_lock' => 'master_key', 'name' => 'Copy of the master key',
                                      'takeable' => true, 'keyPins' => v_master_pins, 'observations' => 'A copy of the master key for the guest rooms and the staff room.' })],
   'rhys' => [v_gate.call('rhys', { 'type' => 'key', 'id' => 'v_reward_locker_key', 'opens_lock' => 'locker_key', 'name' => 'Staff locker key',
@@ -360,7 +359,10 @@ v_rewards = {
     "village_grade": "",
     "village_lost_ids": "",
     "v_wronged_n": 0,
-    "v_standing_n": 0
+    "v_standing_n": 0,
+    "v_hk_door_asked": false,
+    "v_hk_door_checked": false,
+    "v_hk_logger_given": false
   },
   "exportGlobals": ["village_grade", "village_lost_ids", "lore_f_deep_ones"],
 <%# Readers for the topic clues: the dealer appends one row per guest to each at creation (the door log shows only
@@ -1347,7 +1349,9 @@ end
           "voice": { "name": "Sulafat", "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.", "language": "en-GB" },
           "nonCombatant": true,
           "itemsHeld": [ { "type": "key", "id": "master_key", "opens_lock": "master_key", "name": "Housekeeping master key", "takeable": true,
-            "keyPins": <%= v_master_pins.to_json %>, "observations": "A master key for the guest rooms and the staff room." } ],
+            "keyPins": <%= v_master_pins.to_json %>, "observations": "A master key for the guest rooms and the staff room." },
+            <%# Approaches plan 4: her one favour (the back stairs fire door) gives this, once. %>
+            <%= v_logger.merge('id' => 'v_hk_logger').to_json %> ],
           "behavior": { "patrol": { "enabled": true, "speed": 40, "waypointMode": "sequential",
             "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 }, { "x": 7, "y": 3, "dwellTime": 4000 } ] } },
           <%# The storm at 35: Zadok's warning reaches a player who never goes to the kitchen or talks to her again (text only). %>
@@ -1362,7 +1366,11 @@ end
             { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
               "condition": "globalVars.doom_threshold_rain === true && globalVars.doom_threshold_squall !== true && globalVars.v_zadok_rain_said !== true && globalVars.v_hk_rain_said !== true",
               "bark": "Zadok says he's off home if it gets any worse.",
-              "setGlobal": { "v_hk_rain_said": true }, "applyOnShow": true }
+              "setGlobal": { "v_hk_rain_said": true }, "applyOnShow": true },
+            <%# Her favour: once she has asked, walking through to the back stairs (where the fire door is) counts as checking it. %>
+            { "eventPattern": "room_entered:landing_3", "onceOnly": true,
+              "condition": "globalVars.v_hk_door_asked === true && globalVars.v_hk_door_checked !== true",
+              "setGlobal": { "v_hk_door_checked": true } }
           ] }
       ],
       "objects": [
