@@ -89,7 +89,7 @@ end
 v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
 %>
 {
-  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course. Five people could be behind it, and at least one of them is a cultist who answers to something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a marked black stone. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.",
+  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. Who counts as a cultist, as your casebook has it: Anyone carrying a carved stone weight: black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.",
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -325,7 +325,9 @@ v_gifts = {
     "s_standing_n": 0,
     "s_altar_n": 0,
     "s_rite_stopped": "",
-    "s_none_stopped": false
+    "s_none_stopped": false,
+    "s_fore_dark": 0,
+    "s_fore_free": 0
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
 <%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
@@ -392,7 +394,7 @@ v_tc_text = {
   'int_bottles' => ['Builds ships in bottles.', 'Ships in bottles; tweezers and patience.', 'I build ships in bottles.', 'ships in bottles'],
   'int_lighthouses' => ['Photographs old lighthouses.', 'Old lighthouses. Photographs every one.', 'Old lighthouses. I photograph them.', 'old lighthouses'],
   'int_charts' => ['Collects old sea charts.', 'Old sea charts. Boxes of them.', "Old sea charts. I've boxes of them.", 'old sea charts'],
-  'key_pendant' => ['Keeps a marked black stone out of sight.', 'A black stone, cut all over with small marks.', 'A marked black stone, a family thing.', 'a marked black stone'],
+  'key_pendant' => ['Keeps a carved stone weight out of sight.', 'A carved stone weight, kept in a pocket.', 'A carved stone weight, a family thing.', 'a carved stone weight'],
   'key_medal' => ['Has a lifeboat medal.', 'A lifeboat medal, from years back.', 'My lifeboat medal, from years back.', 'a lifeboat medal'],
   'key_tattoo' => ['Has a wave tattooed on one wrist.', 'A wave, tattooed on one wrist.', 'Had this wave tattoo done years back.', 'a wave tattoo'],
   'bel_coin' => ['Carries an old coin from a wreck.', 'An old coin from a wreck. For luck.', 'An old wreck coin, for luck.', 'an old wreck coin'],
@@ -569,7 +571,7 @@ v_ot_sets = {
     'bel_whistle' => "Pinned up: a snapshot of them with a bosun's whistle on a cord."
   },
   'drawer' => {
-    'key_pendant' => 'At the back, wrapped in a cloth: a black stone weight, cut all over with small marks.',
+    'key_pendant' => 'At the back, wrapped in a cloth: a carved stone weight, black, cut all over with small marks.',
     'key_medal' => 'At the back, wrapped in a cloth: a lifeboat medal in its box.',
     'key_tattoo' => 'At the back, wrapped in a cloth: a snapshot of their wave tattoo.',
     'bel_coin' => 'At the back, wrapped in a cloth: an old coin from a wreck.',
@@ -581,7 +583,7 @@ v_ot_sets = {
   },
   # SB4: Dev's document case, a second gold-rule route (his break-in, the phone, opens only by dusting).
   'papers' => {
-    'key_pendant' => 'In with the papers: a photo of them holding a black stone cut all over with small marks.',
+    'key_pendant' => 'In with the papers: a photo of them holding a carved stone weight.',
     'key_medal' => 'In with the papers: a photo of them being given a lifeboat medal.',
     'key_tattoo' => 'In with the papers: a photo of them with a fresh wave tattoo.',
     'bel_coin' => 'In with the papers: a photo of them holding an old wreck coin.',
@@ -718,7 +720,7 @@ v_case = {
       'int_bottles' => { 'slot' => 'interests', 'label' => 'Ships in bottles', 'icon' => 'bottle-ship' },
       'int_lighthouses' => { 'slot' => 'interests', 'label' => 'Lighthouses', 'icon' => 'lighthouse' },
       'int_charts' => { 'slot' => 'interests', 'label' => 'Old sea charts', 'icon' => 'sea-chart' },
-      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Marked black stone', 'icon' => 'eh-relic-stone', 'count' => 1 },
+      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Carved stone weight', 'icon' => 'eh-relic-stone', 'count' => 1 },
       'key_medal' => { 'slot' => 'belongings', 'label' => 'Lifeboat medal', 'icon' => 'lifeboat-medal', 'count' => 3 },
       'key_tattoo' => { 'slot' => 'belongings', 'label' => 'Wave tattoo', 'icon' => 'relic-wave-tattoo', 'count' => 1 },
       'bel_coin' => { 'slot' => 'belongings', 'label' => 'Wreck coin', 'icon' => 'relic-coin' },
@@ -729,7 +731,7 @@ v_case = {
       'bel_whistle' => { 'slot' => 'belongings', 'label' => "Bosun's whistle", 'icon' => 'bosun-whistle' }
     },
     'profiles' => [
-      { 'id' => 'line1', 'label' => 'The stone', 'text' => 'Anyone with a marked black stone.',
+      { 'id' => 'line1', 'label' => 'The stone', 'text' => 'Anyone with a carved stone weight.',
         'rule' => { 'has' => 'key_pendant' } },
       { 'id' => 'line2', 'label' => 'The bells',
         'text' => 'Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out.',
@@ -1107,16 +1109,14 @@ v_objs = {
       'apCaptureLog' => [
         { 'global' => 's_ap_join_beatrix', 'text' => "B. Lund's phone joined the copy at the mess PC. No sign-in page to show her, so nothing was typed.", 'npcId' => 'beatrix' },
         { 'global' => 's_ap_join_luis', 'text' => "L. Ferreira's phone joined the copy at the galley tablet. No sign-in page to show him, so nothing was typed.", 'npcId' => 'luis' },
-        { 'global' => 's_ap_conor_left', 'text' => "C. Devlin's phone joined, saw a sign-in page, and left.", 'npcId' => 'conor' },
+        { 'global' => 's_ap_conor_left', 'text' => "C. Devlin's phone joined, saw a sign-in page, and left. He runs this Wi-Fi. His cabin may be an easier way in.", 'npcId' => 'conor' },
         { 'global' => 's_ap_kit_idle', 'text' => "K. Barlow's phone joined the copy while he sorted the bosun's locker, and sat there. Nothing typed.", 'npcId' => 'kit' },
-        { 'global' => 's_ap_miss_dev', 'text' => "Dev came through. His phone wasn't with him.", 'npcId' => 'dev' },
+        { 'global' => 's_ap_miss_dev', 'text' => "Dev came through. His phone wasn't with him. It's by the wheel on the bridge; its lock screen may be an easier way in.", 'npcId' => 'dev' },
         { 'global' => 's_ap_caught_beatrix', 'text' => 'B. Lund typed a user name and password into the sign-in page.', 'npcId' => 'beatrix' },
         { 'global' => 's_ap_caught_luis', 'text' => 'L. Ferreira typed a user name and password into the sign-in page.', 'npcId' => 'luis' },
         # When people stop moving late, say plainly that the copy can catch nobody now.
         { 'global' => 's_down_luis', 'text' => "L. Ferreira is down. He won't be going online again tonight.", 'npcId' => 'luis' },
         { 'global' => 's_down_beatrix', 'text' => "B. Lund is down. She won't be going online again tonight.", 'npcId' => 'beatrix' },
-        { 'global' => 's_luis_forward', 'text' => "L. Ferreira has gone forward. He won't be going online in the mess now.", 'npcId' => 'luis' },
-        { 'global' => 's_beatrix_forward', 'text' => "B. Lund has gone forward. She won't be going online in the mess now.", 'npcId' => 'beatrix' },
         { 'global' => 's_cap_forward', 'text' => "The crew have stopped what they were doing. Nobody is going online any more, so the copy can't catch anyone now." },
         { 'global' => 's_all_hands', 'text' => "All hands are called. Nobody is going online any more, so the copy can't catch anyone now." }
       ] }
@@ -1215,12 +1215,12 @@ v_objs['cabin_dev'] << v_box.call('safe', 'case_dev', "Dev's document case", 'br
 # and about 1.3 tiles clear of the side-wall spot near (4.06, 4.45) where another branch puts boots and a key box.
 v_conor_case_mac = 'C4:7D:4F:2A:91:0E'
 v_objs['cabin_conor'] << v_box.call('safe', 'case_conor', "Conor's document case", 'briefcase1', 3.05, 5.25,
-                                    "Conor's document case, shut with a Bluetooth padlock: no keyhole, no dial. It opens from a phone or a scanner held close.",
+                                    "Conor's document case, shut with a Bluetooth padlock: no keyhole, no dial. Switch on a Bluetooth scanner beside it, then tap it. The captain carries one.",
                                     [{ 'type' => 'notes', 'id' => 'papers_conor', 'name' => 'Papers', 'takeable' => false,
                                        'readable' => true, 'noticeStyle' => 'paper',
                                        'observations' => 'His papers, in a folder.', 'text' => 'Officer papers.' }],
                                     { 'lockType' => 'bluetooth', 'mac' => v_conor_case_mac, 'requires' => v_conor_case_mac,
-                                      'lockedHint' => 'A Bluetooth padlock. It opens from a phone or a scanner held close.' })
+                                      'lockedHint' => 'A Bluetooth padlock. Switch on a Bluetooth scanner beside it, then tap it. The captain carries one.' })
 # Beatrix's camera bag code (a year): her photo by the bunk.
 v_objs['cabin_beatrix'] << v_note.call('first_camera_photo', 'Photo by the bunk', "Me with my first camera, summer of #{v_bag_pin}.",
                                        'An old photo of a girl with a camera, in a frame by the bunk.', 3.6, 3.2, 'hce_phd_frame1')
@@ -1514,8 +1514,9 @@ end
             <%= v_ap_on = "#{v_ap_here} && globalVars.s_ap_portal_signin === true"
                 ([{ 'eventPattern' => 'npc_used:bosun_locker', 'condition' => "#{v_ap_here} && globalVars.s_ap_kit_idle !== true",
                     'setGlobal' => { 's_ap_kit_idle' => true } }] +
-                [['s_ap_conor_left', 28000], ['s_ap_miss_dev', 35000]].flat_map { |g, ms|
-                  cond = "#{v_ap_on} && globalVars.#{g} !== true"
+                [['s_ap_conor_left', 28000, 'conor'], ['s_ap_miss_dev', 35000, 'dev']].flat_map { |g, ms, who|
+                  # FX3: only while that person is up and about (not knocked out, not forward).
+                  cond = "#{v_ap_on} && globalVars.#{g} !== true && globalVars.s_down_#{who} !== true && globalVars.s_#{who}_forward !== true"
                   [{ 'eventPattern' => 'global_variable_changed:s_ap_twin_crew', 'condition' => cond, 'onceOnly' => true, 'delayMs' => ms, 'setGlobal' => { g => true } },
                    { 'eventPattern' => 'global_variable_changed:s_ap_portal_signin', 'condition' => cond, 'onceOnly' => true, 'delayMs' => ms, 'setGlobal' => { g => true } },
                    { 'eventPattern' => 'game_loaded', 'condition' => cond, 'delayMs' => ms, 'setGlobal' => { g => true } }]
@@ -1565,7 +1566,7 @@ end
               "text": <%= "Ship login, bridge and engine PCs: #{v_ship_login}".to_json %> },
 <%# Approaches (PAGE_eh03 change 5): given with her card (s_captain.ink, card). Only Conor's document case answers it. %>
             { "type": "bluetooth_scanner", "id": "cap_bt_scanner", "name": "Bluetooth scanner", "takeable": true,
-              "observations": "A handheld Bluetooth scanner. Held close to a Bluetooth lock, it can open it." }
+              "observations": "A handheld Bluetooth scanner. Switch it on beside a Bluetooth lock, then tap the lock." }
           ] }
       ],
       "objects": <%= v_objs['captain_cabin'].to_json %>
@@ -1784,6 +1785,7 @@ end
   "creditsTheme": "eldritch",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "Dead Reckoning",
+  "endChoices": { "nextMission": "eh04_rlyeh" },
   "creditsOverlay": { "name": "Eldritch Hacker: Cthulhu Below", "operation": "DEAD RECKONING", "ticker": ["NIGHT CROSSING", "OFF COURSE", "NO BOTTOM FOUND"] },
   "music": {
     "events": [
