@@ -501,9 +501,9 @@ Delphine Oduya: Who's caught your eye?
 
 === oduya_fav_undone ===
 { player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
-    Delphine Oduya: The flood alarm by the vestry door is still on. Silence it and the first-aid tin is yours.
+    Delphine Oduya: The flood alarm in the Great Hall is still on. Silence it and the first-aid tin is yours.
 - else:
-    Delphine Oduya: The flood alarm by the vestry door is still on. Silence it and the print kit is yours.
+    Delphine Oduya: The flood alarm in the Great Hall is still on. Silence it and the print kit is yours.
 }
 + [I'll do that first. #kind:say]
     // After an earlier no, this is the yes.
