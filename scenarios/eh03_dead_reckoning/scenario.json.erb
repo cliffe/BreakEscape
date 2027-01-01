@@ -2021,7 +2021,11 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                      { 'eventPattern' => 'room_entered:foredeck', 'condition' => "globalVars.ship_grade === '#{grade}' && #{cond}", 'onceOnly' => true,
                        'delayMs' => v_fore_fate_ms, 'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => msg }] }
                    end
-                 }).map(&:to_json).join(",\n            ") %>
+                 }).map(&:to_json).join(",\n            ") %>,
+<%# PHONE_SHIP, appended last (check_mapping_index_drift): tell the player once who is in their phone. s_water_told is set by
+    both ways out of the opening on the quay, so every player gets this. It follows the water text. %>
+            { "eventPattern": "global_variable_changed:s_water_told", "condition": "value === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 12000, "waitUntilIdle": true, "message": "Kit, Luis, Joan and the captain are in your phone. Ring them if you like, but not from where they can see you." } }
           ] },
 <%# Phone calls (PHONE_SHIP): four of the crew are in the player's phone from the start. Same in every game. inRoom is the
     room-record id of the person rung; displayName and voice match that record. %>
