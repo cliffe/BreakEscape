@@ -197,6 +197,15 @@ test('buzz: a bubble and no hold; nothing for the gone; a knocked-out body only 
     assert.deepEqual(w.pm.buzz('ana'), { refused: 'hostile' });
 });
 
+test('a buzz during a read or a call leaves their picture alone', () => {
+    const w = world();
+    w.pm.start('ana', { kind: 'read', ms: 60000, owner: 'm' });
+    const before = w.pm.bubbles();
+    w.pm.buzz('ana');
+    assert.equal(before.length, 1);
+    assert.deepEqual(w.pm.bubbles(), before);
+});
+
 test('the muffled buzz: filter values, slowed, own channel, effects volume and mute', () => {
     assert.equal(muffledCutoff({ npcRoom: 'a', playerRoom: 'a' }), 900);
     assert.equal(muffledCutoff({ npcRoom: 'a', playerRoom: 'b', openDoor: 0.4 }), 900);
@@ -446,7 +455,8 @@ function heard({ playerRoom = 'hall', door = null, connections = { east: 'office
         });
         w.pm.scene = { sound: { mute: false, play() {} }, cache: { audio: { exists: () => true, get: () => null } } };
         w.pm.buzz('ana', { sound });
-        const v = w.pm._officeVisuals().playLog.at(-1).volume;
+        const { volume: v, cutoff } = w.pm._officeVisuals().playLog.at(-1);
+        heard.cutoffs = { ...heard.cutoffs, [sound]: cutoff };
         window.gameScenario = window.outdoorRooms = window.lightingSystem = window.soundManager = null;
         return v;
     });
@@ -458,3 +468,9 @@ test('phone sounds: a shut door as before', () => assert.deepEqual(heard({ door:
 test('phone sounds: silent from a room that is not joined', () => assert.deepEqual(heard({ connections: {} }), [0, 0]));
 test('phone sounds: 0.7 through an outdoor open join', () => assert.deepEqual(heard({ connections: {}, join: true }), [0.32, 0.32]));
 test('phone sounds: darkness does not silence them', () => assert.deepEqual(heard({ dark: true }), [0.32, 0.32]));
+test('the muffled buzz: clear through an outdoor open join, dull through a shut door', () => {
+    heard({ connections: {}, join: true });
+    assert.equal(heard.cutoffs.muffled_buzz, 900);
+    heard({ door: { open: false } });
+    assert.equal(heard.cutoffs.muffled_buzz, 450);
+});

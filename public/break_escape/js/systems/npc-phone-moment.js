@@ -50,6 +50,7 @@
  * `roomVisible = true` on itself while it does, so the bubble still draws.
  */
 import { NpcOfficeVisuals, openDoorHearing } from './npc-office-visuals.js';
+import { joinedByOpenJoin } from './room-hearing.js';
 import { isGone } from '../utils/phaser-alive.js';
 
 export const CALL_HOLD_CAP_MS = 120000;
@@ -264,10 +265,10 @@ export class NpcPhoneMoment {
 
     bubbles() {
         const out = [];
-        for (const [npcId, rec] of this.active) {
-            if (!this.buzzes.has(npcId)) out.push({ npcId, picture: PICTURES[rec.handle.kind] });
+        for (const [npcId, rec] of this.active) out.push({ npcId, picture: PICTURES[rec.handle.kind] });
+        for (const npcId of this.buzzes.keys()) {
+            if (!this.active.has(npcId)) out.push({ npcId, picture: PICTURES.call });   // a buzz never changes what they're seen doing
         }
-        for (const npcId of this.buzzes.keys()) out.push({ npcId, picture: PICTURES.call });
         return out;
     }
 
@@ -290,7 +291,8 @@ export class NpcPhoneMoment {
         if (sound === 'muffled_buzz') {
             const playerRoom = w.currentPlayerRoom;
             const openDoor = openDoorHearing(b.roomId, playerRoom, w.rooms, w.gameScenario?.rooms?.[playerRoom]?.connections);
-            const cutoff = muffledCutoff({ npcRoom: b.roomId, playerRoom, openDoor });
+            const cutoff = muffledCutoff({ npcRoom: b.roomId, playerRoom,
+                openDoor: joinedByOpenJoin(playerRoom, b.roomId) ? 1 : openDoor });
             return visuals.playAt('phone_vibrate', sprite.x, sprite.y, b.roomId, { npcId, sound, cutoff, rate: BUZZ_RATE },
                 { channel: 'buzz', ...carry, synth: volume => this._muffled(scene, volume, cutoff) });
         }

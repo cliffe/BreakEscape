@@ -242,6 +242,19 @@ test('off screen, or a refused start: sent with no shrink', async () => {
     }
 });
 
+test('a message with nobody in view does not use up the read view', async (t) => {
+    clock(t);
+    const a = world({ onScreen: false });
+    await a.tap();
+    assert.ok(!a.inst._messageSent);
+    const b = world();
+    const sending = b.tap();
+    await tick();
+    assert.equal(b.inst._messageSent, true);
+    b.listeners['npc_phone_moment_ended:nadia']({ owner: 'message:nadia_phone' });
+    await sending;
+});
+
 test('closed part way: sent once, nothing typed into the closed thread, the view goes', async (t) => {
     clock(t);
     const a = world();

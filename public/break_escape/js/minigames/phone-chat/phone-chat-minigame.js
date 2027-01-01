@@ -2796,14 +2796,13 @@ export class PhoneChatMinigame extends MinigameScene {
             return { refused: true };
         }
         this.ui?.elements?.messagesContainer?.querySelector?.('.phone-seen-notice')?.remove();
-        const first = !this._messageSent;
-        this._messageSent = true;
-        return { read: first && answer.handle ? answer : null };
+        return { read: !this._messageSent && answer.handle ? answer : null };
     }
 
     /** Shrink the phone while they read: until Back, the read's end or READ_VIEW_MS. */
     _watchRead(npcId, { personId }) {
         if (!this.container || !this.gameState?.isActive || !isOnScreen(personId)) return Promise.resolve();
+        this._messageSent = true;   // shown once per opening; a message with nobody in view doesn't use it up
         const name = this._shownName(window.npcManager?.getNPC?.(npcId));
         const event = `npc_phone_moment_ended:${personId}`;
         return new Promise((resolve) => {
