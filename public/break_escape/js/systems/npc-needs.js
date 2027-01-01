@@ -761,6 +761,9 @@ export class NPCNeedsSystem {
             prevMode: null,
             job: null,
             atPost: true,
+            // NB1: set when a walk home that never left the post (atPost true) gave up away from it;
+            // atPost goes false so it is not counted at its post, and getting home again is not a return
+            homeNoTrip: false,
             // Real leaves so far (2.10, slice 11): salts the left-behind roll. Resets with the state
             // on reload. leftItems: items this NPC left at its post on the current leave.
             leaveCount: 0,
@@ -1002,6 +1005,7 @@ export class NPCNeedsSystem {
         s.holdPending = false;   // held by the script now: a later "resume" must free it
         s.atPost = false;
         s.caughtEmitted = true;   // the walk back from a scripted move is not a return to be caught at
+        s.homeNoTrip = false;     // NB1: a script move is its own case, as before
         this._arrivals.delete(npcId);
         this._log(npcId, 'suspended', { reason: 'script' });
     }
@@ -2139,7 +2143,8 @@ export class NPCNeedsSystem {
                     this._moveForPhase(s);
                 }
             } else if (s.mode === 'returning') {
-                this._goHome(s, { stayPut: s.atPost });   // at its post: the own-desk returning tick
+                // at its post: the own-desk returning tick; a real walk home with atPost true (NB1) goes on
+                this._goHome(s, { stayPut: s.atPost && !s.returnMoveId });
             }
             return;
         }
@@ -2171,15 +2176,20 @@ export class NPCNeedsSystem {
             s.returnAbandons = 0;
             if (!s.atPost) {
                 s.atPost = true;
-                this._log(id, 'returned_post');
-                this._emit(`npc_returned_post:${id}`, { npcId: id, ...this._playerProximity(id) });
-                this._collectLeftItems(s);
+                if (s.homeNoTrip) s.homeNoTrip = false;   // NB1: never left, so no return and nothing to collect
+                else {
+                    this._log(id, 'returned_post');
+                    this._emit(`npc_returned_post:${id}`, { npcId: id, ...this._playerProximity(id) });
+                    this._collectLeftItems(s);
+                }
             }
             if (s.holdPending) { this._finishHold(s, 'at_post'); return; }
         }
 
-        // Walking home and not getting anywhere (stopped to face the player): carry on
-        if (s.mode === 'returning' && !s.atPost) {
+        // Walking home and not getting anywhere (stopped to face the player): carry on. NB1: a walk
+        // home that never left the post (unblocked or resumed while standing off it) keeps atPost
+        // true and yields too; its move id marks it (the own-desk stayPut return has none)
+        if (s.mode === 'returning' && (!s.atPost || s.returnMoveId)) {
             const pending = s.holdPending;
             this._watchReturn(s, pos);
             // A final return_abandoned held a pending "suspend_at_post" here: nothing more this tick
@@ -4588,7 +4598,10 @@ export class NPCNeedsSystem {
             // the target, not the job's kind; _atOwnPost stays `use` only for the wind-up and
             // stayPut decisions. The player at the desk was already checked this tick, by the
             // per-tick check on a goto_target walk to the own post in tick().
-            if (!s.atPost && this._targetsOwnPost(s)) {
+            if (!s.atPost && this._targetsOwnPost(s) && s.homeNoTrip) {
+                s.atPost = true;
+                s.homeNoTrip = false;   // NB1: never left, so not a return
+            } else if (!s.atPost && this._targetsOwnPost(s)) {
                 s.atPost = true;
                 this._log(id, 'returned_post');
                 this._emit(`npc_returned_post:${id}`, { npcId: id, ...this._playerProximity(id) });
@@ -5584,6 +5597,9 @@ export class NPCNeedsSystem {
             : st ? { x: st.x, y: st.y, nx: st.nx, ny: st.ny } : { x: pos.x, y: pos.y };
         const player = typeof this.world.playerBlocks === 'function' && !!this.world.playerBlocks(s.npcId);
         this.world.cancelMove(s.npcId);
+        // NB1: a walk home that never left the post gave up away from it: not at its post now, so the
+        // re-plans below run; getting home later is not a return (homeNoTrip) and nobody is caught
+        if (s.atPost) { s.atPost = false; s.homeNoTrip = true; s.caughtEmitted = true; }
         s.mode = 'idle';
         s.returnMoveId = null;
         s.returnWatch = null;
