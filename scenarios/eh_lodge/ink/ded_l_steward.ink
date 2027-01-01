@@ -387,7 +387,8 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
 {
 - gwen_mail_back_open():
     ~ n = n + 1
-- not gwen_food: // asked once only
+// Food: asked once only.
+- not gwen_food:
     ~ n = n + 1
 }
 { ded_l_steward_burned:
