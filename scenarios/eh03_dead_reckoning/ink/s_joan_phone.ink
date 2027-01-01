@@ -76,7 +76,7 @@ Joan Kettering: Good. Keep it that way and we'll get on fine.
     -> dials
 + {not c_running} [How's she running tonight? #kind:ask]
     ~ c_running = true
-    Joan Kettering: Sweet as anything. Hear that hum? No, you can't, you're on the phone.
+    Joan Kettering: Sweet as anything. She likes the cold better than I do.
     -> warm
 + [I'll let you get on. #kind:leave]
     -> bye

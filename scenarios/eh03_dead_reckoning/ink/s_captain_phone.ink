@@ -62,7 +62,7 @@ Captain: Good. That's how it should be. Go on.
 = warm
 + [Could you give the nod from there, so I needn't come up? #kind:ask]
     #exit_conversation
-    Captain: No, and it's nothing you said. On my ship, say-so is given face to face, to everyone. Come to my cabin.
+    Captain: No, and it's nothing you said. I give my say-so face to face, and that goes for everyone. Come to my cabin.
     -> DONE
 + {se_intel_s_captain_cabinet and not c_cabinet} [Kit says anything odd from the cabins ends up in your key cabinet. #kind:say]
     -> cabinet
@@ -77,5 +77,5 @@ Captain: Good. That's how it should be. Go on.
 
 = bye
 #exit_conversation
-Captain: Then it waits. Carry on.
+Captain: Very good. Carry on.
 -> DONE

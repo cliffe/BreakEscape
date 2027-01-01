@@ -37,7 +37,7 @@ VAR c_night = false
     -> DONE
 - luis_phone_told:
     #exit_conversation
-    Luis Ferreira: Still stirring, still here. Come by for a bowl when you've a minute.
+    Luis Ferreira: Still stirring, my friend. You know where the stores are now, so let me cook.
     -> DONE
 }
 Luis Ferreira: Mess, Luis speaking. Quick, my friend, I've a pot on.
@@ -50,7 +50,7 @@ Luis Ferreira: Mess, Luis speaking. Quick, my friend, I've a pot on.
     -> beatrix
 + {not se_intel_s_luis_soup} [Ask about food #kind:say #needs:se_intel_s_luis_soup #needs_reason:needs_phone_luis_soup]
     -> open
-+ {se_intel_s_luis_soup} [Is there any of that soup left for me? #kind:say]
++ {se_intel_s_luis_soup} [That soup of yours smells wonderful. #kind:say]
     -> soup
 + [Galley stores check. Who holds the spare keys? #kind:trick]
     #exit_conversation
@@ -66,7 +66,7 @@ Luis Ferreira: Dare? She clears her plate before I've sat down! So, what can I d
 
 = soup
 ~ c_soup = true
-Luis Ferreira: For you, always. I'll keep a bowl at the back of the stove. Now, what else?
+Luis Ferreira: You can smell it from there? Then I've done it right! So, what do you need?
 -> warm
 
 // Warmed up. The ask, the other researched line if held and not said yet, small talk, goodbye.
@@ -75,7 +75,7 @@ Luis Ferreira: For you, always. I'll keep a bowl at the back of the stove. Now, 
     -> ask
 + {se_intel_s_luis_beatrix and not c_beatrix} [Beatrix says she'd never dare fault your food. #kind:say]
     -> beatrix
-+ {se_intel_s_luis_soup and not c_soup} [Is there any of that soup left for me? #kind:say]
++ {se_intel_s_luis_soup and not c_soup} [That soup of yours smells wonderful. #kind:say]
     -> soup
 + {not c_night} [How's the night in the mess? #kind:ask]
     ~ c_night = true
@@ -87,7 +87,7 @@ Luis Ferreira: For you, always. I'll keep a bowl at the back of the stove. Now, 
 = ask
 { se_intel_s_luis_beatrix and se_intel_s_luis_soup: -> told }
 #exit_conversation
-Luis Ferreira: My stores? Let me think on it, my friend. Ring me again later.
+Luis Ferreira: My stores? I hardly know you yet, my friend. Spend some time in the mess, then ring me again.
 -> DONE
 
 // Both researched lines held: the pointer (kept out of braces, where ink reads "|" as an alternative).

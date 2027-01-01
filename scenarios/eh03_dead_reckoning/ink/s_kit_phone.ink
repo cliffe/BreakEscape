@@ -36,10 +36,10 @@ VAR c_weather = false
     -> DONE
 - kit_phone_told:
     #exit_conversation
-    Kit: Still busy, mate. You've had all I know.
+    Kit: Still busy, mate. Anything else, come and find me.
     -> DONE
 }
-Kit: Kit. Make it quick, I've a rope in the other hand.
+Kit: Kit here. Make it quick, I'm meant to be working.
 -> open
 
 = open
@@ -79,7 +79,7 @@ Kit: Never. Last thing I lend anyone, that was. Go on, what is it?
     -> picks
 + {not c_weather} [Is the weather still turning? #kind:ask]
     ~ c_weather = true
-    Kit: Wind's backing round. Give it an hour and we'll all know about it.
+    Kit: It's getting up. Give it an hour and we'll all know about it.
     -> warm
 + [I'll let you get on. #kind:leave]
     -> bye
@@ -87,15 +87,15 @@ Kit: Never. Last thing I lend anyone, that was. Go on, what is it?
 = ask
 { se_intel_s_kit_stern_light and se_intel_s_kit_picks: -> told }
 #exit_conversation
-Kit: Hang on, I'd want to check that first. Ask me later.
+Kit: I hardly know you, mate. Come and have a chat in the mess, then ring me back.
 -> DONE
 
 // Both researched lines held: the pointer (kept out of braces, where ink reads "|" as an alternative).
 = told
 ~ kit_phone_told = true
-Kit: If I do, it's locked in the captain's key cabinet, in her cabin. #add_note:Cabin finds\|Kit locks anything odd from the cabins in the captain's key cabinet. #set_global:se_intel_s_captain_cabinet:true
+Kit: Anything I find gets locked in the captain's key cabinet, in her cabin. #add_note:Cabin finds\|Kit locks anything odd from the cabins in the captain's key cabinet. #set_global:se_intel_s_captain_cabinet:true
 #exit_conversation
-Kit: Right, this rope won't tie itself.
+Kit: Right, back to work.
 -> DONE
 
 = bye
