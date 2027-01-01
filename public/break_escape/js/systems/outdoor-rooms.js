@@ -35,6 +35,11 @@
  * Rects are { x, y, w, h } in world pixels (top-left origin). A room rect is the map rect:
  * { x: position.x, y: position.y, w: widthTiles * 32, h: heightTiles * 32 }.
  *
+ * Load-ahead (scenario `outdoorLoadAhead: true`, off otherwise): the player's room loads its open
+ * joins as always, and each of those neighbours then loads its own open joins, one step beyond the
+ * direct neighbours and no further. No new ahead load starts once LOAD_AHEAD_CAP outdoor rooms are
+ * loaded and not yet visited. The ahead room is built and drawn like any neighbour, not visited.
+ *
  * No imports, so node tests load this file on its own.
  */
 
@@ -334,4 +339,21 @@ export const JOIN_FAILED_MESSAGE = 'The way ahead is blocked. Something went wro
 /** The toast for a player bumping a join guard whose neighbour is in `state`. */
 export function joinBumpMessage(state) {
     return state === 'failed' ? JOIN_FAILED_MESSAGE : JOIN_LOADING_MESSAGE;
+}
+
+/** With load-ahead on, no new ahead load starts once this many outdoor rooms are loaded and unvisited. */
+export const LOAD_AHEAD_CAP = 6;
+
+/** Load-ahead is on only for a literal `outdoorLoadAhead: true` in the scenario. */
+export function loadAheadOn(scenario) {
+    return scenario?.outdoorLoadAhead === true;
+}
+
+/** True while fewer than `cap` outdoor rooms of `rooms` are loaded (not failed) and not in `discovered`. */
+export function aheadBudgetOpen(rooms, discovered, cap = LOAD_AHEAD_CAP) {
+    let unvisited = 0;
+    for (const [id, room] of Object.entries(rooms || {})) {
+        if (room?.outdoor && !room.buildFailed && !discovered?.has(id)) unvisited++;
+    }
+    return unvisited < cap;
 }

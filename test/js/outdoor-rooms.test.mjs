@@ -9,7 +9,8 @@ import { dirname, join } from 'node:path';
 import {
     openSidesOf, backdropOf, isOpenSideWallTile, removeOpenSideTiles, sharedSpan, openJoinPair,
     openJoins, voidGuardRects, joinGuardRect, backdropRect, doorGapSpans, joinSideBetween, joinCrossRect, retryDelay, immediateRetryAllowed, roomGridDistance, shouldStopRetrying, MIN_IMMEDIATE_GAP_MS, MAX_RETRY_ATTEMPTS, cornerCapRects,
-    joinNeighbourState, joinBumpMessage, JOIN_LOADING_MESSAGE, JOIN_FAILED_MESSAGE
+    joinNeighbourState, joinBumpMessage, JOIN_LOADING_MESSAGE, JOIN_FAILED_MESSAGE,
+    loadAheadOn, aheadBudgetOpen, LOAD_AHEAD_CAP
 } from '../../public/break_escape/js/systems/outdoor-rooms.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -355,4 +356,41 @@ test('cornerCapRects: caps stay inside the corner column so a door further along
             else assert.ok(c.h <= 64 && (c.y === 0 || c.y + c.h === 320), `${open} ${c.side}: vertical cap is a corner stub`);
         }
     }
+});
+
+// ---- load-ahead ----
+
+const outRooms = (n, extra = {}) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`r${i}`, { outdoor: {}, ...extra }]));
+
+test('loadAheadOn: true for a literal true', () => {
+    assert.equal(loadAheadOn({ outdoorLoadAhead: true }), true);
+});
+
+test('loadAheadOn: false when missing or not a boolean true', () => {
+    for (const s of [undefined, null, {}, { outdoorLoadAhead: false }, { outdoorLoadAhead: 'true' }, { outdoorLoadAhead: 1 }]) {
+        assert.equal(loadAheadOn(s), false, JSON.stringify(s));
+    }
+});
+
+test('aheadBudgetOpen: open below the cap, closed at it', () => {
+    assert.equal(LOAD_AHEAD_CAP, 6);
+    assert.equal(aheadBudgetOpen(outRooms(5), new Set()), true);
+    assert.equal(aheadBudgetOpen(outRooms(6), new Set()), false);
+});
+
+test('aheadBudgetOpen: a visited room does not count', () => {
+    assert.equal(aheadBudgetOpen(outRooms(6), new Set(['r0'])), true);
+});
+
+test('aheadBudgetOpen: an indoor room does not count', () => {
+    assert.equal(aheadBudgetOpen({ ...outRooms(5), shed: {} }, new Set()), true);
+});
+
+test('aheadBudgetOpen: a room that failed to build does not count', () => {
+    assert.equal(aheadBudgetOpen({ ...outRooms(5), bad: { outdoor: {}, buildFailed: true } }, new Set()), true);
+});
+
+test('aheadBudgetOpen: null inputs are open', () => {
+    assert.equal(aheadBudgetOpen(null, null), true);
+    assert.equal(aheadBudgetOpen(undefined, undefined), true);
 });

@@ -2398,7 +2398,8 @@ function initOutdoorRoom(roomId, roomData, position, map) {
     };
     if (outdoorListenerOn !== window.eventDispatcher && window.eventDispatcher?.on) {
         outdoorListenerOn = window.eventDispatcher;
-        window.eventDispatcher.on('room_entered', ({ roomId: entered }) => openOutdoorJoinsFor(entered));
+        window.eventDispatcher.on('room_entered', ({ roomId: entered }) => openOutdoorJoinsFor(entered,
+            { ahead: outdoorRoomsLib.loadAheadOn(window.gameScenario) ? 1 : 0 }));
     }
     if (!outdoorBumpTimer && gameRef?.time) {
         outdoorBumpTimer = gameRef.time.addEvent({ delay: 250, loop: true, callback: checkOutdoorJoinBump });
@@ -2506,17 +2507,34 @@ function releaseOutdoorJoinGuards() {
 // Load the neighbours behind a room's open joins (on entering the room, and for the start room at build).
 // A failed load retries with backoff (1, 2, 4, 8, then every 15 s) and again whenever the player bumps the
 // join guard, so the player is never left at an invisible bar for good.
-function openOutdoorJoinsFor(roomId, { immediate = false } = {}) {
+// `ahead` (load-ahead) is how many further steps each neighbour opens its own joins; 0 for none.
+function openOutdoorJoinsFor(roomId, { immediate = false, ahead = 0 } = {}) {
     if (window.roomDormancy?.isDormant?.(roomId)) return;   // a dormant room opens nothing (S3b wakes it first)
     const cfg = rooms[roomId]?.outdoor;
     if (!cfg) return;
     cfg.joins.forEach(join => {
-        if (neighbourStateOf(join.to) !== 'pending') return;   // built, or failed (never retried)
-        attemptOutdoorJoin(roomId, join, 0, immediate);
+        const state = neighbourStateOf(join.to);
+        // Already built (an earlier load-ahead, or the way the player came): the chain carries on from it
+        if (state === 'ready') { loadOutdoorAhead(join.to, ahead); return; }
+        if (state !== 'pending') return;   // failed (never retried)
+        attemptOutdoorJoin(roomId, join, 0, immediate, ahead);
     });
 }
 
-function attemptOutdoorJoin(roomId, join, attempt, immediate) {
+// Load-ahead: a neighbour of the player's room that is built opens its own open joins, through the same
+// path a direct neighbour takes. Only when the scenario sets outdoorLoadAhead, and within the cap.
+function loadOutdoorAhead(roomId, ahead) {
+    if (!(ahead > 0)) return;
+    try {
+        if (!outdoorRoomsLib.loadAheadOn(window.gameScenario) || !rooms[roomId]?.outdoor) return;
+        if (!outdoorRoomsLib.aheadBudgetOpen(rooms, discoveredRooms)) return;
+        openOutdoorJoinsFor(roomId, { ahead: ahead - 1 });
+    } catch (e) {
+        console.warn(`Outdoor room ${roomId}: load-ahead failed`, e);
+    }
+}
+
+function attemptOutdoorJoin(roomId, join, attempt, immediate, ahead = 0) {
     const key = `${roomId}>${join.to}`;
     // A bump retries at once, but never more than about every 2 s per join (it would defeat the backoff)
     if (immediate && !outdoorRoomsLib.immediateRetryAllowed(outdoorLastAttempt.get(key), Date.now())) return;
@@ -2529,6 +2547,7 @@ function attemptOutdoorJoin(roomId, join, attempt, immediate) {
         .then(ok => {
             outdoorJoinsInFlight.delete(key);
             releaseOutdoorJoinGuards();
+            if (ok === true && neighbourStateOf(join.to) === 'ready') loadOutdoorAhead(join.to, ahead);
             if (neighbourStateOf(join.to) !== 'pending') return;   // built, or failed: the guard stays and nothing retries
             if (!rooms[roomId]?.outdoor) return;
             const pos = window.roomPositions || {};
@@ -2543,7 +2562,7 @@ function attemptOutdoorJoin(roomId, join, attempt, immediate) {
             outdoorRetryTimers.set(key, setTimeout(() => {
                 outdoorRetryTimers.delete(key);
                 if (neighbourStateOf(join.to) !== 'pending') return;
-                attemptOutdoorJoin(roomId, join, attempt + 1, false);
+                attemptOutdoorJoin(roomId, join, attempt + 1, false, ahead);
             }, wait));
         });
 }
@@ -3731,7 +3750,7 @@ export function createRoom(roomId, roomData, position) {
         rooms[roomId].buildComplete = true;
         releaseOutdoorJoinGuards();
         if (rooms[roomId].outdoor && (window.currentPlayerRoom === roomId || window.gameScenario?.startRoom === roomId)) {
-            openOutdoorJoinsFor(roomId);
+            openOutdoorJoinsFor(roomId, { ahead: outdoorRoomsLib.loadAheadOn(window.gameScenario) ? 1 : 0 });
         }
     } catch (error) {
         console.error(`Error creating room ${roomId}:`, error);
