@@ -27,7 +27,8 @@ export function mountLogPanel(el, footholdId) {
     panel.setAttribute('aria-live', 'off');
     el.appendChild(panel);
 
-    const view = createLineView(panel);
+    // The "?" hint is the console's to show, not this panel's
+    const view = createLineView(panel, { hint: false });
     let gone = false;
     let shown = panel.isConnected;
     let off = () => {};

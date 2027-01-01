@@ -14,14 +14,19 @@
  *   destroy()           stops listening to the box.
  *
  * `decorate(part, span, line)` may draw one span itself; it returns true when it has.
- * `explain(line)` gives a line's note (cli-gen/explain.js by default; null turns notes off). A tap or click on
+ * `explain(line)` gives a line's note (cli-gen/explain.js by default; null turns notes off) and `weigh(line)` says
+ * which is most worth one: of the lines since the last typed one, the heaviest (the first, on a tie) shows "?".
+ * Until the player opens a note, once per game, one line under it says what the mark is (`hint: false`: never).
+ * A tap or click on
  * a line with one opens its note under it, and a second tap, or a tap on another line, closes it. With the
  * log focused, Up and Down pick such a line, "?" or Enter opens or closes its note, Escape closes it. One
  * note at a time; it is page-only (never in the log's lines) and goes with its line, on reset and on destroy.
  * A picked or opened line carries aria-expanded (and aria-describedby while open). A double click selects
- * text, so the note its first click opened is closed again.
+ * text, so the note its first click opened is closed again; a mouse click scrolls to its note only once a second
+ * click can no longer come, so the word stays under the pointer. A touch tap goes to the row the finger came
+ * down on, and leaves the focus (and the phone keyboard) where it was, so that row does not move under it.
  */
-import { explain as explainLine } from './cli-gen/explain.js';
+import { explain as explainLine, explainWeight } from './cli-gen/explain.js';
 
 /** Within this many pixels of the end counts as at the end. */
 export const FOLLOW_SLACK = 24;
@@ -53,6 +58,12 @@ function fillText(part, text) {
 export const EXPLAINABLE_CLASS = 'network-term-explainable';
 export const EXPLAIN_LAST_CLASS = 'network-term-explain-last';
 export const NOTE_CLASS = 'network-term-explain';
+/** The once-per-game line under the first "?", gone for good when any note is opened. */
+export const HINT_CLASS = 'network-term-explain-hint';
+export const HINT_TEXT = 'Lines marked ? have an explanation. Tap one to read it.';
+export const HINT_KEY = 'breakEscape.consoleExplainHint.';
+/** How long a mouse click waits before scrolling to its note: a double click's second press comes sooner. */
+export const REVEAL_DELAY = 500;
 /** A press that moves further than this many pixels is a scroll or a drag, not a tap. */
 const TAP_SLACK = 8;
 /** What in a line is its own control: a press on it is that control's, never the note's. */
@@ -63,7 +74,35 @@ const KEYS_NOTE = 'Up and Down pick a line with an explanation; Enter opens it.'
 
 let noteIds = 0;
 
-export function createLineView(box, { decorate = null, explain = explainLine } = {}) {
+// Games whose hint is done with, kept here too for when storage fails
+const HINT_SEEN = new Set();
+
+function gameKey() {
+    try {
+        const id = globalThis.window?.breakEscapeConfig?.gameId;
+        return id !== undefined && id !== null && String(id) !== '' ? String(id) : null;
+    } catch (e) { return null; }
+}
+
+function store() {
+    try { return globalThis.window?.localStorage ?? null; } catch (e) { return null; }
+}
+
+/** Outside a game there is no hint. */
+function hintWanted() {
+    const game = gameKey();
+    if (game === null || HINT_SEEN.has(game)) return false;
+    try { return !store()?.getItem(HINT_KEY + game); } catch (e) { return true; }
+}
+
+function hintDone() {
+    const game = gameKey();
+    if (game === null) return;
+    HINT_SEEN.add(game);
+    try { store()?.setItem(HINT_KEY + game, '1'); } catch (e) { /* full or blocked storage: memory still has it */ }
+}
+
+export function createLineView(box, { decorate = null, explain = explainLine, weigh = explainWeight, hint = true } = {}) {
     let drawn = [];
     let following = true;
     // The open note: { entry, el }, or null
@@ -73,6 +112,10 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
     let press = null;
     // The note the last single click opened, so that a double click can take it back
     let tapped = null;
+    // The line showing the "?" (an entry of drawn), the hint under it, and a scroll to a note still to come
+    let marked = null;
+    let hintEl = null;
+    let revealTimer = null;
     const notes = typeof explain === 'function';
     const doc = box.ownerDocument;
     const win = doc.defaultView;
@@ -103,21 +146,49 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
             let t = null;
             try { t = explain(entry.spans); } catch (e) { t = null; }
             entry.note = typeof t === 'string' && t !== '' ? t : null;
+            let w = 0;
+            if (entry.note) try { w = Number(weigh(entry.spans)) || 0; } catch (e) { w = 0; }
+            entry.weight = w;
         }
         return entry.note;
     }
 
     const explainable = () => drawn.filter(d => d.note);
 
-    /** The newest line with a note shows the "?" mark (drawn by the css, so it is never copied). */
-    function markNewest() {
-        const list = explainable();
-        const last = list[list.length - 1]?.el;
-        for (const el of box.querySelectorAll(`.${EXPLAIN_LAST_CLASS}`)) if (el !== last) el.classList.remove(EXPLAIN_LAST_CLASS);
-        if (last) last.classList.add(EXPLAIN_LAST_CLASS);
+    function removeHint() {
+        hintEl?.remove();
+        hintEl = null;
+    }
+
+    /**
+     * The "?" mark (drawn by the css, so it is never copied): on the line most worth explaining of those drawn
+     * since the player last typed one. With none there to explain, it stays where it was.
+     */
+    function markLine() {
+        let from = drawn.length;
+        while (from > 0 && drawn[from - 1].spans[0]?.cls !== 'prompt') from--;
+        let best = null;
+        for (const d of drawn.slice(from)) if (d.note && (!best || d.weight > best.weight)) best = d;
+        if (best) marked = best;
+        for (const el of box.querySelectorAll(`.${EXPLAIN_LAST_CLASS}`)) if (el !== marked?.el) el.classList.remove(EXPLAIN_LAST_CLASS);
+        marked?.el.classList.add(EXPLAIN_LAST_CLASS);
+        if (!marked || !hint || !hintWanted()) { removeHint(); return; }
+        if (!hintEl) {
+            hintEl = doc.createElement('div');
+            hintEl.className = HINT_CLASS;
+            hintEl.textContent = HINT_TEXT;
+        }
+        if (marked.el.nextSibling !== hintEl) marked.el.after(hintEl);
+    }
+
+    function cancelReveal() {
+        if (revealTimer === null) return;
+        win?.clearTimeout(revealTimer);
+        revealTimer = null;
     }
 
     function close() {
+        cancelReveal();
         if (!open) return;
         open.el.remove();
         open.entry.el.classList.remove('network-term-explain-open');
@@ -135,10 +206,12 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         else if (r.top < b.top) box.scrollTop -= b.top - r.top;
     }
 
-    function openFor(entry) {
+    function openFor(entry, later = false) {
         close();
         const text = sentenceOf(entry);
         if (!text || !entry.el.isConnected) return;
+        removeHint();
+        hintDone();
         const el = doc.createElement('div');
         el.className = NOTE_CLASS;
         el.id = `network-term-explain-${++noteIds}`;
@@ -150,11 +223,12 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         entry.el.setAttribute('aria-expanded', 'true');
         entry.el.setAttribute('aria-describedby', el.id);
         open = { entry, el };
-        reveal(el);
+        if (later && win) revealTimer = win.setTimeout(() => { revealTimer = null; reveal(el); }, REVEAL_DELAY);
+        else reveal(el);
     }
 
-    function toggle(entry) {
-        if (open?.entry === entry) close(); else openFor(entry);
+    function toggle(entry, later = false) {
+        if (open?.entry === entry) close(); else openFor(entry, later);
     }
 
     function pick(entry) {
@@ -170,11 +244,14 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
     function forget(entry) {
         if (open?.entry === entry) close();
         if (picked === entry) picked = null;
+        if (marked === entry) { marked = null; removeHint(); }
     }
 
     function reset() {
         close();
         picked = null;
+        marked = null;
+        hintEl = null;
         drawn = [];
         box.textContent = '';
     }
@@ -199,7 +276,7 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
             drawn.push(entry);
         }
         const added = from < lines.length;
-        if (added && notes) markNewest();
+        if (added && notes) markLine();
         // New lines start at the left edge: a table swiped sideways must not leave the next answer out of sight
         if (added && following) box.scrollLeft = 0;
         if (added) toNewest();
@@ -220,7 +297,20 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
     }
 
     function onPointerDown(e) {
-        press = { x: e.clientX, y: e.clientY, top: box.scrollTop, left: box.scrollLeft };
+        cancelReveal();
+        press = {
+            x: e.clientX, y: e.clientY, top: box.scrollTop, left: box.scrollLeft, target: e.target,
+            touch: e.pointerType === 'touch' || e.pointerType === 'pen', mouse: e.pointerType === 'mouse'
+        };
+    }
+
+    /**
+     * A touch tap on a line would take the focus off the prompt: the keyboard goes, the console lays out again
+     * and the tap lands on another row, or none. Stopping the mousedown keeps the focus; mouse selection is not touched.
+     */
+    function onMouseDown(e) {
+        if (!press?.touch || !doc.activeElement?.matches?.('input, textarea')) return;
+        if (press.target?.closest?.(`.network-term-line-out, .${NOTE_CLASS}, .${HINT_CLASS}`)) e.preventDefault();
     }
 
     function onClick(e) {
@@ -233,10 +323,11 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
             return;
         }
         tapped = null;
-        const target = e.target;
-        if (target?.closest?.(CONTROL)) return;
-        // A drag or a swipe is not a tap
-        if (p && (Math.abs(e.clientX - p.x) > TAP_SLACK || Math.abs(e.clientY - p.y) > TAP_SLACK
+        // A touch tap's click may be moved to a neighbouring row by the browser: the finger came down on press.target
+        const target = p?.touch && p.target?.isConnected ? p.target : e.target;
+        if (e.target?.closest?.(CONTROL) || target?.closest?.(CONTROL)) return;
+        // A drag or a swipe is not a tap (a touch swipe makes no click, and a touch click's point may be moved)
+        if (p && ((!p.touch && (Math.abs(e.clientX - p.x) > TAP_SLACK || Math.abs(e.clientY - p.y) > TAP_SLACK))
             || box.scrollTop !== p.top || box.scrollLeft !== p.left)) return;
         if (selecting()) return;
         if (open && target?.closest?.(`.${NOTE_CLASS}`)) { close(); return; }
@@ -244,7 +335,7 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         if (!entry || !entry.note) { close(); return; }
         if (picked && picked !== entry) picked.el.removeAttribute('tabindex');
         picked = entry;
-        toggle(entry);
+        toggle(entry, p?.mouse === true);
         tapped = open;
     }
 
@@ -271,7 +362,7 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         if (e.key === '?' || e.key === 'Enter') {
             // A button or link drawn in a line keeps its own Enter
             if (e.target !== box && e.target?.closest?.(CONTROL)) return;
-            const entry = picked && drawn.includes(picked) ? picked : list[list.length - 1];
+            const entry = picked && drawn.includes(picked) ? picked : marked || list[list.length - 1];
             if (!entry) return;
             e.preventDefault();
             if (picked !== entry) pick(entry);
@@ -279,16 +370,17 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         }
     }
 
-    /** A copy from the log leaves the notes out (the "?" mark is css, so it is never in the text). */
+    /** A copy from the log leaves the notes and the hint out (the "?" mark is css, so it is never in the text). */
     function onCopy(e) {
-        if (!open || !e.clipboardData) return;
+        const extras = [open?.el, hintEl].filter(Boolean);
+        if (!extras.length || !e.clipboardData) return;
         let sel;
         try { sel = win?.getSelection?.(); } catch (err) { return; }
         if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
         const range = sel.getRangeAt(0);
-        if (!range.intersectsNode?.(open.el)) return;
+        if (!extras.some(el => range.intersectsNode?.(el))) return;
         const copy = range.cloneContents();
-        for (const n of copy.querySelectorAll(`.${NOTE_CLASS}`)) n.remove();
+        for (const n of copy.querySelectorAll(`.${NOTE_CLASS}, .${HINT_CLASS}`)) n.remove();
         const holder = doc.createElement('div');
         holder.appendChild(copy);
         const text = [...holder.childNodes].map(n => n.textContent).join('\n');
@@ -300,6 +392,7 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '0');
         if (!box.hasAttribute('aria-label')) box.setAttribute('aria-description', KEYS_NOTE);
         box.addEventListener('pointerdown', onPointerDown);
+        box.addEventListener('mousedown', onMouseDown);
         box.addEventListener('click', onClick);
         box.addEventListener('keydown', onKey);
         box.addEventListener('copy', onCopy);
@@ -316,15 +409,18 @@ export function createLineView(box, { decorate = null, explain = explainLine } =
         closeNote: close,
         destroy() {
             close();
+            removeHint();
             box.removeEventListener('scroll', noteScroll);
             if (notes) {
                 box.removeEventListener('pointerdown', onPointerDown);
+                box.removeEventListener('mousedown', onMouseDown);
                 box.removeEventListener('click', onClick);
                 box.removeEventListener('keydown', onKey);
                 box.removeEventListener('copy', onCopy);
             }
             drawn = [];
             picked = null;
+            marked = null;
         }
     };
 }

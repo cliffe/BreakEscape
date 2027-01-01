@@ -23,7 +23,20 @@ export const EXPLAIN_MAX = 160;
 /** Lines longer than this are left unexplained (nothing the tools print comes near it). */
 const MAX_TEXT = 600;
 
-const rule = (id, re, text, templates = [], on = 'line') => Object.freeze({ id, re, text, templates: Object.freeze(templates), on });
+/**
+ * How much a kind of line is worth explaining, for choosing which line shows the "?" (terminal-log-lines.js).
+ * By rule id only, never by a line's values. A rule not listed has 1.
+ */
+const WEIGHTS = Object.freeze({
+    3: ['state-likely', 'state-vulnerable', 'state-not', 'state-fixed', 'fail-bad-config', 'fail-unreachable', 'fail-not-vulnerable',
+        'fail-no-access', 'fail-no-target', 'fail-disconnected', 'fail-unknown', 'session-link', 'check-vulnerable', 'check-not',
+        'host-down', 'denied', 'win-denied'],
+    2: ['port-filtered', 'port-open', 'head-version', 'head-plain', 'vuln-head'],
+    0: ['mac', 'service-info', 'risk', 'ids', 'mark-info', 'mark-good', 'mark-bad', 'prompt-user', 'prompt-root', 'background']
+});
+const weightOf = (id) => Number(Object.keys(WEIGHTS).find(w => WEIGHTS[w].includes(id)) ?? 1);
+const rule = (id, re, text, templates = [], on = 'line') =>
+    Object.freeze({ id, re, text, templates: Object.freeze(templates), on, weight: weightOf(id) });
 /** The classes the game's own lines give a mark (or the whole line that starts with one). */
 const MARK_CLASSES = Object.freeze(['note', 'ok', 'bad']);
 const CODE = (code) => new RegExp(`^\\[-\\] Exploit aborted due to failure: ${code}: `);
@@ -181,6 +194,15 @@ export const RULES = Object.freeze([
 
 /** The sentence for a line (its spans), or null. */
 export function explain(line) {
+    return ruleFor(line)?.text ?? null;
+}
+
+/** The weight of the line's rule, or null for a line with no sentence. */
+export function explainWeight(line) {
+    return ruleFor(line)?.weight ?? null;
+}
+
+function ruleFor(line) {
     if (!Array.isArray(line) || line.length === 0 || line.length > 64) return null;
     const spans = line.filter(s => s && typeof s === 'object');
     if (!spans.length) return null;
@@ -193,7 +215,7 @@ export function explain(line) {
     for (const r of RULES) {
         if ((r.on === 'prompt') !== (prompt !== null)) continue;
         if (r.on === 'mark' && !MARK_CLASSES.includes(spans[0].cls)) continue;
-        if (r.re.test(subject)) return r.text;
+        if (r.re.test(subject)) return r;
     }
     return null;
 }
