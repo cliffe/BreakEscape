@@ -329,22 +329,14 @@ module BreakEscape
       sets = spot['triggerOnInteract'].select { |a| a['type'] == 'set_global' }
       assert_equal [%w[s_mess_pc_bugged true]], sets.map { |a| [a['key'], a['value'].to_s] }
       assert_nil spot['lockType']
-      capture = object('mess_pc_capture')
-      assert_equal 's_mess_pc_captured', capture['revealOnGlobal']
-      # What it caught sits in the given item's contents, never on the object, whose text ships with the room.
-      %w[text textVariants contents].each { |f| refute capture.key?(f), "mess_pc_capture carries #{f}" }
-      give = capture['triggerOnInteract'].find { |a| a['type'] == 'give_item' }
-      assert_equal '!globalVars.s_mess_pc_log_taken', give['condition']
-      assert_not_equal 'keylogger', give['item']['type']
-      lines = give['item']['contents'].sole['text'].split("\n")
-      shape = lines.map { |l| l.split(':').first } == ['Typed on the mess PC.', 'User name', 'Password']
-      assert shape, 'the caught note is not laid out as a heading, a user name and a password'
-      assert_equal false, data['globalVariables']['s_mess_pc_log_taken']
-      # Marked as taken by the item itself once it is in the bag, so a failed give can be tried again.
-      assert_equal({ 's_mess_pc_log_taken' => true }, give['item'].dig('onPickup', 'setVariable'))
-      refute(capture['triggerOnInteract'].any? { |a| a['type'] == 'set_global' }, 'the tap itself marks the capture as taken')
-      again = capture['triggerOnInteract'].find { |a| a['type'] == 'hint' }
-      assert_equal 'globalVars.s_mess_pc_log_taken === true', again['condition']
+      # The catch is a real capture: one row on the signal, once, naming the PC's capture target and carrying no secret.
+      rows = data['rooms'].values.flat_map { |r| Array(r['npcs']) }.flat_map { |n| Array(n['eventMappings']) }
+                          .select { |m| m['addCapture'] }
+      row = rows.find { |m| m['eventPattern'] == 'global_variable_changed:s_mess_pc_captured' }
+      assert row, 'no capture row on the mess PC signal'
+      assert_equal 'mess_pc_keys', row['addCapture']['targetId']
+      assert_equal true, row['onceOnly']
+      assert_empty row['addCapture'].keys & %w[secret password], 'the row ships the secret'
       assert_ink(/\{s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done\(\) and not beatrix_fought\(\)\} \[[^\]]+\] -> check_posts/,
                  ink('s_beatrix'))
       # The keylogger can be taken back off the lead, so the login is caught only while it is still on it.

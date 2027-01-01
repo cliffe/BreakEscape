@@ -1,7 +1,7 @@
 {
-  "key": "c33661c0486cb5d97e84f9a9717bdbf3",
+  "key": "1d156f9806935aa4e393f29447fa57b0",
   "npc": "joan",
-  "text": "Look out on the deck. That's where I last saw it.",
+  "text": "Look on the open deck. That's where I last saw it.",
   "voice": "Kore",
   "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
   "language": "en-GB",
@@ -9,5 +9,5 @@
   "scenario": "eh03_dead_reckoning",
   "source": "generate",
   "generated": "2027-01-01",
-  "recorded_at": "2027-01-01T06:55:55Z"
+  "recorded_at": "2027-01-01T14:53:07Z"
 }
