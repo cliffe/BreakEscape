@@ -1011,8 +1011,12 @@
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_barman_taken === true && globalVars.pq_ded_l_barman_tool === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_kwame_task"},
 <% fav_row_guests.each_with_index do |s, i| %>              {"_why": "FIX8: a reload ticks the favour rows a trigger missed. The errand row needs yes and done with the tool not forfeited; the piece row needs the hand-in after a yes or a no. Appended last.", "eventPattern": "game_loaded", "condition": "globalVars.lodge_fav_<%= s %>_yes === true && globalVars.lodge_fav_<%= s %>_done === true && globalVars.lodge_fav_<%= s %>_forfeit !== true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_job"},
               {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_yes === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"},
-              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_no === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"}<%= i == fav_row_guests.size - 1 ? '' : ',' %>
-<% end %>          ]
+              {"eventPattern": "game_loaded", "condition": "globalVars.pq_ded_l_<%= s %>_handed === true && globalVars.lodge_fav_<%= s %>_no === true", "onceOnly": false, "cooldown": 0, "completeTask": "lodge_fav_<%= s %>_task"},
+<% end %>              {"_why": "Calls final fix 1: testers missed the line about ringing the members in the middle of the turn call, so it is the handler's first text after that call instead. Sent once a game: lodge_ring_told (saved) is shared by these four rows. This row: the turn call heard to its end. The next three: the turn call declined, missed (a reload while it rang or was connected counts as missed) or hung up before its end, so a player who skips it still gets the text. Appended last.", "eventPattern": "global_variable_changed:lodge_turn_heard", "condition": "value === true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_declined:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_missed:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}},
+              {"eventPattern": "phone_call_hung_up:ded_l_handler", "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_ring_told": true}, "sendTimedMessage": {"delay": 3000, "message": "The members are in your phone. Ring any of them, as long as they can't see you.", "waitUntilIdle": true, "maxWaitMs": 600000, "skipIfGlobal": "pq_finale"}}
+          ]
         },
         {
           "id": "ded_l_secretary_line",
@@ -9700,6 +9704,7 @@ CREDITS
     "eh_lodge_missed": 0,
     "eh_lodge_solved": false,
     "eh_lodge_tide": 0,
+    "lodge_ring_told": false,
     "se_intel_tc_ded_l_quayle_location_0": false,
     "se_intel_tc_ded_l_quayle_interests_0": false,
     "se_intel_tc_ded_l_quayle_interests_1": false,
