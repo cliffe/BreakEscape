@@ -49,6 +49,7 @@ module BreakEscape
                                         :doom_add, # doom bar (doom_tick takes the narrow row, below)
                                         :mythos_hint, # Mythos hints on locked doors and objects (MythosHints)
                                         :mythos_clue, # Mythos people run: case posts as hearsay (MythosClues)
+                                        :mythos_read, # Mythos reads mail it broke into (MythosReads)
                                         :role_page, :choose_role, # EH1: choose a role
                                         :difficulty_page, :choose_difficulty, # EH start screens
                                         :writable_cards, :make_writable_card, # EH1: blank cards
@@ -2764,6 +2765,23 @@ module BreakEscape
         next { status: :conflict } if @game.other_run?(request_run_id, named: request_names_run?)
 
         @game.mythos_clue!(request.request_parameters.slice('person', 'post', 'launcher'))
+      end
+      return render_other_run if result[:status] == :conflict
+
+      response.headers['Cache-Control'] = 'no-store'
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST /games/:id/mythos/read { host | account, message? } (MythosReads, tmp/handover/hack1/ACCOUNTS_CONTRACT.md):
+    # a quote, or one message read, from a machine or account the player has broken into. 404 as mythos/clue.
+    def mythos_read
+      authorize @game, :show? if defined?(Pundit)
+
+      result = with_game_lock do
+        next { status: :not_found, body: { error: 'not found' } } unless @game.mythos_people_enabled?
+        next { status: :conflict } if @game.other_run?(request_run_id, named: request_names_run?)
+
+        @game.mythos_read!(request.request_parameters.slice('host', 'account', 'message'))
       end
       return render_other_run if result[:status] == :conflict
 

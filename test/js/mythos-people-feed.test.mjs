@@ -29,7 +29,7 @@ const copyFolder = (rel) => {
 // The copy list: the two minigame folders whole, the runner, and the helpers they import
 copyFolder('minigames/network-view');
 copyFolder('minigames/osint-browser');
-for (const f of ['systems/mythos-people.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js', 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
+for (const f of ['systems/mythos-people.js', 'systems/mythos-mailbox.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js', 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
     'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js', 'utils/compromise-bolt.js',
@@ -734,5 +734,26 @@ test('a grant that throws after filing the note still charges and shows it', asy
     assert.equal(out.posts, 3);
     assert.equal(g()[TOKENS], 6100);
     assert.ok(postReadByMythos(settings, 'ruth', 'p_10k'));
+    close();
+});
+
+test('a person run takes a finished mail box away and leaves one still going', async () => {
+    clueSetup();
+    const put = (stopHidden) => {
+        const box = document.createElement('div');
+        box.setAttribute('data-mythos-mailbox', '');
+        const stop = document.createElement('button');
+        stop.className = 'ob-mythos-stop';
+        stop.hidden = stopHidden;
+        box.appendChild(stop);
+        document.body.appendChild(box);
+        return box;
+    };
+    const finished = put(true);
+    const going = put(false);
+    await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.equal(finished.isConnected, false);
+    assert.equal(going.isConnected, true);
+    going.remove();
     close();
 });

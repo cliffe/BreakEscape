@@ -48,7 +48,7 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js', 'minigames/network-view/compromised-host.js', 'systems/mythos-run.js',
     'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
     'minigames/mail-client/mail-data.js', 'systems/mythos-people.js', 'systems/mythos-hints.js', 'systems/game-clock.js',
-    'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js', 'minigames/osint-browser/osint-model.js']) copy(f);
+    'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js', 'minigames/osint-browser/osint-model.js', 'systems/mythos-mailbox.js']) copy(f);
 copyFolder('minigames/network-view');
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });

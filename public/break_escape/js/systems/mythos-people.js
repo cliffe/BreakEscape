@@ -15,7 +15,7 @@
  */
 
 import { PEOPLE_COSTS, tokensText, pronounWords, possessive } from '../minigames/network-view/mythos.js';
-import { assistantWallet } from '../minigames/network-view/hail-runner.js';
+import { assistantWallet, closeFinishedMail } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions } from './mythos-mail-options.js';
 import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
@@ -58,11 +58,11 @@ export function postReadByMythos(settings, person, blockId) {
 
 const TAUGHT = new Set(); // games whose player has seen HEARSAY_TEACH, as this page's copy
 const taughtKey = (settings) => `mythos-looked:${gameId()}:${settings.name}:hearsay-taught`;
-function hearsayTaught(settings) {
+export function hearsayTaught(settings) {
     const k = taughtKey(settings);
     try { return TAUGHT.has(k) || stored()?.getItem(k) === '1'; } catch (e) { return TAUGHT.has(k); }
 }
-function markHearsayTaught(settings) {
+export function markHearsayTaught(settings) {
     const k = taughtKey(settings);
     TAUGHT.add(k);
     try { stored()?.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
@@ -107,7 +107,7 @@ function reducedMotion() {
 }
 
 /** The strip at the foot of the browser: every line goes in by textContent. */
-function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now', withParts = false }) {
+export function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now', withParts = false }) {
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
         if (cls) n.className = cls;
@@ -224,6 +224,7 @@ export async function runOnPerson(run) {
         if (typeof window !== 'undefined') window.gameAlert?.(state.line, 'info', settings.name, 4000);
         return state;
     }
+    closeFinishedMail();
     await readFeed(run, state);
     if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
     return state;
@@ -373,7 +374,7 @@ async function readFeed(run, state) {
                 if (over()) break; // not read: not charged
             }
             if (cell) {
-                const note = await fileHearsay(win, person, id, cell, mg.params?.launcherId);
+                const note = await fileHearsay(win, person, id, mg.params?.launcherId);
                 if (!note) { passed += 1; refused += 1; continue; }
                 // The note has been given, so it is charged even if Stop or a close came while it was on its way
                 if (!paid) charge(id);
@@ -420,29 +421,41 @@ async function readFeed(run, state) {
  * failed, too slow, or an answer that doesn't fit). One request, never retried here. The server keeps its note, so
  * a lost answer is asked again on the next cast, and only a note that is filed is charged.
  */
-async function fileHearsay(win, person, postId, cell, launcher) {
+async function fileHearsay(win, person, postId, launcher) {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     let timer = null;
-    let text = '';
     try {
         const late = new Promise((resolve) => {
             timer = setTimeout(() => { controller?.abort(); resolve(null); }, PEOPLE_PACE.answerMs);
         });
         const ask = (win.ApiClient || win.APIClient).mythosClue(person, postId, launcher, { signal: controller?.signal });
         const res = await Promise.race([ask, late]);
-        if (res?.granted !== true || !isObj(res.facts) || typeof win.applyActions !== 'function') return '';
-        const entries = Object.entries(res.facts);
-        if (!entries.length || !entries.every(([, e]) => isObj(e) && typeof e.text === 'string' && e.text)) return '';
-        text = entries.map(([, e]) => e.text).join(' ');
-        await win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
-        return text;
+        if (res?.granted !== true) return '';
+        return await fileHearsayFacts(win, res.facts);
     } catch (e) {
         console.warn('Mythos: no note for that post', e);
-        // A grant that threw part-way may still have filed the note: then it is shown and charged like any other
-        return text && isHeld(globalsNow(), MYTHOS_FACT_PREFIX + cell) ? text : '';
+        return '';
     } finally {
         clearTimeout(timer);
     }
+}
+
+/**
+ * Files a hearsay answer's `facts` the way a feed clue is filed: the notes' text joined, or '' when there is
+ * nothing to file (no entries, one without text, or no applyActions). A grant that throws part-way may still have
+ * filed some: the ones held are shown like any other. Shared by the feed run and the mailbox run.
+ */
+export async function fileHearsayFacts(win, facts) {
+    if (!isObj(facts) || typeof win?.applyActions !== 'function') return '';
+    const entries = Object.entries(facts);
+    if (!entries.length || !entries.every(([, e]) => isObj(e) && typeof e.text === 'string' && e.text)) return '';
+    try {
+        await win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
+    } catch (e) {
+        console.warn('Mythos: filing a note failed', e);
+        return entries.filter(([fact]) => isHeld(globalsNow(), fact)).map(([, e]) => e.text).join(' ');
+    }
+    return entries.map(([, e]) => e.text).join(' ');
 }
 
 // ── the mail half ─────────────────────────────────────────────────────────────

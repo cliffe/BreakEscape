@@ -138,6 +138,7 @@ export const MYTHOS_LINES = Object.freeze({
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
     waits: 'Not yet: {need} Nothing spent.',
     waitsBare: 'Not yet. Nothing spent.',
+    mailUnread: "{name} can't read the mail there just now. Nothing spent.",
     // With the most the attacks can cost: one line where there were two
     plan: '{vulns}. {fits}. Up to {tokens} tokens, closest match first.',
     check: 'Checking {service} on {machine}. I miss very little.',

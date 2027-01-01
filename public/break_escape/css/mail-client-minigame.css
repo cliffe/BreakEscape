@@ -1097,3 +1097,22 @@
 .mail-client--phone .ob-mythos .ob-mythos-tokens { order: -1; margin-left: auto; font-size: 16px; }
 .mail-client--phone .ob-mythos .ob-mythos-line { flex: 1 1 100%; }
 .mail-client--phone .ob-mythos .ob-mythos-line { position: sticky; top: 0; z-index: 1; background: var(--ui-panel, #1b2133); box-shadow: 0 -6px 0 var(--ui-panel, #1b2133); }
+
+/* A message Mythos read and the player has not: a note on its row, and a button in place of the body. */
+.mail-row-mythos { color: var(--ui-text-dim, #a8b2c8); font-size: 16px; }
+.mail-fold-open {
+    display: block;
+    width: 100%;
+    min-height: 44px;
+    margin: 8px 0;
+    padding: 8px 12px;
+    color: inherit;
+    background: transparent;
+    border: 2px dashed var(--ui-border, #42506f);
+    border-radius: 0;
+    cursor: pointer;
+    font-family: var(--se-font-readable);
+    font-size: 16px;
+}
+.mail-fold-open:hover { background: var(--ui-surface-hover, rgba(50, 62, 94, 0.96)); }
+.mail-fold-open:focus-visible { outline: 3px solid var(--ui-accent, #ffcc44); outline-offset: 2px; }

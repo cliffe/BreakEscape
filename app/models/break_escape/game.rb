@@ -32,6 +32,7 @@ module BreakEscape
     include TideEvents # T5: tide events dealt per game and released by the tide (a no-op without a tideEvents block)
     include MythosHints # POST mythos/hint: the assistant's line on a locked door or object (no-op without networkView.assistant)
     include MythosClues # POST mythos/clue: a people-run read of a case post, as hearsay (HEARSAY_CONTRACT.md)
+    include MythosReads # POST mythos/read: Mythos reads the mail of a machine or account already broken into (ACCOUNTS_CONTRACT.md)
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -10586,6 +10587,8 @@ module BreakEscape
         if lock_type && !CARD_REFERENCE_LOCK_TYPES.include?(lock_type)
           obj.delete('requires')
         end
+        # Which mailbox Mythos reads from a machine (MythosReads) is read by the server only.
+        obj.delete('mythosReads')
 
         # A sign-in PC's contents are served only by GET /container against a
         # session (access model 5.3), so they leave every room response whether

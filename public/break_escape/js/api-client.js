@@ -356,6 +356,15 @@ export class ApiClient {
     return this.post('/mythos/clue', launcher ? { person, post, launcher } : { person, post }, options);
   }
 
+  // Mythos reads unread mail on a held machine ({ host }) or an opened account ({ account }). Without
+  // `message` it is the quote { count, cost, messages }; with it, one read { read, message, charged, facts }.
+  // A refusal is { read: false, facts: {} }. One call, one request, no retry; `options.signal` bounds the wait.
+  static async mythosRead({ host, account, message } = {}, options = {}) {
+    const body = typeof host === 'string' ? { host } : { account };
+    if (typeof message === 'string' && message) body.message = message;
+    return this.post('/mythos/read', body, options);
+  }
+
   // End the session at a sign-in PC. Answers { success: true }.
   static async logout(pcId) {
     return this.post('/logout', { pc_id: pcId });
