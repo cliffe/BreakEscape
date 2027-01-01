@@ -59,6 +59,40 @@ def capture_word_ends?(text, first, last)
   end
 end
 
+# inRoom and whileGlobals narrow a planted proof (CaptureProofs#capture_proof_holds?). The server
+# reads them on no other kind, and a name it cannot match means the proof never holds.
+def check_proof_narrowing(proof, kind, where, json_data, item_defs, err)
+  keys = %w[inRoom whileGlobals].select { |key| proof.key?(key) }
+  return if keys.empty?
+
+  unless kind == 'planted'
+    err.call("#{where}: #{keys.join(' and ')} are read on a planted proof only, not a #{kind} proof")
+    return
+  end
+  if proof.key?('inRoom')
+    room = proof['inRoom']
+    rooms = json_data['rooms'].is_a?(Hash) ? json_data['rooms'] : {}
+    hideable = item_defs.dig(proof['planted'].to_s, 'hideable')
+    if !(room.is_a?(String) && rooms.key?(room))
+      err.call("#{where}: inRoom names #{room.inspect}, which is not a room in this scenario")
+    elsif hideable.is_a?(Hash) && !Array(hideable['rooms']).include?(room)
+      err.call("#{where}: inRoom \"#{room}\" is not in \"#{proof['planted']}\" hideable.rooms, so the device " \
+               'can never be there and the proof never holds')
+    end
+  end
+  return unless proof.key?('whileGlobals')
+
+  want = proof['whileGlobals']
+  unless want.is_a?(Hash) && !want.empty?
+    err.call("#{where}: whileGlobals is a non-empty { \"global\": value } object")
+    return
+  end
+  declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  want.each_key do |name|
+    err.call("#{where}: whileGlobals names \"#{name}\", which is not in globalVariables") unless declared.key?(name)
+  end
+end
+
 def check_capture_log(json_data)
   issues = []
   return issues unless json_data.is_a?(Hash)
@@ -226,6 +260,7 @@ def check_capture_log(json_data)
     end
     ok = cm.proof_satisfiable?(proof, item_defs, plant_objects, holder, jack_ids: jack_ids, sign_in_pc_ids: sign_in_pc_ids,
                                 scenario: json_data)
+    check_proof_narrowing(proof, kind, where, json_data, item_defs, err)
     case kind
     when 'planted'
       item_id = proof['planted'].to_s

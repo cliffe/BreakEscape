@@ -225,7 +225,9 @@ test('a pending offer shows disabled with the Panels pending label', () => {
 test('folding uses the hidden attribute only', () => {
     const t = setup(viewOf('swept_hosts'));
     const list = t.root.querySelector('.network-term-list');
-    assert.equal(list.hidden, false);
+    assert.equal(list.hidden, true, 'layout C1: the list starts folded');
+    t.root.querySelector('.network-term-fold').click();
+    assert.equal(list.hasAttribute('hidden'), false);
     t.root.querySelector('.network-term-fold').click();
     assert.equal(list.hasAttribute('hidden'), true);
     assert.equal(t.r.testState().folded, true);
@@ -236,20 +238,20 @@ test('folding uses the hidden attribute only', () => {
     assert.equal(list.hasAttribute('hidden'), false);
 });
 
-test('history walks 20 entries with up and down and keeps the draft', () => {
+test('history walks HISTORY_MAX entries with up and down and keeps the draft', () => {
     const t = setup(viewOf('swept_hosts'));
-    for (let i = 0; i < 25; i++) t.enter(`nonsense${i}`);
+    for (let i = 0; i < HISTORY_MAX + 5; i++) t.enter(`nonsense${i}`);
     assert.equal(t.r.history.length, HISTORY_MAX);
     t.type('half');
     t.key('ArrowUp');
-    assert.equal(t.input.value, 'nonsense24');
+    assert.equal(t.input.value, `nonsense${HISTORY_MAX + 4}`);
     t.key('ArrowUp'); t.key('ArrowUp');
-    assert.equal(t.input.value, 'nonsense22');
-    for (let i = 0; i < 40; i++) t.key('ArrowUp');
+    assert.equal(t.input.value, `nonsense${HISTORY_MAX + 2}`);
+    for (let i = 0; i < HISTORY_MAX * 2; i++) t.key('ArrowUp');
     assert.equal(t.input.value, 'nonsense5');
     t.key('ArrowDown');
     assert.equal(t.input.value, 'nonsense6');
-    for (let i = 0; i < 40; i++) t.key('ArrowDown');
+    for (let i = 0; i < HISTORY_MAX * 2; i++) t.key('ArrowDown');
     assert.equal(t.input.value, 'half');
 });
 
@@ -347,7 +349,7 @@ test('testState has the skin, the log lines, the fold and the mode', () => {
     const s = t.r.testState();
     assert.equal(s.skin, 'cli');
     assert.deepEqual(s.log, t.logText());
-    assert.equal(s.folded, false);
+    assert.equal(s.folded, true);
     assert.deepEqual(s.mode, { prompt: 'shell', module: null, technique: null });
 });
 
@@ -411,8 +413,10 @@ test('search numbers and use numbers are one list: use <shown number> picks that
     t.enter('msfconsole');
     t.enter('search f10');
     const shown = t.logText().filter(l => /f10/.test(l) && !/search/.test(l));
-    assert.equal(shown.length, 1, 'one hit ' + JSON.stringify(t.logText()));
-    assert.match(shown[0], new RegExp(`^${target.number}\\s`), 'the hit carries the number use counts');
+    // One hit for each held attack that suits the finding, each carrying the number `use` counts
+    const hits = all.filter(m => m.alias === 'f10');
+    assert.equal(shown.length, hits.length, JSON.stringify(t.logText()));
+    shown.forEach((line, i) => assert.match(line, new RegExp(`^${hits[i].number}\\s`), 'the hit carries the number use counts'));
     t.enter(`use ${target.number}`);
     assert.equal(t.r.testState().mode.module, target.findingId);
     t.enter('check');
@@ -421,11 +425,11 @@ test('search numbers and use numbers are one list: use <shown number> picks that
     assert.equal(t.calls[0][0].ids.findingId, target.findingId);
     for (const row of t.view.hosts) for (const f of row.findings || []) if (f.alias === 'f10') f.status = 'confirmed';
     t.draw();
-    t.enter('set TECHNIQUE phish');
     t.enter('run');
     const last = t.calls[t.calls.length - 1][0];
     assert.equal(last.action, 'use');
     assert.equal(last.ids.findingId, target.findingId);
+    assert.equal(last.ids.techniqueId, target.attackId, 'the module is the attack');
 
     // both lists keep one order even with another block placed before the own one
     const v2 = clone(view);
@@ -513,4 +517,133 @@ test('a span with a width is a cell (class and min-width); a plain line has neit
     const bad = lines.find(l => l.textContent === 'bad x');
     assert.ok(!bad.classList.contains('network-term-row'), 'a bad width never reaches a style');
     assert.equal(bad.children[0].style.minWidth, '');
+});
+
+test('the practice line shows above the log only when the page says so, and is not a log line', () => {
+    const drawn = (config) => {
+        window.breakEscapeConfig = config;
+        const t = setup(viewOf(fixtureNames()[0]));
+        const el = t.root.querySelector('.network-term-practice');
+        assert.equal(t.logText().join(' ').includes('for practice'), false);
+        if (el) assert.equal(el.parentNode.firstElementChild, el);
+        t.r.unmount();
+        return el?.textContent ?? null;
+    };
+    const before = window.breakEscapeConfig;
+    try {
+        assert.equal(drawn({ practiceNote: true }), FMT.PRACTICE_TEXT); // development and test
+        assert.equal(drawn({ practiceNote: false }), null); // production
+        assert.equal(drawn({}), null); // flag missing
+        assert.equal(drawn({ practiceNote: 'true' }), null);
+        assert.equal(drawn(undefined), null);
+    } finally { window.breakEscapeConfig = before; }
+});
+
+// ----- layout C1 -----
+
+test('C1: log, then prompt, then the key row, then the suggestion bar', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const order = [...t.root.querySelector('.network-term').children].map(c => c.className).filter(c => c !== 'network-term-practice');
+    assert.deepEqual(order, ['network-term-body', 'network-term-form', 'network-term-keys', 'network-term-suggest']);
+});
+
+test('C1: the log follows its newest line, but not while the player has scrolled up', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const el = t.r.logEl;
+    let top = 0;
+    Object.defineProperty(el, 'scrollHeight', { configurable: true, get: () => 1000 });
+    Object.defineProperty(el, 'clientHeight', { configurable: true, get: () => 200 });
+    Object.defineProperty(el, 'scrollTop', { configurable: true, get: () => top, set: (v) => { top = v; } });
+    const line = (text) => { FMT.appendLine(t.log, [{ text }]); t.draw(); };
+    line('one');
+    assert.equal(top, 1000);
+    top = 100;
+    el.dispatchEvent(new window.Event('scroll'));
+    line('two');
+    assert.equal(top, 100, 'reading: left where they are');
+    top = 790;
+    el.dispatchEvent(new window.Event('scroll'));
+    line('three');
+    assert.equal(top, 1000, 'back at the end: following again');
+    top = 100;
+    el.dispatchEvent(new window.Event('scroll'));
+    t.enter('help');
+    assert.equal(top, 1000, 'a line just sent shows its answer');
+});
+
+test('C1: the touch keys Tab, Up and Enter act on the prompt and keep it focused', () => {
+    const t = setup(viewOf('swept_hosts'));
+    const key = (k) => t.root.querySelector(`.network-term-key[data-key="${k}"]`);
+    for (const k of ['tab', 'up', 'enter']) {
+        assert.equal(key(k).type, 'button');
+        const down = new window.MouseEvent('pointerdown', { bubbles: true, cancelable: true });
+        key(k).dispatchEvent(down);
+        assert.equal(down.defaultPrevented, true);
+    }
+    t.input.value = 'hel';
+    key('tab').click();
+    assert.equal(t.input.value, 'help ');
+    key('enter').click();
+    assert.equal(t.input.value, '');
+    assert.equal(document.activeElement, t.input);
+    key('up').click();
+    assert.equal(t.input.value, 'help '); // the line as it was sent
+});
+
+test('C1 stylesheet: 44px keys and chips on touch, 2px borders, square corners, reduced motion', () => {
+    const css = readFileSync(new URL('../../public/break_escape/css/network-console.css', import.meta.url), 'utf8');
+    assert.match(css, /\.network-term \.network-term-key \{[^}]*min-height: 44px;[^}]*min-width: 44px;/);
+    assert.match(css, /@media \(pointer: coarse\) \{\s*\.network-term \.network-term-keys \{\s*display: flex;/);
+    assert.match(css, /prefers-reduced-motion: reduce/);
+    assert.doesNotMatch(css, /border-radius: (?!0)/);
+    assert.doesNotMatch(css, /border(-width)?: [13-9]px/);
+    const page = readFileSync(new URL('../../app/views/break_escape/games/show.html.erb', import.meta.url), 'utf8');
+    assert.ok(page.indexOf('network-console.css') > page.indexOf('network-view-minigame.css'));
+});
+
+test('a dropped option is noted above a listing and on an error answer', () => {
+    const t = setup(viewOf('swept_hosts'));
+    t.enter('msfconsole -q');
+    t.enter('hosts -v');
+    const at = t.logText().indexOf('Ignored in this simulation: -v');
+    assert.ok(at >= 0);
+    assert.ok(at < t.logText().length - 1, 'the listing follows the note');
+    t.enter('run -j');
+    assert.ok(t.logText().includes('Ignored in this simulation: -j'));
+    t.enter('run -j RHOSTS=10.20.0.13');
+    assert.ok(t.logText().some(l => l.includes('Not read here: RHOSTS=10.20.0.13')));
+    assert.equal(t.calls.length, 0);
+});
+
+test('the commands strip comes before the log, and the visual viewport listener goes on close', () => {
+    const seen = [];
+    const vv = { addEventListener: (n, f) => seen.push(['add', n, f]), removeEventListener: (n, f) => seen.push(['remove', n, f]) };
+    Object.defineProperty(window, 'visualViewport', { configurable: true, value: vv });
+    try {
+        const t = setup(viewOf('swept_hosts'));
+        assert.equal(t.root.querySelector('.network-term-body').firstElementChild.className, 'network-term-strip');
+        t.r.unmount();
+        assert.deepEqual(seen.map(x => x.slice(0, 2)), [['add', 'resize'], ['remove', 'resize']]);
+        assert.equal(seen[0][2], seen[1][2]);
+    } finally { delete window.visualViewport; }
+});
+
+test('run -j sends the same offer as run; with an inline target it sends nothing', async () => {
+    const GR = await load('terminal-grammar.js');
+    const view = viewOf('techniques');
+    for (const row of view.hosts) for (const f of row.findings || []) if (f.alias === 'f10') f.status = 'confirmed';
+    const target = GR.modulesOf(view).find(m => m.alias === 'f10');
+    const sent = (line) => {
+        const t = setup(clone(view));
+        t.enter('msfconsole');
+        t.enter(`use ${target.number}`);
+        t.enter(line);
+        return { offers: t.calls.map(c => c[0]), log: t.logText() };
+    };
+    const plain = sent('run').offers;
+    assert.equal(plain.length, 1);
+    const flagged = sent('run -j');
+    assert.deepEqual(flagged.offers, plain);
+    assert.ok(flagged.log.includes('Ignored in this simulation: -j'));
+    for (const line of ['run -j RHOSTS=10.20.0.13', 'exploit -j RHOSTS=10.20.0.13', 'run -z 10.20.0.13']) assert.deepEqual(sent(line).offers, [], line);
 });

@@ -1065,12 +1065,14 @@
     "beatrix_bow",
     "beatrix_bow_helped",
     "beatrix_bow_twist",
+    "bridge_watch",
     "captain",
     "captain_bow",
     "conor_bow",
     "conor_bow_helped",
     "dev_bow",
     "dev_bow_helped",
+    "engine_laptop",
     "handler",
     "handler_quay",
     "joan_bow",
@@ -8600,6 +8602,15 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_own_rooms": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "amira",
+    "ben",
+    "cora"
+   ]
+  },
   "test_pc_desktop_observations": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -9730,6 +9741,15 @@
    "defaultNpcs": [
     "caller"
    ]
+  },
+  "test_rogue_wifi": {
+    "fightDifficulty": "story",
+    "hostile": {},
+    "defaultNpcs": [
+      "dev",
+      "mira",
+      "tom"
+    ]
   },
   "test_room_effects": {
    "fightDifficulty": "story",

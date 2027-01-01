@@ -430,6 +430,11 @@ export function placeBody(sprite, x, y) {
 
 // ── Environment (overridable for node tests) ────────────────────────────────
 
+/** npc-own-rooms.js, when installed (window.npcOwnRooms). */
+function ownRooms() {
+    return (typeof window !== 'undefined' ? window : globalThis).npcOwnRooms || null;
+}
+
 function makeEnv(manager, env) {
     const w = typeof window !== 'undefined' ? window : {};
     const scene = () => manager?.scene || w.pathfindingManager?.scene || w.game?.scene?.manager?.scenes?.[0] || w.game?.scene?.scenes?.[0] || null;
@@ -869,6 +874,7 @@ export function installNpcWalk(manager, env = {}) {
 
     function walkNPCIn(id, opts = {}) {
         opts = (opts && typeof opts === 'object') ? opts : {};
+        ownRooms()?.release?.(id, 'walk_in');   // an offstage guest (npc-own-rooms.js) walks in from out of view
         const behavior = manager.behaviors?.get?.(id);
         const sprite = behavior?.sprite;
         const nm = E.npcManager();
@@ -1182,6 +1188,15 @@ export function installNpcWalk(manager, env = {}) {
 
     function walkNPCOut(id, opts = {}) {
         opts = (opts && typeof opts === 'object') ? opts : {};
+        // Offstage in an own room: already out of sight, so hidden at once (a 'noop' would lose the walkOut)
+        if (ownRooms()?.isOffstage?.(id)) {
+            const rec = ownRooms().release(id, 'walk_out');
+            manager.setNPCVisible(id, false);
+            emit(`npc_left_own_room:${id}`, { npcId: id, roomId: rec?.roomId ?? null, how: 'instant' });
+            emit(`npc_left:${id}`, { npcId: id, to: typeof opts.to === 'string' ? opts.to : null, how: 'instant' });
+            return settled('instant');
+        }
+        ownRooms()?.release?.(id, 'walk_out');   // approaching or stepping out: walk out from where they stand
         const behavior = manager.behaviors?.get?.(id);
         const sprite = behavior?.sprite;
         const nm = E.npcManager();

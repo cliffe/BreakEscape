@@ -479,7 +479,13 @@ export default class PersonChatConversation {
         try {
             const response = await apiClient.unlock('door', doorId, this.npc.id, 'npc');
 
-            if (response.success) {
+            // An own room (gate.ownRoom) the player has not earned: the server refuses every NPC
+            // unlock of it; should an answer still say success, nothing is earned on this page
+            const ownShut = !!window.doorGates?.isOwnRoom?.(doorId) && !window.doorGates?.isEarned?.(doorId);
+            if (response.success && ownShut) {
+                console.warn(`NPC unlock of own room ${doorId} ignored: only its own lock earns it`);
+                window.gameAlert('Failed to unlock door', 'error', 'Error', 3000);
+            } else if (response.success) {
                 console.log(`✅ NPC ${this.npc.id} successfully unlocked door ${doorId}`);
                 // Untagged on purpose: an NPC opened this door while the player talked, so it is not an unlock reaction to drop on a reopen
                 window.gameAlert(`Door unlocked!`, 'success', 'Access Granted', 3000);

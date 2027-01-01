@@ -400,6 +400,8 @@ export const MinigameFramework = {
         try {
             this.currentMinigame.init();
             this.currentMinigame.start();
+            // An own-room door with gate.knock armed its Knock for this lock screen (npc-own-rooms.js)
+            try { window.npcOwnRooms?.offerKnockTo?.(this.currentMinigame, sceneType); } catch (e) { console.warn('[minigame] knock offer', e); }
         } catch (err) {
             // A throw in init/start used to leave the half-built scene as currentMinigame,
             // so the panel never ran and nothing would close it (clone resume, 19 Dec).

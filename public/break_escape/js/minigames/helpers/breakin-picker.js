@@ -15,6 +15,7 @@
 
 import { deductionStrings, fillString } from '../../systems/deduction-strings.js';
 import { fillKindButton } from './choice-kinds.js';
+import { makeCasebookPeekButton } from '../../ui/casebook-peek.js';
 import { ASK_TOPICS, INTEL_PREFIX, applyGate, showNudge, refusalText } from './choice-gate.js';
 
 const DEFAULT_LABELS = Object.freeze({ location: 'Location', interests: 'Interests', belongings: 'Belongings' });
@@ -149,6 +150,9 @@ export function mountBreakInPicker(host, opts = {}) {
         buttons.push(btn);
         list.appendChild(btn);
     });
+    // Owner point 15: the casebook over this choice too; not a choice, so it is not one of `buttons`
+    const peek = makeCasebookPeekButton({ doc, w: doc.defaultView || window, className: 'minigame-button breakin-casebook' });
+    if (peek) panel.appendChild(peek);
     host.insertBefore(panel, host.firstChild);
     return panel;
 }

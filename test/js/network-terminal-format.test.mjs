@@ -52,7 +52,7 @@ test('a new log holds the opening line, and logFor without create makes none', (
     assert.equal(FMT.logFor('no_such_trip', { create: false }), null);
     assert.equal(FMT.logFor(''), null);
     const log = fresh();
-    assert.deepEqual(text(log.lines), ['Type help, or pick a command below. This console is for practice: the tool names are real, but the machines, products and results are made up and nothing touches a real network.']);
+    assert.deepEqual(text(log.lines), ['Type help, or pick a command below.']);
     assert.equal(FMT.logFor(`trip_${n}`), log);
     assert.equal(FMT.logFor(`trip_${n}`, { create: true }), log, 'one log per foothold');
 });
@@ -95,8 +95,8 @@ test('one layout per answer shape', () => {
         [sweepOffer, { success: true, network: { id: 'lab_net', swept: true, hosts: clone(swept.hosts) } }, swept, 'Nmap done'],
         [scanOffer, { success: true, host: clone(row(swept, 'print01')) }, swept, 'Brackley PrintPanel'],
         [checkOffer, { success: true, hostId: 'print01', service: 'web', findings: [] }, swept, VT.NO_FINDINGS_TEXT],
-        [confirmOffer('f2'), { success: true, finding: OM.findFinding(states, 'f2').finding }, states, 'vulnerable'],
-        [confirmOffer('f3'), { success: true, finding: OM.findFinding(states, 'f3').finding }, states, 'not vulnerable'],
+        [confirmOffer('f2'), { success: true, finding: OM.findFinding(states, 'f2').finding }, states, 'f2 is real'],
+        [confirmOffer('f3'), { success: true, finding: OM.findFinding(states, 'f3').finding }, states, 'is not real'],
         [useOffer('f1'), { success: true, grant: 'session', session: { displayName: 'Sam' } }, states, 'Sam'],
         [useOffer('f1'), { success: true, grant: 'session', session: { displayName: 'Sam', access: 'admin' } }, states, 'admin'],
         [useOffer('f1'), { success: true, grant: 'credential' }, states, 'saved sign-in'],
@@ -119,8 +119,10 @@ test('a refusal writes its words and no table', () => {
             const before = log.lines.length;
             FMT.recordResult(log, offer, { success: false, reason: code }, states);
             const added = text(log.lines.slice(before));
-            assert.equal(added.length, 1, `${offer.action} ${code}`);
-            assert.ok(added[0].includes(OM.refusalText(code)), `${offer.action} ${code}`);
+            // A check or an attack also gets the console's own line first; the line both views share is last
+            const most = ['confirm', 'use'].includes(offer.action) ? 2 : 1;
+            assert.ok(added.length >= 1 && added.length <= most, `${offer.action} ${code}: ${added.join(' / ')}`);
+            assert.ok(added.join('\n').includes(OM.refusalLine({ reason: code }, states, offer.target)), `${offer.action} ${code}: ${added.join(' / ')}`);
         }
     }
     const log = fresh();
@@ -144,7 +146,7 @@ test('a failed unplug writes the unplug sentence; a good one writes nothing', ()
     const offer = { action: 'unplug', target: 'port_a', ids: {} };
     const log = fresh();
     FMT.recordSent(log, offer, undefined, swept);
-    assert.deepEqual(text(log.lines), ['Type help, or pick a command below. This console is for practice: the tool names are real, but the machines, products and results are made up and nothing touches a real network.', '$ unplug']);
+    assert.deepEqual(text(log.lines), ['Type help, or pick a command below.', '$ unplug']);
     FMT.recordResult(log, offer, null, swept);
     FMT.recordResult(log, offer, { success: false, message: 'The box is still in use.' }, swept);
     FMT.recordResult(log, offer, { success: false }, swept);
@@ -293,9 +295,6 @@ test('show: a settled finding shows its needs, the fixed mark and its reason', (
     const t = flat(all);
     assert.ok(t.includes('Fixed'));
     assert.ok(t.includes(OM.falseReason(OM.findFinding(states, 'f3').finding)));
-    // a need's yes or no is its own span
-    const needLines = all.filter(l => l.some(s => s.text === 'yes' || s.text === 'no'));
-    for (const l of needLines) assert.ok(l.some(s => s.text === 'yes' || s.text === 'no'));
     assert.ok(all.some(l => l.some(s => s.text === 'Fixed')), 'Fixed is its own span');
     assert.ok(all.some(l => l.some(s => s.text === OM.statusWord('confirmed'))), 'a status word is its own span');
     assert.ok(all.some(l => l.some(s => s.text === OM.falseReason(OM.findFinding(states, 'f3').finding))), 'the reason is its own span');
@@ -339,7 +338,10 @@ test('localLines: one answer per grammar local name', () => {
     assert.deepEqual(text(L('help', { verb: 'sweep' }, shell)), GR.helpFor('sweep', shell));
     assert.deepEqual(L('show', {}, shell), FMT.formatListing(states));
     assert.deepEqual(L('msfconsole', {}, msf), FW.banner());
-    assert.deepEqual(L('msf.search', { word: 'cosmetic' }, msf), FW.search(states, 'cosmetic'));
+    // A word with no match also says how to see them all
+    const none = L('msf.search', { word: 'cosmetic' }, msf);
+    assert.deepEqual(none.slice(0, 1), FW.search(states, 'cosmetic'));
+    assert.equal(none[1][0].text, 'Type search on its own to list them all.');
     assert.deepEqual(L('msf.info', { findingId: fid('f2'), alias: 'f2' }, msf), FW.info(states, { ...msf, module: fid('f2') }));
     assert.deepEqual(L('msf.options', { findingId: fid('f1'), alias: 'f1' }, msf), FW.showOptions(states, msf));
     assert.deepEqual(L('msf.sessions', {}, msf), FW.sessions(states));
@@ -365,9 +367,9 @@ test('sweep.listed is the scanner layout of the rows already known', () => {
 test('TERMINAL_ONLY_TEXT holds what Panels never shows, and not the shared words', () => {
     const T = FMT.TERMINAL_ONLY_TEXT;
     assert.ok(Object.isFrozen(T));
-    for (const piece of [FMT.OPENING_TEXT, FMT.STRIP_LABEL, FMT.CHANGE_LINE_TEXT, '$', 'msf >', ...SC.TEMPLATES, ...FW.TEMPLATES, ...GR.GRAMMAR_TEXT,
+    for (const piece of [FMT.OPENING_TEXT, FMT.PRACTICE_TEXT, FMT.STRIP_LABEL, FMT.CHANGE_LINE_TEXT, '$', 'msf >', ...SC.TEMPLATES, ...FW.TEMPLATES, ...GR.GRAMMAR_TEXT,
         'HOST', 'NAME', 'STATUS', 'SERVICE', 'PORT', 'PRODUCT', 'VERSION', 'TECHNIQUE', 'WORKS ON']) assert.ok(T.includes(piece), piece);
-    assert.equal(FMT.OPENING_TEXT, 'Type help, or pick a command below. This console is for practice: the tool names are real, but the machines, products and results are made up and nothing touches a real network.');
+    assert.equal(FMT.OPENING_TEXT, 'Type help, or pick a command below.');
     assert.equal(FMT.STRIP_LABEL, 'Commands:');
     assert.equal(FMT.CHANGE_LINE_TEXT, '-- network changed. show lists it again --');
     const shared = [VT.REQUEST_FAILED_TEXT, OM.FIXED_TEXT, OM.ACCESS_TAG_TEXT, ...Object.values(OM.STATUS_WORDS), ...Object.values(OM.CLASS_WORDS), ...Object.values(OM.REFUSAL_TEXT), OM.UNKNOWN_REFUSAL_TEXT];

@@ -23,13 +23,32 @@ const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
-    'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js',
-    'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js', 'minigames/network-view/network-view-panels.js',
+    'minigames/framework/base-minigame.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
+    'minigames/network-view/attack-order.js',
+    'minigames/network-view/hail-mary.js',
+    'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js', 'minigames/network-view/network-view-panels.js', 'minigames/network-view/network-view-map.js',
     'minigames/network-view/terminal-grammar.js',
     'minigames/network-view/terminal-format.js',
     'minigames/network-view/skin-choice.js',
     'minigames/network-view/network-view-terminal.js',
+    'minigames/network-view/terminal-suggest.js',
+    'minigames/network-view/terminal-log-lines.js',
+    'minigames/network-view/terminal-log-panel.js',
     'minigames/network-view/cli-gen/defaults.js',
+    'minigames/network-view/realism/advisory.js',
+    'minigames/network-view/realism/borrowed-authority.js',
+    'minigames/network-view/realism/cover-story.js',
+    'minigames/network-view/realism/default-logins.js',
+    'minigames/network-view/realism/failures.js',
+    'minigames/network-view/realism/fake-page.js',
+    'minigames/network-view/realism/fill.js',
+    'minigames/network-view/realism/forum-module.js',
+    'minigames/network-view/realism/index.js',
+    'minigames/network-view/realism/leftover-accounts.js',
+    'minigames/network-view/realism/missing-updates.js',
+    'minigames/network-view/realism/read-in-clear.js',
+    'minigames/network-view/realism/shared-accounts.js',
+    'minigames/network-view/realism/urgency.js',
     'minigames/network-view/cli-gen/scanner-output.js',
     'minigames/network-view/cli-gen/framework-console.js',
     'minigames/network-view/cli-gen/registry.js',
@@ -148,7 +167,7 @@ test('an unswept discovery network opens empty with Sweep, and a sweep lists the
     setup(DISCOVERY());
     await open();
     assert.ok(sweepBtn(), 'Sweep is offered');
-    assert.equal(sweepBtn().textContent, V.SWEEP_TEXT);
+    assert.equal(sweepBtn().textContent, 'Find machines');
     assert.equal(document.querySelectorAll('[data-host-id]').length, 0);
     assert.equal(document.querySelectorAll('[data-action="scan"]').length, 0, 'no Scan before a sweep');
     scanImpl = async () => { answer.footholds[0] = { ...answer.footholds[0], ...SWEPT([PRINTER, PC]) };
@@ -264,24 +283,37 @@ test('guard: a refetch that lands while a request is pending keeps that control 
 test('a refusal is drawn from REFUSAL_TEXT, the control comes back, and no event or refetch follows', async () => {
     setup(SWEPT([PRINTER]));
     await open();
-    for (const [reason, status] of [['not_responding', 403], ['not_needed', 422], ['not_found', 404]]) {
+    for (const [reason, status] of [['not_responding', 403], ['not_found', 404]]) {
         scanImpl = async () => { throw Object.assign(new Error('x'), { status, body: { success: false, reason } }); };
         const before = calls.filter(c => c[0] === 'network').length;
         scanBtn('print01').click();
         await settle();
-        assert.equal(q('.network-view-notice').textContent, M.REFUSAL_TEXT[reason], reason);
+        const next = { not_responding: ' Find out why it is switched off.', not_found: ' Check the name and try again.' }[reason] || '';
+        assert.equal(q('.network-view-notice').textContent, `${M.REFUSAL_TEXT[reason]}${next}`, reason);
         assert.equal(scanBtn('print01').disabled, false);
         assert.equal(scanBtn('print01').textContent, V.SCAN_TEXT);
         assert.equal(calls.filter(c => c[0] === 'network').length, before, 'no refetch after a refusal');
     }
     assert.equal(named('network_host_scanned').length, 0);
     // pressing again clears the previous line first
-    scanImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'not_needed' } }); };
     const d = deferred(); scanImpl = () => d.p;
     scanBtn('print01').click();
     assert.equal(q('.network-view-notice').textContent, '', 'cleared when the next press goes in');
     d.resolve({ success: true, host: SWEPT_PRINTER });
     await settle();
+});
+
+test('a scan answered not_needed (nothing listening) shows the machine as done, with no refetch or event', async () => {
+    setup(SWEPT([PRINTER]));
+    await open();
+    scanImpl = async () => { throw Object.assign(new Error('x'), { status: 422, body: { success: false, reason: 'not_needed' } }); };
+    const before = calls.filter(c => c[0] === 'network').length;
+    scanBtn('print01').click();
+    await settle();
+    assert.equal(scanBtn('print01'), null, 'Scan is not offered again');
+    assert.match(document.body.textContent, /Scanned\. Nothing on it is listening\./);
+    assert.equal(calls.filter(c => c[0] === 'network').length, before);
+    assert.equal(named('network_host_scanned').length, 0);
 });
 
 test('a request that throws, and one with no usable reply, end with the no-answer line', async () => {
@@ -423,7 +455,9 @@ test('a further network block offers its own Sweep and Scan, found by the block 
     btn.click();
     await settle();
     assert.deepEqual(calls.filter(c => c[0] === 'scan')[0], ['scan', 'jack_a', { networkId: 'far_net' }]);
-    assert.ok(q('[data-network-id="far_net"] [data-host-id="print01"] [data-action="scan"]'));
+    // The map lists the machine under its network; its controls are in its own panel
+    assert.ok(q('[data-network-id="far_net"] [data-choose="print01"]'));
+    assert.ok(q('[data-panel-host="print01"] [data-host-id="print01"] [data-action="scan"]'));
     assert.equal(view().getTestState().networks.length, 1, 'the own block is not a further block');
     assert.equal(view().getTestState().networks[0].swept, true);
     assert.equal('swept' in view().getTestState().rows[0] || 'ownNetwork' in view().getTestState(), false, 'the plain own block adds no ops key');
@@ -535,15 +569,19 @@ test('m4: after a successful scan focus stays in the row or moves to the next co
     await view().perform({ action: 'scan', target: 'print01' });
     await settle();
     assert.equal(document.querySelectorAll('[data-service]').length, 1);
-    assert.ok(document.activeElement?.closest?.('[data-action]'), 'a control has focus, not the page body');
+    // print01's panel isn't the one shown, so its node on the map has focus (a hidden control can't take it)
+    assert.equal(document.activeElement, q('[data-choose="print01"]'), 'a control has focus, not the page body');
     assert.equal(view().gameContainer.scrollTop, top);
 });
 
-test('m5: device rows get their own group after the computers and before the shares', async () => {
+test('m5: devices are listed after the computers and before the shares', async () => {
     setup(SWEPT([{ id: 'share1', kind: 'file_share', name: 'Docs', host: 'LAB-01', open: true }, PRINTER, PC]));
     await open();
-    const heads = [...document.querySelectorAll('.network-row-group')].map(e => e.textContent);
-    assert.deepEqual(heads, ['Computers', 'Devices', 'File shares']);
+    // No group headings on the map: each node has its kind's picture, in the same order
+    const nodes = [...document.querySelectorAll('.nv-map .nv-node')];
+    assert.deepEqual(nodes.map(n => n.dataset.kind), ['pc', 'device', 'file_share']);
+    assert.deepEqual(nodes.map(n => n.querySelector('.nv-pic').className), ['nv-pic nv-pic-pc', 'nv-pic nv-pic-device', 'nv-pic nv-pic-share']);
+    assert.deepEqual([...document.querySelectorAll('[data-panel-host]')].map(p => p.dataset.panelHost), ['desk_pc', 'print01', 'share1']);
 });
 
 test('m6: a refusal key is dropped when another notice replaces it, and when the refetch no longer lists its target', async () => {
@@ -635,7 +673,7 @@ test('S2: a scanned tile offers Check; a press sends one request and the answer 
     assert.deepEqual(calls.filter(c => c[0] === 'check'), [['check', 'jack_a', { hostId: 'print01', service: 'web' }]]);
     assert.equal(document.querySelectorAll('[data-finding]').length, 2);
     const f1 = q('[data-finding="f1"]');
-    assert.match(f1.textContent, /f1/); assert.match(f1.textContent, /Default login/); assert.match(f1.textContent, /High/);
+    assert.match(f1.textContent, /f1/); assert.match(f1.textContent, /Factory password still set/); assert.match(f1.textContent, /High/);
     assert.match(f1.textContent, /Unconfirmed/); assert.match(f1.textContent, /factory account/);
     assert.match(q('[data-finding="f2"]').textContent, /A setting may have been left in an unsafe state\./, 'the server\'s line is drawn as sent');
     assert.ok(confirmBtn('f1') && confirmBtn('f2'), 'one Confirm per unconfirmed finding');
@@ -668,7 +706,7 @@ test('S2: confirm settles a real finding with its needs, and a decoy with its re
     assert.deepEqual(calls.filter(c => c[0] === 'confirm'), [['confirm', 'jack_a', { findingId: 'print01.web.factory_login' }]]);
     assert.equal(confirmBtn('f1'), null, 'no Confirm once settled');
     const needs = [...document.querySelectorAll('[data-finding="f1"] .network-need')];
-    assert.deepEqual(needs.map(n => [n.dataset.met, n.textContent.replace(/^\S+\s/, '')]), [['false', 'You need the printer manual first.'], ['true', 'Admin login: yes']]);
+    assert.deepEqual(needs.map(n => [n.dataset.met, n.textContent.replace(/^\S+\s/, '')]), [['false', 'You need the printer manual first.'], ['true', 'You have the admin login.']]);
     assert.match(needs[0].textContent, /\u2717/); assert.match(needs[1].textContent, /\u2713/);
     assert.match(q('[data-finding="f1"]').textContent, /Fixed/);
     assert.deepEqual(named('network_finding_confirmed'), [{ findingId: 'print01.web.factory_login', status: 'confirmed' }]);
@@ -702,7 +740,7 @@ test('S2: a refusal says its words from REFUSAL_TEXT; no answer says the link di
     checkImpl = async () => { throw Object.assign(new Error('x'), { status: 403, body: { success: false, reason: 'not_responding' } }); };
     checkBtn().click();
     await settle();
-    assert.equal(q('.network-view-notice').textContent, M.REFUSAL_TEXT.not_responding);
+    assert.equal(q('.network-view-notice').textContent, `${M.REFUSAL_TEXT.not_responding} Find out why it is switched off.`);
     assert.equal(view().pending.size, 0);
     checkImpl = async () => { throw new Error('down'); };
     checkBtn().click();
