@@ -106,6 +106,59 @@ test('the PIN screen lists only digits of the pad length', async () => {
     assert.equal(handle.testState().count, 1);
 });
 
+test('a digits-only pad: "Codes you\'ve found", hidden at none, no letters or wrong lengths', async () => {
+    const btn = (h) => h.element;
+    // none at all
+    const none = await setup({ screen: 'pin', pinLength: 4 }, { rows: [] });
+    assert.equal(btn(none.handle).hidden, true);
+    none.handle.open();
+    assert.equal(panel(), null, 'a hidden button opens nothing');
+    // wrong length only
+    const short = await setup({ screen: 'pin', pinLength: 4 }, { rows: [{ id: 'd', value: '12', source: 'found', where: 'n' }, { id: 'e', value: '48211', source: 'found', where: 'n' }] });
+    assert.equal(btn(short.handle).hidden, true);
+    assert.equal(short.handle.testState().count, 0);
+    // letters only
+    const letters = await setup({ screen: 'pin', pinLength: 4 }, { rows: [{ id: 'f', value: 'ab12', source: 'found', where: 'n' }, { id: 'g', value: 'Kettle', source: 'captured', where: 'n' }] });
+    assert.equal(btn(letters.handle).hidden, true);
+    // a mix: only the four-digit code is listed and counted
+    const mix = await setup({ screen: 'pin', pinLength: 4 }, { rows: [...ROWS, { id: 'h', value: '0042', source: 'captured', where: 'n' }, { id: 'i', value: '12a4', source: 'found', where: 'n' }] });
+    const b = btn(mix.handle);
+    assert.equal(b.hidden, false);
+    assert.equal(b.style.display, '');
+    assert.equal(b.querySelector('.captured-pw-label').textContent, "Codes you've found");
+    assert.equal(b.querySelector('.captured-pw-count').textContent, '(2)');
+    assert.equal(b.getAttribute('aria-label'), "Codes you've found, 2 saved");
+    assert.deepEqual(mix.handle.testState().rows.map((r) => r.id).sort(), ['b', 'h']);
+    mix.handle.open();
+    assert.equal(panel().querySelector('.captured-pw-title').textContent, "Codes you've found");
+    assert.equal(panel().querySelector('.captured-pw-close').getAttribute('aria-label'), "Close codes you've found");
+    assert.equal(rowNodes().length, 2);
+    assert.equal(document.body.textContent.includes('0042'), false, 'a code is never page text');
+    mix.handle.close();
+    // compact
+    mix.handle.setCompact(true);
+    assert.equal(b.querySelector('.captured-pw-label').textContent, 'Codes');
+    // a refetch that finds none hides the button and closes the list
+    mix.handle.open();
+    mix.state.answer = { rows: [] };
+    await mix.handle.refresh();
+    assert.equal(b.hidden, true);
+    assert.equal(panel(), null);
+});
+
+test('a pad or screen that takes letters keeps "Captured passwords" and its full list', async () => {
+    const { handle } = await setup({ screen: 'password' });
+    assert.equal(handle.element.hidden, false);
+    assert.equal(handle.element.querySelector('.captured-pw-label').textContent, 'Captured passwords');
+    assert.equal(handle.testState().count, 3);
+    handle.open();
+    assert.equal(panel().querySelector('.captured-pw-title').textContent, 'Captured passwords');
+    assert.equal(panel().querySelector('.captured-pw-close').getAttribute('aria-label'), 'Close captured passwords');
+    handle.close();
+    const empty = await setup({ screen: 'password' }, { rows: [] });
+    assert.equal(empty.handle.element.hidden, false, 'shown at none, as before');
+});
+
 test('the query carries the screen, target and route, and hints only when on', async () => {
     const urls = [];
     const ApiClient = { async get(url) { urls.push(url); return { rows: [] }; } };

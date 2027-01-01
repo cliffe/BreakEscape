@@ -108,7 +108,15 @@ module BreakEscape
 
       store = (player_state[STORE_KEY] ||= {})
       entry = store[target_id].is_a?(Hash) ? store[target_id] : nil
-      return lure_replay(target, entry) if entry && entry['landed'] == true
+      if entry && entry['landed'] == true
+        # A landed target judges a later send with an attachment again, in every scenario that judges
+        # attachments and for every target in it, so a wrong one answers alike whoever has the setting.
+        if LureJudge.attachment?(input) && LureJudge.attachments_judged?(scenario_data)
+          return judge_resend!(target, entry, input)
+        end
+
+        return lure_replay(target, entry)
+      end
 
       attempts = entry ? entry['attempts'].to_i : 0
       return lure_refusal(:too_many_requests, 'attempt_cap') if attempts >= ATTEMPT_CAP
@@ -143,17 +151,166 @@ module BreakEscape
 
       entry['landed'] = true
       grant_lure!(target)
+      # Attachment foothold: only this landing, judged here with its attachment, takes the host the
+      # target's authored setting names (never a browser claim, a global or a link send).
+      taken = verdict[:attachment] == true ? take_phish_host!(target) : nil
+      entry['foothold'] = true if taken && !taken[:already]
       save!
-      { status: :ok, body: add_server_writes_to_answer!(lure_body(target, true, 'landed')) }
+      body = lure_body(target, true, 'landed')
+      body[:compromised] = taken if taken
+      { status: :ok, body: add_server_writes_to_answer!(body) }
+    end
+
+    # Judge a landed target's later attachment send. Counts as an attempt (same cap) whoever it is; a miss
+    # answers as a miss. A landing takes the computer if the target names one this target's phish session
+    # does not hold (it landed bare, a session was already there, or that session has ended), and grants
+    # nothing else (M1); otherwise the stored verdict is replayed.
+    def judge_resend!(target, entry, input)
+      attempts = entry['attempts'].to_i
+      return lure_refusal(:too_many_requests, 'attempt_cap') if attempts >= ATTEMPT_CAP
+
+      entry['attempts'] = attempts + 1
+      # Before judging, as on a first send: nobody knocked out opens an attachment
+      if lure_member_knocked_out?(target)
+        save!
+        return lure_refusal(:unprocessable_entity, 'member_ko')
+      end
+      unless valid_send_message?(scenario_data, input)
+        save!
+        return lure_refusal(:unprocessable_entity, 'invalid')
+      end
+      verdict = LureJudge.verdict(self, target, input.slice(*SEND_KEYS))
+      unless verdict[:ok]
+        save!
+        return lure_refusal(:unprocessable_entity, verdict[:reason])
+      end
+      unless verdict[:attachment] == true
+        save!
+        hint = Array(target['hints']).grep(String).first
+        return { status: :ok, body: lure_body(target, false, 'missed').merge(hint ? { hint: hint } : {}) }
+      end
+
+      host_id = LureJudge.foothold_host(target)
+      taken = host_id && phish_session_at(host_id, target['id']).nil? ? take_phish_host!(target) : nil
+      entry['foothold'] = true if taken && !taken[:already]
+      save!
+      return lure_replay(target, entry) unless taken
+
+      record_server_global_writes(lure_grant_keys(target))
+      body = lure_body(target, true, 'landed').merge(replay: true, compromised: taken)
+      { status: :ok, body: add_server_writes_to_answer!(body) }
+    end
+
+    # The phish session a landed attachment gave at this PC (marked with the target's id), or nil.
+    def phish_session_at(pc_id, target_id = nil)
+      session = access_sessions[pc_id.to_s]
+      return nil unless session.is_a?(Hash) && session['via'] == 'technique' && session['phish'].is_a?(String)
+      return nil if target_id && session['phish'] != target_id
+
+      session
+    end
+
+    PHISH_TAKEN_LINE = 'Your attachment was opened. %<host>s now shows as Compromised on the network map.'
+    PHISH_UNREACHED_LINE = 'Your attachment was opened. %<host>s is compromised. Join its network to open it from your network map.'
+    PHISH_OFF_LINE = "Your attachment was opened on %<host>s. It's switched off. It'll show as compromised once it's back on."
+    PHISH_ALREADY_LINE = "Your attachment was opened on %<host>s. You're already signed in on this computer."
+
+    # The server-only keys of a phish target's foothold (the host a landed attachment takes and the
+    # account it runs as). A foothold that has either is withheld from the bootstrap whole, so nothing
+    # says beforehand who has one, and its host and note reach the capture log only from the server's
+    # own landing (record_phish_capture!), never from the browser's judgement (mail-bridge.js).
+    PHISH_FOOTHOLD_SERVER_KEYS = %w[networkHost account].freeze
+
+    def withhold_phish_foothold_hosts!(filtered)
+      list = filtered.is_a?(Hash) ? filtered.dig('social', 'phishTargets') : nil
+      targets = list.is_a?(Hash) ? list.values : Array(list)
+      targets.each do |t|
+        fh = t.is_a?(Hash) ? t['foothold'] : nil
+        t.delete('foothold') if fh.is_a?(Hash) && PHISH_FOOTHOLD_SERVER_KEYS.any? { |k| fh.key?(k) }
+      end
+      filtered
+    end
+
+    # A phish target whose foothold is the server's (networkHost/account): its foothold capture is recorded
+    # by the server only, so a client claim for it is refused.
+    def server_phish_foothold_target?(scenario, target_id)
+      list = scenario.is_a?(Hash) ? scenario.dig('social', 'phishTargets') : nil
+      targets = list.is_a?(Hash) ? list.values : Array(list)
+      targets.any? do |t|
+        fh = t.is_a?(Hash) && t['id'] == target_id ? t['foothold'] : nil
+        fh.is_a?(Hash) && PHISH_FOOTHOLD_SERVER_KEYS.any? { |k| fh.key?(k) }
+      end
     end
 
     private
 
     # The stored verdict again, with the same server writes named so a client that missed the first answer
     # catches up. Nothing is written twice (the values are already true).
-    def lure_replay(target, _entry)
+    def lure_replay(target, entry)
       record_server_global_writes(lure_grant_keys(target))
-      { status: :ok, body: add_server_writes_to_answer!(lure_body(target, true, 'landed').merge(replay: true)) }
+      body = lure_body(target, true, 'landed').merge(replay: true)
+      # A client that missed the first answer learns the machine again; nothing is written.
+      host_id = LureJudge.foothold_host(target)
+      session = entry['foothold'] == true && host_id ? phish_session_at(host_id, target['id']) : nil
+      info = session ? find_login_pc(host_id) : nil
+      npc = info ? scenario_room_npc(session['id'].to_s) : nil
+      body[:compromised] = phish_answer(info[:object], phish_taken_line(info[:object]), npc: npc) if npc
+      { status: :ok, body: add_server_writes_to_answer!(body) }
+    end
+
+    # Take the authored host as the authored account, through the attack's own session writer
+    # (via 'technique', user access). Returns the answer's `compromised` field, or nil when the
+    # setting does not resolve (the validator makes that an error). A session already held at the
+    # PC is kept (nothing replaced); a host switched off is still taken (nothing lost).
+    def take_phish_host!(target)
+      host_id = LureJudge.foothold_host(target)
+      info = host_id ? find_login_pc(host_id) : nil
+      account_id = target.dig('foothold', 'account')
+      npc = account_id.is_a?(String) ? scenario_room_npc(account_id) : nil
+      return nil unless info && npc && self.class.account_holder?(npc) &&
+                        CredentialModel.pc_admits_account?(info[:object], npc)
+
+      pc = info[:object]
+      return phish_answer(pc, PHISH_ALREADY_LINE, already: true) if access_sessions[pc['id'].to_s].is_a?(Hash)
+
+      ended = start_login_session!(pc['id'], npc, 'technique', access: 'user')
+      player_state['sessions'][pc['id'].to_s]['phish'] = target['id'].to_s
+      # The ops log row an attack's session grant writes (no finding: nothing was attacked)
+      write_log_row!('technique_used', as: ops_account_as(npc['id']), where: { kind: 'pc', id: pc['id'].to_s },
+                                       detail: { 'grant' => 'session', 'access' => 'user' })
+      record_phish_capture!(target, pc)
+      answer = phish_answer(pc, phish_taken_line(pc), npc: npc)
+      ended = Array(ended)
+      answer[:endedPcIds] = ended unless ended.empty?
+      answer
+    end
+
+    # Taken and on: the map line when a held foothold reaches it, else the need to get on its network.
+    def phish_taken_line(pc)
+      return PHISH_OFF_LINE if host_service_off?(pc)
+
+      held_foothold_ids.any? { |f| host_reachable_through?(f, pc) } ? PHISH_TAKEN_LINE : PHISH_UNREACHED_LINE
+    end
+
+    # With npc: the session as an attack's answer carries it (login_session_answer), so the client's copy of
+    # the sessions knows it at once, and the capture entry the server recorded for the capture log.
+    def phish_answer(pc, line, already: false, npc: nil)
+      host = host_label(pc)
+      answer = { pcId: pc['id'].to_s, host: host, line: format(line, host: host) }
+      answer[:already] = true if already
+      answer[:session] = login_session_answer(npc, 'technique', pc_id: pc['id']) if npc
+      target_id = access_sessions.dig(pc['id'].to_s, 'phish')
+      capture = target_id && player_state.dig('seCaptures', target_id)
+      answer[:capture] = capture.except('proven') if capture.is_a?(Hash) && capture['kind'] == 'foothold'
+      answer
+    end
+
+    # The capture log's foothold entry, from the server's own landing (m6): the authored host and note, the
+    # host defaulting to the computer's label. First capture wins, as every capture does.
+    def record_phish_capture!(target, pc)
+      result = record_capture!({ 'targetId' => target['id'].to_s, 'kind' => 'foothold' }, scenario: scenario_data, by: :server)
+      entry = result[:result] == :recorded ? result[:entry] : nil
+      entry['host'] = host_label(pc) if entry.is_a?(Hash) && !entry['host'].is_a?(String)
     end
 
     def lure_body(target, landed, reason)

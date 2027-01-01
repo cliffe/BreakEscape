@@ -1,14 +1,20 @@
 /**
  * glimpse: a moment the player may or may not have seen. A dark shape (the top rows of any atlas frame) shows at a
- * water line, sinks under it, and a pale ring opens where it went. About 1.6 s, no text, nothing to click, nothing
- * stored, nothing synced. Run by the `glimpse` action (apply-actions.js calls window.glimpse.play), usually from a
+ * water line, sinks under it, and a pale ring opens where it went. About 1.6 s, no text, nothing to click; nothing
+ * is stored or synced unless it has the seenGlobal / missedGlobal pair (below). Run by the `glimpse` action (apply-actions.js calls window.glimpse.play), usually from a
  * scenario timer whose setGlobal makes it once per game.
  *
  * action: { type: 'glimpse', room, texture, frame, tint ('#rrggbb'), alpha (0.1-1), showPx (4-80, rows above the
  *           line at the start), edgeY (tiles from the room's top: the water line), xFromPlayer (tiles, from the
  *           player's x when it starts), xRange ([min, max] tiles from the room's left), fadeMs, sinkMs, ripple (bool),
  *           settleMs (0-3000, default 500: the pause after the last cover closes), sound (a SoundManager key;
- *           leave it out for none) }
+ *           leave it out for none), seenGlobal, missedGlobal (optional, a pair of global names) }
+ *
+ * seenGlobal / missedGlobal: when it ends, exactly one is set true (through global-writer.js, so it syncs as a
+ * small delta): seenGlobal when the shape was drawn inside the visible band (above the HUD strip) for at least
+ * GLIMPSE.seenMs, missedGlobal on every other ending (never shown, held too long, the player left, a value it
+ * cannot use, another glimpse busy). Once either is true neither is written again, so a mission's job that waits
+ * on them always completes, once. A room's cameraLook can run a glimpse inside the look (playNow, below).
  *
  * When asked, it waits (polling every 200 ms, for at most 15 s) until nothing covers the game (a minigame or chat,
  * the Mission Brief, a dialog, a full-screen card, the tutorial prompt, the session overlay), settleMs after the last
@@ -22,6 +28,7 @@
  */
 import { roomLayerDepths } from '../utils/room-stacking.js';
 import { LIGHT_DEPTH } from '../utils/constants.js';
+import { writeGlobal } from './global-writer.js';
 
 const TILE = 32;
 // The water overlay's lift over the room's 'other' tile layer (systems/atmosphere/water-lap.js DEPTH_ABOVE_ROOM;
@@ -36,6 +43,8 @@ export const GLIMPSE = Object.freeze({
     quickPollMs: 50,     // the poll under a cover when settleMs is shorter than pollMs
     marginPx: 12,        // the shape must be this far inside the visible band, top and sides
     bottomMarginPx: 4,   // less at the bottom: it starts as a player heading north is about to lose sight of it
+    seenMs: 300,         // drawn on screen this long (ms) counts as seen (seenGlobal)
+    seenStepMs: 100,     // the most one frame adds to that: a hidden tab stops frames while the clock runs on
     alpha: Object.freeze({ min: 0.1, max: 1, dflt: 0.85 }),
     showPx: Object.freeze({ min: 4, max: 80, dflt: 36 }),
     fadeMs: Object.freeze({ min: 0, max: 1000, dflt: 250 }),
@@ -101,6 +110,28 @@ export function glimpseVisibleBand(worldView, canvasRect, hudTop) {
         band.y1 = Math.min(band.y1, cut);
     }
     return band;
+}
+
+/**
+ * The outcome pair of a glimpse: { seen, missed } global names, or null when it has none or they are unusable
+ * (missing, not strings, or the same name, which would set both).
+ */
+export function glimpseOutcomePair(action) {
+    const s = action?.seenGlobal, m = action?.missedGlobal;
+    if (typeof s !== 'string' || !s || typeof m !== 'string' || !m || s === m) return null;
+    return { seen: s, missed: m };
+}
+
+/**
+ * Sets one of the pair true (seen or missed), unless either is already true. get(name) reads a global, set(name,
+ * value) writes it. Returns the name written, or null.
+ */
+export function settleGlimpseOutcome(pair, seen, get, set) {
+    if (!pair) return null;
+    if (get(pair.seen) === true || get(pair.missed) === true) return null;
+    const name = seen ? pair.seen : pair.missed;
+    set(name, true);
+    return name;
 }
 
 /** True when the rect (world px) lies inside the band, margin px in from the top and sides, bottom px from below. */
@@ -176,7 +207,9 @@ function defaultEnv(scene) {
         band: () => defaultBand(scene),
         playSound: (key) => window.soundManager?.play?.(key),
         // Holds info and success toasts for ms (systems/notifications.js); it does not stop or slow the player.
-        expectPanel: (ms) => window.expectPanelWithin?.(ms)
+        expectPanel: (ms) => window.expectPanelWithin?.(ms),
+        getGlobal: (name) => window.gameState?.globalVariables?.[name],
+        setGlobal: (name, value) => writeGlobal(name, value)
     };
 }
 
@@ -191,8 +224,15 @@ export function createGlimpse(scene, envOverrides = {}) {
     let onShutdown = null; // hooked from play() to end(), so a held glimpse dies with its scene too
     let lastResult = null;
 
+    // The pair's outcome (standalone) or the owner's callback (a cameraLook's glimpse, which settles it itself).
+    const outcome = (cfg, seen, why, onEnd) => {
+        if (onEnd) { try { onEnd(seen, why); } catch (e) { /* the owner's */ } return; }
+        try { settleGlimpseOutcome(cfg?.pair, seen, env.getGlobal, env.setGlobal); } catch (e) { console.warn('[glimpse] outcome failed:', e); }
+    };
+
     const end = (why) => {
         if (pending?.timer != null) { try { env.clearTimeout(pending.timer); } catch (e) { /* gone */ } }
+        const held = pending;
         pending = null;
         if (onShutdown) {
             try { env.scene?.events?.off?.('shutdown', onShutdown); } catch (e) { /* gone */ }
@@ -205,6 +245,9 @@ export function createGlimpse(scene, envOverrides = {}) {
             try { l.sprite?.destroy?.(); } catch (e) { /* gone */ }
             try { l.ring?.destroy?.(); } catch (e) { /* gone */ }
             try { l.sound?.stop?.(); } catch (e) { /* gone */ }
+            outcome(l.cfg, l.visibleMs >= GLIMPSE.seenMs, why, l.onEnd);
+        } else if (held) {
+            outcome(held.cfg, false, why, null);
         }
         lastResult = why;
         if (why !== 'done') console.log(`[glimpse] ended: ${why}`);
@@ -228,7 +271,7 @@ export function createGlimpse(scene, envOverrides = {}) {
         return { spot, rect, room };
     };
 
-    const start = (cfg, w) => {
+    const start = (cfg, w, onEnd = null) => {
         const sc = env.scene;
         const top = glimpseFrameTop(0, w.spot.lineY, cfg.showPx, cfg.fadeMs, cfg.sinkMs);
         const sprite = sc.add.sprite(w.spot.x, top, cfg.texture, cfg.frame).setOrigin(0.5, 0);
@@ -240,7 +283,7 @@ export function createGlimpse(scene, envOverrides = {}) {
         const ring = cfg.ripple ? sc.add.graphics().setDepth(depth) : null;
         let sound = null;
         if (cfg.sound) { try { sound = env.playSound(cfg.sound) || null; } catch (e) { warnOnce('sound', `sound '${cfg.sound}' failed`); } }
-        live = { cfg, spot: w.spot, startedAt: env.now(), sprite, ring, sound, onUpdate: null };
+        live = { cfg, spot: w.spot, startedAt: env.now(), sprite, ring, sound, onUpdate: null, onEnd, visibleMs: 0, lastT: 0 };
         live.onUpdate = () => step();
         sc.events?.on?.('update', live.onUpdate);
         try { env.expectPanel(glimpseTotalMs(cfg.fadeMs, cfg.sinkMs, cfg.ripple)); } catch (e) { /* toasts only */ }
@@ -260,7 +303,16 @@ export function createGlimpse(scene, envOverrides = {}) {
         const rows = glimpseCropRows(top, l.spot.lineY, c.frameH);
         l.sprite.setY(top);
         l.sprite.setCrop?.(0, 0, c.frameW, rows);
-        l.sprite.setAlpha(rows > 0 ? c.alpha * (c.fadeMs > 0 ? Math.min(1, t / c.fadeMs) : 1) : 0);
+        const alpha = rows > 0 ? c.alpha * (c.fadeMs > 0 ? Math.min(1, t / c.fadeMs) : 1) : 0;
+        l.sprite.setAlpha(alpha);
+        // Seen: time the shape was drawn inside the visible band (its drawn rows, at its spot).
+        if (alpha > 0) {
+            let band = null;
+            try { band = env.band(); } catch (e) { /* none */ }
+            const half = c.frameW / 2;
+            if (band && glimpseOnScreen({ x0: l.spot.x - half, x1: l.spot.x + half, y0: top, y1: l.spot.lineY }, band)) l.visibleMs += Math.min(GLIMPSE.seenStepMs, Math.max(0, t - l.lastT));
+        }
+        l.lastT = t;
         if (l.ring) {
             l.ring.clear();
             const r = glimpseRipple(t, c.fadeMs, c.sinkMs);
@@ -298,18 +350,18 @@ export function createGlimpse(scene, envOverrides = {}) {
         try { start(p.cfg, w); } catch (e) { console.warn('[glimpse] could not start:', e); end('failed'); }
     };
 
-    const play = (action = {}) => {
-        if (pending || live) return 'busy';
-        if (typeof action.room !== 'string' || !action.room) { warnOnce('room', "'room' is required"); return 'bad'; }
-        if (typeof action.texture !== 'string' || !action.texture) { warnOnce('texture', "'texture' is required"); return 'bad'; }
+    // The action made safe: a cfg, or null (a value it cannot use; warned once).
+    const parse = (action) => {
+        if (typeof action.room !== 'string' || !action.room) { warnOnce('room', "'room' is required"); return null; }
+        if (typeof action.texture !== 'string' || !action.texture) { warnOnce('texture', "'texture' is required"); return null; }
         const edgeY = Number(action.edgeY);
-        if (!Number.isFinite(edgeY)) { warnOnce('edgeY', "'edgeY' (tiles) is required"); return 'bad'; }
+        if (!Number.isFinite(edgeY)) { warnOnce('edgeY', "'edgeY' (tiles) is required"); return null; }
         const tex = env.scene?.textures;
-        if (!tex?.exists?.(action.texture)) { warnOnce(`tex:${action.texture}`, `texture '${action.texture}' is not loaded; nothing plays`); return 'bad'; }
+        if (!tex?.exists?.(action.texture)) { warnOnce(`tex:${action.texture}`, `texture '${action.texture}' is not loaded; nothing plays`); return null; }
         const frame = action.frame ?? undefined;
         const f = tex.getFrame?.(action.texture, frame);
         // Phaser's getFrame answers a missing name with the texture's first frame, so ask the texture too.
-        if (frame !== undefined && (!f || tex.get?.(action.texture)?.has?.(frame) === false)) { warnOnce(`frame:${action.texture}:${frame}`, `frame '${frame}' is not in '${action.texture}'; nothing plays`); return 'bad'; }
+        if (frame !== undefined && (!f || tex.get?.(action.texture)?.has?.(frame) === false)) { warnOnce(`frame:${action.texture}:${frame}`, `frame '${frame}' is not in '${action.texture}'; nothing plays`); return null; }
         const tintStr = typeof action.tint === 'string' && /^#[0-9a-fA-F]{6}$/.test(action.tint) ? action.tint : null;
         if (action.tint != null && !tintStr) warnOnce('tint', `'tint' must be '#rrggbb'; using the default`);
         let xRange = null;
@@ -327,8 +379,19 @@ export function createGlimpse(scene, envOverrides = {}) {
             settleMs: Math.round(clampNum(action, 'settleMs', GLIMPSE.settleMs)),
             xFromPlayer: clampNum(action, 'xFromPlayer', GLIMPSE.xFromPlayer),
             ripple: action.ripple !== false,
-            sound: typeof action.sound === 'string' && action.sound ? action.sound : null
+            sound: typeof action.sound === 'string' && action.sound ? action.sound : null,
+            pair: glimpseOutcomePair(action)
         };
+        if ((action.seenGlobal != null || action.missedGlobal != null) && !cfg.pair) warnOnce('pair', "'seenGlobal' and 'missedGlobal' must be two different global names; neither is set");
+        return cfg;
+    };
+
+    const play = (action = {}) => {
+        // Nothing plays ('busy' or 'bad'): the mission's job still completes (missed).
+        const none = (why) => { outcome({ pair: glimpseOutcomePair(action) }, false, why, null); return why; };
+        if (pending || live) return none('busy');
+        const cfg = parse(action);
+        if (!cfg) return none('bad');
         pending = { cfg, requestedAt: env.now(), waited: false, readyAt: null, timer: null };
         lastResult = 'held';
         onShutdown = () => end('shutdown');
@@ -337,9 +400,32 @@ export function createGlimpse(scene, envOverrides = {}) {
         return 'held';
     };
 
+    /**
+     * A glimpse run by its owner (a room's cameraLook) at the moment the owner's view has settled: starts now if the
+     * shape is on screen, with no wait, no poll and no cover check (the owner checks covers). onEnd(seen, why) is
+     * called once when it ends, and the owner settles seenGlobal / missedGlobal itself. Returns 'playing', 'bad',
+     * 'busy' or 'off screen' (nothing started: the owner may ask again next frame).
+     */
+    const playNow = (action = {}, { onEnd = null } = {}) => {
+        if (pending || live) return 'busy';
+        const cfg = parse(action);
+        if (!cfg) return 'bad';
+        if (env.room() !== cfg.room) return 'off screen';
+        const w = where(cfg);
+        const band = env.band();
+        if (!w || !band || !glimpseOnScreen(w.rect, band)) return 'off screen';
+        try { start(cfg, w, onEnd); } catch (e) { console.warn('[glimpse] could not start:', e); end('failed'); return 'bad'; }
+        onShutdown = () => end('shutdown');
+        env.scene?.events?.once?.('shutdown', onShutdown);
+        return 'playing';
+    };
+
     return {
         play,
-        stop: () => end('stopped'),
+        playNow,
+        /** Sets one of a glimpse's seenGlobal / missedGlobal true, unless either already is (cameraLook's endings). */
+        settleOutcome: (action, seen) => settleGlimpseOutcome(glimpseOutcomePair(action), !!seen, env.getGlobal, env.setGlobal),
+        stop: (why = 'stopped') => end(why),
         /** 'held', 'playing', 'done', or why it ended. */
         state: () => (pending ? 'held' : live ? 'playing' : lastResult),
         stepForTest: () => step(),

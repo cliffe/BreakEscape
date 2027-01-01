@@ -24,10 +24,10 @@ const people = { lin: { name: 'Lin Pascoe' }, bryony: { name: 'Bryony Hale' } };
 test('originLine: a relic quest\'s request or hand-in names the item first; an errand without an item keeps its own line', () => {
     const o = (rec) => C.originLine(S, rec, people);
     assert.equal(o({ how: 'request', item: 'the brass compass', from: 'lin' }), 'Lin Pascoe asked you for the brass compass.');
-    assert.equal(o({ how: 'errand', item: 'the brass compass', from: 'lin' }), 'Lin Pascoe was delighted when you brought back the brass compass.');
+    assert.equal(o({ how: 'errand', item: 'the brass compass', from: 'lin' }), 'Lin Pascoe told you when you brought back the brass compass.');
     assert.equal(o({ how: 'errand', from: 'lin' }), 'Lin Pascoe told you after you did their errand.');
     assert.equal(o({ how: 'request', item: 'the brass compass' }), 'Someone asked you for the brass compass.');
-    assert.equal(o({ how: 'errand', item: 'the brass compass' }), 'Someone was delighted when you brought back the brass compass.');
+    assert.equal(o({ how: 'errand', item: 'the brass compass' }), 'Someone told you when you brought back the brass compass.');
     assert.equal(o({ how: 'request' }), null);
 });
 

@@ -38,7 +38,8 @@ test('eh_lodge: every quest (Siobhan has none) has a pq_<id>_ready global and it
     // Members (relic errands): the server sets _ready while the relic is held; hidden until asked and until handed in.
     for (const n of ['quayle', 'menon', 'oduya', 'wrona', 'hargreaves']) {
         const g = `pq_ded_l_${n}`;
-        check(n, `^\\+ \\{[^}\\n]*${g}_wants != "" and ${g}_ready and not ${g}_handed\\} [^\\n]*-> ${n}_relic_give$`);
+        // Extra "and ..." terms may follow (the favour must have been answered yes or no first); no "or" may widen the gate.
+        check(n, `^\\+ \\{[^}\\n]*${g}_wants != "" and ${g}_ready and not ${g}_handed(?: and (?:\\([^()\\n]*\\)|(?:(?! or )[^}()\\n])+))*\\} [^\\n]*-> ${n}_relic_give$`);
     }
     // Staff errands keep the old choice shape.
     for (const n of ['steward', 'barman']) check(n, `^\\+ \\{pq_ded_l_${n}_ready and `);

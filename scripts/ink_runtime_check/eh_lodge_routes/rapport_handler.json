@@ -1,0 +1,17 @@
+{"globals":{"eh_briefing_done":true,"lodge_evening_started":true,"rite_call":0,"se_intel_lodge_oduya_date":false,"se_intel_lodge_hargreaves_date":false},
+ "steps":[
+ {"note":"(a) no feed post noted: Where do I start? only"},
+ {"talk":"handler","knot":"hub","picks":[]},
+ {"said":["[choice] Where do I start?"],"notSaid":["what I find out about people"]},
+ {"note":"(b) a post noted: offered in that slot"},
+ {"set":{"se_intel_lodge_hargreaves_date":true}},
+ {"talk":"handler","knot":"start","reload":"wipe","picks":[]},
+ {"said":["[choice] Can I use what I find out about people?"],"notSaid":["[choice] Where do I start?","People post more than they mean to"]},
+ {"note":"(c) asked: said once, the usual question comes back"},
+ {"talk":"handler","knot":"hub","picks":["find out about people"]},
+ {"said":["People post more than they mean to. Note what you find about someone, and you can bring it up when you talk to them.","[choice] Where do I start?"]},
+ {"note":"(d) reopened after a reload, second post noted too: not offered again"},
+ {"set":{"se_intel_lodge_oduya_date":true}},
+ {"talk":"handler","knot":"start","reload":true,"picks":[]},
+ {"said":["[choice] Where do I start?"],"notSaid":["find out about people","People post more than they mean to"]}
+]}
