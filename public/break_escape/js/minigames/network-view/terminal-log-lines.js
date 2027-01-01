@@ -156,8 +156,8 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
 
     /**
      * The "?" mark (drawn by the css, so it is never copied): on the line most worth explaining of the answer's
-     * lines that are wholly in view, or of the whole answer when none is (or the box has no size). The first on
-     * a tie. With nothing to explain in the answer it stays where it was.
+     * lines that are wholly in view, or the last of them when none is; of the whole answer when the box has no
+     * size. The first on a tie. With nothing to explain in the answer it stays where it was.
      */
     function markLine() {
         let list = answer();
@@ -167,7 +167,8 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
                 const r = d.el.getBoundingClientRect();
                 return r.height > 0 && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5;
             });
-            if (seen.length) list = seen;
+            // None wholly in view (a short log with the hint up): the one nearest the prompt
+            list = seen.length ? seen : list.slice(-1);
         }
         if (list.length) marked = list.reduce((best, d) => (d.weight > best.weight ? d : best));
         for (const el of box.querySelectorAll(`.${EXPLAIN_LAST_CLASS}`)) if (el !== marked?.el) el.classList.remove(EXPLAIN_LAST_CLASS);

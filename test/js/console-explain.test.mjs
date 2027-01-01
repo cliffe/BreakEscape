@@ -1121,7 +1121,7 @@ function laid(box, h) {
 }
 const MARKED = (s) => s.rows().findIndex(r => r.classList.contains(EXPLAIN_LAST_CLASS));
 
-test('drawer: the mark is the heaviest line wholly in view, else the heaviest of the answer', () => {
+test('drawer: the mark is the heaviest line wholly in view, else the last that can be explained', () => {
     const s = setup([]);
     // port-open (2), host-up (1), mac (0), nothing, nothing
     const lines = [OPEN(), UP(), MAC(), NONE(), NONE()];
@@ -1134,8 +1134,8 @@ test('drawer: the mark is the heaviest line wholly in view, else the heaviest of
     assert.equal(draw(200), 0, 'all in view');
     assert.equal(draw(80), 1, 'the heaviest has scrolled off');
     assert.equal(draw(70), 2, 'a line only partly in view does not count');
-    assert.equal(draw(40), 0, 'none in view: the heaviest of the answer');
-    assert.equal(draw(40, [UP(), UP(), NONE(), NONE()]), 0, 'none in view, a tie: the first');
+    assert.equal(draw(40), 2, 'none in view: the one nearest the prompt');
+    assert.equal(draw(40, [UP(), UP(), NONE(), NONE()]), 1, 'none in view, a tie: the last');
     assert.equal(draw(40, [UP(), UP()]), 0, 'in view, a tie: the first');
     s.view.destroy();
 });
