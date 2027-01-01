@@ -37,8 +37,9 @@
  *
  * Load-ahead (scenario `outdoorLoadAhead: true`, off otherwise): the player's room loads its open
  * joins as always, and each of those neighbours then loads its own open joins, one step beyond the
- * direct neighbours and no further. No new ahead load starts once LOAD_AHEAD_CAP outdoor rooms are
- * loaded and not yet visited. The ahead room is built and drawn like any neighbour, not visited.
+ * direct neighbours and no further. At most LOAD_AHEAD_CAP ahead loads are in progress at once; the
+ * rest wait. The ahead room is built and drawn like any neighbour, not visited, and its people's
+ * timed messages and conversations wait until it is next to the player.
  *
  * No imports, so node tests load this file on its own.
  */
@@ -341,19 +342,19 @@ export function joinBumpMessage(state) {
     return state === 'failed' ? JOIN_FAILED_MESSAGE : JOIN_LOADING_MESSAGE;
 }
 
-/** With load-ahead on, no new ahead load starts once this many outdoor rooms are loaded and unvisited. */
-export const LOAD_AHEAD_CAP = 6;
+/** With load-ahead on, the most ahead loads in progress at once. */
+export const LOAD_AHEAD_CAP = 3;
 
 /** Load-ahead is on only for a literal `outdoorLoadAhead: true` in the scenario. */
 export function loadAheadOn(scenario) {
     return scenario?.outdoorLoadAhead === true;
 }
 
-/** True while fewer than `cap` outdoor rooms of `rooms` are loaded (not failed) and not in `discovered`. */
-export function aheadBudgetOpen(rooms, discovered, cap = LOAD_AHEAD_CAP) {
-    let unvisited = 0;
-    for (const [id, room] of Object.entries(rooms || {})) {
-        if (room?.outdoor && !room.buildFailed && !discovered?.has(id)) unvisited++;
-    }
-    return unvisited < cap;
+/** Open joins from room `from` to room `to`: 0, 1 or 2, else Infinity. `joinsOf(id)` gives [{ to }]. */
+export function openJoinSteps(joinsOf, from, to) {
+    if (!from || !to) return Infinity;
+    if (from === to) return 0;
+    const near = joinsOf(from).map(j => j.to);
+    if (near.includes(to)) return 1;
+    return near.some(id => joinsOf(id).some(j => j.to === to)) ? 2 : Infinity;
 }
