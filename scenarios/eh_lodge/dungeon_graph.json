@@ -490,7 +490,7 @@
     },
     {
       "id": "weak_lodge_doorctl_pc_maint_jobs_editable_job",
-      "label": "Door controller PC<br/>Maintenance jobs :9090<br/>misconfig / medium",
+      "label": "Door controller PC<br/>Maintenance jobs :18090<br/>misconfig / medium",
       "kind": "lock",
       "optional": false
     },
