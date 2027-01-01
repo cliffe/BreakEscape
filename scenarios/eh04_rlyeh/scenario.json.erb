@@ -1268,8 +1268,17 @@ v_objs = {
     # RA3c: the rogue AP's engine room hiding spot, on the floor by the top wall right of the controller. Tappable, no
     # action of its own. Position worked out from the controller's, not rendered yet.
     v_at.call({ 'type' => 'aes_junction_box1', 'id' => 'engine_fuse_box', 'name' => 'Fuse box', 'sprite' => 'aes_junction_box1',
-                'takeable' => false, 'observations' => 'A grey fuse box, humming. There is room behind it.',
-                'hidingSpot' => true, 'hideAt' => { 'x' => 50, 'y' => 40 } }, 6.7, 1.9)
+                'takeable' => false, 'observations' => 'A grey fuse box, green light on. Label: ENGINE ROOM SUPPLY. Tripped. There is room behind it.',
+                'observationVariants' => [{ 'condition' => 'globalVars.brooks_doing_done',
+                                            'value' => 'A grey fuse box, humming. Label: ENGINE ROOM SUPPLY. On. There is room behind it.' }],
+                'hidingSpot' => true, 'hideAt' => { 'x' => 50, 'y' => 40 },
+                # FB4 favour (Aaliyah's doing): the reset counts whoever does it and whatever they told her. Once it
+                # is done the box is a plain hiding spot again.
+                'triggerOnInteractWhen' => '!globalVars.brooks_doing_done',
+                'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'Reset the engine fuse?',
+                                          'confirmLabel' => 'Pull the lever', 'cancelLabel' => 'Leave it',
+                                          'onConfirm' => [{ 'type' => 'set_global', 'key' => 'brooks_doing_done', 'value' => true },
+                                                          { 'type' => 'hint', 'title' => 'Fuse box', 'message' => "The lights come on down the length of the room. Nobody's there." }] }] }, 6.7, 1.9)
   ],
   'brig' => v_s.each_with_index.map do |s, i|
     v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", *[[2.95, 3.0], [4.95, 3.0], [6.85, 3.3], [7.2, 5.0], [7.2, 7.7]][i],
@@ -1688,7 +1697,9 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
     },
     "engine_room": {
       "type": "room_eh04g_engine", "door_sign": "Engine Room", "doorStyle": "eh_ship",
-      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 7.25, "y": 4.69, "color": "#cfeadc", "radius": 90, "intensity": 0.3, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}], "planted_rogue_ap": {"color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3}}},
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 7.25, "y": 4.69, "color": "#cfeadc", "radius": 90, "intensity": 0.3, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}], "planted_rogue_ap": {"color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3}, "aes_junction_box1": {"color": "#5fe07a", "radius": 14, "intensity": 0.7, "above": true}},
+<%# FB4 favour (Aaliyah's doing): dark until anyone resets the fuse box, whoever asked. Cosmetic: nothing is hidden. %>
+        "variants": [{"condition": "!globalVars.brooks_doing_done", "ambient": "#4a575c", "darkAmbient": "#262f33"}]},
       "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>],
       "connections": { "west": "mess" },
       "npcs": [],
@@ -2086,6 +2097,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "id": "t_r_in_engine_room", "on": "room_entered:engine_room", "once": true,
       "actions": [{ "type": "set_global", "key": "r_in_engine_room", "value": true }] },
     { "id": "t_r_on_run_deck","on": "room_entered:run_deck", "once": true,
-      "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] }
+      "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] },
+    { "id": "t_fb4_engine_dark", "on": "room_entered:engine_room", "once": true, "condition": "!globalVars.brooks_doing_done",
+      "actions": [{ "type": "hint", "title": "Engine room", "message": "Dark down here. The fuse box glows green by the engine controller. Reset it and the lights come on. Something crosses in front of the glow, then it's gone." }] }
   ]
 }
