@@ -52,7 +52,9 @@ module BreakEscape
       get mission_url(mission)
       old = Game.order(:id).last
       %w[completed abandoned].each do |status|
-        Game.where(player: old.player, mission: mission).update_all(status: status)
+        # Saved as the game saves it, so a finished run already holds its avatar list: left without one,
+        # the next look at the player's avatars fills it in
+        Game.where(player: old.player, mission: mission).find_each { |g| g.update!(status: status) }
         before = Game.where(player: old.player, mission: mission).order(:id).map(&:attributes)
 
         assert_difference 'Game.count', 1, status do
