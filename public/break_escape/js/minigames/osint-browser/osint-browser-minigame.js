@@ -522,6 +522,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         for (const post of this._feedPosts(site.id, profile.person)) {
             // A hidden post goes with its reactions and thread
             if (!entryShown(post, this.globals)) continue;
+            // So does a reply on its replier's profile, while the post it answers is hidden
+            const parent = this._feedPost(post.replyTo);
+            if (parent && !entryShown(parent, this.globals)) continue;
             heard(post);
             if (typeof post.replyTo === 'string') {
                 body.appendChild(this._replyEntry({ person: profile.person, post }, true));
@@ -547,6 +550,12 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     _feedPosts(siteId, personId) {
         const feed = this.params.feed || (typeof window !== 'undefined' ? window.socialFeed : null);
         return typeof feed?.postsFor === 'function' ? feed.postsFor(siteId, personId) : [];
+    }
+
+    /** One revealed feed post by id (systems/social-feed.js postById); not stored: null. */
+    _feedPost(postId) {
+        const feed = this.params.feed || (typeof window !== 'undefined' ? window.socialFeed : null);
+        return typeof postId === 'string' && typeof feed?.postById === 'function' ? feed.postById(postId) : null;
     }
 
     /** C3: the thread under one feed post (systems/social-feed.js repliesFor), oldest first; none: []. */

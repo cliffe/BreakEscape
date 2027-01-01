@@ -238,6 +238,22 @@ export class SocialFeed {
         return null;
     }
 
+    /** A copy of the stored post with this id (a reply's thread post), or null. */
+    postById(postId) {
+        const found = isStr(postId) ? this._stored(postId) : null;
+        return found ? { ...found.entry.post } : null;
+    }
+
+    /**
+     * The feed's own rule for a post nobody sees: hidden by its own hideIf, or a reply to a stored
+     * post that is. A reply whose thread post is not stored is judged on its own.
+     */
+    _postHidden(post) {
+        const shown = (p) => this.deps.postShown?.(p) !== false;
+        const parent = this.postById(post.replyTo);
+        return !shown(post) || (!!parent && !shown(parent));
+    }
+
     /**
      * A post's reactions: [{ key, label, people: [{ npcId, person }] }] in key order, empty keys
      * left out, people sorted by NPC id (so live and restored give the same list).
@@ -301,7 +317,7 @@ export class SocialFeed {
             this.deps.emit?.(`npc_posted:${npcId}`, data);
             const shown = this.deps.profileShown;
             const needsNamed = isStr(post.replyTo) && (isStr(entry.namedPerson) || isStr(entry.namedNpc));
-            if (this.deps.toastsOn?.() !== false && this.deps.postShown?.(post) !== false && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
+            if (this.deps.toastsOn?.() !== false && !this._postHidden(post) && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
                 const site = this.deps.siteName?.(item.site) || item.site;
                 // Ids only (nothing from the post's text): what the toast's Open button needs
                 const ctx = { npcId, postId: post.id, site: item.site, person: item.person };

@@ -1361,3 +1361,46 @@ for (const way of ['apply', 'restore']) {
         });
     }
 }
+
+const reply = (index, id, extra = {}) => ({ index, site: 'social', person: 'hampshire', replyToNpc: 'pierce', replyToPerson: 'pierce',
+    namedNpc: 'pierce', namedPerson: 'pierce', post: { id, text: `Text of ${id}.`, replyTo: 'p_thread', ...extra }, fact: null });
+function openProfile(s, person) {
+    click(siteButton(s, 'social'));
+    if (linkTo(s, 'All profiles')) click(linkTo(s, 'All profiles'));
+    click(s.container.querySelector(`a.ob-profile-link[data-focus*="${person}"]`) || linkTo(s, person === 'pierce' ? 'Melanie Pierce' : s._profileName({ person })));
+}
+
+test('hideIf through the real feed: a reply to a hidden post is hidden on both profiles and gets no toast', () => {
+    setGlobals({ se_intel_hampshire_careers: true });
+    const { feed, toasts } = realFeed();
+    feed.apply('pierce', item(0, { id: 'p_thread', text: 'Thread post.', hideIf: 'private' }));
+    feed.apply('hampshire', reply(0, 'r_one'));
+    const s = open({ feed });
+    for (const person of ['pierce', 'hampshire']) {
+        openProfile(s, person);
+        assert.match(text(s), /Text of r_one\./, `${person}, shown`);
+    }
+    window.gameState.globalVariables.private = true;
+    for (const person of ['pierce', 'hampshire']) {
+        openProfile(s, person);
+        assert.doesNotMatch(text(s), /Text of r_one\./, `${person}, hidden`);
+    }
+    const before = toasts.length;
+    feed.apply('hampshire', reply(1, 'r_two'));
+    assert.equal(toasts.length, before, 'no toast for a reply to a hidden post');
+    window.gameState.globalVariables.private = false;
+    feed.apply('hampshire', reply(2, 'r_three'));
+    assert.equal(toasts.length, before + 1);
+});
+
+test('hideIf through the real feed: a reply whose post is not stored is judged on its own', () => {
+    setGlobals({ se_intel_hampshire_careers: true, private: true });
+    const { feed, toasts } = realFeed();
+    feed.apply('hampshire', reply(0, 'r_alone'));
+    feed.apply('hampshire', reply(1, 'r_gone', { hideIf: 'private' }));
+    assert.equal(toasts.length, 1);
+    const s = open({ feed });
+    openProfile(s, 'hampshire');
+    assert.match(text(s), /Text of r_alone\./);
+    assert.doesNotMatch(text(s), /Text of r_gone\./);
+});
