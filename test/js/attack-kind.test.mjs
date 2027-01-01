@@ -178,7 +178,7 @@ test('every held attack can be reached by what the console says to type, listed 
 });
 
 // The machines of a written mission, as the console would hold them once everything is found, with every attack held
-const MISSIONS = ['demo_ops_explore', 'demo_ops_recon', 'demo_ops_terminal', 'test_ops_access', 'test_ops_findings', 'test_ops_privilege', 'test_ops_skin'];
+const MISSIONS = ['demo_ops_explore', 'demo_ops_recon', 'demo_ops_terminal', 'test_ops_access', 'test_ops_findings', 'test_ops_privilege', 'test_ops_skin', 'test_staff_desk'];
 const missionView = (name) => {
     const sc = JSON.parse(readFileSync(new URL(`../../scenarios/${name}/scenario.json.erb`, import.meta.url), 'utf8'));
     const addresses = Object.assign({}, ...Object.values(sc.networks || {}).map(n => n.cli?.hosts || {}));

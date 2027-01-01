@@ -10366,6 +10366,16 @@
     "slice_host"
    ]
   },
+  "test_staff_desk": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "bea",
+    "deskadmin",
+    "frontoffice",
+    "ines"
+   ]
+  },
   "test_start_screens": {
    "fightDifficulty": "standard",
    "hostile": {
