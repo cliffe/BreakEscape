@@ -421,3 +421,16 @@ test('Stats during a range counts the range\'s hosts', async () => {
     t.enter('');
     assert.ok(has(t.lines(), /^Stats: .* 2 hosts completed \(3 up\), 1 undergoing Service Scan/), t.lines().join('\n'));
 });
+
+test('the chips stay as they were until the report is drawn', async () => {
+    const t = await sweeping({ land: false });
+    const chips = () => [...t.root.querySelectorAll('.network-term-suggest button')].map(b => b.textContent).join(' | ');
+    const before = chips();
+    assert.ok(before);
+    // The refetched view lists the two machines the sweep found
+    t.view.networks[0] = { ...t.view.networks[0], swept: true, hosts: view().networks[0].hosts.map(h => ({ ...h, scanned: false, services: [], findings: [] })) };
+    t.land();
+    assert.equal(chips(), before);
+    run(t);
+    assert.notEqual(chips(), before);
+});

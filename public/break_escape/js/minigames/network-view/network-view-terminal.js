@@ -561,9 +561,10 @@ export class TerminalRenderer {
         const focusKey = hadFocus ? this._focusKey(active) : null;
         this._drawStrip();
         this._drawMark();
+        // Before the chips: while an answer is being drawn they stay as they were
+        this._takeReveal();
         this._drawSuggest();
         this._drawStop();
-        this._takeReveal();
         // A run just over: what was held behind it goes now
         if (this._wait && !this._running()) this._release();
         this._syncLog();
@@ -901,6 +902,7 @@ export class TerminalRenderer {
         const hold = this._revealHold;
         this._revealHold = null;
         this._syncLog();
+        this._drawSuggest();
         this._scrollLog();
         if (!hold) return;
         this._unbusy(hold);
@@ -924,7 +926,8 @@ export class TerminalRenderer {
     }
 
     _drawSuggest() {
-        if (!this.suggest) return;
+        // A new chip could name a port the report has not reached (_revealDone draws them)
+        if (!this.suggest || this.reveal.active) return;
         let items = [];
         // In a session's shell the framework's commands would not run: the shell's own, and none while it asks a question
         if (this._shellNumber() !== null) {
