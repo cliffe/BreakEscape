@@ -541,9 +541,12 @@ function startRun(state, file, ids, builtin, nowMs, { resume = false } = {}) {
     if (CM.isBusy(run)) return { state: next, lines: [...head, ...press, note(TEXT.N_BUSY)], post: null, wait: CM.secondsLeft(run, nowMs) };
     if (st === 'running') {
         const left = CM.secondsLeft(run, nowMs);
-        const lines = [...head, ...press, ...(resume ? [] : [note(TEXT.N_ALREADY)])];
-        if (left !== null && left > 0) return { state: next, lines, post: null, wait: left };
-        const req = CM.buildRequest(run, { auto: true });
+        if (left !== null && left > 0) return { state: next, lines: [...head, ...press, ...(resume ? [] : [note(TEXT.N_ALREADY)])], post: null, wait: left };
+        // The wait is over (a reply was lost): send what was typed, as the window's Finish does
+        let pickRun = { ...run, picks: ids.length ? [] : run.picks };
+        for (const id of ids) pickRun = CM.togglePick(pickRun, id);
+        const req = CM.buildRequest(pickRun);
+        const lines = [...head, ...press];
         next = { ...next, runs: { ...next.runs, [hashId]: req.state } };
         return { state: next, lines, post: { hashId, seq: req.seq, body: req.body }, wait: null };
     }

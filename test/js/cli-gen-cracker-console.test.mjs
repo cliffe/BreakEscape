@@ -329,3 +329,13 @@ test('a hash id named like an object prototype key is an ordinary id', () => {
         assert.ok(C.abort(waiting.state, T0).lines.length, id);
     }
 });
+
+test('after a lost reply, john sends the typed list, not an empty one', () => {
+    const first = run(mk({ crackFacts: ['f_dog', 'f_year'] }), 'john dchen.hash');
+    let s = C.answer(first.state, 'h2', first.post.seq, { success: true, status: 'running', readyInSeconds: 30 }, T0).state;
+    const auto = C.autoPost(s, 'h2', T0 + 30000);
+    s = C.answer(auto.state, 'h2', auto.post.seq, null, T0 + 30000).state;
+    const again = run(s, 'john -w=intel.txt dchen.hash', T0 + 31000);
+    assert.deepEqual(again.post?.body.facts, ['f_dog', 'f_year']);
+    assert.ok(!notes(again.lines).includes(C.TEXT.N_ALREADY));
+});
