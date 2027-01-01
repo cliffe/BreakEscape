@@ -20,7 +20,7 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
 const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 for (const rel of ['systems/test-bridge/access.js', 'systems/workstation-state.js', 'systems/screen-states.js',
-    'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'utils/npc-headshot.js']) copy(rel);
+    'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'utils/npc-headshot.js']) copy(rel);
 
 const dom = new JSDOM('<!doctype html><body><div class="pc-desktop"><div class="desktop-background"></div></div></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;

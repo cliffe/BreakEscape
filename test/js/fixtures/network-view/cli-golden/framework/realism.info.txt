@@ -1,0 +1,12 @@
+[head|Module: ]auxiliary/scanner/http/brackley_printpanel_login
+[head|Name: ]Brackley PrintPanel factory account sign-in
+[head|Rank: ]excellent
+[head|Disclosed: ]2018-12-13
+[head|Check: ]Yes
+[head|References:]
+  CVE-0000-39867
+[head|Target: ]print01
+[head|Port: ]80
+[head|Finding: ]f1
+[head|Status: ]Unconfirmed
+[head|Risk: ]High
