@@ -123,8 +123,8 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 // The thanks and the tool are the same whatever his role; then the reveal, or his own small confession.
 = topics
 + {not luis_done()} [Ask about... #kind:ask #ask_about] -> hub
-// SB5: the thanks was cut off before the card; it stays on offer until taken.
-+ {luis_reward_told and s_fav_luis_done and not luis_gift_taken and not pq_luis_beaten and not pq_luis_wronged} [You were about to say? #kind:help]
+// SB5: the chat closed before the reward; it stays on offer until given (handed in, pail tipped, reward not given).
++ {pq_luis_handed and s_fav_luis_done and not luis_gift_taken and not pq_luis_beaten and not pq_luis_wronged} [You were about to say? #kind:help]
     -> luis_gift ->
     -> topics
 + {luis_relic_open() and pq_luis_wants == ""} [Anything I can find for you? #kind:help]
@@ -302,14 +302,14 @@ Luis Ferreira: You found it? #quest:luis
 }
 -> hub.topics
 
-// The reward, once: taken is set before the give, so a reopen never gives it twice. Tokens or cake by s_favour_mythos.
+// The reward, once: taken is set on the line after the give, never before. Tokens or cake by s_favour_mythos.
 === luis_gift ===
-~ luis_gift_taken = true
 { s_favour_mythos:
     Luis Ferreira: There you go, as promised. You've earned it. #give_item:notes:gift_mythos_luis
 - else:
     Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis
 }
+~ luis_gift_taken = true
 ->->
 
 === after_beaten ===
