@@ -20,14 +20,15 @@ writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
 const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
 const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 for (const rel of ['systems/compromise-marks.js', 'utils/compromise-bolt.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js', 'utils/sync-before-fetch.js',
-    'systems/network-links.js', 'utils/conditional-text.js', 'utils/parse-literal.js','systems/global-writer.js', 'utils/remote-host-text.js']) copy(rel);
+    'systems/network-links.js', 'minigames/network-view/compromised-host.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js',
+    'minigames/network-view/view-controls.js', 'minigames/network-view/view-texts.js', 'utils/conditional-text.js', 'utils/parse-literal.js','systems/global-writer.js', 'utils/remote-host-text.js']) copy(rel);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
 window.HTMLCanvasElement.prototype.getContext = () => ({ fillRect() {}, fillStyle: '' });
 const imp = (rel) => import(pathToFileURL(join(dir, rel)));
-const { CompromiseMarks, installCompromiseMarks, MARK_TINT } = await imp('systems/compromise-marks.js');
+const { CompromiseMarks, installCompromiseMarks, MARK_TINT, CRACKLE } = await imp('systems/compromise-marks.js');
 const { PcSessions } = await imp('systems/pc-sessions.js');
 const { NetworkLinks } = await imp('systems/network-links.js');
 
@@ -36,7 +37,7 @@ function dispatcher() {
     return { on: (n, cb) => { (on[n] ||= []).push(cb); }, emit: (n, d) => { for (const cb of on[n] || []) cb(d); } };
 }
 
-let sessions, links, marks, bus, images, canvases, timers;
+let sessions, links, marks, bus, images, textures;
 function sprite(id, extra = {}) {
     const calls = [];
     const s = {
@@ -47,14 +48,15 @@ function sprite(id, extra = {}) {
         setTint(c) { calls.push(['setTint', c]); this.tintTopLeft = c; },
         clearTint() { calls.push(['clearTint']); this.tintTopLeft = 0xffffff; },
         scene: {
-            add: { image: (x, y, key) => { const im = { x, y, key, destroyed: false, setOrigin() { return this; }, setDepth(d) { this.depth = d; return this; }, destroy() { this.destroyed = true; } }; images.push(im); return im; } },
-            textures: { exists: (k) => canvases.has(k), addCanvas: (k, c) => canvases.set(k, c) }
+            add: { image: (x, y, key, frame) => { const im = { x, y, key, frame, destroyed: false, setOrigin() { return this; }, setScale(k) { this.scale = k; return this; }, setFrame(n) { this.frame = n; return this; }, setDepth(d) { this.depth = d; return this; }, destroy() { this.destroyed = true; } }; images.push(im); return im; } },
+            textures: { exists: (k) => textures.has(k) }
         }
     };
     return s;
 }
 function setup(spriteList) {
-    images = []; canvases = new Map();
+    images = []; textures = new Set(['compromise_bolts']);
+    marks?.marks.clear(); marks?._runTimer();
     bus = dispatcher();
     window.eventDispatcher = bus;
     window.ApiClient = { logout: async () => ({ success: true }) };
@@ -71,7 +73,7 @@ const FH = (id, via, sourceId) => ({ id, via, sourceId, name: id, itemId: `item_
 const TECH = { npcId: 'adm', username: 'adm', displayName: 'Admin', via: 'technique', remote: true, footholdId: 'fh1', host: 'PC' };
 const ids = () => marks.list().map(m => m.objectId).sort();
 
-test('a technique session marks its PC: tint property, setTint, one bolt at the top right, depth one above', () => {
+test('a technique session marks its PC: tint property, setTint, lightning over its middle, depth one above', () => {
     const pc = sprite('pc1');
     setup([pc]);
     links.footholds.set('fh1', FH('fh1', 'jack', 'jack1'));
@@ -80,8 +82,8 @@ test('a technique session marks its PC: tint property, setTint, one bolt at the 
     assert.equal(pc.compromiseTint, MARK_TINT);
     assert.deepEqual(pc.calls.at(-1), ['setTint', MARK_TINT]);
     assert.equal(images.length, 1);
-    assert.equal(images[0].key, 'compromise_bolt');
-    assert.deepEqual([images[0].x, images[0].y, images[0].depth], [120, 185, 8]);
+    assert.equal(images[0].key, 'compromise_bolts');
+    assert.deepEqual([images[0].x, images[0].y, images[0].depth], [100, 200, 8]);
     const entry = marks.list()[0];
     assert.deepEqual(entry.sources, [{ kind: 'technique', footholdId: 'fh1' }]);
     assert.equal(entry.tint, MARK_TINT, 'the live tintTopLeft');
@@ -161,7 +163,7 @@ test('an NPC sitting down at the PC leaves the mark on', async () => {
     assert.deepEqual(ids(), ['pc1']);
 });
 
-test('password, credential, claim and relay sessions, a joined Wi-Fi access point and a share are never marked', () => {
+test('with no view held, password, credential, claim and relay sessions, a joined Wi-Fi access point and a share are not marked', () => {
     const list = ['pc_pw', 'pc_cred', 'pc_claim', 'pc_relay', 'ap1', 'share1'].map(id => sprite(id));
     setup(list);
     links.footholds.set('fw', FH('fw', 'wifi', 'ap1'));
@@ -227,7 +229,7 @@ test('M1: a mark that arrives while the sprite is highlighted still sets the pro
     assert.equal(other.isTinted, true);
 });
 
-test('syncRoom marks the sprites of a room made after the event; list() reads the live tint; no timer is set', () => {
+test('syncRoom marks the sprites of a room made after the event; list() reads the live tint; one shared timer', () => {
     const timersSeen = [];
     const st = globalThis.setTimeout, si = globalThis.setInterval;
     globalThis.setTimeout = (...a) => { timersSeen.push('t'); return st(...a); };
@@ -246,7 +248,7 @@ test('syncRoom marks the sprites of a room made after the event; list() reads th
         marks.refresh();
         assert.equal(marks.list().length, 1);
     } finally { globalThis.setTimeout = st; globalThis.setInterval = si; }
-    assert.deepEqual(timersSeen, []);
+    assert.deepEqual(timersSeen, ['i'], 'one interval, however many passes');
 });
 
 test('installCompromiseMarks is idempotent and the test bridge reads compromiseMarks()', async () => {
@@ -271,9 +273,9 @@ test('m8: a later pass re-places the bolt on a sprite whose size changed (a jack
     jack.displayWidth = 80; jack.displayHeight = 60;   // the planted sprite is bigger
     jack.visible = false;
     marks.syncRoom('lab');
-    assert.notDeepEqual({ x: images[0].x, y: images[0].y }, before);
-    assert.equal(images[0].x, jack.x + 80 * 0.5);
-    assert.equal(images[0].y, jack.y - 60 * 0.5);
+    assert.deepEqual({ x: images[0].x, y: images[0].y }, before, 'still centred');
+    assert.equal(images[0].x, jack.x);
+    assert.equal(images[0].scale, 3, 'the whole-number scale follows the new size');
     assert.equal(images[0].visible, false);
     assert.equal(images.length, 1, 'no second bolt');
 });
@@ -482,4 +484,163 @@ test('R4-3: a sprite that already owns an accessor is not wrapped; unmark leaves
     const d = Object.getOwnPropertyDescriptor(pc, 'visible');
     assert.equal(d.get, acc.get);
     assert.equal(d.set, acc.set);
+});
+
+// The map's rule, read from the views the page already holds
+const view = (hosts, extra = {}) => ({ network: { id: 'n' }, hosts, ...extra });
+const pcRow = (id, extra = {}) => ({ id, kind: 'pc', remoteSignIn: true, ...extra });
+const hold = (v, id = 'fv') => { links.footholds.set(id, FH(id, 'jack', 'elsewhere')); links.views.set(id, v); marks.refresh(); };
+const signIn = (pcId, via) => sessions._replace(pcId, { npcId: 'a', username: 'a', displayName: 'A', via, remote: true, footholdId: 'fv', host: 'H' });
+
+test('every takeover the map counts: an open password or credential session, a technique, a record read, a fresh session win', () => {
+    window.gameState = {};
+    const list = ['pw', 'cred', 'tech', 'rec', 'none', 'saved'].map(id => sprite(id));
+    setup(list);
+    const finding = (w) => [{ id: 'f1', ...w }];
+    hold(view([pcRow('pw'), pcRow('cred'), pcRow('tech'), pcRow('rec', { findings: finding({ workedGrant: 'record' }) }),
+        pcRow('none'), pcRow('saved', { findings: finding({ workedGrant: 'credential' }) })]));
+    signIn('pw', 'password'); signIn('cred', 'credential'); signIn('tech', 'technique');
+    assert.deepEqual(ids(), ['cred', 'pw', 'rec', 'tech']);
+    assert.deepEqual(marks.list().find(m => m.objectId === 'pw').sources, [{ kind: 'map', footholdId: 'fv' }]);
+});
+
+test('an object is tied to its map machine by networkHost, and a room made later is marked', () => {
+    setup([]);
+    hold(view([pcRow('host9', { session: { via: 'password' } })]));
+    signIn('host9', 'password');
+    const desk = sprite('desk_pc', { data: { networkHost: 'host9' } });
+    window.rooms.later = { objects: { desk_pc: desk } };
+    marks.syncRoom('later');
+    assert.deepEqual(ids(), ['desk_pc']);
+});
+
+test('losing access: a sign-out clears the mark though the stored view still lists the session; a down host has none', async () => {
+    const pc = sprite('pw');
+    setup([pc]);
+    hold(view([pcRow('pw', { session: { via: 'password' } })]));
+    signIn('pw', 'password');
+    assert.deepEqual(ids(), ['pw']);
+    await sessions.signOut('pw');
+    assert.deepEqual(ids(), []);
+    assert.equal(images[0].destroyed, true);
+    assert.equal(marks._timer, null, 'the timer stops with the last mark');
+    signIn('pw', 'password');
+    hold(view([pcRow('pw', { responding: false })]));
+    assert.deepEqual(ids(), []);
+});
+
+test('a machine the map has not shown is not marked, even with a session', () => {
+    setup([sprite('pw')]);
+    signIn('pw', 'password');
+    marks.refresh();
+    assert.deepEqual(ids(), []);
+    assert.equal(marks._timer, null);
+});
+
+test('the crackle changes three times a second, skips what is hidden or off camera, and drops a destroyed sprite', () => {
+    const changes = CRACKLE.filter((f, i) => f !== CRACKLE[(i + CRACKLE.length - 1) % CRACKLE.length]).length;
+    assert.equal(changes, 3);
+    const pc = sprite('pc1');
+    setup([pc]);
+    links.footholds.set('fj', FH('fj', 'jack', 'pc1'));
+    marks.refresh();
+    assert.notEqual(marks._timer, null);
+    const seen = new Set();
+    for (let i = 0; i < 8; i++) { marks.tick(); seen.add(images[0].frame); }
+    assert.equal(seen.size, 3);
+    pc.scene.cameras = { main: { worldView: { x: 900, y: 900, width: 100, height: 100 } } };
+    pc.x = 120;
+    marks.tick();
+    assert.equal(images[0].x, 100, 'off camera: left alone');
+    delete pc.scene.cameras;
+    marks.tick();
+    assert.equal(images[0].x, 120, 'on camera: follows the sprite');
+    pc.active = false;
+    marks.tick();
+    assert.deepEqual(ids(), []);
+    assert.equal(marks._timer, null);
+});
+
+test('with prefers-reduced-motion the bolts hold one frame', () => {
+    window.matchMedia = () => ({ matches: true });
+    try {
+        setup([sprite('pc1')]);
+        links.footholds.set('fj', FH('fj', 'jack', 'pc1'));
+        marks.refresh();
+        for (let i = 0; i < 8; i++) { marks.tick(); assert.equal(images[0].frame % 3, 2, 'the settled column of its row'); }
+    } finally { delete window.matchMedia; }
+});
+
+// A page load: links and a password session restored, no stored view, then the start room drawn
+const reloaded = async ({ footholds = ['fv'], stored = null, answer } = {}) => {
+    const pc = sprite('pw');
+    setup([pc]);
+    window.rooms = {};
+    const asked = [];
+    window.ApiClient.network = async (id) => { asked.push(id); return answer(id); };
+    for (const id of footholds) links.footholds.set(id, FH(id, 'jack', `elsewhere_${id}`));
+    if (stored) links.views.set('fv', stored);
+    signIn('pw', 'password');
+    marks = new CompromiseMarks().install();
+    window.compromiseMarks = marks;
+    window.rooms = { lab: { objects: { pw: pc } } };
+    marks.syncRoom('lab');
+    await new Promise(r => setTimeout(r, 20));
+    return { pc, asked };
+};
+const seen = view([pcRow('pw', { session: { via: 'password' } })]);
+const served = (id) => ({ footholds: [{ ...FH(id, 'jack', `elsewhere_${id}`), ...seen }] });
+
+test('after a reload the marks come back: each held view is fetched once, one at a time', async () => {
+    let flying = 0, most = 0;
+    const { asked } = await reloaded({ footholds: ['fv', 'fw'], answer: async (id) => {
+        most = Math.max(most, ++flying);
+        await new Promise(r => setTimeout(r, 2));
+        flying--;
+        return served(id);
+    } });
+    assert.deepEqual(asked, ['fv', 'fw']);
+    assert.equal(most, 1);
+    assert.deepEqual(ids(), ['pw']);
+    marks.syncRoom('lab');
+    await new Promise(r => setTimeout(r, 5));
+    assert.equal(asked.length, 2, 'once per page load');
+});
+
+test('installed after the room was drawn, the views are still fetched', async () => {
+    const pc = sprite('pw');
+    setup([pc]);
+    const asked = [];
+    window.ApiClient.network = async (id) => { asked.push(id); return served(id); };
+    links.footholds.set('fv', FH('fv', 'jack', 'elsewhere_fv'));
+    signIn('pw', 'password');
+    marks = new CompromiseMarks();
+    window.compromiseMarks = marks;
+    marks.install();
+    await new Promise(r => setTimeout(r, 20));
+    assert.deepEqual(asked, ['fv']);
+    assert.deepEqual(ids(), ['pw']);
+});
+
+test('no request with no link held', async () => {
+    const { asked } = await reloaded({ footholds: [], answer: served });
+    assert.deepEqual(asked, []);
+    assert.deepEqual(ids(), []);
+});
+
+test('no second request for a view already stored', async () => {
+    const { asked } = await reloaded({ stored: seen, answer: served });
+    assert.deepEqual(asked, []);
+    assert.deepEqual(ids(), ['pw']);
+});
+
+test('a failed fetch changes nothing and is not retried', async () => {
+    const { pc, asked } = await reloaded({ answer: () => { throw new Error('offline'); } });
+    marks.syncRoom('lab');
+    await new Promise(r => setTimeout(r, 5));
+    assert.deepEqual(asked, ['fv']);
+    assert.deepEqual(ids(), []);
+    assert.equal('compromiseTint' in pc, false);
+    assert.equal(images.length, 0);
+    assert.equal(links.footholds.has('fv'), true);
 });

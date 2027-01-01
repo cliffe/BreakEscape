@@ -1,0 +1,13 @@
+{
+  "key": "d1ecd0abf628cd8e88d0bbc9b4e00ab9",
+  "npc": "v_grace",
+  "text": "Is that the one I asked you for?",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:21:47Z"
+}

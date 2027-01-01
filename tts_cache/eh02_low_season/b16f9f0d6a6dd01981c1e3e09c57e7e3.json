@@ -1,0 +1,13 @@
+{
+  "key": "b16f9f0d6a6dd01981c1e3e09c57e7e3",
+  "npc": "v_samira",
+  "text": "My lot are up at all hours, and a knock at two frightens them half to death. She won't take it from me.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:55Z"
+}
