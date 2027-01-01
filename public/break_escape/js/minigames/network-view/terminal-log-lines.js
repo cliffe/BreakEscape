@@ -27,6 +27,7 @@
  * down on, and leaves the focus (and the phone keyboard) where it was, so that row does not move under it.
  */
 import { explain as explainLine, explainWeight } from './cli-gen/explain.js';
+import { hintWanted, hintDone } from './explain-hint.js';
 
 /** Within this many pixels of the end counts as at the end. */
 export const FOLLOW_SLACK = 24;
@@ -61,7 +62,6 @@ export const NOTE_CLASS = 'network-term-explain';
 /** The once-per-game line under the first "?", gone for good when any note is opened. */
 export const HINT_CLASS = 'network-term-explain-hint';
 export const HINT_TEXT = 'Lines marked ? have an explanation. Tap one to read it.';
-export const HINT_KEY = 'breakEscape.consoleExplainHint.';
 /** How long a mouse click waits before scrolling to its note: a double click's second press comes sooner. */
 export const REVEAL_DELAY = 500;
 /** A press that moves further than this many pixels is a scroll or a drag, not a tap. */
@@ -73,34 +73,6 @@ const CONTROL = 'button, a, input, select, textarea, label, [role="button"], [ro
 const KEYS_NOTE = 'Up and Down pick a line with an explanation; Enter opens it.';
 
 let noteIds = 0;
-
-// Games whose hint is done with, kept here too for when storage fails
-const HINT_SEEN = new Set();
-
-function gameKey() {
-    try {
-        const id = globalThis.window?.breakEscapeConfig?.gameId;
-        return id !== undefined && id !== null && String(id) !== '' ? String(id) : null;
-    } catch (e) { return null; }
-}
-
-function store() {
-    try { return globalThis.window?.localStorage ?? null; } catch (e) { return null; }
-}
-
-/** Outside a game there is no hint. */
-function hintWanted() {
-    const game = gameKey();
-    if (game === null || HINT_SEEN.has(game)) return false;
-    try { return !store()?.getItem(HINT_KEY + game); } catch (e) { return true; }
-}
-
-function hintDone() {
-    const game = gameKey();
-    if (game === null) return;
-    HINT_SEEN.add(game);
-    try { store()?.setItem(HINT_KEY + game, '1'); } catch (e) { /* full or blocked storage: memory still has it */ }
-}
 
 export function createLineView(box, { decorate = null, explain = explainLine, weigh = explainWeight, hint = true } = {}) {
     let drawn = [];

@@ -881,3 +881,192 @@ test('drawer: a double click, made to select a word, leaves no note behind', () 
     assert.equal(s.view.openNote(), sentence(OPEN()));
     s.view.destroy();
 });
+
+// ---------------------------------------------------------------------------------------------
+// Which line gets the "?", the once-per-game hint, touch taps and double clicks
+// ---------------------------------------------------------------------------------------------
+const lineLog = { ...await imp('minigames/network-view/terminal-log-lines.js'), ...await imp('minigames/network-view/explain-hint.js') };
+const { explainWeight } = await import(pathToFileURL(join(repo, GEN, 'explain.js')));
+const MAC = () => plain('MAC Address: 02:DA:67:CE:97:40 (Unknown)');
+const markedText = (s) => [...s.box.querySelectorAll(`.${EXPLAIN_LAST_CLASS}`)].map(e => e.textContent);
+const press = (s, el, pointerType, type = 'pointerdown') => {
+    const e = new window.MouseEvent(type, { bubbles: true, cancelable: true, button: 0 });
+    Object.defineProperty(e, 'pointerType', { value: pointerType });
+    el.dispatchEvent(e);
+    return e;
+};
+const inGame = (id, fn) => async () => {
+    window.breakEscapeConfig = { gameId: id };
+    try { await fn(); } finally { delete window.breakEscapeConfig; }
+};
+const hintsIn = (box) => [...box.querySelectorAll(`.${lineLog.HINT_CLASS}`)];
+
+test('weights are by kind: the same for any address, port or product, with the named kinds in order', () => {
+    const w = {};
+    for (const r of RULES) {
+        const a = SAMPLES[r.id](A), b = SAMPLES[r.id](B);
+        assert.ok(Number.isInteger(r.weight) && r.weight >= 0, r.id);
+        for (const [i, spans] of a.entries()) {
+            assert.equal(explainWeight(spans), r.weight, r.id);
+            assert.equal(explainWeight(b[i]), r.weight, r.id);
+        }
+        w[r.id] = r.weight;
+    }
+    const of = (ids) => [...new Set(ids.map(id => w[id]))];
+    const high = of(Object.keys(w).filter(id => /^(state-|fail-|check-)/.test(id)).concat('session-link', 'host-down', 'denied'));
+    const mid = of(['port-filtered', 'port-open', 'head-version', 'head-plain', 'vuln-head']);
+    const rest = of(['host-up', 'not-shown', 'ignored']);
+    const low = of(['mac', 'service-info', 'risk', 'ids', 'mark-info', 'mark-good', 'mark-bad', 'prompt-user', 'prompt-root']);
+    assert.ok([high, mid, rest, low].every(s => s.length === 1));
+    assert.ok(high[0] > mid[0] && mid[0] > rest[0] && rest[0] > low[0]);
+    assert.equal(explainWeight(NONE()), null);
+});
+
+test('drawer: the mark is on the heaviest line since the last typed one, the first on a tie', () => {
+    const lines = [typed('msf >', 'db_nmap -sV x'), UP(), OPEN(), plain('443/tcp open  https'), MAC()];
+    const s = setup(lines);
+    assert.deepEqual(markedText(s), ['80/tcp open  http']);
+    // A typed line with nothing to explain under it leaves the mark where it was
+    lines.push(typed('msf >', 'help'), NONE());
+    s.view.draw(lines);
+    assert.deepEqual(markedText(s), ['80/tcp open  http']);
+    // A lighter line of a new block still takes it from a heavier older one
+    lines.push(typed('msf >', 'again'), MAC());
+    s.view.draw(lines);
+    assert.deepEqual(markedText(s), [MAC()[0].text]);
+    // With nothing picked, ? opens the marked line, not the newest with a note
+    lines.push(typed('msf >', 'scan'), OPEN(), MAC());
+    s.view.draw(lines);
+    s.key('?');
+    assert.equal(s.view.openNote(), sentence(OPEN()));
+    s.view.destroy();
+});
+
+test('drawer: one hint per game under the mark, until a note is opened', inGame('hint-1', () => {
+    const lines = [UP(), MAC()];
+    const before = JSON.stringify(lines);
+    const s = setup(lines);
+    const [up] = s.rows();
+    assert.equal(hintsIn(s.box).length, 1);
+    assert.equal(hintsIn(s.box)[0].textContent, 'Lines marked ? have an explanation. Tap one to read it.');
+    assert.equal(up.nextElementSibling, hintsIn(s.box)[0]);
+    assert.equal(s.view.drawn().length, 2);
+    assert.equal(JSON.stringify(lines), before);
+    const range = document.createRange();
+    range.selectNodeContents(s.box);
+    window.getSelection().addRange(range);
+    let copied = null;
+    const e = new window.Event('copy', { bubbles: true, cancelable: true });
+    e.clipboardData = { setData: (type, text) => { copied = text; } };
+    s.box.dispatchEvent(e);
+    assert.equal(copied, lines.map(l => l[0].text).join('\n'));
+    window.getSelection().removeAllRanges();
+    // It moves with the mark, and reset removes it until the next draw
+    lines.push(OPEN());
+    s.view.draw(lines);
+    assert.equal(s.rows()[2].nextElementSibling, hintsIn(s.box)[0]);
+    assert.equal(hintsIn(s.box).length, 1);
+    s.view.reset();
+    assert.equal(hintsIn(s.box).length, 0);
+    s.view.draw(lines);
+    assert.equal(hintsIn(s.box).length, 1, 'not opened yet');
+    s.tap(s.rows()[0]);
+    assert.equal(hintsIn(s.box).length, 0);
+    s.view.destroy();
+    const again = setup(lines);
+    assert.equal(hintsIn(again.box).length, 0, 'never again in this game');
+    again.view.destroy();
+}));
+
+test('drawer: destroy takes the hint; the read-only panel and a page outside a game have none', inGame('hint-2', () => {
+    const s = setup([UP()]);
+    assert.equal(hintsIn(s.box).length, 1);
+    s.view.destroy();
+    assert.equal(hintsIn(s.box).length, 0);
+    const panel = setup([UP()], { hint: false });
+    assert.equal(hintsIn(panel.box).length, 0);
+    panel.view.destroy();
+    assert.match(readFileSync(join(repo, GEN, '../terminal-log-panel.js'), 'utf8'), /createLineView\(panel, \{ hint: false \}\)/);
+    delete window.breakEscapeConfig;
+    const out = setup([UP()]);
+    assert.equal(hintsIn(out.box).length, 0);
+    out.view.destroy();
+}));
+
+test('drawer: the hint stays gone through storage', inGame('hint-3', () => {
+    const kept = new Map();
+    Object.defineProperty(window, 'localStorage', { configurable: true, value: { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) } });
+    try {
+        kept.set(`${lineLog.HINT_KEY}hint-3`, '1');
+        const s = setup([UP()]);
+        assert.equal(hintsIn(s.box).length, 0, 'kept by an earlier page');
+        s.view.destroy();
+        window.breakEscapeConfig = { gameId: 'hint-4' };
+        const t = setup([UP()]);
+        t.tap(t.rows()[0]);
+        assert.equal(kept.get(`${lineLog.HINT_KEY}hint-4`), '1');
+        t.view.destroy();
+    } finally { delete window.localStorage; }
+}));
+
+test('drawer: a touch tap keeps the prompt focused and opens the row the finger came down on', () => {
+    const s = setup([UP(), OPEN(), MAC()]);
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.focus();
+    const [up, port, mac] = s.rows();
+    press(s, mac, 'touch');
+    assert.equal(press(s, mac, 'touch', 'mousedown').defaultPrevented, true);
+    // The browser moves the click: to the row above, well away from the finger's point
+    s.mouse(port, 'click', { clientY: 40 });
+    assert.equal(s.view.openNote(), sentence(MAC()));
+    assert.equal(mac.nextElementSibling, s.notes()[0]);
+    // A mouse press is left alone, so text can be selected
+    press(s, up, 'mouse');
+    assert.equal(press(s, up, 'mouse', 'mousedown').defaultPrevented, false);
+    input.blur();
+    press(s, up, 'touch');
+    assert.equal(press(s, up, 'touch', 'mousedown').defaultPrevented, false, 'no field to keep');
+    s.view.destroy();
+});
+
+test('drawer: a mouse click scrolls to its note only after a double click can come; a tap at once', async () => {
+    const s = setup([UP(), OPEN()]);
+    const [up, port] = s.rows();
+    // A log 100px high with the note below its foot
+    s.box.getBoundingClientRect = () => ({ top: 0, bottom: 100, height: 100 });
+    const real = window.Element.prototype.getBoundingClientRect;
+    window.Element.prototype.getBoundingClientRect = function () {
+        return this.classList.contains(NOTE_CLASS) ? { top: 90, bottom: 130, height: 40 } : { top: 0, bottom: 20, height: 20 };
+    };
+    const click = (el, type, detail = 1) => { press(s, el, type); s.mouse(el, 'click', { detail }); };
+    const wait = () => new Promise(r => setTimeout(r, lineLog.REVEAL_DELAY + 100));
+    try {
+        click(up, 'touch');
+        assert.equal(s.box.scrollTop, 30);
+        click(up, 'touch');
+        s.box.scrollTop = 0;
+        click(port, 'mouse');
+        assert.equal(s.view.openNote(), sentence(OPEN()));
+        assert.equal(s.box.scrollTop, 0, 'nothing moved yet');
+        click(port, 'mouse', 2);
+        await wait();
+        assert.equal(s.box.scrollTop, 0, 'a double click never scrolls');
+        click(port, 'mouse');
+        await wait();
+        assert.equal(s.box.scrollTop, 30);
+    } finally { window.Element.prototype.getBoundingClientRect = real; }
+    s.view.destroy();
+});
+
+test('css: the mark is a badge after the text that takes no room; the keyboard-up console keeps three lines', () => {
+    const css = readFileSync(join(repo, 'public/break_escape/css/network-console.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    const mark = css.match(/\.network-term-explain-open\)::after \{([^}]*)\}/)[1];
+    for (const d of ['content: "?" / "";', 'position: absolute;', 'height: 20px;', 'width: 12px;', 'border: 2px solid #ffe680;', 'border-radius: 0;']) assert.ok(mark.includes(d), d);
+    assert.doesNotMatch(mark, /(^|;)\s*(top|left|right|bottom):/);
+    assert.match(css, /\.network-term-row > \.network-term-cell:last-child \{ min-width: 0; \}/);
+    const short = css.slice(css.indexOf('@media (max-height: 300px) and (pointer: coarse)'));
+    assert.match(short, /grid-template-rows: minmax\(76px, 1fr\) auto;/);
+    assert.match(short, /\.network-term-log \{ box-sizing: border-box; \}/);
+    assert.match(short, /\.console-window \{ border-width: 2px;/);
+});

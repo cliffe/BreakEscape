@@ -58,6 +58,7 @@ copy('minigames/network-view/network-view-terminal.js');
 copy('minigames/network-view/terminal-suggest.js');
 copy('minigames/network-view/terminal-log-lines.js');
 copy('minigames/network-view/terminal-addresses.js');
+copy('minigames/network-view/explain-hint.js');
 copy('minigames/network-view/terminal-clock.js');
 copy('minigames/network-view/cli-gen/clean-text.js');
 copy('minigames/network-view/cli-gen/explain.js');
