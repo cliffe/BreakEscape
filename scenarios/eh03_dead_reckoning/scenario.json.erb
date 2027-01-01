@@ -1045,7 +1045,7 @@ v_locker_extra = { 'joan' => ' Spare overalls, ear defenders and a tin of hand c
     # The gold rule: the bunk drawer is shut, so nothing in it is in sight, and no one thing shuts it and the break-in
     # at work together. Three drawers lock with a key in the footlocker; Joan's is unlocked, Conor's key is in his key box.
     v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, by,
-               v_drawer_open.include?(s) ? "A drawer under the bunk. It has a small lock, but #{f} hasn't bothered to lock it." : 'A drawer under the bunk, with a small key lock.',
+               v_drawer_open.include?(s) ? "A drawer under the bunk. It has a small lock, but #{f} hasn't bothered to lock it." : "A drawer #{s == 'conor' ? 'at the foot of' : 'under'} the bunk, with a small key lock.",
                [{ 'type' => 'notes', 'id' => "keepsake_#{s}", 'name' => 'Wrapped cloth', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Something wrapped in a cloth, at the back of the drawer.',
                   'text' => 'Something wrapped in a cloth.' }],
@@ -1338,6 +1338,7 @@ end
     },
     "engine_control": {
       "type": "room_eh03c_engine", "door_sign": "Engine Control",
+      "chatBackground": "assets/backgrounds/rooms/eh03_room_eh03c_engine_control.png",
       "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>, <%= v_steward_card.to_json %>],
       "connections": { "east": "crew_corridor" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#484c66", "lights": [{"x": 5.0, "y": 3.0, "color": "#ffbc70", "radius": 130, "intensity": 0.75, "switched": true}, {"x": 5.0, "y": 6.38, "color": "#e8b080", "radius": 125, "intensity": 0.75, "switched": true}, {"x": 8.25, "y": 1.25, "color": "#ff5a48", "radius": 80, "intensity": 0.4}, {"x": 1.75, "y": 8.19, "color": "#ffbc70", "radius": 80, "intensity": 0.45, "switched": true}, {"x": 5.0, "y": 9.06, "color": "#8ca4d8", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 1.81, "y": 4.38, "color": "#8ca4d8", "radius": 70, "intensity": 0.25, "switched": true}, {"x": 4.6, "y": 2.0, "color": "#a8d8a0", "radius": 75, "intensity": 0.4}], "glow": [{"x": 3.25, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.6}, {"x": 3.88, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.5}, {"x": 4.81, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.7}, {"x": 5.25, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.6}, {"x": 5.75, "y": 1.94, "color": "#ff6850", "radius": 8, "intensity": 0.7}, {"x": 8.0, "y": 0.94, "color": "#e06050", "radius": 24, "intensity": 0.2}]},
