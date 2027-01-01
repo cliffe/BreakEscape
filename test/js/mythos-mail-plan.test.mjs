@@ -337,3 +337,107 @@ test('on random people the planner reaches a landing draft whenever the exhausti
     // both outcomes are well covered, or the comparison says little
     assert.ok(landed > 100 && dry > 100, `${landed} landed, ${dry} did not`);
 });
+
+// ── 18b: a sign-in page Mythos can't fix (a faked judge carrying linkCause) ──
+
+const PG_OPTS = {
+    sender: [{ key: 's1' }, { key: 's2' }],
+    greeting: [{ key: 'g1' }],
+    pretext: [{ key: 'p1' }],
+    // a1 and a2 go out with the page attached to the draft; a3 carries its own link
+    ask: [{ key: 'a1' }, { key: 'a2', attachment: 'doc' }, { key: 'a3', link: 'other' }]
+};
+// The sender opens it; the link fails for the page `bad` with `cause`, and every other check passes
+const pageJudge = (cause, bad = 'pg', page = 'pg') => (parts) => {
+    const link = typeof parts.ask.link === 'string' ? parts.ask.link : page;
+    const fails = link === bad;
+    return {
+        landed: !fails,
+        open: { opened: true, via: 'sender' },
+        factors: [{ id: 'senderTrust', mode: 'required', pass: true }, { id: 'linkCredible', mode: 'required', pass: !fails }],
+        ...(cause === undefined ? {} : { linkCause: fails ? cause : '' })
+    };
+};
+
+test('18b: verdictOf carries a page cause only when the link failed for one', () => {
+    const j = pageJudge('wrongAddress');
+    assert.equal(verdictOf(j({ ask: PG_OPTS.ask[0] })).linkCause, 'wrongAddress');
+    assert.equal(verdictOf(j({ ask: PG_OPTS.ask[2] })).linkCause, null, 'the link passed');
+    for (const c of ['wrongService', 'wrongPerson', 'weakPage']) assert.equal(verdictOf(pageJudge(c)({ ask: PG_OPTS.ask[0] })).linkCause, c);
+    for (const c of [undefined, 'noPage', 'somethingNew']) assert.equal(verdictOf(pageJudge(c)({ ask: PG_OPTS.ask[0] })).linkCause, null, String(c));
+});
+
+test('18b: a page that needs work is not paid for again; a request with another link stays open', () => {
+    for (const cause of ['wrongAddress', 'wrongService', 'wrongPerson', 'weakPage']) {
+        const out = planRun(PG_OPTS, pageJudge(cause), { page: 'pg' });
+        assert.equal(out.kind, 'send', cause);
+        assert.deepEqual(out.keys.map((k) => JSON.parse(k)[3]), ['a1', 'a3'], `${cause}: a2 uses the same page`);
+    }
+    // Every request uses that page: stop after the one try, whoever the sender is
+    const noOwn = { ...PG_OPTS, ask: PG_OPTS.ask.slice(0, 2) };
+    const out = planRun(noOwn, pageJudge('weakPage'), { page: 'pg' });
+    assert.equal(out.kind, 'stop');
+    assert.equal(out.why, 'page');
+    assert.equal(out.tries, 1);
+});
+
+test('18b: with no cause, or one the plan does not know, the run is as before', () => {
+    const noOwn = { ...PG_OPTS, ask: PG_OPTS.ask.slice(0, 2) };
+    const before = planRun(noOwn, pageJudge(undefined), { page: 'pg' });
+    for (const c of ['noPage', 'somethingNew', '']) {
+        const out = planRun(noOwn, pageJudge(c), { page: 'pg' });
+        assert.deepEqual({ ...out, keys: out.keys }, before, String(c));
+    }
+    assert.notEqual(before.why, 'page');
+    assert.ok(before.tries > 1, 'it carries on trying as it did');
+});
+
+test('18b: a saved mark rules the page out only while the page is unchanged', () => {
+    const noOwn = { ...PG_OPTS, ask: PG_OPTS.ask.slice(0, 2) };
+    const first = createMailPlan(noOwn, { page: 'pg|v1' });
+    const step = first.next();
+    const v = { ...verdictOf(pageJudge('wrongAddress', 'pg|v1', 'pg|v1')(step.parts)), page: 'pg|v1' };
+    const known = [{ keys: Object.fromEntries(STEPS.map((s) => [s, step.parts[s].key])), verdict: v, tried: true }];
+    // Same page: nothing to pay for
+    const same = createMailPlan(noOwn, { known, page: 'pg|v1' });
+    assert.equal(same.next().why, 'page');
+    // The player rebuilt the page: the same words are judged afresh
+    const changed = createMailPlan(noOwn, { known, page: 'pg|v2' });
+    const again = changed.next();
+    assert.equal(again.kind, 'try');
+    assert.equal(again.key, step.key);
+    // An old mark with no page cause rules nothing out
+    const old = createMailPlan(noOwn, { known: [{ ...known[0], verdict: { ...v, linkCause: undefined, page: undefined } }], page: 'pg|v1' });
+    assert.notEqual(old.next().key, step.key, 'the tried draft is not judged again');
+});
+
+test('weak senders then subjects: each sender once, then at most one more try per subject not yet tried', () => {
+    const subjects = ['A', 'B', 'C', 'D', 'E'];
+    const opts = {
+        sender: [{ key: 's1' }, { key: 's2' }, { key: 's3' }],
+        greeting: [{ key: 'g1' }],
+        pretext: subjects.map((x) => ({ key: `p|${x}`, subject: x })),
+        ask: [{ key: 'a1' }]
+    };
+    // Nobody's name opens it (checks pass); only subject D does, and then it lands
+    const judge = (parts) => {
+        const opens = parts.pretext.subject === 'D';
+        return { landed: opens, open: { opened: opens, via: opens ? 'subject' : 'none' }, factors: [] };
+    };
+    const out = planRun(opts, judge);
+    assert.equal(out.kind, 'send');
+    const sent = out.keys.map((k) => JSON.parse(k));
+    assert.deepEqual(sent.slice(0, 3).map((k) => k[0]), ['s1', 's2', 's3'], 'each sender its one try first');
+    const subj = sent.map((k) => k[2]);
+    assert.ok(out.tries <= 3 + subjects.length - 1, `${out.tries} tries: ${subj.join(' ')}`);
+    // After the senders' tries, no subject seen not to open is tried again
+    const closed = new Set(subj.slice(0, 3));
+    assert.ok(subj.slice(3).every((x) => !closed.has(x)), subj.join(' '));
+    assert.equal(new Set(subj.slice(3)).size, subj.length - 3);
+    // With no subject that opens it: stop once senders and subjects are used up, on the subject, not the sender
+    const none = planRun(opts, (p) => ({ landed: false, open: { opened: false, via: 'none' }, factors: [] }));
+    assert.equal(none.kind, 'stop');
+    assert.equal(none.why, 'unopened');
+    assert.equal(none.subjectFault, true, 'the ending names the subject');
+    assert.ok(none.tries <= 3 + subjects.length - 1, `${none.tries}`);
+});
