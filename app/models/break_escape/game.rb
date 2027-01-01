@@ -4080,7 +4080,7 @@ module BreakEscape
         secret ||= by_username[self.class.normalise_username(address)] if address.is_a?(String)
         # The single-secret fallback counts landing-page captures only: a phish target's.
         secret ||= only_secret if secret_count == 1 && phish_targets.include?(target_id.to_s)
-        secret ||= authored_capture_secret(authored[target_id.to_s])
+        secret ||= authored_capture_secret(authored[target_id.to_s], proven: entry['proven'] == true)
         out[target_id] = secret if secret
       end
       out
@@ -4095,11 +4095,18 @@ module BreakEscape
     # secret that is a hard-access value (a password or PIN lock code, a Wi-Fi PSK, an RFID or
     # biometric requires, or a flag) with no proof is never served on the capture record alone,
     # as the account gate withholds a password that opens something (account_capture_served?).
-    def authored_capture_secret(entry)
+    #
+    # Rogue WiFi latch: a proof on a retrievable device (latched_proof?) stays held for an entry
+    # already stored proven, so taking the device back never takes back a past capture.
+    def authored_capture_secret(entry, proven: false)
       return nil unless entry
 
       proof = entry[:proof]
-      return (capture_proof_holds?(proof) ? entry[:secret] : nil) if proof.is_a?(Hash)
+      if proof.is_a?(Hash)
+        return entry[:secret] if proven && latched_proof?(proof)
+
+        return capture_proof_holds?(proof) ? entry[:secret] : nil
+      end
       # A hard-access value is withheld whether or not the scenario declares proofs. A secret
       # that opens nothing (an event-gated PIN for a badge-only door) still serves: the cheat
       # policy keeps that best-effort (q78), it only saves the player time.
@@ -4643,7 +4650,8 @@ module BreakEscape
       # Networks (slice 9.3a, NetworkAccess): footholds held now, and every jack one was gained from
       'footholds' => {}, 'gainedFootholds' => [],
       # Capture proofs (engine plan section 6): devices the server saw planted at a named
-      # object, and items it accepted as player drops. Grow-only.
+      # object, and items it accepted as player drops. droppedItems only grows; a take-back
+      # (hideable.retrievable) removes its plantedItems record and notes it in takenBackPlants.
       'plantedItems' => [], 'droppedItems' => [],
       # Phish evidence (docs/achitechture/PHISH_EVIDENCE_SERVER_PLAN.md section 3.1): two
       # server-written-only stores that record the landing-page build and the landed send the

@@ -2266,6 +2266,9 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
             done = true;
             openConfirms--;
             countText(message, -1);
+            // Stamp the close, as the minigame manager does: a second press of a double tap on a
+            // button must not act on the world under the dialog (core/world-click-guard.js)
+            globalThis.__minigameClosedAt = (typeof performance !== 'undefined' ? performance.now() : Date.now());
             if (typeof window.removeEventListener === 'function') window.removeEventListener('keyup', onKeyUp, true);
             unregister();
             overlay.remove();

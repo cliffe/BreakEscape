@@ -1331,6 +1331,11 @@ export function handleObjectInteraction(sprite) {
                 console.log('[Interaction] plant already in flight for:', plantObjectId);
                 return;
             }
+            // takeBack (systems/take-back.js): a device of ours fitted here is offered back first
+            if (plantObjectId && window.takeBack?.fittedItemFor?.(plantObjectId)) {
+                window.takeBack.offerFor(sprite.scenarioData);
+                return;
+            }
             const wanted = Array.isArray(req) ? req : [req];
             const inFlightItems = applyActionsModule.itemsInFlight;
             const matching = (window.inventory?.items || []).filter(it => {
@@ -1388,6 +1393,7 @@ export function handleObjectInteraction(sprite) {
                     try {
                         window.removeFromInventory?.(held);
                         const id = held?.scenarioData?.id;
+                        window.takeBack?.noteFitted?.(sprite.scenarioData, id, held.scenarioData?.name);
                         // used_on names this object, so the server records the plant (capture
                         // proofs, engine plan section 6); awaited with one retry in apply-actions.js
                         if (id) window.sendInventoryRemove?.(id, { usedOn: sprite.scenarioData.id || null });
@@ -1404,6 +1410,7 @@ export function handleObjectInteraction(sprite) {
                 try { window.removeFromInventory?.(held); } catch (err) {
                     console.warn('[Interaction] Could not consume kit item:', err);
                 }
+                window.takeBack?.noteFitted?.(sprite.scenarioData, heldId, held.scenarioData?.name);
                 firePendingRead(sprite);
                 applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: plantId, objectData: sprite.scenarioData });
             }).catch(err => console.warn('[Interaction] gated plant follow-up failed:', err));

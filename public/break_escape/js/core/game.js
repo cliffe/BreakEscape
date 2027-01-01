@@ -2209,6 +2209,9 @@ export async function create() {
     wifiPanel.attach();
     // Hideable devices and where each hidden one sits (plant-hiding plan, section 7): no request
     plantHiding.load(gameScenario.hideables || {}, gameScenario.hiddenDevices || []);
+    // Keylogger take-back: what this player has fitted to takeBack objects (take-back.js)
+    import('../systems/take-back.js').then(m => m.takeBack.load(gameScenario.takeBackFitted || []))
+        .catch(e => console.warn('⚠️ take-back failed to load:', e));
     // A save never overrides an imported value.
     importedNames.forEach(name => {
         window.gameState.globalVariables[name] = gameScenario.globalVariables?.[name];

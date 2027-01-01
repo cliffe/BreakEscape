@@ -338,6 +338,13 @@
     color: #ffd866;
 }
 
+/* Rogue WiFi: the take-back row under the pane */
+.rogue-ap .rogue-ap-take-back-row {
+    display: flex;
+    justify-content: flex-end;
+    padding-top: 8px;
+}
+
 .rogue-ap .rogue-ap-running-actions {
     display: flex;
     flex-wrap: wrap;
@@ -519,4 +526,38 @@
         transform: scale(2);
         transform-origin: top right;
     }
+}
+
+/* ── The Clone tab's portal preview, whole (Rogue WiFi) ──
+   The preview is a small phone-sized page: drawn tighter here than in the builder, so it fits
+   beside the choices on a wide screen and above Start on a tall phone. */
+.rogue-ap .rogue-ap-preview .lpb-preview { min-height: 0; flex: 0 0 auto; }
+.rogue-ap .rogue-ap-preview .lpb-chrome { padding: 4px 8px; }
+.rogue-ap .rogue-ap-preview .lpb-padlock-icon { width: 12px; height: 21px; }
+.rogue-ap .rogue-ap-preview .lpb-body { padding: 8px 12px; }
+.rogue-ap .rogue-ap-preview .lpb-logo.is-missing { display: none; }
+.rogue-ap .rogue-ap-preview .lpb-purpose { margin: 0; }
+.rogue-ap .rogue-ap-preview .lpb-copy { margin: 4px 0 8px; line-height: 20px; }
+.rogue-ap .rogue-ap-preview .lpb-field { margin-bottom: 4px; gap: 0; }
+.rogue-ap .rogue-ap-preview .lpb-field-input { height: 24px; }
+.rogue-ap .rogue-ap-preview .lpb-submit { margin-top: 4px; padding: 4px 16px; }
+
+/* Wide (desktop, landscape phone): choices and Start on the left, the whole page on the right */
+@media (min-width: 700px) {
+    .rogue-ap .rogue-ap-pane:has(> .rogue-ap-preview) {
+        display: grid;
+        grid-template-columns: 260px minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
+        column-gap: 16px;
+        align-content: start;
+    }
+    .rogue-ap .rogue-ap-pane > .rogue-ap-picks { grid-area: 1 / 1; }
+    .rogue-ap .rogue-ap-pane > .rogue-ap-note { grid-area: 2 / 1; }
+    .rogue-ap .rogue-ap-pane > .rogue-ap-start-row { grid-area: 3 / 1; align-self: end; }
+    .rogue-ap .rogue-ap-pane > .rogue-ap-preview { grid-area: 1 / 2 / 4 / 3; align-self: start; margin: 0; }
+}
+
+/* Upright phone: a taller window, so the page shows whole above Start */
+@media (max-width: 559px) and (min-height: 700px) {
+    .rogue-ap.device-frame { height: min(calc(100dvh - 32px), 812px); }
 }
