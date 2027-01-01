@@ -549,10 +549,22 @@ export class MailComposer {
         }
     }
 
+    /**
+     * The player picked someone else in "To": the sender they set up stays where the new person's form
+     * offers it. Only here, so a restored or carried draft, or a program filling the form, lays its own.
+     */
+    changeContact(id) {
+        if (id === this.contactId) return;
+        const sender = this._chosenSender();
+        this.selectContact(id, false);
+        this._keepSender(sender);
+        this._emitChange();
+        this.render();
+        this._startInk();
+    }
+
     selectContact(id, rerender = true) {
         const c = this.contacts.find((x) => x && x.id === id);
-        // Only the player's own change of To keeps the sender; a restored or carried draft lays its own.
-        const sender = rerender ? this._chosenSender() : null;
         this.judgedChosen = false;
         this.ink = null;
         this.contactId = c ? c.id : null;
@@ -569,7 +581,6 @@ export class MailComposer {
             const set = this.templateSet(part);
             if (set.length) this.choice[part] = this._defaultTemplate(set);
         }
-        this._keepSender(sender);
         if (rerender) { this._emitChange(); this.render(); this._startInk(); }
     }
 
@@ -1408,7 +1419,7 @@ export class MailComposer {
             if (c.id === this.contactId) opt.selected = true;
             select.appendChild(opt);
         }
-        select.addEventListener('change', () => this.selectContact(select.value));
+        select.addEventListener('change', () => this.changeContact(select.value));
         row.append(label, wholeChoice(select));
         this.root.appendChild(row);
         this._renderBackToResearch();

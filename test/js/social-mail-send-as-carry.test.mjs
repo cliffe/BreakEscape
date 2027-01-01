@@ -172,6 +172,13 @@ function twoSpoofable(hampshireFrom) {
     return c;
 }
 
+/** Change the To select, as the player does. */
+function pickTo(c, id) {
+    const sel = c.root.querySelector('select.mail-compose-to');
+    sel.value = id;
+    sel.dispatchEvent(new window.Event('change'));
+}
+
 /** Fill the sender's blanks as the player would, from the form's own options. */
 function fillSender(c) {
     const filled = {};
@@ -190,7 +197,7 @@ test('To: the chosen sender and its blanks stay when the next person\'s form off
     const filled = fillSender(c);
     assert.ok(Object.keys(filled).length, 'the fixture offers something to fill the sender with');
     c.choice.pretext = 'pretext_sheet';
-    c.selectContact('hampshire');
+    pickTo(c, 'hampshire');
     const d = c.draft();
     assert.equal(d.contactId, 'hampshire');
     assert.equal(d.templates.from, 'from_named');
@@ -202,7 +209,7 @@ test('To: a sender the next person\'s form does not offer falls back to the defa
     const c = twoSpoofable(['from_own']);
     c.choice.from = 'from_named';
     fillSender(c);
-    c.selectContact('hampshire');
+    pickTo(c, 'hampshire');
     assert.equal(c.draft().templates.from, 'from_own');
     assert.deepEqual(c.draft().slots, {});
 });
@@ -210,7 +217,7 @@ test('To: a sender the next person\'s form does not offer falls back to the defa
 test('To: a sender nobody touched is not carried, so the next person opens on their own default', () => {
     const c = twoSpoofable(['from_own', 'from_named']);
     assert.equal(c.draft().templates.from, 'from_named', 'the first person\'s default');
-    c.selectContact('hampshire');
+    pickTo(c, 'hampshire');
     assert.equal(c.draft().templates.from, 'from_own');
 });
 
@@ -218,7 +225,15 @@ test('To: a filled blank that is no longer on offer is dropped, and the wording 
     const c = twoSpoofable(['from_own', 'from_named']);
     c.choice.from = 'from_named';
     c.slots.sender_name = 'no-such-evidence';
-    c.selectContact('hampshire');
+    pickTo(c, 'hampshire');
     assert.equal(c.draft().templates.from, 'from_named');
     assert.equal(c.draft().slots.sender_name, undefined);
+});
+
+test('To: a program that fills the form itself (selectContact) starts from the default sender', () => {
+    const c = twoSpoofable(['from_own', 'from_named']);
+    c.choice.from = 'from_named';
+    fillSender(c);
+    c.selectContact('hampshire');
+    assert.equal(c.draft().templates.from, 'from_own');
 });
