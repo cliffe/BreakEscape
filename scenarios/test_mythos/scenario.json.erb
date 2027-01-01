@@ -1,6 +1,6 @@
 {
-  "_comment": "Mythos test. Check and Confirm a machine's services before casting: the assistant runs attacks on confirmed vulnerabilities only, and does not check or confirm. Starting tokens: 500 a machine, 420 an attack.",
-  "scenario_brief": "TEST: Mythos\n\nJoin the office Wi-Fi with the key on the card. Plug the drop box into the lab wall port to reach the lab. In the network view, Check a machine's service and Confirm what it finds, then cast Mythos at the machine. Nothing to solve.\n\nIs on the night desk. Nothing is decided here: the case only makes the revolver work.",
+  "_comment": "Mythos test. A cast scans, checks and confirms for itself. Each machine costs 500 for the looking and 420 an attack. The top-up adds 12000 to what is left.",
+  "scenario_brief": "TEST: Mythos\n\nJoin the office Wi-Fi with the key on the card. Plug the drop box into the lab wall port to reach the lab. Then cast Mythos at a machine. Nothing to solve.\n\nIs on the night desk. Nothing is decided here: the case only makes the revolver work.",
   "endGoal": "Test only: cast Mythos at each machine.",
   "startRoom": "office",
   "startPosition": {
@@ -284,7 +284,7 @@
           "currentCount": 0,
           "status": "active",
           "onComplete": {
-            "setGlobal": {
+            "addGlobal": {
               "tm_tokens": 12000
             }
           }
@@ -476,7 +476,7 @@
             "y": 7
           },
           "takeable": true,
-          "observations": "A voucher stick. Picking it up sets your Mythos tokens to 12000.",
+          "observations": "A voucher stick. Picking it up adds 12000 tokens to Mythos.",
           "sprite": "usb_bowl1"
         },
         {

@@ -7112,6 +7112,11 @@
               "type": "object",
               "description": "Global variables to set when this task completes",
               "additionalProperties": true
+            },
+            "addGlobal": {"x-id-map": true,
+              "type": "object",
+              "description": "global name -> number added to that global when this task completes (a top-up)",
+              "additionalProperties": {"type": "number"}
             }
           }
         },

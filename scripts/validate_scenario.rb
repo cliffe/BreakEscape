@@ -6949,6 +6949,22 @@ def check_common_issues(json_data, valid_item_types = nil)
     end
   end
 
+  # task.onComplete.addGlobal adds to a number, so each name must be a declared numeric global
+  declared_globals = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
+  json_data['objectives']&.each_with_index do |aim, oi|
+    Array(aim['tasks']).each_with_index do |task, ti|
+      add = task.is_a?(Hash) ? task.dig('onComplete', 'addGlobal') : nil
+      next unless add.is_a?(Hash)
+
+      add.each do |name, amount|
+        next if declared_globals[name].is_a?(Numeric) && amount.is_a?(Numeric)
+
+        issues << "❌ ERROR: 'objectives[#{oi}]/tasks[#{ti}]/onComplete/addGlobal' adds to '#{name}': it needs a number, " \
+          "and '#{name}' must be declared in globalVariables with a number."
+      end
+    end
+  end
+
   # Check for submit_flags bypass: aims where VM flag tasks can be skipped
   json_data['objectives']&.each_with_index do |aim, oi|
     next unless aim['tasks']

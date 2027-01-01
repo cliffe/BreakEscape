@@ -2430,10 +2430,11 @@ export class ObjectivesManager {
       this.unlockAim(task.onComplete.unlockAim);
     }
 
-    if (task.onComplete.setGlobal && window.gameState?.globalVariables) {
+    const { setGlobal, addGlobal } = task.onComplete;
+    if ((setGlobal || addGlobal) && window.gameState?.globalVariables) {
       // Write every key, then announce: the live game keeps no key order in one setGlobal (jsonb)
       const announce = [];
-      Object.entries(task.onComplete.setGlobal).forEach(([varName, value]) => {
+      const write = (varName, value) => {
         const oldValue = window.gameState.globalVariables[varName];
         window.gameState.globalVariables[varName] = value;
         if (window.npcConversationStateManager) {
@@ -2442,6 +2443,14 @@ export class ObjectivesManager {
         // An unchanged value was already announced (a server credit wrote it through the shared
         // writer first), so listeners do not hear it a second time
         if (oldValue !== value) announce.push({ name: varName, value, oldValue });
+      };
+      Object.entries(setGlobal || {}).forEach(([name, value]) => write(name, value));
+      // addGlobal adds to what is there now. The server adds to its own copy and does not send
+      // the total back, so the amount is counted once on each side.
+      Object.entries(addGlobal || {}).forEach(([name, amount]) => {
+        if (!Number.isFinite(amount)) return;
+        const held = window.gameState.globalVariables[name];
+        write(name, (Number.isFinite(held) ? held : 0) + amount);
       });
       // A key a listener has since changed is skipped: that write announced itself.
       announce.forEach(data => {

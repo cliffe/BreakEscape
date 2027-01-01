@@ -4,7 +4,7 @@
 
 TEST: Mythos
 
-Join the office Wi-Fi with the key on the card. Plug the drop box into the lab wall port to reach the lab. In the network view, Check a machine's service and Confirm what it finds, then cast Mythos at the machine. Nothing to solve.
+Join the office Wi-Fi with the key on the card. Plug the drop box into the lab wall port to reach the lab. Then cast Mythos at a machine. Nothing to solve.
 
 Is on the night desk. Nothing is decided here: the case only makes the revolver work.
 

@@ -10083,6 +10083,7 @@ module BreakEscape
       end
 
       apply_task_set_globals!(task, trusted: trusted)
+      apply_task_add_globals!(task, trusted: trusted)
     end
 
     # task.onComplete.setGlobal, applied here as well as on the client
@@ -10118,6 +10119,28 @@ module BreakEscape
         end
         player_state['globalVariables'][name] = value
         record_server_global_writes([name])
+      end
+    end
+
+    # task.onComplete.addGlobal: add a number to a declared global. Same guards as setGlobal.
+    # Deliberately not recorded as a server write: the client adds the amount itself
+    # (objectives-manager.js) to a total that may be newer than this one (tokens spent since the
+    # last sync), and its next sync brings this copy into line. The caller saves.
+    def apply_task_add_globals!(task, trusted:)
+      add_global = task.dig('onComplete', 'addGlobal')
+      return unless add_global.is_a?(Hash)
+
+      declared = scenario_data['globalVariables']
+      declared = {} unless declared.is_a?(Hash)
+      player_state['globalVariables'] ||= {}
+
+      add_global.each do |name, amount|
+        name = name.to_s
+        next unless declared.key?(name) && amount.is_a?(Numeric)
+        next if imported_global?(name) || (!trusted && server_owned_global_name?(name))
+
+        held = player_state['globalVariables'].fetch(name) { declared[name] }
+        player_state['globalVariables'][name] = (held.is_a?(Numeric) ? held : 0) + amount
       end
     end
 

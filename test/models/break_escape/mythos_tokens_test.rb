@@ -38,6 +38,24 @@ module BreakEscape
       end
     end
 
+    # The top-up, picked up through the server's own completion
+    def take_top_up(game)
+      game.player_state['inventory'] = game.scenario_data['rooms'].values
+        .flat_map { |room| Array(room['objects']) }.select { |o| o['id'] == 'tm_topup' }
+      game.complete_task!('tm_take_topup', { 'currentCount' => 1 })
+    end
+
+    test 'the top-up adds to what is left, once' do
+      game = picked('analyst')
+      game.merge_global_variables!({ 'tm_tokens' => 120 })
+      assert take_top_up(game)[:success]
+      assert_equal 12_120, reloaded_tokens(game)
+      assert take_top_up(game)[:success], 'a re-post is accepted'
+      assert_equal 12_120, reloaded_tokens(game), 'and adds nothing'
+      body = game.add_server_writes_to_answer!({})
+      assert_not body.fetch(:serverGlobals, {}).key?('tm_tokens'), 'the browser adds it itself, so it is not sent back'
+    end
+
     test 'the role itself stays the server\'s to write' do
       game = picked('analyst')
       assert game.server_owned_global_name?('player_role')
