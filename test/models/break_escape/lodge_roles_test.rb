@@ -93,10 +93,10 @@ module BreakEscape
                    laptop['contents'].map { |app| app.dig('laptopApp', 'kind') }
     end
 
-    test 'both desk docks take either keylogger of the technician and the one Kwame gives' do
+    test 'both desk docks and the three shared-PC leads take either keylogger of the technician and the one Kwame gives' do
       objects = new_game.scenario_data['rooms'].values.flat_map { |room| room['objects'] || [] }
       docks = objects.select { |o| Array(o['requiresItem']).include?('lodge_keylogger_a') }
-      assert_equal 2, docks.size
+      assert_equal %w[lodge_av_dock lodge_bar_pc_lead lodge_catalogue_pc_lead lodge_portal_pc_lead lodge_siobhan_dock], docks.map { |d| d['id'] }.sort
       docks.each do |dock|
         assert_includes dock['requiresItem'], 'lodge_kwame_keylogger', dock['id']
       end

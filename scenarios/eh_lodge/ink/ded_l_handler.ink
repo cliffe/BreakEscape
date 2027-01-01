@@ -282,7 +282,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 // Hargreaves's folder is no longer shown, so the fallback names nobody.
 {
 - not quayle_shown():
-    Find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
+    Professor Quayle usually sits in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
     Once she trusts you, ask her about the others. If she won't, try another member.
     When you've found something, I'll text you.
 - else:
@@ -302,6 +302,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     { lodge_inperson_on and not handler_phone_hello:
         ~ handler_phone_hello = true
         I'm back at the desk. Message me if you get stuck.
+        People move about all evening, but they keep going back to their usual places.
     }
     // The turn call is ringing or left as Call back: a pointer, then the menu (Father Dagon is told only in the call)
     { lodge_turn_on and lodge_inside and not lodge_turn_heard and not (pq_seal or pq_last_bell or pq_wrong_ko_finale):
@@ -322,6 +323,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     { not handler_phone_hello:
         ~ handler_phone_hello = true
         I'm back at the desk. Message me if you get stuck.
+        People move about all evening, but they keep going back to their usual places.
     }
 - lodge_brief_cut:
     Call me back. I'll go through the job there.

@@ -1085,3 +1085,21 @@ test('a person page shows their usual place as text, and nothing extra without o
     assert.equal(line.textContent, 'Usually in: the <b>snug</b>');
     assert.equal(line.querySelector('b'), null);
 });
+
+test('the clue card counts what the person\'s casebook page counts, something only heard included', async () => {
+    const { installDeductionRuntime } = await import(pathToFileURL(join(dir, 'systems/deduction-runtime.js')));
+    const { social, globals } = pub(['a_okafor_pass'], (s) => { s.deduction.cluePopup = true; }, bookFx());
+    window.gameState = { globalVariables: globals, deductionCase: { heard: HEARD } };
+    window.gameScenario = { social };
+    const rt = installDeductionRuntime({ scenario: { social }, api: { post: async () => ({}) } });
+    try {
+        for (let i = 0; i < 100 && rt.clueCard('a_okafor_pass').total !== 2; i++) await new Promise((r) => setTimeout(r, 10));
+        const c = rt.clueCard('a_okafor_pass');
+        const { scene } = await open({ social, globals, heard: HEARD });
+        assert.equal(`${c.total} of ${c.of}`, '2 of 5');
+        assert.equal(boxes(scene, 'okafor').length, c.of);
+        assert.equal(boxes(scene, 'okafor').filter((b) => ['shown', 'pencil'].includes(b.dataset.state)).length, c.total);
+    } finally {
+        rt.uninstall();
+    }
+});

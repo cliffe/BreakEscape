@@ -23,7 +23,9 @@ test('finding defaults', () => {
     assert.deepEqual(D.findingCli(finding, svc), {
         title: `${OM.classWord(finding.class)} on files`,
         module: 'auxiliary/scanner/file_share/default_creds_f1',
-        script: 'file-share-default-creds'
+        script: 'file-share-default-creds',
+        advisories: ['CVE-0000-17946'],
+        disclosure: '2020-11-10'
     });
 });
 
@@ -43,7 +45,9 @@ test('a decoy and a weakness with no cli get defaults of the same form', () => {
     const web = { name: 'web', label: 'web' };
     const a = D.findingCli(decoy, web), b = D.findingCli(weak, web);
     assert.deepEqual(Object.keys(a), Object.keys(b));
-    assert.deepEqual(Object.keys(a), ['title', 'module', 'script']);
+    assert.deepEqual(Object.keys(a), ['title', 'module', 'script', 'advisories', 'disclosure']);
+    assert.match(a.advisories[0], /^CVE-0000-\d+$/);
+    assert.match(b.advisories[0], /^CVE-0000-\d+$/);
 });
 
 test('hostTarget and rangeSize', () => {
@@ -82,4 +86,11 @@ test('sessionShown is open or locked exactly when hostAction is, over the sessio
         if (row.kind !== 'pc') { assert.equal(shown, null); continue; }
         assert.equal(shown, action === 'open' || action === 'locked' ? action : null, JSON.stringify(row));
     }
+});
+
+test('a written year-0000 advisory id takes a date in a normal year; an id naming no year has none', () => {
+    const date = (id) => D.findingCli({ id: 'x', cli: { advisories: [id] } }, { name: 'web' }).disclosure;
+    for (const id of ['CVE-0000-31416', 'cve-0000-20201']) assert.match(date(id), /^20(1[89]|2[0-4])-\d\d-\d\d$/, id);
+    assert.match(date('VDB-2023-31416'), /^2023-\d\d-\d\d$/);
+    assert.equal(date('VDB-31416') || '', '');
 });

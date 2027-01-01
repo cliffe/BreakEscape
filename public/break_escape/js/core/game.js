@@ -70,7 +70,7 @@ import { REPEAT_WINDOW_MS } from '../systems/interaction-repeat.js';
 import { createGateWalkThrough } from '../systems/gate-walk-through.js';  // A tap or E on an open gate walks him through it
 import { createPendingGateWalk } from '../systems/pending-gate-walk.js';  // A far click on an open gate, re-checked in reach
 import { tapWorldPoint, drawnAbove, tapPickList, farUnderTap, npcYieldsToObject, npcYieldTarget, opaqueAt, opaqueNear, objectStandPoint, objectWalkOpts, createPendingTapUse, pixelHits, soleHit, objectOverNpcs, seatedNpcOverObject, overlapStandPoint, overlapRetryTarget, seatsGiveWay, smallObjectSlopPoint, keepsTapNpc, ownSeatPick, farSeatUnderTap } from '../systems/tap-pick.js';  // A tap goes to the thing under the pointer; far objects walked to, then used; overlaps ask
-import { standerYieldsToBody } from '../systems/tap-pick.js';  // A tap on a body beside a standing person is the body's
+import { standerYieldsToBody, standsAsideForBody } from '../systems/tap-pick.js';  // A tap on a body beside a standing person is the body's
 import { doorGates } from '../systems/door-gates.js';  // Gate doors: open for listed NPCs, hold, relock (sets window.doorGates)
 import '../systems/npc-sight-occlusion.js';  // Walls, doors and tall props block NPC sight (sets window.npcSightOcclusion)
 import { CommandBoardRecorder } from '../minigames/command-board/command-board-timeline.js';  // Board entries stamped as they happen
@@ -2212,6 +2212,9 @@ export async function create() {
     wifiPanel.attach();
     // Hideable devices and where each hidden one sits (plant-hiding plan, section 7): no request
     plantHiding.load(gameScenario.hideables || {}, gameScenario.hiddenDevices || []);
+    // Keylogger take-back: what this player has fitted to takeBack objects (take-back.js)
+    import('../systems/take-back.js').then(m => m.takeBack.load(gameScenario.takeBackFitted || []))
+        .catch(e => console.warn('⚠️ take-back failed to load:', e));
     // A save never overrides an imported value.
     importedNames.forEach(name => {
         window.gameState.globalVariables[name] = gameScenario.globalVariables?.[name];
@@ -2549,6 +2552,11 @@ export async function create() {
                     .then(m => m.installNpcWalk(window.npcBehaviorManager))
                     .catch(err => console.error('❌ npc-walk.js failed to load:', err))
                     .finally(() => settleNpcWalkReady());
+                // Own rooms: guests behind an ownRoom gate go offstage (dynamic, like npc-walk.js)
+                try { this.events?.once?.('shutdown', () => window.npcOwnRooms?.reset?.()); } catch (e) { /* no events */ }
+                import('../systems/npc-own-rooms.js')
+                    .then(m => m.installOwnRooms())
+                    .catch(err => console.error('❌ npc-own-rooms.js failed to load:', err));
                 // NOTE: Individual behaviors registered per-room in rooms.js createNPCSpritesForRoom()
                 // That skips NPCs whose sprites were created before this import finished
                 // (the start room can win the race), so register those now.
@@ -3130,7 +3138,7 @@ export async function create() {
             // A chair with someone seated on it, tapped on her figure, is for her (interaction-reach.js occupantUnderTap)
             const koSys = window.npcHostileSystem;
             const seatTakenByNpc = (obj) => !!occupantUnderTap(obj, npcsUnderTap, { npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
-            const tapTests = { onPixels, onPixelsNear: npcOnFigure, npcOnFigure, seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
+            const tapTests = { onPixels, onPixelsNear: npcOnFigure, npcOnFigure, seatTakenByNpc, bodyOnPixels: bodyTapped(worldX, worldY, tapAlphaAt(this)), npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
             const nearClick = gatherInteractablesNearClick(worldX, worldY, tapObjectIds, tapTests).filter(c => !(bossAtTap && c.isChair));
             // BL1 seat pick: a tap on the seat you sit on is for it (get off, or the step up), not a menu with the
             // chair beside it or the high note behind it; a tap on a far free seat's own pixels walks to that
@@ -3271,6 +3279,13 @@ export async function create() {
         const doorAtPosition = onlyHit?.doorProperties ? onlyHit : findDoorAtPosition(worldX, worldY);
         if (doorAtPosition) {
             const player = window.player;
+            // Whoever holds an own-room door open is drawn over it: a tap on them is for them
+            const holder = doorGates.ownRoomHolder?.(doorAtPosition);
+            const person = holder && npcsUnderTap.find(n => n.npcId === holder && npcOnFigure(n));
+            if (person) {
+                actOnTappedNpc(person, worldX, worldY);
+                return;
+            }
             if (player) {
                 // An open gate the player may pass: walk through it, near or far, as a
                 // click on an open ordinary door does. Its own click (doors.js) says nothing
@@ -3593,6 +3608,7 @@ export function update(time, delta) {
     // Behind-the-wall fade: after every writer of room-object alpha, before lighting reads its factors.
     // this.time.delta does not exist (Clock has no delta), so pass only this.time.now.
     window.behindWallFade?.update(this.time.now);
+    window.updateWallTopBand?.();
     // "through" side walls: the cap and cut over a sloped doorway go see-through while someone crosses (doors.js)
     window.updateSideWallThrough?.(this.time.now, allNpcSprites);
 
@@ -3711,7 +3727,7 @@ function findObjectsAtPosition(worldX, worldY) {
  * @returns {Array<{label:string, detail:?string, onSelect:Function}>}
  */
 function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTests = {}) {
-    const { onPixels = null, onPixelsNear = onPixels, npcOnFigure = onPixels, npcCovered = null, seatTakenByNpc = null } = tapTests || {};
+    const { onPixels = null, onPixelsNear = onPixels, npcOnFigure = onPixels, npcCovered = null, seatTakenByNpc = null, bodyOnPixels = false } = tapTests || {};
     const player = window.player;
     if (!player || !window.rooms) return [];
 
@@ -3802,6 +3818,7 @@ function gatherInteractablesNearClick(worldX, worldY, tapObjectIds = [], tapTest
                 // Her own figure tapped: in reach even from beside the free half of her sofa (TAPPED)
                 if (!(npcOnFigure?.(sprite) ? tappedInRange(sprite) : isObjectInInteractionRange(sprite))) return;
                 if (!tapHits(sprite.x, sprite.y, sprite)) return;
+                if (standsAsideForBody(sprite, bodyOnPixels, npcOnFigure)) return;
                 const npc = sprite.npcId && window.npcManager
                     ? window.npcManager.getNPC(sprite.npcId) : null;
                 const hostile = koSystem && sprite.npcId && koSystem.isNPCHostile(sprite.npcId);
@@ -3879,6 +3896,11 @@ function tapYieldsToBody(npc, x, y, alphaAt) {
         hostile: (n) => !!(n.npcId && window.npcHostileSystem?.isNPCHostile?.(n.npcId)),
         doorUnderTap: () => !!findDoorAtPosition(x, y)
     });
+}
+
+// The tap is on a knocked-out person's drawn pixels (and on no door)
+function bodyTapped(x, y, alphaAt) {
+    return !!downedUnderTap(s => opaqueAt(s, x, y, alphaAt, { unreadable: false })) && !findDoorAtPosition(x, y);
 }
 
 // The knocked-out person whose figure the tap is on, if any
@@ -4447,6 +4469,7 @@ function overlapStoppedShort(hits) {
 if (typeof window !== 'undefined') {
     window.__pendingTapUse = () => pendingTapUse.get();
     window.__pendingNpcTalk = () => pendingNpcTalk.get();   // read-only, for live proofs
+    window.walkingToTalkTo = () => pendingNpcTalk.get()?.obj || null;   // doors.js handleGateBump
     window.__pendingPunchReach = () => pendingPunchReach.get();   // read-only, for live proofs (EH1 bossreach)
     window.__pendingDoorUse = () => pendingDoorUse.get();
     window.__pendingOverlapWalk = () => pendingOverlapWalk.get();
@@ -4857,7 +4880,7 @@ function openCoverArrivalMenu(cover, obj) {
     const farNpcs = farLists.farNpcs.filter(n => !yieldDeps.hostile(n) && !npcTalkMute(n.npcId));
     const koSys = window.npcHostileSystem;
     const seatTakenByNpc = (o) => !!occupantUnderTap(o, npcsUnderTap, { npcOnFigure: npcOnFigure, isKo: (n) => !!(koSys && n.npcId && koSys.isNPCKO(n.npcId)) });
-    const tapTests = { onPixels: onPixels, onPixelsNear: npcOnFigure, npcOnFigure: npcOnFigure, seatTakenByNpc: seatTakenByNpc, npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
+    const tapTests = { onPixels: onPixels, onPixelsNear: npcOnFigure, npcOnFigure: npcOnFigure, seatTakenByNpc: seatTakenByNpc, bodyOnPixels: bodyTapped(tapX, tapY, alphaAt), npcCovered: (npc) => npcYieldsToObject(npc, farObjectsUnderTap, yieldDeps) };
     const nearClick = gatherInteractablesNearClick(tapX, tapY, tapObjectIds, tapTests);
     const nearbyInteractables = withoutLeavingNpcsIfObjects(withoutChairsIfOthers(tapPickList(nearClick, farObjects, farNpcs,
         npcsUnderTap.some(n => yieldDeps.hostile(n) && sameRoomAsPlayer(n) && npcOnFigure(n)))));

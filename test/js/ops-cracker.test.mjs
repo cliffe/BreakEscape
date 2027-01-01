@@ -20,7 +20,7 @@ const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: tru
 const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 for (const rel of ['utils/escape-html.js', 'ui/modal-stack.js', 'minigames/framework/base-minigame.js',
-    'minigames/framework/social-overlay.js', 'minigames/network-view/ops-model.js',
+    'minigames/framework/social-overlay.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
     'minigames/ops-cracker/ops-cracker-model.js', 'minigames/ops-cracker/ops-cracker-minigame.js', 'systems/keyring.js']) copy(rel);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });

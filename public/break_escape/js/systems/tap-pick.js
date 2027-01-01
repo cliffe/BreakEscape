@@ -106,6 +106,8 @@ export function opaqueAt(sprite, worldX, worldY, alphaAt, { unreadable = true } 
     return a > 0;
 }
 
+if (typeof window !== 'undefined') window.opaqueAt = opaqueAt; // npc-hostile.js: what hides a knocked-out body
+
 export const NPC_FIGURE_SLOP_PX = 2;
 
 /**
@@ -141,6 +143,14 @@ export function opaqueNear(sprite, worldX, worldY, alphaAt, slop = NPC_FIGURE_SL
  */
 export function standerYieldsToBody(npc, { bodyOnPixels, npcOnFigure, hostile, doorUnderTap }) {
     return !!npc && !hostile(npc) && !npcOnFigure(npc) && bodyOnPixels() && !doorUnderTap();
+}
+
+/**
+ * A tap on a knocked-out person's drawing: a neighbour only near it (their frame box or the tap slop,
+ * not their own figure) stays out of the pick, so the body takes the tap.
+ */
+export function standsAsideForBody(npc, bodyOnPixels, npcOnFigure) {
+    return !!bodyOnPixels && !(npcOnFigure && npcOnFigure(npc));
 }
 
 /**

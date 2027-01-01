@@ -1,1 +1,2 @@
-[bad|[-]] That technique does not work on this product.
+[bad|[-]] Exploit aborted: target is Brackley PrintPanel.
+[bad|This attack is made for a different product. Pick an attack made for this product.]
