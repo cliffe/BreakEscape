@@ -78,12 +78,15 @@ module BreakEscape
       put sync_state_game_url(@game), params: { globalVariables: { 's_mess_pc_captured' => true } }, as: :json
       assert_equal 200, response.status, 'the sync was refused'
       refute shown_in(capture_secrets_game_url(@game)), 'a claimed catch was served with nothing on the lead'
+      claim_catch!
+      refute shown_in(capture_secrets_game_url(@game)), 'a recorded catch was served with nothing on the lead'
     end
 
     test 'the capture is readable after a real catch, and again after a reload' do
       keylogger_game!
       refute shown_in(capture_secrets_game_url(@game)), 'the capture was served with the keylogger still in the bag'
       fit_keylogger!
+      claim_catch!
       assert shown_in(capture_secrets_game_url(@game)), 'a real catch cannot be read'
 
       assert_equal 0, leaking_rooms, 'the value is in the room data of this many rooms after the catch'
@@ -113,6 +116,14 @@ module BreakEscape
       assert_equal 200, response.status, 'the keylogger would not fit'
       fitted = @game.reload.player_state['plantedItems'].to_a.any? { |e| e['item'] == logger['id'] && e['on'] == 'mess_pc_bug' }
       assert fitted, 'the server did not record the keylogger on the lead'
+    end
+
+    # Posted as the page posts a catch: Beatrix's addCapture sends it with the next sync.
+    def claim_catch!
+      put sync_state_game_url(@game), params: { globalVariables: { 's_mess_pc_captured' => true },
+                                                captures: [{ targetId: 'mess_pc_keys', kind: 'credential',
+                                                             address: 'blund', host: 'Mess PC' }] }, as: :json
+      assert_equal 200, response.status, 'the sync was refused'
     end
 
     GUESTS = %w[dev joan conor luis beatrix].freeze
