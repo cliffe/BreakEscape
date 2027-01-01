@@ -9,16 +9,15 @@ module BreakEscape
     SCENARIO_PATH = File.join(DIR, 'scenario.json.erb')
     SUSPECTS = %w[v_samira v_rhys v_grace v_colin v_lorna].freeze
     GUEST_ROOMS = %w[room_15 room_16 room_17 room_18].freeze
-    # Guest => [reward item id, type] they hand over after their relic is brought to them.
+    # Guest => [reward item id, type] they hand over after their relic is brought to them. Samira gives no item.
     REWARDS = {
       'v_colin' => %w[v_reward_pick lockpick],
       'v_grace' => %w[v_reward_prints fingerprint_kit],
-      'v_samira' => %w[v_reward_logger keylogger],
       'v_lorna' => %w[v_reward_master_key key],
       'v_rhys' => %w[v_reward_locker_key key]
     }.freeze
-    # These two also hold a keylogger, for a role that already carries the tool they would give.
-    SPARE_GIVERS = %w[v_colin v_grace].freeze
+    # Guest => [ink function that gates the gift, the tool type]: a role whose kit already has that tool gets thanks only.
+    GATED_GIFTS = { 'v_colin' => %w[has_picks lockpick], 'v_grace' => %w[has_kit fingerprint_kit] }.freeze
     RELICS = %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship
                 relic_lighthouse relic_chart].freeze
     ROLES = {
@@ -170,13 +169,25 @@ module BreakEscape
         assert_equal type, item['type'], id
         assert_equal({ 'serverGlobal' => "pq_#{giver}_handed" }, item['giveRequires'], id)
       end
-      # Apart from the rewards, the only tool a suspect holds is the spare keylogger, behind the same hand-over.
-      tools = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner]
+      # Apart from the rewards, a suspect holds no tool at all: no keylogger, no spare.
+      tools = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner pin-cracker]
       SUSPECTS.each do |id|
-        held = (npc(id)['itemsHeld'] || []).reject { |i| i['id'] == REWARDS.fetch(id).first }
-        extra = held.select { |i| tools.include?(i['type']) }
-        assert_equal (SPARE_GIVERS.include?(id) ? %w[keylogger] : []), extra.map { |i| i['type'] }, id
-        extra.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], id) }
+        held = (npc(id)['itemsHeld'] || []).reject { |i| i['id'] == REWARDS.dig(id, 0) }
+        assert_equal [], held.select { |i| tools.include?(i['type']) }.map { |i| i['type'] }, id
+        assert_not ink(id).include?('#give_item:keylogger'), "#{id}: the ink gives a keylogger"
+      end
+      # The one keylogger anyone in the hotel holds is the housekeeper's favour.
+      loggers = npcs.flat_map { |n| (n['itemsHeld'] || []).select { |i| i['type'] == 'keylogger' }.map { |i| [i['id'], n['id']] } }
+      assert_equal [%w[v_hk_logger v_housekeeper]], loggers
+      assert_ink(/#give_item:keylogger:v_hk_logger/, ink('v_housekeeper'))
+      # Colin's picks and Grace's print kit go only to a role whose kit lacks that tool.
+      GATED_GIFTS.each do |giver, (fn, type)|
+        src = ink(giver)
+        owners = ROLES.select { |_, (_, kit)| kit.include?(type) }.keys.map { |r| "v_role_#{r}" }
+        gate = src[/=== function #{fn}\(\) ===\n~ return ([^\n]+)/, 1].to_s.split(' or ')
+        assert_equal owners.sort, gate.sort, giver
+        assert_ink(/\{not #{fn}\(\):\n\s+[^\n]*#give_item:#{type}:#{REWARDS.fetch(giver).first}\n\}/, src)
+        assert_equal 1, src.scan(/#give_item:/).size, "#{giver}: one gift line only"
       end
     end
 
