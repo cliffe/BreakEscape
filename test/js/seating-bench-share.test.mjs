@@ -101,13 +101,9 @@ test('D: off the north bench an NPC ends up behind it, away from the table', () 
 
     seating.seatNPC(b, bench, { standAt: { x: 138, y: 150 } });
     seating.unseatNPC(b, {});
-    const target = b._seatMove.target;
-    assert.equal(b._seatMove.snap, true);
-    assert.ok(target.y < bench.y);
-    // The walk over the bench goes nowhere (its collision rect): the NPC is placed behind it
-    for (let i = 0; i < 2000 && b._seatMove; i++) seating.updateSeatedNPC(b, null);
-    assert.equal(b._seatMove, null);
-    assert.deepEqual(feetOf(b), target);
+    // At once: no walk into the gap and no late jump
+    assert.equal(b._seatMove, undefined);
+    assert.ok(feetOf(b).y < bench.y);
 });
 
 test('D: off the south bench an NPC ends up south of it; a sofa still uses the work spot', () => {
@@ -121,7 +117,6 @@ test('D: off the south bench an NPC ends up south of it; a sofa still uses the w
     seating.seatNPC(s, sofa, { standAt: { x: 99, y: 150 } });
     seating.unseatNPC(s, {});
     assert.deepEqual(s._seatMove.target, { x: 99, y: 150 });
-    assert.equal(s._seatMove.snap, false);
 });
 
 test('D: put behind the bench, an NPC has a path away at once on the real path grid', () => {
@@ -245,4 +240,96 @@ test('H: the player gets up behind the bench, or stays on the table side if they
             assert.ok(check({ x: Math.round(f.x), y: Math.round(f.y) }), `from ${from.y}: stood at ${f.x},${f.y}`);
         });
     }
+});
+
+/** Run NPCs' seat moves, moving each by its velocity, until none is walking. */
+function walkOn(...list) {
+    for (let i = 0; i < 2000 && list.some(b => b._seatMove); i++) {
+        for (const b of list) {
+            if (!b._seatMove) continue;
+            b.sprite.x += b.sprite.body.velocity.x / 60; b.sprite.y += b.sprite.body.velocity.y / 60;
+            seating.updateSeatedNPC(b, null);
+        }
+    }
+}
+
+/** Two or more needs NPCs making for the bench from their approach cells, none on it yet. */
+function walkersRig(bench, ...feet) {
+    const { globals } = postRig(bench, feet[0], []);
+    const ids = feet.map((_, i) => `walker${i}`);
+    const list = feet.map((f, i) => npc(ids[i], f));
+    const ns = i => ({ npcId: ids[i], mode: 'idle', atPost: true, job: null,
+        home: { ...feet[i], roomId: 'r', objectId: bench.objectId } });
+    globals.npcNeedsSystem.states = new Map(ids.map((id, i) => [id, ns(i)]));
+    globals.npcBehaviorManager = managerOf(...list);
+    return { list, globals };
+}
+
+test('two mounting one bench at once end on two places, with no jump along it', () => {
+    const bench = AN(), { list, globals } = walkersRig(bench, { x: 138, y: 150 }, { x: 142, y: 150 });
+    withWindow(globals, () => {
+        for (const b of list) assert.equal(seating.updateSeatedNPC(b, null), true);
+        const targets = list.map(b => b._seatMove.target.x);
+        assert.notEqual(targets[0], targets[1]);
+        walkOn(...list);
+        list.forEach((b, i) => {
+            assert.equal(feetOf(b).x, targets[i], 'sits where it walked to');
+            assert.equal(bench._places[b._seat.place], b.npcId);
+        });
+        assert.equal(Object.keys(bench._places).length, 2);
+    });
+});
+
+test('the player sitting while someone is mid-walk gets a different place', () => {
+    const bench = AN(), { list: [walker], globals } = walkersRig(bench, { x: 138, y: 150 });
+    const { player, globals: playerGlobals } = playerRig({ x: 138, y: 128 });
+    bench.scene = messScene();
+    bench.scene.add = { sprite: fakeImg, image: fakeImg };
+    const npcFrames = window.game;
+    withWindow({ ...globals, player: playerGlobals.player, game: npcFrames }, () => {
+        seating.updateSeatedNPC(walker, null);
+        const target = walker._seatMove.target.x;
+        window.game = playerGlobals.game;
+        assert.equal(seating.trySit(bench), true);
+        const mine = seating.benchOccupancy(bench);
+        assert.equal(mine.taken, 2);
+        assert.deepEqual(mine.who.sort(), ['player', 'walker0']);
+        window.game = npcFrames;
+        walkOn(walker);
+        assert.equal(feetOf(walker).x, target);
+        seating.standUp();
+    });
+});
+
+test('a walk on cut short frees its place', () => {
+    const bench = AN(), { list: [walker], globals } = walkersRig(bench, { x: 138, y: 150 });
+    withWindow(globals, () => {
+        bench._places = { 1: 'walker9', 2: 'walker8' };
+        globals.npcBehaviorManager.getBehavior = id => (id === 'walker0' ? walker : { _seat: { chair: bench } });
+        seating.updateSeatedNPC(walker, null);
+        assert.equal(bench.seatedBy, 'full', 'the walker holds the last place');
+        seating.unseatNPC(walker);
+        assert.equal(bench._places[0], undefined);
+        assert.equal(bench.seatedBy, undefined);
+    });
+});
+
+test('getting up: nobody is put on someone standing behind the bench', () => {
+    const bench = AN(), b = npc('crew', { x: 138, y: 150 });
+    const other = { enable: true, immovable: false, left: 124, right: 134, top: 100, bottom: 121, gameObject: {} };
+    bench.scene = messScene();
+    bench.scene.physics.world.bodies = iter([other]);
+    seating.seatNPC(b, bench, { standAt: { x: 138, y: 150 } });
+    seating.unseatNPC(b, {});
+    const f = feetOf(b);
+    assert.ok(f.y < bench.y && (f.x + 9 <= other.left || f.x - 9 >= other.right), `stood at ${f.x},${f.y}`);
+});
+
+test('the stand spot is refused across a thin strip', () => {
+    const bench = AN();
+    bench.scene = messScene();
+    const seat = seating.seatSpec(bench);
+    assert.ok(seating.benchStandSpot(bench, seat, 0));
+    bench.scene.physics.world.staticBodies = iter([...MESS(), rect(100, 112, 260, 116)]);
+    assert.equal(seating.benchStandSpot(bench, seat, 0), null);
 });
