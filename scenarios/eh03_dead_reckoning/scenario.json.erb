@@ -573,7 +573,7 @@ v_crew_mail = { 'dev' => 'd.raman@ormeline.example', 'joan' => 'j.kettering@orme
 v_handle = { 'dev' => '@dev_raman', 'joan' => '@chief_kettering', 'conor' => '@conor_sparks',
              'luis' => '@luis_galley', 'beatrix' => '@beatrix_at_sea' }
 v_posts = {
-  'dev' => [['post_ml_dev', 'Still no chart corrections from Harwell Charts. I am not plotting round a wreck that moved last spring.', 'ml_dev_waits'],
+  'dev' => [['post_ml_dev', 'Still no chart corrections from Harwell Charts. I am not plotting round a sandbank that moved last spring.', 'ml_dev_waits'],
             ['post_dev_stars', 'Clear sky tonight. Took three star sights for fun. The screens agreed, for once.', nil]],
   'conor' => [['post_ml_conor', "Seaspan Radio Support promised the firmware notes by tonight. We'll see.", 'ml_conor_waits'],
               ['post_conor_wifi', 'Crew Wi-Fi is up. Please stop asking why the film buffers. We are at sea.', nil]],
@@ -602,8 +602,8 @@ v_facts['ml_joan_rings'] = { 'subject' => 'joan', 'source' => 'post_ml_joan_rule
 v_mail_subject = { 'dev' => 'Chart corrections', 'conor' => 'Firmware notes', 'luis' => 'Stores invoice',
                    'beatrix' => 'Harbour photos', 'joan' => 'Parts list' }
 v_mail_replies = {
-  'dev' => "Dev: Thanks. If you need my ticket dates for your records, they're on the crew list in the captain's key cabinet.",
-  'conor' => "Conor: Cheers. If I'm asleep when it lands, the scanner login is on the edge of the radio-room desk.",
+  'dev' => "Dev: Thanks. Your form wants my ticket dates again. They're on the crew list in the captain's key cabinet, not in my head.",
+  'conor' => "Conor: Cheers. Whoever's on watch can load them on the scanner PC. Its login's on the radio-room desk.",
   'luis' => "Luis: Got it, thanks. I'll check it on the galley tablet. The password's on the note beside it.",
   'beatrix' => "Beatrix: Lovely, thank you! Kit fixed my cabin door earlier. He has a key for every lock aboard.",
   'joan' => 'Joan: Got it.' # never reached: no fact gives the sender she trusts
@@ -611,15 +611,16 @@ v_mail_replies = {
 # A refusal says what bothers that person, factor by factor, and never what would work.
 v_mail_refusals = {
   'dev' => { 'senderTrust' => { 'fail' => "Dev: I don't know this sender. I'm not opening files from a stranger." },
-             'pretextRelevant' => { 'fail' => "Dev: I don't know what this is about. I've a watch to keep." } },
+             'pretextRelevant' => { 'fail' => "Dev: I don't know what this is about. I've a watch to keep." },
+             'urgencyCalibrated' => { 'fail' => "Dev: Charts don't go off in an hour. Anyone rushing me like that can wait." } },
   'conor' => { 'senderTrust' => { 'fail' => "Conor: I don't know you. Nothing goes on my radios from just anyone." },
                'pretextRelevant' => { 'fail' => "Conor: No idea what this is for. I've enough on tonight." } },
   'luis' => { 'senderTrust' => { 'fail' => "Luis: Who are you? I only deal with people I buy from." },
               'pretextRelevant' => { 'fail' => "Luis: I don't know what this is about, and I've soup on." },
-              'attachmentPlausible' => { 'fail' => "Luis: There's nothing here I can check." } },
+              'attachmentPlausible' => { 'fail' => "Luis: An invoice I can't open in a spreadsheet? There's nothing here I can check." } },
   'beatrix' => { 'senderTrust' => { 'fail' => "Beatrix: I'm sorry, I don't think we've met. I don't open things from strangers." },
                  'pretextRelevant' => { 'fail' => "Beatrix: I don't understand this one, I'm afraid. I'll leave it alone." } },
-  'joan' => { 'senderTrust' => { 'fail' => "Joan: I rang Brennock. They sent nothing tonight. Whoever you are, stay away from my engine." },
+  'joan' => { 'senderTrust' => { 'fail' => "Joan: I rang whoever this says it's from. They'd sent me nothing. Stay away from my engine." },
               'pretextRelevant' => { 'fail' => "Joan: This means nothing to me. I've an engine to mind." } }
 }
 v_tc_text = {
@@ -948,10 +949,11 @@ v_case = {
       { 'id' => 'sender_address', 'label' => 'Address', 'type' => 'address' }] },
     'greet_generic' => { 'part' => 'greeting', 'text' => 'Hi,', 'slots' => [] },
     'greet_named' => { 'part' => 'greeting', 'text' => 'Hi {name},', 'slots' => [{ 'id' => 'name', 'label' => 'Name', 'type' => 'name', 'about' => 'recipient' }] },
-    'pretext_doc' => { 'part' => 'pretext', 'text' => 'Here is {document}, as promised.', 'urgency' => 'low', 'slots' => [{ 'id' => 'document', 'label' => 'Document', 'type' => 'document' }] },
-    'pretext_attached' => { 'part' => 'pretext', 'text' => 'Sorry for the wait. {document} is attached.', 'urgency' => 'low', 'slots' => [{ 'id' => 'document', 'label' => 'Document', 'type' => 'document' }] },
+    'pretext_doc' => { 'part' => 'pretext', 'text' => 'Sending {document}, as promised.', 'urgency' => 'low', 'slots' => [{ 'id' => 'document', 'label' => 'Document', 'type' => 'document' }] },
+    'pretext_attached' => { 'part' => 'pretext', 'text' => "Sorry for the wait. I've attached {document}.", 'urgency' => 'low', 'slots' => [{ 'id' => 'document', 'label' => 'Document', 'type' => 'document' }] },
     'pretext_weather' => { 'part' => 'pretext', 'text' => 'Just checking you got the weather warning for tonight.', 'urgency' => 'low', 'slots' => [] },
     'ask_click' => { 'part' => 'ask', 'text' => 'Can you open it and check it?', 'urgency' => 'low', 'slots' => [] },
+    'ask_hurry' => { 'part' => 'ask', 'text' => 'Open it within the hour, or it goes back.', 'urgency' => 'high', 'slots' => [] },
     'ask_attached' => { 'part' => 'ask', 'text' => 'Can you open the attachment and check the totals?', 'urgency' => 'low', 'slots' => [], 'needsAttachment' => 'spreadsheet' }
   },
   'phishTargets' => v_mail_sender.map do |s, (from, _doc)|
@@ -964,7 +966,7 @@ v_case = {
           'requiredFactors' => %w[senderTrust pretextRelevant],
           'templateSets' => { 'from' => ['from_named'], 'greeting' => %w[greet_generic greet_named],
                               'pretext' => [s == 'luis' ? 'pretext_attached' : 'pretext_doc', 'pretext_weather'],
-                              'ask' => s == 'luis' ? %w[ask_attached ask_click] : ['ask_click'] },
+                              'ask' => s == 'luis' ? %w[ask_attached ask_click ask_hurry] : %w[ask_click ask_hurry] },
           'outcome' => { 'setGlobal' => { "s_mail_#{s}_landed" => true } },
           'factorStrings' => v_mail_refusals.fetch(s),
           'replies' => { 'landed' => v_mail_replies.fetch(s) } }
@@ -972,6 +974,7 @@ v_case = {
       t['primedFor']['expectedAttachment'] = 'spreadsheet'
       t['requiredFactors'] << 'attachmentPlausible'
     end
+    t['urgency'] = { 'gates' => true, 'advisoryMax' => 'low' } if s == 'dev' # the careful one: a rush puts him off
     t
   end,
   'mailClient' => {
@@ -1290,8 +1293,11 @@ v_objs = {
                   'healAmount' => 15, 'observations' => 'A tin box of plasters from the radio room.' }],
                v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
     # Slice 6: the crew Wi-Fi box's own pages, left open in the scanner PC's browser. Joan's and Conor's story marks.
-    v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login, and it is on the crew Wi-Fi. Once signed in, your laptop can look round it over the network.',
-               [v_mark_note.call('joan', 's_mark_note_joan', 'Wi-Fi box: devices online',
+    v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. Everyone on watch shares one login, and keeps it written down on the other desk in here.',
+               [{ 'type' => 'notes', 'id' => 'scanner_network', 'name' => 'Network', 'takeable' => false, 'readable' => true,
+                  'addToNotes' => false, 'observations' => "This PC's network page. Your laptop can look round this PC from its Networks app.",
+                  'text' => "NETWORK\nThis PC: radio-scanner\nConnected to: Orme Crew (crew Wi-Fi)\nSigned in: Radio watch" },
+                v_mark_note.call('joan', 's_mark_note_joan', 'Wi-Fi box: devices online',
                                  "The crew Wi-Fi box's list of what is connected, open in the browser. It never asked for a password.",
                                  "ORME CREW: DEVICES ONLINE\nSat-link terminal\nAutopilot PC\nGalley tablet\n" \
                                  "engine-laptop (J. Kettering). Not on the ship's equipment list. Engine software from 2016, never updated.\n" \
@@ -1355,7 +1361,7 @@ v_objs = {
     # SP3: the Local misconfiguration card, half a tile left of the sticker (a spare card is also half a tile to its right).
     v_on.call(v_at.call({ 'type' => 'technique_card', 'id' => 'card_local_misconfig', 'name' => 'Technique: Local misconfiguration',
                           'technique_card' => 'local_misconfig', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
-                          'observations' => 'A page from a security course, left on the desk.' }, 7.1, 3.6)),
+                          'observations' => "A page from a security course, left on the desk. Use it from your laptop's Networks app." }, 7.1, 3.6)),
     # Start screens: a spare Missing updates card for the roles that don't start with one, half a tile from the sticker.
     v_on.call(v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 8.1, 3.6)),
     # Relics: its code is on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login), and

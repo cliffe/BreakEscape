@@ -95,8 +95,8 @@ module BreakEscape
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         flags = { "s_role_#{role['id']}" => true }
         flags['s_has_copier'] = true if role['id'] == 'con_artist'
-        # The Hacker also starts with Mythos tokens for the assistant; no other role does.
-        tokens = role['id'] == 'technician' ? { 'mythos_tokens' => 6000 } : {}
+        # The Hacker (machines only) and the Con Artist (people only) start with more Mythos tokens than the other roles.
+        tokens = %w[technician con_artist].include?(role['id']) ? { 'mythos_tokens' => 6400 } : {}
         assert_equal flags.merge(tokens), role['startGlobals'], role['id']
         flags.each_key { |g| assert_equal false, data['globalVariables'][g], g }
         assert_equal 3200, data['globalVariables']['mythos_tokens']
