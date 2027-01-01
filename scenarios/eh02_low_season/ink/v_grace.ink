@@ -134,10 +134,11 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
     Grace Adeyemi: Stay where you are. What do you want?
 - pq_v_grace_handed:
     Grace Adeyemi: {&Oh, hello again.|Did you need me?|Go ahead.}
-- pq_v_grace_ready:
-    Grace Adeyemi: Is that my {relic_name()} you've got there?
+// After a yes the list comes first, even with the thing she asked for in the bag.
 - v_sq_grace_yes and not grace_earned():
     Grace Adeyemi: Have you asked Lorna for the water list yet?
+- pq_v_grace_ready:
+    Grace Adeyemi: Is that my {relic_name()} you've got there?
 - pq_v_grace_wants != "":
     Grace Adeyemi: Have you found it?
 - else:

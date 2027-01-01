@@ -143,6 +143,9 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
     Samira Haddad: Is that my {relic_name()} you've got there, love?
 - v_sq_samira_yes and not favour_done():
     Samira Haddad: Have you had a word with the housekeeper yet, love?
+// The round struck off and the thing she asked for not yet found.
+- v_sq_samira_done:
+    Samira Haddad: Round's off? Bless you, love. Any luck with the other thing I asked for?
 - pq_v_samira_wants != "":
     Samira Haddad: Still looking for it, love?
 - else:
@@ -316,7 +319,7 @@ Samira Haddad: Thank you. This stays in my bag tonight, where I can feel it.
 {v_sq_samira_done:
     ~ v_sq_samira_fixed = true
     ~ samira_told = true
-    Samira Haddad: And I've told the housekeeper to do her round after all. I'd sleep better if she did.
+    Samira Haddad: And I'll send word to the housekeeper to do her round after all. I'd sleep better if she did.
 }
 -> hub.checks(false)
 
