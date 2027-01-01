@@ -1540,11 +1540,29 @@ export class MailComposer {
         return own || NO_EVIDENCE_TEXT;
     }
 
+    /**
+     * Scroll the composer so `node` sits above its pinned foot. The foot (or, where the foot is
+     * display:contents, the Send bar) is sticky over the bottom of the scrolling panel, so
+     * scrollIntoView 'nearest' counts a line behind it as already in view and leaves it cut off.
+     */
+    _revealAbovePinned(node) {
+        const box = this.root;
+        if (!box?.getBoundingClientRect || !node?.getBoundingClientRect) return;
+        const foot = box.querySelector?.('.mail-compose-foot');
+        const pinned = foot?.offsetHeight ? foot : box.querySelector?.('.mail-compose-send-bar');
+        const view = box.getBoundingClientRect();
+        const rect = node.getBoundingClientRect();
+        const over = rect.bottom + 4 - (pinned ? pinned.getBoundingClientRect().top : view.bottom);
+        // Never so far that the top of the line leaves the panel.
+        if (over > 0) box.scrollTop += Math.min(over, Math.max(0, rect.top - view.top));
+    }
+
     /** The collapsed "Stuck?" disclosure naming where to look, never the value. */
     _stuckPointer(text) {
         const stuck = el('details', 'mail-blank-stuck');
         stuck.append(el('summary', 'mail-blank-stuck-summary', 'Stuck? Show me where to look'),
             el('span', 'mail-blank-stuck-text', text));
+        stuck.addEventListener?.('toggle', () => { if (stuck.open) this._revealAbovePinned(stuck); });
         return stuck;
     }
 
@@ -1596,12 +1614,14 @@ export class MailComposer {
                     if (stuckEl) {
                         stuckEl.open = true;
                         stuckEl.scrollIntoView?.({ block });
+                        this._revealAbovePinned(stuckEl);
                         return;
                     }
                     where.classList.add('mail-blank-nudge');
                     where.textContent = `Pin the evidence for "${blankLabel}" from your research first, then come back.`;
                     btn.after(where);
                     where.scrollIntoView?.({ block });
+                    this._revealAbovePinned(where);
                 });
             } else if (this.opts.fixSingleOptions === true && options.length === 1) {
                 // E3: one held option is no choice. Show it as fixed text. A bare "found" tag marks
