@@ -13,6 +13,7 @@ import { rangeSize } from './defaults.js';
 import { ownRangeLine } from './scanner-output.js';
 
 const NOTHING_SWEPT = 'No host is listed on <range> yet. Run nmap -sn <range> first.';
+const STILL_OUT = 'The earlier scan of <address> has not answered yet, so it is not in this report.';
 
 /** An address as a number to order by; a host with none goes last. */
 const order = (address) => /^\d{1,3}(\.\d{1,3}){3}$/.test(address || '')
@@ -60,7 +61,8 @@ export function rangeStep(step, view, offers, log) {
     const repeat = (lines) => ({ lines: lines.filter(ownRangeLine) });
     if (scannedEmpty(log, hostId, view)) return repeat(scanEmpty(args, view));
     const offer = (offers || []).find(o => o?.action === 'scan' && (o.ids?.hostId ?? o.target) === hostId);
-    if (offer) return offer.pending ? {} : { offer };
+    // Still out from before (stopped with Ctrl+C, or sent from the map): say so, never send it twice
+    if (offer) return offer.pending ? { lines: [[{ text: STILL_OUT.replace('<address>', () => args.word), cls: 'note' }]] } : { offer };
     return row.scanned === true ? repeat(scanListed(args, view)) : {};
 }
 

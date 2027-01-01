@@ -81,10 +81,10 @@ export class Reveal {
     get asked() { return [...this.out].some(e => !e.answered); }
 
     /** `offer` is about to be sent; call what comes back when it is answered. */
-    sending(log, offer) {
+    sending(log, offer, onStop = null) {
         if (!log || !isScan(offer)) return () => {};
         STOPPED.get(log)?.delete(keyOf(offer));
-        const entry = { log, offer };
+        const entry = { log, offer, onStop };
         this.out.add(entry);
         if (!ASKED.has(log)) ASKED.set(log, new Set());
         ASKED.get(log).add(entry);
@@ -93,8 +93,9 @@ export class Reveal {
 
     /** Ctrl+C before the answer: its lines are never drawn (what the server found still counts). */
     stopAsked() {
-        for (const { log, offer, answered: done } of this.out) {
+        for (const { log, offer, onStop, answered: done } of this.out) {
             if (done) continue;
+            onStop?.();
             if (!STOPPED.has(log)) STOPPED.set(log, new Set());
             STOPPED.get(log).add(keyOf(offer));
         }

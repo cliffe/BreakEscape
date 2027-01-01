@@ -799,7 +799,14 @@ export class TerminalRenderer {
     _send(offer, echo, ...rest) {
         if (!this.ctx) return undefined;
         let out;
-        const landed = this.reveal.sending(this._log(true), offer);
+        // Ctrl+C on a scan still out: the typed lines stop waiting for it (`hold`, its wait; other requests still count)
+        let hold = null;
+        let stopped = false;
+        // A request already out is turned away by the scene: it must not clear the first one's Ctrl+C
+        const landed = this._pendingOf(offer) ? () => {} : this.reveal.sending(this._log(true), offer, () => {
+            stopped = true;
+            this._unbusy(hold);
+        });
         // A use sent from the msf prompt without -z lands in the session it opens
         const mode = rest[0] ?? this.mode;
         let finding = null;
@@ -817,13 +824,14 @@ export class TerminalRenderer {
         if (out && typeof out.then === 'function') {
             Promise.resolve(out).then(landed, landed);
             const wait = this._waitNow();
+            hold = wait;
             wait.busy += 1;
             if (!wait.win) this._armWait(wait, TYPEAHEAD_WAIT_MS);
             // Answered, refused or failed alike: the lines go on (a wait ended meanwhile is not this one)
             const done = () => {
                 // Over with no session entered (refused, failed or another grant): nothing left to land
                 if (finding !== null) this._landing.delete(finding);
-                if (this._wait !== wait) return;
+                if (stopped || this._wait !== wait) return;
                 wait.busy = Math.max(0, wait.busy - 1);
                 this._release();
             };
@@ -1461,6 +1469,7 @@ export class TerminalRenderer {
             this.reveal.cancel();
             if (scanLog) appendLine(scanLog, [span('^C')]);
             this._syncLog();
+            this._release();
             return;
         }
         this.input.value = '';

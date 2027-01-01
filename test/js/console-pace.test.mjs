@@ -351,3 +351,40 @@ test('once the answer is in the log, Ctrl+C is the prompt\'s own and leaves no s
     t.land();
     assert.ok(t.lines().length > before);
 });
+
+/** As the scene draws it while the sweep is out. */
+const sweepOut = (t) => t.r.render(t.view, t.offers().map(o => (o.action === 'sweep' ? { ...o, pending: true } : o)), { footholdId: t.footholdId });
+
+for (const answerFirst of [false, true]) {
+    test(`Ctrl+C on a request still out frees the prompt; the answer ${answerFirst ? 'before' : 'after'} the next line prints nothing`, async () => {
+        const t = await sweeping({ land: false });
+        sweepOut(t);
+        t.key('c', { ctrlKey: true });
+        if (answerFirst) { t.land(); await t.settle(); }
+        t.enter('help');
+        const help = t.screen();
+        assert.ok(help.findIndex(l => /^\$ help/.test(l)) < help.length - 1, 'help ran at once: ' + help.join('\n'));
+        if (!answerFirst) {
+            t.enter('nmap -sn 10.0.0.0/24');
+            assert.equal(t.calls.length, 1, 'not sent twice');
+            assert.ok(has(t.screen(), /Still waiting for the last answer/), t.screen().join('\n'));
+            const before = t.lines();
+            t.land();
+            await t.settle();
+            assert.deepEqual(t.lines(), before);
+        }
+        run(t);
+        assert.equal(count(t.screen(), /^\$ help/), 1);
+        assert.ok(!has(t.lines(), /Nmap done|scan report/));
+    });
+}
+
+test('a range run again while a stopped host is still out says so and does not send it again', () => {
+    const t = ranging();
+    t.enter(`nmap -sV ${RANGE}`);
+    t.key('c', { ctrlKey: true });
+    t.r.render(t.view, t.offers().map(o => (o.action === 'scan' && o.ids.hostId === 'early' ? { ...o, pending: true } : o)), { footholdId: t.footholdId });
+    t.enter(`nmap -sV ${RANGE}`);
+    assert.ok(has(t.lines(), /earlier scan of 10\.0\.0\.3 has not answered/), t.lines().join('\n'));
+    assert.deepEqual(sent(t), ['scan:early', 'scan:late']);
+});
