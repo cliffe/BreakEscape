@@ -617,7 +617,8 @@ test('find / -perm -002 on a clean PC says one line for each look it makes', asy
     await t.shell();
     const out = await t.run('find / -perm -002');
     assert.deepEqual(fineIn(out), t.posts.flatMap(p => p[1]), out);
-    assert.deepEqual(fineIn(out), ['perms']);
+    // It lists the job files too, as `ls` of their folder does
+    assert.deepEqual(fineIn(out), ['cron', 'perms']);
 });
 
 test('both notes from one command: the fine line first, then the find', async () => {
