@@ -374,11 +374,15 @@ def run_rows(col, base, xx, yy):
     # is revealed) the surround takes the sheet's own texture from its outer TEX_W columns (ping-pong, shifted per row
     # so no mirror shows), fading back to the field's dither with the same weight. Pixels that are not plain water (|tex - row colour| >= 16) are skipped.
     TEX_W = 32
-    k = np.where(x > rx + rw - 1, x - (rx + rw), rx + lx - 1 - x).astype(int)
+    # The east columns' water is sparser than the west's: under the rect each row changes from one to the other at its
+    # own point, or the west's texture ran to x 32 and ended in a straight vertical edge.
+    turn = rx + lx + np.random.default_rng(5).random(x.shape[0])[:, None] * (rw - 1 - lx)
+    eastern = x > turn
+    k = np.where(eastern, x - (rx + rw), rx + lx - 1 - x).astype(int)
     k = k + (np.arange(k.shape[0]) * 37 % (2 * TEX_W))[:, None]
     pp = k % (2 * TEX_W)
     pp = np.where(pp < TEX_W, pp, 2 * TEX_W - 1 - pp)
-    cx = np.where(x > rx + rw - 1, rw - 1 - pp, lx + pp)
+    cx = np.where(eastern, rw - 1 - pp, lx + pp)
     tex = sheet[top:rh][np.arange(rh - top)[:, None], np.clip(cx, 0, rw - 1)]
     ok = (tex[..., 3] > 127) & (np.abs(tex[..., :3] - side).max(-1) < 16)
     a = np.where(ok, wgt, 0.0)[..., None]
