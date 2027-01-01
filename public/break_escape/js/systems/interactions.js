@@ -37,7 +37,7 @@ import { reachX, reachYSeated, directionAngle, pickInteractable, seatedNpcReachD
 import { refuseTalkIfClosed } from './talk-closed.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { escapeHtml } from '../utils/escape-html.js';
-import { firePendingRead, interactionWarningKey } from '../utils/read-action.js';
+import { firePendingRead, interactionWarningKey, recordWifiCardSeen } from '../utils/read-action.js';
 import { hasMinigameStarter, startRegisteredMinigame } from './minigame-registry.js';
 // The inventory click menu (feedback plan, section 5) decides with the same two tests as
 // the chain's first two branches for a held item, imported from one place.
@@ -1022,19 +1022,8 @@ export function tapWhenFree(sprite, tries = 40) {
     handleObjectInteraction(sprite);
 }
 
-// Review R1 M3: the wifiCardsSeen record for a fixed text read in place (see the call site).
-// The server keeps an id only for such an object holding a Wi-Fi key that it has served.
-export function recordWifiCardSeen(data, resolvedText) {
-    if (!data || !resolvedText || data.takeable === true || !window.gameState) return;
-    if (!(data.readable || data.type === 'text_file')) return;
-    if (!(data.addToNotes === false || data.type === 'text_file')) return;
-    if (typeof data.id !== 'string' || !data.id) return;
-    const seen = (window.gameState.wifiCardsSeen ||= {});
-    if (seen[data.id] === true) return;
-    seen[data.id] = true;
-    // The capture log asks for the found keys a moment later (its tray badge)
-    window.eventDispatcher?.emit?.('wifi_card_seen', { id: data.id });
-}
+// Review R1 M3: the wifiCardsSeen record lives in utils/read-action.js (the console's shell runs it too).
+export { recordWifiCardSeen };
 
 // Review R1 m4: the saved ids come back into gameState on load, so the next card read does not
 // send each saved id as removed (null) beside the new one.

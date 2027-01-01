@@ -1,12 +1,28 @@
-[head|Module: ]auxiliary/scanner/http/brackley_printpanel_login
-[head|Name: ]Brackley PrintPanel factory account sign-in
-[head|Rank: ]excellent
-[head|Disclosed: ]2018-12-13
-[head|Check: ]Yes
-[head|References:]
-  CVE-0000-39867
-[head|Target: ]print01
-[head|Port: ]80
-[head|Finding: ]f1
-[head|Status: ]Unconfirmed
-[head|Risk: ]High
+
+[head|       Name: ]Brackley PrintPanel factory account sign-in
+[head|     Module: ]auxiliary/scanner/http/brackley_printpanel_login
+[head|    License: ]Metasploit Framework License (BSD)
+[head|       Rank: ]Excellent
+
+[head|Check supported:]
+  Yes
+
+[head|Basic options:]
+[@2|  ][head@11|Name       ][head@17|Current Setting  ][head@10|Required  ][head|Description]
+[@2|  ][@11|----       ][@17|---------------  ][@10|--------  ]-----------
+[@2|  ][@11|RHOSTS     ][@17|10.221.42.123    ][@10|yes       ]The target host(s), see https://docs.metasploit.com/docs/using-metasploit/basics/using-metasploit.html
+[@2|  ][@11|RPORT      ][@17|80               ][@10|yes       ]The target port
+[@2|  ][@11|SSL        ][@17|false            ][@10|no        ]Use an encrypted connection
+[@2|  ][@11|TARGETURI  ][@17|/admin/          ][@10|yes       ]Path on the target
+[@2|  ][@11|USERNAME   ][@17|admin            ][@10|yes       ]Account to sign in as
+
+[head|Finding (this console only):]
+[head|  Target: ]second-floor-printer.lab.lan (10.221.42.123)
+[head|  Port: ]80
+[head|  Finding: ]f1
+[head|  Status: ]Unconfirmed
+[head|  Risk: ]High
+
+
+View the full module info with the info -d command.
+

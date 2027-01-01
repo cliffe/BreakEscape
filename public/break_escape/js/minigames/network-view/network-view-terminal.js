@@ -15,6 +15,14 @@
  *                                and, for the log's key, `footholdId` (else the view's `id`).
  *   showResult(offer, answer, scene)
  *                                a redraw and a scroll; it writes no log line (the scene's hooks did).
+ *   holdsWin(findingId)          true: a Run that opens a session stays at the prompt (the scene opens no
+ *                                desktop); lines typed before the refetch lands wait for it, so `sessions`
+ *                                and `sessions -i <n>` see the new session.
+ *   focusWin(findingId)          the refetch has landed: the waiting lines run, the prompt keeps the focus.
+ *
+ * One foreground command at a time, as a real terminal has: while a request this console sent is unanswered
+ * (the promise `ctx.perform` returns has not settled), a typed line is echoed and waits, with the lines held
+ * for a win, in one list; they run in order once the answer is printed.
  *   noteChange(scene, part)      with no `part`, the rows changed under the player: one line is added.
  *                                `'notice'` and `'unplug'` (Panels lines) are ignored: the log holds them.
  *   testState()                  `{ skin: 'cli', log, folded, mode }`.
@@ -32,26 +40,48 @@ import {
     SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT
 } from './view-texts.js';
 import { CONTROLS, runGoesOn } from './view-controls.js';
-import { parse, complete } from './terminal-grammar.js';
+import { parse, complete, shownLine, maskLine, hideTyped, numberedSessions, hostAddress, hostDnsName, playerWord, addressRecord, moduleOf } from './terminal-grammar.js';
 import {
-    logFor, appendLine, localLines, cleanText, STRIP_LABEL, CHANGE_LINE_TEXT, PROMPT_LABEL, PRACTICE_TEXT
+    logFor, appendLine, markShell, localLines, withTyped, cleanText, STRIP_LABEL, STRIP_OPEN_LABEL, changeLineText, PROMPT_LABEL, PRACTICE_TEXT,
+    emptyScanRepeat, scannedEmpty,
+    startListed, addSwept, listingChanged, markListed, listedGame
 } from './terminal-format.js';
 import { createLineView } from './terminal-log-lines.js';
-import { SUGGEST_BAR_ON, SuggestBar, suggestions } from './terminal-suggest.js';
-import { promptMark, creds as credsListing, MASKED_SECRET } from './cli-gen/framework-console.js';
+import { SUGGEST_BAR_ON, SUGGEST_MAX, SuggestBar, suggestions, shellSuggestions } from './terminal-suggest.js';
+import { promptMark, creds as credsListing, MASKED_SECRET, rhostsPick } from './cli-gen/framework-console.js';
+import * as shell from './cli-gen/session-shell.js';
+import { systemOf } from './cli-gen/session-fs.js';
+import { macOf } from './cli-gen/host-address.js';
+import { nowMs } from './terminal-clock.js';
+import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
+import { fetchDesktopAnswer, noteDesktopRefused } from '../../utils/desktop-answer.js';
+import { readInShell, warningUnanswered } from '../../utils/container-read.js';
 
 export const HISTORY_MAX = 50;
 export const BACK_LABEL = 'Back to all commands';
 export const KEYS_LABEL = 'Console keys';
+// Read with the prompt by a screen reader: how the keys behave and how focus leaves the console
+export const KEYS_HINT = 'Tab completes a command; at an empty prompt Tab moves on to the next control. Up and Down recall earlier lines. Escape closes the console.';
+const KEY_ROW = Object.freeze([['tab', 'Tab'], ['up', 'Up'], ['ctrlc', 'Ctrl+C'], ['ctrlz', 'Ctrl+Z'], ['enter', 'Enter']]);
+const BACK_MARK = 'Back';
 export const STOP_LABEL = 'Stop';
 /** The one answer to any line but `stop` typed while a run goes (`name`: the assistant's, else Hail Mary). */
 export const runningNote = (name) => `${name || 'Hail Mary'} is working. Type stop or press Ctrl+C to end the run.`;
-const KEY_ROW = Object.freeze([['tab', 'Tab'], ['up', 'Up'], ['enter', 'Enter']]);
+// An upright touch phone: the Commands button is a key of the key row and its list opens under the keys
 const PHONE_UPRIGHT = '(max-width: 600px) and (min-height: 500.02px) and (pointer: coarse)';
+// A touch phone on its side: too short for the Commands button to have a row of its own
+const PHONE_SIDE = '(max-height: 500px) and (pointer: coarse)';
 // No colon among the keys: it labels no list beside it
 const STRIP_KEY_LABEL = 'Commands';
-const BACK_MARK = 'X';
-const PROMPT_AT_START = /^(\$|msf\s*(?:\(.*?\))?\s*>)(?:\s+|$)/i;
+// A small screen (the stylesheet's rule for the open commands list): open, the list takes the log's place
+export const SMALL_SCREEN_QUERY = '(max-width: 600px), (max-height: 600px)';
+const PROMPT_AT_START = /^(\$|msf6?(?:\s*[a-z]*\(.*?\))?\s*>)(?:\s+|$)/i;
+// A refetch that never calls focusWin (a failed request still does) cannot hold typed lines for longer than this
+export const WIN_WAIT_MS = 8000;
+// A request whose promise never settles cannot hold typed lines for longer than this
+export const TYPEAHEAD_WAIT_MS = 15000;
+// The width a second Tab lays its matches out in, as an 80-column terminal does
+const TAB_COLUMNS = 80;
 
 // The label a control wears while its request is out (the same words as the Panels)
 const PENDING_LABELS = Object.freeze({
@@ -59,11 +89,134 @@ const PENDING_LABELS = Object.freeze({
     use: USING_TEXT, unplug: UNPLUGGING_TEXT
 });
 
+// Our notes when the view no longer holds the session the shell is in (the note class, never the shell's own wording)
+export const SHELL_GONE_TEXT = 'Session <n> is no longer open, so you are back at the msf prompt.';
+// `exit` in a shell: the session stays open (our note, once per console), never the framework's "closed" line
+export const SHELL_EXIT_TEXT = 'Session <n> is still open: sessions lists it, and sessions -i <n> opens a shell on it again.';
+// Ctrl+C at the framework's prompt, as msfconsole answers it
+export const MSF_INTERRUPT = "Interrupt: use the 'exit' command to quit";
+const CLOSED_LINE = /Command shell session \d+ closed\./;
+const EXIT_NOTED = new Set();
+// Log keys that have shown the note under a second network card: once per console
+const PIVOT_NOTED = new Set();
+// Log keys that have shown the note about where the desktop is (after dir or ls): once per console
+const DESK_NOTED = new Set();
+// After `help` in an administrator session: the same line on every one, so it never tells which machine holds any
+export const SHELL_ADMIN_HELP_TEXT = 'This is an administrator session: the machine\'s desktop (type desktop) also has the saved accounts screen.';
+export const SHELL_KEPT_TEXT = 'Session <n> is not responding (its link is down), so you are back at the msf prompt. sessions -i <n> returns to the same place once it answers.';
+// The desktop list a shell asked for did not come (no answer, an error, a body that is no list): one plain line of ours
+export const DESK_FAILED_TEXT = 'The desktop list did not arrive this time, so that line did not run. Press Up and Enter to try it again.';
+// The machine refused the desktop list: the framework's closing line, then ours with the reason
+export const DESK_CLOSED_LINE = '[*] <address> - Command shell session <n> closed.  Reason: Died';
+export const DESK_CLOSED_TEXTS = Object.freeze({
+    no_session: 'The machine holds no session <n> any more, so you are back at the msf prompt.',
+    expired: 'The sign-in token behind session <n> ran out, so you are back at the msf prompt. Signing in again gives a new session.',
+    off: 'The machine behind session <n> is switched off, so you are back at the msf prompt.',
+    not_responding: SHELL_KEPT_TEXT,
+    unreachable: 'The machine behind session <n> cannot be reached from here now, so you are back at the msf prompt.'
+});
+// A line typed in a shell and not run before the console closed or the shell ended (ours)
+export const NOT_RUN_TEXT = 'Not run: <line>. Type it again.';
+
 const isObj = (o) => o !== null && typeof o === 'object';
 const freshMode = () => ({ prompt: 'shell', module: null, technique: null });
 const span = (text, cls) => (cls ? { text: String(text), cls } : { text: String(text) });
 
 let counter = 0;
+
+// The session shells, for the life of the page: `<log key>|<number>` to `{ rowId, state, system, opened, since }`, and
+// the log key to the number of the shell the console is in. The state is session-shell.js's own (opaque here).
+const SHELLS = new Map();
+const IN_SHELL = new Map();
+// The log key to the framework's prompt (module, set values, listing) the shell was entered from: a remount while in
+// a shell starts this renderer at `$`, and leaving the shell returns here
+const SHELL_FROM = new Map();
+const MAX_SHELLS = 64;
+// Desktop files whose read has been applied this page: `<PC id>|<item key>`
+const DESK_READ = new Set();
+// The desktop fetches on their way, per desktop record (a fresh record on entering a shell starts with none)
+const DESK_INFLIGHT = new WeakMap();
+/** A session shell's desktop record: nothing fetched yet (session-shell.js reads it through its opts). */
+// `asks`: an item whose interactionWarning is unanswered is left to the desktop, which asks it first
+const freshDesk = () => ({ items: null, folders: new Map(), settled: false, asks: (item) => warningUnanswered(item) });
+// Bumped when the desktop may have changed under a kept list (the desktop opened from a shell, a Terminal mounted): a
+// shell whose record is older starts its next line with a fresh one. Files read stay credited (DESK_READ).
+let deskGen = 0;
+
+/** The desktop item a read key names (the key session-desktop.js gives it), on the desktop or in a fetched folder. */
+function deskItem(desk, key) {
+    const lists = [desk.items, ...[...desk.folders.values()].map(f => f?.items)];
+    for (const list of lists) {
+        if (!Array.isArray(list)) continue;
+        const item = list.find(it => isObj(it) && itemKey(it) === key);
+        if (item) return item;
+    }
+    return null;
+}
+
+// The log key to the framework's prompt a console was closed at (module and set values, never a secret's value),
+// for the life of the page: a reopen starts there. The log itself goes when the console closes
+// (network-view-minigame.js cleanup keeps it only through a handover), so only the prompt comes back.
+const KEPT_MODES = new Map();
+// The sessions each log has seen open, for the life of the page: log key to `{ open: Map(number -> { rowId, address }),
+// said: Set('<row id>|<n>') }`. One that is gone gets the framework's closed line once, when a console is on screen.
+const SEEN_SESSIONS = new Map();
+// The framework's line for a session that ended with no reason in the data (ours never guesses one)
+export const SESSION_CLOSED_LINE = '[*] <address> - Command shell session <n> closed.';
+// Option names whose value is a secret (terminal-grammar.js masks the same names)
+const SECRET_OPTION = /(pass|password|passwd|passphrase|secret|hash|ntlm|key|token|mysql_pwd)$/i;
+
+/** A mode to keep past the console: the prompt, the module and the options that are not secrets. */
+function keepableMode(mode) {
+    if (!isObj(mode) || mode.prompt !== 'msf') return null;
+    const opts = {};
+    if (isObj(mode.opts)) for (const [k, v] of Object.entries(mode.opts)) if (typeof v === 'string' && !SECRET_OPTION.test(k)) opts[k] = v;
+    const out = { ...mode, opts };
+    // `extra` holds the names set that no module uses (their values are never kept there): a secret's name goes too
+    if (isObj(mode.extra)) out.extra = Object.fromEntries(Object.entries(mode.extra).filter(([k]) => !SECRET_OPTION.test(k)).map(([k]) => [k, '']));
+    return out;
+}
+
+/** `YYYY-MM-DD HH:MM:SS UTC` for the shell's clock; '' with no clock. */
+function shellStamp(ms) {
+    const d = new Date(ms);
+    return Number.isFinite(d.getTime()) ? `${d.toISOString().slice(0, 19).replace('T', ' ')} UTC` : '';
+}
+
+/** The prefix length of the network a row is listed on (24 when the view names no range). */
+function prefixOf(view, row) {
+    const v = isObj(view) ? view : {};
+    const rangeOf = (b) => String(b?.range ?? b?.cli?.range ?? '');
+    const block = (Array.isArray(v.networks) ? v.networks : []).find(b => isObj(b) && Array.isArray(b.hosts) && b.hosts.some(h => h?.id === row?.id));
+    const m = /\/(\d{1,2})\s*$/.exec(rangeOf(block || v.network));
+    const n = m ? Number(m[1]) : 24;
+    return n >= 8 && n <= 32 ? n : 24;
+}
+
+/** A shell state whose history (the `history` command, Up) holds typed lines only as the echo shows them. */
+function keepMasked(state) {
+    if (!isObj(state) || !Array.isArray(state.history)) return state;
+    // A pasted tab is stored as U+FFFD, which hides the word break from the mask: read it as the space it was
+    return { ...state, history: state.history.map(h => {
+        const spaced = String(h).replace(/\uFFFD/g, ' ');
+        const masked = maskLine(spaced);
+        return masked === spaced ? h : masked;
+    }) };
+}
+
+/** Drop every kept shell (tests). */
+export function _resetShells() {
+    SHELLS.clear();
+    for (const key of IN_SHELL.keys()) markShell(key, null);
+    IN_SHELL.clear();
+    SHELL_FROM.clear();
+    EXIT_NOTED.clear();
+    PIVOT_NOTED.clear();
+    DESK_NOTED.clear();
+    DESK_READ.clear();
+    KEPT_MODES.clear();
+    SEEN_SESSIONS.clear();
+}
 
 // `creds` shows a held password exactly where the Captured passwords list shows it (ui/captured-passwords.js): every
 // row that list would draw, drawn the same way, by the stylesheet from a data-value attribute. The value is never a
@@ -95,16 +248,21 @@ export function credsRows(rows) {
 
 /** No reader given (the scene passes the real one): the store cannot be read, and `creds` says to try again. */
 async function noReader() { throw new Error('no credentials reader'); }
+/** No hash counter given: `creds` adds no line about held hashes. */
+const noHashes = () => 0;
 
 export class TerminalRenderer {
     /**
      * `options.readCreds()`: resolves to the Captured passwords rows, or throws. The scene passes the real request
      * (network-view-minigame.js), so this module reaches no server itself.
+     * `options.heldHashes()`: how many captured password hashes the player holds and has not cracked (a count, never a
+     * hash); `creds` says so under its list. The scene passes it; none, no such line.
      * `options.suggest` (tests): true or false overrides SUGGEST_BAR_ON for this renderer.
      */
     constructor(options = {}) {
         this.options = options;
         this.readCreds = typeof options?.readCreds === 'function' ? options.readCreds : noReader;
+        this.heldHashes = typeof options?.heldHashes === 'function' ? options.heldHashes : noHashes;
         this.suggestOn = typeof options?.suggest === 'boolean' ? options.suggest : SUGGEST_BAR_ON;
         this.suggest = null;
         this.root = null;
@@ -114,6 +272,8 @@ export class TerminalRenderer {
         this.scene = {};
         this.mode = freshMode();
         this.folded = true; // layout C1: the log has the frame; the commands list is one toggle above it
+        this._keyed = false; // a touch phone: Commands is one of the keys (_placeToggleWith)
+        this._side = false; // that phone on its side
         this.lines = null; // the log's drawer and follow rule (terminal-log-lines.js)
         this.useStep = null;
         this.history = [];
@@ -122,6 +282,14 @@ export class TerminalRenderer {
         this._listeners = [];
         this._cleared = null;
         this._logKey = null;
+        this._deskWait = null; // the shell line waiting for a desktop list: { n, rec, desk, text, secret, tries, hold }
+        this._tabWait = null; // a Tab waiting for a desktop list: { before, rec }
+        // { held: [typed lines, { open: n } or { press: offer }], busy: requests out, win: holdsWin until focusWin, timer }: while
+        // set, a typed line waits (one list for a request out, a desktop list asked for and a session just granted)
+        this._wait = null;
+        this._releasing = false;
+        this._releaseList = null; // the held lines a release is running through (a shell that closes drops the rest)
+        this._begunInShell = false; // the field held a shell line when the shell closed: the next Enter keeps it
         this._id = `network-term-${(counter += 1)}`;
     }
 
@@ -141,6 +309,8 @@ export class TerminalRenderer {
             return el;
         };
         root.textContent = '';
+        // Whatever happened while the Terminal was away (a desktop used, a file taken) shows in the next list
+        deskGen += 1;
         this.wrap = make('div', 'network-term');
         // Development and test servers only: a page that says nothing gets no line
         if (this.options.practiceNote ?? (window.breakEscapeConfig?.practiceNote === true)) {
@@ -152,7 +322,6 @@ export class TerminalRenderer {
         this.logEl = make('div', 'network-term-log pixel-scroll', { role: 'log', 'aria-live': 'off' });
         this.stripEl = make('div', 'network-term-strip');
         this.toggle = make('button', 'minigame-button network-term-fold', { type: 'button', 'aria-expanded': 'true', 'aria-controls': `${this._id}-list` });
-        this.toggle.textContent = STRIP_LABEL;
         this.listEl = make('div', 'network-term-list', { id: `${this._id}-list` });
         this.stripEl.append(this.toggle, this.listEl);
         body.append(this.stripEl, this.logEl);
@@ -161,12 +330,18 @@ export class TerminalRenderer {
         this.label = make('label', 'network-term-label', { for: `${this._id}-input` });
         this.label.textContent = PROMPT_LABEL;
         const line = make('div', 'network-term-line');
-        this.markEl = make('span', 'network-term-mark prompt', { 'aria-hidden': 'true' });
+        // The mark is hidden from the reading order but describes the prompt, so the shell's place and questions are heard
+        this.markEl = make('span', 'network-term-mark prompt', { 'aria-hidden': 'true', id: `${this._id}-mark` });
         this.input = make('input', 'network-term-input', {
-            type: 'text', id: `${this._id}-input`, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false'
+            type: 'text', id: `${this._id}-input`, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+            'aria-describedby': `${this._id}-mark ${this._id}-hint`
         });
         line.append(this.markEl, this.input);
-        this.form.append(this.label, line);
+        const hint = make('span', 'network-term-hint', { id: `${this._id}-hint` });
+        hint.textContent = KEYS_HINT;
+        // A question the shell asks (Ctrl+Z's "Background session 1? [y/N]") appears only as the prompt: said here
+        this.statusEl = make('span', 'network-term-status', { role: 'status', 'aria-live': 'polite', 'aria-atomic': 'true' });
+        this.form.append(this.label, line, hint, this.statusEl);
         // Layout C1: output, prompt, then the suggestion bar in the flow under it (never over anything)
         // The keys a touch keyboard lacks (the stylesheet shows them on coarse pointers only)
         this.keysEl = make('div', 'network-term-keys', { role: 'group', 'aria-label': KEYS_LABEL });
@@ -183,43 +358,66 @@ export class TerminalRenderer {
         this.wrap.append(body, this.form, this.keysEl);
         if (this.suggest) this.wrap.append(this.suggest.el);
         root.appendChild(this.wrap);
-        this._placeToggleWith(doc.defaultView?.matchMedia?.(PHONE_UPRIGHT));
+        this._placeToggleWith(doc.defaultView?.matchMedia?.(PHONE_UPRIGHT), doc.defaultView?.matchMedia?.(PHONE_SIDE));
         this.lines = createLineView(this.logEl, { decorate: drawSecret });
-        this.listEl.hidden = this.folded;
-        this.toggle.setAttribute('aria-expanded', this.folded ? 'false' : 'true');
+        this._drawFold();
         // A keyboard coming up shrinks the log: keep the newest line in sight if it was
         const win = doc.defaultView;
         if (win?.addEventListener) this._on(win, 'resize', () => this._scrollLog());
         // iOS raises its keyboard without resizing the window
         if (win?.visualViewport?.addEventListener) this._on(win.visualViewport, 'resize', () => this._scrollLog());
 
-        this._on(this.toggle, 'click', () => this.fold(!this.folded));
-        this._on(this.form, 'submit', (e) => { e.preventDefault(); this._enter(); });
+        this._on(this.toggle, 'click', () => {
+            this.fold(!this.folded);
+            // Sideways, the prompt's focus keeps the list away (room for the keyboard), and iOS leaves it there on a tap
+            if (this._side && !this.folded) this.input?.blur?.();
+        });
+        // On a small screen the open list hides the log: a command pressed in it folds the list, so its output is seen
+        // (the Use picker's steps and its Back stay in the list)
+        this._on(this.listEl, 'click', (e) => {
+            const btn = e.target?.closest?.('button');
+            if (!btn || btn.disabled || btn.classList.contains('network-term-back') || btn.getAttribute('data-action') === 'select-technique') return;
+            this._foldIfSmall();
+        });
+        this._on(this.form, 'submit', (e) => { e.preventDefault(); this._foldIfSmall(); this._enter(); });
         this._on(this.input, 'keydown', (e) => this._onKey(e));
+        this._on(this.input, 'input', () => { if (this.input.value !== this._tabAt) this._tabAt = null; this._tabAttr(); });
+        // Ctrl+C away from the prompt stops a run (at the prompt _ctrl takes it first)
         this._on(doc, 'keydown', (e) => this._onCtrlC(e));
-        this._on(this.input, 'input', () => this._tabAttr());
         // On a short screen the stylesheet hides the bars while the prompt has focus, so the log changes height
-        this._on(this.input, 'focus', () => { this._soft(this.input); this._scrollLog(); });
+        this._on(this.input, 'focus', () => { if (this._side) this._foldIfSmall(); this._soft(this.input); this._scrollLog(); });
         this._on(this.input, 'blur', () => this._scrollLog());
         this._drawMark();
         this._tabAttr();
         try { window.pauseKeyboardInput?.(); } catch (e) { /* a page with no key pause has nothing to pause */ }
-        this.focusPrompt();
+        this._focusAfterPress();
     }
 
-    /** On an upright touch phone the fold button is a fourth key, so it costs no row of its own. */
-    _placeToggleWith(query) {
-        if (!query) return;
+    /**
+     * On an upright touch phone the fold button is a key in Ctrl+Z's place, so it costs no row of its own, and the list opens
+     * under the keys in place of the chips (network-term-keyed). On its side the button is a sixth key and the list takes the
+     * log's place, as there is no room under the keys. The same button and the same `fold` everywhere.
+     */
+    _placeToggleWith(upright, sideways) {
+        if (!upright) return;
         const place = () => {
-            const inKeys = query.matches === true;
-            this.toggle.className = `${inKeys ? 'network-term-key' : 'minigame-button'} network-term-fold`;
-            this.toggle.textContent = inKeys ? STRIP_KEY_LABEL : STRIP_LABEL;
+            const inKeys = upright.matches === true;
+            const side = this._side = !inKeys && sideways?.matches === true;
+            this._keyed = inKeys || side;
+            this.wrap?.classList.toggle('network-term-side', side);
+            this.wrap?.classList.toggle('network-term-keyed', inKeys);
+            this.toggle.className = `${this._keyed ? 'network-term-key' : 'minigame-button'} network-term-fold`;
             // The list opens beside its button: under the keys here, over the log elsewhere
+            // Six keys do not fit a 320px screen at 44px each: upright, Ctrl+Z gives Commands its place (typing
+            // `background` in a shell does the same)
+            const ctrlz = this.keysEl.querySelector('[data-key="ctrlz"]');
+            if (ctrlz) ctrlz.hidden = inKeys;
             if (inKeys) { this.keysEl.append(this.toggle); this.keysEl.after(this.stripEl); }
-            else { this.stripEl.prepend(this.toggle); this.logEl.before(this.stripEl); }
+            else { if (side) this.keysEl.append(this.toggle); else this.stripEl.prepend(this.toggle); this.logEl.before(this.stripEl); }
+            this._drawFold();
         };
         place();
-        if (query.addEventListener) this._on(query, 'change', place);
+        for (const query of [upright, sideways]) if (query?.addEventListener) this._on(query, 'change', place);
     }
 
     unmount() {
@@ -228,6 +426,13 @@ export class TerminalRenderer {
         this.suggest?.destroy();
         this.suggest = null;
         this.ctx = null;
+        // At the framework's prompt (not in a shell, which keeps its own): the next console on this log starts there
+        if (typeof this._logKey === 'string' && this._logKey !== '' && !IN_SHELL.has(this._logKey)) {
+            const kept = keepableMode(this.mode);
+            if (kept) KEPT_MODES.set(this._logKey, kept);
+            else KEPT_MODES.delete(this._logKey);
+        }
+        this._restored = false;
         this.mode = freshMode();
         this.useStep = null;
         this.draft = '';
@@ -235,6 +440,14 @@ export class TerminalRenderer {
         this.lines?.destroy();
         this.lines = null;
         this._cleared = null;
+        // A shell line waiting for a desktop list, then the lines held (echoed already): switched away before they ran,
+        // each says so (the log outlives this renderer); a late answer finds no wait and does nothing.
+        // A press that waited in the queue says so too, by the command it stood for
+        this._dropDeskWait({ say: true });
+        this._tabWait = null;
+        this._noteNotRun(this._endWait().map(x => (typeof x === 'string' ? x : typeof x?.press?.command === 'string' ? x.press.command : null))
+            .filter(x => typeof x === 'string' && x.trim() !== ''));
+        this._begunInShell = false;
         if (this.wrap?.parentNode) this.wrap.parentNode.removeChild(this.wrap);
         this.wrap = null;
         this.root = null;
@@ -249,6 +462,8 @@ export class TerminalRenderer {
     _drawStop() {
         if (!this._running()) { this.stopBtn?.remove(); this.stopBtn = null; return; }
         if (!this.stopBtn) {
+            // A run's lines need the room on a phone: an open list folds as it starts
+            this._foldIfSmall();
             const btn = this.root.ownerDocument.createElement('button');
             btn.type = 'button';
             btn.className = 'network-term-key network-term-stop';
@@ -265,11 +480,13 @@ export class TerminalRenderer {
 
     /** Ctrl+C stops the run. With text selected it is still the browser's copy. */
     _onCtrlC(e) {
-        if (!this._running() || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
+        if (e.defaultPrevented || !this._running() || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
         const i = this.input;
         const win = i?.ownerDocument?.defaultView;
         if ((i && i.selectionStart !== i.selectionEnd) || String(win?.getSelection?.() ?? '') !== '') return;
         e.preventDefault();
+        // As at the prompt: lines typed ahead are dropped with it. The Stop button only ends the run
+        if (this._wait) this._wait.held = [];
         this.ctx?.stopRun();
     }
 
@@ -322,7 +539,11 @@ export class TerminalRenderer {
         this.fullView = view || null;
         this.view = maskKinds(this.fullView, this.scene?.kindShown);
         if (!this.root || !this.wrap) return;
+        if (this.view) startListed(this._log(true), this.view);
+        this._restoreMode();
+        this._noteEnded();
         if (this.useStep && !techniqueList(this.view).some(t => t.id === this.useStep)) this.useStep = null;
+        this._checkShell();
         const active = this.root.ownerDocument.activeElement;
         const hadFocus = !!this.listEl.contains(active);
         const focusKey = hadFocus ? this._focusKey(active) : null;
@@ -330,14 +551,41 @@ export class TerminalRenderer {
         this._drawMark();
         this._drawSuggest();
         this._drawStop();
+        // A run just over: what was held behind it goes now
+        if (this._wait && !this._running()) this._release();
         this._syncLog();
         // The first fill is silent: the lines already on screen are not read out again after a switch or a return
         if (this.logEl.getAttribute('aria-live') !== 'polite') this.logEl.setAttribute('aria-live', 'polite');
         if (hadFocus) {
             // keep a keyboard user on the command they were on, when the redraw still has it
             const again = focusKey ? [...this.listEl.querySelectorAll('button')].find(b => !b.disabled && this._focusKey(b) === focusKey) : null;
-            if (again && again.focus) { again.focus(); this._soft(this.input); } else this.focusPrompt();
+            if (again && again.focus) { again.focus(); this._soft(this.input); } else this._focusAfterPress();
         }
+    }
+
+    /**
+     * Once per mount, when the log key is known: the framework's prompt this console was last closed at. A module whose
+     * finding or attack has gone comes back as the bare `msf >`; a session number no longer open is dropped.
+     */
+    _restoreMode() {
+        if (this._restored) return;
+        this._log(false);
+        const key = this._logKey;
+        if (typeof key !== 'string' || key === '') return;
+        this._restored = true;
+        const kept = KEPT_MODES.get(key);
+        KEPT_MODES.delete(key);
+        if (!kept || IN_SHELL.has(key) || this.mode.prompt !== 'shell') return;
+        let mode = { ...kept, opts: { ...(kept.opts || {}) } };
+        let m = null;
+        try { m = mode.module ? moduleOf(this.view || {}, mode) : null; } catch (e) { m = null; }
+        if (mode.module && !m) mode = { ...mode, module: null, technique: null, session: null, opts: {} };
+        if (mode.session != null) {
+            let open = false;
+            try { open = numberedSessions(this.view).some(x => String(x.number) === String(mode.session) && !x.kept); } catch (e) { open = false; }
+            if (!open) mode = { ...mode, session: null };
+        }
+        this.mode = mode;
     }
 
     /** What names a quick command across a redraw: its action and the Panels row attributes of its wrapper. */
@@ -353,6 +601,7 @@ export class TerminalRenderer {
     showResult(offer, answer, scene) {
         if (scene) this.scene = scene;
         if (!this.root) return;
+        if (offer?.action === 'sweep') addSwept(this._log(false), answer);
         // A Run's check that goes no further (refused, unanswered or a false finding) ends the step as a use's answer does
         if (offer?.action === 'use' || (offer?.action === 'confirm' && !runGoesOn(answer))) this.useStep = null;
         this.render(this.fullView, this.offers, this.scene);
@@ -360,12 +609,120 @@ export class TerminalRenderer {
         this._soft(this.input);
     }
 
+    /**
+     * A Run that opened a session (network-view-minigame.js handOverSession): the console stays at the prompt.
+     * The session line and our note saying what to type are in the log already; until the refetch lands the
+     * view may not list the session, so a line typed now waits for it rather than read "no session".
+     */
+    holdsWin() {
+        const wait = this._waitNow();
+        wait.win = true;
+        this._armWait(wait, WIN_WAIT_MS);
+        this._focusAfterPress();
+        return true;
+    }
+
+    /** The refetch after a session grant has landed: run the lines typed meanwhile, in order, and keep the prompt's focus. */
+    focusWin() {
+        if (!this.root || !this.input) { this._endWait(); return false; }
+        if (this._wait) this._wait.win = false;
+        this._release();
+        this._focusAfterPress();
+        return true;
+    }
+
+    /** The wait typed lines go into, made when first needed. */
+    _waitNow() {
+        if (!this._wait) this._wait = { held: [], busy: 0, win: false, timer: null };
+        return this._wait;
+    }
+
+    /** (Re)start the wait's time limit: at the limit the lines run whatever is still out. */
+    _armWait(wait, ms) {
+        clearTimeout(wait.timer);
+        wait.timer = setTimeout(() => {
+            if (this._wait !== wait) return;
+            // A desktop list still out at the limit: that line fails as an unanswered one does, then the rest run
+            const desk = this._deskWait;
+            if (desk && desk.hold === wait) {
+                this._deskWait = null;
+                // Trying again sends a new request; the hung one, should it answer, changes nothing
+                this._deskForget(desk);
+                const sh = this._shellNow();
+                if (sh && sh.rec === desk.rec) this._deskFailed(sh, desk);
+            }
+            wait.busy = 0;
+            wait.win = false;
+            this.focusWin();
+        }, ms);
+    }
+
+    /** Stop waiting; the lines typed meanwhile. */
+    _endWait() {
+        const wait = this._wait;
+        this._wait = null;
+        if (!wait) return [];
+        clearTimeout(wait.timer);
+        return wait.held;
+    }
+
+    /** Nothing is out and no session is awaited: the held lines run in order (one that sends holds the rest again). */
+    _release() {
+        const wait = this._wait;
+        // During a run the held lines and presses wait for its end (draw calls this again then), so none is refused and lost
+        if (!wait || wait.busy > 0 || wait.win || this._running()) return;
+        const held = this._endWait();
+        if (!held.length || !this.root || !this.input) return;
+        const draft = this.input.value;
+        this._releasing = true;
+        this._releaseList = held;
+        try {
+            while (held.length) {
+                const item = held.shift();
+                if (typeof item === 'string') {
+                    this.input.value = item;
+                    this._enter({ focus: false, echoed: true });
+                } else if (this._wait) this._wait.held.push(item);
+                else if (item.press) this._send(item.press, item.press.command ?? undefined);
+                else this._openDesktop(item.open);
+            }
+        } finally {
+            this._releasing = false;
+            this._releaseList = null;
+        }
+        if (this.input) this.input.value = draft;
+    }
+
+    /** `ctx.perform`, and while the promise it returns is unsettled (a request out) typed lines wait. */
+    _send(offer, echo, ...rest) {
+        if (!this.ctx) return undefined;
+        let out;
+        try { out = this.ctx.perform(offer, echo, ...rest); } catch (e) { out = null; }
+        if (out && typeof out.then === 'function') {
+            const wait = this._waitNow();
+            wait.busy += 1;
+            if (!wait.win) this._armWait(wait, TYPEAHEAD_WAIT_MS);
+            // Answered, refused or failed alike: the lines go on (a wait ended meanwhile is not this one)
+            const done = () => {
+                if (this._wait !== wait) return;
+                wait.busy = Math.max(0, wait.busy - 1);
+                this._release();
+            };
+            Promise.resolve(out).then(done, done);
+        }
+        return out;
+    }
+
     noteChange(scene, part) {
         if (scene) this.scene = scene;
         if (part === 'notice' || part === 'unplug') return;
         const log = this._log(true);
-        if (!log) return;
-        appendLine(log, [span(CHANGE_LINE_TEXT, 'note')]);
+        // Only when a machine or network has come or gone: a finding or a session alone changes no listing
+        const change = log ? listingChanged(log, this.view) : false;
+        if (!change) return;
+        let inSession = false;
+        try { inSession = !!this._shellNow(); } catch (e) { inSession = false; }
+        appendLine(log, [span(changeLineText(this.mode, inSession, change), 'note')]);
         this._syncLog();
     }
 
@@ -374,7 +731,8 @@ export class TerminalRenderer {
             skin: 'cli',
             log: (this.lines?.drawn() || []).map(spans => spans.map(s => s.text).join('')),
             folded: this.folded,
-            mode: { ...this.mode }
+            mode: { ...this.mode },
+            shell: this._shellNumber()
         };
     }
 
@@ -403,6 +761,8 @@ export class TerminalRenderer {
         if (!this.input) return;
         if (key === 'tab') this._onKey({ key: 'Tab', shiftKey: false, preventDefault() {} });
         else if (key === 'up') this._walk(-1);
+        else if (key === 'ctrlc') this._interrupt();
+        else if (key === 'ctrlz') this._suspend();
         else this._enter();
         this.focusPrompt();
     }
@@ -410,29 +770,78 @@ export class TerminalRenderer {
     _drawSuggest() {
         if (!this.suggest) return;
         let items = [];
-        try { items = suggestions(this.view || {}, this.offers, this.mode); } catch (e) { items = []; }
+        // In a session's shell the framework's commands would not run: the shell's own, and none while it asks a question
+        if (this._shellNumber() !== null) {
+            const sh = this._shellNow();
+            const open = sh && parse(`desktop ${sh.n}`, this.offers, this.view, { ...this.mode, prompt: 'msf' }).kind === 'offer';
+            // While it asks "Background session 1? [y/N]" the answers are the chips
+            const asks = sh && isObj(sh.rec.state) && sh.rec.state.pending === 'background';
+            let near = false;
+            if (sh && !asks) { try { near = shell.hasNeighbours(sh.row, this.view, { addressRecord: addressRecord(this.view || {}) }); } catch (e) { near = false; } }
+            this.suggest.update(!sh ? [] : asks ? [{ command: 'y' }, { command: 'n' }] : sh.rec.state?.pending || this._deskWait ? [] : shellSuggestions(sh.rec.system, open, near));
+            return;
+        }
+        // No chip for a scan this console already knows finds nothing
+        const log = this._log(false);
+        const offers = (this.offers || []).filter(o => !(o?.action === 'scan' && scannedEmpty(log, o.ids?.hostId ?? o.target, this.view)));
+        try { items = suggestions(this.view || {}, offers, this.mode); } catch (e) { items = []; }
+        const won = this._wonSession();
+        if (won !== null) {
+            const line = `sessions -i ${won}`;
+            items = [{ command: line }, ...items.filter(x => x.command !== line)].slice(0, SUGGEST_MAX);
+        }
         this.suggest.update(items);
     }
 
-    /** A chip: a line that sends nothing runs at once; one that sends an offer fills the prompt for Enter. */
+    /** At msf with a module loaded: the number of a live session on that module's machine (the win it just had), or null. */
+    _wonSession() {
+        // (with RHOSTS unset the module has no target yet, so no win of its own: the chips are the targets to set)
+        if (this.mode?.prompt !== 'msf' || !this.mode.module || this.mode.opts?.RHOSTS === '') return null;
+        try {
+            const m = moduleOf(this.view || {}, this.mode);
+            const row = m ? findFinding(this.view, m.findingId)?.row : null;
+            if (!row?.id) return null;
+            const e = numberedSessions(this.view).find(x => !x.kept && x.row?.id === row.id);
+            return e ? e.number : null;
+        } catch (e) { return null; }
+    }
+
+    /** A chip is a whole command: a tap runs it. */
     _pickSuggestion(item) {
         if (!this.input || !item || typeof item.command !== 'string') return;
+        this._foldIfSmall();
         this.input.value = item.command;
+        // A start of a line (`type `): it waits in the prompt for the name, the keyboard up to type it
+        if (item.fill) { this._tabAttr(); this.focusPrompt(); this.input.setSelectionRange?.(item.command.length, item.command.length); return; }
         this._tabAttr();
-        if (item.run) {
-            // On a touch screen, focusing the prompt raises the keyboard over the output: leave focus alone
-            const win = this.input.ownerDocument?.defaultView;
-            this._enter({ focus: !win?.matchMedia?.('(pointer: coarse)')?.matches });
-            return;
-        }
-        this.focusPrompt();
-        const end = this.input.value.length;
-        try { this.input.setSelectionRange?.(end, end); } catch (e) { /* a field with no selection keeps its caret */ }
+        this._enter({ focus: !this._touch() });
+    }
+
+    /** On a touch screen, focusing the prompt raises the keyboard over the output: a press leaves focus alone there. */
+    _touch() {
+        return !!this.input?.ownerDocument?.defaultView?.matchMedia?.('(pointer: coarse)')?.matches;
+    }
+
+    _focusAfterPress() {
+        if (!this._touch()) this.focusPrompt();
+    }
+
+    /** The status line a screen reader speaks (only a shell's question goes there). */
+    _say(text) {
+        if (this.statusEl && this.statusEl.textContent !== text) this.statusEl.textContent = text;
     }
 
     _drawMark() {
         if (!this.markEl) return;
         let mark;
+        const sh = this._shellNow();
+        if (sh) {
+            try { mark = shell.promptFor(sh.row, sh.rec.state, this.view, this._shellOpts(sh)); } catch (e) { mark = '$'; }
+            this.markEl.textContent = cleanText(mark);
+            this._say(isObj(sh.rec.state) && sh.rec.state.pending ? cleanText(mark) : '');
+            return;
+        }
+        this._say('');
         try { mark = promptMark(this.mode, this.view || {}); } catch (e) { mark = '$'; }
         this.markEl.textContent = cleanText(mark);
     }
@@ -448,8 +857,7 @@ export class TerminalRenderer {
     _drawStrip() {
         const list = this.listEl;
         list.textContent = '';
-        list.hidden = this.folded;
-        this.toggle.setAttribute('aria-expanded', this.folded ? 'false' : 'true');
+        this._drawFold();
         if (this.useStep) { this._drawUseStrip(); return; }
         for (const offer of this.offers) {
             if (offer.action === 'use') continue;
@@ -473,6 +881,7 @@ export class TerminalRenderer {
         wrap.className = 'network-term-cmd';
         const set = (k, v) => { if (typeof v === 'string' && v !== '') wrap.setAttribute(k, v); };
         let who = '';
+        let place = '';
         switch (offer.action) {
             case 'sweep': set('data-network-id', ids.networkId); break;
             case 'scan': case 'sign-in': set('data-host-id', ids.hostId); break;
@@ -482,6 +891,8 @@ export class TerminalRenderer {
                 set('data-host-id', hit?.row?.id ?? hit?.finding?.hostId);
                 set('data-service', hit?.finding?.service);
                 set('data-finding', hit?.finding?.alias);
+                // The button names the machine and service, as a Use button does, never the finding's id
+                place = this._confirmPlace(offer, hit);
                 break;
             }
             case 'open':
@@ -505,7 +916,10 @@ export class TerminalRenderer {
         name.className = 'network-term-quick-label';
         name.textContent = cleanText(who && !busy ? `${label} (${who})` : label);
         btn.appendChild(name);
-        if (typeof offer.command === 'string' && offer.command !== '') {
+        if (place && !busy) btn.append(' ', this._placeSpan(doc, place));
+        // A confirm with no module would show the game verb and the finding's id: the place above says it instead
+        const idCommand = offer.action === 'confirm' && !/^msf /.test(String(offer.command ?? ''));
+        if (typeof offer.command === 'string' && offer.command !== '' && !idCommand) {
             const code = doc.createElement('code');
             code.textContent = cleanText(offer.command);
             btn.append(' ', code);
@@ -537,25 +951,62 @@ export class TerminalRenderer {
         const code = doc.createElement('code');
         code.textContent = cleanText(t.name);
         btn.append(label, ' ', code);
+        // Where it can be used: one machine by name (and service when there is one place), several by their number
+        const where = this._techniquePlaces(t.id);
+        if (where) btn.append(' ', this._placeSpan(doc, where));
         btn.addEventListener('click', (e) => { e.preventDefault(); this._pickTechnique(t.id); });
         wrap.appendChild(btn);
         return wrap;
+    }
+
+    /** Where a finding is, as a button says it: the machine and its service, never our own id for the finding. */
+    _placeOf(hit) {
+        const row = hit?.row;
+        const service = (Array.isArray(row?.services) ? row.services : []).find(s => s?.name === hit?.finding?.service);
+        return [row?.name ?? hostDnsName(this.view || {}, row), service?.label ?? service?.name ?? hit?.finding?.service]
+            .filter(x => typeof x === 'string' && x !== '').join(': ');
+    }
+
+    /** A button's place, in a span of its own beside the label: "(BACKUP-PC: smb)". */
+    _placeSpan(doc, text) {
+        const el = doc.createElement('span');
+        el.className = 'network-term-quick-place';
+        el.textContent = `(${cleanText(text)})`;
+        return el;
+    }
+
+    /** A confirm button's place; two findings in one place are told apart as the Use strip does ("1 of 2"). */
+    _confirmPlace(offer, hit) {
+        const place = this._placeOf(hit);
+        if (!place) return '';
+        const confirms = this.offers.filter(o => o.action === 'confirm' && o.ids?.findingId);
+        const places = confirms.map(o => this._placeOf(findFinding(this.view, o.ids.findingId)));
+        const same = places.filter(p => p === place).length;
+        if (same < 2) return place;
+        const at = confirms.findIndex(o => o === offer || o.ids.findingId === offer.ids?.findingId);
+        return `${place} (${places.slice(0, at + 1).filter(p => p === place).length} of ${same})`;
+    }
+
+    /** Where a held attack can be used now: the one place, the one machine, or how many machines; '' for none. */
+    _techniquePlaces(techniqueId) {
+        const hits = this.offers.filter(o => o.action === 'use' && o.ids?.techniqueId === techniqueId)
+            .map(o => findFinding(this.view, o.ids.findingId)).filter(h => h?.row);
+        const places = [...new Set(hits.map(h => this._placeOf(h)).filter(Boolean))];
+        const rows = [...new Set(hits.map(h => h.row))];
+        if (places.length === 1) return places[0];
+        if (rows.length === 1) return this._placeOf({ row: rows[0], finding: {} });
+        return rows.length > 1 ? `${rows.length} machines` : '';
     }
 
     _drawUseStrip() {
         const doc = this.root.ownerDocument;
         const list = this.listEl;
         const uses = this.offers.filter(o => o.action === 'use' && o.ids?.techniqueId === this.useStep);
-        // While a use is out the strip shows only what the Panels show (the pending label); the way back returns with the answer
-        if (!uses.some(o => this._pendingOf(o))) {
-            const back = this._button(doc, 'network-term-back');
-            back.setAttribute('aria-label', BACK_LABEL);
-            back.textContent = BACK_MARK;
-            back.addEventListener('click', (e) => { e.preventDefault(); this._backToList(); });
-            list.appendChild(back);
-        }
-        for (const offer of uses) {
+        const places = uses.map(o => this._placeOf(findFinding(this.view, o.ids.findingId)));
+        for (const [i, offer] of uses.entries()) {
             const hit = findFinding(this.view, offer.ids.findingId);
+            const same = places.filter(p => p === places[i]).length;
+            const place = same > 1 ? `${places[i]} (${places.slice(0, i + 1).filter(p => p === places[i]).length} of ${same})` : places[i];
             const wrap = doc.createElement('span');
             wrap.className = 'network-term-cmd';
             wrap.setAttribute('data-technique', this.useStep);
@@ -567,12 +1018,21 @@ export class TerminalRenderer {
             const busy = this._pendingOf(offer);
             const text = doc.createElement('span');
             text.className = 'network-term-quick-label';
-            text.textContent = cleanText(busy ? USING_TEXT : (hit?.finding?.alias ?? offer.ids.findingId ?? ''));
+            text.textContent = cleanText(busy ? USING_TEXT : place);
             btn.appendChild(text);
             if (busy) btn.disabled = true;
             else btn.addEventListener('click', (e) => { e.preventDefault(); this._pressUse(offer); });
             wrap.appendChild(btn);
             list.appendChild(wrap);
+        }
+        // While a use is out the strip shows only what the Panels show (the pending label); the way back returns with the answer.
+        // Back comes after the targets, so the first thing under a thumb is a target
+        if (!uses.some(o => this._pendingOf(o))) {
+            const back = this._button(doc, 'network-term-back');
+            back.setAttribute('aria-label', BACK_LABEL);
+            back.textContent = BACK_MARK;
+            back.addEventListener('click', (e) => { e.preventDefault(); this._backToList(); });
+            list.appendChild(back);
         }
     }
 
@@ -583,23 +1043,34 @@ export class TerminalRenderer {
     _press(offer) {
         this.lines?.follow();
         if (!this.ctx || this._heldByRun(offer)) return;
-        this.ctx.perform(offer, offer.command ?? undefined);
-        this.focusPrompt();
+        // Behind typed lines that wait, a press waits at the end of their queue; with none, it goes at once.
+        // A press already waiting (queued, or out and not yet answered) is not queued again: a double tap sends once.
+        // Unplug never waits, as it doesn't for a run: it takes the cable out now
+        if (offer.action !== 'unplug' && this._wait?.held.length && !this._releasing) {
+            if (!this._pressWaiting(offer)) this._wait.held.push({ press: offer });
+        } else this._send(offer, offer.command ?? undefined);
+        this._focusAfterPress();
+    }
+
+    /** The same action on the same target is out, or already in the queue. Typed lines are not compared: they may repeat. */
+    _pressWaiting(offer) {
+        if (this._pendingOf(offer)) return true;
+        const key = pendingKey(offer.action, offer.target);
+        return (this._wait?.held || []).some(x => x && typeof x === 'object' && x.press
+            && x.press.action === offer.action && pendingKey(x.press.action, x.press.target) === key);
     }
 
     _pickTechnique(id) {
         if (this._heldByRun()) return;
         this.useStep = id;
-        this.input.value = cleanText(`use ${id} on `);
-        this._tabAttr();
         this._drawStrip();
-        this.focusPrompt();
+        this._focusAfterPress();
     }
 
     _backToList() {
         this.useStep = null;
         this._drawStrip();
-        this.focusPrompt();
+        this._focusAfterPress();
     }
 
     _pressUse(offer) {
@@ -608,19 +1079,36 @@ export class TerminalRenderer {
         // The strip stays on the findings while the request is out, so the held one wears "Using..."; the answer ends the step
         this.input.value = '';
         this._tabAttr();
-        this.ctx.perform(offer, offer.command ?? undefined);
+        this._send(offer, offer.command ?? undefined);
         // A press the scene did not hold (a refused one) ends the step now; a held one ends with its answer (showResult)
         // On an untested finding what is held first is the check: the step stays so the attack after it wears "Using..."
         const testing = this.offers.some(o => o.action === 'confirm' && o.target === offer.ids?.findingId && this._pendingOf(o));
         if (!testing && !this._pendingOf(offer)) { this.useStep = null; this._drawStrip(); }
-        this.focusPrompt();
+        this._focusAfterPress();
     }
 
     /** Fold or open the quick commands, by the `hidden` attribute alone. */
     fold(folded) {
         this.folded = folded === true;
+        this._drawFold();
+    }
+
+    /** A small screen: fold the open list, so the log it covers comes back. */
+    _foldIfSmall() {
+        if (this.folded) return;
+        let small = false;
+        try { small = !!this.root?.ownerDocument?.defaultView?.matchMedia?.(SMALL_SCREEN_QUERY)?.matches; } catch (e) { small = false; }
+        if (small) this.fold(true);
+    }
+
+    _drawFold() {
         if (this.listEl) this.listEl.hidden = this.folded;
-        this.toggle?.setAttribute('aria-expanded', this.folded ? 'false' : 'true');
+        // The stylesheet lets the open list take the log's place on a small screen
+        this.wrap?.classList.toggle('network-term-open', !this.folded);
+        if (!this.toggle) return;
+        this.toggle.setAttribute('aria-expanded', this.folded ? 'false' : 'true');
+        // Among the keys the label stays one word; aria-expanded says whether it is open
+        this.toggle.textContent = this._keyed ? STRIP_KEY_LABEL : this.folded ? STRIP_LABEL : STRIP_OPEN_LABEL;
     }
 
     // -----------------------------------------------------------------------------------------
@@ -630,7 +1118,10 @@ export class TerminalRenderer {
     _tabAttr() {
         if (!this.input) return;
         if (this.input.value !== '') this.input.setAttribute('data-own-tab-cycle', '');
-        else this.input.removeAttribute('data-own-tab-cycle');
+        else {
+            this.input.removeAttribute('data-own-tab-cycle');
+            if (!this._releasing) this._begunInShell = false;
+        }
     }
 
     _soft(el) {
@@ -644,37 +1135,243 @@ export class TerminalRenderer {
     }
 
     _onKey(e) {
+        // An input method is composing: its keys are its own (Up, Tab and Ctrl pick and confirm there)
+        if (e.isComposing || e.keyCode === 229) return;
+        if (e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey && this._ctrl(String(e.key || '').toLowerCase(), e)) return;
         if (e.key === 'ArrowUp') { e.preventDefault(); this._walk(-1); return; }
         if (e.key === 'ArrowDown') { e.preventDefault(); this._walk(1); return; }
         if (e.key === 'Tab' && this.input.value !== '' && !e.shiftKey) {
             e.preventDefault();
-            const before = this.input.value;
-            const out = complete(before, this.offers, this.view, this.mode);
-            this.input.value = cleanText(out.completed);
-            // A Tab that adds nothing with several matches left lists them, as a shell does
-            if (this.input.value === before && Array.isArray(out.matches) && out.matches.length > 1) {
-                const log = this._log(true);
-                const text = out.matches.join('  ');
-                // A held Tab key repeats: the same matches line is not written twice running
-                const last = log?.lines?.[log.lines.length - 1];
-                const again = last && last.map(s => s.text).join('') === cleanText(text);
-                if (log && !again) { appendLine(log, [span(text, 'note')]); this._syncLog(); }
-            }
-            this._tabAttr();
+            this._tab(this.input.value, 0);
         }
+    }
+
+    /**
+     * Tab on `before`. In a session shell, a path into a desktop folder not yet fetched asks for it first: the answer
+     * is stored and Tab completes then, unless the line has changed or the shell has gone meanwhile.
+     */
+    _tab(before, tries) {
+        const out = this._complete(before, tries >= MAX_FETCHES);
+        if (out && out.action === 'request') {
+            const sh = this._shellNow();
+            if (!sh) return;
+            const wait = { before, rec: sh.rec };
+            this._tabWait = wait;
+            this._deskFetch(sh, out.request).then((answer) => {
+                if (this._tabWait !== wait) return;
+                this._tabWait = null;
+                const now = this._shellNow();
+                if (!this.input || !now || now.rec !== wait.rec || this.input.value !== before) return;
+                // A refused desktop is said when a line runs; Tab only rings
+                if (!this._deskStore(now, out.request, answer)) return;
+                this._tab(before, tries + 1);
+            });
+            return;
+        }
+        this._tabWait = null;
+        this.input.value = cleanText(out.completed);
+        const stuck = this.input.value === before && Array.isArray(out.matches) && out.matches.length > 1;
+        // As a shell does: the first Tab that adds nothing rings; the second lists the matches in columns
+        if (stuck && this._tabAt === before) this._listMatches(before, out.matches);
+        this._tabAt = stuck ? before : null;
+        this._tabAttr();
+    }
+
+    /** The matches under an echo of the line, in columns filled downwards; a held Tab writes them once. */
+    _listMatches(line, matches) {
+        const log = this._log(true);
+        if (!log) return;
+        const names = matches.map(m => cleanText(String(m)));
+        const key = `${line}\u0000${names.join('\u0000')}`;
+        if (this._listed?.key === key && this._listed.at === log.lines.length) return;
+        let mark = '$';
+        const sh = this._shellNow();
+        try { mark = sh ? shell.promptFor(sh.row, sh.rec.state, this.view, this._shellOpts(sh)) : promptMark(this.mode, this.view || {}); } catch (e) { mark = '$'; }
+        appendLine(log, [span(`${cleanText(mark)} `, 'prompt'), span(cleanText(shownLine(line)))]);
+        const width = Math.min(TAB_COLUMNS, Math.max(...names.map(n => n.length)) + 2);
+        const cols = Math.max(1, Math.floor(TAB_COLUMNS / width));
+        const rows = Math.ceil(names.length / cols);
+        for (let r = 0; r < rows; r++) {
+            const cells = [];
+            for (let c = 0; c < cols; c++) {
+                const i = r + c * rows;
+                if (i < names.length) cells.push(i + rows < names.length && c < cols - 1 ? { text: names[i], w: width } : { text: names[i] });
+            }
+            appendLine(log, cells);
+        }
+        this._listed = { key, at: log.lines.length };
+        this._syncLog();
+    }
+
+    /** `sessions -i ` at the framework's prompt completes the numbers `sessions` lists (open ones only). */
+    _sessionNumbers(line) {
+        if (this._shellNow() || this.mode?.prompt === 'shell') return null;
+        const m = /^(\s*sessions\s+-i\s+)(\d*)$/.exec(line);
+        if (!m) return null;
+        let nums = [];
+        try { nums = numberedSessions(this.view).filter(x => !x.kept).map(x => String(x.number)); } catch (e) { nums = []; }
+        const matches = nums.filter(n => n.startsWith(m[2]));
+        if (matches.length === 1) return { completed: `${m[1]}${matches[0]} `, matches };
+        return { completed: line, matches };
+    }
+
+    /**
+     * The terminal's Ctrl keys; true when taken. Ctrl+W, T, N and R stay the browser's (a player needs them), so
+     * there is no delete-word key. A selection always wins over Ctrl+C: the copy happens.
+     */
+    _ctrl(k, e) {
+        const input = this.input;
+        const len = input.value.length;
+        const place = (at) => { try { input.setSelectionRange(at, at); } catch (err) { /* no caret to move */ } };
+        switch (k) {
+        case 'c':
+            if (this._selected()) return false;
+            e.preventDefault(); this._interrupt(); return true;
+        case 'z':
+            // Only a shell has a job to suspend; elsewhere Ctrl+Z is the field's undo
+            if (!this._shellNow()) return false;
+            e.preventDefault(); this._suspend(); return true;
+        case 'l': e.preventDefault(); this._clear(); this._syncLog(); return true;
+        case 'u': {
+            e.preventDefault();
+            const at = Number.isInteger(input.selectionStart) ? input.selectionStart : len;
+            input.value = input.value.slice(at);
+            place(0);
+            this._tabAttr();
+            return true;
+        }
+        case 'a': e.preventDefault(); place(0); return true;
+        case 'e': e.preventDefault(); place(len); return true;
+        case 'd': {
+            // End of input at an empty shell prompt leaves the shell, as `exit` does
+            if (this._shellNumber() !== null) {
+                // Always taken, so the browser's bookmark box never opens over a shell
+                e.preventDefault();
+                const sh = this._shellNow();
+                if (input.value !== '' || !sh || (isObj(sh.rec.state) && sh.rec.state.pending)) return true;
+                input.value = 'exit';
+                this._enter();
+                return true;
+            }
+            // At `$` and the framework's prompt it never reaches the browser: at an empty msf prompt it is `exit`
+            // there; at `$`, or with text in the field, nothing happens
+            e.preventDefault();
+            if (input.value === '' && this.mode?.prompt && this.mode.prompt !== 'shell') {
+                input.value = 'exit';
+                this._enter();
+            }
+            return true;
+        }
+        default: return false;
+        }
+    }
+
+    /** Text selected in the prompt or on the page. */
+    _selected() {
+        const s = this.input?.selectionStart;
+        const end = this.input?.selectionEnd;
+        if (Number.isInteger(s) && Number.isInteger(end) && s !== end) return true;
+        try { return String(this.input?.ownerDocument?.defaultView?.getSelection?.() ?? '').length > 0; } catch (e) { return false; }
+    }
+
+    /** Ctrl+C: the line is dropped with `^C`; at msf the framework's interrupt line; a shell's question is dropped. */
+    _interrupt() {
+        if (!this.input) return;
+        // Lines typed ahead are dropped, as a terminal drops them; the request out goes on and is not said to stop
+        if (this._wait) this._wait.held = [];
+        const text = this.input.value;
+        this.input.value = '';
+        this._tabAttr();
+        this.historyAt = null;
+        this.draft = '';
+        this.lines?.follow();
+        const log = this._log(true);
+        const sh = this._shellNow();
+        if (sh && this._deskWait) {
+            // The line waiting for a desktop list stops, as a running command does: `^C` and the prompt; lines typed
+            // behind it go with it. Its answer, when it comes, changes nothing.
+            const wait = this._deskWait;
+            this._dropDeskWait();
+            if (!wait.secret) this._rememberShell(sh, wait.text);
+            if (log) appendLine(log, [span('^C')]);
+            // Nothing held is left (dropped above): the wait ends unless another request is out
+            this._release();
+            this._drawMark();
+            this._drawSuggest();
+            this._syncLog();
+            return;
+        }
+        if (sh) {
+            const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
+            let mark = '$';
+            try { mark = shell.promptFor(sh.row, sh.rec.state, this.view, this._shellOpts(sh)); } catch (e) { mark = '$'; }
+            if (log) appendLine(log, secret ? [span(`${mark} `, 'prompt'), span('^C')] : [span(`${mark} `, 'prompt'), span(`${shownLine(text)}^C`)]);
+            if (secret) sh.rec.state = { ...sh.rec.state, pending: null };
+        } else if (log) {
+            const echo = this._echo(shownLine(text));
+            echo[echo.length - 1] = span(`${echo[echo.length - 1].text}^C`);
+            appendLine(log, echo);
+            if (this.mode?.prompt && this.mode.prompt !== 'shell') appendLine(log, [span(MSF_INTERRUPT)]);
+        }
+        this._drawMark();
+        this._syncLog();
+        // Ctrl+C (the key, the touch key or the keyboard's) also ends a run
+        if (this._running()) this.ctx?.stopRun();
+    }
+
+    /** Ctrl+Z in a session's shell asks to background it (the shell's own question); elsewhere it does nothing. */
+    _suspend() {
+        if (!this.input) return;
+        const sh = this._shellNow();
+        if (!sh || (isObj(sh.rec.state) && sh.rec.state.pending) || this._deskWait) return;
+        const opts = this._shellOpts(sh);
+        let mark = '$';
+        try { mark = shell.promptFor(sh.row, sh.rec.state, this.view, opts); } catch (e) { mark = '$'; }
+        let out;
+        try { out = shell.suspend(sh.rec.state, sh.row, this.view, opts); } catch (e) { return; }
+        const text = this.input.value;
+        this.input.value = '';
+        this._tabAttr();
+        this.historyAt = null;
+        this.draft = '';
+        this.lines?.follow();
+        const log = this._log(true);
+        if (log) appendLine(log, [span(`${mark} `, 'prompt'), span(`${shownLine(text)}^Z`)]);
+        sh.rec.state = out.state;
+        this._putLines(out.lines);
+        this._drawMark();
+        this._syncLog();
+    }
+
+    /** What Tab makes of the line: the shell's completion in a session, else the grammar's. */
+    _complete(line, settled = false) {
+        const sh = this._shellNow();
+        const numbers = this._sessionNumbers(line);
+        if (numbers) return numbers;
+        if (!sh) return complete(line, this.offers, this.view, this.mode);
+        try { return shell.complete(line, sh.rec.state, sh.row, this.view, this._shellOpts(sh, settled)); } catch (e) { return { completed: line, matches: [] }; }
+    }
+
+    /** The lines Up and Down walk: the shell's own history in a session, else the console's. */
+    _historyNow() {
+        const sh = this._shellNow();
+        if (!sh) return this.history;
+        return Array.isArray(sh.rec.state?.history) ? sh.rec.state.history : [];
     }
 
     /** Up (-1) and down (1) through the history; down past the newest restores what was being typed. */
     _walk(step) {
-        if (!this.history.length) return;
+        const history = this._historyNow();
+        if (history !== this._walking) { this._walking = history; this.historyAt = null; }
+        if (!history.length) return;
         if (this.historyAt === null) {
             if (step > 0) return;
             this.draft = this.input.value;
-            this.historyAt = this.history.length - 1;
+            this.historyAt = history.length - 1;
         } else {
             const next = this.historyAt + step;
             if (next < 0) return;
-            if (next >= this.history.length) {
+            if (next >= history.length) {
                 this.historyAt = null;
                 this.input.value = this.draft;
                 this._tabAttr();
@@ -682,7 +1379,7 @@ export class TerminalRenderer {
             }
             this.historyAt = next;
         }
-        this.input.value = this.history[this.historyAt];
+        this.input.value = history[this.historyAt];
         this._tabAttr();
     }
 
@@ -701,18 +1398,43 @@ export class TerminalRenderer {
         return [span(`${mark} `, 'prompt'), span(text)];
     }
 
-    /** Enter: an empty prompt does nothing; otherwise the line is read and acted on. */
-    _enter({ focus = true } = {}) {
-        // During a run the line goes no further (a blank one does nothing, as ever)
+    /**
+     * Enter: an empty prompt does nothing; otherwise the line is read and acted on. `echoed`: the line was held for
+     * a win and is in the log already.
+     */
+    _enter({ focus = true, echoed = false } = {}) {
+        // During a run a new line goes no further (a blank one does nothing, as ever); a held line waits for the run's end (_release)
         if (this._running() && this.input.value.trim() !== '') { this._enterWhileRunning(this.input.value); if (focus) this.focusPrompt(); return; }
         const text = this.input.value;
+        // A shell never needs a session just granted: its lines run now, under its own prompt, while a win is awaited too
+        if (this._shellNumber() !== null) { this._shellLine(text, { focus, echoed }); return; }
+        // A line begun in a shell that has since closed was never meant for msf: it stays in the field, unrun
+        if (!echoed && this._begunInShell) {
+            this._begunInShell = false;
+            if (text.trim() !== '') { if (focus) this.focusPrompt(); return; }
+        }
         if (text.trim() === '') return;
-        this._remember(text);
+        // What is shown and remembered; the line itself runs as typed
+        const shown = shownLine(text);
+        // One command at a time: while a request is out, or a session just granted is not yet in the view, the line
+        // waits and runs once that is over (_release); a held line run again and held again is not echoed twice
+        if (this._wait) {
+            this._wait.held.push(text);
+            this.input.value = '';
+            this._tabAttr();
+            const held = this._log(true);
+            if (held && !echoed) appendLine(held, this._echo(shown));
+            this.lines?.follow();
+            this._syncLog();
+            return;
+        }
+        this._remember(shown);
         this.lines?.follow(); // a line just sent: show what comes of it
         this.input.value = '';
         this._tabAttr();
-        const result = parse(text, this.offers, this.view, this.mode);
         const log = this._log(true);
+        // A host this console has seen answer "nothing to scan" prints its report again and sends nothing
+        const result = emptyScanRepeat(log, parse(text, this.offers, this.view, this.mode), text, this.view);
         const before = this.mode;
         const put = (spans) => { if (log) appendLine(log, spans); };
         const putText = (t, cls) => put([span(t, cls)]);
@@ -724,7 +1446,7 @@ export class TerminalRenderer {
         if (result.kind === 'offer') {
             // A line with earlier local output: the echo comes first, so the scene is handed an empty echo
             const lead = (result.before && result.before.length) || (result.notes && result.notes.length);
-            if (lead) put(this._echo(text));
+            if (lead && !echoed) put(this._echo(shown));
             // The options this line set (USERNAME) are in force for the request it sends
             if (result.mode) this.mode = { ...result.mode };
             for (const r of (result.before || [])) logLocal(r);
@@ -734,16 +1456,21 @@ export class TerminalRenderer {
             this._drawSuggest();
             this._syncLog();
             // An echo in the framework console carries its mark, so the scene's log line reads as typed there
-            const echo = before.prompt === 'msf' && !PROMPT_AT_START.test(text) ? `${promptMark(before, this.view || {})} ${text}` : text;
-            if (this.ctx) this.ctx.perform(result.offer, lead ? '' : echo);
-            this.focusPrompt();
+            const echo = before.prompt === 'msf' && !PROMPT_AT_START.test(text) ? `${promptMark(before, this.view || {})} ${shown}` : shown;
+            // The typed -p list and version choice reach the scanner's lines (recordSent runs before perform's first wait)
+            if (this.ctx) withTyped(result.offer, result.typed, () => this._send(result.offer, lead || echoed ? '' : echo,
+                ...(result.sendMode ? [result.sendMode] : [])));
+            if (focus) this.focusPrompt();
             return;
         }
 
-        put(this._echo(text));
+        if (!echoed) put(this._echo(shown));
         if (result.kind === 'message') {
+            for (const r of (result.before || [])) logLocal(r);
             for (const n of (result.notes || [])) putText(n, 'note');
-            for (const l of (result.lines || [])) putText(l);
+            // The framework's own error lines read as errors; our notes follow the real line
+            for (const l of (result.lines || [])) putText(l, String(l).startsWith('[-] ') ? 'bad' : undefined);
+            for (const n of (result.after || [])) putText(n, 'note');
         } else if (result.kind === 'local') {
             for (const r of (result.before || [])) logLocal(r);
             this._local(result, logLocal);
@@ -756,6 +1483,10 @@ export class TerminalRenderer {
 
     _local(result, logLocal) {
         switch (result.name) {
+            case 'show':
+                logLocal(result);
+                markListed(this._log(false), this.view);
+                return;
             case 'clear': this._clear(); return;
             case 'panels': this.ctx?.requestSkin('gui'); return;
             case 'exit':
@@ -769,7 +1500,35 @@ export class TerminalRenderer {
                 logLocal(result);
                 this._readCreds();
                 return;
+            case 'msf.interact': this._enterShell(result.args); return;
+            case 'msf.hosts':
+            case 'msf.services':
+                logLocal(result);
+                if (result.args?.rhosts) this._setRhosts(result, logLocal);
+                return;
             default: logLocal(result);
+        }
+    }
+
+    /**
+     * `hosts -R` / `services -R`: with one address listed, the line `set RHOSTS <address>` runs as if typed (doSet:
+     * nothing is sent); otherwise our note says why RHOSTS is unchanged.
+     */
+    _setRhosts(result, logLocal) {
+        const log = this._log(true);
+        const put = (spans) => { if (log) appendLine(log, spans); };
+        const pick = rhostsPick(this.view || {}, result.name === 'msf.services' ? 'services' : 'hosts', { ...result.args, game: listedGame() });
+        for (const l of pick.lines) put(l);
+        if (!pick.address) return;
+        const set = parse(`set RHOSTS ${pick.address}`, this.offers, this.view, this.mode);
+        if (set.kind === 'local') {
+            for (const r of (set.before || [])) logLocal(r);
+            logLocal(set);
+        } else if (set.kind === 'message') {
+            for (const r of (set.before || [])) logLocal(r);
+            for (const n of (set.notes || [])) put([span(n, 'note')]);
+            for (const l of (set.lines || [])) put([span(l, String(l).startsWith('[-] ') ? 'bad' : undefined)]);
+            for (const n of (set.after || [])) put([span(n, 'note')]);
         }
     }
 
@@ -779,17 +1538,473 @@ export class TerminalRenderer {
         if (!log) return;
         let rows = null;
         try { rows = credsRows(await this.readCreds()); } catch (e) { rows = null; }
-        const lines = credsListing(rows);
-        const first = rows ? lines.length - rows.length : lines.length;
-        lines.forEach((spans, i) => {
-            if (!appendLine(log, spans)) return;
-            const row = i >= first ? rows[i - first] : null;
-            if (!row) return;
+        let hashes = 0;
+        try { const got = this.heldHashes(); hashes = Number.isInteger(got) && got > 0 ? got : 0; } catch (e) { hashes = 0; }
+        const lines = credsListing(rows, hashes);
+        // The n-th line with a masked cell is the n-th row, whatever the table prints around the rows
+        let k = 0;
+        lines.forEach((spans) => {
+            const masked = rows && k < rows.length && spans.some(s => s.text.trim() === MASKED_SECRET);
+            const row = masked ? rows[k++] : null;
+            if (!appendLine(log, spans) || !row) return;
             const line = log.lines[log.lines.length - 1];
             const at = line.findIndex(s => s.text.trim() === MASKED_SECRET);
             if (at >= 0) SECRETS.set(line, { at, value: row.value });
         });
         if (this.root) this._syncLog();
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // The session shell (`sessions -i <n>`): cli-gen/session-shell.js makes every line; nothing typed here is sent.
+    // Only `desktop` sends, and it sends the row's Open offer, as `desktop <n>` at the msf prompt does.
+    // -----------------------------------------------------------------------------------------
+
+    _shellKey(n) {
+        this._log(true);
+        return `${this._logKey ?? ''}|${n}`;
+    }
+
+    /** The number of the session whose shell the console is in, or null. */
+    _shellNumber() {
+        this._log(false);
+        const n = IN_SHELL.get(this._logKey ?? '');
+        return Number.isInteger(n) ? n : null;
+    }
+
+    /** `{ n, row, rec }` for the shell the console is in while the view holds its session, else null. */
+    _shellNow() {
+        const n = this._shellNumber();
+        if (n === null) return null;
+        const rec = SHELLS.get(this._shellKey(n));
+        let e = null;
+        try { e = numberedSessions(this.view).find(x => x.number === n) || null; } catch (err) { e = null; }
+        if (!rec || !e || e.kept || e.row.id !== rec.rowId) return null;
+        return { n, row: e.row, rec };
+    }
+
+    /** What the shell is told about the machine: the console's address book, the clock, how the session opened. */
+    _shellOpts(sh, settled = false) {
+        const view = this.view || {};
+        const opts = {
+            mac: macOf(sh.row), prefix: prefixOf(view, sh.row), env: { when: shellStamp(nowMs()), since: sh.rec.since },
+            session: { opened: sh.rec.opened }, system: sh.rec.system
+        };
+        // A PC's shell has its real desktop under ~/Desktop, fetched only when looked into (session-desktop.js)
+        if (sh.row?.kind === 'pc' && sh.rec) {
+            if (!isObj(sh.rec.desk) || sh.rec.deskGen !== deskGen) { sh.rec.desk = freshDesk(); sh.rec.deskGen = deskGen; }
+            opts.desktop = settled ? { ...sh.rec.desk, settled: true } : sh.rec.desk;
+        }
+        try {
+            opts.address = hostAddress(view, sh.row);
+            opts.hostname = hostDnsName(view, sh.row);
+            opts.from = playerWord(view);
+            opts.addressRecord = addressRecord(view);
+        } catch (e) { /* no book: the shell uses the row's own words */ }
+        return opts;
+    }
+
+    _putLines(lines) {
+        const log = this._log(true);
+        if (!log) return;
+        for (const l of (Array.isArray(lines) ? lines : [])) if (Array.isArray(l)) appendLine(log, l);
+    }
+
+    /** `sessions -i <n>`: the framework's line, then the shell's prompt. A shell kept from before goes on where it was. */
+    _enterShell(args) {
+        const n = args?.number;
+        let e = null;
+        try { e = numberedSessions(this.view).find(x => x.number === n && !x.kept) || null; } catch (err) { e = null; }
+        if (!Number.isInteger(n) || !e || e.row.id !== args?.rowId) return;
+        const key = this._shellKey(n);
+        let rec = SHELLS.get(key);
+        if (!rec || rec.rowId !== e.row.id) {
+            let system = 'linux';
+            try { system = systemOf(e.row); } catch (err) { system = 'linux'; }
+            rec = {
+                rowId: e.row.id, state: null, system,
+                opened: isObj(e.row.session) && e.row.session.finding != null ? 'attack' : 'signin',
+                since: shellStamp(nowMs())
+            };
+            while (SHELLS.size >= MAX_SHELLS) SHELLS.delete(SHELLS.keys().next().value);
+            SHELLS.set(key, rec);
+        }
+        let out;
+        try { out = shell.enter(e.row, this.view, this._shellOpts({ n, row: e.row, rec })); } catch (err) { return; }
+        if (!rec.state) rec.state = out.state;
+        // Each time the shell is taken, the desktop is asked for afresh when looked into
+        rec.desk = freshDesk();
+        rec.deskGen = deskGen;
+        IN_SHELL.set(this._logKey ?? '', n);
+        markShell(this._logKey ?? '', n);
+        SHELL_FROM.set(this._logKey ?? '', { ...this.mode });
+        this._putLines(out.lines);
+        this.historyAt = null;
+        this.draft = '';
+    }
+
+    /** Back to `msf >`; `drop` forgets the shell's state (a session that closed). */
+    _leaveShell(n, { drop = false } = {}) {
+        // Closed under a line still waiting for its desktop list: it and the lines held behind it never run
+        const stopped = !!this._deskWait;
+        this._dropDeskWait({ say: true });
+        if (stopped) this._noteNotRun(this._takeHeld());
+        this._tabWait = null;
+        IN_SHELL.delete(this._logKey ?? '');
+        markShell(this._logKey ?? '', null);
+        const from = SHELL_FROM.get(this._logKey ?? '');
+        SHELL_FROM.delete(this._logKey ?? '');
+        this.mode = isObj(from) && from.prompt && from.prompt !== 'shell' ? { ...from } : { ...this.mode, prompt: 'msf', module: null, technique: null };
+        if (drop) SHELLS.delete(this._shellKey(n));
+        this.historyAt = null;
+        this.draft = '';
+        // Nothing of that wait is left: it ends unless another request is out
+        if (stopped) this._release();
+    }
+
+    /**
+     * Sessions seen open that the view no longer holds (signed out, the way in unplugged, a session through it): the
+     * framework's closed line for each, in number order, once. The first view after a page load only records.
+     */
+    _noteEnded() {
+        const key = this._logKey;
+        if (typeof key !== 'string' || key === '' || !this.view) return;
+        let now = [];
+        try { now = numberedSessions(this.view); } catch (e) { return; }
+        let seen = SEEN_SESSIONS.get(key);
+        const fresh = !seen;
+        if (fresh) { seen = { open: new Map(), said: new Set() }; SEEN_SESSIONS.set(key, seen); }
+        const gone = [...seen.open.entries()].filter(([n, s]) => !now.some(e => e.number === n && e.row.id === s.rowId))
+            .sort((a, b) => a[0] - b[0]);
+        for (const [n] of gone) seen.open.delete(n);
+        for (const e of now) {
+            let address = '';
+            try { address = hostAddress(this.view, e.row) || ''; } catch (err) { address = ''; }
+            const was = seen.open.get(e.number);
+            seen.open.set(e.number, { rowId: e.row.id, address: address || (was?.rowId === e.row.id ? was.address : '') });
+        }
+        if (fresh) return;
+        const lines = [];
+        for (const [n, s] of gone) {
+            if (seen.said.has(`${s.rowId}|${n}`)) continue;
+            seen.said.add(`${s.rowId}|${n}`);
+            const line = s.address ? SESSION_CLOSED_LINE.replace('<address>', () => s.address) : SESSION_CLOSED_LINE.replace('<address> - ', '');
+            lines.push([span(cleanText(line.replace('<n>', () => String(n))))]);
+        }
+        this._putLines(lines);
+    }
+
+    /** The view no longer holds the session the console is in: our note, and back to `msf >` (state kept while the session is). */
+    _checkShell() {
+        const n = this._shellNumber();
+        if (n === null || this._shellNow()) return;
+        let kept = false;
+        try { kept = numberedSessions(this.view).some(x => x.number === n && x.kept); } catch (e) { kept = false; }
+        if (!SHELLS.has(this._shellKey(n))) kept = false;
+        this._leaveShell(n, { drop: !kept });
+        if (!this._releasing && this.input && this.input.value.trim() !== '') this._begunInShell = true;
+        const log = this._log(true);
+        if (log) appendLine(log, [span((kept ? SHELL_KEPT_TEXT : SHELL_GONE_TEXT).replace(/<n>/g, () => String(n)), 'note')]);
+    }
+
+    /** A line typed in the shell. While the shell asks a question, what is typed is never logged or remembered. */
+    _shellLine(text, { focus = true, echoed = false } = {}) {
+        // The shell waits for a desktop list: the line is held and runs (echoed then, masked as ever) once it is in
+        // One command at a time: while a request is out (a desktop list, say) the line is echoed now, masked, and
+        // waits in the one list; it runs in order once the answer is printed (_release). A win alone holds nothing here.
+        if (this._wait && this._wait.busy > 0 && this._shellNumber() !== null) { this._holdShellLine(text, echoed); if (focus) this.focusPrompt(); return; }
+        this._checkShell();
+        const sh = this._shellNow();
+        // The shell closed under this line: it stays in the field (this Enter was the one that keeps it); a held
+        // line, echoed already, says it did not run
+        if (!sh) {
+            this._begunInShell = false;
+            if (echoed) this._noteNotRun([text, ...this._takeHeld()]);
+            this._drawMark(); this._drawSuggest(); this._syncLog(); if (focus) this.focusPrompt(); return;
+        }
+        const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
+        const echo = echoed ? null : this._shellEchoLine(sh);
+        this.lines?.follow();
+        this.input.value = '';
+        this._tabAttr();
+        this.historyAt = null;
+        this.draft = '';
+        const log = this._log(true);
+        // Shown masked and clipped, as the msf prompt shows a line; the shell runs what was typed
+        if (log && echo) appendLine(log, secret ? echo : [...echo, span(shownLine(text))]);
+        this._shellRun(sh, text, secret, 0);
+        this._drawMark();
+        this._drawSuggest();
+        this._syncLog();
+        if (focus) this.focusPrompt();
+    }
+
+    /** The shell's lines with the second-network-card note kept only the first time this console shows it. */
+    _pivotNoteOnce(lines) {
+        if (!Array.isArray(lines)) return lines;
+        const key = this._logKey ?? '';
+        const isNote = (l) => Array.isArray(l) && l.length === 1 && shell.isPivotNote(l[0]?.text);
+        if (!lines.some(isNote)) return lines;
+        const seen = PIVOT_NOTED.has(key);
+        PIVOT_NOTED.add(key);
+        let kept = seen;
+        return lines.filter(l => !isNote(l) || (kept ? false : (kept = true)));
+    }
+
+    /** The shell's lines with the note about where the desktop is kept only the first time this console shows it. */
+    _deskNoteOnce(lines) {
+        if (!Array.isArray(lines)) return lines;
+        const key = this._logKey ?? '';
+        const isNote = (l) => Array.isArray(l) && l.length === 1 && shell.SHELL_DESK_NOTES.includes(l[0]?.text);
+        if (!lines.some(isNote)) return lines;
+        const seen = DESK_NOTED.has(key);
+        DESK_NOTED.add(key);
+        let kept = seen;
+        return lines.filter(l => !isNote(l) || (kept ? false : (kept = true)));
+    }
+
+    /** The prompt a line typed now is echoed after: the mark alone while the shell asks a question. */
+    _shellEchoLine(sh) {
+        const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
+        let mark = '';
+        try { mark = shell.promptFor(sh.row, sh.rec.state, this.view, this._shellOpts(sh)); } catch (e) { mark = '$'; }
+        return secret ? [span(mark, 'prompt')] : [span(`${mark} `, 'prompt')];
+    }
+
+    /**
+     * Run a shell line (echoed already). A line that looks into a desktop folder not yet fetched asks for it: the
+     * shell waits, and the same line runs again once the list is in (after MAX_FETCHES lists, with the rest unlisted).
+     */
+    _shellRun(sh, text, secret, tries) {
+        let out;
+        try { out = shell.run(text, sh.rec.state, sh.row, this.view, this._shellOpts(sh, tries >= MAX_FETCHES)); } catch (e) { out = null; }
+        if (out && out.action === 'request') {
+            if (tries < MAX_FETCHES) this._deskAsk(sh, text, secret, tries, out.request);
+            return;
+        }
+        if (!out) return;
+        sh.rec.state = keepMasked(out.state);
+        // An error line that quotes a hidden password back shows it masked (an answer to a question has none)
+        if (!secret && Array.isArray(out.lines) && maskLine(text) !== text) {
+            out = { ...out, lines: out.lines.map(l => (Array.isArray(l) ? l.map(x => (isObj(x) && typeof x.text === 'string' ? { ...x, text: hideTyped(x.text, text) } : x)) : l)) };
+        }
+        if (out.action === 'clear') this._clear();
+        const exit = out.action === 'exit';
+        // The session stays open after `exit`: never the framework's "closed" line; our note says so once
+        this._putLines(exit ? (out.lines || []).filter(l => !(Array.isArray(l) && CLOSED_LINE.test(l.map(x => x?.text ?? '').join('')))) : this._deskNoteOnce(this._pivotNoteOnce(out.lines)));
+        if (Array.isArray(out.reads)) this._applyDeskReads(sh, out.reads);
+        if (exit && !EXIT_NOTED.has(this._logKey ?? '')) {
+            EXIT_NOTED.add(this._logKey ?? '');
+            this._putLines([[span(SHELL_EXIT_TEXT.replace(/<n>/g, () => String(sh.n)), 'note')]]);
+        }
+        if (!secret && !out.action && /^\s*help\s*$/.test(text) && isObj(sh.row.session) && sh.row.session.access === 'admin') {
+            this._putLines([[span(SHELL_ADMIN_HELP_TEXT, 'note')]]);
+        }
+        if (out.action === 'background') this._leaveShell(sh.n);
+        else if (exit) this._leaveShell(sh.n, { drop: true });
+        else if (out.action === 'desktop') this._openDesktop(sh.n);
+    }
+
+    /** A line typed while the shell waits: echoed once now (masked, as the prompt shows any line) and held, in order. */
+    _holdShellLine(text, echoed) {
+        const sh = this._shellNow();
+        this._wait.held.push(text);
+        this.input.value = '';
+        this._tabAttr();
+        this.historyAt = null;
+        this.draft = '';
+        const log = echoed || !sh ? null : this._log(true);
+        if (log) {
+            const echo = this._shellEchoLine(sh);
+            const secret = isObj(sh.rec.state) && !!sh.rec.state.pending;
+            appendLine(log, secret ? echo : [...echo, span(shownLine(text))]);
+        }
+        this.lines?.follow();
+        this._syncLog();
+    }
+
+    /** The held lines (and those a release has yet to run), taken out unrun: their text, for the note. */
+    _takeHeld() {
+        const out = [];
+        for (const list of [this._releaseList, this._wait?.held]) {
+            if (!Array.isArray(list)) continue;
+            for (const item of list.splice(0)) if (typeof item === 'string') out.push(item);
+        }
+        return out;
+    }
+
+    /** Lines echoed already that never ran: one note each, masked (the log outlives the wait). */
+    _noteNotRun(texts) {
+        const log = texts.length ? this._log(false) : null;
+        if (log) for (const text of texts) appendLine(log, [span(NOT_RUN_TEXT.replace('<line>', () => shownLine(text)), 'note')]);
+    }
+
+    /** The foothold the console's trip went from (the desktop's own route names it). */
+    _footholdId() {
+        const f = this.scene?.footholdId ?? this.view?.footholdId ?? this.view?.id;
+        return typeof f === 'string' && f !== '' ? f : null;
+    }
+
+    /** Ask for a desktop list for a waiting line. */
+    _deskAsk(sh, text, secret, tries, request) {
+        const hold = this._waitNow();
+        hold.busy += 1;
+        if (!hold.win) this._armWait(hold, TYPEAHEAD_WAIT_MS);
+        const wait = { n: sh.n, rec: sh.rec, desk: sh.rec.desk, text, secret, tries, hold, key: this._deskKey(sh, request) };
+        this._deskWait = wait;
+        this._deskFetch(sh, request).then((answer) => this._deskAnswer(wait, request, answer));
+    }
+
+    /** GET /container for the PC (kind desktop) or a folder on it, by the session's route; one request per list at a time. */
+    _deskFetch(sh, request) {
+        const desk = sh.rec.desk;
+        const id = request?.kind === 'folder' ? request.id : sh.row.id;
+        const key = this._deskKey(sh, request);
+        let map = DESK_INFLIGHT.get(desk);
+        if (!map) { map = new Map(); DESK_INFLIGHT.set(desk, map); }
+        if (map.has(key)) return map.get(key);
+        const route = isObj(sh.row.session) ? sh.row.session.route : null;
+        const from = isObj(route) && typeof route.from === 'string' ? route.from : null;
+        const p = Promise.resolve()
+            .then(() => fetchDesktopAnswer({ id, footholdId: this._footholdId(), fromPcId: from }))
+            .catch(() => ({ ok: false, failed: true }))
+            .then((answer) => { if (map.get(key) === p) map.delete(key); return answer; });
+        map.set(key, p);
+        return p;
+    }
+
+    /** The in-flight key of a desktop request: its kind and the list's id. */
+    _deskKey(sh, request) {
+        return `${request?.kind}|${request?.kind === 'folder' ? request.id : sh.row.id}`;
+    }
+
+    /** A request given up on (no answer in time): out of the in-flight map, so the next line asks again. */
+    _deskForget(wait) {
+        const map = isObj(wait?.desk) ? DESK_INFLIGHT.get(wait.desk) : null;
+        if (map) map.delete(wait.key);
+    }
+
+    /** Keep a list that came: the desktop's, a folder's, or a folder refused (ls then says Permission denied). */
+    _deskStore(sh, request, answer) {
+        const desk = sh.rec.desk;
+        if (!isObj(desk) || !isObj(answer)) return false;
+        if (answer.ok) {
+            if (request.kind === 'folder') desk.folders.set(request.id, { items: answer.contents });
+            else desk.items = answer.contents;
+            return true;
+        }
+        if (answer.status === 403 && request.kind === 'folder') {
+            desk.folders.set(request.id, { refused: true });
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * The answer for a waiting line. Only the wait still on counts: after Ctrl+C, leaving the shell, a remount or
+     * in another session's shell the answer changes nothing and prints nothing.
+     */
+    _deskAnswer(wait, request, answer) {
+        if (this._deskWait !== wait) return;
+        const sh = this._shellNow();
+        if (!this.input || !sh || sh.rec !== wait.rec || sh.rec.desk !== wait.desk) {
+            this._dropDeskWait({ say: true });
+            this._noteNotRun(this._takeHeld());
+            this._release();
+            return;
+        }
+        this._deskWait = null;
+        if (this._deskStore(sh, request, answer)) {
+            // Run again (a further list asked for holds the lines once more before this wait lets go)
+            this._shellRun(sh, wait.text, wait.secret, wait.tries + 1);
+        } else if (isObj(answer) && answer.status === 403) {
+            this._deskClosed(sh, answer.reason);
+        } else {
+            this._deskFailed(sh, wait);
+        }
+        // The lines typed meanwhile, in order, unless something else is still out
+        this._unbusy(wait.hold);
+        this._release();
+        this._drawMark();
+        this._drawSuggest();
+        this._syncLog();
+    }
+
+    /** No answer, an error or a body that is no list: one plain line, the prompt back, Up brings the line again. */
+    _deskFailed(sh, wait) {
+        if (!wait.secret) this._rememberShell(sh, wait.text);
+        this._putLines([[span(DESK_FAILED_TEXT, 'note')]]);
+    }
+
+    /** A request this wait counted is over (answered, dropped or timed out). */
+    _unbusy(hold) {
+        if (hold && this._wait === hold) hold.busy = Math.max(0, hold.busy - 1);
+    }
+
+    /** The machine refused the desktop list: the framework's closing line, ours with the reason, back to msf. */
+    _deskClosed(sh, reason) {
+        const closed = noteDesktopRefused(sh.row.id, reason);
+        // The closing line is said here: not again when the view drops the session
+        SEEN_SESSIONS.get(this._logKey ?? '')?.said.add(`${sh.row.id}|${sh.n}`);
+        const text = DESK_CLOSED_TEXTS[Object.prototype.hasOwnProperty.call(DESK_CLOSED_TEXTS, reason) ? reason : closed];
+        let address = '';
+        try { address = hostAddress(this.view || {}, sh.row) || ''; } catch (e) { address = ''; }
+        const line = address ? DESK_CLOSED_LINE.replace('<address>', () => address) : DESK_CLOSED_LINE.replace('<address> - ', '');
+        this._putLines([[span(cleanText(line.replace(/<n>/g, () => String(sh.n))))], [span(text.replace(/<n>/g, () => String(sh.n)), 'note')]]);
+        sh.rec.desk = freshDesk();
+        this._leaveShell(sh.n);
+        // Lines typed for that shell never reach msf: each says it did not run
+        this._noteNotRun(this._takeHeld());
+    }
+
+    /** A line that did not finish goes into the shell's history (masked), as bash keeps one stopped by Ctrl+C. */
+    _rememberShell(sh, text) {
+        const st = sh.rec.state;
+        if (!isObj(st) || !Array.isArray(st.history) || String(text).trim() === '') return;
+        sh.rec.state = { ...st, history: [...st.history, maskLine(text)] };
+    }
+
+    /**
+     * Stop waiting for a desktop list (its answer, when it comes, changes nothing); `say` notes the line that never
+     * ran. The lines held behind it stay in the one list: the caller releases or clears them.
+     */
+    _dropDeskWait({ say = false } = {}) {
+        const wait = this._deskWait;
+        this._deskWait = null;
+        if (!wait) return;
+        this._unbusy(wait.hold);
+        if (say && !wait.secret) this._noteNotRun([wait.text]);
+    }
+
+    /** Apply the read of each desktop file whose text reached the screen, once per file per page. */
+    _applyDeskReads(sh, keys) {
+        const desk = sh.rec.desk;
+        if (!isObj(desk)) return;
+        for (const key of keys) {
+            if (typeof key !== 'string' || key === '') continue;
+            const mark = `${sh.row.id}|${key}`;
+            if (DESK_READ.has(mark)) continue;
+            const item = deskItem(desk, key);
+            if (!item) continue;
+            DESK_READ.add(mark);
+            try { readInShell(item); } catch (e) { /* a read that throws leaves the shell as it is */ }
+        }
+    }
+
+    /** `desktop` in a shell: the row's Open offer, found as `desktop <n>` at the msf prompt finds it; else what that says. */
+    _openDesktop(n) {
+        const r = parse(`desktop ${n}`, this.offers, this.view, { ...this.mode, prompt: 'msf' });
+        if (r.kind === 'offer') {
+            this._syncLog();
+            if (this._wait && !this._releasing) { this._wait.held.push({ open: n }); return; }
+            // Files taken, unlocked or added there show in the shell's next list
+            deskGen += 1;
+            this._send(r.offer, '');
+            return;
+        }
+        const lines = [...(r.notes || []).map(t => [span(t, 'note')]),
+            ...(r.lines || []).map(t => [span(t, String(t).startsWith('[-] ') ? 'bad' : undefined)]),
+            ...(r.after || []).map(t => [span(t, 'note')])];
+        this._putLines(lines);
     }
 
     /** `clear`: the screen empties; the log keeps its lines (a later skin switch draws from here on). */

@@ -1,29 +1,43 @@
-[prompt|$ ]nmap -sV --script vuln -p 445 files01
-[head|Starting Nmap against files01]
-[note|Running vuln scripts on 445/tcp (filehold)]
-[head|Nmap scan report for ][head|files01][head| (10.20.0.10)]
-[ok|Host is up.]
-[head|PORT ][head|STATE ][head|SERVICE]
-445/tcp open filehold
-[note|| ][head|filehold-update-lag:]
+[prompt|$ ]nmap -sV --script vuln -p 445 10.20.0.10
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|files01.office.lan][head| (10.20.0.10)]
+[ok|Host is up (][ok|0.0061s][ok| latency).]
+
+[head|PORT ][head|STATE ][head|SERVICE ][head|VERSION]
+445/tcp open filehold Tarnwick FileHold 4.2
+[note|| ][head|filehold-update-lag: ]
+[note||   ]VULNERABLE:
 [note||   ]Storage service behind its fixes
-[note|| ][note|IDs: ]CVE-0000-43006
-[note||     ][note|Finding: ]f1
-[note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]High
-[note||_    ]The storage service is behind its published fixes.
-[note|| ][head|filehold-release-line:]
+[note||     ][note|State: ]LIKELY VULNERABLE
+[note||     ][note|IDs:  ]CVE:CVE-2026-943006
+[note||     ][note|Risk factor: ]High
+[note||       ]The storage service is behind its published fixes.
+[note||     ][note|Disclosure date: ]2026-07-22
+[note||     ][note|Extra information:]
+[note||       ]finding f1
+[note||     ][note|References:]
+[note||_      ][note|https://advisories.example/]CVE-2026-943006
+[note|| ][head|filehold-release-line: ]
+[note||   ]VULNERABLE:
 [note||   ]Storage release line reported old
-[note|| ][note|IDs: ]CVE-0000-76203
-[note||     ][note|Finding: ]f2
-[note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]High
-[note||_    ]The service reports an older build number.
-[note|| ][head|filehold-link-setting:]
+[note||     ][note|State: ]LIKELY VULNERABLE
+[note||     ][note|IDs:  ]CVE:CVE-2026-976203
+[note||     ][note|Risk factor: ]High
+[note||       ]The service reports an older build number.
+[note||     ][note|Disclosure date: ]2026-11-03
+[note||     ][note|Extra information:]
+[note||       ]finding f2
+[note||     ][note|References:]
+[note||_      ][note|https://advisories.example/]CVE-2026-976203
+[note|| ][head|filehold-link-setting: ]
+[note||   ]VULNERABLE:
 [note||   ]Storage link setting left open
-[note|| ][note|IDs: ]CVE-0000-19401
-[note||     ][note|Finding: ]f3
-[note||     ][note|State: ]Unconfirmed
-[note||     ][note|Risk: ]Medium
-[note||_    ]A setting on the storage service was left open.
+[note||     ][note|State: ]LIKELY VULNERABLE
+[note||     ][note|Risk factor: ]Medium
+[note||       ]A setting on the storage service was left open.
+[note||     ][note|Extra information:]
+[note||_      ]finding f3
+MAC Address: 02:00:A6:2B:F0:EE (Unknown)
+
+[note|Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .]
 Nmap done: 1 IP address (1 host up) scanned

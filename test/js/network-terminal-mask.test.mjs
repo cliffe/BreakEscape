@@ -87,9 +87,8 @@ test('with attacks held, the console says the same whatever a finding\'s kind is
         const all = new Set(G.modulesOf(w).map(m => m.findingId));
         const before = consoleText(M.maskKinds(w, new Set()));
         assert.equal(consoleText(M.maskKinds(other, new Set())), before, `${name}: the kind changes what is drawn`);
-        // Only the advisory id may differ: a mission's written id is never shown in ask mode, so an id on screen does not change
-        const bare = (text) => text.replace(/CVE-0000-\d+|unpatched/g, 'ID');
-        assert.equal(bare(consoleText(M.maskKinds(w, all))), bare(before), name);
+        // Neither of `other`'s kinds is a software flaw, so showing them adds no number or date (cli-gen-advisory covers those that do)
+        assert.equal(consoleText(M.maskKinds(other, all)), before, name);
         assert.ok(!before.includes('admin_page/default_creds_x'), `${name}: a mission's own module is not shown`);
         compared += 1;
     }
@@ -118,7 +117,18 @@ test('a module path and number, and confirm <alias>, send the same offer before 
             const m = G.modulesOf(M.maskKinds(w, new Set())).find(x => x.findingId === id);
             if (!m) continue;
             for (const shown of [new Set(), new Set([id])]) {
-                const lines = [`msf > use ${m.number}; check`, `confirm ${m.alias}`, ...(m.shared ? [] : [`msf > use ${m.module}; check`])];
+                // A path several targets share loads with RHOSTS unset: the offer's own line sets it, by path and by number
+                const own = G.commandFor(offer, M.maskKinds(w, shown));
+                // (where no address and port tell its modules apart the offer's line is `confirm <alias>`)
+                const viaPath = m.shared && own.startsWith(`msf > use ${m.module};`);
+                const lines = m.shared
+                    ? [`confirm ${m.alias}`, ...(viaPath ? [own, own.replace(`use ${m.module};`, `use ${m.number};`)] : [])]
+                    : [`msf > use ${m.number}; check`, `confirm ${m.alias}`, `msf > use ${m.module}; check`];
+                if (m.shared) {
+                    const bare = G.parse(`msf > use ${m.number}; check`, offers, M.maskKinds(w, shown), SHELL);
+                    assert.equal(bare.kind, 'message', 'with RHOSTS unset check sends nothing');
+                    assert.match(JSON.stringify(bare), /failed to validate: RHOSTS/);
+                }
                 for (const line of lines) {
                     const r = G.parse(line, offers, M.maskKinds(w, shown), SHELL);
                     assert.equal(r.kind, 'offer', `${line} ${JSON.stringify(r)}`);
@@ -166,6 +176,6 @@ test('the title names the type and the risk line the severity, never the two tog
         const f = seen.hosts[0].findings[0];
         assert.equal(D.findingCli(f, seen.hosts[0].services[0]).title, title);
         const lines = textOf(FW.info(seen, { prompt: 'msf', module: 'x1', technique: 'default_logins' })).split('\n');
-        assert.ok(lines.includes('Risk: High'), lines.join(' / '));
+        assert.ok(lines.some(l => /^\s*Risk:\s+High$/.test(l)), lines.join(' / '));
     }
 });
