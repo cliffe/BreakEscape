@@ -83,7 +83,7 @@ module BreakEscape
       assert_equal true, fresh.player_state['accountResets'][QUAYLE]['password']
     end
 
-    test 'the third wrong answer burns the route, the second carries the last-try warning, then the desk serves nobody' do
+    test 'three wrong answers mean a short wait at the desk, never a closed route' do
       game = build_game
       wrong = right_answers.merge('manager' => 'Nobody At All')
       call_desk(game, wrong)
@@ -102,13 +102,18 @@ module BreakEscape
       assert_equal 'refused', response.parsed_body['reason']
       assert_equal 0, response.parsed_body['triesLeft']
       assert_nil response.parsed_body['warning']
-      assert_equal true, Game.find(game.id).player_state.dig('globalVariables', 'lodge_reset_burned')
+      refute Game.find(game.id).player_state.dig('globalVariables', 'lodge_reset_burned'), 'no mistake closes the desk for good'
       call_desk(game, right_answers)
       assert_response :unprocessable_entity
-      assert_equal 'unavailable', response.parsed_body['reason'] # a burned desk serves nobody
-      fresh = Game.find(game.id)
-      refute fresh.quest_evidence_met?('helpdesk_reset', QUAYLE)
-      refute fresh.player_state.dig('globalVariables', mailbox_global), 'a burned desk never opens her mailbox'
+      refute_equal 'unavailable', response.parsed_body['reason'] # a short wait, not a closed desk
+      refute Game.find(game.id).quest_evidence_met?('helpdesk_reset', QUAYLE)
+      travel 6.minutes do
+        call_desk(game, right_answers)
+        assert_response :success, response.body
+        fresh = Game.find(game.id)
+        assert fresh.quest_evidence_met?('helpdesk_reset', QUAYLE)
+        assert_equal true, fresh.player_state.dig('globalVariables', mailbox_global), 'the desk serves again after the wait'
+      end
     end
 
     test 'the desk answers unavailable until the room holding the desk phone line is earned' do
@@ -126,15 +131,14 @@ module BreakEscape
       assert Game.find(game.id).quest_evidence_met?('helpdesk_reset', QUAYLE)
     end
 
-    test 'the burn flag is declared and the in-person desk no longer opens the form' do
-      assert_equal false, scenario_data['globalVariables']['lodge_reset_burned']
+    test 'the desk has no burn flag set on failure and the in-person desk no longer opens the form' do
       ink = File.read(File.expand_path('../../../scenarios/eh_lodge/ink/ded_l_secretary.ink', __dir__))
       refute_includes ink, '#helpdesk_request'
       line = File.read(File.expand_path('../../../scenarios/eh_lodge/ink/ded_l_secretary_line.ink', __dir__))
       assert_includes line, '#helpdesk_request:lodge_desk'
-      refute_includes line, '#set_global:lodge_reset_burned', 'the server owns the burn global (helpdesk onFailGlobal)'
+      refute_includes line, '#set_global:lodge_reset_burned'
       desk = scenario_data['helpdesks']['lodge_desk']
-      assert_equal 'lodge_reset_burned', desk['onFailGlobal']
+      assert_nil desk['onFailGlobal'], 'a wrong answer never closes the desk for good'
       assert_equal LINE, desk['phoneLine']
     end
   end

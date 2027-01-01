@@ -655,3 +655,38 @@ test('S3: existing scenarios without these fields stay silent with N15 built', {
     assert.deepEqual(warnings(issues(s)).filter(m => m.includes('technique card')), []);
     assert.deepEqual(errors(issues(s, BUILT)).filter(m => m.includes('technique card')), []);
 });
+
+// ---- Console addresses: .100 to .199 belongs to the ones the console makes up ----
+const withCli = (cli) => { const s = clean(); s.networks.office_lan.cli = cli; return s; };
+const wrote = (address) => withCli({ range: '10.20.4.0/24', hosts: { cam01: { address } } });
+
+test('a written console address ending .100 to .199 is an error, on both edges', { skip }, () => {
+    for (const end of [100, 150, 199]) assertHas(errors(issues(wrote(`10.20.4.${end}`))), 'ends in .100 to .199');
+    for (const end of [2, 99, 200, 254]) assert.deepEqual(issues(wrote(`10.20.4.${end}`)), []);
+});
+
+test('the address rule holds in another network\'s range, with no range, and with no other ops field', { skip }, () => {
+    assertHas(errors(issues(withCli({ range: '10.20.4.0/24', hosts: { cam01: { address: '10.99.1.120' } } }))), 'ends in .100 to .199');
+    const bare = { startRoom: 'lobby', networks: { lan: { name: 'LAN', cli: { hosts: { pc1: { address: '10.0.0.120' } } } } },
+                   rooms: { lobby: { type: 'room_office', objects: [] } } };
+    assertHas(errors(issues(bare)), "'networks/lan/cli/hosts/pc1'");
+});
+
+test('a range with too few addresses to make up is a warning until the hosts have written ones', { skip }, () => {
+    const short = 'write their addresses in `cli.hosts`';
+    assertHas(warnings(issues(withCli({ range: '10.20.4.0/28' }))), short);   // none end .100 to .199
+    assertHas(warnings(issues(withCli({ range: '10.20.4.100/30' }))), short); // one, and the player needs it
+    for (const range of ['10.20.4.0/24', '10.20.0.0/16', '10.20.4.96/27', '0.0.0.0/4']) assert.deepEqual(issues(withCli({ range })), []);
+});
+
+test('hosts that all have written addresses need no made-up ones', { skip }, () => {
+    const ids = ['print01', 'cam01', 'files01', 'jack_office', 'public_share'];
+    const hosts = Object.fromEntries(ids.map((id, i) => [id, { address: `10.20.4.${i + 2}` }]));
+    assert.deepEqual(issues(withCli({ range: '10.20.4.0/28', hosts })), []);
+});
+
+test('odd address values never crash the rule', { skip }, () => {
+    for (const cli of [null, 'x', [], { hosts: [] }, { hosts: { a: null, b: { address: 5 } } }, { range: 7 }, { range: 'x/24' }]) {
+        assert.deepEqual(issues(withCli(cli)), []);
+    }
+});

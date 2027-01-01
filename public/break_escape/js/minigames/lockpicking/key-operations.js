@@ -213,6 +213,7 @@ export class KeyOperations {
 
             // The key has opened it: no more mode switching, so the unlock reports 'key'
             this.parent.keyUnlocked = true;
+            globalThis.window?.keyOrder?.turned(this.parent.selectedKeyData);
             // Keep the row (no jump in the strip during the rotation), button disabled
             this.parent.toolMgr?.setModeButtonsDisabled?.(true);
             

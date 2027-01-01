@@ -46,6 +46,8 @@ export async function notifyServerUnlock(lockable, type, method, sample, extra) 
             serverResponse = Object.keys(body).length
                 ? await unlockWithRouteRoomRetry(type, targetId, null, method, body)
                 : await unlockWithRouteRoomRetry(type, targetId, null, method);
+            // A key counts as used only once the server has opened the lock (key-order.js)
+            if (method === 'key') window.keyOrder?.opened(!!serverResponse?.success);
             // The answer tells the preload bookkeeping whether the server promoted the room behind a door
             if (type === 'door' && serverResponse && window.roomPreload?.enabled?.()) {
                 try { window.roomPreload.noteHandshake?.(targetId, serverResponse); } catch (e) { /* bookkeeping only */ }
@@ -1761,7 +1763,7 @@ export function handleUnlock(lockable, type, opts = {}) {
                 passwordHint: lockable.passwordHint || lockable.scenarioData?.passwordHint || pwDoor.passwordHint || '',
                 showHint: lockable.showHint || lockable.scenarioData?.showHint || pwDoor.showHint || false,
                 showKeyboard: lockable.showKeyboard || lockable.scenarioData?.showKeyboard || pwDoor.showKeyboard || false,
-                maxAttempts: lockable.maxAttempts || lockable.scenarioData?.maxAttempts || pwDoor.maxAttempts || 3,
+                maxAttempts: lockable.maxAttempts ?? lockable.scenarioData?.maxAttempts ?? pwDoor.maxAttempts,
                 lockoutSeconds: lockable.lockoutSeconds || lockable.scenarioData?.lockoutSeconds || pwDoor.lockoutSeconds || 0,
                 postitNote: lockable.postitNote || lockable.scenarioData?.postitNote || pwDoor.postitNote || '',
                 showPostit: lockable.showPostit || lockable.scenarioData?.showPostit || pwDoor.showPostit || false,
@@ -1877,7 +1879,8 @@ export function handleUnlock(lockable, type, opts = {}) {
             if (!hasScanner) {
                 console.log('NO BLUETOOTH SCANNER');
                 emitDoorUnlockFailed('no_scanner');
-                window.gameAlert(`You need a Bluetooth scanner to access this ${type}.`, 'error', 'Scanner Required', 4000, refusalOptions(lockable));
+                const noScannerLine = `You need a Bluetooth scanner to access this ${type}.`;
+                window.gameAlert(appendLockedHint(noScannerLine, lockable), 'error', 'Scanner Required', lockedHintDuration(lockable, 4000, noScannerLine), { whole: true, ...refusalOptions(lockable) });
                 break;
             }
             
@@ -1914,14 +1917,14 @@ export function handleUnlock(lockable, type, opts = {}) {
                 } else {
                     console.log('BLUETOOTH SIGNAL TOO WEAK', 
                         `Signal: ${requiredDeviceData.signalStrength}dBm < Required: ${minSignalStrength}dBm`);
-                    window.gameAlert(`Bluetooth device detected but signal too weak (${requiredDeviceData.signalStrength}dBm). Move closer.`,
-                        'error', 'Weak Signal', 4000);
+                    const weakLine = `Bluetooth device detected but signal too weak (${requiredDeviceData.signalStrength}dBm). Move closer.`;
+                    window.gameAlert(appendLockedHint(weakLine, lockable), 'error', 'Weak Signal', lockedHintDuration(lockable, 4000, weakLine), { whole: true });
                 }
             } else {
                 console.log('BLUETOOTH DEVICE NOT FOUND', 
                     `Required: '${requiredDevice}', Available: ${bluetoothData.map(d => d.name || d.mac).join(", ") || "none"}`);
-                window.gameAlert(`This ${type} requires connection to '${requiredDevice}', which hasn't been detected yet.`,
-                    'error', 'Device Not Found', 5000);
+                const notFoundLine = `This ${type} requires connection to '${requiredDevice}', which hasn't been detected yet.`;
+                window.gameAlert(appendLockedHint(notFoundLine, lockable), 'error', 'Device Not Found', lockedHintDuration(lockable, 5000, notFoundLine), { whole: true });
             }
             break;
 

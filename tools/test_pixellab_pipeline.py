@@ -4,6 +4,7 @@
 Run: python3 -m unittest tools/test_pixellab_pipeline.py -v
 """
 import argparse
+import json
 import sys
 import tempfile
 import types
@@ -221,6 +222,28 @@ class StoredImportSettingsTest(unittest.TestCase):
         apply_stored_import_settings(a, self.MANIFEST)
         self.assertIsNone(a.sit_from)
         self.assertEqual(a.poses, {"use": "u2"})
+
+
+class CarriedKoDropTest(unittest.TestCase):
+    def reimport(self, old_meta, new_meta, previous_entry):
+        """The koDrop left in an atlas after the converter rewrites its meta."""
+        with tempfile.TemporaryDirectory() as tmp:
+            atlas = Path(tmp) / "dagon.json"
+            atlas.write_text(json.dumps({"meta": old_meta}))
+            kept = pixellab_pipeline.carried_ko_drop(atlas, previous_entry)
+            atlas.write_text(json.dumps({"meta": new_meta}))
+            pixellab_pipeline.restore_ko_drop(atlas, kept)
+            return json.loads(atlas.read_text())["meta"].get("koDrop")
+
+    def test_hand_set_value_is_kept(self):
+        self.assertEqual(self.reimport({"koDrop": 10}, {}, {}), 10)
+
+    def test_converter_value_wins(self):
+        self.assertEqual(self.reimport({"koDrop": 10}, {"koDrop": 0}, {}), 0)
+
+    def test_value_from_a_dropped_death_alias_is_not_kept(self):
+        entry = {"anim_alias": {"falling-back-death": "taking-punch"}}
+        self.assertIsNone(self.reimport({"koDrop": 0}, {}, entry))
 
 
 if __name__ == "__main__":

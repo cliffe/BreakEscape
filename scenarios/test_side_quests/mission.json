@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Side Quests",
+  "description": "Test of side quests: two people who each want a favour and have something to give for it, and a PC holding a file of spare Mythos tokens.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "side_quests",
+  "test_objective": "Prove a task shows its reward, the reward is handed over or dropped on a knock-out, a task whose person is knocked out closes as No longer needed, and a token file counts once"
+}

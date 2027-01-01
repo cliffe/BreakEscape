@@ -17,7 +17,8 @@ import {
 import {
     REQUEST_FAILED_TEXT, NO_FINDINGS_TEXT, POWERED_DOWN_TAG, REMOTE_OFF_TEXT, HOST_LOCKED_LABEL, sessionKeptText
 } from '../view-texts.js';
-import { serviceCli, findingCli, rangeSize, sessionShown } from './defaults.js';
+import { serviceCli, findingCli, rangeSize, sessionShown, hostName, networkWord, serviceWord } from './defaults.js';
+export { hostName };
 
 export const id = 'scanner';
 
@@ -143,10 +144,10 @@ export function started(offer, view) {
     const ids = own(offer?.ids);
     if (offer?.action === 'sweep') {
         const range = rangeOf(ids.networkId, view, null);
-        return [plain(`Starting Nmap against ${range || word(ids.networkId ?? offer?.target)}`, 'head')];
+        return [plain(`Starting Nmap against ${range || networkWord(view, ids.networkId ?? offer?.target)}`, 'head')];
     }
     const hostId = word(ids.hostId ?? offer?.target);
-    const out = [plain(`Starting Nmap against ${hostId}`, 'head')];
+    const out = [plain(`Starting Nmap against ${hostName(rowOf(view, hostId) ?? { id: hostId })}`, 'head')];
     if (offer?.action === 'check') {
         const service = serviceOf(view, hostId, ids.service);
         if (service) {
@@ -169,11 +170,11 @@ function sweepResult(offer, answer, view) {
     let up = 0;
     for (const row of rows) {
         const status = rowStatus(row);
-        out.push(reportLine(word(row.id), row.address));
+        out.push(reportLine(hostName(row), row.address));
         out.push(status.down ? plain('Host seems down.', 'bad') : plain('Host is up.', 'ok'));
         if (!status.down) up += 1;
         if (present(row.name)) out.push(line(span('  Name: ', 'note'), span(row.name)));
-        if (present(row.host) && row.host !== row.id && row.host !== row.name) out.push(line(span('  Hostname: ', 'note'), span(row.host)));
+        if (present(row.host) && row.host !== hostName(row) && row.host !== row.name) out.push(line(span('  Hostname: ', 'note'), span(row.host)));
         for (const text of status.texts) out.push(line(span('  Status: ', 'note'), span(text)));
         if (status.kept) out.push(line(span('  Status: ', 'note'), span(status.kept)));
         // Panels name the account only on an open row; a locked one shows the badge and no name
@@ -196,7 +197,7 @@ function sweepResult(offer, answer, view) {
 function scanResult(offer, answer) {
     const host = own(answer.host);
     const services = (Array.isArray(host.services) ? host.services : []).filter(s => s && typeof s === 'object' && typeof s.name === 'string');
-    const out = [reportLine(word(host.id ?? own(offer.ids).hostId), host.address), plain('Host is up.', 'ok')];
+    const out = [reportLine(hostName({ ...host, id: host.id ?? own(offer.ids).hostId }), host.address), plain('Host is up.', 'ok')];
     const rows = services.map(s => {
         const cli = serviceCli(s);
         return [`${word(s.port)}/${cli.protocol}`, 'open', cli.service, [s.product, s.version].filter(present).join(' ')];
@@ -205,7 +206,7 @@ function scanResult(offer, answer) {
     for (const s of services) {
         const banner = serviceCli(s).banner;
         const label = present(s.label) && s.label !== s.name ? ` (${s.label})` : '';
-        out.push(line(span(banner === undefined ? '|_id: ' : '| id: ', 'note'), span(`${s.name}${label}`)));
+        out.push(line(span(banner === undefined ? '|_id: ' : '| id: ', 'note'), span(`${serviceWord(s.name)}${label}`)));
         if (banner !== undefined) out.push(line(span('|_banner: ', 'note'), span(banner)));
     }
     out.push(plain('Service detection performed.', 'note'));
@@ -219,7 +220,7 @@ function checkResult(offer, answer, view) {
     const serviceName = word(answer.service ?? ids.service);
     const service = serviceOf(view, hostId, serviceName) || { name: serviceName };
     const cliService = serviceCli(service);
-    const out = [reportLine(hostId, rowOf(view, hostId)?.address), plain('Host is up.', 'ok')];
+    const out = [reportLine(hostName(rowOf(view, hostId) ?? { id: hostId }), rowOf(view, hostId)?.address), plain('Host is up.', 'ok')];
     out.push(...tableLines(['PORT', 'STATE', 'SERVICE'], [[`${word(service.port)}/${cliService.protocol}`, 'open', cliService.service]]));
     const findings = sortFindings(answer.findings);
     if (!findings.length) out.push(plain(NO_FINDINGS_TEXT, 'note'));

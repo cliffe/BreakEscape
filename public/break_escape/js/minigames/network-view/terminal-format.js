@@ -354,7 +354,7 @@ function hostStatus(row, ds) {
 
 function hostCells(row, down, withAddress = false) {
     const ds = downState(row, { inDownBlock: down });
-    const label = row.kind === 'pc' || down ? (row.host || row.id) : (row.name || row.id);
+    const label = row.kind === 'pc' || down ? (row.host || scanner.hostName(row)) : (row.name || scanner.hostName(row));
     const name = row.kind === 'pc' || down ? (row.name || '') : '';
     return withAddress ? [str(label), name, str(row.address ?? ''), hostStatus(row, ds)] : [str(label), name, hostStatus(row, ds)];
 }

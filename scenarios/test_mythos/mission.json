@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Mythos",
+  "description": "Test of the hacking assistant: two rooms, a Wi-Fi network and a wired one, three PCs and a printer, a token top-up, and a hostile guard with a pistol to test switching.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 15,
+  "test_type": "mythos",
+  "test_objective": "Prove a cast opens the console at the machine, reaches only networks the player holds, wins on a vulnerable machine, finds nothing on a patched one, runs out of tokens and is topped up, and that arming Mythos and drawing the gun put each other away"
+}

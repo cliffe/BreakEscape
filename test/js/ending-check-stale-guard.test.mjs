@@ -29,7 +29,7 @@ window.gameState = { globalVariables: {} };
 // keep in step with their import lines; state.js and log.js are stubs)
 const dir = mkdtempSync(join(tmpdir(), 'ending-check-stale-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'systems/test-bridge/minigames.js',
+for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js', 'systems/test-bridge/minigames.js',
     'systems/test-bridge/input.js', 'utils/overlay-open.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
