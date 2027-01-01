@@ -118,6 +118,12 @@ export function installBodySearch({
         return sprite && sprite.active !== false && sprite.scene ? sprite : null;
     };
     const roomOfBody = (s, sprite) => {
+        // The room it fell in (npc-hostile.js koRoom, the floor rule the reach check and the reload use). A walker's
+        // own room comes from its whole map rect, so in the strip behind a south room's back wall it can name the south
+        // room while the body lies on the north room's floor, and no search from that floor would be allowed.
+        const hs = window.npcHostileSystem;
+        const fell = hs?.hasHostileState?.(s) ? hs.getState?.(s)?.koRoom : null;
+        if (typeof fell === 'string' && window.rooms?.[fell]) return fell;
         if (typeof bodyRoom === 'function') return bodyRoom(s);
         for (const [id, room] of Object.entries(window.rooms || {})) {
             if ((room?.npcSprites || []).includes(sprite)) return id;
