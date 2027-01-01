@@ -72,7 +72,7 @@ v_shot_barks = {
 # first says line 1 while up; the second says line 2 only while the first is down (s_down_) or gone forward (captain).
 # Nobody shares Dev's or Joan's room, so the nearest neighbours speak. One line per person; the same whoever is guilty.
 v_ko_react = { 'dev' => %w[captain conor], 'joan' => %w[luis kit],
-               'conor' => %w[captain dev], 'luis' => %w[beatrix kit] }
+               'conor' => %w[captain dev], 'luis' => %w[beatrix kit], 'beatrix' => %w[luis kit] }
 v_ko_lines = ["You've knocked them out! What for?", "Somebody help, they're out cold!"]
 v_ko_up = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward !== true' : "globalVars.s_down_#{p} !== true && globalVars.s_#{p}_forward !== true" }
 v_ko_gone = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward === true' : "globalVars.s_down_#{p} === true" }
@@ -92,7 +92,8 @@ end
 v_fav_hint = { 'dev' => ['Dev', 'He also asked you to set his course in the autopilot.'],
                'joan' => ['Joan', 'She also asked you to take the governor off on the engine PC.'],
                'conor' => ['Conor', 'He also asked you to move the radio set over on the scanner PC.'],
-               'luis' => ['Luis', 'He also asked you to tip the pail of fish scraps over the stern rail.'] }
+               'luis' => ['Luis', 'He also asked you to tip the pail of fish scraps over the stern rail.'],
+               'beatrix' => ['Beatrix', 'She also asked you to post her photo with the little map, on her tablet.'] }
 # FB3: the world answers a cultist's hand-in (handler rows on pq_<s>_revealed, appended last). Under reduced motion the engine
 # skips dips and shakes, so the sound and any hint line carry it. lighting_dip dims every room (the engine has no per-room dip).
 v_fav_world = {
@@ -104,7 +105,11 @@ v_fav_world = {
               { 'type' => 'hint', 'title' => 'Radio room', 'message' => 'A burst of static from the radio speaker.' }],
   # The mess has no water line, so no glimpse, and eh_drips is a lazy ambience loop that play_sound cannot play: the
   # line carries it.
-  'luis' => [{ 'type' => 'hint', 'title' => 'Mess', 'message' => 'Something looks in at the stern window.' }]
+  'luis' => [{ 'type' => 'hint', 'title' => 'Mess', 'message' => 'Something looks in at the stern window.' }],
+  # Beatrix: the boat astern closes in. The global lets Kit's hub say so later; the Kit line carries it under reduced motion.
+  'beatrix' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 },
+                { 'type' => 'set_global', 'key' => 's_fav_boat_close', 'value' => true },
+                { 'type' => 'hint', 'title' => 'Kit', 'message' => "That boat astern. It's closing." }]
 }
 v_fav_group = lambda do |keys|
   hints = v_fav_hint.slice(*keys).flat_map do |s, (name, still)|
@@ -128,7 +133,13 @@ v_fav_rows = lambda do
   v_fav_group.call(%w[dev joan conor]) + v_fav_group.call(%w[luis]) +
     # Luis's doing: about 4 s after the pail goes over, the stern light is out (open_deck lighting variants).
     [{ 'eventPattern' => 'global_variable_changed:s_fav_luis_done', 'condition' => 'value === true', 'onceOnly' => true,
-       'delayMs' => 4000, 'actions' => [{ 'type' => 'hint', 'title' => 'Stern', 'message' => 'The stern light goes out.' }] }]
+       'delayMs' => 4000, 'actions' => [{ 'type' => 'hint', 'title' => 'Stern', 'message' => 'The stern light goes out.' }] }] +
+    v_fav_group.call(%w[beatrix]) +
+    # Beatrix's doing: a while after the post goes up, Kit sees a boat astern; when an innocent Beatrix takes it down, it drops back.
+    [{ 'eventPattern' => 'global_variable_changed:s_fav_beatrix_done', 'condition' => 'value === true', 'onceOnly' => true,
+       'delayMs' => 20000, 'actions' => [{ 'type' => 'hint', 'title' => 'Kit', 'message' => 'Boat astern, no lights, keeping our speed.' }] },
+     { 'eventPattern' => 'global_variable_changed:s_fav_beatrix_fixed', 'condition' => 'value === true', 'onceOnly' => true,
+       'delayMs' => 2000, 'actions' => [{ 'type' => 'hint', 'title' => 'Kit', 'message' => "That boat's dropped back. I've lost it." }] }]
 end
 # held: the thank-you tools (v_gifts), room records only.
 v_crew = lambda do |s, name, sprite, x, y, held = nil|
@@ -413,7 +424,9 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_rite_stopped": "",
     "s_none_stopped": false,
     "s_fore_dark": 0,
-    "s_fore_free": 0
+    "s_fore_free": 0,
+<%# FB3: Beatrix's favour. Set when a cultist Beatrix is handed her keepsake: the boat astern closes in (Kit's lines). %>
+    "s_fav_boat_close": false
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
 <%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
@@ -1181,6 +1194,35 @@ v_objs = {
                "Beatrix's camera bag, by her seat. It has a four-digit combination lock, the kind people set to a year.",
                [], { 'lockType' => 'pin', 'requires' => v_bag_pin, 'dustable' => true, 'codeFoundIn' => ['first_camera_photo'],
                      'lockedHint' => 'A four-digit combination lock, the kind people set to a year.' }),
+    # Favours (FB3): Beatrix's doing, on her own tablet (the mess PC stays locked and hers). In every game, no lock, fixed.
+    # A tap shows one line, first match wins (deleted, posted, her draft, her photo page); while she has asked, the player
+    # has said yes, and the keepsake is not yet handed in, the tap asks instead (as scanner_radio_move).
+    v_on.call(v_at.call({ 'type' => 'notes', 'id' => 'beatrix_tablet', 'name' => "Beatrix's tablet", 'sprite' => 'tablet', 'takeable' => false,
+                          'observations' => "Beatrix's tablet, on the table by her seat.",
+                          'triggerOnInteract' => [
+                            { 'type' => 'hint', 'condition' => 'globalVars.s_fav_beatrix_fixed === true', 'title' => "Beatrix's tablet",
+                              'message' => 'This post has been deleted.' },
+                            { 'type' => 'hint', 'condition' => 'globalVars.s_fav_beatrix_done === true && globalVars.s_fav_beatrix_fixed !== true',
+                              'title' => "Beatrix's tablet",
+                              'message' => 'Posted just now: "Evening from the Patience Orme! Here\'s where Granny is tonight." A photo of the sea at dusk, and a little map of where the ship is.' },
+                            { 'type' => 'hint', 'condition' => 'globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_done !== true && ' \
+                                                               'globalVars.s_fav_beatrix_refused === true || ' \
+                                                               'globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_done !== true && ' \
+                                                               'globalVars.pq_beatrix_handed === true',
+                              'title' => "Beatrix's tablet",
+                              'message' => 'Her draft: "Evening from the Patience Orme! Here\'s where Granny is tonight." A photo of the sea at dusk, and a little map of the ship\'s position and the course ahead.' },
+                            { 'type' => 'hint', 'condition' => 'globalVars.s_fav_beatrix_agreed !== true && globalVars.s_fav_beatrix_done !== true',
+                              'title' => "Beatrix's tablet", 'message' => 'Her photo page. Evenings at sea, a cat, the grandchildren.' },
+                            { 'type' => 'confirm_action',
+                              'condition' => 'globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_done !== true && ' \
+                                             'globalVars.s_fav_beatrix_refused !== true && globalVars.pq_beatrix_handed !== true',
+                              'text' => 'Her draft: "Evening from the Patience Orme! Here\'s where Granny is tonight." A photo of the sea at dusk, ' \
+                                        "and a little map of the ship's position and the course ahead. Post the photo with the ship's position? " \
+                                        'Anyone who reads it will know where the ship is tonight.',
+                              'confirmLabel' => 'Post it', 'cancelLabel' => 'Not now',
+                              'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_beatrix_done', 'value' => true },
+                                              { 'type' => 'hint', 'title' => "Beatrix's tablet",
+                                                'message' => 'Posted. Her photo and the little map are up for anyone to see.' }] }] }, 9.0, 6.0)),
     # Slice 5 (CS10D): the galley tablet by the counter (v_galley_lock). Its notes are served only after a session
     # (GET /container); one of them holds the cash tin's code.
     v_on.call(v_box.call('pc', 'galley_tablet', 'Galley tablet', 'tablet', 3.0, 1.9,
