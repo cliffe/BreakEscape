@@ -575,7 +575,10 @@ export function evaluateMessage(target, message, ctx) {
   let attachmentState = 'none';
   let linkState = 'none';
   for (const id of FACTOR_ORDER) {
-    const mode = modeFor(target, id, message, ctx);
+    // A page built for somebody else is always a miss, as the server judges it, so the link
+    // check is required for that send even on a target that does not otherwise ask for it.
+    const mode = id === 'linkCredible' && isStr(message.link) && isWrongPersonLink(message)
+      ? 'required' : modeFor(target, id, message, ctx);
     if (!mode) continue;
     if (id === 'senderTrust') {
       factors.push(entry(target, id, { pass: sender.pass, state: sender.state, mode, detail: sender.detail }));
