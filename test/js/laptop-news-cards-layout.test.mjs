@@ -20,7 +20,7 @@ const browser = await chromium.launch({ headless: true });
 test.after(() => browser.close());
 
 const LONG = 'Passwords left as the maker set them';
-async function openLaptop(w, h, cardCount, third = LONG) {
+async function openLaptop(w, h, cardCount, third = LONG, joined = null) {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
     await page.route('http://laptop.test/**', (route) => {
         let path = join(root, new URL(route.request().url()).pathname);
@@ -28,7 +28,7 @@ async function openLaptop(w, h, cardCount, third = LONG) {
         route.fulfill({ contentType: types[extname(path)] || 'application/octet-stream', body: readFileSync(path) });
     });
     await page.goto('http://laptop.test/');
-    await page.evaluate(async ({ cardCount, third }) => {
+    await page.evaluate(async ({ cardCount, third, joined }) => {
         window.breakEscapeConfig = { gameId: 1, assetsPath: '/break_escape/assets' };
         const { mountPcMonitor } = await import('/break_escape/js/utils/pc-monitor.js');
         const home = await import('/break_escape/js/minigames/container/laptop-home.js');
@@ -37,12 +37,12 @@ async function openLaptop(w, h, cardCount, third = LONG) {
             app('pages', 'Page maker', 'page-builder'), app('people', 'People', 'osint-browser'),
             app('book', 'Notebook', 'notebook', 'techniques')];
         const held = [['urgency', 'Urgency', 'notes1'], ['factory', 'Factory accounts', 'notes2'], ['default', third, 'notes3']]
-            .slice(0, cardCount).map(([id, name]) => ({ type: 'technique_card', id, name: `Technique: ${name}` }));
+            .slice(0, joined ? cardCount - 1 : cardCount).map(([id, name]) => ({ type: 'technique_card', id, name: `Technique: ${name}` }));
         window.inventory = { items: held.map(scenarioData => ({ scenarioData })) };
         window.laptopApps = { isApp: (a) => !!a.laptopApp };
         window.laptopNotebook = { heldTechniques: () => held.map(card => ({ card })) };
         window.laptopBadges = {
-            newsFor: () => null, arrivedAt: () => 1, unread: () => held.map(c => c.id),
+            newsFor: (key) => (key === 'join' && joined ? { seq: 9, name: joined } : null), arrivedAt: () => 1, unread: () => held.map(c => c.id),
             count: (s) => (s === 'techniques' ? held.length : 0),
         };
         const container = document.body.appendChild(document.createElement('div'));
@@ -70,7 +70,7 @@ async function openLaptop(w, h, cardCount, third = LONG) {
         monitor.update();
         await document.fonts.ready;
         await Promise.all([...document.images].map(i => i.complete || new Promise(r => { i.onload = i.onerror = r; })));
-    }, { cardCount, third });
+    }, { cardCount, third, joined });
     await page.waitForTimeout(150);
     return page;
 }
@@ -207,6 +207,21 @@ for (const [w, h] of [[1280, 800], [1280, 720], [1366, 768], [1440, 900]]) {
 
 test('1920x1080, 3 cards: every caption is clear of the foot of the desktop', async () => {
     const page = await openLaptop(1920, 1080, 3);
+    const m = await apps(page);
+    assert.ok(m.icons.every(i => i.full) && !m.scrolls, JSON.stringify(m));
+    await page.close();
+});
+
+test('844x390, 3 cards: a long network name is shown whole', async () => {
+    const page = await openLaptop(844, 390, 3, 'Default logins', 'CryptoLodge Staff Guest');
+    const name = await page.evaluate(() => {
+        const el = document.querySelector('.laptop-card-join .laptop-card-name');
+        const clip = el.closest('.laptop-card-text').getBoundingClientRect();
+        return { text: el.textContent, out: Math.max(...[...el.getClientRects()].map(r => r.bottom - clip.bottom)) };
+    });
+    assert.equal(name.text, 'CryptoLodge Staff Guest');
+    assert.ok(name.out <= 1, `cut by ${name.out}px`);
+    assert.deepEqual((await measure(page)).bad, []);
     const m = await apps(page);
     assert.ok(m.icons.every(i => i.full) && !m.scrolls, JSON.stringify(m));
     await page.close();
