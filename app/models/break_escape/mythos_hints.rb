@@ -43,6 +43,9 @@ module BreakEscape
     MAX_BOUGHT = 500
     MAX_GIVERS = 100
     KINDS = %w[door object].freeze
+    # The lock types a hint speaks to (a blank lockType is a key lock). The page outlines only these:
+    # HINT_LOCK_TYPES in public/break_escape/js/systems/mythos-cast.js, checked against this by a test.
+    LOCK_KINDS = { 'key' => :key, 'rfid' => :rfid, 'pin' => :code, 'password' => :code }.freeze
     HOW = %w[favour ask copy].freeze
     NOTHING = 'Nothing useful to add about this one.'
     MORE = "There's more than one way in."
@@ -157,10 +160,7 @@ module BreakEscape
 
     def mythos_lock_kind(lock)
       type = lock['lockType']
-      return :key if type.blank? || type == 'key'
-      return :rfid if type == 'rfid'
-
-      :code if %w[pin password].include?(type)
+      type.blank? ? :key : LOCK_KINDS[type]
     end
 
     # ---------------------------------------------------------------- targets the player has been shown

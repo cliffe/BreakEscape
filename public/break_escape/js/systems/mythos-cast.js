@@ -63,6 +63,14 @@ export function isHintLock(obj) {
     return !!d && typeof d.id === 'string' && d.id !== '' && d.locked === true && d.hidden !== true
         && d.mythosHint !== false && d.lockType !== 'login';
 }
+/**
+ * The lock types a hint can speak to: the keys of the server's MythosHints::LOCK_KINDS
+ * (app/models/break_escape/mythos_hints.rb), and a lock with no lockType (a key lock there).
+ * Only these get the outline; a tap on any other kind still asks and gets the server's free line.
+ * test/js/mythos-cast-hints.test.mjs checks this list against the server's.
+ */
+export const HINT_LOCK_TYPES = Object.freeze(['key', 'pin', 'password', 'rfid']);
+export const isHintKind = (lockType) => !lockType || HINT_LOCK_TYPES.includes(lockType);
 /** A locked door still shut, shown. Pure. */
 export function isHintDoor(door) {
     const p = door?.doorProperties;
@@ -130,7 +138,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         if (!canHint()) return [];
         const room = w.rooms?.[w.currentPlayerRoom];
         if (!room) return [];
-        return [...Object.values(room.objects || {}).filter(hintable), ...(Array.isArray(room.doorSprites) ? room.doorSprites : []).filter(isHintDoor)];
+        return [...Object.values(room.objects || {}).filter(o => hintable(o) && isHintKind(o.scenarioData.lockType)),
+            ...(Array.isArray(room.doorSprites) ? room.doorSprites : []).filter(d => isHintDoor(d) && isHintKind(d.doorProperties.lockType))];
     }
     /** Ask for a hint at a lock or door. True: Mythos took the press. */
     function hint(target) {

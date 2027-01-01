@@ -210,3 +210,28 @@ test('a people-only role without hints: the networked lock says onlyPeople as be
     t.tap(t.o.reader);
     assert.deepEqual(t.s.lines, ['person:onlyPeople']);
 });
+
+test('only the lock kinds a hint speaks to are outlined; a tap on another kind still asks', async () => {
+    const t = setup();
+    const odd = glowing(thing('bio', { locked: true, lockType: 'biometric', name: 'Hand scanner' }));
+    const bare = glowing(thing('plain', { locked: true, name: 'Plain box' }));
+    const bioDoor = door('lab', { lockType: 'bluetooth' });
+    t.w.rooms.office.objects.odd = odd;
+    t.w.rooms.office.objects.bare = bare;
+    t.w.rooms.office.doorSprites.push(bioDoor);
+    t.cast.arm();
+    assert.equal(odd.strengths.length + bioDoor.strengths.length, 0);
+    assert.deepEqual(bare.strengths, [1], 'no lockType is a key lock');
+    assert.equal(t.tap(odd), true);
+    await flush();
+    assert.deepEqual(t.s.hints.map(h => h.id), ['bio']);
+});
+
+test("the page's list of hint lock kinds matches the server's LOCK_KINDS", async () => {
+    const { readFileSync } = await import('node:fs');
+    const { fileURLToPath } = await import('node:url');
+    const rb = readFileSync(fileURLToPath(new URL('../../app/models/break_escape/mythos_hints.rb', import.meta.url)), 'utf8');
+    const body = rb.match(/LOCK_KINDS = \{([^}]*)\}/)[1];
+    const server = [...body.matchAll(/'([a-z_]+)' =>/g)].map(m => m[1]).sort();
+    assert.deepEqual([...C.HINT_LOCK_TYPES].sort(), server);
+});

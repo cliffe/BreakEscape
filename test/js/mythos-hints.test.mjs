@@ -231,6 +231,6 @@ test('a mission without the assistant never sends the request', async () => {
 
 test('the "?" help names the hint and its price in one sentence', () => {
     assert.equal(M.HINT, 100);
-    assert.equal(M.MYTHOS_LINES.helpHints, 'Cast at a locked door or object, it offers one short pointer to a way in for 100 tokens, and asks before it charges.');
+    assert.equal(M.MYTHOS_LINES.helpHints, 'At a locked door or object it can give one pointer for 100 tokens, and it asks first.');
     assert.ok(M.helpText({}).endsWith(M.MYTHOS_LINES.helpHints));
 });
