@@ -67,7 +67,7 @@ Aim: each mission teaches two or three features properly. A column full of "full
 | T2 | Use what you know | full | planned | planned | planned |
 | O1 | OSINT browser | full | full | slight | slight |
 | A11 | Feeds | full | planned | none | slight |
-| O2 | Parts that hide | planned | ? | ? | ? |
+| O2 | Parts that hide | planned | none | none | none |
 | S1–S3 | Phishing, fitted to the person | ? | planned | none | none |
 | S4 | Attachment takeover | ? | none | none | none |
 | M6 | Mythos at machines | full | full | full | full |
@@ -75,7 +75,7 @@ Aim: each mission teaches two or three features properly. A column full of "full
 | M9 | Mythos hints | ? | none | none | none |
 | F1–F3 | Favours, rewards, drops | full | full | full | full |
 | F4 | Token file on a PC | full | none | none | none |
-| C1 | NPCs blocking | ? | ? | ? | ? |
+| C1 | NPCs blocking | ? | none | none | none |
 
 T3, T4, M10 and M11 are planned or unsettled, so no mission uses them yet.
 
@@ -99,3 +99,5 @@ T3, T4, M10 and M11 are planned or unsettled, so no mission uses them yet.
 - **S4 attachments (I, S, R)**, **M9 hints (I, S, R)**: for later; the feature hasn't landed.
 - **M8 Mythos at people (I, S, R)**: waits until the rule that Mythos's clues are hearsay (M10) is on main.
 - **F4 token file (I, S, R)**: tokens come as a favour's reward there.
+- **O2 parts that hide (I, S, R)**: hasn't landed, and nothing there needs it yet.
+- **C1 blocking (I, S, R)**: held until the owner has tried it.
