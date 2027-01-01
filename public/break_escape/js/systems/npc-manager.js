@@ -3329,8 +3329,7 @@ export default class NPCManager {
     // holdWhileGlobal: the event happened while the hold global is on (the HaX jam, m10). Wait for it to clear instead of
     // firing or being dropped. Nothing is counted or written here: it counts, persists and sets its globals only when it
     // runs at release, through this same path (a stale one is dropped and leaves the mapping unspent).
-    // A reconcile is never held: the saved row drops the marker, and the release would show its message
-    if (config.holdWhileGlobal && !eventData?._reconcile && !eventData?._globalHoldRelease && !eventData?._endingConfirmed && this._skipGlobalSet(config.holdWhileGlobal)) {
+    if (config.holdWhileGlobal && !eventData?._globalHoldRelease && !eventData?._endingConfirmed && this._skipGlobalSet(config.holdWhileGlobal)) {
       this._holdForGlobal(npcId, eventPattern, config, eventData, check.eventKey);
       return;
     }
