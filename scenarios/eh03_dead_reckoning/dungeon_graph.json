@@ -159,6 +159,12 @@
       "optional": false
     },
     {
+      "id": "lock_case_conor",
+      "label": "Conor's document case<br/>Lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "lock_bunk_drawer_luis",
       "label": "Luis's bunk drawer<br/>Key lock",
       "kind": "lock",
@@ -535,6 +541,11 @@
     {
       "from": "cabin_conor",
       "to": "lock_bunk_drawer_conor",
+      "soft": false
+    },
+    {
+      "from": "cabin_conor",
+      "to": "lock_case_conor",
       "soft": false
     },
     {
