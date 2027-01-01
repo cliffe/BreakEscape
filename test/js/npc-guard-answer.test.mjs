@@ -1,4 +1,4 @@
-// Answering a counter-jab's "!" and the open beat after a guard drops. Real NPCCombat and PlayerCombat.attack() (queueing,
+// "Red means stop, ! means hit": answering a counter-jab, a guard held by a press on red, and the open beat after a drop. Real NPCCombat and PlayerCombat.attack() (queueing,
 // cooldowns, punch animations of 250 ms jab and 500 ms cross), on a clock that advances one frame at a time.
 // Run with: node test/js/npc-guard-answer.test.mjs
 import test from 'node:test';
@@ -131,72 +131,171 @@ test('Light throws no counter, so there is no "!" to answer', () => {
   }
 });
 
-test('after a press just before the "!", a second press 150 ms or more after it still breaks the guard', () => {
+const C = COMBAT_CONFIG.npc;
+/** Cover up and punch into it once; returns once that punch has landed and turned the shield red. */
+function toRed(opts) {
+  coverUp(opts);
+  press();
+  while (!combat.shieldRedAt.has(N)) { assert.ok(clock < 10000, 'the shield turns red'); step(); }
+  return combat.shieldRedAt.get(N);
+}
+const until = (t) => { while (clock < t) step(); };
+const toBang = () => { while (!counter()) { assert.ok(clock < 10000, 'a counter comes'); step(); } return counter().startedAt; };
+
+test('red lasts at least counterRedMinMs before the "!", however late the punch into the guard', () => {
   for (const rate of [20, 60, 144]) {
     for (const difficulty of DIALS) {
-      for (const early of [20, 80, 140]) {
-        for (const after of difficulty === 'standard' ? [150, 250, 400] : [150, 250]) {
-          assert.equal(answer(after, { difficulty, rate, early }), true, `${difficulty} early ${early} after ${after} at ${rate} fps`);
-          assert.equal(lost, 0);
-        }
+      for (const wait of [0, 100, 200, 300, 350, 400]) {
+        coverUp({ difficulty, rate });
+        run(wait);
+        press();
+        while (!combat.shieldRedAt.has(N) && !counter() && clock < 8000) step();
+        if (!combat.shieldRedAt.has(N)) continue; // the guard had dropped before it landed
+        const redAt = combat.shieldRedAt.get(N);
+        const gap = toBang() - redAt;
+        assert.ok(gap >= C.counterRedMinMs - 1e-6, `${difficulty} wait ${wait} at ${rate} fps: ${gap}`);
+        assert.ok(C.counterRedMinMs - C.counterRedGraceMs >= 350);
       }
     }
   }
 });
 
-test('the press before the "!" is no answer on its own, nor one pressed under 150 ms after it, nor a burst', () => {
-  for (const difficulty of DIALS) {
-    toCounter({ difficulty, early: 80 });
-    assert.equal(counter().spoiled, true, difficulty);
-    run(1500);
-    assert.equal(breaks(), 0, difficulty);
-    assert.equal(answer(50, { difficulty, early: 80 }), false, difficulty);
-    toCounter({ difficulty, early: 80 });
-    run(40); press(); run(120); press(); run(120); press(); run(1500); // three presses in the wind-up
-    assert.equal(breaks(), 0, difficulty);
+test('presses before red, or within counterRedGraceMs of it, are forgiven: the "!" can still be answered', () => {
+  for (const rate of [20, 60, 144]) {
+    for (const difficulty of DIALS) {
+      for (const late of [0, 100, 150]) {
+        const redAt = toRed({ difficulty, rate });
+        until(redAt + late);
+        press();
+        const bang = toBang();
+        assert.equal(counter().held, false, `${difficulty} ${late} ms at ${rate} fps`);
+        until(bang + 150);
+        press();
+        run(1500);
+        assert.equal(breaks(), 1, `${difficulty} ${late} ms at ${rate} fps`);
+        assert.equal(lost, 0);
+      }
+    }
   }
 });
 
-test('only the first punch thrown after the "!" can break it', () => {
+test('a press on red after the grace holds the guard: the counter comes, and no punch breaks it', () => {
+  for (const rate of [20, 60, 144]) {
+    for (const difficulty of DIALS) {
+      for (const late of [210, 300, 450]) {
+        const redAt = toRed({ difficulty, rate });
+        const held = [];
+        window.eventDispatcher = { emit: (n) => { if (n === 'npc_guard_held') held.push(clock); } };
+        until(redAt + late);
+        press();
+        assert.equal(held.length, 1, `${difficulty} ${late} ms at ${rate} fps: heard at the press`);
+        const bang = toBang();
+        assert.equal(counter().held, true);
+        until(bang + 150);
+        press();
+        run(1500);
+        assert.equal(breaks(), 0, `${difficulty} ${late} ms at ${rate} fps`);
+        assert.ok(lost > 0, 'the counter lands');
+        assert.equal(held.length, 1, 'said once');
+      }
+    }
+  }
+});
+
+test('a held guard does not break under strain either; an unheld one does', () => {
+  for (const difficulty of DIALS) {
+    for (const hold of [false, true]) {
+      const redAt = toRed({ difficulty });
+      if (hold) { until(redAt + 250); combat.notePress(clock); }
+      for (let i = 0; i < 3; i++) combat.guardIntake(N, 'cross', { pressedAt: 0 });
+      assert.equal(breaks(), hold ? 0 : 1, `${difficulty} held ${hold}`);
+    }
+  }
+});
+
+test('the hold is for that guard only: the next one starts clean', () => {
+  const redAt = toRed();
+  until(redAt + 300);
+  press();
+  toBang();
+  run(6000);
+  assert.equal(combat.guardHeld.size, 0);
+  assert.equal(combat.shieldRedAt.size, 0);
+  assert.equal(combat.isGuardHeld(N), false);
+});
+
+test('after the "!", a press under counterAnswerAfterMs does not count; the first one after that does', () => {
+  for (const rate of [20, 60, 144]) {
+    for (const difficulty of DIALS) {
+      toCounter({ difficulty, rate });
+      const bang = counter().startedAt;
+      until(bang + 20);
+      press();
+      run(1500);
+      assert.equal(breaks(), 0, `${difficulty} early only at ${rate} fps`);
+      toCounter({ difficulty, rate });
+      const at = counter().startedAt;
+      until(at + 20);
+      combat.notePunchThrown(clock);
+      assert.equal(counter().answerPressedAt, undefined);
+      until(at + C.counterAnswerAfterMs);
+      combat.notePunchThrown(clock);
+      assert.equal(counter().answerPressedAt, clock);
+    }
+  }
+});
+
+test('only the first punch thrown for a press after the "!" can break it', () => {
   toCounter();
-  player.lastDirection = 'left';
   const real = pc.checkForHits;
   pc.checkForHits = () => { pc.checkForHits = real; }; // the first one misses
-  run(50); press(); run(420); press(); run(1500);
+  run(120); press(); run(420); press(); run(1500);
   assert.equal(breaks(), 0);
 });
 
-test('mashing every 120 ms through the "!" never breaks a counter, and costs more health than reacting', () => {
-  const fight = (react, difficulty) => {
-    setup({ difficulty });
-    let next = 0, counters = 0, answered = 0, caught = 0, seen = null;
-    const original = combat.breakGuard.bind(combat);
-    combat.breakGuard = (id, o = {}) => { if (o.caught && counter()) caught++; return original(id, o); };
-    while (clock < 60000) {
-      const c = counter();
-      if (c && seen !== c.id) { seen = c.id; counters++; answered = c.startedAt + 250; }
-      if (!react) {
-        if (clock >= next) { press(); next = clock + 120; }
-      } else if (c || combat.counterOwed(N)) { // stop at the red shield, press 250 ms after the "!"
-        if (c && answered && clock >= answered) { press(); answered = 0; }
-      } else if (clock >= next) { press(); next = clock + 450; }
-      step();
-    }
-    return { counters, caught, lost, dealt: 1000 - hp };
-  };
+/** 60 s against one brawler. mash presses every `every` ms; react also stops on red and presses `after` ms after the "!";
+ *  wait stops while any shield is up and never answers a "!". */
+function fight(kind, difficulty, { every = 450, after = 250, rate = 60 } = {}) {
+  setup({ difficulty, rate });
+  let next = 0, counters = 0, answerAt = 0, seen = null, caught = 0;
+  const original = combat.breakGuard.bind(combat);
+  combat.breakGuard = (id, o = {}) => { if (o.caught && counter()) caught++; return original(id, o); };
+  const go = () => { press(); next = clock + every; };
+  while (clock < 60000) {
+    const c = counter();
+    if (c && seen !== c.id) { seen = c.id; counters++; answerAt = c.startedAt + after; }
+    if (kind === 'mash') { if (clock >= next) go(); }
+    else if (c || combat.counterOwed(N)) { if (kind === 'react' && c && answerAt && clock >= answerAt) { press(); answerAt = 0; } }
+    else if (kind === 'wait' && combat.reactiveGuardActive(N)) { /* waits */ }
+    else if (clock >= next) go();
+    step();
+  }
+  return { lost, dealt: 1000 - hp, counters, caught };
+}
+
+test('in 60 s, mashing costs at least 1.4 times the health of reacting, and reacting beats waiting', () => {
   for (const difficulty of DIALS) {
-    const mash = fight(false, difficulty);
-    const react = fight(true, difficulty);
-    console.error(`${difficulty} mash ${JSON.stringify(mash)} react ${JSON.stringify(react)}`);
-    assert.equal(mash.caught, 0, difficulty);
-    assert.ok(react.counters > 0 && react.caught === react.counters, `${difficulty}: ${react.caught}/${react.counters}`);
-    assert.ok(mash.lost > react.lost, `${difficulty}: ${mash.lost} vs ${react.lost}`);
+    const react = fight('react', difficulty);
+    const slow = fight('react', difficulty, { after: 350 });
+    const wait = fight('wait', difficulty);
+    const row = (name, r) => console.error(`${difficulty} ${name}: lost ${r.lost} dealt ${r.dealt} counters ${r.counters} broken ${r.caught}`);
+    row('react 250', react); row('react 350', slow); row('wait', wait);
+    for (const r of [react, slow]) {
+      assert.ok(r.counters > 0 && r.caught === r.counters, `${difficulty}: ${r.caught}/${r.counters}`);
+      assert.ok(r.dealt >= wait.dealt * 1.1, `${difficulty}: ${r.dealt} vs ${wait.dealt}`);
+    }
+    for (const every of [120, 160, 200, 250]) {
+      const mash = fight('mash', difficulty, { every });
+      row(`mash ${every}`, mash);
+      assert.equal(mash.caught, 0, `${difficulty} ${every}`);
+      assert.ok(mash.lost >= 1.4 * react.lost, `${difficulty} ${every}: ${mash.lost} vs ${react.lost}`);
+    }
   }
 });
 
 test('a guard dropped with no counter leaves the fighter open for a while: no swing, no cover-up, and it shows', () => {
   for (const rate of [20, 60, 144]) {
-    for (const [difficulty, ms] of [['story', 700], ['standard', 500], ['hard', 350]]) {
+    for (const [difficulty, ms] of [['story', 700], ['standard', 400], ['hard', 350]]) {
       setup({ difficulty, rate });
       const events = [];
       window.eventDispatcher = { emit: (n, d) => events.push([n, d]) };

@@ -179,6 +179,26 @@ test('a punch on the guard: a lockpick clink, higher each time, a spark that goe
   assert.equal(look.take('n'), null, 'read once');
 });
 
+test('held (pressed on red): the red shield swells, foot in place, and the clink sounds an octave down', () => {
+  const win = setup();
+  win.npcCombat.counterOwed = () => true;
+  win.npcCombat.isGuardHeld = () => false;
+  up();
+  hitEv(2);
+  const normal = played.at(-1);
+  const scales = [];
+  mark().g.setScale = (k) => scales.push(k);
+  const foot = mark().g.y + mark().h;
+  dispatcher.emit(E.NPC_GUARD_HELD, { npcId: 'n' });
+  assert.deepEqual(scales, [L.HELD_SCALE]);
+  assert.ok(Math.abs(mark().g.y + mark().h * L.HELD_SCALE - foot) <= 1, 'clear of the health bar still');
+  assert.deepEqual(played.at(-1), [L.CLINK_SOUND, L.HELD_CLINK_RATE, L.HELD_VOLUME]);
+  assert.ok(played.at(-1)[1] < normal[1] / 1.5, 'much lower than a normal block');
+  win.npcCombat.isGuardHeld = () => true;
+  hitEv(3);
+  assert.equal(played.at(-1)[1], L.HELD_CLINK_RATE, 'and stays low while it holds');
+});
+
 // ---- break -------------------------------------------------------------------
 
 test('guard broken: white flash, a shake, the heavy knock, and an amber cracked shield for the stagger', () => {

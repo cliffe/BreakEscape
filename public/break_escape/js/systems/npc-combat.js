@@ -116,6 +116,8 @@ export class NPCCombat {
     this.guardDroppedAt = new Map();     // npcId -> when a covered-up guard last dropped on its time or the player going idle
     this.counterDueAt = new Map();       // npcId -> when its guard dropped and a counter-jab is owed
     this.dropOpenUntil = new Map();      // npcId -> open until then after a guard dropped with no counter
+    this.shieldRedAt = new Map();        // npcId -> when its shield turned red (a counter owed)
+    this.guardHeld = new Set();          // npcIds pressed on red: nothing breaks that guard or its counter
     this.strain = new Map();             // npcId -> { value, lastAddAt }
     this.doublePunchUntil = new Map();   // npcId -> the next punch does double damage until this time (after a guard break)
     this.events = new Map();             // npcId -> { guardsRaised, guardedHits, guardBreaks, counters } (debug counters)
@@ -461,6 +463,7 @@ export class NPCCombat {
     this.guardRaisedAt.delete(npcId);
     this.guardHits.delete(npcId);
     this.guardHitsBase.delete(npcId);
+    if (counter !== true) this.forgetRed(npcId);
     if (reason === 'time' || reason === 'idle') this.guardDroppedAt.set(npcId, droppedAt);
     if (!this.styleFor(npcId).guards) this.strain.delete(npcId);
     const openMs = counter !== true && (reason === 'time' || reason === 'idle') ? this.openAfterDrop(npcId, droppedAt) : 0;
@@ -505,11 +508,9 @@ export class NPCCombat {
     const style = this.styleFor(npcId);
     this.hitsSinceSwing.set(npcId, (this.hitsSinceSwing.get(npcId) || 0) + 1);
     // Caught dropping: the punch that answers a counter-jab's "!" (any kind, notePunchThrown) landing before the counter
-    // does, or a cross just as a guard drops with no counter owed, breaks the guard (full damage, then the stagger and double)
+    // does, unless the guard is holding (a press on red, notePress), or a cross just as a guard drops with no counter owed, breaks the guard (full damage, then the stagger and double)
     const rec = this.attacks.get(npcId);
-    // After a press just before the "!", the answer counts only if it is one of at most two presses in the wind-up (mashing)
-    const answered = rec?.kind === 'counter' && rec.answerPressedAt !== undefined && opts.pressedAt === rec.answerPressedAt &&
-      !(rec.spoiled && (window.playerCombat?.pressCountSince?.(rec.startedAt) ?? 0) > 2);
+    const answered = rec?.kind === 'counter' && !rec.held && rec.answerPressedAt !== undefined && opts.pressedAt === rec.answerPressedAt;
     const justDropped = kind === 'cross' && !rec && !this.counterDueAt.has(npcId) &&
       now - (this.guardDroppedAt.get(npcId) ?? -Infinity) <= COMBAT_CONFIG.npcGuard.caughtAfterDropMs;
     if ((answered || justDropped) && this.guardRowFor(npcId)) {
@@ -541,7 +542,8 @@ export class NPCCombat {
     if (reactive) this.guardHits.set(npcId, count);
     // A punch pressed before the shield rose (a queued one) was never a choice to punch into it: it earns no counter
     if (reactive && !raised && opts.pressedAt < this.guardRaisedAt.get(npcId)) this.guardHitsBase.set(npcId, (this.guardHitsBase.get(npcId) || 0) + 1);
-    if (value >= limit) {
+    if (reactive) this.turnRed(npcId, now);
+    if (value >= limit && !this.guardHeld.has(npcId)) {
       this.strain.delete(npcId);
       this.breakGuard(npcId);
       return { guarded: true, scale, broke: true, raised };
@@ -651,6 +653,7 @@ export class NPCCombat {
     this.guardRaisedAt.set(npcId, now);
     this.guardHits.set(npcId, 0);
     this.guardHitsBase.set(npcId, hitsInRaise);
+    this.forgetRed(npcId);
     this.guardDroppedAt.delete(npcId);
     this.reactiveGuardCooldownUntil.set(npcId, now + row.cooldownMs);
     this.countEvent(npcId, 'guardsRaised');
@@ -701,6 +704,7 @@ export class NPCCombat {
     this.guardHits.delete(npcId);
     this.guardHitsBase.delete(npcId);
     this.counterDueAt.delete(npcId);
+    this.forgetRed(npcId);
     this.emitGuard(CombatEvents.NPC_GUARD_BROKEN, { npcId, caught });
     this.countEvent(npcId, 'guardBreaks');
     if (this.attacks.has(npcId)) this.cancelAttack(npcId, 'guardBreak');
@@ -736,6 +740,38 @@ export class NPCCombat {
     if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) return false;
     if (this.guardRowFor(npcId)?.counter !== true || !((this.guardHits.get(npcId) || 0) > (this.guardHitsBase.get(npcId) || 0))) return false;
     return now - Math.min(until, this.guardIdleAt(npcId)) <= windowMs;
+  }
+
+  /**
+   * The punch just taken may have turned the shield red: note when, and keep the guard up long enough after it
+   * (counterRedMinMs) for a player to see red and stop before the "!".
+   */
+  turnRed(npcId, now) {
+    if (this.shieldRedAt.has(npcId) || !this.counterOwed(npcId)) return;
+    this.shieldRedAt.set(npcId, now);
+    this.reactiveGuardUntil.set(npcId, Math.max(this.reactiveGuardUntil.get(npcId) ?? now, now + COMBAT_CONFIG.npc.counterRedMinMs));
+  }
+
+  forgetRed(npcId) {
+    this.shieldRedAt.delete(npcId);
+    this.guardHeld.delete(npcId);
+  }
+
+  /** Is this guard holding because the player pressed on red? */
+  isGuardHeld(npcId) {
+    return this.guardHeld.has(npcId) || this.attacks.get(npcId)?.held === true;
+  }
+
+  /**
+   * The player pressed attack at `pressedAt` (scene time). "Red means stop": a press made counterRedGraceMs or more
+   * after a shield turned red, before its "!", makes that guard hold.
+   */
+  notePress(pressedAt) {
+    for (const [npcId, redAt] of this.shieldRedAt) {
+      if (this.guardHeld.has(npcId) || pressedAt - redAt < COMBAT_CONFIG.npc.counterRedGraceMs || !this.counterOwed(npcId)) continue;
+      this.guardHeld.add(npcId);
+      this.emitGuard(CombatEvents.NPC_GUARD_HELD, { npcId });
+    }
   }
 
   /**
@@ -843,6 +879,7 @@ export class NPCCombat {
     this.coverChecked.delete(npcId);
     this.guardDroppedAt.delete(npcId);
     this.dropOpenUntil.delete(npcId);
+    this.forgetRed(npcId);
     this.strain.delete(npcId);
     this.resetGlancing(npcId);
     this.attackTokens.release(npcId);
@@ -1327,13 +1364,14 @@ export class NPCCombat {
       // fine while phases don't change fightStyle or poise.
       attackDamage: state?.attackDamage, attackRange: state?.attackRange };
     if (answer) {
-      // Only a punch thrown for a press made after the "!" can break the guard, and only the first such punch
-      // (spoiled: a press just before the "!", so see notePunchThrown and guardIntake)
-      rec.spoiled = answer.spoiled;
+      // Only the first punch thrown for a press made counterAnswerAfterMs or more after the "!" can break the guard,
+      // and none can if the player pressed on red (notePress)
+      rec.held = this.guardHeld.has(npcId);
       rec.expectedSwingMs = answer.swingMs;
       rec.answerPressedAt = undefined;
     }
     this.attacks.set(npcId, rec);
+    this.forgetRed(npcId); // the "!" has taken the red shield's place
     this.countOutcome(npcId, 'started');
 
     // Play attack animation after windup, unless the attack was called off meanwhile
@@ -1354,9 +1392,8 @@ export class NPCCombat {
 
   /**
    * A counter-jab's wind-up: the row's counterWindupMs, stretched so that a punch pressed counterAnswerMs after the "!"
-   * (or as soon as the player's last punch lets one be thrown) lands before the counter does. spoiled: there was a press
-   * in the last counterSpoilMs before the "!", which may be mashing (a stricter answer, the same wind-up).
-   * Returns { windupMs, swingMs, spoiled }.
+   * (or as soon as the player's last punch lets one be thrown) lands before the counter does.
+   * Returns { windupMs, swingMs }.
    */
   counterWindupFor(npcId, npcSprite) {
     const cfg = COMBAT_CONFIG.npc;
@@ -1366,22 +1403,20 @@ export class NPCCombat {
     const own = anims ? anims.get?.(this.attackAnimKeyFor(npcId, npcSprite, 'counter'))?.duration : undefined;
     const swingMs = typeof own === 'number' && own > 0 ? own : COMBAT_CONFIG.player.punchAnimationDuration;
     const pc = window.playerCombat;
-    const now = this.sceneNow();
-    const spoiled = pc?.pressedBetween?.(now - cfg.counterSpoilMs, now) === true;
-    if (!row) return { windupMs: base, swingMs, spoiled };
+    if (!row) return { windupMs: base, swingMs };
     const pressBy = Math.max(row.counterAnswerMs, pc?.recoveryLeftMs?.() ?? 0);
     const hitMs = pc?.hitDelayMs?.() ?? COMBAT_CONFIG.player.punchAnimationDuration;
-    return { windupMs: Math.max(base, Math.round(pressBy + hitMs + cfg.counterAnswerMarginMs - swingMs)), swingMs, spoiled };
+    return { windupMs: Math.max(base, Math.round(pressBy + hitMs + cfg.counterAnswerMarginMs - swingMs)), swingMs };
   }
 
   /**
-   * The player has thrown a punch for the press made at `pressedAt` (scene time): the first one after a "!" is its answer.
-   * With a press just before the "!", the answer must be pressed at least counterSpoilMs after it.
+   * The player has thrown a punch for the press made at `pressedAt` (scene time): the first one pressed
+   * counterAnswerAfterMs or more after a "!" is its answer.
    */
   notePunchThrown(pressedAt) {
     if (pressedAt === undefined) return;
     for (const rec of this.attacks.values()) {
-      const from = rec.startedAt + (rec.spoiled ? COMBAT_CONFIG.npc.counterSpoilMs : 0);
+      const from = rec.startedAt + COMBAT_CONFIG.npc.counterAnswerAfterMs;
       if (rec.kind === 'counter' && rec.answerPressedAt === undefined && pressedAt >= from) rec.answerPressedAt = pressedAt;
     }
   }

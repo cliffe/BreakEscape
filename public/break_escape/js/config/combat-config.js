@@ -116,8 +116,10 @@ export const COMBAT_CONFIG = {
     reactiveGuardCooldownMs: 3000,        // at most one reactive guard per this long
     reactiveGuardDamageScale: 0.25,       // share of a punch that gets through a reactive guard
     counterWindupMs: 400,                 // the counter-jab's wind-up
-    // Answering a counter's "!" (npc-combat.js counterWindupFor): a press after it breaks the guard if its punch lands first
-    counterSpoilMs: 150,                  // after a press this soon before the "!", only one pressed this long after it counts, and at most two presses
+    // "Red means stop, ! means hit" (npc-combat.js notePress, notePunchThrown)
+    counterRedGraceMs: 200,               // presses this soon after the shield turns red are forgiven
+    counterRedMinMs: 550,                 // the guard stays up at least this long after turning red (grace + 350 ms to stop)
+    counterAnswerAfterMs: 100,            // after the "!", the first press this long after it or later answers it
     counterAnswerMarginMs: 100,           // allowance for frame steps on top of the press time and the punch's hit delay
     counterDamageScale: 2.0,              // times the NPC's attackDamage
     counterWindowMs: 500,                 // a counter-jab not started within this long of the guard dropping is forgotten
@@ -168,7 +170,7 @@ export const COMBAT_CONFIG = {
     // cover-ups, average 7.9 s, good 7.2 s / 6.6 HP / 1 cover-up. hard is not yet tuned: less gets through than on Normal, and it
     // is held at least as long.
     light:    { afterHits: 3, skipEvery: 2, cycleMaxMs: 5000, cooldownMs: 0, holdMs: 700, extendMs: 0,   holdMaxMs: 700,  guardDamageScale: 0.25, counter: false, counterWindupMs: 400, counterAnswerMs: 550, openAfterDropMs: 700, counterDamageScale: 1,   breakAtReactive: 30 },
-    standard: { afterHits: 2, skipEvery: 3, cycleMaxMs: 3000, cooldownMs: 0, holdMs: 700, extendMs: 400, holdMaxMs: 2200, guardDamageScale: 0.15, counter: true,  counterWindupMs: 500, counterAnswerMs: 420, openAfterDropMs: 500, counterDamageScale: 1.5, breakAtReactive: 70 },
+    standard: { afterHits: 2, skipEvery: 3, cycleMaxMs: 3000, cooldownMs: 0, holdMs: 700, extendMs: 400, holdMaxMs: 2200, guardDamageScale: 0.15, counter: true,  counterWindupMs: 500, counterAnswerMs: 420, openAfterDropMs: 400, counterDamageScale: 1.5, breakAtReactive: 70 },
     hard:     { afterHits: 2, skipEvery: 0, cycleMaxMs: 2500, cooldownMs: 0, holdMs: 700, extendMs: 400, holdMaxMs: 2400, guardDamageScale: 0.10, counter: true,  counterWindupMs: 450, counterAnswerMs: 280, openAfterDropMs: 350, counterDamageScale: 2.0, breakAtReactive: 80 }
   },
   // Hit-stop: the sprite's animation holds still for this long on a landed punch (never body velocity)

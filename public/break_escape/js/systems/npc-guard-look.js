@@ -5,6 +5,7 @@
  *    npc-behavior.js showGuardPose, polled each frame while isGuarding)
  *  - counter owed: the shield is red, with spikes and a "!", from the first punch into a guard that will counter until
  *    the counter's wind-up starts or it is called off (npcCombat.counterOwed); grey means none is owed
+ *  - held (pressed on red): the red shield swells and the clink sounds an octave down; no "!" answer breaks it
  *  - hit: a clink (a lockpick sound pitched well up, higher with each punch on the same guard) and a small spark
  *    where the fist met the guard; no blood, no hurt flash, no shake (the number is left to player-combat.js)
  *  - dropped with no counter: a small yellow down-arrow (no motion, its own shape) for as long as the fighter is left open
@@ -32,6 +33,9 @@ export const BREAK_CLICK_RATE = 0.55;
 export const CLINK_STEP = 0.08;
 export const CLINK_MAX_RATE = 2.1;
 export const CLINK_VOLUME = 0.3;    // quieter than a punch that lands (hit_impact plays at 0.35)
+export const HELD_CLINK_RATE = 0.8; // the clink an octave down: the guard is holding (pressed on red)
+export const HELD_VOLUME = 0.6;
+export const HELD_SCALE = 1.6;      // and the red shield swells until the "!"
 export const MARK_CELL = 2;          // world px per mark pixel (the shield is 20 px tall, like the 21 px "!")
 export const MARK_LIFT = 58;         // over the sprite's centre: the shield's foot clears the top of the health bar (y - 47)
 export const MARK_DEPTH = 900;
@@ -149,6 +153,7 @@ export class NPCGuardLook {
     };
     on(CombatEvents.NPC_GUARD_UP, (d) => this.onUp(d));
     on(CombatEvents.NPC_GUARD_HIT, (d) => this.onHit(d));
+    on(CombatEvents.NPC_GUARD_HELD, (d) => this.onHeld(d));
     on(CombatEvents.NPC_GUARD_DROPPED, (d) => this.onDropped(d));
     on(CombatEvents.NPC_GUARD_BROKEN, (d) => this.onBroken(d));
     on(CombatEvents.NPC_KO, (d) => this.clear(d?.npcId));
@@ -178,12 +183,28 @@ export class NPCGuardLook {
     const npcId = d?.npcId;
     if (!npcId) return;
     this.handled.set(npcId, 'hit');
-    this.win?.soundManager?.play?.(CLINK_SOUND, { rate: clinkRate(d.count), volume: CLINK_VOLUME });
+    const held = this.win?.npcCombat?.isGuardHeld?.(npcId) === true;
+    this.win?.soundManager?.play?.(CLINK_SOUND, held
+      ? { rate: HELD_CLINK_RATE, volume: HELD_VOLUME }
+      : { rate: clinkRate(d.count), volume: CLINK_VOLUME });
     const sprite = this.spriteOf(npcId);
     if (sprite && sprite.active !== false) this.spark(sprite);
     const mark = this.marks.get(npcId);
     if (mark?.kind === 'guard') this.redraw(npcId, mark, this.owed(npcId));
     this.maybeTip();
+  }
+
+  /** The player pressed on red: the guard will hold. */
+  onHeld(d) {
+    const npcId = d?.npcId;
+    if (!npcId) return;
+    this.win?.soundManager?.play?.(CLINK_SOUND, { rate: HELD_CLINK_RATE, volume: HELD_VOLUME });
+    const mark = this.marks.get(npcId);
+    if (mark?.kind !== 'guard') return;
+    this.redraw(npcId, mark, true);
+    mark.scale = HELD_SCALE;
+    mark.g.setScale?.(HELD_SCALE);
+    this.place(npcId, mark);
   }
 
   /** The guard dropped: its shield goes, unless a counter is owed, when it stays red until the counter starts. */
@@ -211,6 +232,7 @@ export class NPCGuardLook {
     mark.g.destroy?.();
     mark.g = g;
     mark.owed = owed;
+    if (mark.scale) g.setScale?.(mark.scale);
     this.place(npcId, mark);
   }
 
@@ -276,8 +298,9 @@ export class NPCGuardLook {
 
   place(npcId, mark) {
     const s = mark.sprite;
-    const x = Math.round(s.x - mark.w / 2);
-    const y = Math.round(s.y - MARK_LIFT - overheadLift(s) - mark.h / 2);
+    const k = mark.scale || 1; // a swollen shield keeps its foot where it was, clear of the health bar
+    const x = Math.round(s.x - (mark.w * k) / 2);
+    const y = Math.round(s.y - MARK_LIFT - overheadLift(s) + mark.h / 2 - mark.h * k);
     mark.g.setPosition?.(x, y);
     // The "!" of a wind-up takes the same spot; a shield never sits on it
     const telegraph = this.win?.attackTelegraph?.isActive?.(npcId) === true;

@@ -201,10 +201,20 @@ test('left alone it drops after holdMs; punched it holds longer; never past hold
 
   setup(tough);
   coldRaise();
+  scene.tick(row.holdMs - 200);
+  hit('jab');
+  scene.tick(200 + row.extendMs - 1);
+  assert.equal(up(), true, 'one punch adds extendMs');
+  scene.tick(1);
+  assert.equal(up(), false);
+
+  // The punch that turns the shield red late on: the guard stays up counterRedMinMs from it
+  setup(tough);
+  coldRaise();
   scene.tick(row.holdMs - 100);
   hit('jab');
-  scene.tick(100 + row.extendMs - 1);
-  assert.equal(up(), true, 'one punch adds extendMs');
+  scene.tick(COMBAT_CONFIG.npc.counterRedMinMs - 1);
+  assert.equal(up(), true, 'red for long enough to see it');
   scene.tick(1);
   assert.equal(up(), false);
 

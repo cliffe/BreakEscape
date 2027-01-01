@@ -368,6 +368,7 @@ export class PlayerCombat {
   notePress() {
     this.pressLog.push({ seq: ++this.pressSeq, t: this.sceneNow() });
     if (this.pressLog.length > 12) this.pressLog.shift();
+    window.npcCombat?.notePress?.(this.pressLog.at(-1).t); // pressing on a red shield makes that guard hold
   }
 
   /** The lone-press window (ms): the scenario's combat.lonePressMs, else the dial's column. */
@@ -825,16 +826,6 @@ export class PlayerCombat {
   /** Ms before the last punch lets another be thrown. */
   recoveryLeftMs() {
     return this.lastPunchTime ? Math.max(0, this.recoveryAfterLastPunch() - (Date.now() - this.lastPunchTime)) : 0;
-  }
-
-  /** Was attack pressed in [from, to) (scene time)? */
-  pressedBetween(from, to) {
-    return this.pressLog.some((e) => e.t >= from && e.t < to);
-  }
-
-  /** How many times attack has been pressed since `from` (scene time). */
-  pressCountSince(from) {
-    return this.pressLog.filter((e) => e.t >= from).length;
   }
 
   /**
