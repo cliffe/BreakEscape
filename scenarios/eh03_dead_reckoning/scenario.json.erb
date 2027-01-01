@@ -1072,8 +1072,9 @@ v_adv_step = ->(key, test) {
 }
 # FR_SIGNOFF: a knock-out is settled a few seconds later (beaten or wronged), so until then s_adv_p is 1 and the wait
 # line shows in place of the advice. Each wait ends at the settle, or 20 s after the knock-out or after a load
-# (s_ko_waited_<s>, handler rows), so it never lasts for ever. Signing is never blocked.
-v_adv_pending = ->(s) { "globalVars.s_down_#{s} === true && globalVars.s_ko_waited_#{s} !== true && globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }
+# (s_ko_waited_<s>, handler rows), so it never lasts for ever. Signing is never blocked. Someone already revealed is
+# never settled by a knock-out (the server refuses it), so there is nothing to wait for.
+v_adv_pending = ->(s) { "globalVars.s_down_#{s} === true && globalVars.s_ko_waited_#{s} !== true && globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true && globalVars.pq_#{s}_revealed !== true" }
 v_adv_none = "globalVars.s_adv_p === 0 && #{v_crew_ids.map { |s| "globalVars.pq_#{s}_beaten !== true" }.join(' && ')}"
 v_adv_some = ->(test) { v_crew_ids.map { |s| "#{test} && globalVars.s_adv_p === 0 && globalVars.pq_#{s}_beaten === true" }.join(' || ') }
 v_sign_off = [

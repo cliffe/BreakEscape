@@ -80,6 +80,9 @@ module BreakEscape
         end
         # refused or failed settle: the timer ends it with nothing settled
         refute_includes one("s_down_#{s}" => true, "s_ko_waited_#{s}" => true, "pq_#{s}_lost" => true), WAIT
+        # already revealed: a knock-out settles nothing, so no wait
+        assert @data['globalVariables'].key?("pq_#{s}_revealed"), "pq_#{s}_revealed is not declared"
+        refute_includes one("s_down_#{s}" => true, "pq_#{s}_handed" => true, "pq_#{s}_revealed" => true), WAIT
       end
       refute_includes one({}), WAIT
     end
