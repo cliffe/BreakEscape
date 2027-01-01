@@ -259,8 +259,50 @@ module ValidateSocial
         issues.concat(target_factor_bias(ctx, t, where))
         issues.concat(target_replies(t, tpls, where))
         issues.concat(target_on_miss(ctx, t, tlist, where))
+        issues.concat(target_near_threshold(ctx, t, where))
       end
       issues
+    end
+
+    # SE-B: nearThreshold, the opt-in near-miss band for a linked page (phish-rules.js isNearPage),
+    # and its reply replies.missWeakPage. The band sits under the page's linkThreshold, which each
+    # landingPages[].targets[<target id>] entry sets.
+    def self.target_near_threshold(ctx, t, where)
+      replies = t['replies'].is_a?(Hash) ? t['replies'] : {}
+      unless t.key?('nearThreshold')
+        return [] unless replies.key?('missWeakPage')
+
+        return [err("#{where}.replies.missWeakPage is set but the target has no nearThreshold, so no send can be a weak page")]
+      end
+
+      at = "#{where}.nearThreshold"
+      near = t['nearThreshold']
+      return [err("#{at} must be a number")] unless near.is_a?(Numeric)
+
+      issues = []
+      issues << err("#{at} is set on a target with a character; its on_email ink writes the reply, so the band would be ignored") if t['character']
+      issues << err("#{at} is set on a serverJudge target; the server judges it, so the band would be ignored") if t['serverJudge'] == true
+      issues << err("#{at} needs linkCredible in requiredFactors, or no send can miss on its page") unless list(t['requiredFactors']).include?('linkCredible')
+      limits = link_thresholds(ctx, t['id'])
+      if limits.empty?
+        issues << err("#{at} has no linkThreshold to compare with: no landingPages[].targets.#{t['id']} sets one")
+      else
+        limits.each do |page_id, limit|
+          next if near < limit
+
+          issues << err("#{at} #{near} is not under landingPages[#{page_id}].targets.#{t['id']}.linkThreshold #{limit}")
+        end
+      end
+      issues
+    end
+
+    # [page id, linkThreshold] for each landing page that sets a numeric linkThreshold for target_id.
+    def self.link_thresholds(ctx, target_id)
+      hash_list(ctx.social['landingPages']).filter_map do |page|
+        cfg = page['targets'].is_a?(Hash) ? page['targets'][target_id] : nil
+        limit = cfg.is_a?(Hash) ? cfg['linkThreshold'] : nil
+        [page['id'], limit] if limit.is_a?(Numeric)
+      end
     end
 
     # SE-A: replies.onMiss, a person's fixed habit on an opened email that did not land.

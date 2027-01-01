@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: SE reactions\n\nFive people at a print shop each get an odd email from you. Each deals with it in their own way. Everyone here is invented.",
+  "scenario_brief": "TEST: SE reactions\n\nSix people at a print shop each get an odd email from you. Each deals with it in their own way. Everyone here is invented.",
   "endGoal": "Test only: send each person an email that they open but do not fall for, and see what they do.",
   "startRoom": "office",
   "startPosition": {
@@ -24,7 +24,11 @@
     "sr_hana_missed": false,
     "se_osint_state": {},
     "se_intel_facilities_form": false,
-    "se_intel_couriers_rota": false
+    "se_intel_couriers_rota": false,
+    "phish_ivy_mail_attempts": 0,
+    "sr_ivy_landed": false,
+    "sr_ivy_missed": false,
+    "se_intel_ivy_rota": false
   },
   "objectives": [
     {
@@ -63,6 +67,12 @@
           "title": "See what Hana does with an odd email",
           "type": "custom",
           "status": "active"
+        },
+        {
+          "taskId": "sr_see_ivy",
+          "title": "See what Ivy does with a page that nearly works",
+          "type": "custom",
+          "status": "active"
         }
       ]
     },
@@ -78,6 +88,12 @@
           "title": "Get anyone to fill in the parking form",
           "type": "custom",
           "status": "active"
+        },
+        {
+          "taskId": "sr_land_ivy",
+          "title": "Get Ivy to sign in through your rota page",
+          "type": "custom",
+          "status": "active"
         }
       ]
     }
@@ -90,7 +106,7 @@
       "sprite": "laptop1",
       "takeable": true,
       "laptopDesktop": true,
-      "observations": "Your own laptop: a browser and mail.",
+      "observations": "Your own laptop: a browser, mail and a page builder.",
       "contents": [
         {
           "id": "sr_lap_browser",
@@ -114,6 +130,19 @@
               "agency"
             ],
             "defaultAccount": "agency"
+          }
+        },
+        {
+          "id": "sr_lap_page_ivy",
+          "type": "notes",
+          "name": "Page builder: rota",
+          "takeable": true,
+          "laptopApp": {
+            "kind": "page-builder"
+          },
+          "minigameData": {
+            "landingPageId": "ivy_rota_page",
+            "targetId": "ivy_mail"
           }
         }
       ]
@@ -164,6 +193,15 @@
         "forms": {
           "first": "Hana",
           "full": "Hana Sato"
+        }
+      },
+      {
+        "id": "ivy",
+        "kind": "cast",
+        "address": "ivy@kestrel-print.example",
+        "forms": {
+          "first": "Ivy",
+          "full": "Ivy Okafor"
         }
       },
       {
@@ -229,6 +267,19 @@
             "kind": "distinctive"
           }
         ]
+      },
+      "ivy_rota": {
+        "text": "Ivy Okafor is waiting for Facilities to send the sign-in link for the new staff rota.",
+        "subject": "ivy",
+        "source": "post_rota",
+        "provides": [
+          {
+            "type": "document",
+            "value": "rota_link",
+            "label": "the rota sign-in link",
+            "kind": "distinctive"
+          }
+        ]
       }
     },
     "osint": {
@@ -259,6 +310,17 @@
                   "id": "post_couriers",
                   "text": "Reminder: Brightwater Couriers collect on Fridays. Have the boxes by the door.",
                   "fact": "couriers_rota"
+                }
+              ]
+            },
+            {
+              "person": "ivy",
+              "handle": "@ivy_o",
+              "posts": [
+                {
+                  "id": "post_rota",
+                  "text": "Still waiting on Facilities for the link to the new rota. Can't swap shifts until I can sign in.",
+                  "fact": "ivy_rota"
                 }
               ]
             }
@@ -307,6 +369,23 @@
       "ask_fill": {
         "part": "ask",
         "text": "Please fill it in today.",
+        "urgency": "low",
+        "slots": []
+      },
+      "pretext_link": {
+        "part": "pretext",
+        "text": "Here is {document} you asked for.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          }
+        ]
+      },
+      "ask_link": {
+        "part": "ask",
+        "text": "Please sign in through the link.",
         "urgency": "low",
         "slots": []
       }
@@ -634,6 +713,78 @@
             "sr_hana_landed": true
           }
         }
+      },
+      {
+        "id": "ivy_mail",
+        "address": "ivy@kestrel-print.example",
+        "displayName": "Ivy Okafor",
+        "subjects": [
+          {
+            "id": "s_rota",
+            "text": "Your rota sign-in",
+            "topic": "rota"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "rota"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "rota_link"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "facilities"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant",
+          "linkCredible"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_link",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_link"
+          ]
+        },
+        "expectedLink": {
+          "brandId": "kestrel_rota",
+          "realDomain": "kestrel-rota.example"
+        },
+        "nearThreshold": 45,
+        "replies": {
+          "landed": "Ivy: Got it, signing in to the rota now.",
+          "missNoPage": "Ivy: There's no link in this. Where's the rota?",
+          "missWrongAddress": "Ivy: That isn't the rota site's address.",
+          "missWeakPage": "Ivy: I clicked the link, but the sign-in page looked a bit off, so I closed it before typing anything. I'll wait for the proper one.",
+          "onMiss": {
+            "habit": "ask",
+            "setGlobal": "sr_ivy_missed",
+            "line": "Ivy: Is this from Facilities? I wasn't sure about it."
+          }
+        },
+        "outcome": {
+          "setGlobal": {
+            "sr_ivy_landed": true
+          }
+        }
       }
     ],
     "mailClient": {
@@ -703,9 +854,108 @@
           ],
           "role": "Print shop staff",
           "targetId": "hana_mail"
+        },
+        {
+          "id": "ivy",
+          "person": "ivy",
+          "name": "Ivy Okafor",
+          "addresses": [
+            "ivy@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "targetId": "ivy_mail"
+        }
+      ],
+      "payloadKit": [
+        {
+          "id": "kit_ivy_page",
+          "label": "sign-in page",
+          "kind": "link",
+          "landingPageId": "ivy_rota_page"
         }
       ]
-    }
+    },
+    "landingPages": [
+      {
+        "id": "ivy_rota_page",
+        "points": {
+          "padlock": 0
+        },
+        "title": "Rota sign-in",
+        "profile": "student",
+        "linkText": "kestrel-rota.example/signin",
+        "targets": {
+          "ivy_mail": {
+            "linkThreshold": 60,
+            "minDomainTier": 2
+          }
+        },
+        "brands": [
+          {
+            "id": "kestrel_rota",
+            "name": "Kestrel Rota",
+            "look": "generic",
+            "realDomain": "kestrel-rota.example",
+            "realFields": [
+              "email",
+              "password"
+            ],
+            "decoyWords": [
+              "kestrel-rotas"
+            ],
+            "domains": [
+              {
+                "id": "d_rota_real",
+                "domain": "kestrel-rota.example",
+                "trick": "exact",
+                "tier": 3
+              },
+              {
+                "id": "d_rota_look",
+                "domain": "kestrel-rotas.example",
+                "trick": "subdomain",
+                "tier": 2
+              }
+            ]
+          }
+        ],
+        "pretext": {
+          "brandId": "kestrel_rota",
+          "purposeId": "p_rota",
+          "facts": [
+            "ivy_rota"
+          ]
+        },
+        "fields": [
+          "email",
+          "password",
+          "one_time_code",
+          "card_number"
+        ],
+        "purposes": [
+          {
+            "id": "p_rota",
+            "label": "See your shifts"
+          },
+          {
+            "id": "p_reset",
+            "label": "Reset your password"
+          }
+        ],
+        "capture": {
+          "address": "ivy.okafor@kestrel-rotas.example",
+          "secret": "Rota-Ivy-4410",
+          "note": "Ivy typed her work sign-in into the rota page."
+        },
+        "strings": {
+          "purposePass": "The page offers what Ivy is waiting for: her shifts.",
+          "purposePartial": "The page is for the rota, but not for the thing Ivy is waiting on.",
+          "purposeFail": "Nothing on this page matches what Ivy expects from the rota.",
+          "defDomainTier2": "The address adds a letter to the rota site's real one. Check the part before .example.",
+          "defDomainTier3": "This is the rota site's real address."
+        }
+      }
+    ]
   },
   "rooms": {
     "office": {
@@ -759,6 +1009,13 @@
               "onceOnly": true,
               "cooldown": 0,
               "completeTask": "sr_see_hana"
+            },
+            {
+              "eventPattern": "global_variable_changed:sr_ivy_missed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "sr_see_ivy"
             }
           ]
         },
@@ -809,6 +1066,13 @@
               "onceOnly": true,
               "cooldown": 0,
               "completeTask": "sr_land_any"
+            },
+            {
+              "eventPattern": "global_variable_changed:sr_ivy_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "sr_land_ivy"
             }
           ]
         }

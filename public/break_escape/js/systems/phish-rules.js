@@ -116,7 +116,10 @@ export const CANONICAL = Object.freeze({
     redFlag: "Link destination doesn't match the real site (look-alike domain)",
     missing: Object.freeze({ fail: "There's no page behind that link." }),
     // A page built for somebody else (linkInfo.wrongPerson): the checklist line, said plainly.
-    wrongPerson: Object.freeze({ fail: 'This page was made for somebody else, not this person.' })
+    wrongPerson: Object.freeze({ fail: 'This page was made for somebody else, not this person.' }),
+    // SE-B: a page in the target's near band (nearThreshold): they opened it, got as far as the
+    // password box, then something put them off. Says they were close, not what to fix.
+    weakPage: Object.freeze({ fail: 'The page nearly had me, but something about it put me off before I typed my password.' })
   })
 });
 
@@ -516,8 +519,32 @@ function isWrongPersonLink(message) {
 }
 
 /**
- * Why a link failed ('' when it did not): noPage, wrongPerson, wrongService or wrongAddress
- * (P6-2), in that order of precedence.
+ * SE-B: the target's nearThreshold, or null when it has none or the runtime ignores it (a
+ * `character` target writes its reply in ink; a `serverJudge` target is judged by the server).
+ */
+function nearThresholdOf(target) {
+  if (!target || isStr(target.character) || target.serverJudge === true) return null;
+  const n = target.nearThreshold;
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+}
+
+/**
+ * SE-B: whether a failed link is a page in the target's near band: its score is at or above
+ * nearThreshold and under the page's linkThreshold (meetsThreshold false). Only a page that
+ * passed its gates counts: a page that failed the careful-reader or brand gate was given away
+ * by its address or service whatever it scored, so wrongAddress stays the truthful cause.
+ */
+function isNearPage(target, message) {
+  const near = nearThresholdOf(target);
+  if (near === null) return false;
+  const info = message && message.linkInfo;
+  if (!info || typeof info !== 'object' || info.meetsThreshold === true || info.gatesPassed !== true) return false;
+  return typeof info.credibility === 'number' && info.credibility >= near;
+}
+
+/**
+ * Why a link failed ('' when it did not): noPage, wrongPerson, wrongService, weakPage (SE-B,
+ * only with nearThreshold) or wrongAddress (P6-2), in that order of precedence.
  */
 function linkCauseOf(target, message, linkState) {
   if (linkState === 'none') return 'noPage';
@@ -526,12 +553,13 @@ function linkCauseOf(target, message, linkState) {
   const brand = target && target.expectedLink && target.expectedLink.brandId;
   const used = message.linkInfo && message.linkInfo.brand;
   if (isStr(brand) && isStr(used) && used !== brand) return 'wrongService';
+  if (isNearPage(target, message)) return 'weakPage';
   return 'wrongAddress';
 }
 
 /**
  * P6-2 / P5-8 / P7-1: the target's reply for the cause of a link miss (replies.missNoPage,
- * missWrongPerson, missWrongService, missWrongAddress), or null. Shared by dataOnlyReply and
+ * missWrongPerson, missWrongService, missWeakPage, missWrongAddress), or null. Shared by dataOnlyReply and
  * the mail bridge's live reply, so both read the same rule ahead of the one generic
  * replies.missed. missWrongPerson falls back to DEFAULT_MISS_REPLIES when not authored.
  */
@@ -543,7 +571,10 @@ export function causeMissReply(target, result) {
   return key && isStr(DEFAULT_MISS_REPLIES[key]) ? DEFAULT_MISS_REPLIES[key] : null;
 }
 
-const MISS_KEY = Object.freeze({ noPage: 'missNoPage', wrongPerson: 'missWrongPerson', wrongService: 'missWrongService', wrongAddress: 'missWrongAddress' });
+const MISS_KEY = Object.freeze({
+  noPage: 'missNoPage', wrongPerson: 'missWrongPerson', wrongService: 'missWrongService',
+  weakPage: 'missWeakPage', wrongAddress: 'missWrongAddress'
+});
 
 /**
  * SE-A: what a person does with an odd email they opened (replies.onMiss.habit). Fixed per
@@ -689,6 +720,11 @@ export function evaluateMessage(target, message, ctx) {
         e.reply = pick(ownFail, CANONICAL.linkCredible.wrongPerson.fail);
         e.line = e.reply;
         e.redFlag = own && typeof own === 'object' && isStr(own.redFlag) ? own.redFlag : null;
+      } else if (state === 'fail' && linkCauseOf(target, message, 'fail') === 'weakPage') {
+        // SE-B: a near-miss page keeps the 'fail' state and its red flag (the address is still
+        // a look-alike) but the checklist says they were close, without naming what to fix.
+        e.reply = CANONICAL.linkCredible.weakPage.fail;
+        e.line = e.reply;
       }
       factors.push(e);
     }
@@ -760,7 +796,8 @@ export function evaluateMessage(target, message, ctx) {
     firstFail: failedRequired.length ? failedRequired[0].id : '',
     // P6-2 / P5-8: why the link failed, for a reply that names the cause: noPage (nothing
     // attached), wrongPerson (a page built for somebody else), wrongService (a page for a different brand than the target uses) or
-    // wrongAddress (the right service on an address that is not the target's own).
+    // weakPage (SE-B: a page scored in the target's near band, nearThreshold) or wrongAddress
+    // (the right service on an address that is not the target's own).
     linkCause: linkCauseOf(target, message, linkState),
     failCount: failedRequired.length,
     attachment: attachmentState,

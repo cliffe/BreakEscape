@@ -4,14 +4,14 @@
 
 TEST: SE reactions
 
-Five people at a print shop each get an odd email from you. Each deals with it in their own way. Everyone here is invented.
+Six people at a print shop each get an odd email from you. Each deals with it in their own way. Everyone here is invented.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 2 |
-| Total tasks | 6 (0 optional) |
+| Total tasks | 8 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 0 |
 | AND-gate convergences | 0 |
