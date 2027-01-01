@@ -505,6 +505,12 @@
     }
 }
 
+/* Wide and tall enough (1280x800): the Clone note shows whole above Start. One height on every tab still. */
+@media (min-width: 700px) and (min-height: 760px) {
+    .rogue-ap.device-frame { height: min(calc(100dvh - 32px), 720px); }
+    .laptop-app-framed .rogue-ap.device-frame { height: min(calc(100dvh - 88px), 720px); }
+}
+
 /* Large screens: the window drawn at a whole x2, the capture log's threshold (finding 37), from
    the laptop and in the world. zoom scales vw and vh too, hence the halves. */
 @media (min-width: 1600px) and (min-height: 960px) {
