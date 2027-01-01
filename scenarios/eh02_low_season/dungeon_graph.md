@@ -656,19 +656,20 @@ flowchart TD
   rc_room_16_drawers_126{"Chest of drawers"}
   rc_desk_grace_127[["Grace's desk"]]
   rc_grace_chest_note_128{"Note in the drawer"}
-  rc_case_label_129{"Label on a sample case"}
-  rc_room_17_drawers_130{"Chest of drawers"}
-  rc_room_17_chair_131{"Chair"}
-  rc_room_17_bed_132{"Bed"}
-  rc_room_17_bedside_133{"Bedside table"}
-  rc_tackle_key_134{"Little padlock key"}
-  rc_ot_colin_case_135{"Colin's open suitcase"}
-  rc_room_18_drawers_136{"Chest of drawers"}
-  rc_room_18_chair_137{"Chair"}
-  rc_room_18_bedside_138{"Bedside table"}
-  rc_room_18_bed_139{"Bed"}
-  rc_npc_figure_on_the_shingle_140("Figure on the shingle")
+  rc_grace_letter_129{"Letter from the lab"}
+  rc_case_label_130{"Label on a sample case"}
+  rc_room_17_drawers_131{"Chest of drawers"}
+  rc_room_17_chair_132{"Chair"}
+  rc_room_17_bed_133{"Bed"}
+  rc_room_17_bedside_134{"Bedside table"}
+  rc_tackle_key_135{"Little padlock key"}
+  rc_ot_colin_case_136{"Colin's open suitcase"}
+  rc_room_18_drawers_137{"Chest of drawers"}
+  rc_room_18_chair_138{"Chair"}
+  rc_room_18_bedside_139{"Bedside table"}
+  rc_room_18_bed_140{"Bed"}
   rc_npc_figure_on_the_shingle_141("Figure on the shingle")
+  rc_npc_figure_on_the_shingle_142("Figure on the shingle")
 
   lobby --> back_office
   lobby --> landing_1
@@ -812,24 +813,25 @@ flowchart TD
   room_16 --> rc_room_16_drawers_126
   room_17 --> rc_desk_grace_127
   rc_desk_grace_127 --> rc_grace_chest_note_128
-  room_17 --> rc_case_label_129
-  room_17 --> rc_room_17_drawers_130
-  room_17 --> rc_room_17_chair_131
-  room_17 --> rc_room_17_bed_132
-  room_17 --> rc_room_17_bedside_133
-  room_18 --> rc_tackle_key_134
-  room_18 --> rc_ot_colin_case_135
-  room_18 --> rc_room_18_drawers_136
-  room_18 --> rc_room_18_chair_137
-  room_18 --> rc_room_18_bedside_138
-  room_18 --> rc_room_18_bed_139
-  promenade --> rc_npc_figure_on_the_shingle_140
+  rc_desk_grace_127 --> rc_grace_letter_129
+  room_17 --> rc_case_label_130
+  room_17 --> rc_room_17_drawers_131
+  room_17 --> rc_room_17_chair_132
+  room_17 --> rc_room_17_bed_133
+  room_17 --> rc_room_17_bedside_134
+  room_18 --> rc_tackle_key_135
+  room_18 --> rc_ot_colin_case_136
+  room_18 --> rc_room_18_drawers_137
+  room_18 --> rc_room_18_chair_138
+  room_18 --> rc_room_18_bedside_139
+  room_18 --> rc_room_18_bed_140
   promenade --> rc_npc_figure_on_the_shingle_141
+  promenade --> rc_npc_figure_on_the_shingle_142
 
   class lobby,back_office,lounge,kitchen,laundry,landing_1,landing_2,landing_3,room_12 room
   class staff_room,room_15,room_16,room_17,room_18,promenade lock
-  class rc_lantern_lobby_w_1,rc_lantern_lobby_e_2,rc_v_found_revolver_4,rc_ot_samira_notebook_5,rc_ot_rhys_magazine_6,rc_relic_bell_8,rc_relic_village_9,rc_samira_bag_10,rc_guest_register_11,rc_lobby_plant_12,rc_lorna_phone_13,rc_v_reward_pin_cracker_15,rc_v_reward_supper_16,rc_v_water_list_17,rc_v_door_log_view_21,rc_maintenance_file_22,rc_booking_pc_23,rc_v_stills_view_25,rc_camera_manual_27,rc_recorder_sticky_29,rc_ot_samira_parcel_31,rc_ot_colin_newsletter_32,rc_ot_lorna_newsletter_33,rc_locker_key_34,rc_relic_bottle_ship_36,rc_relic_concertina_37,rc_ot_lorna_photo_38,rc_lantern_lounge_w_39,rc_lantern_lounge_e_40,rc_lounge_seascape_41,rc_p_samira_43,rc_ot_samira_snap_44,rc_p_rhys_46,rc_ot_rhys_photo_47,rc_samira_mail_bug_48,rc_p_grace_50,rc_ot_grace_snap_51,rc_relic_chart_53,rc_relic_amphora_54,rc_ot_rhys_print_55,rc_ot_grace_book_56,rc_rhys_camera_57,rc_grace_chest_58,rc_p_colin_60,rc_ot_colin_photo_61,rc_rhys_tablet_62,rc_planted_rogue_ap_63,rc_kit_rogue_ap_65,rc_v_reward_capture_log_66,rc_v_reward_cake_67,rc_v_reward_mythos_69,rc_v_reward_prints_71,rc_v_reward_first_aid_72,rc_v_reward_pick_74,rc_drink_can_flask_75,rc_lantern_kitchen_w_76,rc_lantern_kitchen_e_77,rc_p_lorna_79,rc_ot_grace_bottle_81,rc_zadok_seat_82,rc_lantern_laundry_e_84,rc_relic_lighthouse_86,rc_relic_helmet_87,rc_card_default_logins_found_88,rc_ot_colin_log_89,rc_colin_finder_90,rc_lorna_locker_91,rc_hatch_key_92,rc_ot_lorna_bag_93,rc_lantern_landing_1_w_94,rc_lantern_landing_1_e_95,rc_hk_clipboard_97,rc_ot_lorna_round_98,rc_hotel_ap_99,rc_sign_room_12_100,rc_lantern_landing_2_w_101,rc_lantern_landing_2_e_102,rc_sign_to_back_stairs_103,rc_master_key_105,rc_v_hk_logger_106,rc_v_hk_capture_log_107,rc_lantern_landing_3_w_108,rc_sign_back_stairs_109,rc_fire_door_bar_110,rc_bed_111,rc_room_12_drawers_112,rc_room_12_bedside_113,rc_samira_bag_key_115,rc_luggage_tag_116,rc_room_15_chair_117,rc_room_15_bedside_118,rc_room_15_bed_119,rc_room_15_drawers_120,rc_bag_lid_121,rc_ot_rhys_case_122,rc_room_16_chair_123,rc_room_16_bed_124,rc_room_16_bedside_125,rc_room_16_drawers_126,rc_grace_chest_note_128,rc_case_label_129,rc_room_17_drawers_130,rc_room_17_chair_131,rc_room_17_bed_132,rc_room_17_bedside_133,rc_tackle_key_134,rc_ot_colin_case_135,rc_room_18_drawers_136,rc_room_18_chair_137,rc_room_18_bedside_138,rc_room_18_bed_139 item
+  class rc_lantern_lobby_w_1,rc_lantern_lobby_e_2,rc_v_found_revolver_4,rc_ot_samira_notebook_5,rc_ot_rhys_magazine_6,rc_relic_bell_8,rc_relic_village_9,rc_samira_bag_10,rc_guest_register_11,rc_lobby_plant_12,rc_lorna_phone_13,rc_v_reward_pin_cracker_15,rc_v_reward_supper_16,rc_v_water_list_17,rc_v_door_log_view_21,rc_maintenance_file_22,rc_booking_pc_23,rc_v_stills_view_25,rc_camera_manual_27,rc_recorder_sticky_29,rc_ot_samira_parcel_31,rc_ot_colin_newsletter_32,rc_ot_lorna_newsletter_33,rc_locker_key_34,rc_relic_bottle_ship_36,rc_relic_concertina_37,rc_ot_lorna_photo_38,rc_lantern_lounge_w_39,rc_lantern_lounge_e_40,rc_lounge_seascape_41,rc_p_samira_43,rc_ot_samira_snap_44,rc_p_rhys_46,rc_ot_rhys_photo_47,rc_samira_mail_bug_48,rc_p_grace_50,rc_ot_grace_snap_51,rc_relic_chart_53,rc_relic_amphora_54,rc_ot_rhys_print_55,rc_ot_grace_book_56,rc_rhys_camera_57,rc_grace_chest_58,rc_p_colin_60,rc_ot_colin_photo_61,rc_rhys_tablet_62,rc_planted_rogue_ap_63,rc_kit_rogue_ap_65,rc_v_reward_capture_log_66,rc_v_reward_cake_67,rc_v_reward_mythos_69,rc_v_reward_prints_71,rc_v_reward_first_aid_72,rc_v_reward_pick_74,rc_drink_can_flask_75,rc_lantern_kitchen_w_76,rc_lantern_kitchen_e_77,rc_p_lorna_79,rc_ot_grace_bottle_81,rc_zadok_seat_82,rc_lantern_laundry_e_84,rc_relic_lighthouse_86,rc_relic_helmet_87,rc_card_default_logins_found_88,rc_ot_colin_log_89,rc_colin_finder_90,rc_lorna_locker_91,rc_hatch_key_92,rc_ot_lorna_bag_93,rc_lantern_landing_1_w_94,rc_lantern_landing_1_e_95,rc_hk_clipboard_97,rc_ot_lorna_round_98,rc_hotel_ap_99,rc_sign_room_12_100,rc_lantern_landing_2_w_101,rc_lantern_landing_2_e_102,rc_sign_to_back_stairs_103,rc_master_key_105,rc_v_hk_logger_106,rc_v_hk_capture_log_107,rc_lantern_landing_3_w_108,rc_sign_back_stairs_109,rc_fire_door_bar_110,rc_bed_111,rc_room_12_drawers_112,rc_room_12_bedside_113,rc_samira_bag_key_115,rc_luggage_tag_116,rc_room_15_chair_117,rc_room_15_bedside_118,rc_room_15_bed_119,rc_room_15_drawers_120,rc_bag_lid_121,rc_ot_rhys_case_122,rc_room_16_chair_123,rc_room_16_bed_124,rc_room_16_bedside_125,rc_room_16_drawers_126,rc_grace_chest_note_128,rc_grace_letter_129,rc_case_label_130,rc_room_17_drawers_131,rc_room_17_chair_132,rc_room_17_bed_133,rc_room_17_bedside_134,rc_tackle_key_135,rc_ot_colin_case_136,rc_room_18_drawers_137,rc_room_18_chair_138,rc_room_18_bedside_139,rc_room_18_bed_140 item
   class rc_lost_property_3,rc_history_case_7,rc_desk_pc_20,rc_stills_pc_24,rc_desk_drawer_26,rc_cabinet_drawer_28,rc_filing_tray_30,rc_locked_cabinet_35,rc_samira_mail_42,rc_rhys_phone_45,rc_grace_laptop_49,rc_lounge_bookcase_52,rc_tackle_box_59,rc_kitchen_hatch_78,rc_water_crates_80,rc_gear_cupboard_85,rc_hk_trolley_96,rc_desk_samira_114,rc_desk_grace_127 container
-  class rc_npc_lorna_petrie_14,rc_npc_handler_18,rc_npc_handler_19,rc_npc_samira_haddad_64,rc_npc_rhys_morgan_68,rc_npc_grace_adeyemi_70,rc_npc_colin_thwaite_73,rc_npc_zadok_allen_83,rc_npc_housekeeper_104,rc_npc_figure_on_the_shingle_140,rc_npc_figure_on_the_shingle_141 npc
+  class rc_npc_lorna_petrie_14,rc_npc_handler_18,rc_npc_handler_19,rc_npc_samira_haddad_64,rc_npc_rhys_morgan_68,rc_npc_grace_adeyemi_70,rc_npc_colin_thwaite_73,rc_npc_zadok_allen_83,rc_npc_housekeeper_104,rc_npc_figure_on_the_shingle_141,rc_npc_figure_on_the_shingle_142 npc
   class node_start start
 ```

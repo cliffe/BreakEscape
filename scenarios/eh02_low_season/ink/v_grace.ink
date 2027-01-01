@@ -32,6 +32,8 @@ VAR v_sq_grace_done = false
 VAR v_sq_grace_fixed = false
 // Lorna gone (knocked out or found out) before she wrote the list: the hand-in goes ahead without it.
 VAR pq_v_lorna_revealed = false
+// Harbour Life: the player noted her lab and supervisor from the letter in her desk (set by the engine on noting)
+VAR se_intel_hl_grace_lab = false
 
 // Her own story state
 VAR grace_met = false
@@ -176,6 +178,9 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
     -> mark_talk
 * [What are you working on? #kind:ask]
     -> job
+// Harbour Life: after the job question, in its place. She sees through it at once; it closes nothing.
+* {job and se_intel_hl_grace_lab and not pq_v_grace_lost} [Ruth Kendal asked me to look in on you. #kind:say]
+    -> lab_talk
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -194,6 +199,12 @@ Grace Adeyemi: I'd rather you didn't try that again.
 // Review C2: the hotel's bottled water and the crates only.
 === job ===
 Grace Adeyemi: The hotel's bottled water; I test what's in the crates. #delivery: precise
+-> hub.checks(false)
+
+// Harbour Life: the player drops her supervisor's name. Grace catches the pretext and says so. Same words every game.
+=== lab_talk ===
+Grace Adeyemi: Ruth emails; she doesn't send strangers. You've been reading my post, haven't you? #delivery: cool
+Grace Adeyemi: If you want something, ask me straight.
 -> hub.checks(false)
 
 // The story mark (data minimisation). True whatever her role.
