@@ -257,6 +257,8 @@ Joan Kettering: Let's have a look. #quest:joan
     -> errand_done
 - pq_joan_refused == "kept":
     Joan Kettering: Suit yourself.
+- pq_joan_refused == "accused":
+    Joan Kettering: After that? Keep it, and keep away from my engine.
 - else:
     Joan Kettering: Hang on, my hands are full. Try that again.
 }
@@ -275,7 +277,7 @@ Joan Kettering: Let's have a look. #quest:joan
         Joan Kettering: You left the governor on. Doesn't matter much.
         Joan Kettering: I'll take the governor off myself when nobody's looking.
     }
-    Joan Kettering: When she stops, this goes in. Till then I've nothing to do.
+    Joan Kettering: When she stops over the spot, this goes over the side. Till then I've nothing to do.
 - else:
     Joan Kettering: This goes in my toolbox, locked.
     { s_fav_joan_done:
@@ -291,9 +293,9 @@ Joan Kettering: Let's have a look. #quest:joan
 // gets the first-aid kit instead.
 === joan_gift ===
 { s_role_technician:
-    Joan Kettering: You've got one. Have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #complete_task:s_favour_joan
+    Joan Kettering: You've got one. Have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 - else:
-    Joan Kettering: Have this keylogger. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan #complete_task:s_favour_joan
+    Joan Kettering: Have this keylogger. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 }
 ~ joan_gift_taken = true
 ->->
