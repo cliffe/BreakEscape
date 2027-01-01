@@ -295,24 +295,28 @@
   store["Store room<br/>(locked)"]
   rc_ps_browser_1{"Office computer"}
   rc_npc_nadia_rahman_2("Nadia Rahman")
-  rc_nadia_mobile_3{"Nadia's phone"}
-  rc_npc_tom_ashe_4("Tom Ashe")
-  rc_tom_mobile_5{"Tom's phone"}
-  rc_ps_shelf_6{"Shelf note"}
+  rc_npc_tom_ashe_3("Tom Ashe")
+  rc_npc_nadia_rahman_4("Nadia Rahman")
+  rc_nadia_mobile_5{"Nadia's phone"}
+  rc_npc_tom_ashe_6("Tom Ashe")
+  rc_tom_mobile_7{"Tom's phone"}
+  rc_ps_shelf_8{"Shelf note"}
 
   office --> corridor
   corridor --> store
   office --> rc_ps_browser_1
   office --> rc_npc_nadia_rahman_2
-  rc_npc_nadia_rahman_2 --> rc_nadia_mobile_3
-  office --> rc_npc_tom_ashe_4
-  rc_npc_tom_ashe_4 --> rc_tom_mobile_5
-  store --> rc_ps_shelf_6
+  office --> rc_npc_tom_ashe_3
+  office --> rc_npc_nadia_rahman_4
+  rc_npc_nadia_rahman_4 --> rc_nadia_mobile_5
+  office --> rc_npc_tom_ashe_6
+  rc_npc_tom_ashe_6 --> rc_tom_mobile_7
+  store --> rc_ps_shelf_8
 
   class office,corridor room
   class store lock
-  class rc_ps_browser_1,rc_nadia_mobile_3,rc_tom_mobile_5,rc_ps_shelf_6 item
-  class rc_npc_nadia_rahman_2,rc_npc_tom_ashe_4 npc
+  class rc_ps_browser_1,rc_nadia_mobile_5,rc_tom_mobile_7,rc_ps_shelf_8 item
+  class rc_npc_nadia_rahman_2,rc_npc_tom_ashe_3,rc_npc_nadia_rahman_4,rc_npc_tom_ashe_6 npc
   class node_start start`
     };
     const rendered = {};

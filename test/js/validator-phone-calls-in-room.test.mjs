@@ -166,3 +166,16 @@ test('a different voice or avatar from the room person warns, only when both are
     fires(check((s, [, c]) => { c.avatar = 'b.png'; }), WARN, 'avatar differs');
     assert.deepEqual(check((s, [p, c]) => { delete p.avatar; c.avatar = 'b.png'; delete c.voice; }), []);
 });
+
+test('phoneTheme on an inRoom contact warns', { skip }, () => {
+    fires(check((s, [, c]) => { c.phoneTheme = 'terminal'; }), WARN, 'phoneTheme is ignored');
+});
+
+test('#grant_fact in a call knot warns, and not outside one', { skip }, () => {
+    fires(check(() => {}, INK.replace('Stores, hello.', 'Stores, hello. #grant_fact:name')), WARN, '#grant_fact in a call knot');
+    assert.deepEqual(check(() => {}, INK.replace('[Anything new?]', '[Anything new?] #grant_fact:name')), []);
+});
+
+test('an inRoom phone contact in the top-level npcs warns that it never loads', { skip }, () => {
+    fires(check((s, npcs) => { s.npcs = [npcs.pop()]; }), WARN, "never loads; put it in a room's npcs");
+});

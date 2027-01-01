@@ -69,8 +69,9 @@ module ValidatePhoneCalls
   # A phone contact with `inRoom` is answered by that room NPC (public/break_escape/js/systems/suspect-calls.js).
   # Contacts without it are not looked at here.
   def check_in_room(json_data, recs, base_dir)
+    stray = stray_in_room(json_data)
     contacts = recs.select { |npc, _| npc.key?('inRoom') }
-    return [] if contacts.empty?
+    return stray if contacts.empty?
 
     people = recs.select { |npc, path| npc['npcType'] == 'person' && path.start_with?('rooms/') }
                  .to_h { |npc, _| [npc['id'], npc] }
@@ -78,11 +79,12 @@ module ValidatePhoneCalls
     facts = json_data.dig('social', 'intelFacts')
     intel = facts.is_a?(Hash) ? facts.keys.to_set { |id| "se_intel_#{id.to_s.delete_prefix('se_intel_')}" } : Set.new
     taken = {}
-    contacts.flat_map do |npc, path|
+    stray + contacts.flat_map do |npc, path|
       issues = []
       err = ->(msg) { issues << "❌ ERROR: phone calls: '#{path}' (#{npc['id']}) #{msg}" }
       warn = ->(msg) { issues << "⚠️ WARNING: phone calls: '#{path}' (#{npc['id']}) #{msg}" }
       err.call('inRoom is only for phone NPCs') unless npc['npcType'] == 'phone'
+      warn.call('phoneTheme is ignored on an inRoom contact') if npc.key?('phoneTheme')
       person = people[npc['inRoom']]
       if person.nil?
         err.call("inRoom #{npc['inRoom'].inspect} names no person NPC in any room")
@@ -105,6 +107,15 @@ module ValidatePhoneCalls
         issues.concat(check_call_knots(npc, path, base_dir, starts, declared, intel))
       end
       issues
+    end
+  end
+
+  # The client registers phone contacts from rooms only: one in the top-level `npcs` never loads
+  def stray_in_room(json_data)
+    Array(json_data['npcs']).each_with_index.filter_map do |npc, i|
+      next unless npc.is_a?(Hash) && npc['npcType'] == 'phone' && npc.key?('inRoom')
+
+      "⚠️ WARNING: phone calls: 'npcs[#{i}]' (#{npc['id']}) never loads; put it in a room's npcs"
     end
   end
 
@@ -147,6 +158,13 @@ module ValidatePhoneCalls
       next if reachable_knots(named, [start], home).any? { |k| ends_call?(named[k], home) }
 
       warn.call("call knot \"#{start}\" has no ending path (#exit_conversation or -> DONE)")
+    end
+
+    knot_at = source ? knot_of_lines(source) : []
+    Array(source).each_with_index do |line, i|
+      next unless knots.include?(knot_at[i]) && line.sub(%r{(\A|\s)//.*\z}, '').match?(/(?<!\\)#\s*grant_fact\b/)
+
+      warn.call("line #{i + 1}: #grant_fact in a call knot: calls give notes and codes, not facts that count")
     end
 
     knots.each do |k|

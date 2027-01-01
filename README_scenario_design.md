@@ -2760,6 +2760,8 @@ A phone contact with `inRoom` is answered by that room NPC. The player rings the
   "currentKnot": "start", "voiced": true, "call": { "knot": "call_store_code" } }
 ```
 
+Put the contact in a room's `npcs` (the start room does): one in the top-level `npcs` never loads. A `when` on its `call` works: while it doesn't hold, their phone only buzzes and the call gets no answer.
+
 - **Refused** while the person can see the player: same cone as `los` (their own `range` and `angle` if set, otherwise 400 px and 120 degrees), walls and closed doors block it, darkness doesn't. `los.enabled: false` makes no difference here.
 - **No answer** if they are knocked out or gone. **Busy** if they are hostile, on another call, in a conversation or held by a script. Someone in a room that isn't loaded answers normally.
 - Nothing else counts: not their role, not guilt, not earlier failed calls.

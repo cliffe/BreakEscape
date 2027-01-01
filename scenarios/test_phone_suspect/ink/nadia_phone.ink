@@ -17,11 +17,11 @@ VAR nadia_gave_store_code = false
     -> home
 
 === call_store_code ===
-Nadia, second floor office.
+Nadia, second-floor office.
 -> ask
 
 === ask ===
-+ {not se_intel_ps_facilities_lead} [Say who sent you (ask the office computer who runs facilities) #needs:se_intel_ps_facilities_lead]
++ {not se_intel_ps_facilities_lead} [Say who sent you #needs:se_intel_ps_facilities_lead]
     -> ask
 + {se_intel_ps_facilities_lead && not se_intel_ps_lift_visit} [Colin Webb asked me to ring.]
     Colin did? Let me check with him first. Bye for now.
