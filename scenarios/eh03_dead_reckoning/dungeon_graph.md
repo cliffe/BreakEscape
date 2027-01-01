@@ -130,16 +130,16 @@ flowchart TD
   reader_engine_door_log{"Door log<br/>(log reader)"}
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default_logins{"Technique: Default logins"}
-  tech_shared_accounts{"Shared accounts"}
+  tech_shared_accounts{"Shared-account sign-in"}
   cred_src_card_shared_accounts{"Technique: Shared accounts"}
-  tech_missing_updates{"Missing updates"}
+  tech_missing_updates{"Remote exploit"}
   cred_src_card_missing_updates_found{"Technique: Missing updates"}
   cred_src_card_missing_updates{"Technique: Missing updates (The Hacker only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
 
   door_engine_control --> engine_control
@@ -358,16 +358,16 @@ flowchart TD
   reader_engine_door_log{"Door log<br/>(log reader)"}
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default_logins{"Technique: Default logins"}
-  tech_shared_accounts{"Shared accounts"}
+  tech_shared_accounts{"Shared-account sign-in"}
   cred_src_card_shared_accounts{"Technique: Shared accounts"}
-  tech_missing_updates{"Missing updates"}
+  tech_missing_updates{"Remote exploit"}
   cred_src_card_missing_updates_found{"Technique: Missing updates"}
   cred_src_card_missing_updates{"Technique: Missing updates (The Hacker only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
   aim_s_watch{{"The night watch"}}
   aim_s_deck{{"Out on the foredeck"}}
@@ -672,7 +672,7 @@ flowchart TD
   rc_drawer_key_dev_97{"Small key: Dev's bunk drawer"}
   rc_case_key_dev_98{"Small key: Document case"}
   rc_boots_dev_99{"Dev's sea boots"}
-  rc_shelf_dev_100{"Dev's bunk shelf"}
+  rc_shelf_dev_100{"Dev's books by the bunk"}
   rc_bunk_drawer_dev_101[["Dev's bunk drawer"]]
   rc_keepsake_dev_102{"Wrapped cloth"}
   rc_case_dev_103[["Dev's document case"]]
@@ -680,29 +680,29 @@ flowchart TD
   rc_footlocker_joan_105[["Joan's footlocker"]]
   rc_locker_top_joan_106{"On top"}
   rc_boots_joan_107{"Joan's sea boots"}
-  rc_shelf_joan_108{"Joan's bunk shelf"}
+  rc_shelf_joan_108{"Joan's books by the bunk"}
   rc_bunk_drawer_joan_109[["Joan's bunk drawer"]]
   rc_keepsake_joan_110{"Wrapped cloth"}
   rc_footlocker_conor_111[["Conor's footlocker"]]
   rc_locker_top_conor_112{"On top"}
   rc_boots_conor_113{"Conor's sea boots"}
-  rc_shelf_conor_114{"Conor's bunk shelf"}
+  rc_shelf_conor_114{"Conor's books by the bunk"}
   rc_bunk_drawer_conor_115[["Conor's bunk drawer"]]
   rc_keepsake_conor_116{"Wrapped cloth"}
-  rc_key_hooks_conor_117[["Conor's key hooks"]]
+  rc_key_hooks_conor_117[["Conor's key box"]]
   rc_drawer_key_conor_118{"Small key: Conor's bunk drawer"}
   rc_footlocker_luis_119[["Luis's footlocker"]]
   rc_locker_top_luis_120{"On top"}
   rc_drawer_key_luis_121{"Small key: Luis's bunk drawer"}
   rc_boots_luis_122{"Luis's sea boots"}
-  rc_shelf_luis_123{"Luis's bunk shelf"}
+  rc_shelf_luis_123{"Luis's books by the bunk"}
   rc_bunk_drawer_luis_124[["Luis's bunk drawer"]]
   rc_keepsake_luis_125{"Wrapped cloth"}
   rc_footlocker_beatrix_126[["Beatrix's footlocker"]]
   rc_locker_top_beatrix_127{"On top"}
   rc_drawer_key_beatrix_128{"Small key: Beatrix's bunk drawer"}
   rc_boots_beatrix_129{"Beatrix's sea boots"}
-  rc_shelf_beatrix_130{"Beatrix's bunk shelf"}
+  rc_shelf_beatrix_130{"Beatrix's books by the bunk"}
   rc_bunk_drawer_beatrix_131[["Beatrix's bunk drawer"]]
   rc_keepsake_beatrix_132{"Wrapped cloth"}
   rc_first_camera_photo_133{"Photo by the bunk"}
