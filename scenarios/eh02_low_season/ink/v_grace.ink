@@ -391,7 +391,7 @@ Grace Adeyemi: Yes. I put a bottle by every bed in this hotel, and I watched the
     Grace Adeyemi: This goes in the water crates tonight, and it wakes every room on that list.
 - else:
     Grace Adeyemi: You couldn't get me the list. It doesn't matter now. #delivery: frightened but sure
-    Grace Adeyemi: This goes in the water crates tonight, and it wakes every room on that list. #delivery: frightened but sure
+    Grace Adeyemi: This goes in the water crates tonight, and it wakes everyone who's drunk from them. #delivery: frightened but sure
 }
 Grace Adeyemi: It frightens me. I'm doing it anyway.
 ->->
