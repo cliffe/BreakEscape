@@ -19,6 +19,13 @@ module BreakEscape
       %w[eh03_dead_reckoning joan_laptop.files.old_share]
     ].freeze
 
+    # Hackable PCs the laptop can't reach over the open Wi-Fi: they sit behind the ship's corridor patch panel, and
+    # eh03_patch_panel_test.rb takes each one through the panel, the technique card and its keyboard.
+    WIRED = [
+      %w[eh03_dead_reckoning engine_pc.signin.ship_login],
+      %w[eh03_dead_reckoning scanner_pc.console.scanner_maker]
+    ].freeze
+
     # What a way in to each PC pays: a clue log read there, a code read there and the lock it opens, or a break-in.
     PAYS = {
       'satlink_terminal' => { log: 'satlink_stills', topic: 'belongings' },
@@ -321,7 +328,8 @@ module BreakEscape
             Array(s['weaknesses']).map { |w| NetworkModel.finding_id(h[:id], s['name'], w['id']) }
           end
         end
-        assert_equal targets.map(&:finding).sort, hackable.sort, "#{folder}: hackable PCs and targets differ"
+        wired = WIRED.select { |mission, _| mission == folder }.map(&:last)
+        assert_equal (targets.map(&:finding) + wired).sort, hackable.sort, "#{folder}: hackable PCs and targets differ"
       end
       self.class.targets.each do |target|
         assert target.owner&.dig('creds', 'password').present?, "#{target.finding}: owner creds"
@@ -539,7 +547,7 @@ module BreakEscape
     end
 
     # eh03: the ship's sign-ins are split, so a password found for one PC opens no other. Only the captain's ship login
-    # is shared: the autopilot and the engine PC on its password lock.
+    # is shared: the autopilot and the engine PC.
     test '7 ship: each sign-in opens its own PC, and the ship login also opens the engine PC' do
       ship = self.class.targets.select { |t| t.folder == 'eh03_dead_reckoning' }
       skip 'no eh03 targets' if ship.empty?
@@ -566,14 +574,13 @@ module BreakEscape
 
       autopilot = ship.find { |t| t.pc_id == 'autopilot_pc' }
       engine = autopilot.object('engine_pc')
-      assert_equal 'password', engine['lockType']
-      attempts = ship.to_h { |t| [t.pc_id, credentials(t).last] }
+      assert_equal 'login', engine['lockType']
+      attempts = ship.to_h { |t| [t.pc_id, credentials(t)] }
       game = new_game(autopilot)
       stand_in!(autopilot, game, autopilot.room_of('engine_pc'))
-      attempts.sort_by { |pc, _| pc == 'autopilot_pc' ? 1 : 0 }.each do |pc, password|
-        post unlock_game_url(game), params: { targetType: 'object', targetId: 'engine_pc', method: 'password',
-                                              attempt: password }, as: :json
-        assert_equal pc == 'autopilot_pc', response.parsed_body['success'] == true, "engine PC with #{pc}'s password"
+      attempts.sort_by { |pc, _| pc == 'autopilot_pc' ? 1 : 0 }.each do |pc, (username, password)|
+        post login_game_url(game), params: { pc_id: 'engine_pc', username: username, password: password }, as: :json
+        assert_equal pc == 'autopilot_pc', response.parsed_body['success'] == true, "engine PC with #{pc}'s sign-in"
       end
     end
   end
