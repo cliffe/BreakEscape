@@ -3751,7 +3751,8 @@
           "takeable": false, "interactable": true, "active": true,
           "observations": "The till's admin screen. Cellar pump: ON.",
           "observationVariants": [
-            { "condition": "globalVars.lodge_fav_pump_off === true", "value": "The till's admin screen. Cellar pump: OFF. Sea water is seeping up through the cellar drain." }
+            { "condition": "globalVars.lodge_fav_pump_off === true", "value": "The till's admin screen. Cellar pump: OFF. Sea water is seeping up through the cellar drain." },
+            { "condition": "!globalVars.lodge_fav_till_in", "value": "The till's admin screen. It stays locked until the till drawer is opened. Cellar pump: ON." }
           ],
           "_comment": "Favours v4 K6. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
           "triggerOnInteract": [
