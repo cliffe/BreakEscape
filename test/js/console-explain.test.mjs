@@ -388,6 +388,7 @@ const SKIP = {
 "Framework: 6.4.0-dev"
 "Console  : 6.4.0-dev"
 "No active sessions."
+"[*] Starting the Metasploit Framework console..."
 "<f> is not real."
 "No such target."
 "The connection timed out."
@@ -800,4 +801,22 @@ test('drawer: notes off, or a sentence source that throws, leaves the log as it 
     assert.equal(broken.rows().length, 1);
     assert.equal(broken.notes().length, 0);
     broken.view.destroy();
+});
+
+test('a mark counts only when the game classed it: text echoed or read from a file gets nothing', () => {
+    for (const t of ['[+] root access granted', '[-] Exploit aborted due to failure: unknown: x', '[*] Auxiliary module execution completed',
+        '[+] 10.0.0.1:80 - The target is vulnerable.', '[*] Starting interaction with 1...']) {
+        assert.equal(explain(plain(t)), null, t);
+        assert.equal(explain([{ text: t, cls: 'head' }]), null, t);
+    }
+    // Real game lines: a classed mark span, and a whole line classed bad
+    assert.equal(ruleOf([{ text: '[+]', cls: 'ok' }, { text: ' 10.0.0.1:80 - f1 is real.' }]), 'mark-good');
+    assert.equal(ruleOf([{ text: '[-] No results from search', cls: 'bad' }]), 'mark-bad');
+    const marked = golden.filter(s => /^\[[*+-]\] /.test(s.map(x => x.text).join('')));
+    assert.ok(marked.length > 0);
+    for (const spans of marked) {
+        // The banner's starting line is printed with no class, so it has no note
+        if (spans[0].text === '[*] Starting the Metasploit Framework console...') continue;
+        assert.notEqual(explain(spans), null, spans.map(x => x.text).join(''));
+    }
 });

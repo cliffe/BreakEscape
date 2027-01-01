@@ -9,6 +9,9 @@
  * A line the player typed (its first span is the prompt) is matched only by its prompt, never by what
  * was typed. The first rule that matches wins, so a narrow rule sits above a wide one.
  *
+ * A rule on 'mark' ([*], [+], [-]) also needs the first span classed as the game classes its marks, so that
+ * text echoed or read from a file is not taken for a tool's own line.
+ *
  * Each rule lists the TEMPLATES entries (scanner-output, scanner-errors, framework-console, session-shell)
  * whose printed line it explains; test/js/console-explain.test.mjs holds every other entry with a reason.
  * Pure: no DOM, storage, clock or random source.
@@ -21,6 +24,8 @@ export const EXPLAIN_MAX = 160;
 const MAX_TEXT = 600;
 
 const rule = (id, re, text, templates = [], on = 'line') => Object.freeze({ id, re, text, templates: Object.freeze(templates), on });
+/** The classes the game's own lines give a mark (or the whole line that starts with one). */
+const MARK_CLASSES = Object.freeze(['note', 'ok', 'bad']);
 const CODE = (code) => new RegExp(`^\\[-\\] Exploit aborted due to failure: ${code}: `);
 
 export const RULES = Object.freeze([
@@ -81,47 +86,47 @@ export const RULES = Object.freeze([
         ['IDs:  ', '  CVE:', 'CVE:']),
     rule('handler', /^\[\*\] Started reverse TCP handler on \S+:\d+/,
         'Handler: your machine is now waiting on this address and port, so that the target can connect back to it.',
-        ['[*] Started reverse TCP handler on <lhost>:4444 ']),
+        ['[*] Started reverse TCP handler on <lhost>:4444 '], 'mark'),
     rule('session-link', /^\[\*\] Command shell session \d+ opened \(\S+:\d+ -> \S+\)/,
         "Session opened: the first address:port is your end and the second is the target's end; sessions -i and its number opens it later.",
-        ['[*] Command shell session <n> opened', ' (<lhost>:4444 -> <target>)', ' at <time> +0000']),
+        ['[*] Command shell session <n> opened', ' (<lhost>:4444 -> <target>)', ' at <time> +0000'], 'mark'),
     rule('session-closed', /^\[\*\] (\S+ - )?Command shell session \d+ closed\.\s+Reason: User exit$/,
         'Session closed: that connection to the target has ended, and User exit means you ended it yourself with exit.',
-        ['[*] <address> - Command shell session <n> closed.  Reason: User exit', '[*] Command shell session <n> closed.  Reason: User exit']),
+        ['[*] <address> - Command shell session <n> closed.  Reason: User exit', '[*] Command shell session <n> closed.  Reason: User exit'], 'mark'),
     rule('interaction', /^\[\*\] Starting interaction with \d+\.\.\.$/,
         'Starting interaction: what you type now runs on the target through the session, until you background it or exit.',
-        ['[*] Starting interaction with <n>...']),
+        ['[*] Starting interaction with <n>...'], 'mark'),
     rule('fail-bad-config', CODE('bad-config'),
         'bad-config: an option is wrong or missing, so the module stopped before trying; show options lists what it needs.',
-        ['[-] Exploit aborted due to failure: <code>: <target> - <message>', 'bad-config']),
+        ['[-] Exploit aborted due to failure: <code>: <target> - <message>', 'bad-config'], 'mark'),
     rule('fail-unreachable', CODE('unreachable'),
         'unreachable: the module could not connect to that address and port at all.',
-        ['unreachable']),
+        ['unreachable'], 'mark'),
     rule('fail-not-vulnerable', CODE('not-vulnerable'),
         'not-vulnerable: the module found the target lacks the vulnerability it needs, so it stopped without attacking.',
-        ['not-vulnerable']),
+        ['not-vulnerable'], 'mark'),
     rule('fail-no-access', CODE('no-access'),
         'no-access: the module reached the service but was refused, often because it needs a login or rights it lacks.',
-        ['no-access']),
+        ['no-access'], 'mark'),
     rule('fail-no-target', CODE('no-target'),
         'no-target: the module does not support this target, such as a different product or version.',
-        ['no-target']),
+        ['no-target'], 'mark'),
     rule('fail-disconnected', CODE('disconnected'),
         'disconnected: the connection dropped partway through, so running it again may work.',
-        ['disconnected']),
+        ['disconnected'], 'mark'),
     rule('fail-unknown', CODE('unknown'),
         'unknown: Metasploit has no failure code for this, so the message after the dash gives the reason.',
-        ['unknown']),
+        ['unknown'], 'mark'),
     rule('aux-done', /^\[\*\] Auxiliary module execution completed$/,
         'Auxiliary module: a module with no payload, such as a scanner; this line means it finished, not that it found anything.',
-        ['[*] Auxiliary module execution completed']),
+        ['[*] Auxiliary module execution completed'], 'mark'),
     rule('check-vulnerable', /^\[\+\] (.+ - )?The target is vulnerable\.$/,
         'The target is vulnerable: check tested the service without attacking it and found the vulnerability it looks for.',
-        ['[+] <target> - The target is vulnerable.']),
+        ['[+] <target> - The target is vulnerable.'], 'mark'),
     rule('check-not', /^\[-\] (.+ - )?The target is not exploitable\./,
         'Not exploitable: a test found this target does not have the vulnerability the module looks for.',
         ['[-] <target> - The target is not exploitable. <reason>', '[-] The target is not exploitable. <reason>',
-            '[-] The target is not exploitable. That vulnerability has been fixed.']),
+            '[-] The target is not exploitable. That vulnerability has been fixed.'], 'mark'),
     rule('rhosts', /^RHOSTS\s+(\S+\s+)?yes\s+The target host\(s\)/,
         "RHOSTS: the remote host or hosts the module works on; Required yes means it won't run until this has a value."),
     rule('options-head', /^Name\s+Current Setting\s+Required\s+Description$/,
@@ -136,17 +141,17 @@ export const RULES = Object.freeze([
     rule('mark-info', /^\[\*\] /,
         '[*]: a status line, where the tool says what it is doing or what it saw; successes are marked [+] and failures [-].',
         ['[*] <host>:<port> - Checking whether <alias> is real', '[*] <host>:<port> - Running <module>', '[*] Reading the credentials store...',
-            '[*] Starting the Metasploit Framework console...', '[*] Opening the desktop...',
-            '[*] Scanned 1 of 1 hosts (100% complete)', '[*] Exploit completed, but no session was created.']),
+            '[*] Opening the desktop...',
+            '[*] Scanned 1 of 1 hosts (100% complete)', '[*] Exploit completed, but no session was created.'], 'mark'),
     rule('mark-good', /^\[\+\] /,
         '[+]: a success line, meaning the step it describes worked.',
-        ['[+] <host>:<port> - <alias> is real.']),
+        ['[+] <host>:<port> - <alias> is real.'], 'mark'),
     rule('mark-bad', /^\[-\] /,
         '[-]: an error line, meaning the step it describes failed or could not run.',
         ['[-] No results from search', '[-] <host>:<port> - <alias> is not real. <reason>', '[-] <target> - <message>', '[-] Unknown target',
             '[-] <host>:<port> - Connection timed out', '[-] Target not verified. Run check first.', '[-] This finding gives nothing to use. Try another finding.',
             '[-] Exploit failed: target does not have this weakness.', '[-] Exploit failed: wrong variant.', '[-] Exploit aborted: target is <product>.',
-            '[-] Exploit aborted: version <version> not affected.', '[-] Exploit failed: <need>', '[-] Connection reset. Try again.']),
+            '[-] Exploit aborted: version <version> not affected.', '[-] Exploit failed: <need>', '[-] Connection reset. Try again.'], 'mark'),
 
     // ---- a shell on the target (the prompt of a typed line, or what the shell printed)
     rule('prompt-user', /^[^\s@]+@[^\s:]+:\S*\$ ?$/,
@@ -187,6 +192,7 @@ export function explain(line) {
     if (!subject) return null;
     for (const r of RULES) {
         if ((r.on === 'prompt') !== (prompt !== null)) continue;
+        if (r.on === 'mark' && !MARK_CLASSES.includes(spans[0].cls)) continue;
         if (r.re.test(subject)) return r.text;
     }
     return null;
