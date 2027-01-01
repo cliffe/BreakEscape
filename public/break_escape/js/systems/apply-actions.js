@@ -1354,9 +1354,12 @@ export function applyActions(actions, options = {}) {
             // The chat waits its turn: while the Resume session card is up, the mission brief is pending or another
             // minigame (the title screen's Continue card) is open, nothing is emitted, since opening a minigame ends
             // the one running. A reload therefore always shows the replay once those are dealt with.
-            // The reveal counts as seen only when the player ends the chat (X / Esc) or it reaches its last line:
-            // the server tags the action with `quest`, and the release sets pq_<quest>_seen (synced) and walks the
-            // member out. A chat ended because another minigame took over, or by a hit or a knockout, is not seen:
+            // The reveal counts as seen only when the player ends the chat (X / Esc) or it reaches its last line.
+            // One exception: the chat that ran the #quest tag, closed by the player before any line after the tagged
+            // one was shown (its _questTagLine against _lineSeq), has not given the speech, so it opens again. A chat
+            // that attempt() opened starts on the speech, so closing that one always counts.
+            // The server tags the action with `quest`; the release on seen sets pq_<quest>_seen (synced) and walks
+            // the member out. A chat ended because another minigame took over, or by a hit or a knockout, is not seen:
             // the hold stays and the reveal opens again when that minigame closes (or on the next reload).
             // If no chat opens within QUEST_REVEAL_WAIT_MS of the emit (and nothing blocks it) the walk-out runs
             // anyway, so nothing hangs; that fallback does not set seen, so a reload shows the reveal, up to
@@ -1384,6 +1387,8 @@ export function applyActions(actions, options = {}) {
                     const sprite = npc?._sprite || npc?.sprite;
                     return !!sprite && (sprite.visible === false || ('scene' in sprite && !sprite.scene));
                 }
+                // The chat the #quest tag ran in, if still up; null once it has ended
+                let taggedChat = chatOpen() ? window.MinigameFramework.currentMinigame : null;
                 // One watcher per member: a second dispatch while the hold is set would leave two sets of listeners
                 if (questLeaveHold.has(npcId)) break;
                 questLeaveHold.add(npcId);
@@ -1426,6 +1431,7 @@ export function applyActions(actions, options = {}) {
                     if (fired && typeof fired.keys === 'function') {
                         for (const key of [...fired.keys()]) if (key.startsWith(`${npcId}:quest_reveal`)) fired.delete(key);
                     }
+                    taggedChat = null; // from here any chat for the member opens on the speech
                     window.eventDispatcher?.emit?.(`quest_reveal:${npcId}`, { npc: npcId });
                     window.eventDispatcher?.emit?.('quest_reveal', { npc: npcId });
                     timer = setTimeout(() => {
@@ -1449,7 +1455,12 @@ export function applyActions(actions, options = {}) {
                         // (another minigame displacing it, a hit, a knockout) leaves the reveal pending
                         const own = detail.closedByPlayer === true || detail.conversationEnded === true
                             || (detail.success === true && detail.displaced !== true);
-                        if (own) { release(); return; }
+                        const chat = taggedChat;
+                        taggedChat = null;
+                        const cutShort = detail.closedByPlayer === true && detail.conversationEnded !== true
+                            && chat?._questTagLine != null && chat._lineSeq <= chat._questTagLine
+                            && !chat._conversationOverAt;
+                        if (own && !cutShort) { release(); return; }
                     }
                     schedule(QUEST_REVEAL_SETTLE_MS);
                 }
