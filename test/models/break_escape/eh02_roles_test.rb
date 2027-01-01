@@ -22,9 +22,9 @@ module BreakEscape
     RELICS = %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship
                 relic_lighthouse relic_chart].freeze
     ROLES = {
-      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit]],
-      'technician' => ['The Hacker', %w[keylogger keylogger pin-cracker technique_card]],
-      'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
+      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit pin-cracker]],
+      'technician' => ['The Hacker', %w[keylogger keylogger technique_card]],
+      'con_artist' => ['The Con Artist', %w[lockpick technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
     ICONS = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
@@ -99,13 +99,12 @@ module BreakEscape
         assert_equal name, role['name']
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         expected = { "v_role_#{role['id']}" => true }
-        expected['v_has_copier'] = true if role['id'] == 'con_artist'
         assert_equal expected, role['startGlobals'], role['id']
         expected.each_key { |g| assert data['globalVariables'].key?(g), g }
       end
     end
 
-    test 'start screens on, each role has its icon, its cards, and only the Hacker has the PIN cracker' do
+    test 'start screens on, each role has its icon, its cards, and only the Forensic Examiner has the PIN cracker' do
       assert_equal true, data['startScreens']
       shared = data['startItemsInInventory'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
       assert_equal SHARED_CARDS, shared.sort
@@ -114,7 +113,7 @@ module BreakEscape
         cards = role['items'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
         assert_equal ROLE_CARDS.fetch(role['id']).sort, cards.sort, role['id']
         crackers = role['items'].count { |i| i['type'] == 'pin-cracker' }
-        assert_equal(role['id'] == 'technician' ? 1 : 0, crackers, role['id'])
+        assert_equal(role['id'] == 'examiner' ? 1 : 0, crackers, role['id'])
       end
       # Every starting technique has a group and a sentence of at most 160 characters (length only, never printed).
       (shared + ROLE_CARDS.values.flatten).uniq.each do |id|

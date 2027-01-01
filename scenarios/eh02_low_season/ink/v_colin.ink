@@ -19,8 +19,9 @@ VAR pq_v_colin_wronged = false
 VAR pq_v_colin_lost = false
 VAR pq_v_colin_refused = ""
 
-// Kits: this role starts with picks, so he thanks them and gives nothing (no second set, no keylogger)
+// Kits: these roles start with picks, so he thanks them and gives nothing (no second set, no keylogger)
 VAR v_role_examiner = false
+VAR v_role_con_artist = false
 
 // Story state
 VAR colin_met = false
@@ -53,7 +54,7 @@ VAR pq_v_lorna_wronged = false
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
 === function has_picks() ===
-~ return v_role_examiner
+~ return v_role_examiner or v_role_con_artist
 
 // The relic he asked for, by its plain name.
 === function relic_name() ===

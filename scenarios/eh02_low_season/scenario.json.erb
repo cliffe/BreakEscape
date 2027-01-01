@@ -202,16 +202,17 @@ v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogge
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
 v_roles = [
   ['examiner', 'The Forensic Examiner', 'Evidence: reads what people leave behind.',
-   [v_pick.merge('id' => 'v_role_pick', 'puzzle_graph_unlocks' => %w[tackle_box kitchen_hatch staff_room]),v_prints.merge('id' => 'v_role_prints')]],
+   [v_pick.merge('id' => 'v_role_pick', 'puzzle_graph_unlocks' => %w[tackle_box kitchen_hatch staff_room]),v_prints.merge('id' => 'v_role_prints'),
+    { 'type' => 'pin-cracker', 'id' => 'v_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
+      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' }]],
   ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
    [v_logger.merge('id' => 'v_role_logger_a'), v_logger.merge('id' => 'v_role_logger_b'),
-    { 'type' => 'pin-cracker', 'id' => 'v_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
-      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
     { 'type' => 'technique_card', 'id' => 'card_default_logins', 'name' => 'Technique: Default logins', 'technique_card' => 'default_logins',
       'sprite' => 'technique_icon_password', 'takeable' => true, 'observations' => 'An account the maker set up and nobody changed.' }]],
-  ['con_artist', 'The Con Artist', 'People: more ways to con.',
-   [{ 'type' => 'rfid_cloner', 'id' => 'v_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
-      'saved_cards' => [], 'observations' => 'A handheld copier for key cards.' },
+  # Innsmouth has no card locks, so the Con Artist carries a pick set here (approaches plan, question 1).
+  ['con_artist', 'The Con Artist', 'People: more ways to con. Carries a pick set.',
+   [v_pick.merge('id' => 'v_role_pick_ca', 'puzzle_graph_unlocks' => %w[tackle_box kitchen_hatch staff_room],
+                 'puzzle_graph_optional' => true),
     { 'type' => 'technique_card', 'id' => 'card_borrowed_authority', 'name' => 'Technique: Borrowed authority',
       'technique_card' => 'borrowed_authority', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
       'observations' => 'Use the name of someone in charge, and people do what you ask.' }]],
@@ -237,7 +238,6 @@ v_rewards = {
 %>
   "playerRoles":<%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "v_role_#{id}" => true }
-    start['v_has_copier'] = true if id == 'con_artist'
     { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
@@ -265,7 +265,6 @@ v_rewards = {
     "v_role_technician": false,
     "v_role_con_artist": false,
     "v_role_private_eye": false,
-    "v_has_copier": false,
     "v_rounds": 6,
     "v_gun_warned": false,
     "v_fight_hold": true,
