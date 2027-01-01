@@ -2107,6 +2107,10 @@
           "type": "string",
           "description": "A declared global: the bar draws once it is true (default: shown from the start). Crossings before then still run; their toasts are held (n11)."
         },
+        "hideWhen": {
+          "type": "string",
+          "description": "A declared global: while it is true the bar, its tip and its card are hidden, whatever showWhen says; false again brings it back. Display only: level, drift, marks, effects and toasts carry on. Must not be the showWhen global."
+        },
         "hideLabelsUntilNear": {
           "type": "boolean",
           "description": "Unpassed marker labels read \"?\" until the level is near (default false)."

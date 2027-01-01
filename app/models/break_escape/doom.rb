@@ -143,7 +143,7 @@ module BreakEscape
       # The scenario's doom block, public view (design section 3.7): never sources, a threshold's
       # actions or toast, or any drift number.
       def doom_public_view(cfg)
-        view = cfg.slice('label', 'description', 'style', 'icon', 'max', 'start', 'showWhen', 'hideLabelsUntilNear',
+        view = cfg.slice('label', 'description', 'style', 'icon', 'max', 'start', 'showWhen', 'hideWhen', 'hideLabelsUntilNear',
                          'display', 'strings', 'riteStrings').deep_dup
         drift = cfg['drift']
         if drift.is_a?(Hash)
