@@ -54,6 +54,7 @@ VAR hargreaves_vestry_noted = false
 VAR hargreaves_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR hargreaves_caught = false
+VAR lodge_fav_hargreaves_off = false // Synced scenario global: a fight refused the hand-in for good; hides the offer and closes the favour task as "Too late"
 VAR pq_ded_l_hargreaves_wants = "" // engine-written by #quest_ask:ded_l_hargreaves: the interests clue id of the relic she asks for
 VAR pq_finale = false // server-written when the last bell, a full tide or the way down opens the finale: relic asks and hand-ins are refused from then on
 VAR tc_mark_ded_l_hargreaves = false // Synced scenario global: the player has worked out where her photo was taken (story mark)
@@ -70,10 +71,17 @@ VAR lodge_fav_hargreaves_forfeit = false // the piece went in with no notebook: 
 VAR hargreaves_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR hargreaves_gift_given = false // NPC-local: the tote key's give has run (the hub catches up after an early close)
 VAR hargreaves_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
+// Rapport ("use what you know", RAPPORT_PLAN): the player noted her Tidings post. Same words in every deal.
+VAR se_intel_lodge_hargreaves_date = false // Synced scenario global: set by "Note this" on her Tidings post
+VAR hargreaves_rapport_done = false // NPC-local, saved with her variables: the rapport choice was taken (a reload keeps it)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
+
+// Rapport: due once the post is noted, until taken; never once she is finished with the player or Cold.
+=== function hargreaves_rapport_due() ===
+~ return se_intel_lodge_hargreaves_date and not hargreaves_rapport_done and not hargreaves_done() and not ded_l_hargreaves_cold
 
 === start ===
 // A reload restarts the story here: once met, go to hub for the right greeting (L3 R2-m2).
@@ -154,7 +162,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
     ~ lodge_lure_gossip_heard = true
     Mei Lin Hargreaves: Did you hear? Someone sent Ravi a fake renewal email. I'm checking every sender twice now. #delivery: wide-eyed #set_global:lodge_lure_gossip_heard:true
 // FIX9: the errand is done and the piece not in yet: say so once, and what is still wanted (the tool comes with it).
-- lodge_fav_hargreaves_yes and lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed and not pq_finale and not hargreaves_done_noted:
+- lodge_fav_hargreaves_yes and lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed and not pq_finale and not lodge_fav_hargreaves_off and not hargreaves_done_noted:
     ~ hargreaves_done_noted = true
     { pq_ded_l_hargreaves_ready:
         Mei Lin Hargreaves: Kwame got my notebook back! Thank you! Hand me the piece and {player_role == "examiner":the brandy's yours|the PIN cracker's yours}.
@@ -193,22 +201,31 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 -> topics
 
 = topics
-* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
-* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
-* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
-* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold} [What's in the tote? #kind:ask] -> hargreaves_bag
+// The small-talk slot: the rapport choice, once due, takes it ahead of the next topic (the hub stays at its limit).
++ {hargreaves_rapport_due()} [How's Biscuit? Three already. #kind:ask] -> hargreaves_rapport
+* {not hargreaves_done() and not hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What are you studying? #kind:ask] -> hargreaves_talk_thesis
+* {not hargreaves_done() and not hargreaves_joining_heard and hargreaves_thesis_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [Why did you join the Athenaeum? #kind:ask] -> hargreaves_talk_joining
+* {not hargreaves_done() and not hargreaves_lodge_heard and hargreaves_thesis_heard and hargreaves_joining_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What do you make of the lodge? #kind:ask] -> hargreaves_talk_lodge
+* {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold and not hargreaves_rapport_due()} [What's in the tote? #kind:ask] -> hargreaves_bag
 + {not hargreaves_done() and not ded_l_hargreaves_cold} [Ask about... #kind:ask #ask_about] -> hargreaves_ask_t
-+ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
++ {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
-+ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_no} [About your field notebook. #kind:help] -> hargreaves_fav_back
-+ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
-+ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [Where should I look for it? #kind:ask] -> hargreaves_where
-+ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_no and not lodge_fav_hargreaves_yes} [About that job: I'll do it after all. #kind:help] -> hargreaves_fav_yes
++ {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_no} [About your field notebook. #kind:help] -> hargreaves_fav_back
++ {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
++ {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [Where should I look for it? #kind:ask] -> hargreaves_where
++ {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_no and not lodge_fav_hargreaves_yes} [About that job: I'll do it after all. #kind:help] -> hargreaves_fav_yes
 + {not hargreaves_done() and pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool and not lodge_fav_hargreaves_forfeit} [Did you have something for me? #kind:ask] -> hargreaves_fav_tool
 + {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: I could tell where your photo was taken, just from the picture.|About something you found} #kind:show #needs:tc_mark_ded_l_hargreaves #needs_reason:needs_mark] -> hargreaves_mark
 + [I'll let you get back to it. #kind:leave]
     Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
     -> hub.topics
+
+// Rapport: honest, and she finds it unsettling. No influence change, nothing closes, no later greeting. Same words in every deal.
+=== hargreaves_rapport ===
+~ hargreaves_rapport_done = true
+Mei Lin Hargreaves: Wait. How do you know my cat's name? #delivery: uneasy
+Mei Lin Hargreaves: Oh. Tidings. Anyone can read that, can't they? Good thing it was you. I should make it private. #delivery: uneasy
+-> hub.topics
 
 // Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.
 === hargreaves_where ===
@@ -555,6 +572,10 @@ Mei Lin Hargreaves: This stays on my knee all night, where nobody can get at it.
     -> hargreaves_relic_want ->
 - pq_ded_l_hargreaves_refused == "kept":
     Mei Lin Hargreaves: Okay! Keep it safe for me.
+- pq_ded_l_hargreaves_refused == "accused":
+    // A fight closes the hand-in for good on the server: say so once, and take the offer away.
+    ~ lodge_fav_hargreaves_off = true
+    Mei Lin Hargreaves: Not after that fight. Keep it.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }

@@ -193,15 +193,17 @@ test('j: a long pasted line is masked in bounded time, and nothing past the cut 
         'echo a;'.repeat(1200)
     ];
     for (const line of hostile) {
-        // The fastest of three tries: a busy machine slows one, a pattern that backtracks slows them all
+        // Processor time, not time on the clock, which runs on while a busy machine does other work. The
+        // fastest of ten tries: a pattern that backtracks slows them all
         let took = Infinity, shown = '', masked = '';
-        for (let i = 0; i < 3 && took >= 100; i++) {
-            const started = performance.now();
+        for (let i = 0; i < 10 && took >= 100; i++) {
+            const started = process.cpuUsage();
             shown = G.shownLine(line);
             masked = maskLine(line);
             hideTyped(line.slice(0, 8000), line);
             G.parse(line, [], {}, { prompt: 'msf' });
-            took = Math.min(took, performance.now() - started);
+            const used = process.cpuUsage(started);
+            took = Math.min(took, (used.user + used.system) / 1000);
         }
         assert.ok(took < 250, `${took.toFixed(0)} ms for ${line.slice(0, 20)}`);
         assert.ok(shown.length <= 1003 && masked.length <= 1003, line.slice(0, 20));
