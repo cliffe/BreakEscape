@@ -97,7 +97,7 @@ import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACT
 import { MapRenderer } from './network-view-map.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
-import { assistantSettings } from './mythos.js';
+import { assistantSettings, roleTokens } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
@@ -755,7 +755,8 @@ export class NetworkViewMinigame extends MinigameScene {
             ...(this.learnHint ? { learnHint: this.learnHint } : {}),
             failed: this.failed,
             // The assistant's button in the friendly view: its name and the tokens left now
-            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left(), ...(this.assistant.topUps ? { topUps: true } : {}) }, hail: this.hail } : {}),
+            ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left(), ...(this.assistant.topUps ? { topUps: true } : {}),
+                ...(this.assistant.people ? { people: true, ...roleTokens(this.assistant, window.gameScenario, window.gameState?.globalVariables?.player_role) } : {}) }, hail: this.hail } : {}),
             footholdId: this.footholdId
         };
     }

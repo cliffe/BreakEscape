@@ -60,6 +60,24 @@ export function assistantUses(settings, role) {
     return listed.length ? listed : [...USES];
 }
 
+/**
+ * The role's starting count and uses: the role's `startGlobals` value for the tokens global, else
+ * that global's start, else the assistant's `tokens`. player_roles.rb works out the same.
+ */
+export function roleTokens(settings, scenario, roleId) {
+    const role = (Array.isArray(scenario?.playerRoles) ? scenario.playerRoles : []).find(r => r?.id === roleId);
+    const name = settings?.tokensGlobal;
+    const set = name ? role?.startGlobals?.[name] ?? scenario?.globalVariables?.[name] : null;
+    return {
+        start: Number.isFinite(set) && set > 0 ? Math.floor(set) : settings?.tokens ?? ASSISTANT_DEFAULTS.tokens,
+        uses: assistantUses(settings, role)
+    };
+}
+
+/** The "?" words: where it works on people, their prices and what this role's tokens are for too. */
+export const helpText = (a) => a?.people === true
+    ? `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpPeople} ${usesLine(a)}` : MYTHOS_LINES.help;
+
 /** Tokens left now: the global's value when it holds a count, else the starting count. */
 export function tokensLeft(settings, globals) {
     if (!settings) return 0;

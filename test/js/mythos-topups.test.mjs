@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mount, loadFixture, settle, imp } from './support/network-view-harness.mjs';
 
-const { assistantSettings, outLine, withTopUps, MYTHOS_LINES } = await imp('minigames/network-view/mythos.js');
+const { assistantSettings, roleTokens, usesLine, outLine, withTopUps, MYTHOS_LINES } = await imp('minigames/network-view/mythos.js');
 const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
 const { nextStep } = await imp('minigames/network-view/network-view-map.js');
 const MORE = 'You can find or earn more tokens as you play.';
@@ -54,3 +54,27 @@ test('the room is handed the same words, from the mission setting alone', async 
         assert.ok(!('more' in mythosConfig()));
     } finally { window.gameScenario = was; }
 });
+
+const PEOPLE = { tokens: 3200, tokensGlobal: 'mythos_tokens', people: true };
+const ROLES = [{ id: 'con', assistantUses: ['people'], startGlobals: { mythos_tokens: 6400 } }, { id: 'other' }];
+
+test('the role\'s start and uses: the role\'s value, else the global\'s, else tokens', () => {
+    const s = assistantSettings(PEOPLE);
+    const scenario = { playerRoles: ROLES, globalVariables: { mythos_tokens: 4000 } };
+    assert.deepEqual(roleTokens(s, scenario, 'con'), { start: 6400, uses: ['people'] });
+    assert.deepEqual(roleTokens(s, scenario, 'other'), { start: 4000, uses: ['machines', 'people'] });
+    assert.deepEqual(roleTokens(s, {}, undefined), { start: 3200, uses: ['machines', 'people'] });
+});
+
+for (const people of [true, false]) {
+    test(`the help with people ${people}`, async () => {
+        // mount() empties gameState, so no role here: the global's start reaches the help
+        window.gameScenario = { playerRoles: ROLES, globalVariables: { mythos_tokens: 6400 } };
+        const h = await mount(loadFixture('techniques'), { hold: true, params: { assistant: { ...PEOPLE, people }, hailGapMs: 0 } });
+        await settle();
+        const about = h.view().container.querySelector('[data-panel-host="web"] [data-assistant-about]').textContent;
+        const line = usesLine({ name: 'Mythos', start: 6400, uses: ['machines', 'people'] });
+        assert.equal(about, people ? `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpPeople} ${line}` : MYTHOS_LINES.help);
+        delete window.gameScenario;
+    });
+}
