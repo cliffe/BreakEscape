@@ -1,4 +1,5 @@
-{ "globals": {"v_samira_mail_bugged": true}, "steps": [
-  {"note": "samira: no menu longer than six, whatever the errand, fight and event order"},
-  {"explore": {"talk": "samira", "events": [{"pq_v_samira_taken": true}, {"pq_v_samira_early": true}, {"pq_v_samira_taken": true, "pq_v_samira_ready": true}, {"pq_v_samira_lost": true}, {"pq_v_rhys_beaten": true}], "maxChoices": 6}}
+{ "globals": {"v_samira_mail_bugged":true},
+  "steps": [
+  {"note":"samira: no menu longer than six, whatever the request, fight and event order"},
+  {"explore":{"talk":"samira","events":[{"pq_v_samira_wants":"int_charts"},{"pq_v_samira_wants":"int_charts","pq_v_samira_ready":true},{"pq_v_samira_lost":true},{"pq_v_rhys_beaten":true}],"maxChoices":6}}
 ] }
