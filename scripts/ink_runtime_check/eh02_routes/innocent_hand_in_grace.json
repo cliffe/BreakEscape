@@ -1,11 +1,11 @@
 { "steps": [
   {"note":"innocent: one tap, reaction, thanks and tool, no reveal"},
   {"talk":"grace","picks":[]},
-  {"set":{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true,"v_sq_grace_no":true}},
+  {"set":{"pq_v_grace_wants":"int_finds","pq_v_grace_ready":true,"v_sq_grace_yes":true,"v_sq_grace_done":true}},
   {"answer":{"pq_v_grace_handed":true}},
   {"talk":"grace","picks":["I found your"]},
   {"tags":{"quest:v_grace":1,"give_item:fingerprint_kit:v_reward_prints":1}},
-  {"lines":{"*":3}},
+  {"lines":{"*":5}},
   {"expect":{"pq_v_grace_handed":true,"pq_v_grace_revealed":false}},
   {"visits":{"caught_speech":0,"quest_speech":0,"quest_revealed":0,"found_out":0,"found_out_lines":0,"quest_thanks":1}},
   {"talk":"grace"},

@@ -1,17 +1,17 @@
 { "steps": [
   {"note":"kept: hold-back line, no tool, the choice comes back"},
   {"talk":"rhys","picks":[]},
-  {"set":{"pq_v_rhys_wants":"int_lighthouses","pq_v_rhys_ready":true,"v_sq_rhys_no":true}},
+  {"set":{"pq_v_rhys_wants":"int_lighthouses","pq_v_rhys_ready":true,"v_sq_rhys_yes":true,"v_sq_rhys_done":true}},
   {"answer":{"pq_v_rhys_refused":"kept"}},
   {"talk":"rhys","picks":["I found your"]},
-  {"tags":{"quest:v_rhys":1,"give_item:key:v_reward_locker_key":0}},
+  {"tags":{"quest:v_rhys":1,"give_item:notes:v_reward_mythos":0}},
   {"lines":{"*":2}},
   {"expect":{"pq_v_rhys_handed":false}},
   {"offered":["I found your"]},
   {"note":"any other refusal: its own line, no tool, the choice comes back"},
   {"answer":{"pq_v_rhys_refused":"busy"}},
   {"talk":"rhys","picks":["I found your"]},
-  {"tags":{"quest:v_rhys":2,"give_item:key:v_reward_locker_key":0}},
+  {"tags":{"quest:v_rhys":2,"give_item:notes:v_reward_mythos":0}},
   {"lines":{"*":2}},
   {"visits":{"quest_refused":1}},
   {"expect":{"pq_v_rhys_handed":false}},
@@ -19,6 +19,6 @@
   {"note":"then handed over"},
   {"answer":{"pq_v_rhys_handed":true}},
   {"talk":"rhys","picks":["I found your"]},
-  {"tags":{"quest:v_rhys":3,"give_item:key:v_reward_locker_key":1}},
+  {"tags":{"quest:v_rhys":3,"give_item:notes:v_reward_mythos":1}},
   {"expect":{"pq_v_rhys_handed":true}}
 ] }

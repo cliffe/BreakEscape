@@ -1,11 +1,11 @@
 { "steps": [
   {"note":"innocent: one tap, reaction, thanks and tool, no reveal"},
   {"talk":"colin","picks":[]},
-  {"set":{"pq_v_colin_wants":"int_diving","pq_v_colin_ready":true,"v_sq_colin_no":true}},
+  {"set":{"pq_v_colin_wants":"int_diving","pq_v_colin_ready":true,"v_sq_colin_yes":true,"v_sq_colin_done":true}},
   {"answer":{"pq_v_colin_handed":true}},
   {"talk":"colin","picks":["I found your"]},
   {"tags":{"quest:v_colin":1,"give_item:lockpick:v_reward_pick":1}},
-  {"lines":{"*":4}},
+  {"lines":{"*":5}},
   {"expect":{"pq_v_colin_handed":true,"pq_v_colin_revealed":false}},
   {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0,"quest_thanks":1}},
   {"talk":"colin"},

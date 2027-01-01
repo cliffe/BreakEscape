@@ -8,7 +8,7 @@
   {"notOffered":["anything else you need"]},
   {"set":{"pq_v_grace_ready":true}},
   {"answer":{"pq_v_grace_handed":true}},
-  {"talk":"grace","picks":["I found your"]},
+  {"talk":"grace","picks":["I found your","Not yet"]},
   {"tags":{"quest:v_grace":0,"give_item:fingerprint_kit:v_reward_prints":0}},
   {"visits":{"quest_give":0}},
   {"offered":["I found your"]},

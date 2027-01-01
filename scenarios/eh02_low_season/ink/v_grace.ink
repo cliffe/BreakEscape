@@ -231,8 +231,11 @@ If Grace is one of them, Lorna's list tells her every room that drank the water,
 // No list: she takes the thing without it, and then there is nothing for the player.
 === not_done ===
 + [I can't get you that list. Take it anyway. #kind:say]
-    ~ v_sq_grace_yes = false
-    ~ v_sq_grace_no = true
+    // A chat closed on this choice can reopen after the deed, which must not become a no.
+    {not grace_earned():
+        ~ v_sq_grace_yes = false
+        ~ v_sq_grace_no = true
+    }
     -> quest_give
 + [Not yet. #kind:say]
     -> hub

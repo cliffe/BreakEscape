@@ -8,7 +8,7 @@
   {"notOffered":["Anything you need doing"]},
   {"set":{"pq_v_colin_ready":true}},
   {"answer":{"pq_v_colin_handed":true}},
-  {"talk":"colin","picks":["I found your"]},
+  {"talk":"colin","picks":["I found your","Not yet"]},
   {"tags":{"quest:v_colin":0,"give_item:lockpick:v_reward_pick":0}},
   {"visits":{"give":0}},
   {"offered":["I found your"]},

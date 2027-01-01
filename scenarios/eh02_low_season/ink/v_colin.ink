@@ -240,8 +240,11 @@ If Colin's one of them, I've sent the only man watching the slipway home through
 // Zadok not sent home: he takes the thing without it, and then there is nothing for the player.
 === not_done ===
 + [Zadok's staying put. Take it anyway. #kind:say]
-    ~ v_sq_colin_yes = false
-    ~ v_sq_colin_no = true
+    // A chat closed on this choice can reopen after the deed, which must not become a no.
+    {not favour_done():
+        ~ v_sq_colin_yes = false
+        ~ v_sq_colin_no = true
+    }
     -> give
 + [Not yet. #kind:say]
     -> hub.topics

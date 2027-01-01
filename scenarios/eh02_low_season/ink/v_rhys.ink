@@ -225,8 +225,11 @@ If Rhys is one of them, I've opened the back stairs to whatever comes up off the
 // The door not wedged: he takes the thing without it, and then there is nothing for the player.
 === not_done ===
 + [I'm not doing that door. Take it anyway. #kind:say]
-    ~ v_sq_rhys_yes = false
-    ~ v_sq_rhys_no = true
+    // A chat closed on this choice can reopen after the deed, which must not become a no.
+    {not v_sq_rhys_done:
+        ~ v_sq_rhys_yes = false
+        ~ v_sq_rhys_no = true
+    }
     -> quest_give
 + [Not yet. #kind:say]
     -> hub

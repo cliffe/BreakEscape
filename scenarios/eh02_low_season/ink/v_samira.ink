@@ -148,7 +148,8 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
     -> mark_talk
 * {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could you check your email for tomorrow's coach times? #kind:ask]
     -> check_mail
-* [You run a tour? Here, this time of year? #kind:ask]
+// Held back while the change of mind and the hand-in are both showing, to keep the menu at six.
+* {not (v_sq_samira_no and pq_v_samira_ready and not pq_v_samira_handed)} [You run a tour? Here, this time of year? #kind:ask]
     -> job
 + [I'll leave you to it. #kind:leave]
     ~ back = 2
@@ -229,8 +230,11 @@ If Samira's one of them, her coach party follow her down to the water at two, an
 // The favour not done: she takes the thing without it, and then there is nothing for the player.
 === not_done ===
 + [I can't do it. Take it anyway. #kind:say]
-    ~ v_sq_samira_yes = false
-    ~ v_sq_samira_no = true
+    // A chat closed on this choice can reopen after the deed, which must not become a no.
+    {not v_sq_samira_done:
+        ~ v_sq_samira_yes = false
+        ~ v_sq_samira_no = true
+    }
     -> quest_give
 + [Not yet. #kind:say]
     -> hub
