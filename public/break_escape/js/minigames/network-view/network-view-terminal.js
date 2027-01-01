@@ -50,7 +50,7 @@ import { createLineView } from './terminal-log-lines.js';
 import { SUGGEST_BAR_ON, SUGGEST_MAX, SuggestBar, suggestions, shellSuggestions } from './terminal-suggest.js';
 import { promptMark, creds as credsListing, MASKED_SECRET, rhostsPick } from './cli-gen/framework-console.js';
 import * as shell from './cli-gen/session-shell.js';
-import { systemOf } from './cli-gen/session-fs.js';
+import { systemOf, scanOf } from './cli-gen/session-fs.js';
 import { macOf } from './cli-gen/host-address.js';
 import { nowMs } from './terminal-clock.js';
 import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
@@ -103,6 +103,8 @@ const PIVOT_NOTED = new Set();
 const DESK_NOTED = new Set();
 // After `help` in an administrator session: the same line on every one, so it never tells which machine holds any
 export const SHELL_ADMIN_HELP_TEXT = 'This is an administrator session: the machine\'s desktop (type desktop) also has the saved accounts screen.';
+// The same on a NAS or door controller, where `desktop` in the shell opens nothing when no files are kept
+export const SHELL_ADMIN_SCREENLESS_TEXT = 'This is an administrator session: for its saved accounts screen, type background, then desktop <n>.';
 export const SHELL_KEPT_TEXT = 'Session <n> is not responding (its link is down), so you are back at the msf prompt. sessions -i <n> returns to the same place once it answers.';
 // The desktop list a shell asked for did not come (no answer, an error, a body that is no list): one plain line of ours
 export const DESK_FAILED_TEXT = 'The desktop list did not arrive this time, so that line did not run. Press Up and Enter to try it again.';
@@ -1587,7 +1589,7 @@ export class TerminalRenderer {
         const view = this.view || {};
         const opts = {
             mac: macOf(sh.row), prefix: prefixOf(view, sh.row), env: { when: shellStamp(nowMs()), since: sh.rec.since },
-            session: { opened: sh.rec.opened }, system: sh.rec.system
+            session: { opened: sh.rec.opened }, system: sh.rec.system, scan: sh.rec.scan
         };
         // A PC's shell has its real desktop under ~/Desktop, fetched only when looked into (session-desktop.js)
         if (sh.row?.kind === 'pc' && sh.rec) {
@@ -1621,7 +1623,7 @@ export class TerminalRenderer {
             let system = 'linux';
             try { system = systemOf(e.row); } catch (err) { system = 'linux'; }
             rec = {
-                rowId: e.row.id, state: null, system,
+                rowId: e.row.id, state: null, system, scan: scanOf(e.row),
                 opened: isObj(e.row.session) && e.row.session.finding != null ? 'attack' : 'signin',
                 since: shellStamp(nowMs())
             };
@@ -1754,10 +1756,13 @@ export class TerminalRenderer {
     _deskNoteOnce(lines) {
         if (!Array.isArray(lines)) return lines;
         const key = this._logKey ?? '';
-        const isNote = (l) => Array.isArray(l) && l.length === 1 && shell.SHELL_DESK_NOTES.includes(l[0]?.text);
+        // Notes only: `help` on a screenless machine prints the files line as output, every time
+        const isNote = (l) => Array.isArray(l) && l.length === 1 && l[0]?.cls === 'note' && shell.SHELL_DESK_NOTES.includes(l[0]?.text);
         if (!lines.some(isNote)) return lines;
-        const seen = DESK_NOTED.has(key);
-        DESK_NOTED.add(key);
+        // The files note is counted apart, so one about a desktop seen elsewhere does not hide it
+        const mark = lines.some(l => isNote(l) && l[0].text === shell.SHELL_FILES_NOTE) ? `${key}|files` : key;
+        const seen = DESK_NOTED.has(mark);
+        DESK_NOTED.add(mark);
         let kept = seen;
         return lines.filter(l => !isNote(l) || (kept ? false : (kept = true)));
     }
@@ -1797,7 +1802,9 @@ export class TerminalRenderer {
             this._putLines([[span(SHELL_EXIT_TEXT.replace(/<n>/g, () => String(sh.n)), 'note')]]);
         }
         if (!secret && !out.action && /^\s*help\s*$/.test(text) && isObj(sh.row.session) && sh.row.session.access === 'admin') {
-            this._putLines([[span(SHELL_ADMIN_HELP_TEXT, 'note')]]);
+            let screenless = false;
+            try { screenless = shell.isScreenless(sh.row, this.view, this._shellOpts(sh)); } catch (e) { screenless = false; }
+            this._putLines([[span(screenless ? SHELL_ADMIN_SCREENLESS_TEXT.replace('<n>', () => String(sh.n)) : SHELL_ADMIN_HELP_TEXT, 'note')]]);
         }
         if (out.action === 'background') this._leaveShell(sh.n);
         else if (exit) this._leaveShell(sh.n, { drop: true });

@@ -309,6 +309,15 @@ test('control characters become U+FFFD and add no line', () => {
     assert.ok(!/[\u0000-\u001F\u007F-\u009F\u2028\u2029\u202A-\u202E\u2066-\u2069]/.test(log.lines[before].map(s => s.text).join('')));
 });
 
+test('a tab prints as spaces to the next multiple of eight, counted across the whole line', () => {
+    const log = fresh();
+    FMT.appendLine(log, [{ text: '10 8 * * *\tpos\t/opt/x' }]);
+    FMT.appendLine(log, [{ text: 'abc' }, { text: '\tx' }]);
+    FMT.appendLine(log, [{ text: 'ab', w: 9 }, { text: '\tx' }]);
+    FMT.appendLine(log, [{ text: '12345678\tx\u0007' }]);
+    assert.deepEqual(text(log.lines).slice(-4), ['10 8 * * *      pos     /opt/x', 'abc     x', 'ab       x', '12345678        x\uFFFD']);
+});
+
 test('control characters in an echo or an answer are cleaned too, and the input is not changed', () => {
     const log = fresh();
     FMT.recordSent(log, scanOffer, 'scan print01\u001B[31m\nsecond', swept);

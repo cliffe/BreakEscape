@@ -1267,3 +1267,10 @@ test('H1: nmap reads 010 as ten and /32 as the one machine, as the real tool doe
     // an address with nobody on it is still nobody
     assert.equal(p('nmap 010.20.30.99/32', view, offers).args.kind, 'nohost');
 });
+
+test('check with an address before anything is scanned says to scan it first', () => {
+    const empty = { ...viewOf('swept_hosts'), hosts: [] };
+    assert.equal(msg(p('check 10.20.0.11 8443', empty)), 'Scan 10.20.0.11 first.');
+    assert.equal(msg(p('check 10.20.0.11', empty)), 'Scan 10.20.0.11 first.');
+    assert.equal(msg(p('check nothere', empty)), 'check has nothing to work on here.');
+});

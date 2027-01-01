@@ -1149,6 +1149,8 @@ module BreakEscape
     def host_row(pc, foothold_id = nil)
       row = { 'id' => pc['id'], 'kind' => 'pc', 'name' => pc['name'], 'host' => host_label(pc),
               'sprite' => pc['sprite'].presence || 'pc_desktop', 'headless' => NetworkModel.headless?(pc) }
+      kind = NetworkModel.machine_kind(pc)
+      row['machineKind'] = kind if kind
       # Discovery's fields (address by the host's own network; scanned and services once scanned)
       ops_add_host_fields!(row, pc['id'], object_network(pc), NetworkModel.services_of(pc))
       remote = !remote_blocked?(pc)
