@@ -362,6 +362,28 @@ Mei Lin Hargreaves: Ooh. Who are you curious about?
     Mei Lin Hargreaves: You already did! I'm still taking photos of it.
     -> hub.topics
 }
+// FIX7: said yes, notebook not fetched yet: say so plainly before anything is handed over. Sticky choices, so
+// the same two are there every time the player comes back without it. Same words in every deal.
+{ lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_done:
+    -> hargreaves_fav_undone
+}
+-> hargreaves_relic_hand
+
+=== hargreaves_fav_undone ===
+{ player_role == "examiner":
+    Mei Lin Hargreaves: Kwame hasn't fetched my notebook from the quay steps yet. Ask him, and the brandy's yours.
+- else:
+    Mei Lin Hargreaves: Kwame hasn't fetched my notebook from the quay steps yet. Ask him, and the PIN cracker's yours.
+}
++ [I'll do that first. #kind:say]
+    Mei Lin Hargreaves: Okay! I'll be here. #exit_conversation
+    -> hub.topics
++ {player_role == "examiner"} [Just take this. Keep the brandy. #kind:show]
+    -> hargreaves_relic_hand
++ {player_role != "examiner"} [Just take this. Keep the PIN cracker. #kind:show]
+    -> hargreaves_relic_hand
+
+=== hargreaves_relic_hand ===
 Narrator: You go to hand it over. #quest:ded_l_hargreaves
 { pq_ded_l_hargreaves_refused != "":
     -> hargreaves_relic_refused
@@ -410,13 +432,13 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === hargreaves_fav_offer ===
 ~ hargreaves_fav_heard = true
-{ player_role == "examiner":
-    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Then bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and have my brandy.
-- else:
-    Mei Lin Hargreaves: Bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and you can have my PIN cracker. My supervisor lent it me and I never worked it out.
-}
-Mei Lin Hargreaves: Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
+Mei Lin Hargreaves: Bring me {fav_piece_name(pq_ded_l_hargreaves_wants)}. Also, um. I dropped my field notebook on the quay steps, and I'm not going back down there.
 Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water tonight without a good reason.
+{ player_role == "examiner":
+    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Do that and have my brandy.
+- else:
+    Mei Lin Hargreaves: Do that and you can have my PIN cracker. My supervisor lent it me and I never worked it out.
+}
 -> hargreaves_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About your field notebook."
