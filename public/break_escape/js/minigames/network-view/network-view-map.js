@@ -656,12 +656,16 @@ export class MapRenderer extends PanelsRenderer {
 
     /**
      * The fits a hint brought for a finding, or null where none was asked. "None fits" stands only for
-     * the attacks held when it was said: once another is learnt, the hint can be asked again.
+     * the attacks held when it was said, and for the finding's status then: once another is learnt, or
+     * the finding is confirmed since, the hint can be asked again (a confirmed finding's answer may say more).
      */
     askedFits(id) {
         const said = this.hintFitsBy.get(id);
         if (!said) return null;
-        return !said.fits.length && techniqueList(this.view).some(t => !said.held.includes(t.id)) ? null : said.fits;
+        if (said.fits.length) return said.fits;
+        if (techniqueList(this.view).some(t => !said.held.includes(t.id))) return null;
+        const status = findFinding(this.view, id)?.finding.status;
+        return status === 'confirmed' && said.status !== 'confirmed' ? null : said.fits;
     }
 
     /** Ask mode: "Need a hint?" asks the server which held attacks fit, then marks them (and the kind opens). */
@@ -672,10 +676,12 @@ export class MapRenderer extends PanelsRenderer {
         this.hintAsking.add(id);
         this.hintError.delete(id);
         const held = techniqueList(this.view).map(t => t.id);
-        const fits = await this.ctx?.hintFits?.(id);
+        const said = await this.ctx?.hintFits?.(id);
+        const fits = said?.fits;
         this.hintAsking.delete(id);
         if (fits) {
-            this.hintFitsBy.set(id, { fits, held });
+            const status = findFinding(this.view, id)?.finding.status ?? null;
+            this.hintFitsBy.set(id, { fits, held, missing: said.missing === true, status });
             this.ctx?.showKind?.(id);
         } else {
             this.hintError.set(id, refusalText('no_answer'));
@@ -1106,15 +1112,18 @@ export class MapRenderer extends PanelsRenderer {
         // In a mission with hints the heading claims a match only once one is known: the same words before a hint
         // whether or not an attack fits
         const matches = (!mode || fits.length > 0) && kindMatched(this.view, row, f, this.scene?.kindShown);
-        // The mission's sentence on learning more waits for a confirmed finding (an unconfirmed one may be nothing)
+        // The mission's sentence on learning more goes with the missing line only (sent for a confirmed finding)
         const noneFits = !!asked && !asked.length;
+        // Ask mode: a hint that found none may say a card not held fits, which stands in for the "none fits" line
+        const askedMissing = noneFits && this.hintFitsBy.get(f.id)?.missing === true;
         const learn = f.status === 'confirmed' && this.scene?.learnHint ? ` ${escapeHtml(this.scene.learnHint)}` : '';
         const none = !held.length ? `<p class="network-ask-none">${NO_ATTACKS_TEXT}</p>`
             : !cards.length ? `<p class="network-ask-none">${MAP_TEXT.noMatch}</p>`
-            : (noneFits ? `<p class="network-ask-none">${HINT_NONE_TEXT}${learn}</p>` : '');
+            : (noneFits && !askedMissing ? `<p class="network-ask-none">${HINT_NONE_TEXT}</p>` : '');
         const moreBtn = listed.more.length
             ? `<button type="button" class="minigame-button network-row-action nv-more" data-more>${MAP_TEXT.more(listed.more.length)}</button>` : '';
-        const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>` : '';
+        const missing = show && f.missing === true ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}</p>`
+            : askedMissing ? `<p class="network-ask-missing">${HINT_MISSING_TEXT}${learn}</p>` : '';
         const hintBtn = mode === 'ask' && !asked && cards.length
             ? `<button type="button" class="minigame-button network-row-action nv-hint" data-hint${this.hintAsking.has(f.id) ? ' disabled' : ''}>${HINT_BUTTON_TEXT}</button>` : '';
         const failed = this.hintError.has(f.id) ? `<p class="network-ask-reason" role="status">${escapeHtml(this.hintError.get(f.id))}</p>` : '';

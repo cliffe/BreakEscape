@@ -1068,7 +1068,10 @@ export class NetworkViewMinigame extends MinigameScene {
 
     _api() { return window.ApiClient || window.APIClient || null; }
 
-    /** The held cards the server says fit a finding ("Need a hint?"), or null with no answer. */
+    /**
+     * The server's answer to "Need a hint?": `fits` (the held cards that fit) and `missing` (true when a card
+     * not held would), or null with no answer.
+     */
     async hintFits(findingId) {
         try {
             const body = await this._api().network(this.footholdId, { hint: findingId });
@@ -1077,7 +1080,7 @@ export class NetworkViewMinigame extends MinigameScene {
             this.noteKind(findingId, hinted?.family, hinted?.severity);
             this.noteRow(hinted);
             const fits = hinted?.fits;
-            return Array.isArray(fits) ? fits : null;
+            return Array.isArray(fits) ? { fits, missing: hinted.missing === true } : null;
         } catch {
             return null;
         }
