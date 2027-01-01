@@ -3612,11 +3612,27 @@
           "name": "Taproom PC",
           "takeable": false,
           "position": { "x": 4.53, "y": 3.1875, "elevation": 20 },
-          "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
+          "observations": "An old PC at the end of the counter, on the same cabling as the bar's wall point. It wants a staff sign-in: the bar staff keep the stock page and the guests' feed on it.",
           "sprite": "pc3",
           "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
           "minigameData": {},
-          "locked": false,
+          "locked": true,
+          "lockType": "login",
+          "network": "members_lan",
+          "host": "taproom01",
+          "access": { "people": ["ded_l_barman"] },
+          "showPostit": false,
+          "services": [
+            {
+              "name": "stock_page", "label": "Stock page", "port": 80, "product": "Cellarman Stock", "version": "1.4",
+              "weaknesses": [
+                { "id": "old_build", "class": "unpatched", "severity": "medium",
+                  "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
+                  "summary": "The stock page runs a build years old, with a known fault nobody patched.",
+                  "grants": { "record": true } }
+              ]
+            }
+          ],
           "_comment": "Bar PC slice 1: the Saltgate engineer's visit sheet, saved to the desktop. It names the ordinary maintenance login for the door controller (lodge_doorctl_pc, doorctl01) and the maintenance service left running there. A second way to the reader log only: the office panel and the controller's old firmware stay.",
           "contents": [
             {
@@ -3625,6 +3641,23 @@
               "observations": "A job sheet the alarm engineer saved on the bar PC."
             }
           ]
+        },
+        {
+          "type": "pc",
+          "id": "lodge_bar_jack",
+          "name": "Bar wall network point",
+          "sprite": "network_port_cabinet",
+          "position": { "x": 1.5, "y": 0.78 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "networkJack": true,
+          "network": "members_lan",
+          "plantedSprite": "network_dropbox_planted_cabinet",
+          "linkName": "Drop box: bar",
+          "jackConfirm": "Plug the drop box into this wall point? It joins the members' network, the same one the bar PC sits on, and calls home over its own radio. The control that would stop it: switch off unused points, or make every device prove who it is (802.1X) before it gets a network.",
+          "requiresItemHint": "You need a network drop box in hand to plug in here.",
+          "observations": "A wall network point behind the bar. A cable from it runs along the skirting to the bar PC, and the spare socket beside it is live. A box plugged in here would sit on the members' network with the bar PC."
         },
         {
           "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
@@ -8811,22 +8844,6 @@ CREDITS
             { "id": "still_signed_in", "class": "misconfig", "family": "leftover", "severity": "medium",
               "unconfirmed": "The portal may still be signed in from earlier. Check: what it shows first.",
               "summary": "The portal opens on a member's own page without asking. Nobody signed out.",
-              "grants": { "record": true } }
-          ]
-        }
-      ]
-    },
-    "taproom01": {
-      "name": "Bar PC",
-      "network": "members_lan",
-      "sprite": "pc1",
-      "services": [
-        {
-          "name": "stock_page", "label": "Stock page", "port": 80, "product": "Cellarman Stock", "version": "1.4",
-          "weaknesses": [
-            { "id": "old_build", "class": "unpatched", "severity": "medium",
-              "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
-              "summary": "The stock page runs a build years old, with a known fault nobody patched.",
               "grants": { "record": true } }
           ]
         }
