@@ -270,16 +270,19 @@ test('per-try lines: the judge reason with the person\'s authored line', async (
     obs.disconnect();
     window.gameAlert = origAlert;
     assert.ok(lines.includes("From Operator: not someone Ruth knows. \"Sorry, who's this?\""), lines.join(' | '));
-    assert.ok(lines.some((l) => /^From Sam Okoro: (someone Ruth knows\. She'd open this|a name Ruth trusts\. She'd open it)\. That would convince Ruth\.$/.test(l)), lines.join(' | '));
+    assert.ok(lines.some((l) => /^Try 2, from Sam Okoro: (someone Ruth knows\. She'd open this|a name Ruth trusts\. She'd open it)\. That would convince Ruth\.$/.test(l)), lines.join(' | '));
     close();
 });
 
 test('nobody convincing: every sender tried, said once, nothing sent', async () => {
     setup({ s: { trusts: [] } });
+    judged.length = 0;
     const out = await cast();
-    assert.equal(out.ended, 'cap', 'eleven senders: the cap comes first');
-    assert.equal(out.drafts, 10);
-    assert.equal(out.line, 'Ten tries used. The sender still isn\'t right. Cast again to carry on.');
+    // Eleven From options but five senders (guest own, Sam, Dee, the help desk, freemail): each tried once,
+    // each name with its own address, then the sender ending at once
+    assert.equal(out.ended, 'unopened');
+    assert.equal(out.drafts, 5);
+    assert.match(out.line, /^None of the senders you hold is someone Ruth trusts\./);
     assert.equal(sentCount(), 0);
     close();
     setup({ s: { trusts: [], names: ['sam'] } });
@@ -752,18 +755,18 @@ test('no post behind a clue: nothing said about a source', async () => {
     close();
 });
 
-test('from the fourth try on, only the changed part (in the result) and the result show', async () => {
+test('after the second try that fails on the same part, only the changed part and the result show', async () => {
     setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
     const lines = watchLines();
     const out = await cast();
     await new Promise((r) => setTimeout(r, 0));
-    assert.ok(out.drafts > 4);
+    assert.ok(out.drafts > 2);
     // Results are the lines that are neither part lines nor the opening line
     const isResult = (l) => !PART.test(l) && !/^Writing to/.test(l);
     const results = lines.map((l, i) => ({ l, i })).filter((x) => isResult(x.l));
-    const fourth = results[3].i;
-    assert.ok(lines.slice(0, fourth).some((l) => PART.test(l)), 'the first tries are put together in view');
-    assert.ok(!lines.slice(results[2].i + 1).some((l) => PART.test(l)), 'none after the third try');
+    assert.ok(lines.slice(0, results[1].i).some((l) => PART.test(l)), 'the first tries are put together in view');
+    // guest's own name and Sam both fail on the sender: quick from the third try on
+    assert.ok(!lines.slice(results[1].i + 1).some((l) => PART.test(l)), 'none after the second sender failure');
     close();
 });
 

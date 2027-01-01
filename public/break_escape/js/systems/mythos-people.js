@@ -24,12 +24,13 @@ import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWith
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text;
  *  notedMs: a post with something noted stays in view with its clue marked. The mail: partMs between the parts
- *  of a try as they go in; a result line stays resultMs plus charMs a character, at most resultMaxMs; from try
- *  quickFrom + 1 on only the changed part and the result show, quickTryMs a try (the landing try keeps its full
- *  time); tryMs is the least any result stays. Skip, Stop or a close ends every wait at once. */
+ *  of a try as they go in; a result line stays resultMs plus charMs a character, at most resultMaxMs; once one
+ *  part has failed on quickFrom tries, only the changed part and the result show, quickTryMs a try (the landing
+ *  try keeps its full time; 1.2 s is about the least a line with new words can be read in); tryMs is the least
+ *  any result stays. Skip, Stop or a close ends every wait at once. */
 export const PEOPLE_PACE = {
     postMs: 1000, dwellMs: 2000, loadMs: 6000, sliceMs: 100, notedMs: 1800,
-    partMs: 600, resultMs: 1500, charMs: 30, resultMaxMs: 4000, quickFrom: 3, quickTryMs: 1200, tryMs: 0,
+    partMs: 400, resultMs: 1200, charMs: 25, resultMaxMs: 3500, quickFrom: 2, quickTryMs: 1200, tryMs: 0,
     replyWaitMs: 45000
 };
 
@@ -45,6 +46,7 @@ const NOT_SELECTABLE = new Set(['h', 'heading', 'link', 'image', 'list']);
 // like hail-runner.js paidKey, `mythos-looked:<gameId>:`, so a Restart forgets these too (session-restart-confirm.js).
 const READ = new Set();
 const MARKS = new Map(); // mail marks by storage key, for a game with no id (and as this page's copy)
+const LEFT = new Map(); // the draft Mythos last left in the composer, by storage key, as this page's copy
 const gameId = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || '';
 const stored = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId ? window.localStorage : null);
 const readKey = (settings, person, blockId) => `mythos-looked:${gameId()}:${settings.name}:person:${person}:read:${blockId}`;
@@ -62,7 +64,7 @@ function markReadByMythos(settings, person, blockId) {
 }
 
 /** Tests: forget the in-memory marks, as a reload does. */
-export function forgetPeopleMemory() { READ.clear(); MARKS.clear(); }
+export function forgetPeopleMemory() { READ.clear(); MARKS.clear(); LEFT.clear(); }
 
 const globalsNow = () => (typeof window !== 'undefined' ? window.gameState?.globalVariables : null) || {};
 const cleanName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : 'They');
@@ -166,6 +168,20 @@ function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the
                 partsList.append(li);
             }
             partsBox.hidden = false;
+            // On a phone the strip is shorter than its rows: bring the row just set into view inside the strip
+            // only (its own scrollTop; scrollIntoView would move the page too)
+            const now = partsList.querySelector('[aria-current]');
+            if (now && root.scrollHeight > root.clientHeight) {
+                const top = now.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop;
+                const bottom = top + now.getBoundingClientRect().height;
+                let to = null;
+                if (top < root.scrollTop) to = top;
+                else if (bottom > root.scrollTop + root.clientHeight) to = bottom - root.clientHeight;
+                if (to !== null) {
+                    if (!reducedMotion() && typeof root.scrollTo === 'function') root.scrollTo({ top: to, behavior: 'smooth' });
+                    else root.scrollTop = to;
+                }
+            }
         },
         money(spent, left) { tokens.textContent = `Spent ${tokensText(spent)}. ${tokensText(left)} left.`; },
         done() {
@@ -617,6 +633,12 @@ async function mailRun(run, state) {
     const origAccount = client.account?.id || null;
     const savedDrafts = JSON.parse(JSON.stringify(client.mailState?.drafts || {}));
     const hadOwn = Object.values(savedDrafts).some((d) => d && typeof d === 'object');
+    // A draft Mythos left on an earlier cast is not the player's own: the mark it wrote then tells them apart
+    const leftKey = `mythos-looked:${gameId()}:${settings.name}:mail-left`;
+    let left = LEFT.get(leftKey) || null;
+    try { const raw = stored()?.getItem(leftKey); if (raw) left = JSON.parse(raw); } catch (e) { /* the page copy */ }
+    const mythosLeft = hadOwn && isObj(left) && Object.entries(savedDrafts).every(([id, d]) => !isObj(d) || (id === left.account && sameDraft(d, left.draft)));
+    const backLine = mythosLeft ? 'The earlier draft is back.' : 'Your own draft is back.';
     let keepTry = false; // section 7: leave Mythos's filled-in draft for the player to carry on by hand
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
@@ -679,8 +701,13 @@ async function mailRun(run, state) {
         // The player sent one themselves meanwhile: their own stored drafts come back, bar the one they sent
         if (byHand()) { if (hadOwn) putBackStored(ownSent() ? handSent.account : null); return; }
         const settled = plan ? plan.settled() : [];
-        if (!hadOwn && (keepTry || settled.length) && client.composeOpen && client.composer) client._onDraftChange(client.composer.draft());
-        else restoreOwn();
+        if (!hadOwn && (keepTry || settled.length) && client.composeOpen && client.composer) {
+            const d = client.composer.draft();
+            client._onDraftChange(d);
+            const mark = { account: client.account?.id || null, draft: d };
+            LEFT.set(leftKey, mark);
+            try { stored()?.setItem(leftKey, JSON.stringify(mark)); } catch (e) { /* this page still knows */ }
+        } else restoreOwn();
     };
     // Each part a try has shown passing, by step (the ending's list). Only what the tries already showed.
     const good = {};
@@ -760,10 +787,10 @@ async function mailRun(run, state) {
     const stoppedLine = () => {
         const after = !state.drafts ? 'before the first try' : state.drafts === 1 ? 'after 1 try' : `after ${state.drafts} tries`;
         if (byHand()) {
-            const yours = !hadOwn ? '' : ownSent() ? ' Your own draft went with it.' : ' Your own draft is back.';
+            const yours = !hadOwn ? '' : ownSent() ? (mythosLeft ? ' The earlier draft went with it.' : ' Your own draft went with it.') : ` ${backLine}`;
             return `Stopped ${after}: you sent one yourself. Mythos sent nothing.${yours}`;
         }
-        const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : 'Your own draft is back.';
+        const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : backLine;
         return `Stopped ${after}. Nothing sent. ${kept}`;
     };
     // A person whose mail needs a page or the server's own check (MYTHOS_PEOPLE.md section 7): one paid try, then stop
@@ -815,7 +842,7 @@ async function mailRun(run, state) {
     const bad = { sender: new Set(), greeting: new Set(), pretext: new Set() };
     const announced = new Set();
     const lastFail = {}; // by step: the last failing factor a try met, for the ending
-    const isBad = { sender: (v) => v.sender === 'bad', greeting: (v) => v.greeting === false, pretext: (v) => v.pretext === false };
+    const isBad = { sender: (v) => v.sender === 'bad' || (v.sender === 'weak' && !v.opened), greeting: (v) => v.greeting === false, pretext: (v) => v.pretext === false };
     const noneIs = { sender: `is someone ${name} knows`, greeting: `uses ${name}'s name`, pretext: `gives ${name} a reason to read on` };
     const stopLine = (why, settled) => {
         if (why === 'cap') {
@@ -840,6 +867,8 @@ async function mailRun(run, state) {
     };
     show(`Writing to ${name}.`);
     let prev = null;
+    const failsOn = {}; // by step: how many tries failed on it (the quick pace starts at PEOPLE_PACE.quickFrom)
+    const seenLines = new Set(); // no two try lines the same
 
     for (;;) {
         if (over()) { end(byHand() ? 'by-hand' : stopped ? 'stopped' : 'closed', stoppedLine()); return; }
@@ -851,11 +880,11 @@ async function mailRun(run, state) {
         }
         if (step.kind === 'send') { await sendIt(step.parts); return; }
         if (wallet.left() < cost) {
-            end('tokens', plan.settled().length ? 'Out of tokens. The draft is kept.' : 'Out of tokens. Your own draft is back.');
+            end('tokens', plan.settled().length && !hadOwn ? 'Out of tokens. The draft is kept.' : `Out of tokens. ${backLine}`);
             return;
         }
         // Put together in view, one changed part at a time; Stop meanwhile costs nothing for this try
-        const quick = skipping || state.drafts >= PEOPLE_PACE.quickFrom;
+        const quick = skipping || Object.values(failsOn).some((n) => n >= PEOPLE_PACE.quickFrom);
         const built = await putTogether(step.parts, quick);
         if (over()) continue; // before apply: a draft of the player's is left as it is
         if (!built || !apply(step.parts)) {
@@ -877,6 +906,11 @@ async function mailRun(run, state) {
         plan.record(step.parts, v);
         if (v.landed) for (const st of STEPS) good[st] = step.parts[st];
         for (const f of arr(result.factors)) if (f && f.mode === 'required' && !f.pass && OWNER[f.id]) lastFail[OWNER[f.id]] = f;
+        if (!v.landed) {
+            const f0 = arr(result.factors).find((f) => f && f.mode === 'required' && !f.pass && OWNER[f.id]);
+            const at = !v.opened ? 'sender' : f0 ? OWNER[f0.id] : 'ask';
+            failsOn[at] = (failsOn[at] || 0) + 1;
+        }
         show(tryLine(step.parts, result, v));
         prev = step.parts;
         // Long enough to read; from the fourth try on a short beat, but the landing try always gets its time
@@ -932,9 +966,11 @@ async function mailRun(run, state) {
     }
 
     function tryLine(parts, result, v) {
+        // A sender is one name, whatever address it went with (mythos-mail-options.js `who`)
+        const idOf = (s, o) => (s === 'sender' && typeof o.who === 'string' ? o.who : o.key);
         for (const s of Object.keys(bad)) {
-            if (parts[s] && isBad[s](v)) bad[s].add(parts[s].key);
-            const n = options[s].length;
+            if (parts[s] && isBad[s](v)) bad[s].add(idOf(s, parts[s]));
+            const n = new Set(arr(options[s]).map((o) => idOf(s, o))).size;
             if (n > 1 && bad[s].size >= n && !announced.has(s)) {
                 announced.add(s);
                 failed.add(s);
@@ -949,10 +985,10 @@ async function mailRun(run, state) {
         if (!own && focus === 'pretext' && !v.opened) own = { id: '_open' };
         let text;
         if (own) failed.add(focus);
-        if (own && own.id === '_open') text = `${labelOf(focus, parts[focus])}: that subject wouldn't get ${name} to open it.`;
-        else if (own) text = `${labelOf(focus, parts[focus])}: ${L.fail(own)}.${quote(own)}`;
+        if (own && own.id === '_open') text = `that subject wouldn't get ${name} to open it.`;
+        else if (own) text = `${L.fail(own)}.${quote(own)}`;
         else {
-            text = `${labelOf(focus, parts[focus])}: ${L.pass(focus, v)}.`;
+            text = `${L.pass(focus, v)}.`;
             if (focus !== 'sender' || v.sender === 'strong') good[focus] = parts[focus];
             if (v.landed) text += ` That would convince ${name}.`;
             else {
@@ -961,7 +997,15 @@ async function mailRun(run, state) {
                 if (other !== undefined) text += ` Not yet: ${L.fail(other)}.${quote(other)}`;
             }
         }
-        return text;
+        // The part that changed since the last try, then what came of it, in one of three wordings by try number
+        const label = labelOf(focus, parts[focus]);
+        const low = label[0].toLowerCase() + label.slice(1);
+        const n = state.drafts;
+        let line = n % 3 === 2 ? `Try ${n}, ${low}: ${text}`
+            : n % 3 === 0 ? `Now ${focus === 'sender' ? '' : 'with '}${low}: ${text}` : `${label}: ${text}`;
+        if (seenLines.has(line)) line = `${line} (try ${n})`;
+        seenLines.add(line);
+        return line;
     }
 
     async function sendIt(parts) {

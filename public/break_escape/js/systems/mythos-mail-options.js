@@ -85,7 +85,7 @@ export function buildMailOptions(d) {
         if (!isObj(acct) || !isStr(acct.id)) continue;
         const name = isStr(acct.displayName) ? acct.displayName : (isStr(acct.address) ? acct.address : acct.id);
         if (acct.spoofsFrom !== true) {
-            out.sender.push({ key: `a:${acct.id}`, account: acct.id, from: null, slots: {}, label: name, about: false, aboutLabels: [] });
+            out.sender.push({ key: `a:${acct.id}`, who: `a:${acct.id}`, account: acct.id, from: null, slots: {}, label: name, about: false, aboutLabels: [] });
             continue;
         }
         for (const id of setOf('from')) {
@@ -94,7 +94,13 @@ export function buildMailOptions(d) {
                 const nameSlot = arr(tpl.slots).find((s) => s && s.type === 'name');
                 // {account_name} is the sending account's own name, as the composer fills it
                 const label = nameSlot && f[nameSlot.id] ? f[nameSlot.id].label : (fillText(tpl, { account_name: { label: name }, ...f }) || name);
-                out.sender.push({ key: `a:${acct.id}|${id}|${fillKey(f)}`, account: acct.id, from: id, slots: slotValues(f), label, about: aboutAny(f), aboutLabels: aboutLabels(f) });
+                // One sender is one name: every address it is paired with counts as the same sender
+                const nameVal = nameSlot && f[nameSlot.id] ? f[nameSlot.id].value : fillKey(f);
+                const addrSlot = arr(tpl.slots).find((x) => x && x.type === 'address');
+                const addrVal = addrSlot && f[addrSlot.id] ? f[addrSlot.id].value : null;
+                // A built address ("sam_address") that goes with the name ("sam_full"): the pair the player can see fits
+                const paired = !addrVal || (addrVal.endsWith('_address') && nameVal.startsWith(addrVal.slice(0, -'address'.length)));
+                out.sender.push({ key: `a:${acct.id}|${id}|${fillKey(f)}`, who: `a:${acct.id}|${id}|${nameVal}`, paired, account: acct.id, from: id, slots: slotValues(f), label, about: aboutAny(f), aboutLabels: aboutLabels(f) });
             }
         }
     }
@@ -121,5 +127,12 @@ export function buildMailOptions(d) {
     // The sender list keeps its account order (the current one first), facts about the person first within each
     const order = new Map(arr(d.accounts).map((a, i) => [a && a.id, i]));
     out.sender = out.sender.map((o, i) => ({ o, i })).sort((a, b) => (order.get(a.o.account) - order.get(b.o.account)) || (a.i - b.i)).map((x) => x.o);
+    // Each sender's options together, in the order the senders first come, the name with its own address first:
+    // the plan tries each sender once, so the first of its options is the one that can pass
+    const firstAt = new Map();
+    out.sender.forEach((o, i) => { if (!firstAt.has(o.who)) firstAt.set(o.who, i); });
+    out.sender = out.sender.map((o, i) => ({ o, i }))
+        .sort((a, b) => (firstAt.get(a.o.who) - firstAt.get(b.o.who)) || ((b.o.paired === true) - (a.o.paired === true)) || (a.i - b.i))
+        .map((x) => x.o);
     return out;
 }
