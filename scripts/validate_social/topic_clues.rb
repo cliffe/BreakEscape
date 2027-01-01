@@ -544,6 +544,8 @@ module ValidateSocial
     STAFF_RECORDS_KEYS = %w[pc name topics doomSource lines].freeze
     STAFF_LINE_KEYS = %w[done again empty].freeze
     STAFF_LINE_MAX = 160
+    # The records_pick route refuses a longer pc id (TopicRecordsPick::RECORDS_PARAM_MAX).
+    STAFF_PC_ID_MAX = 64
 
     # TC28 (H7b R1, CONTRACT_PICK.md): topicClues.staffRecords, the staff desks where an admin session copies one guest
     # record. A list of at most two { pc, name, topics?, doomSource?, lines? }; pc a sign-in PC in a room, once; name
@@ -573,7 +575,10 @@ module ValidateSocial
         end
         seen << e['pc']
         desks << e['pc'] if pc
-        issues << err("#{where} name must be non-empty, at most 60 characters (it reads after \"You saw it in\")") unless text?(e['name'], TEXT_MAX)
+        if e['pc'].is_a?(String) && e['pc'].length > STAFF_PC_ID_MAX
+          issues << err("#{where} pc id is longer than #{STAFF_PC_ID_MAX} characters")
+        end
+        issues << err("#{where} name must be non-empty plain text, at most 60 characters (it reads after \"You saw it in\")") unless text?(e['name'], TEXT_MAX) && plain?(e['name'])
         if e.key?('topics')
           t = e['topics']
           ok = t.is_a?(Array) && !t.empty? && t.all? { |x| TOPICS.include?(x) } && t.uniq.size == t.size
