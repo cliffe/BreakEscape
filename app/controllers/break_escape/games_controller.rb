@@ -1521,6 +1521,12 @@ module BreakEscape
       method = params[:method]
       # Every card id the client holds, for an rfid lock with an access list (4.1).
       card_ids = params.key?(:card_ids) ? Array(params[:card_ids]).map(&:to_s) : nil
+      # Own rooms: every NPC unlock of an ownRoom door is refused before anything is read or written.
+      # No unlockedRooms, no npcRouteRooms, no room data; the guests go in offstage on the client.
+      if target_type == 'door' && target_id.is_a?(String) && (method == 'npc' || params[:opener].to_s == 'npc') &&
+         @game.own_room?(target_id)
+        return render json: { success: false, reason: 'own_room' }, status: :forbidden
+      end
       # Room preload (3.3): an NPC opening a lockless door into a room the player may preview gets
       # the room as a read-only preview. Downgrade only: nothing is unlocked, no encounter is
       # recorded, nothing is written. A forged opener never promotes; anything outside
@@ -2285,7 +2291,10 @@ module BreakEscape
         result = @game.complete_npc_workaround!(npc_id: params[:npc_id], index: params[:index], hand: params[:hand],
                                                 dropped: dropped, heard: heard, room_id: room_id, cut: cut)
         body = result[:body]
-        body = body.merge('roomData' => serve_opened_room(result[:open_room])) if result[:status] == :ok && result[:open_room]
+        # An own room is never propped open for the player (no NPC opens it; the validator errors too)
+        if result[:status] == :ok && result[:open_room] && !@game.own_room?(result[:open_room])
+          body = body.merge('roomData' => serve_opened_room(result[:open_room]))
+        end
         render json: body, status: result[:status]
       end
     end

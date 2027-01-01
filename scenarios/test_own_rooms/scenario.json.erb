@@ -1,0 +1,492 @@
+{
+  "scenario_brief": "TEST: Own rooms\n\nThree guests are staying, each with a room of their own. There is no bed or sink in the hall, so when a guest is tired or thirsty they let themselves into their room and come out again later. Their doors stay locked to you until you open them yourself: one with a key left in the hall, one with a PIN and one with a password. Knock works on all three.",
+  "endGoal": "Demo only: open the three rooms.",
+  "startRoom": "hall",
+  "startPosition": {
+    "x": 5,
+    "y": 6
+  },
+  "npcNeedsSeed": "test_own_rooms",
+  "showPressingNeeds": true,
+  "needsDebugOverlay": true,
+  "officePresets": true,
+  "lighting": {
+    "enabled": true,
+    "defaultMode": "on"
+  },
+  "globalVariables": {},
+  "rooms": {
+    "hall": {
+      "type": "room_office",
+      "door_sign": "Hall",
+      "connections": {
+        "west": "amira_room",
+        "north": "ben_room",
+        "east": "cora_room"
+      },
+      "doors": [
+        {
+          "connectedRoom": "amira_room",
+          "direction": "west",
+          "gate": {
+            "knock": { "event": true, "label": "Knock" },
+            "openFor": [
+              "amira"
+            ],
+            "ownRoom": true,
+            "serves": [
+              {
+                "officeType": "bed",
+                "seconds": 60
+              },
+              {
+                "officeType": "sink",
+                "seconds": 20
+              }
+            ]
+          }
+        },
+        {
+          "connectedRoom": "ben_room",
+          "direction": "north",
+          "gate": {
+            "knock": { "event": true, "label": "Knock" },
+            "openFor": [
+              "ben"
+            ],
+            "ownRoom": true,
+            "serves": [
+              {
+                "officeType": "bed",
+                "seconds": 60
+              },
+              {
+                "officeType": "sink",
+                "seconds": 20
+              }
+            ]
+          }
+        },
+        {
+          "connectedRoom": "cora_room",
+          "direction": "east",
+          "gate": {
+            "knock": { "event": true, "label": "Knock" },
+            "openFor": [
+              "cora"
+            ],
+            "ownRoom": true,
+            "serves": [
+              {
+                "officeType": "bed",
+                "seconds": 60
+              },
+              {
+                "officeType": "sink",
+                "seconds": 20
+              }
+            ]
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "phone1",
+          "id": "hall_phone",
+          "name": "House Phone",
+          "takeable": false,
+          "observations": "A phone that rings through to the rooms.",
+          "position": { "x": 7, "y": 5 },
+          "actions": [
+            { "label": "Ring Room 2", "do": [ { "type": "emit_event", "event_name": "call_out:ben", "callOut": { "to": "hall_phone", "staySeconds": 30 } } ] },
+            { "label": "Sound the alarm for Room 3", "do": [ { "type": "emit_event", "event_name": "call_out:cora", "callOut": { "urgent": true } } ] },
+            { "label": "Ask Room 3 to wait in the hall", "do": [ { "type": "emit_event", "event_name": "hall_wait" } ] },
+            { "label": "All clear", "do": [ { "type": "emit_event", "event_name": "hall_all_clear" } ] }
+          ]
+        },
+        {
+          "type": "key",
+          "id": "amira_key",
+          "opens_lock": "amira_key",
+          "name": "Room 1 Key",
+          "takeable": true,
+          "keyPins": [
+            35,
+            50,
+            25,
+            40
+          ],
+          "observations": "Room 1 Key.",
+          "puzzle_graph_unlocks": [
+            "amira_room"
+          ]
+        },
+        {
+          "type": "lockpick",
+          "id": "lockpick",
+          "name": "Lock Pick Kit",
+          "takeable": true,
+          "observations": "A lock pick kit.",
+          "puzzle_graph_unlocks": [
+            "amira_room"
+          ]
+        },
+        {
+          "type": "notes",
+          "id": "house_rules",
+          "name": "House Rules",
+          "takeable": false,
+          "readable": true,
+          "text": "Room 1 is Amira's, Room 2 is Ben's and Room 3 is Cora's. Room 2's PIN is 4815. Ben has Cora's password written down.",
+          "observations": "Room 1 is Amira's, Room 2 is Ben's and Room 3 is Cora's. Room 2's PIN is 4815. Ben has Cora's password written down.",
+          "puzzle_graph_unlocks": [
+            "ben_room"
+          ],
+          "position": {
+            "x": 5,
+            "y": 5
+          }
+        }
+      ],
+      "npcs": [
+        {
+          "id": "amira",
+          "displayName": "Amira",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "spriteSheet": "female_office_worker_v2",
+          "needsSpeed": 80,
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "needs": {
+            "rest": {
+              "decayPerMin": 10,
+              "urgentAt": 40,
+              "initial": 45
+            },
+            "thirst": {
+              "decayPerMin": 10,
+              "urgentAt": 40,
+              "initial": 70
+            }
+          },
+          "eventMappings": [
+            {"eventPattern": "call_out_answered:amira", "cooldown": 0, "actions": [{"type": "hint", "title": "Room 1", "message": "Someone is coming out."}]},
+            {"eventPattern": "call_out_no_answer:amira", "cooldown": 0, "actions": [{"type": "hint", "title": "Room 1", "message": "No answer."}]},
+            {"eventPattern": "npc_left_own_room:amira", "condition": "data.how === 'room_opened'", "cooldown": 0, "bark": "Oh! I thought I'd locked that."}
+          ],
+          "needsKnownRooms": {
+            "amira_room": [
+              "rest",
+              "thirst"
+            ]
+          }
+        },
+        {
+          "id": "ben",
+          "displayName": "Ben",
+          "npcType": "person",
+          "position": {
+            "x": 5,
+            "y": 4
+          },
+          "spriteSheet": "male_office_worker_v2",
+          "needsSpeed": 80,
+          "spriteTalk": "assets/characters/male_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/male_office_worker_visemes.png",
+          "needs": {
+            "rest": {
+              "decayPerMin": 10,
+              "urgentAt": 40,
+              "initial": 80
+            },
+            "thirst": {
+              "decayPerMin": 10,
+              "urgentAt": 40,
+              "initial": 50
+            }
+          },
+          "eventMappings": [
+            {"eventPattern": "call_out_answered:ben", "cooldown": 0, "actions": [{"type": "hint", "title": "Room 2", "message": "Someone is coming out."}]},
+            {"eventPattern": "call_out_no_answer:ben", "cooldown": 0, "actions": [{"type": "hint", "title": "Room 2", "message": "No answer."}]}
+          ],
+          "needsKnownRooms": {
+            "ben_room": [
+              "rest",
+              "thirst"
+            ]
+          }
+        },
+        {
+          "id": "cora",
+          "displayName": "Cora",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "female_office_worker",
+          "needsSpeed": 80,
+          "spriteTalk": "assets/characters/female_office_worker_talk.png",
+          "spriteVisemes": "assets/characters/female_office_worker_visemes.png",
+          "needs": {
+            "rest": {
+              "decayPerMin": 10,
+              "urgentAt": 40,
+              "initial": 55
+            },
+            "thirst": {
+              "decayPerMin": 10,
+              "urgentAt": 40,
+              "initial": 75
+            }
+          },
+          "eventMappings": [
+            {"eventPattern": "call_out_answered:cora", "cooldown": 0, "actions": [{"type": "hint", "title": "Room 3", "message": "Someone is coming out."}]},
+            {"eventPattern": "call_out_no_answer:cora", "cooldown": 0, "actions": [{"type": "hint", "title": "Room 3", "message": "No answer."}]},
+            {"eventPattern": "hall_all_clear", "cooldown": 0, "needs": "resume"},
+            {"eventPattern": "hall_wait", "cooldown": 0, "needs": "suspend_at_post"}
+          ],
+          "needsKnownRooms": {
+            "cora_room": [
+              "rest",
+              "thirst"
+            ]
+          }
+        }
+      ]
+    },
+    "amira_room": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Room 1",
+      "connections": {
+        "east": "hall"
+      },
+      "locked": true,
+      "lockType": "key",
+      "needsPrivateTo": [
+        "amira"
+      ],
+      "requires": "amira_key",
+      "keyPins": [
+        35,
+        50,
+        25,
+        40
+      ],
+      "objects": [
+        {
+          "type": "bed_empty",
+          "id": "amira_bed",
+          "name": "Amira's Bed",
+          "takeable": false,
+          "observations": "Amira's bed.",
+          "position": {
+            "x": 1,
+            "y": 2
+          },
+          "officeType": "bed",
+          "affordance": {
+            "satisfies": "rest",
+            "restores": 90,
+            "useSeconds": 30,
+            "capacity": 1
+          }
+        },
+        {
+          "type": "clinical_sink1",
+          "id": "amira_sink",
+          "name": "Amira's Sink",
+          "takeable": false,
+          "observations": "A small sink.",
+          "position": {
+            "x": 2,
+            "y": 2
+          },
+          "officeType": "sink",
+          "affordance": {
+            "satisfies": "thirst",
+            "restores": 60,
+            "useSeconds": 8,
+            "capacity": 1,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1
+            },
+            "useSound": "drink_gulp"
+          }
+        },
+        {
+          "type": "notes",
+          "id": "amira_postcard",
+          "name": "Seaside Postcard",
+          "takeable": false,
+          "readable": true,
+          "text": "Wish you were here. The chips are excellent.",
+          "observations": "Wish you were here. The chips are excellent.",
+          "position": {
+            "x": 2,
+            "y": 4
+          }
+        }
+      ]
+    },
+    "ben_room": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Room 2",
+      "connections": {
+        "south": "hall"
+      },
+      "locked": true,
+      "lockType": "pin",
+      "needsPrivateTo": [
+        "ben"
+      ],
+      "requires": "4815",
+      "objects": [
+        {
+          "type": "bed_empty",
+          "id": "ben_bed",
+          "name": "Ben's Bed",
+          "takeable": false,
+          "observations": "Ben's bed.",
+          "position": {
+            "x": 1,
+            "y": 2
+          },
+          "officeType": "bed",
+          "affordance": {
+            "satisfies": "rest",
+            "restores": 90,
+            "useSeconds": 30,
+            "capacity": 1
+          }
+        },
+        {
+          "type": "clinical_sink1",
+          "id": "ben_sink",
+          "name": "Ben's Sink",
+          "takeable": false,
+          "observations": "A small sink.",
+          "position": {
+            "x": 3,
+            "y": 2
+          },
+          "officeType": "sink",
+          "affordance": {
+            "satisfies": "thirst",
+            "restores": 60,
+            "useSeconds": 8,
+            "capacity": 1,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1
+            },
+            "useSound": "drink_gulp"
+          }
+        },
+        {
+          "type": "notes",
+          "id": "ben_timetable",
+          "name": "Bus Timetable",
+          "takeable": false,
+          "readable": true,
+          "text": "The number 14 leaves at quarter past every hour.",
+          "observations": "The number 14 leaves at quarter past every hour.",
+          "position": {
+            "x": 2,
+            "y": 3
+          }
+        },
+        {
+          "type": "notes",
+          "id": "cora_password_note",
+          "name": "Scribbled Note",
+          "takeable": false,
+          "readable": true,
+          "text": "Cora's door: marigold",
+          "observations": "Cora's door: marigold",
+          "position": {
+            "x": 2,
+            "y": 4
+          },
+          "puzzle_graph_unlocks": [
+            "cora_room"
+          ]
+        }
+      ]
+    },
+    "cora_room": {
+      "type": "small_room_1x1gu",
+      "door_sign": "Room 3",
+      "connections": {
+        "west": "hall"
+      },
+      "locked": true,
+      "lockType": "password",
+      "needsPrivateTo": [
+        "cora"
+      ],
+      "requires": "marigold",
+      "objects": [
+        {
+          "type": "bed_empty",
+          "id": "cora_bed",
+          "name": "Cora's Bed",
+          "takeable": false,
+          "observations": "Cora's bed.",
+          "position": {
+            "x": 3,
+            "y": 2
+          },
+          "officeType": "bed",
+          "affordance": {
+            "satisfies": "rest",
+            "restores": 90,
+            "useSeconds": 30,
+            "capacity": 1
+          }
+        },
+        {
+          "type": "clinical_sink1",
+          "id": "cora_sink",
+          "name": "Cora's Sink",
+          "takeable": false,
+          "observations": "A small sink.",
+          "position": {
+            "x": 2,
+            "y": 2
+          },
+          "officeType": "sink",
+          "affordance": {
+            "satisfies": "thirst",
+            "restores": 60,
+            "useSeconds": 8,
+            "capacity": 1,
+            "useFrom": {
+              "dx": 0,
+              "dy": 1
+            },
+            "useSound": "drink_gulp"
+          }
+        },
+        {
+          "type": "notes",
+          "id": "cora_list",
+          "name": "Shopping List",
+          "takeable": false,
+          "readable": true,
+          "text": "Milk, teabags, stamps and a birthday card for Mum.",
+          "observations": "Milk, teabags, stamps and a birthday card for Mum.",
+          "position": {
+            "x": 2,
+            "y": 4
+          }
+        }
+      ]
+    }
+  }
+}

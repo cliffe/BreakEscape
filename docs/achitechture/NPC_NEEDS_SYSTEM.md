@@ -1178,6 +1178,81 @@ At a `shared` PC, anyone sitting on its chair counts as using it, whatever their
 
 A user who stays more than 60 s after a refused try finishes at the normal time and then leaves that object alone for 60 s (the failed-job cooldown, `FAIL_COOLDOWN_MS`), so the player gets a turn. This covers a use in progress; someone sitting idle at their own post has no use to end, and only leaves when a need takes them away.
 
+### 5.15 Own rooms and calling a guest out (`gate.ownRoom`, `systems/npc-own-rooms.js`)
+
+An own room is a locked room (a bedroom, a private office) that belongs to one or more guest NPCs. A guest goes in **offstage**: they walk to the door, the gate opens, they step into the doorway, fade out and the door shuts. The room is never loaded for this, so nothing in it reaches the page. Their needs are served by timers, then they step back out. The player cannot tailgate, and earns the room only by its own lock (key, pick, password, PIN, card). The server refuses every NPC unlock of it.
+
+#### Fields
+
+On the door's gate:
+
+| Field | Meaning |
+|---|---|
+| `ownRoom: true` | Marks an own room. The connected room must be `locked` with a `lockType`. |
+| `openFor` | The guest NPC ids (at least one). They must not be placed inside the room. |
+| `serves` | What the room meets: `"bed"`, `"sink"` or `{ need, restores, seconds, officeType }`. With nothing matching, the need that brought the guest gets 60 over 30 s. |
+| `knock` | `{ "event": true, "label": "Knock" }` (label optional). Only on an own room. |
+
+A guest reaches their room through the needs system, so they also need the room listed in `needsKnownRooms` (5.11). `gate.playerMayPassIf`, `gate.activeIf`, `gate.enabled: false` and any NPC unlock route naming the room are validator errors.
+
+#### Calling a guest out
+
+Send the event `call_out:<npcId>` from a mapping (`emitEvent` with `emitEventData`) or from an action:
+
+```jsonc
+{ "type": "emit_event", "event_name": "call_out:ben", "callOut": { "to": "hall_phone", "staySeconds": 30 } }
+```
+
+| Payload | Meaning |
+|---|---|
+| `to` | An object id, or `{ room, x, y }` in room tiles. Absent: a floor tile of the outer room clear of their door (at least 1.5 tiles off, not in line with the doorway, a tile from anyone else). It must not be in a locked room or an own room. |
+| `staySeconds` | How long they stay there. Default 40, held to 5-120. |
+| `urgent` | `true`: out at once, and it always wins (see below). |
+
+A guest who is inside comes out by the door about 2 s later and walks there as a needs visit, ahead of any queued visit (`needsMinHomeS` does not apply). After `staySeconds` they carry on with their usual routine. The stay the room had already served counts towards their needs. The door shuts behind them and stays locked for the player.
+
+A guest who cannot come does not move. A guest still walking to their door counts as not inside, so they go in as planned.
+
+An **urgent** call is refused only when the guest is knocked out or hidden by a mapping. It takes them wherever they are: walking to the door (they do not go in), inside, on an earlier call, or with needs suspended by a script (a `to` call resumes them). A hold a mapping had saved stays saved through either kind of urgent call, so a reload holds them again.
+
+**Urgent with no `to`** (an alarm, a finale): the guest is put in the hall by the door at once, with no walk through it, and their needs are **suspended** until a mapping resumes them:
+
+```jsonc
+{ "eventPattern": "hall_all_clear", "cooldown": 0, "needs": "resume" }   // on that NPC
+```
+
+That hold is **not saved**. After a reload the guest is back at their usual spot with needs running, so a mission that still wants them held must do it again from a mapping: send the `call_out` again once they are inside, or set `"needs": "suspend"` on the NPC from its own saved global. Urgent with a `to` skips the 2 s delay and holds nothing.
+
+#### Knocking
+
+With `gate.knock`, a tap on the shut door offers **Knock** on the lock screen it opens (lockpicking, PIN, password), or on the refusal toast when there is no screen. A press sends `door_knocked:<roomId>` then `call_out:<owner>` with `{ source: 'knock' }` (default place and time). The owner is the first `openFor` guest inside, else the first listed. One knock per door every 10 s.
+
+#### Events
+
+| Event | Data | When |
+|---|---|---|
+| `npc_entered_own_room:<id>` | `npcId, roomId` | The guest starts going in. |
+| `npc_left_own_room:<id>` | `npcId, roomId, how` | They are out. `how`: `walked`, `room_opened`, `shown`, `instant`, `called` (urgent). |
+| `call_out_answered:<id>` | `npcId, roomId, urgent` | The call was taken. Not urgent: emitted only as they step out of the door, never while they wait for the player to step back. |
+| `own_room_blocked:<id>` | `npcId, roomId` | A guest walking out on a call was kept blocked by the player for 1.5 s; once per trip, for a bark. |
+| `call_out_no_answer:<id>` | `npcId, roomId, reason` | Nothing moved. |
+| `door_knocked:<roomId>` | `roomId, npcId` | The player knocked. |
+| `npc_visit_done:<id>` / `npc_visit_dropped:<id>` | see 3.4 | The called guest's stay ended, or they could not get there within the visit's time limit. A call has `data.callOut`. |
+
+Reasons: `not_inside` (not in the room, or still walking to it; `roomId` may be null), `ko`, `chat` (in a conversation), `held` (hidden by a mapping, or needs suspended by the story). A second call to a guest who has answered, or a knock while they are still walking out, emits neither event.
+
+A knock always says something: "You knock." on the press, then "No answer." if nobody is coming, unless an `eventMappings` entry handles `call_out_no_answer:<id>`, which then owns that line. A knock while the owner is still walking up to the door says nothing more: they go in. Only an `eventMappings` entry that would run now (its condition, `onceOnly` and cooldown) replaces "No answer.". A knocked-for guest comes out only once the player is two tiles (64 px) from the doorway's outer middle and off the straight line they will walk; until then the player is told "Step back from the door." (again at most every 8 s). After 30 s, not counting open screens and conversations, the knock lapses and a new one works. With no floor tile to walk to, they stay in: "No answer.". A player who walks into their way afterwards stops them; after 1.5 s (at once in the doorway) they take the first of: a route round the player, a step back or aside and a new try (twice at most), back inside with the door shut and the trip put off for 15 s if they are within 1.5 tiles of their doorway, else the trip ends. They never head within 40 px of the player. A knock while they step out by themselves joins that exit: nothing more is said and they make no second trip. A guest called by a mission (no knock) kept in by the player standing in the doorway waits without a notice; one whose doorstep the player is standing on goes to the nearest free cell. A mission should still answer both outcomes of a `call_out` sent from its own mappings.
+
+#### Limits
+
+- The door opens only for a guest within 2.5 tiles of the middle of its doorway. One who never gets that close stays out (`not_at_door`).
+- A `to` object in a room that is not loaded has no fallback: the visit times out and is dropped. A `{ room, x, y }` in an unloaded room falls back to the doorstep.
+- One thing is saved: that a guest is inside (global `own_room_in_<id>`). After a reload they are inside again behind the shut door, for a full stay (the time left is not saved), and `npc_entered_own_room` is not sent again. A saved story hold, a mapping that hides them or a knockout drops it and they stay where the reload put them.
+- To have a guest speak when the player opens the room with them inside, map `npc_left_own_room:<id>` with `"condition": "data.how === 'room_opened'"` and a `bark`. The engine adds no line of its own.
+
+Demo: `scenarios/test_own_rooms` ("Calling a guest out" in its README).
+
+
 ## 6. General drop action (exists)
 
 - An inventory item with `"droppable": true` is dropped when clicked in the

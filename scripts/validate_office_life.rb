@@ -52,7 +52,7 @@ module ValidateOfficeLife
   OFFICE_LIFE_EVENT_PREFIXES = %w[
     npc_print_ npc_need_ npc_visit_ npc_usb_ npc_use_ npc_borrow_ workstation_ desk_phone_ magnet_ room_tone_
     npc_action_windup npc_announced npc_avoided npc_borrowed_session npc_call_heard npc_caught_at_post
-    npc_chatted npc_checked npc_exchange_heard npc_fetching_chair npc_frustration_changed npc_guest_left
+    npc_chatted npc_checked npc_entered_own_room npc_left_own_room npc_exchange_heard npc_fetching_chair npc_frustration_changed npc_guest_left
     npc_job_failed npc_left_item_gone npc_left_post npc_locked_out npc_mutter npc_needs_leashed
     npc_opened_room npc_overheard npc_overheard_login npc_picked_up npc_placed npc_posted npc_reacted npc_queued
     npc_returned_post npc_return_warning npc_sat npc_sat_at npc_saw_magnet npc_stood npc_swivelled npc_told npc_turned_back

@@ -243,8 +243,9 @@ function runtimeCall(fn, type) {
  *                                      soon sync; syncSoon: true does so for a same-value re-set too
  *   grant_fact     { fact }          — grants an intel fact once (note, readiness) and
  *                                      toasts "Noted: <fact label>" (00 S15)
- *   emit_event     { event_name }    — fires a raw eventDispatcher event ({ source }, plus
- *                                      searchTapped: true when options.searchTapped is true)
+ *   emit_event     { event_name, callOut? } — fires a raw eventDispatcher event ({ source }, plus
+ *                                      searchTapped: true when options.searchTapped is true; a
+ *                                      call_out:<npcId> event also carries callOut's keys)
  *   complete_task  { taskId }        — marks an objective task complete
  *   unlock_object  { objectId }      — unlocks a world object (+ optional server persist)
  *   unlock_door    { room_id }       — adds room_id to gameState.unlockedRooms
@@ -729,7 +730,11 @@ export function applyActions(actions, options = {}) {
                 if (action.event_name && window.eventDispatcher) {
                     // searchTapped: the effects of a body search the player tapped (deduction-runtime doSettle), so
                     // a mapping can speak only then (never on a leave, a reload or another accusation). Off otherwise.
-                    window.eventDispatcher.emit(action.event_name, { source, ...(options?.searchTapped === true ? { searchTapped: true } : {}) });
+                    // callOut: call_out:<npcId> only, its { to, staySeconds, urgent }. Any other key an
+                    // action carries stays off the event, as before
+                    const co = String(action.event_name).startsWith('call_out:') ? action.callOut : null;
+                    const extra = co && typeof co === 'object' && !Array.isArray(co) ? co : {};
+                    window.eventDispatcher.emit(action.event_name, { ...extra, source, ...(options?.searchTapped === true ? { searchTapped: true } : {}) });
                 }
                 break;
 
