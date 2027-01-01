@@ -329,13 +329,13 @@ v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'obser
 v_capture_log = { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Capture log', 'sprite' => 'laptop1', 'takeable' => true,
                   'holds' => { 'captures' => true, 'items' => true },
                   'observations' => 'Where the sign-ins you catch are kept. Open it to read them.' }
-# Rogue AP: one plant spot, in the lounge (map decor id: room, picture, Tiled id). Rhys goes online in the
-# lounge. Nobody in the lobby can be caught yet, so there is no spot there.
+# Rogue AP: one plant spot in the lounge (map decor id: room, picture, Tiled id), where Rhys goes online, and one
+# authored plant in the lobby (lobby_plant), where Lorna goes online on her phone.
 v_rogue_ap = { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
                'droppable' => false,
-               'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it in a pot plant in the lounge, then set it up from its console.',
-               'hideable' => { 'rooms' => %w[lounge],
-                               'spots' => %w[lounge_plant-large11-top-ani3_20],
+               'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it in a pot plant in the lounge or the lobby, then set it up from its console.',
+               'hideable' => { 'rooms' => %w[lounge lobby],
+                               'spots' => %w[lounge_plant-large11-top-ani3_20 lobby_plant],
                                'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
                                'confirm' => 'Tuck the pocket rogue AP into this pot plant?',
                                'retrievable' => true, 'roomGlobal' => 'v_ap_room' } }
@@ -555,6 +555,7 @@ v_reveal = {
     "v_ap_room": "",
     "v_ap_clone_guest": false,
     "v_rhys_caught": false,
+    "v_lorna_caught": false,
     "v_ap_nobody_left": false
   },
   "exportGlobals": ["village_grade", "village_lost_ids", "lore_f_deep_ones"],
@@ -1132,7 +1133,16 @@ v_objs = {
     { 'type' => 'notes', 'id' => 'guest_register', 'name' => 'Guest register', 'sprite' => 'notes1', 'takeable' => false,
       'readable' => true, 'noticeStyle' => 'paper', 'position' => 'as-type:notes',
       'observations' => 'The guest register, open on the desk.',
-      'text' => "GUEST REGISTER\n12  New guest, one night\n15  Samira Haddad, tour leader\n16  Rhys Morgan\n17  Grace Adeyemi\n18  Colin Thwaite\nSpare keys: ask the housekeeper." }
+      'text' => "GUEST REGISTER\n12  New guest, one night\n15  Samira Haddad, tour leader\n16  Rhys Morgan\n17  Grace Adeyemi\n18  Colin Thwaite\nSpare keys: ask the housekeeper." },
+    # Rogue AP: a pot plant by the west wall to tuck the box into, and Lorna's phone on charge behind the desk, about
+    # two and a half tiles from where she stands. She goes online on it from the floor below it, in every deal.
+    { 'type' => 'plant', 'id' => 'lobby_plant', 'name' => 'Pot plant', 'sprite' => 'plant-large11', 'takeable' => false,
+      'position' => { 'x' => 1.0, 'y' => 5.0 } },
+    { 'type' => 'notes', 'id' => 'lorna_phone', 'name' => "Lorna's phone", 'sprite' => 'phone4', 'takeable' => false,
+      'observations' => "Lorna's phone, on charge behind the desk. She checks the bookings and the weather on it between guests, over the hotel Wi-Fi.",
+      'private' => true, 'owner' => 'v_lorna',
+      'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 0, 'dy' => 1 } },
+      'position' => { 'x' => 4.6, 'y' => 3.6 } }
   ],
   'back_office' => [
     v_box.call('pc', 'desk_pc', 'Office PC', 'pc6', 6.6, 2.1, 'The office PC. The door lock software is on it, behind a password.',
@@ -1275,10 +1285,10 @@ v_objs = {
       'hiddenWith' => 'kit_rogue_ap', 'takeable' => false, 'interactable' => true, 'active' => true, 'wifiTwin' => true,
       'observations' => 'Your pocket rogue AP, tucked out of sight. Scan, copy a network and pick a sign-in page.',
       'apScan' => [
-        { 'ssid' => 'GuestHouse-Free', 'security' => 'open', 'signal' => 4, 'clients' => 1, 'inScope' => true,
+        { 'ssid' => 'GuestHouse-Free', 'security' => 'open', 'signal' => 4, 'clients' => 2, 'inScope' => true,
           'cloneGlobals' => { 'v_ap_clone_guest' => true },
           'cloneLog' => 'Copy of GuestHouse-Free up (open). Waiting for someone in this room to go online. Simulated: nothing real is sent.',
-          'knownClients' => [{ 'npcId' => 'v_rhys', 'label' => "Rhys's tablet" }] },
+          'knownClients' => [{ 'npcId' => 'v_rhys', 'label' => "Rhys's tablet" }, { 'npcId' => 'v_lorna', 'label' => "Lorna's phone" }] },
         { 'ssid' => 'Harbour-Chippy', 'security' => 'WPA2', 'signal' => 1, 'clients' => 1, 'inScope' => false,
           'refusal' => "Out of scope. That's the chip shop's network next door, not the hotel's." }
       ],
@@ -1293,8 +1303,10 @@ v_objs = {
                                      'fields' => %w[email password], 'logo' => false, 'padlock' => false } } }
       ] },
       'apCaptureLog' => [
-        { 'global' => 'v_rhys_caught', 'text' => "Rhys's tablet joined the copy; sign-in page submitted. Nobody else here uses this Wi-Fi.", 'npcId' => 'v_rhys' },
+        { 'global' => 'v_rhys_caught', 'text' => "Rhys's tablet joined the copy; sign-in page submitted. Nobody else in the lounge uses this Wi-Fi.", 'npcId' => 'v_rhys' },
         { 'global' => 'v_down_rhys', 'text' => "Rhys is down. His tablet won't be going online again tonight." },
+        { 'global' => 'v_lorna_caught', 'text' => "Lorna's phone joined the copy; sign-in page submitted. Nobody else in the lobby uses this Wi-Fi.", 'npcId' => 'v_lorna' },
+        { 'global' => 'v_down_lorna', 'text' => "Lorna is down. Her phone won't be going online again tonight." },
         { 'global' => 'v_ap_nobody_left', 'text' => "Nobody is going online any more, so this copy can't catch anyone now." }
       ] }
   ],
@@ -1425,11 +1437,21 @@ end
 %>
   "rooms": {
     "lobby": {
-      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit_doors.call('lantern_lobby_w', 'lantern_lobby_e', lamp: 'lobby_office-misc-lamp4_28') %>,
+      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit_doors.call('lantern_lobby_w', 'lantern_lobby_e', lamp: 'lobby_office-misc-lamp4_28', ap: true) %>,
       "chatBackground": "assets/backgrounds/rooms/eh02_low_season_lobby.png",
       "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
       "npcs": [
-        <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4, v_rewards['lorna'] + [v_water_list]) %>,
+        <%# Rogue AP: Lorna goes online on her phone between guests, in every deal. She has no guest account, so what the %>
+        <%# copy catches is the office PC's password, which she uses for everything: useful, and it says nothing of guilt. %>
+        <%= v_guest.call('lorna', 'Lorna Petrie', 'lorna_petrie', 7, 4, v_rewards['lorna'] + [v_water_list], fields: v_online.call('lobby', 52),
+                         rows: v_online_stop.call('lobby') + [v_ap_catch.call('lorna_phone', 'lobby', 'v_lorna_caught',
+                                                                { 'targetId' => 'lorna_wifi_copy', 'roleLabel' => 'Lorna Petrie', 'address' => 'lorna',
+                                                                  'secret' => v_desk_pc }, 'Lorna', 'Her').tap { |r|
+                           r['addCapture']['note'] = 'Typed into the copied guest Wi-Fi sign-in page. It is also the office PC password.'
+                           r['actions'][0]['message'] = "Lorna's phone joined your copy of GuestHouse-Free, which showed its own sign-in page. " \
+                                                        'The password she typed there is the one she uses on the office PC, and the real hotel Wi-Fi never saw it. ' \
+                                                        'It is in your capture log.'
+                         }]) %>,
         { "id": "v_handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
