@@ -222,3 +222,20 @@ test('formatAddress leaves punycode and look-alike hosts exactly as authored', (
     assert.equal(formatAddress({ url: 'https://раураl.example' }), 'https://раураl.example');
     assert.equal(formatAddress({ url: 'https://a.example' }, { path: '/a — b' }), 'https://a.example/a — b');
 });
+
+test('hideIf: gone once its global is truthy; hideIf wins over showIf; no hideIf changes nothing', () => {
+    assert.equal(O.entryShown({}, {}), true);
+    assert.equal(O.entryShown({ hideIf: 'h' }, {}), true, 'shown');
+    assert.equal(O.entryShown({ hideIf: 'h' }, { h: false }), true);
+    assert.equal(O.entryShown({ hideIf: 'h' }, { h: true }), false, 'hidden');
+    assert.equal(O.entryShown({ hideIf: 5 }, { 5: true }), true, 'a non-string hideIf is ignored');
+    assert.equal(O.entryShown({ showIf: 's', hideIf: 'h' }, { s: true }), true);
+    assert.equal(O.entryShown({ showIf: 's', hideIf: 'h' }, { h: false }), false);
+    assert.equal(O.entryShown({ showIf: 's', hideIf: 'h' }, { s: true, h: true }), false, 'hideIf wins');
+    const site = { id: 'co', type: 'company-site', pages: [{ id: 'home' }, { id: 'team', hideIf: 'h' }] };
+    assert.deepEqual(O.visiblePages(site, {}).map((p) => p.id), ['home', 'team']);
+    assert.deepEqual(O.visiblePages(site, { h: true }).map((p) => p.id), ['home']);
+    const soc = { id: 'soc', type: 'social', profiles: [{ person: 'a', hideIf: 'h' }, { person: 'b' }] };
+    assert.deepEqual(O.visiblePages(soc, { h: true }).map((p) => p.id), ['b']);
+    assert.equal(O.locate([soc], 'soc.a', { h: true }), null);
+});

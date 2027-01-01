@@ -477,3 +477,12 @@ test('SocialFeed passes the toast context as the third argument', () => {
     feed.apply('jake', answer(0, 'p1'));
     assert.deepEqual(got[0][2], { npcId: 'jake', postId: 'p1', site: 'friendface', person: 'jake' });
 });
+
+test('liveDeps.profileShown: hideIf hides, and wins over showIf', () => {
+    const sites = [{ id: 'ff', profiles: [{ person: 'jake', showIf: 's', hideIf: 'h' }] }];
+    const w = { gameScenario: { social: { osint: { sites } } }, gameState: { globalVariables: { s: true } } };
+    const d = liveDeps({}, w);
+    assert.equal(d.profileShown('ff', 'jake'), true);
+    w.gameState.globalVariables.h = true;
+    assert.equal(d.profileShown('ff', 'jake'), false);
+});

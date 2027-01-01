@@ -3742,6 +3742,7 @@
         "claimOnOpen": {"type": "boolean", "description": "Clues by topic: the block's fact is claimed as soon as its page opens (the opening clue's post), not when the post is read"},
         "note": {"type": "string"},
         "showIf": {"type": "string", "description": "A global name; the block shows only when it is true (osint-model.js)"},
+        "hideIf": {"type": "string", "description": "A global name; the block is gone once it is true, even if showIf holds (osint-model.js)"},
         "name": {"type": "string"},
         "role": {"type": "string"},
         "address": {"type": "string"},
@@ -3773,6 +3774,7 @@
           "description": "A full address for this page, shown as typed; linted as a host like sites[].url"
         },
         "showIf": {"type": "string"},
+        "hideIf": {"type": "string"},
         "blocks": {"type": "array", "items": {"$ref": "#/definitions/socialOsintBlock"}}
       },
       "patternProperties": {"^_": {}},
@@ -3784,6 +3786,7 @@
       "properties": {
         "person": {"type": "string"},
         "showIf": {"type": "string"},
+        "hideIf": {"type": "string"},
         "name": {"type": "string"},
         "avatar": {"type": "string"},
         "character": {"type": "string", "description": "Sprite key whose <key>_headshot.png this profile shows; overrides the person's"},

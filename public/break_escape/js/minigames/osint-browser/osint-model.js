@@ -36,6 +36,16 @@ export function showIfHolds(showIf, globals) {
     return !!(globals || {})[showIf];
 }
 
+/** A global-name `hideIf`, beside `showIf`: true (the entry is gone) when the global is truthy. */
+export function hideIfHolds(hideIf, globals) {
+    return isStr(hideIf) && !!(globals || {})[hideIf];
+}
+
+/** Whether a block, page or profile is on show: its `showIf` holds and its `hideIf` does not (hideIf wins). */
+export function entryShown(entry, globals) {
+    return showIfHolds(entry?.showIf, globals) && !hideIfHolds(entry?.hideIf, globals);
+}
+
 export function isHeld(globals, factId) {
     return (globals || {})[INTEL_PREFIX + factId] === true;
 }
@@ -56,17 +66,17 @@ export function listSites(osint, { siteIds = null, profile = null } = {}) {
 
 /**
  * The pages of a site that are visible now.
- * company-site: its `pages`. social: one page per profile whose showIf holds (page id = person).
+ * company-site: its `pages`. social: one page per profile on show (entryShown) (page id = person).
  * document: no pages (one view with a properties panel).
  */
 export function visiblePages(site, globals) {
     if (!site) return [];
     if (site.type === 'company-site') {
-        return (Array.isArray(site.pages) ? site.pages : []).filter((p) => isStr(p?.id) && showIfHolds(p.showIf, globals));
+        return (Array.isArray(site.pages) ? site.pages : []).filter((p) => isStr(p?.id) && entryShown(p, globals));
     }
     if (site.type === 'social') {
         return (Array.isArray(site.profiles) ? site.profiles : [])
-            .filter((p) => isStr(p?.person) && showIfHolds(p.showIf, globals))
+            .filter((p) => isStr(p?.person) && entryShown(p, globals))
             .map((p) => ({ id: p.person, title: p.name || p.person, profile: p }));
     }
     return [];

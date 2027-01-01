@@ -9,7 +9,7 @@
 #       * site, page, tool and element ids unique; element ids are the facts' `source`
 #       * every fact (bar call-granted and mail-highlight-granted) granted by exactly one element,
 #         and the fact's `source` equals that element's id
-#       * every `fact`, `showIf`, `unlockedBy` and `card` resolves
+#       * every `fact`, `showIf`, `hideIf`, `unlockedBy` and `card` resolves
 #       * `osint-workstation` siteIds resolve
 #   - the host/brand lint over the lint-field-list fields this block and the mail data author:
 #     `sites[].url`, `social.people[].address`, OSINT block `address`, `provides[].address`,
@@ -249,7 +249,7 @@ module ValidateSocial
       end
     end
 
-    # ---- references: fact, showIf, unlockedBy, card ------------------------------------
+    # ---- references: fact, showIf, hideIf, unlockedBy, card ------------------------------------
 
     def self.references(ctx, osint)
       issues = []
@@ -265,14 +265,17 @@ module ValidateSocial
         issues << err("#{e[:where]}.fact '#{e[:fact]}' is not a social.intelFacts id") unless facts.key?(e[:fact])
       end
       walk(osint, 'social.osint') do |h, path|
-        if h.key?('showIf')
-          # one global name (02: "showIf names a global"); osint-model.js showIfHolds reads only
-          # a string and treats anything else as "always show"
-          g = h['showIf']
+        { 'showIf' => 'the block would never show', 'hideIf' => 'the block would never hide' }.each do |key, dead|
+          next unless h.key?(key)
+
+          # one global name (02: "showIf names a global"); osint-model.js entryShown reads only
+          # a string and ignores anything else
+          g = h[key]
           if !g.is_a?(String)
-            issues << err("#{path}.showIf must be one global name (a string), not #{g.inspect}; the browser ignores anything else and always shows the block")
+            ignored = key == 'showIf' ? 'always shows' : 'never hides'
+            issues << err("#{path}.#{key} must be one global name (a string), not #{g.inspect}; the browser ignores anything else and #{ignored} the block")
           elsif !ctx.all_globals.key?(g)
-            issues << err("#{path}.showIf '#{g}' is not a global declared in globalVariables; the block would never show")
+            issues << err("#{path}.#{key} '#{g}' is not a global declared in globalVariables; #{dead}")
           end
         end
         if h.key?('card') && !cards.include?(h['card'])

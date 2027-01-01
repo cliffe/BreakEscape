@@ -312,3 +312,10 @@ test('a second block on the same fact is allowed only when marked alsoAwards', {
   assert.equal(hits(lint(add({})), /fact 'pierce_role' is granted by more than one OSINT element/).length, 1);
   assert.equal(hits(lint(add({ alsoAwards: true })), /pierce_role/).length, 0);
 });
+
+test('hideIf is checked as showIf is: one declared global name', { skip }, () => {
+  const block = (v) => mutated((s) => { s.social.osint.sites[0].hideIf = v; });
+  assert.deepEqual(lint(block('se_intel_pierce_role')), []);
+  assert.equal(hits(lint(block('se_no_such_global')), /❌.*hideIf 'se_no_such_global' is not a global declared/).length, 1);
+  assert.equal(hits(lint(block(['a'])), /❌.*hideIf must be one global name/).length, 1);
+});

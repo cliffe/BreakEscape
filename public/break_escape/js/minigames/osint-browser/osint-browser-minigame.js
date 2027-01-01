@@ -34,7 +34,7 @@ import { grantFact, readyToastText, readyToastTitle } from '../../systems/social
 import { formatAddress } from './address-bar.js';
 import { createConceptCard } from './concept-card.js';
 import {
-    STATE_KEY, TOOLS_KEY, toolsAllowed, showIfHolds, isHeld, readOsintState, listSites,
+    STATE_KEY, TOOLS_KEY, toolsAllowed, entryShown, isHeld, readOsintState, listSites,
     visiblePages, locate, keyOf, visitKeys, resolveLink, listTools, portraitStem,
     FEED_READ_PREFIX, createFeedReadTracker, feedFactOf, feedFactRead, feedFactWithdrawn, feedPostInView
 } from './osint-model.js';
@@ -484,7 +484,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         }
         const page = pages.find((p) => p.id === pageId);
         if (!page) {
-            wrap.appendChild(h('p', { class: 'ob-empty', text: 'This site has no pages yet.' }));
+            wrap.appendChild(h('p', { class: 'ob-empty', text: pages.length ? 'This page is not available.' : 'This site has no pages yet.' }));
             return wrap;
         }
         wrap.appendChild(h('h3', { class: 'ob-page-title', tabindex: '-1', text: page.title || page.id }));
@@ -501,7 +501,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const wrap = h('article', { class: 'ob-page ob-social', 'data-site': site.id });
         wrap.appendChild(this._siteHeader(site));
         const pages = visiblePages(site, this.globals);
-        if (!personId) {
+        const profile = pages.find((p) => p.id === personId)?.profile;
+        // No profile asked for, or the open one has just been hidden (hideIf): the list
+        if (!profile) {
             wrap.appendChild(h('h3', { class: 'ob-page-title', tabindex: '-1', text: 'People' }));
             const ul = h('ul', { class: 'ob-profiles', 'aria-label': 'Profiles' });
             for (const pg of pages) ul.appendChild(h('li', { class: 'ob-profile-item' }, this._profileLink(pg.profile)));
@@ -509,7 +511,6 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             wrap.appendChild(ul);
             return wrap;
         }
-        const profile = pages.find((p) => p.id === personId)?.profile;
         wrap.appendChild(h('p', { class: 'ob-back' }, this._link('All profiles', site.id)));
         wrap.appendChild(this._profileHeader(profile));
         const body = h('div', { class: 'ob-blocks' });
@@ -1084,7 +1085,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
     }
 
     _addBlock(parent, block, site) {
-        if (!block || !showIfHolds(block.showIf, this.globals)) return;
+        if (!block || !entryShown(block, this.globals)) return;
         const wait = this._dealtWaitLine(block);
         if (wait) {
             // Plain text and no feed-read mark: nothing to read, claim or note until the post is here

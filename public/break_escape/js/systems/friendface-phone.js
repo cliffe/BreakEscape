@@ -233,13 +233,14 @@ export async function openFriendfacePhone(data, deps) {
     return body;
 }
 
-/** Same test as osint-model.js showIfHolds (inlined to keep this file import-free). */
+/** Same test as osint-model.js entryShown (inlined to keep this file import-free). */
 function profileShown(w, siteId, personId) {
     const osint = w.gameScenario?.social?.osint || {};
     const site = (Array.isArray(osint.sites) ? osint.sites : []).find((s) => s?.id === siteId);
     const prof = (Array.isArray(site?.profiles) ? site.profiles : []).find((p) => p?.person === personId);
     if (!prof) return false;
-    return !isStr(prof.showIf) || !!w.gameState?.globalVariables?.[prof.showIf];
+    const on = (name) => !!w.gameState?.globalVariables?.[name];
+    return (!isStr(prof.showIf) || on(prof.showIf)) && !(isStr(prof.hideIf) && on(prof.hideIf));
 }
 
 /** The bark hold: a person-chat or a full-screen minigame is open (npc-barks.js _shouldDefer). */

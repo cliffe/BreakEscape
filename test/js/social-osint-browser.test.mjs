@@ -1260,3 +1260,28 @@ test('a lookup brings its results to the top of the page when they are not all i
         proto.getBoundingClientRect = real;
     }
 });
+
+test('hideIf: a noted post stays noted after it is hidden, and a hidden open profile falls back to the list', () => {
+    setGlobals();
+    const profile = social.osint.sites.find((x) => x.id === 'social').profiles.find((p) => p.person === 'pierce');
+    profile.posts.find((p) => p.id === 'post_pierce_jed').hideIf = 'post_gone';
+    profile.hideIf = 'profile_private';
+    const s = open();
+    click(siteButton(s, 'social'));
+    click(linkTo(s, 'Melanie Pierce'));
+    pick(s, 'post_pierce_jed');
+    const noted = clone(notes);
+    const held = Object.keys(window.gameState.globalVariables).filter((k) => k.startsWith('se_intel_'));
+    assert.equal(noted.length, 1);
+
+    window.gameState.globalVariables.post_gone = true;
+    s.go('social.pierce');
+    assert.equal(block(s, 'post_pierce_jed'), null);
+
+    window.gameState.globalVariables.profile_private = true;
+    s._renderMain(); // the profile goes while it is open
+    assert.ok(s.container.querySelector('.ob-profiles'), 'the People list');
+    assert.ok(!linkTo(s, 'Melanie Pierce'));
+    assert.deepEqual(notes, noted, 'the Notebook entry is untouched');
+    for (const key of held) assert.equal(window.gameState.globalVariables[key], true, key);
+});
