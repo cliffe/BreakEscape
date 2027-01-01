@@ -352,7 +352,7 @@ const TABLE = {
     // relic quests: a suspect's request is hearsay (origin how 'request'); the hand-in's errand origin names the relic.
     // <item> is the relic's authored name ("the brass compass"); the casebook puts "Certain." before the errand line
     originRequest: '<name> asked you for <item>.',
-    originErrandItem: '<name> was delighted when you brought back <item>.',
+    originErrandItem: '<name> told you when you brought back <item>.',
     // mistakes-cost plan 8 (slice I): the casebook's mood pip, out-of-reach cells, held leads and the debrief's reach line
     // the suspects' band words are the chat influence bar's (wary, cold, burned), so one band has one name
     moodFriendly: 'Friendly', moodCool: 'Wary', moodCold: 'Cold', moodBurned: 'Burned',
