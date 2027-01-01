@@ -1631,7 +1631,7 @@
         {
           "id": "lodge_frontdesk", "displayName": "Desk staff", "npcType": "person",
           "accountOnly": true, "staff": false, "role": "lodge_desk_shared",
-          "creds": { "username": "frontdesk", "password": "Foyer-Lantern-58" }
+          "creds": { "username": "frontdesk", "password": "Cloakroom-Teapot-58" }
         },
         {
           "id": "lodge_desk_admin", "displayName": "Desk administrator", "npcType": "person",
@@ -1839,6 +1839,13 @@
           "access": { "roles": ["lodge_desk_shared", "lodge_desk_it"] },
           "sharedTile": "lodge_frontdesk",
           "codeFoundIn": ["lodge_desk_signin_card"],
+          "services": [
+            {
+              "name": "this_machine",
+              "local": true,
+              "weaknesses": []
+            }
+          ],
           "position": {
             "x": 3.53125,
             "y": 2.25, "elevation": 20
@@ -1943,7 +1950,7 @@
               "name": "Desk PC card",
               "takeable": true,
               "readable": true,
-              "text": "Desk PC sign-in.\nPassword: Foyer-Lantern-58\nWhoever is on the desk uses this. Lock the screen when you step away. G.",
+              "text": "Desk PC sign-in.\nPassword: Cloakroom-Teapot-58\nWhoever is on the desk uses this. Lock the screen when you step away. G.",
               "observations": "A card kept in the drawer for whoever is on the desk."
             }
           ]
