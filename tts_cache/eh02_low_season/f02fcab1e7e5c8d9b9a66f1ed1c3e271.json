@@ -1,0 +1,13 @@
+{
+  "key": "f02fcab1e7e5c8d9b9a66f1ed1c3e271",
+  "npc": "v_rhys",
+  "text": "Ha, the lighthouse model, that's brilliant, ta.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:55:49Z"
+}

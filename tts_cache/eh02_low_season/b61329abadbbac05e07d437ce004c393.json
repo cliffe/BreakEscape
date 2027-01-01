@@ -1,0 +1,13 @@
+{
+  "key": "b61329abadbbac05e07d437ce004c393",
+  "npc": "v_rhys",
+  "text": "When you find it, I want a shot of it in the back-stairs fire doorway, with the storm behind it.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:57Z"
+}

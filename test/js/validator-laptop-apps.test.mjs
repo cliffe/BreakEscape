@@ -79,3 +79,28 @@ test('hasContent: true on a kind that can hold something; anything else is an er
     assert.ok(has(of('cracker', false), 'hasContent must be true'));
     assert.ok(has(of('wifi-panel', true), 'would never show'));
 });
+
+// The mail app (kind mail) opens the same client as a mail_terminal, so the same accountIds rule
+// (scripts/validate_social/mail.rb mail_terminals) applies to it inside a carried laptop.
+function mailLint(md) {
+    const json = {
+        social: { mailClient: { mailboxes: [{ id: 'mine' }], accounts: [{ id: 'me', kind: 'given', mailbox: 'mine', address: 'me@a.example', displayName: 'Me', person: null }] } },
+        startItemsInInventory: [laptop({ contents: [app({ kind: 'mail' }, md === undefined ? {} : { minigameData: md })] })],
+        rooms: {}
+    };
+    const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
+    json = JSON.parse(${JSON.stringify(JSON.stringify(json))})
+    ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'], imports: [])
+    puts JSON.generate(ValidateSocial::Mail.mail_terminals(ctx))`;
+    const r = rubySync(['-e', script], { encoding: 'utf8', env: { ...process.env, LANG: 'C.UTF-8' } });
+    assert.equal(r.status, 0, r.stderr);
+    return JSON.parse(r.stdout.trim().split('\n').pop());
+}
+
+test('mail app: a known kind, and it needs accountIds that are real accounts, as a mail_terminal does', { skip }, () => {
+    assert.deepEqual(issues(scenario(laptop({ contents: [app({ kind: 'mail' })] }))), []);
+    assert.deepEqual(mailLint({ accountIds: ['me'], defaultAccount: 'me' }), []);
+    assert.ok(has(mailLint(undefined), 'laptop mail app) has no minigameData.accountIds'), mailLint(undefined).join('\n'));
+    assert.ok(has(mailLint({ accountIds: ['ghost'] }), "names 'ghost'"));
+    assert.ok(has(mailLint({ accountIds: ['me'], defaultAccount: 'ghost' }), "defaultAccount 'ghost'"));
+});

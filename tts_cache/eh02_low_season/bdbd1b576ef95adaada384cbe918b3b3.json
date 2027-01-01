@@ -1,0 +1,13 @@
+{
+  "key": "bdbd1b576ef95adaada384cbe918b3b3",
+  "npc": "v_rhys",
+  "text": "And that's my phone on charge by the window. Leave it be, would you? It's got my whole week on it.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:53:44Z"
+}

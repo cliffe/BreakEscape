@@ -1,0 +1,13 @@
+{
+  "key": "1326bcdd8be4c18a567b786f138ebbd4",
+  "npc": "v_samira",
+  "text": "Thank you. This stays in my bag tonight, where I can feel it.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:16Z"
+}

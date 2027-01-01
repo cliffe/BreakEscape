@@ -740,8 +740,10 @@ module BreakEscape
       page = player_state.dig('seLandingPages', page_id)
       page_built = page.is_a?(Hash) && page['built'] == true
       # Shared with the legacy migration (chunk B): one definition of a landed build, so Route 2
-      # and the imported send never diverge (plan section 5; chunk B review minor 3).
-      landed = phish_page_build_landed?(page)
+      # and the imported send never diverge (plan section 5; chunk B review minor 3). A page built
+      # for somebody else is an ordinary miss, answered like a built-but-weak page.
+      landed = phish_page_build_landed?(page) &&
+               !phish_page_built_for_someone_else?(page, CaptureModel.landing_page(scenario, page_id), target_id)
 
       store = (player_state['sePhishSends'] ||= {})
       key = "#{target_id}/#{kit_id}"
@@ -1023,7 +1025,7 @@ module BreakEscape
           next if kit_ids.empty?
 
           kit_id = kit_ids.min
-          landed = phish_page_build_landed?(build)
+          landed = phish_page_build_landed?(build) && !phish_page_built_for_someone_else?(build, page_def, target_id)
           key = "#{target_id}/#{kit_id}"
           existing = send_store[key]
           # First-wins on landed: true; a later live Route 2 send for the same target/kit credits once.
@@ -1301,6 +1303,24 @@ module BreakEscape
     # build for).
     def phish_page_build_landed?(page_entry)
       page_entry.is_a?(Hash) && page_entry['built'] == true && page_entry['meetsThreshold'] == true
+    end
+
+    # Whether a page mailed to `mail_target_id` was built for somebody else. True only when all
+    # three hold: the build record names a targetId; that targetId is not the mail's target; and the
+    # page definition has a non-empty `targets` map that does not list the mail's target. So a page
+    # with no `targets`, a page whose `targets` lists the mailed person, and a record with no
+    # targetId are never a wrong-person send. The browser keeps the same rule in
+    # pageBuiltForSomeoneElse (public/break_escape/js/minigames/landing-page-builder/
+    # landing-page-model.js): change both together.
+    def phish_page_built_for_someone_else?(page_entry, page_def, mail_target_id)
+      built_for = page_entry.is_a?(Hash) ? page_entry['targetId'] : nil
+      return false unless built_for.is_a?(String) && !built_for.empty?
+      return false if built_for == mail_target_id.to_s
+
+      targets = page_def.is_a?(Hash) ? page_def['targets'] : nil
+      return false unless targets.is_a?(Hash) && targets.any?
+
+      !targets.key?(mail_target_id.to_s)
     end
 
     # The landing page id whose part 2 evidence a credential entry needs, or nil. The entry's
