@@ -1059,16 +1059,20 @@ v_objs = {
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true },
                                         { 'type' => 'hint', 'message' => 'Bridge audio from the night: engine noise and radio static.' }] }, 3.55, 5.0).tap { |h| h['position']['elevation'] = 38 },
     # Kits (KITS_PATTERN s5): the keylogger spot is the PC's keyboard lead, beside the PC and never on it. Ingrid signs in
-    # on the player's ask (r_solheim.ink, check_log), which reveals the capture.
+    # on the player's ask (r_solheim.ink, check_log), which reveals the capture. RA3a: tapping the lead again takes the
+    # keylogger back (takeBack clears r_bridge_pc_bugged, this lead's own planted global, so no where-global is needed);
+    # what it already caught stays readable.
     v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
                 'observations' => "The bridge PC's keyboard lead, running round the back. A keylogger would sit on it out of sight.",
-                'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_bugged === true', 'value' => 'Your keylogger is on the lead, out of sight.' }],
+                'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_bugged === true',
+                                            'value' => 'Your keylogger is on the lead, out of sight. Tap the lead again to take it back.' }],
                 'requiresItem' => 'keylogger', 'consumesItem' => true,
+                'takeBack' => { 'clearGlobal' => 'r_bridge_pc_bugged' },
                 'requiresItemCondition' => 'globalVars.r_bridge_pc_bugged !== true',
                 'requiresItemHint' => 'Just the keyboard lead.',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_bridge_pc_bugged', 'value' => true },
-                                        { 'type' => 'hint', 'message' => 'It will catch the next sign-in typed on this PC.' }] }, 5.8, 3.05),
+                                        { 'type' => 'hint', 'title' => 'Keyboard lead', 'message' => 'It will catch the next sign-in typed on this PC.' }] }, 5.8, 3.05),
     # CR1: what it caught is given as an item with the note in its contents (the ship's mess_pc_capture shape), never
     # written on this object: the server sends an object's text and variants with the room, a given item's contents
     # only once it is held.
@@ -1076,7 +1080,10 @@ v_objs = {
                 'revealOnGlobal' => 'r_bridge_pc_captured',
                 'observations' => 'Your keylogger, by the bridge PC. It has caught a sign-in.',
                 'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_log_taken === true',
-                                            'value' => 'Your keylogger, by the bridge PC. You have a copy of what it caught.' }],
+                                            'value' => 'Your keylogger, by the bridge PC. You have a copy of what it caught.' },
+                                          # RA3a: taken back before the copy was made; the catch is still here to copy.
+                                          { 'condition' => 'globalVars.r_bridge_pc_bugged !== true',
+                                            'value' => 'What your keylogger caught on the bridge PC, before you took it back.' }],
                 'triggerOnInteract' => [
                   { 'type' => 'give_item', 'condition' => '!globalVars.r_bridge_pc_log_taken',
                     'item' => { 'type' => 'safe', 'id' => 'bridge_pc_log', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
