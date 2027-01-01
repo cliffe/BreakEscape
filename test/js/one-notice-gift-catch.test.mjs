@@ -85,7 +85,7 @@ for (const [label, item, res, expected] of [
 const afterHintWait = () => new Promise((r) => setTimeout(r, 700));
 
 /** The notices for a first catch; `cue` runs the watcher's scenario trigger (the "Seen" action). */
-async function catchOnce({ cue }) {
+async function catchOnce({ cue, npc = 'guard', delta = -20 }) {
     resetCatchHint();
     const notices = [];
     globalThis.window = {
@@ -93,11 +93,11 @@ async function catchOnce({ cue }) {
         player: { x: 0, y: 0 },
         currentPlayerRoom: 'office',
         gameAlert: (message) => notices.push(message),
-        socialInfluence: { applyAction: () => ({ applied: true, result: { delta: -20 } }) }
+        socialInfluence: { applyAction: () => ({ applied: true, result: { delta } }) }
     };
     window.npcManager = {
-        shouldInterruptLockpickingWithPersonChat: () => ({ id: 'guard', roomId: 'office' }),
-        eventDispatcher: { emit: () => { if (cue) applyActions([{ type: 'influence', npc: 'guard', delta: -20, reason: 'caught' }]); } }
+        shouldInterruptLockpickingWithPersonChat: () => ({ id: npc, roomId: 'office' }),
+        eventDispatcher: { emit: () => { if (cue) applyActions([{ type: 'influence', npc, delta: -20, reason: 'caught' }]); } }
     };
     catchLockpickInView({ doorProperties: { roomId: 'office' } });
     await afterHintWait();
@@ -112,4 +112,10 @@ test('a catch with a "Seen" cue gives that notice alone', async () => {
 
 test('a catch with no cue still gives the hint', async () => {
     assert.deepEqual(await catchOnce({ cue: false }), [CATCH_HINT]);
+});
+
+test('a catch whose cue is held back as a repeat still gives the hint', async () => {
+    const free = { cue: true, npc: 'warden', delta: 0 }; // nothing lost, so a repeat is held back
+    assert.equal((await catchOnce(free)).length, 1);
+    assert.deepEqual(await catchOnce(free), [CATCH_HINT]);
 });
