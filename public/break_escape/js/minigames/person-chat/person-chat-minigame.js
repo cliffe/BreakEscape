@@ -1583,6 +1583,13 @@ export class PersonChatMinigame extends MinigameScene {
     _settleLandedHandIn(ids, story) {
         const g = window.gameState?.globalVariables;
         if (!story?.canContinue || !ids.some(id => g?.[`pq_${id}_handed`] === true && !g[`pq_${id}_refused`])) return;
+        // Still open: the usual settle, which waits for a reply or a later tag batch
+        if (!this._cleanedUp) { this._settle({ sync: true }); return; }
+        // A later chat with this person holds the newer position: never save this one over it
+        const open = window.MinigameFramework?.currentMinigame;
+        if (open?.npcId === this.npcId || open?.currentNPCId === this.npcId) return;
+        const stored = npcConversationStateManager.getNPCState?.(this.npcId);
+        if (this._left && (stored !== this._left.entry || stored?.settled !== this._left.settled)) return;
         pushDeductionGlobalsToStory(story);
         try {
             npcConversationStateManager.settleNPCState(this.npcId, story, {
@@ -3325,6 +3332,9 @@ export class PersonChatMinigame extends MinigameScene {
             this._revertAfterCleanupSave = false;
             npcConversationStateManager.revertToSettled?.(this.npcId, this._clickRestId);
         }
+        // What this chat leaves stored: a hand-in landing later may only settle over that
+        const left = npcConversationStateManager.getNPCState?.(this.npcId);
+        this._left = { entry: left, settled: left?.settled };
 
         // Emit event when conversation closes (for triggering timed messages or other events)
         // cleanup() can be reached from more than one teardown path; emit once per instance.
