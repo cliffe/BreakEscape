@@ -102,7 +102,7 @@ test('the Panels renderer lists the drag events it listens for, in order', async
 
 const GENERATORS = ['cli-gen/defaults.js', 'cli-gen/scanner-output.js', 'cli-gen/scanner-errors.js', 'cli-gen/framework-console.js', 'cli-gen/registry.js', 'cli-gen/msf-table.js', 'cli-gen/msf-banner.js', 'cli-gen/help-pages.js', 'cli-gen/host-address.js',
     'cli-gen/session-fs.js', 'cli-gen/session-machine.js', 'cli-gen/session-shell.js', 'cli-gen/session-tools.js', 'cli-gen/clean-text.js', 'cli-gen/pivot.js', 'cli-gen/msf-route.js',
-    'cli-gen/session-desktop.js'];
+    'cli-gen/session-desktop.js', 'cli-gen/local-look.js'];
 const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/defaults.js': ['../ops-model.js', '../realism/advisory.js'],
     'cli-gen/scanner-output.js': ['../ops-model.js', '../view-texts.js', './defaults.js', './host-address.js', './scanner-errors.js'],
@@ -110,11 +110,12 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js', '../attack-fit.js', '../attack-words.js',
         '../realism/index.js', '../realism/failures.js', './msf-table.js', './msf-banner.js', './session-fs.js'],
     'cli-gen/registry.js': ['./scanner-output.js', './framework-console.js'],
-    'cli-gen/session-fs.js': ['./clean-text.js', './defaults.js', '../realism/fill.js', './host-address.js', './session-machine.js', './session-desktop.js', './pivot.js'],
+    'cli-gen/session-fs.js': ['./clean-text.js', './defaults.js', '../realism/fill.js', './host-address.js', './session-machine.js', './session-desktop.js', './pivot.js', './local-look.js'],
     'cli-gen/session-desktop.js': ['./clean-text.js'],
     'cli-gen/session-machine.js': ['./clean-text.js', './defaults.js'],
-    'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js', './pivot.js', './session-desktop.js'],
-    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js'],
+    'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js', './pivot.js', './session-desktop.js', './local-look.js'],
+    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js', './local-look.js'],
+    'cli-gen/local-look.js': [],
     'cli-gen/pivot.js': ['./host-address.js'],
     'cli-gen/msf-route.js': ['./host-address.js', '../terminal-grammar.js', './clean-text.js', './help-pages.js'],
     'cli-gen/host-address.js': ['../ops-model.js', './defaults.js'],
@@ -132,7 +133,9 @@ const TERMINAL_ALLOWED = Object.freeze({
         './terminal-format.js', './cli-gen/framework-console.js', './terminal-suggest.js', './terminal-log-lines.js',
         './cli-gen/session-shell.js', './cli-gen/session-fs.js', './cli-gen/host-address.js', './terminal-clock.js',
         // The desktop list and its read: the fetch lives in the util, the terminal itself names none
-        './cli-gen/session-desktop.js', './attack-order.js', '../../utils/desktop-answer.js', '../../utils/container-read.js'],
+        './cli-gen/session-desktop.js', './attack-order.js', '../../utils/desktop-answer.js', '../../utils/container-read.js',
+        // Looking round: the local findings' moves, and the note a look prints
+        './local-console.js', './cli-gen/local-look.js'],
     'terminal-log-lines.js': [],
     'terminal-log-panel.js': ['./terminal-format.js', './terminal-log-lines.js']
 });

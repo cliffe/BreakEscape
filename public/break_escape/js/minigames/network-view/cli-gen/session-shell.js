@@ -29,6 +29,7 @@ import {
     MAX_STAGES, MAX_COMMANDS, MAX_LINES, fill, clip, hostnameTool
 } from './session-tools.js';
 import { MAX_FETCHES, DESKTOP_DIR } from './session-desktop.js';
+import { lookCommand } from './local-look.js';
 
 export const id = 'session-shell';
 
@@ -467,6 +468,8 @@ function histLines(history, args, base) {
 function linuxCommand(ctx, cmd, args, input, stage, alone) {
     const { fs, cwd } = ctx;
     const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts, links: ctx.links, neighbours: ctx.neighbours };
+    const seen = lookCommand(fs, cmd, args, (p) => resolvePath(fs, cwd, p));
+    if (seen) return done(seen.lines.map(O), seen.code);
     if (args.includes('--help') && helpEntry('linux', cmd)) return done(help(fs, [cmd]).map(O));
     if (CONSOLE_WORDS.includes(cmd)) return done([N(fill(IN_SESSION, { n: ctx.n() }))], 127);
     switch (cmd) {
@@ -516,6 +519,8 @@ function linuxCommand(ctx, cmd, args, input, stage, alone) {
 function windowsCommand(ctx, cmd, first, args, input, stage, alone) {
     const { fs, cwd } = ctx;
     const c = { fs, facts: ctx.facts, cwd, opts: ctx.opts, links: ctx.links, neighbours: ctx.neighbours };
+    const seen = lookCommand(fs, cmd, args, (p) => resolvePath(fs, cwd, p));
+    if (seen) return done(seen.lines.map(O), seen.code);
     if (/^[a-z]:$/.test(cmd) && !args.length) return done(cmd === 'c:' ? [] : [E(W.noDrive)], cmd === 'c:' ? 0 : 1);
     if (CONSOLE_WORDS.includes(cmd)) return done([N(fill(IN_SESSION, { n: ctx.n() }))], 9009);
     switch (cmd) {
@@ -941,6 +946,8 @@ function creditReads(fs, shown) {
  * ends with a note. No desktop: the result as it was.
  */
 function deskOutcome(fs, r, state) {
+    // A look not sent yet goes first; the line is run again once it has been
+    if (fs.look?.needs.size) return { lines: [], state, action: 'request', request: { kind: 'look', via: [...fs.look.needs] } };
     const t = fs.desk;
     if (!t) return r;
     if (t.needs.length) return { lines: [], state, action: 'request', request: requestOf(t.needs[0]) };

@@ -17,6 +17,7 @@ import { ipv4, hostAddressBook } from './host-address.js';
 import { machineFor, kindFor, setKindOf } from './session-machine.js';
 import { wayIn, sessionsThrough, linkPort } from './pivot.js';
 import { graftDesktop, deskTracker } from './session-desktop.js';
+import { graftLook } from './local-look.js';
 
 /** The made-up Linux release every Linux session reports. */
 export const OS_NAME = 'Brackmoor Linux';
@@ -200,6 +201,12 @@ export function fsFor(row, view, opts = {}) {
         f.home = Object.freeze(user === 'root' ? ['root'] : machine.account ? machine.account.home.slice(1).split('/') : ['home', account]);
     }
     graftDesk(f, machine.root, opts?.desktop);
+    // Looking round (local-look.js): the session's `look` in the machine; nothing changes without `opts.looked`
+    const look = graftLook(system, machine.root, f.facts, admin, opts);
+    if (look) {
+        f.facts = look.facts;
+        Object.defineProperty(f, 'look', { value: look.tracker });
+    }
     f.root = freezeDeep(machine.root);
     return Object.freeze(f);
 }

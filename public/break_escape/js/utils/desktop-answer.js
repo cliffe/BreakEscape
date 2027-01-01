@@ -58,7 +58,9 @@ export async function fetchDesktopAnswer({ id, footholdId = null, fromPcId = nul
         if (!response.ok) return { ok: false, failed: true };
         const data = await response.json();
         if (!isObj(data) || !Array.isArray(data.contents)) return { ok: false, failed: true };
-        return { ok: true, contents: data.contents.map(shownItem) };
+        const out = { ok: true, contents: data.contents.map(shownItem) };
+        if (isObj(data.records)) out.records = data.records; // the Console's `records`
+        return out;
     } catch (e) {
         return { ok: false, failed: true };
     }

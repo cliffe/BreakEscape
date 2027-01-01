@@ -51,6 +51,11 @@
       "name": "Authority impersonation",
       "summary": "Uses a bigger name (\"The manager asked me to\") to get things done unchecked.",
       "defence": "Check with the manager yourself."
+    },
+    "local_misconfig": {
+      "name": "Local misconfiguration",
+      "summary": "Uses a setup mistake on the machine you're signed in to, to get admin.",
+      "defence": "Let staff change nothing that runs as admin."
     }
   },
   "families": {

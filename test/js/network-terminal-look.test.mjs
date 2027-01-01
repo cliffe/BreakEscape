@@ -1,0 +1,215 @@
+// Looking round in the Console (CONTRACT_LOOK.md): the look commands, one post each, and check to run with `pc`.
+// Run with: node test/js/network-terminal-look.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loadFixture, settle } from './support/network-view-harness.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const tmp = mkdtempSync(join(tmpdir(), 'network-terminal-look-'));
+process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
+writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
+const copy = (f) => { mkdirSync(dirname(join(tmp, f)), { recursive: true }); writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8')); };
+const copyFolder = (rel) => {
+    for (const name of readdirSync(join(js, rel))) {
+        const sub = `${rel}/${name}`;
+        if (statSync(join(js, sub)).isDirectory()) copyFolder(sub);
+        else if (name.endsWith('.js')) copy(sub);
+    }
+};
+copyFolder('minigames/network-view');
+for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/container-read.js', 'utils/read-action.js']) copy(f);
+const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
+const { TerminalRenderer } = await load('network-view-terminal.js');
+const { offers: offersOf } = await load('view-controls.js');
+const { commandFor } = await load('terminal-grammar.js');
+const FMT = await load('terminal-format.js');
+const LC = await load('local-console.js');
+const { LOOK_NOTE } = await load('cli-gen/local-look.js');
+
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const HOSTILE = '<img src=x onerror=alert(1)>\u202e\u001b[31m';
+const LOOKS = {
+    sudo: { via: 'sudo', shape: 'sudo_rule', rule: '(ALL) NOPASSWD: /usr/local/bin/dbctl', help: ['Usage: dbctl [start|stop|run FILE]'] },
+    cron: { via: 'cron', shape: 'root_job', file: '/etc/cron.d/rota', job: '*/5 * * * * root /opt/rota/sync.sh', script: '/opt/rota/sync.sh', mode: '-rwxrwxr-x root frontdesk' },
+    perms: { via: 'perms', shape: 'root_job', file: '/etc/cron.d/rota', job: '*/5 * * * * root /opt/rota/sync.sh', script: '/opt/rota/sync.sh', mode: '-rwxrwxrwx root root' },
+    config: { via: 'config', shape: 'settings', file: '/etc/rota/db.conf' }
+};
+const WINDOWS_PERMS = { via: 'perms', shape: 'service_perms', service: 'BackupAgent', path: 'C:\\Program Files\\Backup\\agent.exe', acl: 'BUILTIN\\Users:(OI)(CI)(M)' };
+const finding = (pc, extra = {}) => ({ id: `${pc}.this_machine.rule`, alias: 'f9', hostId: pc, service: 'this_machine', local: true,
+    summary: 'Something here looks out of place. Confirm it to see what.', status: 'unconfirmed', kindHidden: true,
+    needs: [{ kind: 'session', label: 'Linux PC', met: true }], ...extra });
+
+let n = 0;
+/** A Terminal in a shell on a PC. `mistake` is the look the machine has (or null), `found` what a look of `via` finds. */
+function setup({ mistake = null, localLook = true, fail = false, windows = false, records = null, lines = undefined } = {}) {
+    LC.resetLocal();
+    document.body.innerHTML = '';
+    const root = document.createElement('div');
+    document.body.appendChild(root);
+    window.pauseKeyboardInput = () => {};
+    const t = { posts: [], sent: [], calls: [], records: [], root };
+    const d = loadFixture('swept_hosts');
+    const view = clone({ ...d.footholds[0], techniques: { local_misconfig: { name: 'Local misconfiguration', itemId: 'card_local_misconfig', worksOn: { class: 'misconfig' } } } });
+    view.networks = [];
+    if (localLook) view.localLook = true;
+    const pc = view.hosts[0].id;
+    t.pc = pc;
+    Object.assign(view.hosts[0], { kind: 'pc', name: windows ? 'Windows PC' : 'Linux PC',
+        session: { username: 'sam', displayName: 'Sam', ...(mistake ? { look: [mistake] } : {}) } });
+    window.ApiClient = {
+        networkLook: async (id, via) => {
+            t.posts.push([id, [...via]]);
+            if (fail) { fail = false; throw new Error('offline'); }
+            const hit = mistake && via.includes(mistake.via);
+            return { success: true, looked: via, findings: hit ? [finding(id, lines ? { status: 'used', lines } : {})] : [] };
+        },
+        networkConfirm: async (foothold, body) => { t.sent.push(['confirm', foothold, body]); return { success: true, finding: finding(pc, { status: 'confirmed', kindHidden: false, class: 'misconfig' }) }; },
+        networkTechnique: async (foothold, body) => {
+            t.sent.push(['technique', foothold, body]);
+            return { success: true, grant: 'session', session: { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' } };
+        }
+    };
+    window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ contents: [], ...(records ? { records } : {}) }) });
+    window.gameId = 1;
+    const footholdId = `look_${(n += 1)}`;
+    t.log = FMT.logFor(footholdId, { create: true });
+    const offers = () => offersOf(view, {}).map(o => ({ ...o, command: commandFor(o, view) }));
+    t.r = new TerminalRenderer({ loadRecords: async () => ({ openRecordsWindow: (o) => t.records.push(o) }) });
+    t.r.mount(root, { perform: (o) => { t.calls.push(o); }, requestClose() {}, requestSkin: () => false });
+    t.r.render(view, offers(), { footholdId });
+    const input = root.querySelector('input');
+    t.enter = async (text) => {
+        input.value = text;
+        input.dispatchEvent(new window.Event('input', { bubbles: true }));
+        input.form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+        for (let i = 0; i < 6; i++) await settle();
+    };
+    t.text = () => [...root.querySelectorAll('.network-term-line-out')].map(e => e.textContent).join('\n');
+    t.shell = async () => { await t.enter('msfconsole'); await t.enter('sessions -i 1'); };
+    /** What one shell line adds to the log. */
+    t.run = async (line) => { const before = t.text().length; await t.enter(line); return t.text().slice(before); };
+    return t;
+}
+const noted = (s) => s.includes(LOOK_NOTE);
+
+const COMMANDS = {
+    sudo: ['sudo -l'],
+    cron: ['crontab -l', 'ls /etc/cron.d', 'cat /etc/cron.d/rota'],
+    perms: ['ls -l /opt/rota/sync.sh', 'ls -l /opt/rota', 'find /opt -writable', 'find /opt -perm -o+w'],
+    config: ['cat /etc/rota/db.conf', 'head /etc/rota/db.conf', 'tail /etc/rota/db.conf', 'grep a /etc/rota/db.conf', 'less /etc/rota/db.conf']
+};
+
+for (const [via, commands] of Object.entries(COMMANDS)) {
+    for (const command of commands) {
+        test(`${via}: "${command}" posts once and shows the note on a machine with the mistake`, async () => {
+            const t = setup({ mistake: LOOKS[via] });
+            await t.shell();
+            const first = await t.run(command);
+            const mine = t.posts.filter(p => p[1].includes(via));
+            assert.equal(mine.length, 1, first);
+            assert.equal(mine[0][0], t.pc);
+            assert.ok(noted(first), first);
+            const again = await t.run(command);
+            assert.equal(t.posts.filter(p => p[1].includes(via)).length, 1, 'sent once');
+            assert.ok(!noted(again));
+        });
+    }
+}
+
+test('another mistake and a clean machine: the look is posted, no note', async () => {
+    for (const mistake of [LOOKS.config, null]) {
+        const t = setup({ mistake });
+        await t.shell();
+        for (const command of ['sudo -l', 'crontab -l', 'find /tmp -writable']) assert.ok(!noted(await t.run(command)));
+        assert.deepEqual(t.posts.map(p => p[1]), [['sudo'], ['cron'], ['perms']]);
+        assert.ok(!t.text().includes('dbctl'));
+    }
+});
+
+test('the machine agrees with the look from the first command', async () => {
+    let t = setup({ mistake: LOOKS.sudo });
+    await t.shell();
+    assert.match(await t.run('sudo -l'), /NOPASSWD: \/usr\/local\/bin\/dbctl/);
+    assert.match(await t.run('dbctl --help'), /Usage: dbctl/);
+    assert.match(await t.run('sudo /usr/local/bin/dbctl --help'), /Usage: dbctl/);
+    t = setup({ mistake: LOOKS.cron });
+    await t.shell();
+    assert.match(await t.run('ls -l /opt/rota/sync.sh'), /-rwxrwxr-x.*root\s+frontdesk/);
+    assert.match(await t.run('cat /etc/cron.d/rota'), /\*\/5 \* \* \* \* root \/opt\/rota\/sync\.sh/);
+    t = setup({ mistake: LOOKS.config, lines: ['user=rota', 'password=made-up-one'] });
+    await t.shell();
+    assert.match(await t.run('cat /etc/rota/db.conf'), /password=made-up-one/);
+});
+
+test('a failed post prints the output without the note and is tried again', async () => {
+    const t = setup({ mistake: LOOKS.sudo, fail: true });
+    await t.shell();
+    const first = await t.run('sudo -l');
+    assert.match(first, /NOPASSWD/);
+    assert.ok(!noted(first));
+    assert.ok(noted(await t.run('sudo -l')));
+    assert.equal(t.posts.length, 2);
+});
+
+test('without localLook nothing new is printed or sent', async () => {
+    const plain = setup({ localLook: false });
+    await plain.shell();
+    const dressed = setup({ localLook: false, mistake: LOOKS.sudo, records: { rows: [] } });
+    await dressed.shell();
+    const commands = ['sudo -l', 'crontab -l', 'ls -l /etc/cron.d', 'find /tmp -writable', 'records'];
+    for (const t of [plain, dressed]) { t.out = []; for (const c of commands) t.out.push(await t.run(c)); }
+    assert.deepEqual(dressed.out, plain.out);
+    assert.equal(dressed.posts.length, 0);
+    assert.equal(dressed.records.length, 0);
+});
+
+test('records: the window when the PC has records, else an unknown command', async () => {
+    let t = setup({ records: { title: 'Rota' } });
+    await t.shell();
+    await t.run('records');
+    assert.equal(t.records.length, 1);
+    assert.equal(t.records[0].pcId, t.pc);
+    t = setup({});
+    await t.shell();
+    assert.match(await t.run('records'), /records: command not found|not found/);
+    assert.equal(t.records.length, 0);
+});
+
+test('check, use, set SESSION and run on a local finding send pc and no foothold; the prompt turns admin', async () => {
+    const t = setup({ mistake: LOOKS.sudo });
+    await t.shell();
+    await t.run('sudo -l');
+    await t.enter('exit');
+    await t.enter('use exploit/multi/local/setup_mistake_admin');
+    await t.enter('show options');
+    assert.match(t.text(), /SESSION/, t.text());
+    assert.ok(!/RHOSTS/.test(t.text()), t.text());
+    await t.enter('set SESSION 1');
+    await t.enter('check');
+    await t.enter('run');
+    assert.deepEqual(t.sent, [
+        ['confirm', null, { findingId: `${t.pc}.this_machine.rule`, pc: t.pc }],
+        ['technique', null, { findingId: `${t.pc}.this_machine.rule`, itemId: 'card_local_misconfig', pc: t.pc }]
+    ], t.text());
+    assert.equal(t.calls.filter(o => o.action === 'use' || o.action === 'confirm').length, 0, 'nothing through the scene');
+    await t.enter('sessions -i 1');
+    assert.match(t.root.querySelector('.network-term-mark').textContent, /^root@.*#/);
+});
+
+test('hostile text in every look field stays text', async () => {
+    const bad = (look) => Object.fromEntries(Object.entries(look).map(([k, v]) => [k,
+        k === 'via' || k === 'shape' ? v : Array.isArray(v) ? [HOSTILE] : `${v}${HOSTILE}`]));
+    for (const look of [...Object.values(LOOKS), WINDOWS_PERMS]) {
+        const t = setup({ mistake: bad(look), windows: look === WINDOWS_PERMS, lines: [HOSTILE] });
+        await t.shell();
+        for (const c of ['sudo -l', 'dbctl --help', 'crontab -l', 'cat /etc/cron.d/rota', 'ls -l /opt/rota', 'cat /etc/rota/db.conf', 'schtasks', 'sc qc BackupAgent']) await t.run(c);
+        assert.equal(t.root.querySelectorAll('img').length, 0);
+        assert.ok(!/[\u202e\u001b]/.test(t.text()));
+    }
+});
