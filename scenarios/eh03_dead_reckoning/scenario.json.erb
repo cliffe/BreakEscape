@@ -351,7 +351,7 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
                       "observations": "Networks.", "laptopApp": { "kind": "networks" } },
                     { "id": "app_osint", "type": "notes", "name": "Web search", "takeable": false,
                       "laptopApp": { "kind": "osint-browser" },
-                      "minigameData": { "siteIds": ["s_booking"] } } ] },
+                      "minigameData": { "siteIds": ["s_booking", "s_crew"] } } ] },
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default account sign-in', 'technique_icon_password'],
     ['shared_accounts', 'Shared-account sign-in', 'technique_icon_pc-user-silhouette']].each do |(t, n, sp)| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
@@ -478,7 +478,13 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_phone_joan_years": false,
     "s_phone_joan_dials": false,
     "s_phone_captain_cabinet": false,
-    "s_phone_captain_sayso": false
+    "s_phone_captain_sayso": false,
+    "se_intel_ml_joan_rings": false,
+    "se_intel_ml_dev_waits": false,
+    "se_intel_ml_conor_waits": false,
+    "se_intel_ml_luis_waits": false,
+    "se_intel_ml_beatrix_waits": false,
+    "se_intel_ml_joan_waits": false
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
 <%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
@@ -530,6 +536,48 @@ v_mark_text = {
   'beatrix' => "Puts her whereabouts online and stays signed in on a shared PC."
 }
 v_s.each { |s| v_facts["s_mark_#{s}"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
+# MY3: people ashore the crew are waiting on. id => [address, full name]
+v_outside = { 'harwell' => ['notices@harwellcharts.example', 'Harwell Charts'],
+              'seaspan' => ['support@seaspanradio.example', 'Seaspan Radio Support'],
+              'harbour_prov' => ['accounts@harbourprovisions.example', 'Harbour Provisions Accounts'],
+              'ingrid' => ['ingrid.lund@postbox.example', 'Ingrid Lund'],
+              'brennock' => ['parts@brennockmarine.example', 'Brennock Marine Parts'],
+              'brennock_rep' => ['k.moyo@brennockmarine.example', 'Kemi Moyo'] } # Joan trusts only her; no fact gives her
+v_mail_sender = { 'dev' => ['harwell', 'the chart corrections'], 'conor' => ['seaspan', 'the radio firmware notes'],
+                  'luis' => ['harbour_prov', 'the stores invoice'], 'beatrix' => ['ingrid', 'the harbour photos'],
+                  'joan' => ['brennock', 'the parts list'] }
+v_crew_mail = { 'dev' => 'd.raman@ormeline.example', 'joan' => 'j.kettering@ormeline.example',
+                'conor' => 'c.devlin@ormeline.example', 'luis' => 'l.ferreira@ormeline.example',
+                'beatrix' => 'beatrix.lund@postbox.example' }
+v_handle = { 'dev' => '@dev_raman', 'joan' => '@chief_kettering', 'conor' => '@conor_sparks',
+             'luis' => '@luis_galley', 'beatrix' => '@beatrix_at_sea' }
+v_posts = {
+  'dev' => [['post_ml_dev', 'Still no chart corrections from Harwell Charts. I am not plotting round a wreck that moved last spring.', 'ml_dev_waits'],
+            ['post_dev_stars', 'Clear sky tonight. Took three star sights for fun. The screens agreed, for once.', nil]],
+  'conor' => [['post_ml_conor', "Seaspan Radio Support promised the firmware notes by tonight. We'll see.", 'ml_conor_waits'],
+              ['post_conor_wifi', 'Crew Wi-Fi is up. Please stop asking why the film buffers. We are at sea.', nil]],
+  'luis' => [['post_ml_luis', 'Harbour Provisions Accounts are sending the stores invoice tonight. A spreadsheet again. I cook, I do not do columns.', 'ml_luis_waits'],
+             ['post_luis_bread', 'Bread for eight, soup on. If the sea gets up, it is soup again tomorrow.', nil]],
+  'beatrix' => [['post_ml_beatrix', 'My Ingrid is sending me the harbour photos tonight. She says I look tiny next to the ship.', 'ml_beatrix_waits'],
+                ['post_beatrix_mess', 'Dinner in the mess with the crew. Luis gave me seconds without asking.', nil]],
+  'joan' => [['post_ml_joan', 'Brennock Marine Parts say the parts list is on its way. Third time they have said it.', 'ml_joan_waits'],
+             ['post_ml_joan_rule', 'Anything from a supplier, I ring them before I open it. Twenty years, never caught out.', 'ml_joan_rings']]
+}
+# MY3: mail facts, one per suspect feed (plain facts, never cells).
+v_mail_fact_text = { 'dev' => 'Dev is waiting on chart corrections from Harwell Charts.',
+                     'conor' => 'Conor is waiting on radio firmware notes from Seaspan Radio Support.',
+                     'luis' => 'Luis expects the stores invoice, a spreadsheet, from Harbour Provisions Accounts.',
+                     'beatrix' => 'Beatrix expects harbour photos from her daughter, Ingrid Lund.',
+                     'joan' => 'Joan is waiting on a parts list from Brennock Marine Parts.' }
+v_mail_sender.each do |s, (from, doc)|
+  p = [{ 'type' => 'name', 'about' => 'sender', 'value' => "#{from}_full", 'label' => v_outside.fetch(from)[1], 'kind' => 'distinctive' },
+       { 'type' => 'address', 'value' => "#{from}_address", 'label' => v_outside.fetch(from)[0], 'kind' => 'distinctive' },
+       { 'type' => 'document', 'value' => "mail_doc_#{s}", 'label' => doc, 'kind' => 'distinctive' }]
+  p.last['attachmentKind'] = 'spreadsheet' if s == 'luis'
+  v_facts["ml_#{s}_waits"] = { 'subject' => s, 'source' => "post_ml_#{s}", 'text' => v_mail_fact_text.fetch(s), 'provides' => p }
+end
+v_facts['ml_joan_rings'] = { 'subject' => 'joan', 'source' => 'post_ml_joan_rule',
+                             'text' => 'Joan rings a supplier before she opens anything from them.', 'provides' => [] }
 v_tc_text = {
   # id => [text, said, saidSelf, x]
   'key_tide' => ['Was out at the stern rail.', 'Out at the stern rail, late on.', 'Out at the stern rail; I needed the air.', 'out at the stern rail'],
@@ -817,9 +865,11 @@ v_credit = {
 }
 
 v_case = {
-  'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
+  'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s], 'kind' => 'cast', 'address' => v_crew_mail[s],
+                              'forms' => { 'first' => v_first[s], 'full' => v_full[s] } } } +
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
-               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' }],
+               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' }] +
+              v_outside.map { |id, (addr, full)| { 'id' => id, 'kind' => 'sender', 'address' => addr, 'forms' => { 'full' => full } } },
   'intelFacts' => v_facts,
   # Approaches (change 1): the rogue AP's two catches serve the typed password once the AP is hidden (captureProof).
   'captures' => { 'revealSecret' => true },
@@ -839,7 +889,10 @@ v_case = {
             { 'id' => 'beatrix_booking_post', 'kind' => 'post', 'author' => 'beatrix', 'text' => 'Latest post.',
               'fact' => 'tc_beatrix_interests_0', 'claimOnOpen' => true }
           ] }
-        ] }
+        ] },
+      { 'id' => 's_crew','name' => 'Deckhand', 'url' => 'deckhand.example', 'type' => 'social',
+          'profiles' => v_s.map { |s| { 'person' => s, 'npc' => s, 'handle' => v_handle.fetch(s),
+            'posts' => v_posts.fetch(s).map { |id, text, fact| { 'id' => id, 'text' => text }.merge(fact ? { 'fact' => fact } : {}) } } } }
     ]
   },
   'deduction' => {
