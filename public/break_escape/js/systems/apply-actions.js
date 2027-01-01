@@ -267,7 +267,8 @@ function runtimeCall(fn, type) {
  *   screen_shake   { strength?, durationMs?, inRooms? } — a short camera shake (window.screenEffects.shake);
  *                    cosmetic, nothing saved or synced; none under prefers-reduced-motion
  *   glimpse        { room, texture, frame?, edgeY, ... } — a dark shape sinks at a water line (window.glimpse,
- *                    systems/glimpse.js); cosmetic, nothing saved or synced
+ *                    systems/glimpse.js); nothing saved or synced, except its optional seenGlobal /
+ *                    missedGlobal pair
  *   Deduction board (plan 5.4; the runtime, window.deductionRuntime, does the work):
  *   verdict        { suspect, value?, kind? }  verdict_close {}
  *   open_rite      { trigger? }  — opens the rite screen (personal quests). trigger: tide (default) | all_revealed | seal | last_bell | wrong_ko | auto; only the `rite` doom threshold of a quests case may hold a tide one, the others sit in a `quests` case's eventMappings (DB22)
@@ -1108,13 +1109,21 @@ export function applyActions(actions, options = {}) {
 
             // A shape the player may have seen: the top of an atlas frame, tinted dark, sinks at a water line and a
             // ring opens (systems/glimpse.js, installed by core/game.js as window.glimpse; no import here, so the
-            // apply-actions test harnesses need nothing new). Cosmetic: no state, nothing synced. It waits for covers
+            // apply-actions test harnesses need nothing new). No state or sync beyond the pair below. It waits for covers
             // to close and the spot to be on screen (15 s at most); the player leaving `room` ends it.
+            // seenGlobal / missedGlobal (optional pair): glimpse.js sets exactly one true when it ends. With no glimpse
+            // player installed, or if it throws, nothing can be seen, so missedGlobal is set here (never neither).
             case 'glimpse': {
+                let played = false;
                 try {
-                    window.glimpse?.play?.(action);
+                    if (typeof window.glimpse?.play === 'function') { window.glimpse.play(action); played = true; }
                 } catch (e) {
                     console.warn('[applyActions] glimpse failed:', e);
+                }
+                const seenG = action.seenGlobal, missedG = action.missedGlobal;
+                if (!played && typeof seenG === 'string' && typeof missedG === 'string' && seenG && missedG && seenG !== missedG) {
+                    const g = window.gameState?.globalVariables;
+                    if (g && g[seenG] !== true && g[missedG] !== true) writeGlobal(missedG, true);
                 }
                 break;
             }

@@ -226,6 +226,26 @@ export class TutorialManager {
         this.playerToggledCombatMode = false;
         this.playerAttackedInCombatMode = false;
         this.playerToggledObjectives = false;
+        this.playerSwitchedMythosOn = false;
+    }
+
+    /** The mission's hacking assistant as a tutorial step, after Combat Mode; none without one. */
+    mythosSteps(tap) {
+        const set = window.gameScenario?.networkView?.assistant;
+        if (!set) return [];
+        const name = (typeof set.name === 'string' && set.name.trim()) || 'Mythos';
+        const press = tap ? 'Tap' : 'Click';
+        const words = this.isMobile ? {
+            instruction: `${name} can break into computers for you. Once you're on a network, ${press.toLowerCase()} its button, then ${press.toLowerCase()} a machine that glows. It spends tokens: the blue bar by your health.`,
+            objective: `${press} ${name}'s button to call it, then ${press.toLowerCase()} it again to put it away`,
+            // The compact strip shows only this line
+            short: `On a network, ${press.toLowerCase()} ${name}, then a glowing machine, to break in. Costs tokens (blue bar). ${press} ${name} now.`
+        } : {
+            instruction: `${name} can break into computers for you. Once you're on a network, press M, or its button, then click a machine that glows. It spends tokens: the blue bar by your health.`,
+            objective: `Press M to call ${name}, then press it again to put it away`,
+            short: `On a network, press M and click a glowing machine: ${name} breaks in. Costs tokens (blue bar). Press M now.`
+        };
+        return [{ title: name, mythos: true, ...words, checkComplete: () => this.playerSwitchedMythosOn }];
     }
 
     /**
@@ -497,7 +517,8 @@ export class TutorialManager {
                     short: (tap ? 'Tap' : 'Click') + ' Punch (bottom right), then hold Block.',
                     practiceAttack: true,
                     checkComplete: () => this.playerToggledCombatMode && this.playerAttackedInCombatMode
-                }
+                },
+                ...this.mythosSteps(tap)
             ];
 
         } else {
@@ -551,7 +572,8 @@ export class TutorialManager {
                     short: 'Punch with F or right-click, then hold Q to block.',
                     practiceAttack: true,
                     checkComplete: () => this.playerToggledCombatMode && this.playerAttackedInCombatMode
-                }
+                },
+                ...this.mythosSteps(tap)
             ];
 
         }
@@ -1307,6 +1329,11 @@ export class TutorialManager {
         return this.active && this.steps[this.currentStep]?.practiceAttack === true;
     }
 
+    /** Mythos was switched on (mythos-cast.js arm): its button or M. Nothing is spent by that. Counts only on its own step, so the step is always read. */
+    notifyMythosOn() {
+        if (this.active && this.steps[this.currentStep]?.mythos) this.playerSwitchedMythosOn = true;
+    }
+
     /**
      * Notify tutorial that the player toggled the objectives panel
      */
@@ -1331,6 +1358,7 @@ export class TutorialManager {
         this.playerToggledCombatMode = false;
         this.playerAttackedInCombatMode = false;
         this.playerToggledObjectives = false;
+        this.playerSwitchedMythosOn = false;
 
         localStorage.removeItem(TUTORIAL_STORAGE_KEY);
         localStorage.removeItem(TUTORIAL_DECLINED_KEY);

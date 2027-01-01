@@ -48,6 +48,8 @@ test('every stop reason', () => {
     assert.equal(stopReason(sent({ success: false, reason: 'wrong_class' }), { stopped: true }), 'stopped');
     assert.equal(stopReason(sent({ success: false, reason: 'not_responding' })), 'refused');
     assert.equal(stopReason(sent({ success: false, reason: 'need_unmet' })), null);
+    assert.equal(stopReason(sent({ success: false, reason: 'no_grant' })), null);
+    assert.equal(stopReason(sent({ success: false, reason: 'no_grant' }), { last: true }), 'end');
     assert.equal(stopReason(sent(null)), 'failed');
     assert.equal(stopReason({ sent: false }), 'failed');
     assert.equal(stopReason({ sent: false, turnedAway: 'after-check' }), 'failed');

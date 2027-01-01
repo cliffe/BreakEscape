@@ -8704,6 +8704,14 @@
     "pcret_sam"
    ]
   },
+  "test_phish_foothold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "gareth",
+    "priya"
+   ]
+  },
   "test_phish_two_pages": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -9908,6 +9916,14 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_se_reactions": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "priya",
+    "tom"
    ]
   },
   "test_seat_laptop": {
