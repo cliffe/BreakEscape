@@ -448,6 +448,10 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 { pq_ded_l_wrona_refused != "":
     -> wrona_relic_refused
 }
+// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
+{ pq_ded_l_wrona_revealed:
+    -> wrona_fav_tool_line ->
+}
 {
 - pq_ded_l_wrona_wants == "key_bells":
     Tomasz Wrona: So this is the Saltings bell. My mother would not believe it. Thank you.

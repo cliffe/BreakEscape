@@ -335,6 +335,10 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 { pq_ded_l_menon_refused != "":
     -> menon_relic_refused
 }
+// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
+{ pq_ded_l_menon_revealed:
+    -> menon_fav_tool_line ->
+}
 {
 - pq_ded_l_menon_wants == "key_bells":
     Ravi Menon: Ha, the Saltings bell! Thanks. I'll try not to ring it during a talk.

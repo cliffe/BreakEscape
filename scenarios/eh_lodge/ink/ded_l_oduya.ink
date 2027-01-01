@@ -443,6 +443,10 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 { pq_ded_l_oduya_refused != "":
     -> oduya_relic_refused
 }
+// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
+{ pq_ded_l_oduya_revealed:
+    -> oduya_fav_tool_line ->
+}
 {
 - pq_ded_l_oduya_wants == "key_bells":
     Delphine Oduya: Green as a pond, and not a crack in it. Thank you.

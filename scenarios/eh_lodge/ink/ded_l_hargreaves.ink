@@ -328,6 +328,10 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 { pq_ded_l_hargreaves_refused != "":
     -> hargreaves_relic_refused
 }
+// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
+{ pq_ded_l_hargreaves_revealed:
+    -> hargreaves_fav_tool_line ->
+}
 {
 - pq_ded_l_hargreaves_wants == "key_bells":
     Mei Lin Hargreaves: The chapel bell! You're a treasure.

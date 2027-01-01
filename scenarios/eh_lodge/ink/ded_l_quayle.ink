@@ -434,6 +434,10 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 { pq_ded_l_quayle_refused != "":
     -> quayle_relic_refused
 }
+// A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
+{ pq_ded_l_quayle_revealed:
+    -> quayle_fav_tool_line ->
+}
 {
 - pq_ded_l_quayle_wants == "key_bells":
     Prof. Harriet Quayle: The Saltings bell. Thank you. It's heavier than I'd imagined.
