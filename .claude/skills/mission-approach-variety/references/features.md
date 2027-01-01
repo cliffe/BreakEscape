@@ -304,7 +304,7 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: on main.
 
 ### M7 No Mythos on a machine already taken
-- **Rules**: the orchestrator's ruling, 1 Jan 09:53 (the owner hasn't been asked): once the player has a session on a machine, Mythos isn't offered there, even if admin is still to be won. The player finishes by hand. It replaces earlier notes that said otherwise.
+- **Rules**: the orchestrator's ruling, 1 Jan 09:53 (the owner hasn't been asked): once the player has a session on a machine, Mythos isn't offered there, even if admin is still to be won. The player finishes by hand. It replaces earlier notes that said otherwise. Stepping up to admin (A18b) is a separate goal: whether Mythos may help there, once the player has found the mistake, is a question for the owner.
 - **Status**: check the code on main before relying on it.
 
 ### M8 Aimed at a person
