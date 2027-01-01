@@ -43,6 +43,9 @@ import { promptMark, creds as credsListing, MASKED_SECRET } from './cli-gen/fram
 export const HISTORY_MAX = 50;
 export const BACK_LABEL = 'Back to all commands';
 export const KEYS_LABEL = 'Console keys';
+export const STOP_LABEL = 'Stop';
+/** The one answer to any line but `stop` typed while a run goes (`name`: the assistant's, else Hail Mary). */
+export const runningNote = (name) => `${name || 'Hail Mary'} is working. Type stop or press Ctrl+C to end the run.`;
 const KEY_ROW = Object.freeze([['tab', 'Tab'], ['up', 'Up'], ['enter', 'Enter']]);
 const BACK_MARK = 'X';
 const PROMPT_AT_START = /^(\$|msf\s*(?:\(.*?\))?\s*>)(?:\s+|$)/i;
@@ -189,6 +192,7 @@ export class TerminalRenderer {
         this._on(this.toggle, 'click', () => this.fold(!this.folded));
         this._on(this.form, 'submit', (e) => { e.preventDefault(); this._enter(); });
         this._on(this.input, 'keydown', (e) => this._onKey(e));
+        this._on(doc, 'keydown', (e) => this._onCtrlC(e));
         this._on(this.input, 'input', () => this._tabAttr());
         // On a short screen the stylesheet hides the bars while the prompt has focus, so the log changes height
         this._on(this.input, 'focus', () => { this._soft(this.input); this._scrollLog(); });
@@ -215,6 +219,57 @@ export class TerminalRenderer {
         if (this.wrap?.parentNode) this.wrap.parentNode.removeChild(this.wrap);
         this.wrap = null;
         this.root = null;
+        this.stopBtn = null;
+    }
+
+    // ----- while a run goes (hail-runner.js) -----
+
+    _running() { return this.scene?.hail?.running === true; }
+
+    /** A tappable Stop above the prompt, there only while a run goes. */
+    _drawStop() {
+        if (!this._running()) { this.stopBtn?.remove(); this.stopBtn = null; return; }
+        if (!this.stopBtn) {
+            const btn = this.root.ownerDocument.createElement('button');
+            btn.type = 'button';
+            btn.className = 'network-term-key network-term-stop';
+            btn.textContent = STOP_LABEL;
+            // The prompt keeps the focus, as with the key row
+            btn.addEventListener('pointerdown', (e) => e.preventDefault());
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', (e) => { e.preventDefault(); this.ctx?.stopRun(); this.focusPrompt(); });
+            this.wrap.insertBefore(btn, this.form);
+            this.stopBtn = btn;
+        }
+        this.stopBtn.disabled = this.scene.hail.stopped === true;
+    }
+
+    /** Ctrl+C stops the run. With text selected it is still the browser's copy. */
+    _onCtrlC(e) {
+        if (!this._running() || !e.ctrlKey || e.altKey || e.metaKey || String(e.key).toLowerCase() !== 'c') return;
+        const i = this.input;
+        const win = i?.ownerDocument?.defaultView;
+        if ((i && i.selectionStart !== i.selectionEnd) || String(win?.getSelection?.() ?? '') !== '') return;
+        e.preventDefault();
+        this.ctx?.stopRun();
+    }
+
+    /** A line typed during a run: `stop` ends it; anything else stays in the prompt with one note. */
+    _enterWhileRunning(text) {
+        const log = this._log(true);
+        this.lines?.follow();
+        if (text.trim().toLowerCase() === 'stop') {
+            this._remember(text);
+            this.input.value = '';
+            this._tabAttr();
+            if (log) appendLine(log, this._echo(text));
+            this.ctx?.stopRun();
+        } else {
+            const note = runningNote(this.scene.assistant?.name);
+            const last = log?.lines?.[log.lines.length - 1];
+            if (log && last?.map(s => s.text).join('') !== cleanText(note)) appendLine(log, [span(note, 'note')]);
+        }
+        this._syncLog();
     }
 
     _on(el, name, fn) {
@@ -240,6 +295,7 @@ export class TerminalRenderer {
         this._drawStrip();
         this._drawMark();
         this._drawSuggest();
+        this._drawStop();
         this._syncLog();
         // The first fill is silent: the lines already on screen are not read out again after a switch or a return
         if (this.logEl.getAttribute('aria-live') !== 'polite') this.logEl.setAttribute('aria-live', 'polite');
@@ -612,6 +668,8 @@ export class TerminalRenderer {
 
     /** Enter: an empty prompt does nothing; otherwise the line is read and acted on. */
     _enter({ focus = true } = {}) {
+        // During a run the line goes no further (a blank one does nothing, as ever)
+        if (this._running() && this.input.value.trim() !== '') { this._enterWhileRunning(this.input.value); if (focus) this.focusPrompt(); return; }
         const text = this.input.value;
         if (text.trim() === '') return;
         this._remember(text);

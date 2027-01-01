@@ -263,6 +263,7 @@ export function initNPCHostileSystem() {
     installWorkingHostile: (npcId, opts) => installWorkingHostile(npcId, opts),
     fightDifficulty: () => currentFightDifficulty(),
     redropPending: (npcId) => redropPending(npcId),
+    liftDropsAboveBodies: () => liftDropsAboveBodies(),
     redropAfterRefusedGive: (npcId, item) => redropAfterRefusedGive(npcId, item)
   };
 }
@@ -1257,15 +1258,65 @@ export function dropTextureFor(item, exists) {
 export const KO_DROP_MIN_GAP = 32;
 export const KO_DROP_RADII = [KO_DROP_MIN_GAP, KO_DROP_MIN_GAP * 1.5, KO_DROP_MIN_GAP * 2, KO_DROP_MIN_GAP * 3];
 const KO_DROP_ANGLES = [90, 45, 135, 0, 180, 270, 225, 315]; // below the body first, then round
-export function koDropSpots(feet, count, { reachable = null, obstacles = [], size = { w: 32, h: 32 }, skipAngles = null } = {}) {
+const KO_DROP_BESIDE_MARGIN = 8; // room for the snap to an 8 px world cell
+
+/**
+ * Where a fallen body is drawn: {x, y, w, h} in world pixels. The fall draws the frame lower
+ * (40 px for a stock 80 px cell, sprite._koDropPx for a large atlas) and the lying figure fills
+ * about the middle 70% of the width, from 43% to 80% of the height (measured on the death frames).
+ * sprite.x/y do not move with the fall, so this holds before, during and after it.
+ */
+export function koBodyRect(sprite) {
+    const w = sprite?.displayWidth || 80, h = sprite?.displayHeight || 80;
+    const drop = Number.isFinite(sprite?._koDropPx) ? sprite._koDropPx : h * 0.5;
+    return { x: sprite.x - w * 0.35, y: sprite.y - h / 2 + h * 0.43 + drop, w: w * 0.7, h: h * 0.37 };
+}
+
+/** The drawn bodies of everyone knocked out, with their depth. */
+function fallenBodies(isKO) {
+    const bodies = [];
+    for (const room of Object.values(window.rooms || {})) {
+        for (const s of room?.npcSprites || []) {
+            if (!s || s.visible === false || !isKO(s.npcId)) continue;
+            bodies.push({ ...koBodyRect(s), depth: s.depth || 0 });
+        }
+    }
+    return bodies;
+}
+
+/**
+ * Draw every takeable room object that touches a fallen body above that body, so a drop beside
+ * it (or one with nowhere else to go) is never hidden under it. Worked out from what is on screen,
+ * so it runs after a drop and again when a reload builds the room (core/rooms.js).
+ */
+export function liftDropsAboveBodies(isKO = isNPCKO) {
+    const bodies = fallenBodies(isKO);
+    if (bodies.length === 0) return;
+    for (const room of Object.values(window.rooms || {})) {
+        for (const o of Object.values(room?.objects || {})) {
+            if (!o?.takeable || isGone(o) || typeof o.setDepth !== 'function') continue;
+            const w = o.displayWidth ?? o.width ?? 0, h = o.displayHeight ?? o.height ?? 0;
+            const x = o.x - (o.originX ?? 0.5) * w, y = o.y - (o.originY ?? 0.5) * h;
+            for (const b of bodies) {
+                if (x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + h > b.y && !(o.depth > b.depth)) {
+                    o.koLiftDepth = b.depth + 0.1;
+                    o.setDepth(o.koLiftDepth);
+                }
+            }
+        }
+    }
+}
+
+export function koDropSpots(feet, count, { reachable = null, obstacles = [], bodies = [], own = null, size = { w: 32, h: 32 }, skipAngles = null } = {}) {
   const gap = KO_DROP_MIN_GAP;
   const spots = [];
   const d2 = (p, q) => (p.x - q.x) ** 2 + (p.y - q.y) ** 2;
   const far = (p, q, d) => d2(p, q) >= d * d;
-  const clear = (p) => {
+  const misses = (p, rects) => {
     const r = { x: p.x - size.w / 2, y: p.y - size.h / 2, w: size.w, h: size.h };
-    return !obstacles.some(o => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y);
+    return !rects.some(o => r.x < o.x + o.w && r.x + r.w > o.x && r.y < o.y + o.h && r.y + r.h > o.y);
   };
+  const clear = (p) => misses(p, obstacles);
   const cells = Array.isArray(reachable) ? reachable : [];
   if (cells.length === 0) {
     // Nothing is known to be walkable: on the body, a few px apart so each shows
@@ -1277,28 +1328,44 @@ export function koDropSpots(feet, count, { reachable = null, obstacles = [], siz
     return spots;
   }
   // Ring points snapped to the nearest reached cell (within about one cell of the point)
+  const snap = (list, raw) => {
+    let best = null, bestD = 12 * 12;
+    for (const c of cells) { const d = d2(c, raw); if (d <= bestD) { bestD = d; best = c; } }
+    if (best && !list.includes(best)) list.push(best);
+  };
   const candidates = [];
   for (const radius of KO_DROP_RADII) {
     for (const deg of KO_DROP_ANGLES) {
       if (skipAngles && skipAngles.includes(deg)) continue; // body-search.js: the slot facing the torso spot
       const a = deg * Math.PI / 180;
-      const raw = { x: feet.x + Math.cos(a) * radius, y: feet.y + Math.sin(a) * radius };
-      let best = null, bestD = 12 * 12;
-      for (const c of cells) { const d = d2(c, raw); if (d <= bestD) { bestD = d; best = c; } }
-      if (best && !candidates.includes(best)) candidates.push(best);
+      snap(candidates, { x: feet.x + Math.cos(a) * radius, y: feet.y + Math.sin(a) * radius });
     }
   }
+  // Level with the dropper's own body (every body when none is named), just off its left and
+  // right ends. Every body in `bodies` is still kept off.
+  const beside = [];
+  for (const b of own ? [own] : bodies) {
+    const y = b.y + b.h / 2, off = size.w / 2 + KO_DROP_BESIDE_MARGIN;
+    snap(beside, { x: b.x + b.w + off, y });
+    snap(beside, { x: b.x - off, y });
+  }
   const byDistance = [...cells].sort((p, q) => d2(p, feet) - d2(q, feet));
-  const pick = (list, needClear, minGap) => {
+  const pick = (list, needClear, minGap, offBody = false) => {
     for (const c of list) {
       if (spots.length >= count) return;
       if (spots.includes(c)) continue;
       if (minGap > 0 && !far(c, feet, minGap * 0.75)) continue;
       if (!spots.every(s => far(c, s, minGap))) continue;
       if (needClear && !clear(c)) continue;
+      if (offBody && !misses(c, bodies)) continue;
       spots.push(c);
     }
   };
+  if (bodies.length) {                // clear floor beside the body, then anywhere off it
+    pick(beside, true, gap, true);
+    pick(candidates, true, gap, true);
+    pick(byDistance, true, gap, true);
+  }
   pick(candidates, true, gap);
   pick(byDistance, true, gap);        // clear floor off the rings, before any hidden spot
   pick(candidates, false, gap);
@@ -1469,7 +1536,7 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
     inRoom: (x, y) => roomIdAtFeet(x, y, window.rooms, 0) === npcRoomId,
     floor
   });
-  const spots = koDropSpots(feet, plainDrop.length, { reachable, obstacles, skipAngles: window.bodySearch?.dropSkipAngles?.(npcId) || null });
+  const spots = koDropSpots(feet, plainDrop.length, { reachable, obstacles, bodies: fallenBodies((id) => id === npcId || isNPCKO(id)), own: koBodyRect(sprite), skipAngles: window.bodySearch?.dropSkipAngles?.(npcId) || null });
 
   plainDrop.forEach((item, index) => {
     // Create actual Phaser sprite for the dropped item, drawn as a reload draws it
@@ -1555,7 +1622,7 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
     const originalUpdate = spriteObj.update?.bind(spriteObj);
     spriteObj.update = function() {
       if (originalUpdate) originalUpdate();
-      const newDepth = this.y + (this.height || 0) + 0.5;
+      const newDepth = Math.max(this.y + (this.height || 0) + 0.5, this.koLiftDepth || 0);
       this.setDepth(newDepth);
     };
     
@@ -1596,6 +1663,8 @@ function dropNPCItems(npcId, afterSync = null, onlyIds = null) {
       });
     }
   });
+
+  liftDropsAboveBodies((id) => id === npcId || isNPCKO(id));
 
   // Clear the NPC's inventory (a re-drop clears only what it dropped; koDropCarried
   // already pruned any needs-carried items, so filter against the full toDrop)

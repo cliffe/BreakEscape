@@ -1,0 +1,330 @@
+{
+  "scenario": "test_mythos",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "lock_tm_pc_front",
+      "label": "Front desk PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_tm_pc_archive",
+      "label": "Archive PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_tm_pc_lab",
+      "label": "Lab PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_tm_rook",
+      "label": "Rook Danby sign-in<br/>(rdanby)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lab",
+      "label": "Lab",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "device_tm_dropbox",
+      "label": "Network drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "jack_tm_lab_port",
+      "label": "Lab wall port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_tm_lab",
+      "label": "Lab network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "net_tm_wifi",
+      "label": "Office Wi-Fi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "host_tm_dev_q7",
+      "label": "Office printer<br/>(device)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "weak_tm_dev_q7_admin_page_open_address_book",
+      "label": "Office printer<br/>Admin page :80<br/>misconfig / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_tm_pc_front_remote_desk_factory_login",
+      "label": "Front desk PC<br/>Remote desktop :3389<br/>default_creds / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_tm_pc_lab_remote_desk_short_password",
+      "label": "Lab PC<br/>Remote desktop :3389<br/>weak_auth / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wifiap_tm_ap",
+      "label": "Office access point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "wifikey_tm_wifi",
+      "label": "Wi-Fi key<br/>(Quill Office)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "clue_tm_key_card",
+      "label": "Wi-Fi key card",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "cred_tm_stored_signin",
+      "label": "Rook Danby saved connection<br/>(rdanby)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "tech_tm_default",
+      "label": "Try the factory login",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_tm_card_default",
+      "label": "Field note: factory logins",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_tm_misconfig",
+      "label": "Read the open settings",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_tm_card_misconfig",
+      "label": "Field note: open settings",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_tm_weakauth",
+      "label": "Guess a short password",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_tm_card_weakauth",
+      "label": "Field note: short passwords",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "lock_tm_pc_front",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lock_tm_pc_archive",
+      "soft": false
+    },
+    {
+      "from": "lab",
+      "to": "lock_tm_pc_lab",
+      "soft": false
+    },
+    {
+      "from": "lab",
+      "to": "signin_tm_rook",
+      "soft": false
+    },
+    {
+      "from": "signin_tm_rook",
+      "to": "lock_tm_pc_front",
+      "soft": false
+    },
+    {
+      "from": "signin_tm_rook",
+      "to": "lock_tm_pc_archive",
+      "soft": false
+    },
+    {
+      "from": "signin_tm_rook",
+      "to": "lock_tm_pc_lab",
+      "soft": false
+    },
+    {
+      "from": "lab",
+      "to": "device_tm_dropbox",
+      "soft": false
+    },
+    {
+      "from": "lab",
+      "to": "jack_tm_lab_port",
+      "soft": false
+    },
+    {
+      "from": "device_tm_dropbox",
+      "to": "jack_tm_lab_port",
+      "soft": false
+    },
+    {
+      "from": "jack_tm_lab_port",
+      "to": "net_tm_lab",
+      "soft": false
+    },
+    {
+      "from": "net_tm_wifi",
+      "to": "host_tm_dev_q7",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_tm_wifi",
+      "to": "lock_tm_pc_archive",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_tm_wifi",
+      "to": "lock_tm_pc_front",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "host_tm_dev_q7",
+      "to": "weak_tm_dev_q7_admin_page_open_address_book",
+      "soft": false
+    },
+    {
+      "from": "net_tm_wifi",
+      "to": "weak_tm_pc_front_remote_desk_factory_login",
+      "soft": false,
+      "label": "remote_desk"
+    },
+    {
+      "from": "net_tm_lab",
+      "to": "lock_tm_pc_lab",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_tm_lab",
+      "to": "weak_tm_pc_lab_remote_desk_short_password",
+      "soft": false,
+      "label": "remote_desk"
+    },
+    {
+      "from": "office",
+      "to": "wifiap_tm_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_tm_ap",
+      "to": "net_tm_wifi",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "clue_tm_key_card",
+      "soft": false
+    },
+    {
+      "from": "clue_tm_key_card",
+      "to": "wifikey_tm_wifi",
+      "soft": false
+    },
+    {
+      "from": "wifikey_tm_wifi",
+      "to": "wifiap_tm_ap",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lab",
+      "soft": false
+    },
+    {
+      "from": "cred_tm_stored_signin",
+      "to": "lock_tm_pc_archive",
+      "soft": false
+    },
+    {
+      "from": "cred_src_tm_card_default",
+      "to": "tech_tm_default",
+      "soft": false
+    },
+    {
+      "from": "tech_tm_default",
+      "to": "weak_tm_pc_front_remote_desk_factory_login",
+      "soft": false
+    },
+    {
+      "from": "cred_src_tm_card_misconfig",
+      "to": "tech_tm_misconfig",
+      "soft": false
+    },
+    {
+      "from": "tech_tm_misconfig",
+      "to": "weak_tm_dev_q7_admin_page_open_address_book",
+      "soft": false
+    },
+    {
+      "from": "cred_src_tm_card_weakauth",
+      "to": "tech_tm_weakauth",
+      "soft": false
+    },
+    {
+      "from": "tech_tm_weakauth",
+      "to": "weak_tm_pc_lab_remote_desk_short_password",
+      "soft": false
+    },
+    {
+      "from": "weak_tm_dev_q7_admin_page_open_address_book",
+      "to": "cred_tm_stored_signin",
+      "soft": false
+    },
+    {
+      "from": "weak_tm_pc_front_remote_desk_factory_login",
+      "to": "lock_tm_pc_front",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_tm_pc_lab_remote_desk_short_password",
+      "to": "lock_tm_pc_lab",
+      "soft": false,
+      "label": "grants session"
+    }
+  ]
+}

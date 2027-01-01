@@ -25,7 +25,7 @@
 import { escapeHtml } from '../../utils/escape-html.js';
 import { PanelsRenderer, PENDING_LABELS, sessionHeld } from './network-view-panels.js';
 import {
-    isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, rowFindings, findFinding,
+    isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
     techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
     refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick
 } from './ops-model.js';
@@ -34,6 +34,8 @@ import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched } from './attack-order.js';
 import { hailMaryRuns, everyAttack } from './hail-mary.js';
+import { MYTHOS_LINES, fillLine, largestCost, canStart, outKey } from './mythos.js';
+import { owesLooking, seenMachine } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -285,6 +287,13 @@ export class MapRenderer extends PanelsRenderer {
             this.back();
             return;
         }
+        const about = t?.closest?.('[data-assistant-help]');
+        if (about && game.contains(about)) {
+            e.preventDefault?.();
+            this._assistantHelpOpen = !this._assistantHelpOpen;
+            this.fillAssistant();
+            return;
+        }
         const hail = t?.closest?.('[data-hail]');
         if (hail && game.contains(hail)) {
             e.preventDefault?.();
@@ -454,7 +463,7 @@ export class MapRenderer extends PanelsRenderer {
 
     /** The status a screen reader hears: outside the redrawn markup, so it is always on the page. */
     buildHailLive() {
-        if (this.hailLive || !this.scene?.hailMary) return;
+        if (this.hailLive || !this.scene?.assistant) return;
         this.hailLive = this.buildLive('nv-hail-live');
     }
 
@@ -515,29 +524,64 @@ export class MapRenderer extends PanelsRenderer {
         this.announce();
     }
 
-    /** The Hail Mary parts of a machine's Run bar, when the mission turns it on. */
+    /**
+     * The assistant's parts of a machine's Run bar, when the mission sets one (`networkView.assistant`):
+     * its button, the tokens left, the most this machine can cost and a "?" help. The mission's
+     * words (the name) and the assistant's lines go in through textContent (fillAssistant).
+     */
     hailParts(row, offered) {
         const none = { button: '', lines: '' };
-        if (!this.scene?.hailMary) return none;
+        const a = this.scene?.assistant;
+        if (!a) return none;
         const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
-        const ready = running || (offered && hailMaryRuns(this.view, row, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }).length > 0);
-        const status = h ? this.hailStatus(h) : (offered && !ready ? MAP_TEXT.hailNone : '');
+        // The assistant counts only what the player's screen shows: the masked view, and its row
+        const seen = offered ? seenMachine(this.ctx?.maskedView?.() || this.view, row.id, this.scene.kindShown) : null;
+        const runs = seen?.row ? hailMaryRuns(seen.view, seen.row, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }).length : 0;
+        const owes = owesLooking(a, row.id, row);
+        const paid = canStart(a.tokens, { looking: owes });
+        // A figure only when the run cannot turn up more to attack than is counted here
+        const counted = !owes || (row.scanned === true && rowServices(row).every(s => rowFindings(row, s.name).length));
+        // The assistant does the looking itself, so any live machine can be handed to it
+        const ready = running || (offered && paid);
+        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine(outKey(a.tokens), { name: a.name }) : '');
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
-            + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '');
+            + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
+            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${counted && runs > 0 && !running ? largestCost(runs, { started: !owes }) : ''}"></span>`
+                + '<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false">?</button>'
+                + '<span class="nv-hail-about" data-assistant-about hidden></span>' : '');
         if (!offered && !running) return { button: '', lines };
-        const label = !running ? MAP_TEXT.hail : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
-        const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
+        const label = !running ? '' : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
+        const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` data-assistant-name aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
             + `${ready ? '' : ' disabled'}>${escapeHtml(label)}</button>`;
         return { button, lines };
+    }
+
+    /** The assistant's words, put in through textContent: its name on the button, the tokens, the help. */
+    fillAssistant() {
+        const a = this.scene?.assistant;
+        if (!a || !this.game?.querySelectorAll) return;
+        const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+        this.game.querySelectorAll('[data-assistant-name]').forEach(el => set(el, a.name));
+        this.game.querySelectorAll('[data-assistant-meter]').forEach(el => {
+            const most = el.getAttribute('data-assistant-meter');
+            set(el, fillLine('meter', { left: a.tokens }) + (most ? ` ${fillLine('largest', { tokens: most })}` : ''));
+        });
+        const open = this._assistantHelpOpen === true;
+        this.game.querySelectorAll('[data-assistant-help]').forEach(el => {
+            el.setAttribute('aria-expanded', open ? 'true' : 'false');
+            el.setAttribute('aria-label', fillLine('helpButton', { name: a.name }));
+            el.title = fillLine('helpButton', { name: a.name });
+        });
+        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, MYTHOS_LINES.help); el.hidden = !open; });
     }
 
     /** While it runs, only Stop (and Unplug, the switch and X) can be pressed. */
     lockForHail() {
         if (!this.hailRunning()) return;
         for (const b of this.game.querySelectorAll?.('.nv-map button, .nv-target button') || []) {
-            if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug')) b.disabled = true;
+            if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug') && !b.hasAttribute('data-assistant-help')) b.disabled = true;
         }
         for (const card of this.game.querySelectorAll?.('[draggable]') || []) card.removeAttribute('draggable');
     }
@@ -642,6 +686,7 @@ export class MapRenderer extends PanelsRenderer {
         this.paintBolts();
         this.placeUnplug();
         this.lockForHail();
+        this.fillAssistant();
         this.applyPendingStep();
         this.updateDetails();
         this.lookForZaps();
@@ -1007,9 +1052,10 @@ export class MapRenderer extends PanelsRenderer {
      */
     runbarHtml(row) {
         const findings = rowFindings(row).filter(f => this.offersAttacks(row, f));
-        const hail = this.hailParts(row, findings.length > 0);
-        if (!findings.length && !hail.lines) return '';
-        if (!findings.length) return `<div class="nv-runbar">${hail.lines}</div>`;
+        const live = this.scene?.assistant ? isHostRow(row) && row.responding !== false : findings.length > 0;
+        const hail = this.hailParts(row, live);
+        if (!findings.length && !hail.lines && !hail.button) return '';
+        if (!findings.length) return `<div class="nv-runbar">${hail.lines}${hail.button}</div>`;
         const hit = this.selectedFinding ? findFinding(this.view, this.selectedFinding) : null;
         const mine = hit && hit.row.id === row.id && findings.some(f => f.id === hit.finding.id) ? hit : null;
         const card = mine ? techniqueList(this.view).find(t => t.id === this.selectedTechnique) : null;
