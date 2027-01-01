@@ -175,6 +175,8 @@ export function mailQuestion(quote, name) {
     const cost = `${tokensText(Number.isFinite(quote.cost) ? quote.cost : count * MAIL_COSTS.message)} tokens`;
     const head = account ? `Read ${possessive(nm)} unread mail?` : `Read the unread mail on ${nm}?`;
     const afford = Number.isInteger(quote.afford) ? quote.afford : count;
+    // None affordable is said as a line, with no answer to pick, so it isn't worded as a question
+    if (afford === 0) return `Not enough tokens to read the unread mail ${account ? `in ${possessive(nm)} mailbox` : `on ${nm}`}. Each message costs ${tokensText(MAIL_COSTS.message)}. Nothing spent.`;
     const short = afford < count ? ` You can afford ${afford === 0 ? 'none' : afford}.` : '';
     return `${head} ${messagesWord(count)}, ${cost}.${short}`;
 }
@@ -349,8 +351,6 @@ async function askRead(src, id) {
     }
 }
 
-/** The css length the message lane starts at while the box is up. */
-const UNDER_BOX = '--mythos-box-under';
 const BOX_TOP = 'calc(8px + env(safe-area-inset-top, 0px))';
 /** Controls at the top of the screen the box must not cover: a minigame's X, the network view's Unplug and Console, music, VM, menu, objectives pill. */
 const TOP_CONTROLS = '#minigame-close, .nv-title-unplug, .network-view-skin-switch, #music-widget-btn-anchor, .vm-controls-hud-btn, #hud-menu-button, #objectives-panel';
@@ -372,9 +372,7 @@ function placeBox(doc, box) {
         low = Math.max(low, r.bottom);
     }
     box.style.top = low ? `${Math.round(Math.min(low + 8, limit))}px` : BOX_TOP;
-    // Messages in the game's own lane go under the box (notes in osint-browser-minigame.css)
-    const bottom = box.getBoundingClientRect().bottom;
-    if (bottom > 0) doc.documentElement.style.setProperty(UNDER_BOX, `${Math.round(bottom + 8)}px`);
+    w.hudLanesRelayout?.(); // messages start under the box (ui/hud-lanes.js measures it)
 }
 
 /**
@@ -410,7 +408,7 @@ function mountBox(doc) {
     box.__gone = () => {
         for (const type of events) w?.removeEventListener(type, box.__place);
         box.remove();
-        doc.documentElement.style.removeProperty(UNDER_BOX);
+        w?.hudLanesRelayout?.();
     };
     box.__place();
     return box;
@@ -471,6 +469,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
             x.setAttribute('aria-label', 'Close');
             x.addEventListener('click', (e) => { e.preventDefault?.(); close(); });
             strip.root.querySelector('.ob-mythos-buttons')?.appendChild(x);
+            box.__place(); // Skip and Stop have gone and X has come: another height
         }
         try { onDone?.(state); } catch (e) { /* the caller's own trouble */ }
         return state;
@@ -539,7 +538,7 @@ export function sayBusy() {
  * `name`: the machine's, or the person's for an account. `quote`: one already asked for (skips the request);
  * `onDone(state)`: called when a started run ends.
  * Resolves 'none' (people off, wrong side, refused, no answer: nothing said), 'empty' (count 0, its line said),
- * 'no' (the player said no, or can afford none: the question said as a line and the tokens blink),
+ * 'no' (the player said no, or can afford none: said as a line and the tokens blink),
  * 'started' (the run is on) or 'busy' (another run is on: its line said).
  */
 export async function offerMail(source, name, { quote = null, onDone } = {}) {

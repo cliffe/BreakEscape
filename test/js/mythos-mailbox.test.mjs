@@ -412,11 +412,11 @@ test('offerMail: count 0 says its line and asks nothing; refused and no answer a
     assert.equal(asked.length, 0);
 });
 
-test('offerMail: affording none says the question as a line and blinks the tokens', async () => {
+test('offerMail: affording none says so as a line, not a question, and blinks the tokens', async () => {
     offerSetup({ tokens: 50 });
     assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'no');
     assert.equal(asked.length, 0);
-    assert.deepEqual(alerts, ['Read the unread mail on PC-1? 3 messages, 300 tokens. You can afford none.']);
+    assert.deepEqual(alerts, ['Not enough tokens to read the unread mail on PC-1. Each message costs 100. Nothing spent.']);
     assert.equal(window.healthUI.blinks, 1);
 });
 
@@ -542,19 +542,17 @@ test('the box sits under the top controls it would cover, measures again on resi
     assert.equal(gone.style.top, '1px');
 });
 
-test('messages start under the box while it is up, and go back to their own place after', async () => {
+test('the message lane is asked to place itself again when the box opens, when it finishes and when it goes', async () => {
     setup();
-    const real = window.HTMLElement.prototype.getBoundingClientRect;
-    window.HTMLElement.prototype.getBoundingClientRect = function rect() {
-        return this.hasAttribute('data-mythos-mailbox') ? { left: 100, right: 740, top: 85, bottom: 193, width: 640, height: 108 } : real.call(this);
-    };
+    const seen = [];
+    window.hudLanesRelayout = () => seen.push(!box() ? 'gone' : box().querySelector('.mythos-mailbox-close') ? 'finished' : 'up');
     try {
         await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
-        const under = () => document.documentElement.style.getPropertyValue('--mythos-box-under');
-        assert.equal(under(), '201px');
+        assert.equal(seen[0], 'up');
+        assert.equal(seen.at(-1), 'finished', 'after Skip and Stop have gone and the X has come');
         box().querySelector('.mythos-mailbox-close').click();
-        assert.equal(under(), '');
-    } finally { window.HTMLElement.prototype.getBoundingClientRect = real; }
+        assert.equal(seen.at(-1), 'gone');
+    } finally { delete window.hudLanesRelayout; }
 });
 
 test('the box never clips its buttons: only the line scrolls', async () => {

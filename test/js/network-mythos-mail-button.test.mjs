@@ -127,3 +127,26 @@ test("a mail offer that comes to nothing says so on the machine's row", async ()
     assert.equal(q(h, `${PANEL} .nv-hail-status`).textContent, "Helper can't read the mail there just now. Nothing spent.");
     h.end();
 });
+
+test("the row's \"can't read\" line goes when it is asked again, and when the mail has been read another way", async () => {
+    const mail = fake();
+    let got = 'none';
+    mail.offerMail = async () => got;
+    const { h } = await open({ mail, name: 'Helper' });
+    const line = () => (q(h, `${PANEL} .nv-hail-status`)?.textContent || '').includes("can't read the mail");
+    q(h, MAIL).click();
+    await settle();
+    assert.equal(line(), true);
+    got = 'no';
+    q(h, MAIL).click();
+    await settle();
+    assert.equal(line(), false, 'asked again');
+    got = 'none';
+    q(h, MAIL).click();
+    await settle();
+    assert.equal(line(), true);
+    window.dispatchEvent(new window.CustomEvent('mythos-mail-read'));
+    await settle();
+    assert.equal(line(), false, 'read from a cast');
+    h.end();
+});
