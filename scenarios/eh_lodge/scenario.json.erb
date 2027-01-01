@@ -975,7 +975,12 @@
               ]},
               {"eventPattern": "global_variable_changed:pq_ded_l_hargreaves_ready", "condition": "value === true && globalVars.pq_ded_l_hargreaves_ready === true && !globalVars.pq_finale", "onceOnly": true, "cooldown": 0, "delayMs": 800, "actions": [
                 {"type": "hint", "title": "Keepsake found", "message": "You have Mei Lin Hargreaves's keepsake. Take it back to Mei Lin Hargreaves."}
-              ]}
+              ]},
+              {"_why": "Favours item 11: the first guest knocked out sets lodge_fav_ko_said (saved), and Gwen's row on its change says one plain line, the same for every guest. Here because the handler is always loaded. Five rows: a mapping condition takes no ||. Appended last.", "eventPattern": "npc_ko:ded_l_quayle", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
+              {"eventPattern": "npc_ko:ded_l_menon", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
+              {"eventPattern": "npc_ko:ded_l_oduya", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
+              {"eventPattern": "npc_ko:ded_l_wrona", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
+              {"eventPattern": "npc_ko:ded_l_hargreaves", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}}
           ]
         },
         {
@@ -1537,7 +1542,9 @@
             <%# Favours v4 O3: the flood alarm silenced for Oduya is noticed. Said once, when the player next walks into the foyer while it is still off. Appended last. %>
             { "eventPattern": "room_entered:lodge_foyer", "condition": "globalVars.lodge_fav_alarm_off === true && !globalVars.ded_l_steward_down && !globalVars.tide_deep_up", "onceOnly": true, "cooldown": 0, "bark": "The flood alarm lights are out. They're never out on a night like this." },
             <%# Favours v4 K4: Kwame back soaked from Hargreaves's errand is noticed, once. Appended last. %>
-            { "eventPattern": "global_variable_changed:lodge_fav_kwame_wet", "condition": "value === true && !globalVars.ded_l_steward_down && !globalVars.tide_deep_up", "onceOnly": true, "cooldown": 0, "bark": "Kwame, you're dripping on the floor. Go and get dry, love." }
+            { "eventPattern": "global_variable_changed:lodge_fav_kwame_wet", "condition": "value === true && !globalVars.ded_l_steward_down && !globalVars.tide_deep_up", "onceOnly": true, "cooldown": 0, "bark": "Kwame, you're dripping on the floor. Go and get dry, love." },
+            <%# Favours item 11: a guest knocked out draws one plain line from Gwen, once a game. The handler's npc_ko:<guest> rows set lodge_fav_ko_said (saved) on the first knock-out; this row barks on that change. The same words for every guest, so it says nothing about who they were or their favour. Off-room barks show as a toast. Appended last. %>
+            { "eventPattern": "global_variable_changed:lodge_fav_ko_said", "condition": "value === true && !globalVars.pq_finale && !globalVars.lodge_gone_below && !globalVars.tide_deep_up", "onceOnly": true, "cooldown": 0, "fireOnlyWhenLoaded": true, "bark": "What was that? No fighting in here, love." }
           ],
           "globalVarOnKO": "ded_l_steward_down"
         },
@@ -9768,7 +9775,8 @@ CREDITS
     "lodge_fav_mail_left": false,
     "lodge_fav_gwen_tool": false,
     "lodge_fav_till_in": false,
-    "lodge_fav_pump_back": false
+    "lodge_fav_pump_back": false,
+    "lodge_fav_ko_said": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
