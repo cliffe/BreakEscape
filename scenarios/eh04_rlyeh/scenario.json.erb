@@ -1739,11 +1739,12 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
                  'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' },
                # FB4 favour, every role: 1,400 Mythos tokens once v_favour_mythos is on, ship's biscuits until then. His
                # spare freeze spray is no longer a gift (the workbench can stays a find).
+               # One id and type either way (type == id, picture in sprite), so r_karimi.ink's one give tag fits both.
                (if v_favour_mythos
-                  { 'type' => 'notes', 'id' => 'karimi_mythos', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'notes', 'name' => '1,400 Mythos tokens', 'takeable' => true,
                     'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
                 else
-                  { 'type' => 'cake1', 'id' => 'karimi_biscuits', 'name' => "Tin of ship's biscuits",
+                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'cake1', 'name' => "Tin of ship's biscuits",
                     'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." }
                 end).merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
               'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 }) %>

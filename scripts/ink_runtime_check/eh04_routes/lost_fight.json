@@ -25,7 +25,7 @@
   { "visits": { "after_beaten": 1 } },
 
   { "note": "the server refuses the hand-over because of an accusation" },
-  { "set": { "pq_ito_wants": "int_charts", "pq_ito_ready": true } },
+  { "set": { "pq_ito_wants": "int_charts", "pq_ito_ready": true, "ito_doing_no": true } },
   { "answer": { "pq_ito_refused": "accused" } },
   { "talk": "ito", "picks": ["Here's the old chart of these waters."] },
   { "lines": { "Narrator": 1 } },

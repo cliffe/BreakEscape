@@ -254,14 +254,10 @@ Hamid Karimi: Show me. #quest:karimi
 }
 -> hub.topics
 
-// FB4 gift, every role: his pay. The Mythos setting picks which item he holds (scenario, v_favour_mythos).
+// FB4 gift, every role: his pay. The Mythos setting picks what karimi_pay is (scenario, v_favour_mythos).
 === karimi_gift ===
 ~ karimi_gift_taken = true
-{ r_favour_mythos:
-    Hamid Karimi: There you go. That's yours. #give_item:notes:karimi_mythos
-- else:
-    Hamid Karimi: There you go. That's yours. #give_item:cake1:karimi_biscuits
-}
+Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay
 ->->
 
 === after_beaten ===
