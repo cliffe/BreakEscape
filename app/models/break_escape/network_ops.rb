@@ -59,7 +59,7 @@ module BreakEscape
 
     HIDDEN_SUMMARY = 'Something here looks out of place. Test it to see what.'.freeze
     # "ask" mode, confirmed, with no authored summary: the class lines above would name the kind.
-    HIDDEN_CONFIRMED_SUMMARY = 'The weakness is real. Work out which kind it is.'.freeze
+    HIDDEN_CONFIRMED_SUMMARY = 'The vulnerability is real. Work out which kind it is.'.freeze
 
     # The most hosts the knack record keeps for one technique (the hosts with services are at most 64).
     KNACK_HOSTS_MAX = 64
