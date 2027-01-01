@@ -328,6 +328,10 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 { pq_ded_l_hargreaves_refused != "":
     -> hargreaves_relic_refused
 }
+// The gift tag sits alone, so it lands with the first line shown and closing early can't lose it.
+{ pq_ded_l_hargreaves_handed:
+    #give_item:key:lodge_key_hargreaves_tote
+}
 // A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
 { pq_ded_l_hargreaves_revealed:
     -> hargreaves_fav_tool_line ->
@@ -354,7 +358,7 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 }
 // Her gift: the tote key (giveRequires pq_ded_l_hargreaves_handed), given before the reveal branch.
 { pq_ded_l_hargreaves_handed:
-    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes. #give_item:key:lodge_key_hargreaves_tote
+    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes.
 }
 { pq_ded_l_hargreaves_revealed:
     -> hargreaves_reveal

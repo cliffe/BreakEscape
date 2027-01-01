@@ -448,6 +448,10 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 { pq_ded_l_wrona_refused != "":
     -> wrona_relic_refused
 }
+// The gift tag sits alone, so it lands with the first line shown and closing early can't lose it.
+{ pq_ded_l_wrona_handed:
+    #give_item:lamp:lodge_harbour_lamp
+}
 // A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
 { pq_ded_l_wrona_revealed:
     -> wrona_fav_tool_line ->
@@ -475,7 +479,7 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
 // His gift and the sea steps line: the same words at the same moment in every deal, before the reveal branch
 // (where Quayle's tip sits). The door itself opens only through pq_ded_l_wrona_tool at go-below.
 { pq_ded_l_wrona_handed:
-    Tomasz Wrona: Take my old harbour lamp. It has never gone out on me. #give_item:lamp:lodge_harbour_lamp
+    Tomasz Wrona: Take my old harbour lamp. It has never gone out on me.
     Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
 }
 { pq_ded_l_wrona_revealed:

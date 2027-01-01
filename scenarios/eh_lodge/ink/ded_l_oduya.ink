@@ -443,6 +443,10 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 { pq_ded_l_oduya_refused != "":
     -> oduya_relic_refused
 }
+// The gift tag sits alone, so it lands with the first line shown and closing early can't lose it.
+{ pq_ded_l_oduya_handed:
+    #give_item:key:lodge_key_oduya_briefcase
+}
 // A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
 { pq_ded_l_oduya_revealed:
     -> oduya_fav_tool_line ->
@@ -469,7 +473,7 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 }
 // Her gift is the spare key to her briefcase, given the same way to both roles (giveRequires pq_ded_l_oduya_handed).
 { pq_ded_l_oduya_handed:
-    Delphine Oduya: Have my spare briefcase key. Borrow whatever you need tonight. #give_item:key:lodge_key_oduya_briefcase
+    Delphine Oduya: Have my spare briefcase key. Borrow whatever you need tonight.
 }
 { pq_ded_l_oduya_revealed:
     -> oduya_reveal

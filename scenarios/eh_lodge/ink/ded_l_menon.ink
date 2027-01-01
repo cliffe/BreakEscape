@@ -335,6 +335,10 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 { pq_ded_l_menon_refused != "":
     -> menon_relic_refused
 }
+// The gift tag sits alone, so it lands with the first line shown and closing early can't lose it.
+{ pq_ded_l_menon_handed:
+    #give_item:key:lodge_key_menon_case
+}
 // A cultist gives the tool first, so closing on the thanks can't lose it (the reveal's later call then skips).
 { pq_ded_l_menon_revealed:
     -> menon_fav_tool_line ->
@@ -361,7 +365,7 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 }
 // His gift: the flight case key, given before the reveal branch so a cultist hands it over too.
 { pq_ded_l_menon_handed:
-    Ravi Menon: Here, the key to my flight case. Help yourself to anything useful in there. #give_item:key:lodge_key_menon_case
+    Ravi Menon: Here, the key to my flight case. Help yourself to anything useful in there.
 }
 { pq_ded_l_menon_revealed:
     -> menon_reveal
