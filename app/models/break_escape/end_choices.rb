@@ -76,7 +76,7 @@ module BreakEscape
                         end_choice_policy_allows?(BreakEscape::MissionPolicy, player, mission, :create_game?)
 
       { 'title' => mission.display_name.to_s,
-        'url' => BreakEscape::Engine.routes.url_helpers.mission_path(mission) }
+        'url' => BreakEscape::Engine.routes.url_helpers.mission_path(mission, next: 1) }
     end
 
     # A policy that raises refuses, as an access check should.

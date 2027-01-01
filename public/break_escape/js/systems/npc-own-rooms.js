@@ -343,7 +343,7 @@ export class OwnRooms {
     _refusal(id, g) {
         if (this.env.isKO(id)) return 'ko';
         if (this.env.isHostile(id)) return 'hostile';
-        if (this.env.inChat(id) || this.env.minigameOpen()) return 'chat';
+        if (this.env.inChat(id)) return 'chat';
         if (this._fromPlayer({ x: g.cx, y: g.cy }) < OWN_ROOM_DOORWAY_PX) return 'blocked';
         return null;
     }
