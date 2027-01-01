@@ -1,0 +1,13 @@
+{
+  "key": "f7e831bfe1daae5e33ab57384bc90e92",
+  "npc": "solheim",
+  "text": "You've a Wi-Fi point, so have my coffee. Drink it if you get hurt.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:17:00Z"
+}

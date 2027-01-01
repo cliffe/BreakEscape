@@ -681,6 +681,25 @@ export class MailScheduler {
     }, delay);
   }
 
+  /**
+   * Bring the replies to `msgId` forward to `now` (mail-readers.js: the person
+   * has finished reading). Only text and ink replies already queued, never a
+   * chaser: none is added, none is moved later, and _armedAt is left alone so a scenario stop still
+   * holds them. They go out on the next tick. Returns how many moved.
+   */
+  hastenReplies(msgId, now = this.now()) {
+    if (!msgId) return 0;
+    let moved = 0;
+    for (const job of this.state.jobs) {
+      if ((job.kind !== 'text' && job.kind !== 'ink') || job.msgId !== msgId || job.chaser) continue;
+      const due = this._due.get(job.jobId);
+      if (due === undefined || due <= now) continue;
+      this._due.set(job.jobId, now);
+      moved++;
+    }
+    return moved;
+  }
+
   /** Delivery handler for a job kind: fn(job) -> false to retry next tick. */
   registerKind(kind, fn) {
     this._handlers.set(kind, fn);

@@ -1,0 +1,13 @@
+{
+  "key": "a2dcb4a630d5c1aaf7643df96136841a",
+  "npc": "conor",
+  "text": "Fair enough. I'd still love what I asked for, if you come across it.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:05Z"
+}

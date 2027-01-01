@@ -1,0 +1,13 @@
+{
+  "key": "ff0306628ba2fcad42c19f475ad78b21",
+  "npc": "bell",
+  "text": "I wanted him awake, and I wanted to watch it happen. Now I'll miss it.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:32:18Z"
+}

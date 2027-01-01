@@ -1,0 +1,13 @@
+{
+  "key": "5d8b6f820d2322d8a3ba60998efa247b",
+  "npc": "luis",
+  "text": "Whoever's hungry and wants something on the next order. It's a ship, my friend. We share.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:54Z"
+}

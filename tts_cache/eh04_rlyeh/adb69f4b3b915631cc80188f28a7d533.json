@@ -1,0 +1,13 @@
+{
+  "key": "adb69f4b3b915631cc80188f28a7d533",
+  "npc": "captain",
+  "text": "I need five people at their posts to get us off this mud, and I can't trust any of them.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:22:37Z"
+}

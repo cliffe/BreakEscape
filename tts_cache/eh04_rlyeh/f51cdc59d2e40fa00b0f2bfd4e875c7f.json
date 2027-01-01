@@ -1,0 +1,13 @@
+{
+  "key": "f51cdc59d2e40fa00b0f2bfd4e875c7f",
+  "npc": "brooks",
+  "text": "Aaliyah. I was the Skerry's engineer. Now I'm minding the Orme's engine, and the stove.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:24:06Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "62a4f00fb8d273f3d5ec0ef51442cc90",
+  "npc": "ito",
+  "text": "Thank you very much for the chapel bell.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:20:09Z"
+}

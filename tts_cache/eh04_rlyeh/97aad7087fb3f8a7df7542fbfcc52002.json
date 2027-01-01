@@ -1,0 +1,13 @@
+{
+  "key": "97aad7087fb3f8a7df7542fbfcc52002",
+  "npc": "karimi",
+  "text": "Nothing of mine hangs on that rail. It's padlocked in my sea chest.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:37:44Z"
+}
