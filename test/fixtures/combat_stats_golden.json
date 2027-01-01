@@ -8613,7 +8613,10 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": [
-    "quay_guide"
+    "boat_hand",
+    "quay_guide",
+    "slip_keeper",
+    "slip_runner"
    ]
   },
   "test_outdoor_open_rooms": {

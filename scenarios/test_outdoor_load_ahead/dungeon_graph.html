@@ -136,8 +136,8 @@
     </div>
     <table>
       <tr><th>Aims (story objectives)</th><td class="val">1</td></tr>
-      <tr><th>Total tasks</th><td class="val">2</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 2</td></tr>
+      <tr><th>Total tasks</th><td class="val">3</td></tr>
+      <tr><th>Optional tasks</th><td class="val">0 / 3</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">1</td></tr>
@@ -330,7 +330,9 @@
   rc_npc_guide_2("Guide")
   rc_cliff_note_3{"Cliff note"}
   rc_npc_slip_keeper_4("Slip keeper")
-  rc_npc_boat_hand_5("Boat hand")
+  rc_npc_runner_5("Runner")
+  rc_tide_table_6{"Tide table"}
+  rc_npc_boat_hand_7("Boat hand")
 
   quay_w --> quay_e
   quay_w --> slip
@@ -343,12 +345,14 @@
   quay_e --> rc_npc_guide_2
   cliff_top --> rc_cliff_note_3
   slip --> rc_npc_slip_keeper_4
-  boathouse --> rc_npc_boat_hand_5
+  slip --> rc_npc_runner_5
+  rc_npc_runner_5 --> rc_tide_table_6
+  boathouse --> rc_npc_boat_hand_7
 
   class quay_w,quay_e,cliff_top,cliff_path,slip,store,boathouse room
   class pier_end lock
-  class rc_pier_pin_note_1,rc_cliff_note_3 item
-  class rc_npc_guide_2,rc_npc_slip_keeper_4,rc_npc_boat_hand_5 npc
+  class rc_pier_pin_note_1,rc_cliff_note_3,rc_tide_table_6 item
+  class rc_npc_guide_2,rc_npc_slip_keeper_4,rc_npc_runner_5,rc_npc_boat_hand_7 npc
   class node_start start`
     };
     const rendered = {};

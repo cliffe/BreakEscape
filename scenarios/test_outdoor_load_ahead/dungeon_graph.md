@@ -6,14 +6,16 @@ TEST: outdoorLoadAhead (systems/outdoor-rooms.js). The rooms run quay_w (start),
 
 From quay_w, both quay_e and cliff_top load. cliff_path loads only once you are in quay_e. pier_end never loads until you unlock it (PIN on the note on the west quay).
 
-Doorways: the slipway south of the west quay loads at once and its gap opens by itself; the boathouse to the north loads but its door stays shut; the store south of the slipway is indoors and never loads early. The Reach the cliff top objective completes only when you step into the cliff top, not when it loads.
+Doorways: the slipway south of the west quay loads at once and its gap opens by itself; the boathouse to the north loads but its door stays shut; the store south of the slipway is indoors and never loads early. A runner comes up from the slipway to the west quay after a few seconds and has a tide table for you.
+
+The Reach the cliff top objective completes only when you step into the cliff top, not when it loads.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
 | Story aims | 1 |
-| Total tasks | 2 (0 optional) |
+| Total tasks | 3 (0 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
@@ -260,7 +262,9 @@ flowchart TD
   rc_npc_guide_2("Guide")
   rc_cliff_note_3{"Cliff note"}
   rc_npc_slip_keeper_4("Slip keeper")
-  rc_npc_boat_hand_5("Boat hand")
+  rc_npc_runner_5("Runner")
+  rc_tide_table_6{"Tide table"}
+  rc_npc_boat_hand_7("Boat hand")
 
   quay_w --> quay_e
   quay_w --> slip
@@ -273,11 +277,13 @@ flowchart TD
   quay_e --> rc_npc_guide_2
   cliff_top --> rc_cliff_note_3
   slip --> rc_npc_slip_keeper_4
-  boathouse --> rc_npc_boat_hand_5
+  slip --> rc_npc_runner_5
+  rc_npc_runner_5 --> rc_tide_table_6
+  boathouse --> rc_npc_boat_hand_7
 
   class quay_w,quay_e,cliff_top,cliff_path,slip,store,boathouse room
   class pier_end lock
-  class rc_pier_pin_note_1,rc_cliff_note_3 item
-  class rc_npc_guide_2,rc_npc_slip_keeper_4,rc_npc_boat_hand_5 npc
+  class rc_pier_pin_note_1,rc_cliff_note_3,rc_tide_table_6 item
+  class rc_npc_guide_2,rc_npc_slip_keeper_4,rc_npc_runner_5,rc_npc_boat_hand_7 npc
   class node_start start
 ```
