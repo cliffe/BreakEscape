@@ -318,3 +318,45 @@ test('the game hands the person hooks to Mythos', () => {
     // Standalone: mythos-cast.js imports only its own fx
     assert.deepEqual(src('systems/mythos-cast.js').match(/^import .*$/gm), ["import { showCry, playSignal, BUBBLE_MS, SOUND } from './mythos-cast-fx.js';"]);
 });
+
+// ---- a person in the middle of an animation (sitting, a pose, a chat) ----
+
+test('a sitting person: a tap on their frame off the drawn pixels, over their seat, casts when in reach', async () => {
+    const t = setup({ uses: ['people'] });
+    t.cast.arm();
+    const seat = thing('chair');
+    const tapSeated = (who, { inReach = true, onObject = false } = {}) => t.cast.tapAt({
+        objects: [seat], npcs: [who], isSeat: (o) => o === seat,
+        onNpc: () => false, onPixels: (o) => (o === seat || onObject),
+        inReach: () => inReach, walk: () => true,
+        walkToPerson: (n) => { t.s.personWalks.push(n.npcId); return true; }, personInReach: () => inReach
+    });
+    assert.equal(tapSeated(t.ruth), true);
+    await flush();
+    assert.deepEqual(t.s.personReached, ['ruth']);
+    // Out of reach the ordinary tap (a walk) goes on, as before
+    const u = setup({ uses: ['people'] });
+    u.cast.arm();
+    assert.equal(u.cast.tapAt({ objects: [], npcs: [u.ruth], onNpc: () => false, onPixels: () => false, personInReach: () => false, walkToPerson: () => true }), false);
+    // Hostile and knocked-out people stay as they are
+    assert.equal(u.cast.tapAt({ objects: [], npcs: [u.angry, u.down], onNpc: () => false, onPixels: () => false, personInReach: () => true }), false);
+    // A machine drawn at the tap keeps it (not the bare frame of the person using it)
+    const pcTap = u.cast.tapAt({ objects: [u.pc], npcs: [u.ann], onNpc: () => false, onPixels: () => true, inReach: () => true, walk: () => true, personInReach: () => true });
+    assert.equal(pcTap, true);
+    assert.deepEqual(u.s.personReached, []);
+});
+
+test('an animated person keeps their glow: a glow dropped from the sprite is put back on the next tick', () => {
+    const t = setup({ uses: ['people'] });
+    const list = [];
+    t.ruth.postFX = { list, addGlow: () => { const g = { id: 'ruth' }; list.push(g); return g; }, remove: (g) => list.splice(list.indexOf(g), 1) };
+    t.cast.arm();
+    assert.equal(list.length, 1);
+    list.length = 0;           // a pose or seat rebuilt the sprite's effects
+    t.s.tick();
+    assert.equal(list.length, 1);
+    t.s.tick();
+    assert.equal(list.length, 1);
+    t.cast.disarm();
+    assert.equal(list.length, 0);
+});

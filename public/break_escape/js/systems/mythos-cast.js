@@ -273,6 +273,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             const mark = outlines.get(obj);
             if (!mark) outline(obj, locks.has(obj));
             else if (mark.brackets) drawBrackets(obj, mark);
+            // A glow the sprite no longer carries (its effects were rebuilt while it sat, posed or talked) is put back
+            else if (mark.glow && Array.isArray(obj.postFX?.list) && !obj.postFX.list.includes(mark.glow)) { outlines.delete(obj); outline(obj, false); }
         }
     }
 
@@ -626,7 +628,14 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
          */
         tapAt({ objects = [], npcs = [], isSeat = () => false, onNpc = () => true, ...tap }) {
             if (!armed) return false;
-            const persons = npcs.filter(n => onNpc(n) && calm(n));
+            let persons = npcs.filter(n => onNpc(n) && calm(n));
+            // The ordinary tap talks to a person in reach whose frame holds the tap off their drawn pixels
+            // (game.js, the in-reach gather). A sitting or posed figure leaves more of its frame bare, often over
+            // the seat or the machine they use, so the same person is cast at here (no object drawn at the tap)
+            const inReach = typeof tap.personInReach === 'function' ? tap.personInReach : null;
+            const onObject = typeof tap.onPixels === 'function'
+                && objects.some(o => o.interactable && !o.isSwivelChair && !isSeat(o) && tap.onPixels(o));
+            if (!persons.length && inReach && !onObject) persons = npcs.filter(n => calm(n) && inReach(n));
             // Locked doors of the player's room under the tap, on their own pixels (only where hints are on)
             const room = w.rooms?.[w.currentPlayerRoom];
             const doors = canHint() && typeof tap.onPixels === 'function' && Array.isArray(room?.doorSprites)
