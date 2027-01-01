@@ -343,6 +343,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_handler_first_wrong": false,
     "r_bridge_pc_bugged": false,
     "r_bridge_pc_captured": false,
+    "r_bridge_open": false,
     "r_ap_room": "",
     "r_ap_clone_crew": false,
     "r_ap_portal_signin": false,
@@ -1031,11 +1032,13 @@ v_bridge_pc_lock = {
   'host' => 'bridge-pc', 'codeFoundIn' => %w[incident_card bridge_login_note solheim_watch_login],
   'services' => [
     { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 3389, 'product' => 'Orme Bridge Desk', 'version' => '1.0',
+      # RF3: report only. A weakness with no grants is an error here (techniqueHints), so this is a decoy whose
+      # confirm says plainly that nothing here can be attacked. The way in is Ingrid's open screen or her login.
       'weaknesses' => [],
       'decoys' => [
-        { 'id' => 'bridge_maker', 'class' => 'default_creds', 'severity' => 'medium',
-          'summary' => 'The PC may still have an account from its maker.',
-          'falseBecause' => 'The maker\'s account was removed when the crew login was set up.' }
+        { 'id' => 'bridge_maker', 'class' => 'default_creds', 'severity' => 'low',
+          'summary' => 'Remote desktop is switched on.',
+          'falseBecause' => 'It takes only the bridge login, and nothing on it can be attacked from the network.' }
       ] }
   ]
 }
@@ -1149,7 +1152,10 @@ v_objs = {
                                  "The bridge PC's list of who is signed in.", 'r_solheim_mark'),
                 v_paper.call('chart_code_note', 'Chart-table locker code', "Chart-table locker: #{v_chart_locker_code}", 'A note in the bridge files.'),
                 v_door_log.call('bridge_door_log', "The ship's door log, kept on the bridge PC.")],
-               v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 }.merge(v_use.call(['log'], 60, 45, 1, [0, 1])),
+               v_bridge_pc_lock).tap { |h| h['position']['elevation'] = 8 }.merge(v_use.call(['log'], 60, 45, 1, [0, 1]))
+      # RF3 R2: Ingrid leaves it signed in on every trip off the bridge (the same in every game); it locks itself
+      # 90 s after she goes. Her record carries the sign when she goes and the warning before it locks.
+      .merge('workstation' => true, 'owner' => 'solheim', 'lockChance' => 0, 'autoLockSeconds' => 90),
     # CR3C: the camera recorder, on the deck by the left wall, below the muster panel and above the spares drawer: out of
     # every other object's reach range, off Ingrid's spot and clear of the west door's lane. No keyboard: it is
     # reached over the Wi-Fi.
@@ -1452,6 +1458,27 @@ v_keylog = lambda do |json|
                       'message' => "Ingrid's sign-in is in your capture log." }] }]
   JSON.generate(h)
 end
+# RF3 R2: Ingrid's open screen, LAST on her record (after v_keylog). The same rows whoever is guilty. She says she's off
+# as she goes (in the room only); a warning comes 20 s before the 90 s idle lock, re-checked when it fires, so it says
+# nothing once she is back or the screen has locked. Back at a screen that locked, she types her login, so a keylogger
+# on the lead catches it (the same catch as asking her). A reload ends a claimed session and clears the flag.
+v_open_screen = lambda do |json|
+  h = JSON.parse(json)
+  h['eventMappings'] = (h['eventMappings'] || []) + [
+    { 'eventPattern' => 'workstation_owner_left:bridge_pc', 'condition' => 'data.screenLocked === false', 'cooldown' => 0,
+      'barkInRoomOnly' => true, 'bark' => 'Back in a minute.', 'setGlobal' => { 'r_bridge_open' => true } },
+    { 'eventPattern' => 'workstation_owner_left:bridge_pc',
+      'condition' => 'data.screenLocked === false && globalVars.r_bridge_open === true',
+      'cooldown' => 0, 'delayMs' => 70_000, 'fireDuringMinigame' => true,
+      'actions' => [{ 'type' => 'hint', 'title' => 'Bridge PC', 'message' => "The bridge PC's screen locks in about twenty seconds." }] },
+    { 'eventPattern' => 'workstation_owner_returned:bridge_pc', 'cooldown' => 0, 'setGlobal' => { 'r_bridge_open' => false } },
+    { 'eventPattern' => 'workstation_owner_returned:bridge_pc',
+      'condition' => 'data.wasLocked === true && globalVars.r_bridge_pc_bugged === true && globalVars.r_bridge_pc_captured !== true',
+      'cooldown' => 0, 'setGlobal' => { 'r_bridge_pc_captured' => true } },
+    { 'eventPattern' => 'workstation_auto_locked:bridge_pc', 'cooldown' => 0, 'setGlobal' => { 'r_bridge_open' => false } },
+    { 'eventPattern' => 'game_loaded', 'cooldown' => 0, 'setGlobal' => { 'r_bridge_open' => false } }]
+  JSON.generate(h)
+end
 # FB4: knocking out someone who has asked the player for a favour (pq_<s>_wants) draws one short line from Kit, the same
 # words whoever was guilty. Kit is never a suspect, cannot be downed and never walks out, so no second speaker is needed
 # and the condition reads no role (DL51). Appended after every other row on Kit's record (mapping index order).
@@ -1483,7 +1510,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
+        <%= v_open_screen.call(v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
@@ -1504,7 +1531,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
-              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 })) %>,
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }))) %>,
         <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },

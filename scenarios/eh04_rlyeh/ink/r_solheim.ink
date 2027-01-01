@@ -38,7 +38,7 @@ VAR solheim_gift_taken = false
 VAR solheim_told = false
 // Kits: scenario globals for the technician's keylogger on the bridge PC (KITS_PATTERN s5).
 VAR r_bridge_pc_bugged = false
-VAR r_bridge_pc_captured = false
+VAR r_bridge_pc_captured = false // Synced scenario global (also set when she unlocks her screen with the keylogger on)
 // Start screens: the Con Artist's borrowed-authority ask for the watch login (con_login).
 VAR r_role_con_artist = false
 // Favour (FB4): tell the captain Ingrid can keep the watch alone. yes/no is the player's answer; done is set by the
@@ -171,7 +171,7 @@ Ingrid Solheim: The bridge PC. Go on.
 + [You left it signed in when you went off watch. #kind:show]
 - Ingrid Solheim: The next watch only signs straight back in. Saves a minute.
 + [Anyone passing the bridge could use it as you. #kind:say]
-- Ingrid Solheim: And it would all go down under my name. Fair. I'll sign out from now on.
+- Ingrid Solheim: And it would all go down under my name. Fair point.
 -> hub.topics
 
 // Relic quest: what she asks for. The server picks it on #quest_ask and writes pq_solheim_wants.
