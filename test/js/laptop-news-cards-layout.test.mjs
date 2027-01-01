@@ -154,3 +154,54 @@ for (const [w, h] of [[844, 390], [390, 844]]) {
         });
     }
 }
+
+// The apps as the player sees them: how much of each is above the foot of the desktop
+const apps = (page) => page.evaluate(() => {
+    const view = document.querySelector('.desktop-background');
+    const V = view.getBoundingClientRect();
+    const zoom = V.width / view.offsetWidth;
+    const scrolls = view.scrollHeight > view.clientHeight + 1;
+    // the "More below" bar (22px) takes the foot of the desktop when it scrolls
+    const foot = V.bottom - (scrolls ? 22 * zoom : 0);
+    const icons = [...document.querySelectorAll('.desktop-icon:not([hidden])')];
+    const pad = document.querySelector('.laptop-pad').getBoundingClientRect();
+    const over = (a, b) => a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5;
+    return {
+        scrolls,
+        icons: icons.map((icon) => {
+            const I = icon.getBoundingClientRect();
+            const img = icon.querySelector('img').getBoundingClientRect();
+            const label = icon.querySelector('.desktop-icon-label');
+            const L = label.getBoundingClientRect();
+            return {
+                name: label.textContent,
+                full: I.bottom <= foot + 0.5 && I.right <= V.right + 0.5,
+                nameShown: L.bottom <= foot + 0.5 && label.scrollWidth <= label.clientWidth,
+                picture: Math.max(0, Math.min(img.bottom, foot) - img.top) / img.height,
+                overPad: over(I, pad),
+            };
+        }),
+        padSide: pad.right <= V.right + 0.5 && pad.left >= V.left,
+        padShown: pad.bottom <= foot + 0.5,
+    };
+});
+
+for (const [w, h] of [[1280, 800], [1280, 720], [1366, 768], [1440, 900]]) {
+    for (const n of [1, 2, 3]) {
+        test(`${w}x${h}, ${n} card(s): all four apps on the first screen beside the notebook`, async () => {
+            const page = await openLaptop(w, h, n);
+            const m = await apps(page);
+            if (process.env.SHOW) console.log(w, h, n, JSON.stringify(m));
+            assert.equal(m.icons.length, 4);
+            assert.ok(m.padSide, 'notebook inside the screen');
+            for (const i of m.icons) {
+                assert.ok(!i.overPad, `${i.name} under the notebook`);
+                if (n < 3) assert.ok(i.full, `${i.name} in full`);
+                else assert.ok(i.nameShown && i.picture >= 0.75, `${i.name}: name and most of the picture ${JSON.stringify(i)}`);
+            }
+            if (n < 3) assert.ok(!m.scrolls && m.padShown, 'nothing below the fold');
+            await page.close();
+        });
+    }
+}
+
