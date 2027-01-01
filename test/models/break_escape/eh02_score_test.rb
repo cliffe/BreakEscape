@@ -196,6 +196,7 @@ module BreakEscape
     end
 
     NONE_STOPPED_LINE = "You didn't stop a single cultist."
+    NONE_STOPPED_HURT_LINE = "You didn't stop a single cultist, and you left someone innocent badly hurt."
 
     test 'nobody stopped takes the none-stopped grade; one stopped keeps the grade of the mistakes' do
       seeds.each do |seed|
@@ -220,12 +221,14 @@ module BreakEscape
       [0, 1, 2].product([0, 1, 2]).each do |wronged, standing|
         night = base.merge('v_wronged_n' => wronged, 'v_standing_n' => standing)
         none = card_lines(night.merge('village_grade' => 'full', 'v_none_stopped' => true))
-        assert_equal [NONE_STOPPED_LINE], none.grep(/\AYou /), "#{wronged}/#{standing}"
+        line = wronged.zero? ? NONE_STOPPED_LINE : NONE_STOPPED_HURT_LINE
+        assert_equal [line], none.grep(/\AYou /), "#{wronged}/#{standing}"
         assert_equal 5, none.size, "#{wronged}/#{standing}"
 
         fed = card_lines(night.merge('village_grade' => 'fed', 'v_none_stopped' => true))
         assert_equal card_lines(night.merge('village_grade' => 'fed', 'v_none_stopped' => false)), fed
         assert_not_includes fed, NONE_STOPPED_LINE
+        assert_not_includes fed, NONE_STOPPED_HURT_LINE
       end
     end
 
