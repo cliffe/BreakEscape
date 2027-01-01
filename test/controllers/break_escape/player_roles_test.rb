@@ -56,6 +56,42 @@ module BreakEscape
       assert_response :success
     end
 
+    # The strings are those usesLine is tested against (test/js/mythos.test.mjs)
+    def people_data(people: true, name: nil)
+      data = PlayerRolesScenario.data.deep_dup
+      assistant = { 'tokens' => 900, 'tokensGlobal' => 'mythos_tokens', 'people' => people }
+      assistant['name'] = name if name
+      data['networkView'] = { 'assistant' => assistant }
+      data['globalVariables'] = (data['globalVariables'] || {}).merge('mythos_tokens' => 3200)
+      data['playerRoles'][0].merge!('assistantUses' => ['machines'], 'startGlobals' => { 'mythos_tokens' => 6400 })
+      data['playerRoles'][1].merge!('assistantUses' => ['people'], 'startGlobals' => { 'mythos_tokens' => 6400 })
+      data
+    end
+
+    test 'where the assistant works on people, each card says what its tokens are for' do
+      game = new_game(scenario: people_data)
+      assert_equal ['6,400 Mythos tokens, for hacking machines only.',
+                    '6,400 Mythos tokens, for social engineering only.',
+                    '3,200 Mythos tokens, for machines or people.'],
+                   game.player_roles.map { |r| game.role_public_view(r)['assistantLine'] }
+      get role_page_game_url(game)
+      assert_select '.role-card-tokens', 3
+      assert_select '.role-card-tokens', '3,200 Mythos tokens, for machines or people.'
+    end
+
+    test 'with people off the card is unchanged' do
+      game = new_game(scenario: people_data(people: false))
+      game.player_roles.each { |r| assert_not game.role_public_view(r).key?('assistantLine') }
+      get role_page_game_url(game)
+      assert_select '.role-card-tokens', 0
+    end
+
+    test "the assistant's name is escaped on the card" do
+      get role_page_game_url(new_game(scenario: people_data(name: '<img src=x onerror=1>')))
+      assert_select 'img[src=x]', 0
+      assert_includes response.body, '&lt;img src=x onerror=1&gt; tokens, for hacking machines only.'
+    end
+
     test 'the role page offers the three cards' do
       get role_page_game_url(new_game)
       assert_select 'input[name=roleId]', 3
