@@ -46,6 +46,8 @@ module BreakEscape
         pc['access'] = { 'roles' => %w[it staff] }
         pc['network'] = 'office_lan'
       end
+      data['techniqueHints'] = 'ask' if @ask
+      data['techniqueFamilies'] = { 'sudo_rule' => 'Made-up kind' } if @ask
       if @contained
         drawer_pc = object(rooms, 'desk_a').merge('id' => 'drawer_pc', 'name' => 'Drawer laptop',
                                                   'services' => [local_service([card_weaknesses.first])])
@@ -57,6 +59,10 @@ module BreakEscape
         object(rooms, 'store_pc')['services'] << local_service([card_weaknesses.first.merge('id' => 'store_rule')])
         object(rooms, 'bay_pc')['services'] = [local_service([card_weaknesses.first.merge('id' => 'bay_rule')])]
         object(rooms, 'hot_desk')['services'] = [local_service([card_weaknesses.first.merge('id' => 'hot_rule')])]
+      end
+      if @summary
+        rule = object(rooms, 'desk_a')['services'].first['weaknesses'].first
+        @summary == :none ? rule.delete('summary') : rule['summary'] = @summary
       end
       object(rooms, 'desk_a')['offWhen'] = { 'desk_a_off' => true } if @can_go_off
       data['globalVariables'] = (data['globalVariables'] || {}).merge('desk_a_off' => false) if @can_go_off
@@ -483,6 +489,51 @@ module BreakEscape
       misfit = use(SUDO, 'card_stale', pc: 'desk_a')
       assert_equal [false, 'wrong_class'], misfit.values_at('success', 'reason'), 'the live session repeats only for the card that fits'
       assert_equal 'deskadmin', b_state.dig('sessions', 'desk_a', 'id')
+    end
+
+    # --- "ask" mode: the kind once Test has confirmed it ----------------------------------------
+
+    def asked_row(summary = nil)
+      @ask = true
+      @summary = summary
+      build
+      take_card
+      olu_in('desk_a')
+      found = look('desk_a', 'sudo')['findings'].first
+      assert_equal true, found['kindHidden'], found.to_s
+      %w[class family kindShown fits severity].each { |key| refute found.key?(key), "before the test: #{key}" }
+      body = confirm(SUDO, pc: 'desk_a')
+      assert_response :success, body.to_s
+      body['finding']
+    end
+
+    test 'ask mode: a tested mistake with a written explanation counts as its kind shown, with no card marked' do
+      row = asked_row
+      assert_equal ['confirmed', 'misconfig', true, 'Made-up mistake dbctl_rule.'], row.values_at('status', 'class', 'kindShown', 'summary')
+      assert_equal 'sudo_rule', row.dig('family', 'id'), row.to_s
+      %w[kindHidden fits missing workedWith].each { |key| refute row.key?(key), key }
+      held = look('desk_a', 'sudo')['findings'].first
+      assert_equal row, held, 'the same after another look'
+      assert_empty Array(b_state['opsHinted']), 'no hint was recorded'
+    end
+
+    { 'no' => :none, 'a blank' => '  ', 'a non-text' => 7 }.each do |label, summary|
+      test "ask mode: a tested mistake with #{label} written explanation keeps its kind back" do
+        row = asked_row(summary)
+        assert_equal ['confirmed', true], row.values_at('status', 'kindHidden')
+        %w[class family kindShown fits].each { |key| refute row.key?(key), key }
+      end
+    end
+
+    test 'ask mode: a settings file that was read has its lines, its kind and no card' do
+      @ask = true
+      build
+      take_card
+      olu_in('lab_pc')
+      row = look('lab_pc', 'config')['findings'].first
+      assert row['lines'].present?, row.to_s
+      assert_equal [true, 'misconfig'], row.values_at('kindShown', 'class')
+      refute row.key?('fits')
     end
 
     test 'a card for the whole class neither fits a settings file that was read nor is credited with it' do
