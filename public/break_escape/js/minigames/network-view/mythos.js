@@ -18,6 +18,9 @@ export const ASSISTANT_DEFAULTS = Object.freeze({ name: 'Mythos', tokens: 3200 }
 /** The prices: looking a machine over (sweep, scan, checks, tests), a run's first attack, each one after it. */
 export const TOKEN_COSTS = Object.freeze({ look: 400, firstAttack: 800, furtherAttack: 200 });
 
+/** Prices for a run on a person: each post read, each message tried, and the one real send. The caps are the same for everyone. */
+export const PEOPLE_COSTS = Object.freeze({ post: 100, draft: 100, send: 0, maxPosts: 8, maxDrafts: 10 });
+
 /** The price of a run's nth attack (1 is the first). */
 export const attackCost = (nth) => (nth > 1 ? TOKEN_COSTS.furtherAttack : TOKEN_COSTS.firstAttack);
 
