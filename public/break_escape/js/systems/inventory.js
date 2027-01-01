@@ -76,6 +76,38 @@ export const DEVICE_IN_USE_TEXT = 'That device is already in use';
 // For the server's "Not signed in: <pc id>": a desktop whose session lapsed while open
 export const SIGN_IN_AGAIN_TEXT = 'Sign in again to take files.';
 
+/**
+ * An item's addGlobal (a side-quest find, such as a file of Mythos tokens on a PC), which the
+ * server counted once for this game and sent back as the add answer's addedGlobals. Added to the
+ * client's copy by the task code's writer (objectives-manager.js applyGlobalWrites), so the token
+ * bar grows at its next refresh. A top-up of the assistant's token global says so:
+ * "+1,400 Mythos tokens". Returns the notice text, or null.
+ *
+ * The server sends a counted credit again on every later add of that item, marked creditId, in case
+ * the first answer never arrived. Each creditId is applied once: the ids in the load's
+ * itemGlobalsCredited are already in the loaded totals.
+ */
+export function applyAddedGlobals(answer, w = window) {
+    const added = answer?.addedGlobals;
+    if (!added || typeof added !== 'object' || Array.isArray(added)) return null;
+    const amounts = Object.fromEntries(Object.entries(added).filter(([, n]) => Number.isFinite(n) && n !== 0));
+    if (!Object.keys(amounts).length || !w.objectivesManager?.applyGlobalWrites) return null;
+    if (typeof answer.creditId === 'string' && answer.creditId) {
+        w.itemCreditsApplied ||= new Set(w.gameScenario?.itemGlobalsCredited || []);
+        if (w.itemCreditsApplied.has(answer.creditId)) return null;
+        w.itemCreditsApplied.add(answer.creditId);
+    }
+    w.objectivesManager.applyGlobalWrites({ addGlobal: amounts });
+    const assistant = w.gameScenario?.networkView?.assistant;
+    const tokenGlobal = typeof assistant?.tokensGlobal === 'string' ? assistant.tokensGlobal : null;
+    const amount = tokenGlobal ? amounts[tokenGlobal] : undefined;
+    if (!(amount > 0)) return null;
+    const name = typeof assistant.name === 'string' && assistant.name ? assistant.name : 'assistant';
+    const text = `+${amount.toLocaleString('en-GB')} ${name} tokens`;
+    w.gameAlert?.(text, 'success', '', 3000, { kind: 'feedback' });
+    return text;
+}
+
 function refusalText(message) {
     if (message === DEVICE_IN_USE_TEXT) return DEVICE_IN_USE_TEXT;
     if (typeof message === 'string' && message.startsWith('Not signed in')) return SIGN_IN_AGAIN_TEXT;
@@ -722,6 +754,64 @@ function trayFreeSnap(container, free) {
     if ((container.style.scrollPaddingLeft || '') !== pad) container.style.scrollPaddingLeft = pad;
 }
 
+// News on an item: the count a tray rule gives its slot, or a phone's unread count. (A tray
+// `mark` is a written card's initial, which is always there, so it is not news.)
+const TRAY_NEWS_SELECTOR = ':scope > .tray-badge, :scope > .phone-badge';
+const TRAY_NEWS_MARK_CLASS = 'inventory-more-news';
+
+/** Free scrolling: the slot with news whose badge is out of view and nearest, with which way it lies. */
+function trayNewsOutOfView(container, arrow) {
+    const rect = container.getBoundingClientRect();
+    const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+    const edge = rect.left + trayPinnedRight(container) * z;
+    const end = Math.min(rect.left + (container.clientLeft + container.clientWidth) * z,
+        arrow.getBoundingClientRect().left);
+    let best = null;
+    for (const slot of trayVisibleSlots(container)) {
+        const badge = slot.querySelector(TRAY_NEWS_SELECTOR);
+        if (!badge) continue;
+        const s = slot.getBoundingClientRect();
+        const b = badge.getBoundingClientRect();
+        const x = b.left + b.width / 2;
+        if (x <= end && Math.min(s.right, end) - Math.max(s.left, edge) >= s.width * 2 / 3) continue;
+        const left = s.left < edge;
+        const away = left ? edge - s.left : s.right - end;
+        if (!best || away < best.away) best = { slot, dir: left ? -1 : 1, away };
+    }
+    return best;
+}
+
+/** The marked arrow's tap: scroll by whole slots until the nearest item with news shows. */
+function trayGoToNews(container, arrow) {
+    const news = trayNewsOutOfView(container, arrow);
+    const fit = trayFreeMeasure(container, trayBasePinned(container).length);
+    if (!news || !fit?.overflow) return false;
+    // measured from where it is now: the first rest is not always at scrollLeft 0
+    const rect = container.getBoundingClientRect();
+    const z = rect.width && container.offsetWidth ? rect.width / container.offsetWidth : 1;
+    const atEdge = (news.slot.getBoundingClientRect().left - rect.left) / z - trayPinnedRight(container) - trayPinBox(news.slot).mL;
+    const back = news.dir > 0 ? (Math.max(1, fit.k) - 1) * fit.pitch : 0;   // going right it arrives last
+    const max = Math.max(0, container.scrollWidth - container.clientWidth);
+    container.scrollLeft = Math.max(0, Math.min(max, container.scrollLeft + atEdge - back));
+    updateTrayOverflow();
+    return true;
+}
+
+/** The small mark on the arrow while something out of view has news; it then points that way. */
+function trayMarkArrow(container, el) {
+    const news = trayNewsOutOfView(container, el);
+    el.dataset.news = news ? '1' : '';
+    const right = news ? news.dir > 0 : el.dataset.side === 'right';
+    el.textContent = right ? '\u25B6' : '\u25C0';
+    el.setAttribute('aria-label', news ? 'More items, something new'
+        : right ? 'More items' : 'Back to the first items');
+    if (!news) return;
+    const mark = document.createElement('span');
+    mark.className = TRAY_NEWS_MARK_CLASS;
+    mark.setAttribute('aria-hidden', 'true');
+    el.appendChild(mark);
+}
+
 const TRAY_ARROW_ID = 'inventory-more-arrow';
 
 /** The arrow's tap: forward by the whole slots that show, or from the end all the way back to the start. */
@@ -755,7 +845,7 @@ function trayPlaceArrow(container, side) {
         el.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
         el.addEventListener('click', (e) => {
             stop(e);
-            trayPage(container, el.dataset.side === 'left' ? -1 : 1);
+            if (!(el.dataset.news && trayGoToNews(container, el))) trayPage(container, el.dataset.side === 'left' ? -1 : 1);
         });
         container.parentNode.insertBefore(el, container.nextSibling);
     }
@@ -775,13 +865,12 @@ function trayPlaceArrow(container, side) {
     const h = Math.max(44, s?.height || 0);
     const mid = s?.height ? s.top + s.height / 2 : r.top + r.height / 2;
     el.dataset.side = side;
-    el.textContent = side === 'right' ? '\u25B6' : '\u25C0';
-    el.setAttribute('aria-label', side === 'right' ? 'More items' : 'Back to the first items');
     el.style.left = `${Math.round(right - w)}px`;
     el.style.top = `${Math.round(mid - h / 2)}px`;
     el.style.width = `${Math.round(w)}px`;
     el.style.height = `${Math.round(h)}px`;
     el.hidden = false;
+    trayMarkArrow(container, el);   // once placed: what is out of view depends on where it sits
 }
 
 /** Measure the strip and work out its snapped layout (null where there is no layout to read). */
@@ -1714,6 +1803,8 @@ export async function addToInventory(sprite) {
                 // The entries of the facts this add earned (R1-S1): in before the facts are granted
                 mergeEarnedFactEntries(result.facts);
                 addAnswer = result;
+                // A side-quest find's addGlobal, counted once per game by the server
+                applyAddedGlobals(result);
                 // Server trust S8: a gated NPC item shipped without its text; the server returns the
                 // content fields once its gate is met. Merged into the item the caller holds (for a give,
                 // the NPC's own entry), so the note, tray file and pickpocket all read the text.

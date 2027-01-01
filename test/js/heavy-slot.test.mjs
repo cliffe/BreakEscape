@@ -802,7 +802,8 @@ test('high pressure waits; the limit, the pool needs and off are honoured', opts
     const browser = ['--pool', 'browser'];
     mem.set({ gb: 4 });
     assert.equal(said(browser), '', 'browser needs 3');
-    assert.match(said(browser, { HEAVY_SLOT_BROWSER_MEM_NEED: '5' }), /4\.0 GB free, 5 GB needed/);
+    // 5 s, not 1: whole-second clocks can tick over before the first memory check, and it then starts with no message
+    assert.match(said(browser, { HEAVY_SLOT_BROWSER_MEM_NEED: '5', HEAVY_SLOT_BROWSER_MAX_WAIT: '5' }), /4\.0 GB free, 5 GB needed/);
     assert.equal(said([], { HEAVY_SLOT_MEM_NEED: '4' }), '');
     mem.set({ gb: 1, full: 80 });
     assert.equal(said([], { HEAVY_SLOT_MEM_NEED: 'off' }), '');

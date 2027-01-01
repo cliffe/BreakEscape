@@ -1772,6 +1772,16 @@ function tapAfterTriggers(sprite, callStartedByClick) {
         // If it's not in inventory, let it fall through to the takeable logic below
     }
     
+    // The carried PIN cracker works at the pad by itself, so a tap only says how it is used
+    // (with words of its own it falls through and shows those)
+    if (sprite.scenarioData.type === "pin-cracker") {
+        const isInventoryItem = sprite.objectId && sprite.objectId.startsWith('inventory_');
+        if (isInventoryItem && !sprite.scenarioData.observations && !sprite.scenarioData.text) {
+            window.gameAlert('Use it at a PIN pad: its lights help you work out the code.', 'info', `${sprite.scenarioData.name}.`, 3000);
+            return;
+        }
+    }
+
     // Handle VM Launcher interaction
     if (sprite.scenarioData.type === "vm-launcher" || sprite.scenarioData.type === "vm_launcher") {
         console.log('VM Launcher interaction:', sprite.scenarioData);
@@ -2877,6 +2887,9 @@ export function tryInteractWithNearest() {
     // Score = angular closeness (primary) + distance (tiebreaker), no hard cone cutoff. The scoring is
     // interaction-reach.js pickInteractable, which the E label (ui/info-label.js) calls too, so it names what E acts on.
     const best = pickInteractable(player, { rooms, range: INTERACTION_RANGE, rangeSq: INTERACTION_RANGE_SQ, npcReachDistSq, lineClear: interactionLineClear });
+
+    // Mythos armed: E casts at a device in reach (systems/mythos-cast.js)
+    if (window.mythosCast?.interact?.(best, { inReach: (o) => isObjectInInteractionRange(o) })) return;
 
     if (!best) {
         if (window.seating?.currentSeat?.()) { window.seating.standUp(); return; } // nothing else in reach: E stands up

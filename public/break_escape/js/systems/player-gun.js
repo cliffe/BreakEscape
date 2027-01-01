@@ -592,7 +592,7 @@ export function installPlayerGun(scene, deps = {}) {
         ownsItem: (data) => data?.type === GUN_ITEM_TYPE,
         tapBelowFeet,
         decorateSlot,
-        draw() { if (drawn) return; drawn = true; warnOnce(); decorate(); },
+        draw() { if (drawn) return; w.mythosCast?.disarm?.(); drawn = true; warnOnce(); decorate(); },
         holster() { if (!drawn) return; drawn = false; decorate(); },
         toggle() { if (drawn) handle.holster(); else handle.draw(); },
         onMinigameStart() { handle.holster(); },

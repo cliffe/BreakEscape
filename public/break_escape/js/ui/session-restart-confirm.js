@@ -188,6 +188,17 @@ export function clearBagStore(win, gameId = win?.breakEscapeConfig?.gameId) {
   catch (e) { /* blocked storage: nothing kept */ }
 }
 
+/** Forget which machines the assistant's looking is paid for (hail-runner.js: `mythos-looked:<gameId>:...`). */
+export function clearLookedPaid(win, gameId = win?.breakEscapeConfig?.gameId) {
+  try {
+    const store = win?.localStorage;
+    if (!store || gameId == null) return;
+    const keys = [];
+    for (let i = 0; i < store.length; i++) keys.push(store.key(i));
+    keys.filter((k) => k && k.startsWith(`mythos-looked:${gameId}:`)).forEach((k) => store.removeItem(k));
+  } catch (e) { /* blocked storage: nothing kept */ }
+}
+
 /**
  * POST /reset for this game and, when it succeeds, reload into the new run. Shared by Start over
  * and the end screen's Play again (ui/end-choices.js). Resolves { ok: true } once the reload is
@@ -232,6 +243,7 @@ export function postReset({
       clearTriageRounds(); // and no workstation triage round resumes from the old run
       clearHeardTechniques(win); // nor any technique heard of
       clearBagStore(win);   // the scenario's own pins apply again, and nothing is left NEW
+      clearLookedPaid(win); // the refilled tokens pay for each machine's looking again
       if (newCase) clearCaseLeftovers(); // nor does anything this browser kept about the old case
       // No queued task completion is re-posted, and no leave-page prompt holds the reload.
       win?.objectivesManager?.abandonForRestart?.();

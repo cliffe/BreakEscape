@@ -7,7 +7,7 @@
  * 
  * @module objectives-panel
  */
-import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase } from '../utils/aim-closed-by-skip.js';
+import { aimClosedBySkip, aimShownFailed, taskShownFailed, taskLostPhrase, taskRewardText, aimNoLongerNeeded, KO_LOST_PHRASE } from '../utils/aim-closed-by-skip.js';
 import { displayDashes } from '../utils/display-dashes.js';
 import { openModalCount } from './modal-stack.js';
 import { isCompactViewport } from './hud-lanes.js';
@@ -372,7 +372,7 @@ export class ObjectivesPanel {
    */
   static pillAim(aims, ctx = null) {
     const list = aims || [];
-    const active = (a) => a && a.status !== 'completed' && a.status !== 'locked';
+    const active = (a) => a && a.status !== 'completed' && a.status !== 'locked' && !aimNoLongerNeeded(a);
     if (ctx?.focus?.aimId) {
       const named = list.find(a => active(a) && a.aimId === ctx.focus.aimId);
       if (named) return named;
@@ -438,7 +438,7 @@ export class ObjectivesPanel {
    */
   static focusRule(rules, aims, globals = {}, holds = window.evaluateActionCondition) {
     if (!Array.isArray(rules) || typeof holds !== 'function') return null;
-    const active = (id) => (aims || []).some(a => a && a.aimId === id && a.status !== 'completed' && a.status !== 'locked');
+    const active = (id) => (aims || []).some(a => a && a.aimId === id && a.status !== 'completed' && a.status !== 'locked' && !aimNoLongerNeeded(a));
     return rules.find(r => r && holds(r.condition, globals) && (r.title || (r.aimId && active(r.aimId)))) || null;
   }
 
@@ -629,6 +629,20 @@ export class ObjectivesPanel {
     return was === 'open' && now === 'lost' && !!loadedAt && Date.now() - loadedAt >= ObjectivesPanel.LOST_QUIET_MS;
   }
 
+  /** Redraw on any knockout, once subscribed (a task with lostWhenKO asks for it). */
+  _watchKO() {
+    if (this._koWatched) return;
+    const dispatcher = window.eventDispatcher;
+    if (!dispatcher || typeof dispatcher.on !== 'function') return;
+    const handler = () => {
+      try { this.render(this.manager.getActiveAims()); } catch (e) { console.debug('[objectives] KO redraw failed', e); }
+    };
+    dispatcher.on('npc_ko', handler);
+    this._koWatched = true;
+    this._titleHandlers = this._titleHandlers || [];
+    this._titleHandlers.push(['npc_ko', handler]);
+  }
+
   _watchTitleGlobals(names) {
     this._titleWatched = this._titleWatched || new Set();
     this._titleHandlers = this._titleHandlers || [];
@@ -675,8 +689,12 @@ export class ObjectivesPanel {
       // A lost task (lostWhenGlobal) keeps a finished aim open, so its mark is seen; the aim keeps its tick
       const lostIds = (aim.tasks || []).filter(t => taskLostPhrase(t, aim)).map(t => t.taskId);
       const keptOpen = failedAim || lostIds.length > 0;
-      const aimClass = skippedAim ? 'aim-skipped' : (failedAim ? 'aim-failed' : (isCompleted ? 'aim-completed' : 'aim-active'));
-      const aimIcon = skippedAim ? '–' : (failedAim ? '✗' : (isCompleted ? '✓' : '◆'));
+      // Nothing left but favours that can no longer be done: closed like a skipped aim, and tagged
+      const notNeeded = aimNoLongerNeeded(aim);
+      const closed = skippedAim || notNeeded;
+      const aimClass = closed ? 'aim-skipped' : (failedAim ? 'aim-failed' : (isCompleted ? 'aim-completed' : 'aim-active'));
+      const aimIcon = closed ? '–' : (failedAim ? '✗' : (isCompleted ? '✓' : '◆'));
+      const aimTag = notNeeded ? `<span class="task-skipped-label">${KO_LOST_PHRASE}</span>` : '';
 
       // Auto-collapse: on first encounter collapse if already completed;
       // also collapse when an aim transitions to completed mid-game.
@@ -712,13 +730,13 @@ export class ObjectivesPanel {
       this.aimStatus[aim.aimId] = aim.status;
       const collapsed = this.aimCollapsed[aim.aimId];
       const markedIds = ObjectivesPanel.requiredMarkerTaskIds(aim);
-      const requiredKey = markedIds.size > 0 && !isCompleted ? ObjectivesPanel.requiredKeyHtml() : '';
+      const requiredKey = markedIds.size > 0 && !isCompleted && !notNeeded ? ObjectivesPanel.requiredKeyHtml() : '';
 
       html += `
         <div class="objective-aim ${aimClass}${collapsed ? ' aim-collapsed' : ''}" data-aim-id="${escapeAttr(aim.aimId)}">
           <div class="aim-header">
             <span class="aim-icon">${aimIcon}</span>
-            <span class="aim-title">${this.escapeHtml(aim.title)}</span>${requiredKey}
+            <span class="aim-title">${this.escapeHtml(aim.title)}</span>${aimTag}${requiredKey}
             <span class="aim-toggle${collapsed ? ' is-collapsed' : ''}">${CHEVRON}</span>
           </div>
           <div class="aim-tasks">
@@ -742,6 +760,12 @@ export class ObjectivesPanel {
         if (task.lostWhenGlobal && typeof task.lostWhenGlobal === 'object') {
           this._watchTitleGlobals(Object.keys(task.lostWhenGlobal));
           if (this._lostNow(task, aim)) lostNow.push([task, taskLostPhrase(task, aim)]);
+        }
+        // lostWhenKO: redraw when anyone is knocked out (the person this task is for may be)
+        if (typeof task.lostWhenKO === 'string' && task.lostWhenKO) {
+          this._watchKO();
+          // (a task with lostWhenGlobal too was checked just above: one check per render)
+          if (!(task.lostWhenGlobal && typeof task.lostWhenGlobal === 'object') && this._lostNow(task, aim)) lostNow.push([task, taskLostPhrase(task, aim)]);
         }
         if (task.status === 'locked') return; // Don't show locked tasks
         if (task.taskId === echoTaskId) return;
@@ -774,13 +798,19 @@ export class ObjectivesPanel {
         const skippedLabel = skipped ? `<span class="task-skipped-label">${this.escapeHtml(skippedWord)}</span>` : '';
         // Every task of an optional aim is shown as optional (dimmer), like optional tasks elsewhere.
         const optionalClass = (task.optional === true || aim.optional === true) ? ' task-optional' : '';
+        // task.reward (opt-in): what the person gives for it, shown while the task is open
+        const rewardLine = !skipped && !failed && (task.status === 'active' || task.status === 'completing') ? taskRewardText(task) : '';
         const requiredMark = markedIds.has(task.taskId)
           ? '<span class="task-required-mark" aria-label="required">!</span>' : '';
         
+        const title = `<span class="task-title">${this.escapeHtml(this._taskTitle(task))}${requiredMark}${progressText}${waitingLine ? `<span class="task-waiting-line">${this.escapeHtml(waitingLine)}</span>` : ''}${rewardLine ? `<span class="task-reward-line">${this.escapeHtml(rewardLine)}</span>` : ''}</span>`;
+        // A tag shares a wrapping box with the title, so it drops under it rather than squeezing it
+        const body = skippedLabel ? `<span class="task-body">${title}${skippedLabel}</span>` : title;
+
         html += `
           <div class="objective-task ${taskClass}${optionalClass}" data-task-id="${escapeAttr(task.taskId)}">
             <span class="task-icon">${taskIcon}</span>
-            <span class="task-title">${this.escapeHtml(this._taskTitle(task))}${requiredMark}${progressText}${waitingLine ? `<span class="task-waiting-line">${this.escapeHtml(waitingLine)}</span>` : ''}</span>${skippedLabel}
+            ${body}
           </div>
         `;
       });
@@ -1001,6 +1031,7 @@ export class ObjectivesPanel {
     for (const [event, handler] of this._titleHandlers || []) window.eventDispatcher?.off?.(event, handler);
     this._titleHandlers = [];
     this._titleWatched = null;
+    this._koWatched = false;
     if (typeof this._beatOff === 'function') this._beatOff();
     this._beatOff = null;
   }

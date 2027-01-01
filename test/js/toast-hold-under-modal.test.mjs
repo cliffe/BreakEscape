@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { JSDOM } from 'jsdom';
+import { shimAim } from './helpers/aim-shim.mjs';
 
 const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
 const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
@@ -18,7 +19,7 @@ globalThis.KeyboardEvent = dom.window.KeyboardEvent;
 const dashesUrl = dataUrl('export const displayDashes = (s) => s;');
 const stackUrl = dataUrl(readFileSync(join(js, 'ui/modal-stack.js'), 'utf8'));   // one instance, shared below
 const { openModalCount } = await import(stackUrl);
-const E = await import(dataUrl(readFileSync(join(js, 'systems/ending-check.js'), 'utf8')
+const E = await import(dataUrl(shimAim(readFileSync(join(js, 'systems/ending-check.js'), 'utf8'))
   .split("'../utils/display-dashes.js'").join(`'${dashesUrl}'`)));
 const N = await import(dataUrl(readFileSync(join(js, 'systems/notifications.js'), 'utf8')
   .split("'../utils/display-dashes.js'").join(`'${dashesUrl}'`)
