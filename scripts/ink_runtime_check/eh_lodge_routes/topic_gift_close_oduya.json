@@ -21,11 +21,11 @@
  {"notSaid":["spare briefcase key","kit, as agreed"]},
  {"talk":"oduya","knot":"oduya_reveal_replay","reload":true,"picks":[]},
  {"said":["spare briefcase key","The print kit, as agreed","Mind the stairs"]},
- {"note":"cultist, closed on the gift line in the replay: a further replay skips the key, still gives the tool, and is not blank"},
+ {"note":"cultist, closed on the gift line in the replay: key and tool both came with it, a further replay says neither and is not blank"},
  {"set":{"pq_ded_l_oduya_handed":false,"pq_ded_l_oduya_revealed":false,"pq_ded_l_oduya_seen":false,"lodge_fav_oduya_tool":false}},
  {"talk":"oduya","knot":"hub","reload":"wipe","picks":["found what you asked for"],"closeOn":"You go to hand it over"},
  {"talk":"oduya","knot":"oduya_reveal_replay","reload":true,"picks":[],"closeOn":"spare briefcase key"},
  {"said":["spare briefcase key"]},
  {"talk":"oduya","knot":"oduya_reveal_replay","reload":true,"picks":[]},
- {"said":["The print kit, as agreed","Mind the stairs"],"notSaid":["spare briefcase key"]}
+ {"said":["Mind the stairs"],"notSaid":["spare briefcase key","kit, as agreed"]}
 ]}

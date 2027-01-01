@@ -140,6 +140,10 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
     -> hub.topics
 
 === hub ===
+// A close during the hand-over can leave the plug or the box ungiven: he gives what is owed, first, once.
+{ pq_ded_l_barman_handed:
+    -> kwame_catch_up ->
+}
 { ded_hs_struck and not lodge_nar_hs_struck:
     ~ lodge_nar_hs_struck = true
     Narrator: What you'd been told didn't match what you'd found. Someone had been wrong, or lying.
@@ -546,6 +550,27 @@ Kwame Mensah: Lost property's yours to go through.
     Kwame Mensah: The alarm engineer left this box in the cellar, too. Plug it into a network socket and your laptop's on the lodge network. #give_item:drop_box:lodge_kwame_dropbox
 }
 -> hub.topics
+
+// What the hand-over owes and has not given. The conditions match its two gives above.
+=== function kwame_plug_owed() ===
+~ return not kwame_keylogger_given and (not lodge_keylogger_held or player_role == "technician")
+
+=== function kwame_box_owed() ===
+~ return player_role != "technician" and not kwame_dropbox_given
+
+=== kwame_catch_up ===
+{ kwame_plug_owed() or kwame_box_owed():
+    { kwame_plug_owed():
+        ~ kwame_keylogger_given = true
+        #give_item:usb:lodge_kwame_keylogger
+    }
+    { kwame_box_owed():
+        ~ kwame_dropbox_given = true
+        #give_item:drop_box:lodge_kwame_dropbox
+    }
+    Kwame Mensah: Hang on, you went off without your kit. Here.
+}
+->->
 
 === kwame_quest_refused ===
 {

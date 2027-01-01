@@ -270,11 +270,12 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 // Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
 // thanks if Kwame never fetched the notebook.
 === hargreaves_reveal ===
+// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
+// First, so both land on the speech's first line: a close during a replay can't lose either.
+-> hargreaves_catch_up ->
 { not lodge_fav_hargreaves_done:
     Mei Lin Hargreaves: You've no idea what this means.
 }
-// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
--> hargreaves_catch_up ->
 { lodge_fav_hargreaves_done:
     Mei Lin Hargreaves: The sea wanted someone who isn't one of us. And you sent him.
 }
@@ -445,13 +446,17 @@ Mei Lin Hargreaves: Oh! Will you ask Kwame about my field notebook, then?
 }
 ->->
 
-// The hub's catch-up after a close on the hand-in's first line: the tote key, then the tool. Once each, no guilt.
+// The hub's catch-up after a close on the hand-in's first line: the tote key and the tool, both on the first
+// line shown (the key's tag sits alone, as at the hand-in). Once each, no guilt.
 === hargreaves_catch_up ===
 { not hargreaves_gift_given:
     ~ hargreaves_gift_given = true
-    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes. #give_item:key:lodge_key_hargreaves_tote
+    #give_item:key:lodge_key_hargreaves_tote
+    -> hargreaves_fav_tool_line ->
+    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes.
+- else:
+    -> hargreaves_fav_tool_line ->
 }
--> hargreaves_fav_tool_line ->
 ->->
 
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
