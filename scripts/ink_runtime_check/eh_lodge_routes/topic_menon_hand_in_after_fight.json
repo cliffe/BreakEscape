@@ -1,0 +1,16 @@
+{"globals":{"lodge_topic_mode":true},
+ "steps":[
+ {"note":"menon, topic mode: a hand-in refused after a fight (the server says accused): the plain line, then the offer is gone"},
+ {"note":"favours v4: the hand-in shows once his favour has an answer (here a no)"},
+ {"set":{"pq_ded_l_menon_wants":"int_charts","pq_ded_l_menon_ready":true,"lodge_fav_menon_no":true}},
+ {"answer":{"quest":{"pq_ded_l_menon_refused":"accused"}}},
+ {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
+ {"said":["You go to hand it over.","Not after that fight. Keep it."],"notSaid":["didn't go through","got it on you","flight case"]},
+ {"expect":{"lodge_fav_menon_off":true,"pq_ded_l_menon_handed":false}},
+ {"talk":"menon","knot":"hub","reload":"page","picks":[]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Where should I look for it?","[choice] About that photo at the rail."]},
+ {"set":{"pq_ded_l_menon_ready":false}},
+ {"talk":"menon","knot":"hub","reload":"page","picks":[]},
+ {"notSaid":["[choice] Where should I look for it?"]},
+ {"maxRun":9}
+]}

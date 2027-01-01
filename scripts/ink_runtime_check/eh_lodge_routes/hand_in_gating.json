@@ -15,7 +15,8 @@
   {
    "set": {
     "pq_ded_l_wrona_wants": "key_bells",
-    "pq_ded_l_wrona_ready": true
+    "pq_ded_l_wrona_ready": true,
+    "lodge_fav_wrona_no": true
    }
   },
   {
@@ -28,18 +29,22 @@
   {
    "talk": "wrona",
    "picks": [
-    "I've found what you asked for"
+    "I've found what you asked for",
+    "Just take this. Keep the picks"
    ]
   },
   {
    "said": [
+    "still stuck",
     "You go to hand it over",
     "Then hold on to it"
    ]
   },
   {
    "talk": "barman",
-   "picks": []
+   "picks": [
+    "Not right now"
+   ]
   },
   {
    "notSaid": [

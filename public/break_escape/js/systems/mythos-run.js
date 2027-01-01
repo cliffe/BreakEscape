@@ -33,7 +33,7 @@
 
 import { assistantSettings, canStart, largestCost, MYTHOS_LINES, assistantUses, fillLine, personQuestion, PEOPLE_COSTS, withTopUps, tokensText, pronounWords } from '../minigames/network-view/mythos.js';
 import { resolveAccounts, visibleContacts } from '../minigames/mail-client/mail-data.js';
-import { assistantWallet, assistantStamp, queueCast, owesLooking, seenMachine, runPrice, askPrice } from '../minigames/network-view/hail-runner.js';
+import { assistantWallet, assistantStamp, queueCast, owesLooking, seenMachine, runPrice, askPrice, withHeld } from '../minigames/network-view/hail-runner.js';
 import { mythosOffer } from '../minigames/network-view/network-view-map.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -196,7 +196,7 @@ export async function mythosReach(hostId) {
             const seen = seenMachine(answer.view, hostId);
             const offer = mythosOffer(s, answer.view, row, seen);
             if (!offer.offer) return { ok: true, footholdId: id, taken: true, price: null, ...(typeof offer.waits === 'string' ? { waits: offer.waits } : {}) };
-            return enough(row) ? { ok: true, footholdId: id, price: runPrice(s, seen.view, seen.row, hostId) } : tooFew(row);
+            return enough(row) ? { ok: true, footholdId: id, price: withHeld(runPrice(s, seen.view, seen.row, hostId), answer.view) } : tooFew(row);
         }
         if (canSweep(answer.view)) unseen.push(id);
         downAt ??= downNetwork(answer.view, hostId);
@@ -205,10 +205,12 @@ export async function mythosReach(hostId) {
         if (slow.length || synced === LATE) return { ok: false, reason: 'slow' };
         return { ok: false, reason: 'no_route', ...(downAt ? { network: downAt } : {}) };
     }
+    // The attacks held are the player's, the same on every link: any link's view counts them
+    const heldView = answers.find(a => a.answer?.ok)?.answer.view ?? null;
     // A link that has not answered may still hold it: the run goes on to it after the others
     const [footholdId, ...others] = [...unseen, ...slow];
     // A machine drawn on a down network is on the map: it is not asked about as one that is not
-    return enough(null) ? { ok: true, footholdId, ...(downAt ? {} : { unseen: true }), price: runPrice(s, null, null, hostId), ...(others.length ? { others } : {}) } : tooFew(null);
+    return enough(null) ? { ok: true, footholdId, ...(downAt ? {} : { unseen: true }), price: withHeld(runPrice(s, null, null, hostId), heldView), ...(others.length ? { others } : {}) } : tooFew(null);
 }
 
 /** Ask once what a run can cost: `price` from mythosReach. Sends and spends nothing. */
@@ -426,4 +428,17 @@ export async function mythosPersonOpen(run) {
     if (!run) return null;
     const { runOnPerson } = await import('./mythos-people.js');
     return runOnPerson(run);
+}
+
+// ---- a hint at a locked door or object (systems/mythos-hints.js, loaded on demand) ----
+
+/**
+ * One hint at a lock: `{ kind: 'door'|'object', id, thing, here }` (mythos-cast.js). A mission
+ * without the assistant sends nothing. Resolves to mythos-hints.js askHint's { status }.
+ */
+export async function mythosHint(target = {}) {
+    const s = settings();
+    if (!s) return { status: 'off' };
+    const { askHint } = await import('./mythos-hints.js');
+    return askHint({ ...target, settings: s, w: win() });
 }

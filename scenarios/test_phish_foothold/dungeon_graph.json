@@ -1,0 +1,118 @@
+{
+  "scenario": "test_phish_foothold",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "lock_priya_pc",
+      "label": "Priya's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_gareth_pc",
+      "label": "Gareth's PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_priya",
+      "label": "Priya Nair sign-in<br/>(pnair)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "office",
+      "label": "Brightwell Lettings",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_gareth",
+      "label": "Gareth Lloyd sign-in<br/>(glloyd)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "device_kit_dropbox",
+      "label": "Network drop box<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "jack_wall_port",
+      "label": "Spare wall port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_office_lan",
+      "label": "Brightwell office network<br/>Network",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "lock_priya_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "lock_gareth_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "signin_priya",
+      "soft": false
+    },
+    {
+      "from": "signin_priya",
+      "to": "lock_priya_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "signin_gareth",
+      "soft": false
+    },
+    {
+      "from": "signin_gareth",
+      "to": "lock_gareth_pc",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "device_kit_dropbox",
+      "soft": false
+    },
+    {
+      "from": "office",
+      "to": "jack_wall_port",
+      "soft": false
+    },
+    {
+      "from": "device_kit_dropbox",
+      "to": "jack_wall_port",
+      "soft": false
+    },
+    {
+      "from": "jack_wall_port",
+      "to": "net_office_lan",
+      "soft": false
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_gareth_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "lock_priya_pc",
+      "soft": false,
+      "label": "exposes"
+    }
+  ]
+}

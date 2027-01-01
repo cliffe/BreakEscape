@@ -113,6 +113,21 @@ module BreakEscape
       end
     end
 
+    # The entry's clue table as text_for reads it: `texts` when it has one, else `words`, else nil.
+    def clue_table(entry)
+      return nil unless entry.is_a?(Hash)
+
+      entry['texts'].is_a?(Hash) ? entry['texts'] : (entry['words'] if entry['words'].is_a?(Hash))
+    end
+
+    # The clue ids block `block_id` could show: those its postTexts entry has a text or words for. [] without an entry.
+    def clue_ids(data, block_id)
+      table = block_id.is_a?(String) ? clue_table(entries(data)[block_id]) : nil
+      return [] unless table
+
+      table.select { |_, v| v.is_a?(String) && !v.strip.empty? }.keys
+    end
+
     def text_for(block, entry, clue)
       if entry['texts'].is_a?(Hash)
         text = entry['texts'][clue]

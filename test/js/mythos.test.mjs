@@ -75,9 +75,9 @@ test('balance: 3200 tokens pay for 2 whole jobs, 6000 for 3 to 5', () => {
 test('every line is a fixed template, filled from what the page shows', () => {
     assert.equal(m.fillLine('won', { machine: 'web01' }), "I'm in. Session open on web01.");
     assert.equal(m.consoleLine('Kestrel', 'out', { left: 0, need: 800 }), 'Kestrel: Out of Kestrel tokens: 0 left, 800 needed. Your attacks still work: pick one and press Run.');
-    assert.equal(`${m.vulnsWord(3)}. ${m.fitsWord(5)}.`, '3 vulnerabilities. 5 of your attacks fit.');
-    assert.equal(m.fillLine('plan', { vulns: m.vulnsWord(1), fits: m.fitsWord(1) }),
-        '1 vulnerability. 1 of your attacks fits. Starting with the closest match.');
+    assert.equal(`${m.vulnsWord(3)}. ${m.fitsWord(5)}.`, '3 vulnerabilities. 5 tries.');
+    assert.equal(m.fillLine('plan', { vulns: m.vulnsWord(1), fits: m.fitsWord(1), tokens: 800 }),
+        '1 vulnerability. 1 try. Up to 800 tokens, closest match first.');
     assert.equal(m.fillLine('nope'), '');
     assert.ok(Object.isFrozen(m.MYTHOS_LINES));
     for (const t of Object.values(m.MYTHOS_LINES)) assert.doesNotMatch(t, /weak spot/i);
@@ -126,11 +126,11 @@ test('the question about a person comes from PEOPLE_COSTS, with or without mail'
     assert.equal(m.peopleMost(false), 800);
     const q = m.personQuestion({ name: 'Mythos', person: 'Ruth', left: 6400, mail: true });
     assert.deepEqual(q, {
-        text: 'Use Mythos on Ruth? 100 tokens a post it reads (up to 8) and 100 a message it tries (up to 10), so at most 1,800. Sending is free. You have 6,400.',
+        text: 'Use Mythos on Ruth? 100 tokens a post it reads (up to 8) and 100 a message it tries (up to 10), so at most 1,800. Sending is free, and so are posts it has already read. You have 6,400.',
         yes: 'Use Mythos', no: 'Not now'
     });
     assert.equal(m.personQuestion({ name: 'Mythos', person: 'Ruth', left: 3200, mail: false }).text,
-        "Have Mythos read Ruth's feed? 100 tokens a post, up to 8, so at most 800. You have 3,200.");
+        "Have Mythos read Ruth's feed? 100 tokens a post, up to 8, so at most 800. Posts it has already read are free: if there's nothing new, it costs nothing. You have 3,200.");
 });
 
 test('the lines at a person', () => {

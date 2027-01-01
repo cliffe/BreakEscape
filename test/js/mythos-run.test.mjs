@@ -53,7 +53,7 @@ test('the config: name, cry and the tokens left now', async () => {
 
 test('reach: a machine on a held link; not there; too few tokens; spends nothing and sends no move', async () => {
     const h = await page(body());
-    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a', price: { most: 800, left: 12000 } });
+    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a', price: { most: 800, left: 12000, held: 1 } });
     assert.deepEqual(await mythosReach('elsewhere'), { ok: false, reason: 'no_route' });
     assert.ok(h.calls.every(c => c[0] === 'network'), 'only reads');
     window.gameScenario = { networkView: { assistant: { tokens: 100 } } };
@@ -63,7 +63,7 @@ test('reach: a machine on a held link; not there; too few tokens; spends nothing
 
 test('reach: an unswept network the player holds may hold it', async () => {
     await page(body({ swept: false }));
-    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a', unseen: true, price: { most: 12000, left: 12000, looking: true } });
+    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a', unseen: true, price: { most: 12000, left: 12000, looking: true, held: 1 } });
 });
 
 test('reach: a machine already broken into is in reach with no tokens', async () => {
@@ -150,7 +150,7 @@ test('reach: one sync, every view together, and every link that could sweep it i
         view: async (id, o) => { log.push(`${id} ${o.sync}`); return { ok: true, view }; }
     };
     try {
-        assert.deepEqual(await mythosReach('ghost'), { ok: true, footholdId: 'one', unseen: true, price: { most: 12000, left: 12000, looking: true }, others: ['two'] });
+        assert.deepEqual(await mythosReach('ghost'), { ok: true, footholdId: 'one', unseen: true, price: { most: 12000, left: 12000, looking: true, held: 0 }, others: ['two'] });
         assert.deepEqual(log, ['sync', 'one false', 'two false']);
     } finally { window.networkLinks = real; }
 });

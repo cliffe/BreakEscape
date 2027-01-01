@@ -108,6 +108,14 @@ export function hearsayState(item, ctx) {
     return item.says === 'clean' ? flip(v) : v;
 }
 
+/**
+ * A note Mythos made (hearsay source 'mythos', fact 'mythos_<cell>') shows as unsettled until the player holds the cell
+ * it came from: Mythos can't name a clue already held when it is wrong, so an earlier answer would tell right from wrong.
+ */
+export function mythosUnchecked(item, held) {
+    return item.source === 'mythos' && !asSet(held).has(String(item.fact).replace(/^mythos_/, ''));
+}
+
 /** Shape check of a rule (§4.3). Returns error strings; empty when the rule is well formed. */
 export function validateRule(rule, clueIds) {
     const known = asSet(clueIds);
