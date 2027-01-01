@@ -16,7 +16,7 @@
  *     the card stays) or "Take it" (the normal pickup).
  *   - Built-in: an object with a fitting place beside it (a lead whose
  *     affordance.busyBlocksFitting.of names it, with requiresItem, in the player's room)
- *     offers "Use the PC" (or its name) with "Fit the <item>" while the player holds what the
+ *     offers "Use the PC" (or "Use the <its name>") with "Fit the <item>" while the player holds what the
  *     lead takes, or "Take the <item> back" while a device of ours is fitted there. Both run
  *     the lead's own normal interaction, so its confirm, refusals and records are unchanged.
  *   - Break and mend (NPC_NEEDS_SYSTEM 5.13): an object whose affordance has a `breakable`
@@ -229,7 +229,7 @@ export function objectActions(sprite) {
     if (fitting) {
         if (!hasNormal) {
             const isPc = data.type === 'pc' || data.lockType === 'login';
-            actions.unshift({ label: isPc ? 'Use the PC' : (text(data.name) || 'Use it'), onSelect: () => runDefaultInteraction(sprite) });
+            actions.unshift({ label: isPc ? 'Use the PC' : (text(data.name) ? `Use ${inSentence(text(data.name))}` : 'Use it'), onSelect: () => runDefaultInteraction(sprite) });
             hasNormal = true;
         }
         actions.push(fitting);

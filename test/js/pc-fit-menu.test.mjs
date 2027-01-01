@@ -101,10 +101,10 @@ test('the lead itself, a plant point, gets no menu', () => {
     assert.deepEqual(labels(lead), []);
 });
 
-test('a non-PC is labelled by its name', () => {
+test('a non-PC says Use the <name>', () => {
     const router = { scenarioData: { id: 'desk_pc', type: 'router', name: 'Router' } };
     setup({ items: [logger()], objects: (pc, lead) => ({ router, lead }) });
-    assert.equal(labels(router)[0], 'Router');
+    assert.equal(labels(router)[0], 'Use the router');
 });
 
 test('an object with its own actions gains a normal entry and Fit', () => {
