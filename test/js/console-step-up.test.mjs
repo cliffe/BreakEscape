@@ -33,6 +33,7 @@ const FMT = await load('terminal-format.js');
 const LC = await load('local-console.js');
 const G = await load('terminal-grammar.js');
 const EX = await load('cli-gen/explain.js');
+const { suggestions } = await load('terminal-suggest.js');
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const text = (lines) => lines.map(l => l.map(s => s.text).join('').trimEnd());
@@ -162,6 +163,7 @@ async function runLocal(command, setup = {}) {
     await t.enter('msfconsole -q');
     await t.enter('search');
     await t.enter('use 0');
+    await t.enter('set SESSION 1');
     await t.enter(command);
     return t;
 }
@@ -171,6 +173,24 @@ test('a local run lands in the admin session', async () => {
     assert.ok(t.lines().some(l => /Running against session 1 \(Sam @ /.test(l)), t.lines().join('\n'));
     assert.ok(t.lines().some(l => /Session 1 is now an admin session \(root @ /.test(l)), t.lines().join('\n'));
     assert.equal(t.r.testState().shell, 1);
+});
+
+test('a local module leaves SESSION to the player: blank in show options, run and check refused until it is set', async () => {
+    const t = localSetup({ other: true });
+    for (const line of ['msfconsole -q', 'search', 'use 0', 'show options']) await t.enter(line);
+    assert.ok(t.lines().some(l => /^\s*SESSION\s+yes\s/.test(l)), t.lines().join('\n'));
+    for (const line of ['run', 'check']) {
+        const before = t.lines().length;
+        await t.enter(line);
+        const said = t.lines().slice(before).join('\n');
+        assert.match(said, /failed to validate: SESSION\./);
+        assert.match(said, /Type sessions, then set SESSION <number>\./);
+        assert.doesNotMatch(said, /Running against|Checking/);
+    }
+    const chips = () => suggestions(t.view, offersOf(t.view, {}), t.r.mode).map(c => c.command);
+    assert.deepEqual(chips(), ['set SESSION 1', 'set SESSION 2', 'show options', 'sessions', 'back']);
+    await t.enter(`set SESSION ${G.numberedSessions(t.view).find(e => e.row.id === t.view.hosts[0].id).number}`);
+    assert.ok(chips().includes('run'));
 });
 
 test('run -z of a local module stays at msf and says how to use it', async () => {

@@ -90,6 +90,9 @@ const T = Object.freeze({
     // run or check with RHOSTS unset (a path several targets share, loaded by number or path), as the real tool says it
     RHOSTS_REQUIRED: '[-] Msf::OptionValidateError One or more options failed to validate: RHOSTS.',
     RHOSTS_REQUIRED_NOTE: 'This module fits more than one listed target. Type set RHOSTS <address> first.',
+    // run or check of an attack on the machine itself before the player has picked its session
+    SESSION_REQUIRED: '[-] Msf::OptionValidateError One or more options failed to validate: SESSION.',
+    SESSION_REQUIRED_NOTE: 'This module runs inside a session you hold. Type sessions, then set SESSION <number>.',
     NO_OPTION: 'No such option in this console. Type show options.',
     NO_TECHNIQUE: 'There is no TECHNIQUE option: the module is the attack. Pick another with search and use.',
     NO_HOST: 'No host <host> is listed. Type hosts or search.',
@@ -386,6 +389,11 @@ export function tagBeside(who, session) {
     return /\badmin(istrator)?\b/i.test(String(who ?? '')) ? '' : accessTag(session);
 }
 
+/** A session grant's sentence with its tag in it: "You now hold an admin session on ...". Any other sentence, or no tag, as it is. */
+export function asAdmin(sentence, tag) {
+    return tag ? String(sentence).replace(/^You now hold a session /, `You now hold an ${tag} session `) : sentence;
+}
+
 /**
  * The number of the session a module's session need rests on, while that need holds: the session on the machine the
  * need names, else the only one open. '' while it is not met, or when the view cannot tell which.
@@ -491,6 +499,17 @@ export function rhostsTargets(view, mode) {
         if (x && y) { for (let i = 0; i < 4; i++) if (x[i] !== y[i]) return x[i] - y[i]; return 0; }
         return x ? -1 : y ? 1 : a < b ? -1 : a > b ? 1 : 0;
     });
+}
+
+/**
+ * The open session numbers to pick from when the loaded module attacks the machine it runs on and SESSION names no
+ * open session, lowest first. [] when it is set, when none is open, or for any other module.
+ */
+export function sessionChoices(view, mode) {
+    const md = normMode(mode);
+    if (md.prompt !== 'msf' || md.opts?.RHOSTS === '' || moduleOf(view, md)?.finding?.local !== true) return [];
+    const open = numberedSessions(view).filter(e => !e.kept).map(e => String(e.number));
+    return open.includes(String(md.session ?? '').trim()) ? [] : open;
 }
 
 /** The address the console prints for a host row (or row id) of this view, on `networkId` when given; else its DNS-style name. Never the row id. */
@@ -1461,6 +1480,7 @@ function doModuleCheck(st, args, typed = 'check') {
     if (!m) return noCommand(typed);
     if (args.length) return args.every(w => PAIR.test(w)) ? withPairs(st, args, () => doModuleCheck(st, [], typed)) : notSent(args.filter(w => !PAIR.test(w)), fill(T.PICK_TARGET, { verb: 'check' }));
     if (rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
+    if (sessionChoices(st.view, st.mode).length) return refused(T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE);
     const offer = st.offers.find(o => o.action === 'confirm' && o.ids?.findingId === m.findingId);
     if (!offer) return checkedAgain(st, { finding: m.finding, row: m.row });
     return offerResult(st, offer);
@@ -1473,6 +1493,7 @@ function doRun(st, args, typed = 'run') {
     if (!m) return noCommand(typed, heldIds(st).length ? T.SELECT_NOTE : T.HOLD_NONE);
     if (args.length) return args.every(w => PAIR.test(w)) ? withPairs(st, args, () => doRun(st, [], typed)) : notSent(args.filter(w => !PAIR.test(w)), fill(T.PICK_TARGET, { verb: 'run' }));
     if (rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
+    if (sessionChoices(st.view, st.mode).length) return refused(T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE);
     const offer = useOfferFor(st, m.attackId, m.findingId);
     if (!offer) return message(findingStatus(st, { finding: m.finding, row: m.row }));
     return offerResult(st, offer);

@@ -23,7 +23,7 @@ import {
     COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText, glanceText, WORKED_TAG_TEXT
 } from './view-texts.js';
 import { hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
-import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT, numberedSessions, tagBeside } from './terminal-grammar.js';
+import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT, numberedSessions, tagBeside, asAdmin } from './terminal-grammar.js';
 import { generatorFor } from './cli-gen/registry.js';
 import * as scanner from './cli-gen/scanner-output.js';
 import { ownRangeLine } from './cli-gen/scanner-output.js';
@@ -693,7 +693,7 @@ function techniqueLines(view, scene) {
         out.push(...masteryLines(view, t.id).map(l => [span(`    ${l}`, 'note')]));
     }
     const g = scene?.lastGrant;
-    if (g) out.push(joinSpans([span(sessionGrantText(g.host, g.who), 'ok'), tagBeside(g.who, { access: g.access }) ? span(tagBeside(g.who, { access: g.access }), 'ok') : null]));
+    if (g) out.push([span(asAdmin(sessionGrantText(g.host, g.who), tagBeside(g.who, { access: g.access })), 'ok')]);
     return out;
 }
 
