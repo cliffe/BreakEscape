@@ -1426,7 +1426,8 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                                 'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
                # FB4 C2: a box is no use without a log to read its catches. Only the Hacker starts with a log, and the
                # Hacker never gets the box, so every role given the box gets this log with it (never two in one bag).
-               v_capture_log.merge('id' => 'solheim_capture_log', 'koDrop' => true,
+               # The same id as the Hacker's own, as the box has.
+               v_capture_log.merge('koDrop' => true,
                                    'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
                { 'type' => 'coffee_cups1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
                  'takeable' => true, 'healAmount' => 20, 'koDrop' => true,

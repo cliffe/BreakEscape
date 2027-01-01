@@ -296,7 +296,7 @@ Ingrid Solheim: Let me see. #quest:solheim
         Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
         ~ solheim_box_given = true
     }
-    Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:solheim_capture_log
+    Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:capture_log
 }
 ~ solheim_gift_taken = true
 ->->
