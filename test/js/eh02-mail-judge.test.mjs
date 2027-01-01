@@ -126,7 +126,12 @@ for (const [name, t, good, otherSender, otherKit, otherInfo] of [
 }
 
 test('Colin never lands, whoever the mail claims to be from', () => {
-    for (const sender of ['pennine', 'kendal', 'harbourmaster']) {
+    // He trusts only the harbourmaster, and no note gives that sender, so the compose menus never offer it.
+    const offered = Object.values(social.intelFacts).flatMap((f) => (f.provides || []).map((p) => p.value));
+    for (const value of ['harbourmaster_full', 'harbourmaster_address']) {
+        assert.ok(!offered.includes(value), 'no note gives the sender Colin trusts');
+    }
+    for (const sender of ['pennine', 'kendal']) {
         for (const subject of ['s_match', 's_quick']) {
             for (const doc of ['sunday_match', 'thursday_times', 'spectrometer_booking']) {
                 for (const [link, linkInfo] of [[null, null], ['kit_samira_page', SAMIRA_LINK], ['kit_grace_page', GRACE_LINK]]) {

@@ -150,8 +150,14 @@ module BreakEscape
     test 'Colin refuses every mail' do
       post_build('samira_tour_login', 'samira_mail_phish', SAMIRA_GOOD)
       post_build('grace_results_login', 'grace_laptop_phish', GRACE_GOOD)
+      # Colin's target has no link, so the server may refuse the send outright (422 invalid): that is a refusal too.
       [nil, 'kit_samira_page', 'kit_grace_page'].each do |kit|
-        refute_equal true, post_send('colin_mail', kit), "a mail to Colin landed (kit #{kit.inspect})"
+        params = { 'targetId' => 'colin_mail', 'fromAccount' => 'agency' }
+        params['kitId'] = kit if kit
+        post game_path('se/phish_send'), params: params, as: :json
+        assert_includes [200, 422], response.status, "a mail to Colin failed oddly (kit #{kit.inspect})"
+        no_leak!('phish_send')
+        refute_equal true, response.parsed_body['landed'], "a mail to Colin landed (kit #{kit.inspect})"
       end
       refute secrets.key?('colin_mail'), 'nothing is served for Colin'
     end
