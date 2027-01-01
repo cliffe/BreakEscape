@@ -196,9 +196,9 @@ v_roles = [
 v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', 'con_artist' => 'role_con_artist',
                  'private_eye' => 'role_private_eye' }
 # Clue slice 3: the thank-you tools (CLUE_PLAN_eh03_V3 "Tool hand-over"). Each sits in the giver's itemsHeld and is
-# refused until the hand-in sets pq_<s>_handed (cultist or not). A tool that a starting kit already holds has a keylogger
-# beside it, as Innsmouth's Colin and Grace do: the ink gives the print kit or picks to the other roles and the keylogger
-# to the examiner (Conor and Beatrix) and the private eye (Conor). Dev's spare shares opens_lock with Kit's key.
+# refused until the hand-in sets pq_<s>_handed (cultist or not). A role that already holds the tool gets a stand-in.
+# Food and drink name their picture by type; the flask's type equals its id so it can name eh_hip_flask (FAV_RULINGS 2).
+# Conor's Wi-Fi box keeps the Hacker's id kit_rogue_ap, so its console and catches work unchanged (FAV_RULINGS 1).
 # Favours (FB3): each gift follows only when that person's doing is done; the ink picks tool or stand-in by role.
 # Dev: PIN cracker (Examiner: flask). Joan: keylogger (Hacker: first-aid kit). Conor: prints kit (Examiner, Private Eye:
 # his Wi-Fi test box). Luis: Mythos tokens by v_favour_mythos, else sponge cake. Beatrix: picks (Examiner: pizza).
@@ -206,21 +206,21 @@ v_luis_gift = if v_favour_mythos
                 { 'type' => 'notes', 'id' => 'gift_mythos_luis', 'name' => '1,400 Mythos tokens', 'takeable' => true,
                   'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
               else
-                { 'type' => 'snack_cake', 'id' => 'gift_cake_luis', 'name' => 'Sponge cake', 'sprite' => 'cake1', 'takeable' => true,
+                { 'type' => 'cake1', 'id' => 'gift_cake_luis', 'name' => 'Sponge cake', 'takeable' => true,
                   'healAmount' => 30, 'observations' => 'A sponge cake from the galley.' }
               end
 v_gifts = {
   'dev' => [{ 'type' => 'pin-cracker', 'id' => 'gift_pin_cracker_dev', 'name' => 'PIN cracker', 'takeable' => true,
               'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
-            { 'type' => 'drink_can_flask', 'id' => 'gift_flask_dev', 'name' => 'Hip flask of brandy', 'sprite' => 'eh_hip_flask',
+            { 'type' => 'drink_can_flask', 'id' => 'drink_can_flask', 'name' => 'Hip flask of brandy', 'sprite' => 'eh_hip_flask',
               'takeable' => true, 'healAmount' => 20, 'observations' => "Dev's hip flask of brandy." }],
   'joan' => [v_logger.merge('id' => 'gift_logger_joan', 'observations' => 'A keylogger that came aboard in a box of engine spares. It records what is typed.'),
-             { 'type' => 'first_aid_kit', 'id' => 'gift_first_aid_joan', 'name' => 'First-aid kit', 'sprite' => 'first_aid_kit1',
+             { 'type' => 'first_aid_kit1', 'id' => 'gift_first_aid_joan', 'name' => 'First-aid kit',
                'takeable' => true, 'healAmount' => 40, 'observations' => "The engine room's first-aid kit." }],
-  'conor' => [v_prints.merge('id' => 'gift_prints'), v_rogue_ap.merge('id' => 'gift_ap_conor', 'name' => 'Wi-Fi test box')],
+  'conor' => [v_prints.merge('id' => 'gift_prints'), v_rogue_ap.merge('name' => 'Wi-Fi test box')],
   'luis' => [v_luis_gift],
   'beatrix' => [v_pick.merge('id' => 'gift_pick', 'name' => 'Small pick set', 'puzzle_graph_unlocks' => %w[display_case conor_toolbox]),
-                { 'type' => 'pizza_box', 'id' => 'gift_pizza_beatrix', 'name' => 'Boxed pizza', 'sprite' => 'pizza_boxes1', 'takeable' => true,
+                { 'type' => 'pizza_boxes1', 'id' => 'gift_pizza_beatrix', 'name' => 'Boxed pizza', 'takeable' => true,
                   'healAmount' => 40, 'observations' => 'A boxed pizza from the galley.' }]
 }.to_h { |s, items| [s, items.map { |i| i.merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => "pq_#{s}_handed" }) }] }
 %>
@@ -915,7 +915,25 @@ v_objs = {
                [{ 'type' => 'notes', 'id' => 'autopilot_maintenance', 'name' => 'Maintenance page', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => "The autopilot's maintenance page.",
                   'text' => "Tidewell NavService maintenance.\nSpare parts for this unit are kept in the radio room spares locker.\n" \
-                            "Spares locker code: #{v_spares_pin}" }],
+                            "Spares locker code: #{v_spares_pin}" },
+                # Favours (FB3): Dev's doing. The Course page, and the one-time button that sets his course.
+                { 'type' => 'notes', 'id' => 'autopilot_course', 'name' => 'Course', 'takeable' => false, 'readable' => true,
+                  'addToNotes' => false, 'observations' => "The autopilot's course page.",
+                  'text' => 'COURSE. Autopilot holding the laid course. Pencilled alternative on file: two degrees to port.',
+                  'textVariants' => [
+                    { 'condition' => 'globalVars.s_fav_dev_fixed', 'value' => 'COURSE. Autopilot holding the laid course.' },
+                    { 'condition' => 'globalVars.s_fav_dev_done',
+                      'value' => 'COURSE. Autopilot holding a new course, two degrees to port of the laid line.' }] },
+                { 'type' => 'notes', 'id' => 'autopilot_set_course', 'name' => 'Enter the pencilled course', 'takeable' => false,
+                  'observations' => "The pencilled course, ready to enter.",
+                  'triggerOnInteract' => [
+                    { 'type' => 'confirm_action', 'condition' => '!globalVars.s_fav_dev_done && !globalVars.pq_dev_handed',
+                      'text' => "Set Dev's course? Two degrees to port, over the deep water.",
+                      'confirmLabel' => 'Set the course', 'cancelLabel' => 'Leave it',
+                      'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_dev_done', 'value' => true },
+                                      { 'type' => 'play_sound', 'sound' => 'hit_impact' },
+                                      { 'type' => 'screen_shake', 'strength' => 2 },
+                                      { 'type' => 'hint', 'title' => 'Bridge', 'message' => 'The hull groans as the ship comes round.' }] }] }],
                v_autopilot_lock.merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
     # Slice 6: Dev's story mark is the phone's lock-screen setting, read once the phone is open.
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 3.6, 3.3,
@@ -924,8 +942,17 @@ v_objs = {
                                  "LOCK SCREEN\nPIN: four digits.\nShow hint on lock screen: On.\nHint: Day and month I got my ticket.")],
                { 'lockType' => 'pin', 'requires' => v_dev_pin, 'dustable' => true,
                  'lockedHint' => 'Lock screen hint: Day and month I got my ticket.' }),
+    # Favours (FB3): the chart shows Dev's course once set, and the captain's line again once he puts it right.
     v_on.call(v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
-                "The chart table. Tonight's chart is pinned down.", 1.5, 5.0, 'chart')),
+                "The chart table. Tonight's chart is pinned down.", 1.5, 5.0, 'chart').merge(
+                'textVariants' => [
+                  { 'condition' => 'globalVars.s_fav_dev_fixed',
+                    'value' => "Pencilled in the margin of the chart: No bottom found. Do not anchor.\n" \
+                              "The last position mark is back on the captain's pencilled line." },
+                  { 'condition' => 'globalVars.s_fav_dev_done',
+                    'value' => "Pencilled in the margin of the chart: No bottom found. Do not anchor.\n" \
+                              "The last position mark sits off the captain's pencilled line, two degrees to port, " \
+                              'heading for the water marked "No bottom found."' }])),
     # Relics (decision 19a): the chart table stays a note; this open drawer beside it holds the old chart.
     v_box.call('safe', 'chart_drawer', 'Chart drawer', 'exec_desk_drawer1', 4.1, 5.5, 'A wide chart drawer. It is not locked.',
                [v_relic.call('relic_chart', 'Old chart of the approaches', 'An old hand-drawn chart of the approaches, the paper gone soft.')]),
@@ -946,14 +973,14 @@ v_objs = {
                   'noticeStyle' => 'paper', 'text' => v_crew_list, 'observations' => 'The crew list, with certificate dates.' },
                 v_key.call('display_case_key', 'Display case key', v_case_pins, "A small brass key with a tag: Captain's display case."),
                 # Kits: finds (plan 2). The copier sets s_has_copier when picked up, so Kit's copy choice shows for any role.
-                v_prints.merge('id' => 's_found_prints', 'onePerType' => true),
+                # Favours (FB3): the prints kit find went; Conor gives one after his hand-in.
                 { 'type' => 'rfid_cloner', 'id' => 's_found_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
                   'onePerType' => true, 'saved_cards' => [], 'observations' => 'A handheld copier for key cards.',
                   'onPickup' => { 'setVariable' => { 's_has_copier' => true } } },
                 v_gun.merge('id' => 's_found_revolver', 'onePerType' => true)],
                # Kits: only Kit's key opens it (the captain's say-so comes first), so no pick and no requiredLocks entry.
                v_key_lock.call('cabinet_key', v_cabinet_pins).merge('pickable' => false,
-                 'wardedMessage' => 'Too fine to pick. Kit the bosun keeps its key; Dev has a spare.')),
+                 'wardedMessage' => 'Too fine to pick. Kit the bosun keeps its key.')),
     # Relics: an open bookcase, and a display case with a key lock (its key in the key cabinet; a pick set opens it too).
     v_box.call('safe', 'captain_bookcase', "Captain's bookcase", 'bookcase', 5.4, 5.0, "The captain's bookcase. It has no lock.",
                [v_relic.call('relic_village', 'Map of the drowned villages', 'A folded map of a coast, with villages the sea has taken marked in red.')]),
@@ -964,8 +991,9 @@ v_objs = {
   ],
   'radio_room' => [
     v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 5.95, 4.15, "Conor's toolbox, his name on the lid, with a hasp for a small padlock.",
-               [v_logger.merge('id' => 's_found_logger', 'onePerType' => true,
-                                 'observations' => 'A keylogger, still in its bag. It records what is typed on a keyboard.')],
+               # Favours (FB3): the keylogger find went (Joan gives one after her hand-in); plasters in its place.
+               [{ 'type' => 'first_aid_kit1', 'id' => 's_found_plasters', 'name' => 'Box of plasters', 'takeable' => true,
+                  'healAmount' => 15, 'observations' => 'A tin box of plasters from the radio room.' }],
                v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
     # Slice 6: the crew Wi-Fi box's own pages, left open in the scanner PC's browser. Joan's and Conor's story marks.
     v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
@@ -1875,9 +1903,11 @@ v_bow_cond = lambda do |s|
 end
 # SA4: places are in the SA5 block before the rooms (v_bow_at, v_door_at). At x 14 figures stood off screen and the player
 # saw nobody. The bow group stands mid-deck, the innocents back by the door; one person shows at most one figure.
+# Favours (FB3): the bow figures cannot be knocked out, so their copies of the gifts carry no koDrop.
+v_fore_gifts = ->(s) { v_gifts[s].map { |i| i.reject { |k, _| k == 'koDrop' } } + (s == 'conor' ? v_conor_extra : []) }
 v_fore += v_s.each_with_index.map do |s, i|
   v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', *v_bow_at[i], v_bow_cond.call(s), "s_#{s}_forward")
-       .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : [])) # the shared ink names the gift; same id and gate as indoors
+       .merge('itemsHeld' => v_fore_gifts.call(s)) # the shared ink names the gift; same id and gate as indoors
 end
 # A1: an innocent the player helped (handed in, never revealed) stands back by the door, away from the bow, with a thank-you.
 # SA5: not if stopped (anybody stopped is not out here).
@@ -1885,7 +1915,7 @@ v_fore += v_s.each_with_index.map do |s, i|
   v_bow.call("#{s}_bow_helped", v_full[s], v_sprite[s], v_ink.call(s), 'helped_bow', *v_door_at[i],
              "globalVars.pq_#{s}_handed === true && globalVars.pq_#{s}_revealed !== true && globalVars.pq_#{s}_wronged !== true && globalVars.pq_#{s}_beaten !== true",
              "s_#{s}_forward")
-       .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : []))
+       .merge('itemsHeld' => v_fore_gifts.call(s))
 end
 # SA5: every other innocent nobody stopped also comes out and stands in their own place by the door, so an innocent the
 # player stopped is missing from the line (and on a calm night their empty place is lit, v_fore_gap). Not in ship_lost_ids
@@ -1894,14 +1924,14 @@ v_fore += v_s.each_with_index.map do |s, i|
   v_bow.call("#{s}_crew", v_full[s], v_sprite[s], v_ink.call(s), 'start', *v_door_at[i],
              ["globalVars.ship_grade !== ''", "!globalVars.ship_lost_ids.includes('#{s}')", "globalVars.pq_#{s}_beaten !== true",
               "globalVars.pq_#{s}_handed !== true", "globalVars.pq_#{s}_helped !== true"].join(' && '), "s_#{s}_forward")
-       .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : []))
+       .merge('itemsHeld' => v_fore_gifts.call(s))
 end
 # A1: the twist figure is Beatrix only when she is one of them and still free (in ship_lost_ids, neither wronged nor handed in);
 # an innocent Beatrix is never shown as something else. Otherwise the captain says the line.
 v_b_free = "globalVars.ship_lost_ids.includes('beatrix')"
 v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 9.6, 4.2,
                      ([v_b_free] + v_b_gone.map { |c| c.sub('=== true', '!== true') }).join(' && '), 's_beatrix_forward')
-          .merge('itemsHeld' => v_gifts['beatrix'])
+          .merge('itemsHeld' => v_fore_gifts.call('beatrix'))
 v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 9.6, 4.2, v_b_gone[0])
 # One row per way Beatrix can be away from the bow (mapping conditions take && only).
 v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call("#{c} && globalVars.ship_grade !== 'best'", 's_cap_forward') }
