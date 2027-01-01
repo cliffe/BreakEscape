@@ -90,6 +90,9 @@ const T = Object.freeze({
     // run or check with RHOSTS unset (a path several targets share, loaded by number or path), as the real tool says it
     RHOSTS_REQUIRED: '[-] Msf::OptionValidateError One or more options failed to validate: RHOSTS.',
     RHOSTS_REQUIRED_NOTE: 'This module fits more than one listed target. Type set RHOSTS <address> first.',
+    // run or check of an attack on the machine itself before the player has picked its session
+    SESSION_REQUIRED: '[-] Msf::OptionValidateError One or more options failed to validate: SESSION.',
+    SESSION_REQUIRED_NOTE: 'This module runs inside a session you hold. Type sessions, then set SESSION <number>.',
     NO_OPTION: 'No such option in this console. Type show options.',
     NO_TECHNIQUE: 'There is no TECHNIQUE option: the module is the attack. Pick another with search and use.',
     NO_HOST: 'No host <host> is listed. Type hosts or search.',
@@ -97,6 +100,7 @@ const T = Object.freeze({
     CHECK_FIRST: 'Check it first: db_nmap -sV --script vuln -p <port> <host>',
     NOT_ON_PORT: '[-] Nothing on <host> port <port> takes this module.',
     NO_SESSION_NUMBER: 'No session <n>. Type sessions to list them.',
+    SESSION_ELSEWHERE: 'Session <n> is on another machine. This module needs session <m>, on <host>.',
     VALUE_NEEDED: 'Give a value: set <name> <value>',
     NOT_PART: 'Not part of this console.',
     SHOW_FORM: 'Not part of this console. Type show options.',
@@ -385,6 +389,11 @@ export function tagBeside(who, session) {
     return /\badmin(istrator)?\b/i.test(String(who ?? '')) ? '' : accessTag(session);
 }
 
+/** What follows a session grant's sentence, word by word: "... as Sam. Access: admin". Nothing without a tag. */
+export function accessWords(tag) {
+    return tag ? ['Access:', tag] : [];
+}
+
 /**
  * The number of the session a module's session need rests on, while that need holds: the session on the machine the
  * need names, else the only one open. '' while it is not met, or when the view cannot tell which.
@@ -492,6 +501,17 @@ export function rhostsTargets(view, mode) {
     });
 }
 
+/**
+ * The open session numbers to pick from when the loaded module attacks the machine it runs on and SESSION names no
+ * open session, lowest first. [] when it is set, when none is open, or for any other module.
+ */
+export function sessionChoices(view, mode) {
+    const md = normMode(mode);
+    if (md.prompt !== 'msf' || md.opts?.RHOSTS === '' || moduleOf(view, md)?.finding?.local !== true) return [];
+    const open = numberedSessions(view).filter(e => !e.kept).map(e => String(e.number));
+    return open.includes(String(md.session ?? '').trim()) ? [] : open;
+}
+
 /** The address the console prints for a host row (or row id) of this view, on `networkId` when given; else its DNS-style name. Never the row id. */
 export function hostAddress(view, row, networkId = null) {
     return hostWord(addressBook(view), view, row, networkId);
@@ -521,9 +541,17 @@ export function moduleOf(view, mode) {
 }
 
 /**
+ * A run on the machine itself, from a session already held there: a local module or finding, or a finding that needs a
+ * user session. Such a run takes SESSION, and reads like a local module's.
+ */
+export const isStepUp = (finding, entry) => entry?.local === true || finding?.local === true
+    || (Array.isArray(finding?.needs) && finding.needs.some(n => n && n.kind === 'session' && n.level !== 'admin'));
+
+/**
  * The options of a module as `show options` lists them: `{ name, value, required, description }`, from the
  * realism entry, with RHOSTS and RPORT from the scan, label values the player set in `mode.opts`, and
- * SESSION (for a finding that needs a session) from `mode.session`.
+ * SESSION (for a finding that needs a session, and for a step-up) from `mode.session`. A step-up lists no RHOSTS or
+ * RPORT, unless its path is shared and RHOSTS is what picks the target.
  */
 export function moduleOptions(m, mode = null) {
     const md = normMode(mode);
@@ -535,7 +563,9 @@ export function moduleOptions(m, mode = null) {
         name: o.name, required: o.required, description: o.description,
         value: Object.prototype.hasOwnProperty.call(md.opts, o.name) ? md.opts[o.name] : fillRealism(o.value, values)
     }));
-    const needsSession = Array.isArray(m.finding?.needs) && m.finding.needs.some(n => n && n.kind === 'session');
+    const stepUp = isStepUp(m.finding, m.entry);
+    if (stepUp && !m.shared) rows.splice(0, rows.length, ...rows.filter(o => o.name !== 'RHOSTS' && o.name !== 'RPORT'));
+    const needsSession = stepUp || (Array.isArray(m.finding?.needs) && m.finding.needs.some(n => n && n.kind === 'session'));
     if (needsSession) rows.push({ name: 'SESSION', value: md.session ?? '', required: 'yes', description: 'Session to run in' });
     return rows;
 }
@@ -1450,6 +1480,7 @@ function doModuleCheck(st, args, typed = 'check') {
     if (!m) return noCommand(typed);
     if (args.length) return args.every(w => PAIR.test(w)) ? withPairs(st, args, () => doModuleCheck(st, [], typed)) : notSent(args.filter(w => !PAIR.test(w)), fill(T.PICK_TARGET, { verb: 'check' }));
     if (rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
+    if (sessionChoices(st.view, st.mode).length) return refused(T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE);
     const offer = st.offers.find(o => o.action === 'confirm' && o.ids?.findingId === m.findingId);
     if (!offer) return checkedAgain(st, { finding: m.finding, row: m.row });
     return offerResult(st, offer);
@@ -1462,6 +1493,7 @@ function doRun(st, args, typed = 'run') {
     if (!m) return noCommand(typed, heldIds(st).length ? T.SELECT_NOTE : T.HOLD_NONE);
     if (args.length) return args.every(w => PAIR.test(w)) ? withPairs(st, args, () => doRun(st, [], typed)) : notSent(args.filter(w => !PAIR.test(w)), fill(T.PICK_TARGET, { verb: 'run' }));
     if (rhostsUnset(st)) return refused(T.RHOSTS_REQUIRED, T.RHOSTS_REQUIRED_NOTE);
+    if (sessionChoices(st.view, st.mode).length) return refused(T.SESSION_REQUIRED, T.SESSION_REQUIRED_NOTE);
     const offer = useOfferFor(st, m.attackId, m.findingId);
     if (!offer) return message(findingStatus(st, { finding: m.finding, row: m.row }));
     return offerResult(st, offer);
@@ -1792,7 +1824,14 @@ function doSet(st, args, typed = 'set') {
         if (out) return out;
     } else if (name === 'SESSION') {
         const n = Number(value);
-        if (!Number.isInteger(n) || !liveSession(st.view, String(n))) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(value) }));
+        const picked = Number.isInteger(n) ? liveSession(st.view, String(n)) : null;
+        if (!picked) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(value) }));
+        // A step-up runs from the session on its own machine, so no other number is taken
+        const own = isStepUp(m.finding, m.entry) && !rhostsUnset(st)
+            ? numberedSessions(st.view).find(e => !e.kept && e.row.id === m.row.id) : null;
+        if (own && picked.id !== own.row.id) {
+            return message(fill(T.SESSION_ELSEWHERE, { n, m: own.number, host: hostDnsName(st.view, own.row) || hostAddress(st.view, own.row) }));
+        }
         st.mode = { ...st.mode, session: String(n) };
     } else {
         st.mode = { ...st.mode, opts: { ...st.mode.opts, [name]: value } };

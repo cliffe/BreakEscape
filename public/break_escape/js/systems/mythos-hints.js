@@ -33,6 +33,9 @@ export const hintNoteKey = (kind, id) => `mythos-hint:${kind}:${id}`;
 export const freeLine = (line) => (/Nothing spent\.?\s*$/.test(line) ? line : `${line} ${HINT_LINES.nothingSpent}`);
 
 let busy = null;
+// The last message shown here (gameAlert's handle): the next one takes it down, or the newer answer waits
+// cut off under it. Nothing is lost, each answer is in the Notebook.
+let shown = null;
 /** A hint is under way: a second press does nothing until it ends. */
 export const hintBusy = () => busy !== null;
 
@@ -61,7 +64,10 @@ export async function askHint({ settings, kind, id, thing = 'this lock', here = 
 
 async function run({ settings, kind, id, thing, here, w, client, now }) {
     const name = settings.name;
-    const say = (text, whole = false) => w.gameAlert?.(String(text), 'info', name, whole ? 8000 : 6000, whole ? { whole: true } : {});
+    const say = (text, whole = false) => {
+        if (shown) w.removeNotification?.(shown);
+        shown = w.gameAlert?.(String(text), 'info', name, whole ? 8000 : 6000, whole ? { whole: true } : {}) || null;
+    };
     const failed = () => { say(fill('failed', { name })); return { status: 'failed' }; };
     const post = async (buy) => {
         try {

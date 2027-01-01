@@ -24,6 +24,7 @@ import { writeGlobal } from '../../systems/global-writer.js';
 import {
     TOKEN_COSTS, attackCost, tokensLeft, afterCharge, largestCost, canStart, canAttack, consoleLine, vulnsWord, fitsWord, fillLine, outKey, outLine, withTopUps, priceQuestion, tokensText
 } from './mythos.js';
+import { cardFindings, stepUpFindings, stepUpRuns, stepUpUntested, stepUpLeft, stepUpTest } from './mythos-step-up.js';
 
 // Tokens of an assistant with no global to keep them in: this page only, by name
 const MEMORY = new Map();
@@ -138,6 +139,8 @@ export function stillUnknown(row, checked = null) {
  * What is left for the assistant on this machine: the one answer behind the panel's button and line,
  * the room's glow, the tap's reply, the price and the run's opening. `{ state, unknown, open }`:
  *   'session'   a session is held: nothing to buy ("Already in"), whatever else is open there
+ *   'stepup'    a session is held as an ordinary user, and a mistake the player has found there has
+ *               an attack held (mythos-step-up.js); `runs` counts the tries
  *   'scan', 'service', 'untested'   something not known yet (stillUnknown, with the looked marks)
  *   'open'      a vulnerability still open with an attack held, nothing taken from it yet
  *   'nothing'   all known, and nothing open with an attack held: no button, no glow, no question
@@ -148,7 +151,7 @@ export function stillUnknown(row, checked = null) {
  * No win is needed for 'nothing', and an attack learnt later (a new view) brings the machine back.
  */
 export function whatLeft(settings, view, row, { workedBy = null, kindShown = null } = {}) {
-    if (row?.session) return { state: 'session', unknown: null, open: 0 };
+    if (row?.session) return stepUpLeft(settings, view, row, { workedBy, kindShown }) ?? { state: 'session', unknown: null, open: 0 };
     const unknown = unknownOn(settings, row);
     const ids = settings && row ? openLeftIds(settings, view, row, { workedBy, kindShown }) : [];
     const open = ids.filter(id => rowFindings(row).find(f => f.id === id)?.status === 'confirmed').length;
@@ -218,17 +221,22 @@ export function runPrice(settings, view, row, hostId, { workedBy = null, kindSho
     const left = assistantWallet(settings).left();
     const now = whatLeft(settings, view, row, { workedBy, kindShown });
     if (now.state === 'session' || idle(now.state)) return null;
-    const looking = owesLooking(settings, hostId, row);
+    const looking = owesLooking(settings, hostId, row, view, { workedBy, kindShown });
     if (!canStart(left, { looking })) return null;
+    if (now.state === 'stepup') return { most: Math.min(left, largestCost(now.runs, { started: !looking })), left, ...(looking ? { looking: true } : {}) };
     if (now.unknown) return { most: left, left, ...(looking ? { looking: true } : {}) };
     const runs = hailMaryRuns(view, row, { workedBy, kindShown }).filter(r => !hasGot(settings, hostId, r.findingId)).length;
     if (!runs) return null;
     return { most: Math.min(left, largestCost(runs, { started: true })), left };
 }
 
-/** Whether a run on this machine would have the looking to pay: not paid before, and something not known yet (whatLeft). */
-export function owesLooking(settings, hostId, row) {
+/**
+ * Whether a run on this machine would have the looking to pay: not paid before, and something not known
+ * yet (whatLeft). On a held machine with a step up, only a mistake still to be tested.
+ */
+export function owesLooking(settings, hostId, row, view = null, opts = {}) {
     if (!settings || lookedPaid(settings, hostId)) return false;
+    if (stepUpFindings(row, { view, workedBy: opts.workedBy }).length) return stepUpUntested(view, row, opts).length > 0;
     return unknownOn(settings, row) !== null;
 }
 
@@ -248,13 +256,13 @@ export function takeCast(footholdId) {
 export const machineName = (row) => row?.name || row?.hostname || 'that machine';
 
 /** The scene's run is over when the screen is closing or no longer live. */
-const goneFor = (scene) => () => !!(scene._reported || scene._ending || !scene.gameState?.isActive || scene.status !== 'ready');
+export const goneFor = (scene) => () => !!(scene._reported || scene._ending || !scene.gameState?.isActive || scene.status !== 'ready');
 
 /** The run's own moves carry `halted`: the scene turns away any other while a run is on. */
-const own = (scene, h) => { const gone = goneFor(scene); return { halted: () => h.stopped || gone() }; };
+export const own = (scene, h) => { const gone = goneFor(scene); return { halted: () => h.stopped || gone() }; };
 
 /** A move that went wrong: the player's Stop, a link no longer ready, or a request that failed. */
-const unreached = (scene, h) => (h.stopped ? 'stopped' : goneFor(scene)() ? 'inactive' : 'failed');
+export const unreached = (scene, h) => (h.stopped ? 'stopped' : goneFor(scene)() ? 'inactive' : 'failed');
 
 /** The tokens left, in the console's title bar while a run goes (the friendly view has its own). */
 function drawMeter(scene) {
@@ -285,10 +293,11 @@ function turnOf(key) {
  * A line the assistant says, into this foothold's log (the console and the friendly view's log panel).
  * `tail`: another line's key and vars, said in the same line (the ending and what it cost).
  */
-function say(scene, key, vars = {}, tail = null) {
+export function say(scene, key, vars = {}, tail = null) {
     if (!scene.assistant || scene._reported || scene._ending) return;
     const more = tail ? ` ${fillLine(tail.key, { name: scene.assistant.name, ...tail.vars }, turnOf(tail.key))}` : '';
-    const line = consoleLine(scene.assistant.name, key, vars, turnOf(key)) + more;
+    // A line that names the assistant itself is printed without the name in front
+    const line = (key === 'wonAdmin' ? fillLine(key, { name: scene.assistant.name, ...vars }) : consoleLine(scene.assistant.name, key, vars, turnOf(key))) + more;
     appendLine(logFor(scene.footholdId, { create: true }), [{ text: key === 'short' || key === 'out' ? withTopUps(scene.assistant, line) : line, cls: 'note' }]);
     scene.resyncTerminal?.();
     drawMeter(scene);
@@ -306,10 +315,10 @@ function serviceShown(row, findingId) {
 }
 
 /** Whether a move's request reached the server (a refusal did; a press turned away or a request with no answer did not). */
-const reached = (out) => !!out?.sent && out.answer !== null && out.answer !== undefined;
+export const reached = (out) => !!out?.sent && out.answer !== null && out.answer !== undefined;
 
 /** The wait between two steps, cut short by Stop. */
-function pause(scene, h) {
+export function pause(scene, h) {
     if (h.stopped) return Promise.resolve();
     return new Promise(resolve => {
         const timer = setTimeout(resolve, scene.hailGapMs);
@@ -503,19 +512,24 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     };
     // Vulnerabilities left out: refused for a need the view did not yet show, or with nothing to use
     const skip = new Set();
-    const seenNow = () => seenMachine(scene.terminalView(), rowId, scene.kindShown);
+    // A held machine with a step up on offer: its found mistakes alone (mythos-step-up.js), read from
+    // the view that keeps them (the Terminal's view takes them out), masked the same way
+    const held = assistant && rowAtStart?.session ? seenMachine(scene.view, rowId, scene.kindShown) : null;
+    const stepping = !!held?.row && whatLeft(assistant, held.view, held.row, { workedBy: scene.workedBy, kindShown: scene.kindShown }).state === 'stepup';
+    const seenNow = () => seenMachine(stepping ? scene.view : scene.terminalView(), rowId, scene.kindShown);
     const runsNow = () => {
         const { view, row } = seenNow();
         if (!row || !scene.allRows().some(r => r.id === rowId)) return [];
-        return hailMaryRuns(view, row, { workedBy: scene.workedBy, kindShown: scene.kindShown })
-            .filter(r => !skip.has(r.findingId) && !(assistant && hasGot(assistant, rowId, r.findingId)));
+        const runs = stepping ? stepUpRuns(view, row, { workedBy: scene.workedBy, kindShown: scene.kindShown })
+            : hailMaryRuns(view, row, { workedBy: scene.workedBy, kindShown: scene.kindShown });
+        return runs.filter(r => !skip.has(r.findingId) && !(assistant && hasGot(assistant, rowId, r.findingId)));
     };
     const key = (r) => JSON.stringify([r.findingId, r.attackId]);
     // Already in, or nothing left (whatLeft), comes before the tokens: there is nothing to buy
     const start = assistant && !rowAtStart?.session ? seenNow() : null;
     const before = start?.row ? whatLeft(assistant, start.view, start.row, { workedBy: scene.workedBy, kindShown: scene.kindShown }) : null;
     const taken = !!before && idle(before.state);
-    if (assistant && (rowAtStart?.session || taken)) {
+    if (assistant && ((rowAtStart?.session && !stepping) || taken)) {
         const vars = { machine: machineName(rowAtStart), need: before?.need };
         const said = !taken ? 'already' : before.state === 'waits' ? waitsKey(before.need) : 'taken';
         scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine(said, vars) };
@@ -523,7 +537,7 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
         scene.redraw();
         return 'already';
     }
-    const looking = !!assistant && owesLooking(assistant, rowId, rowAtStart);
+    const looking = !!assistant && owesLooking(assistant, rowId, held?.row || rowAtStart, held?.view, { workedBy: scene.workedBy, kindShown: scene.kindShown });
     if (assistant && !canStart(wallet.left(), { looking })) {
         const short = { left: wallet.left(), need: largestCost(1, { started: !looking }) };
         scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: outLine(assistant, short) };
@@ -549,7 +563,25 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     const listed = () => scene.allRows().some(r => r.id === rowId);
     let seen = !!rowAtStart;
     try {
-        if (assistant) {
+        if (stepping) {
+            const tested = await stepUpTest(scene, rowId, h, spend);
+            why = tested.why;
+            ending = tested.ending ?? ending;
+            if (!why) {
+                queue = runsNow();
+                h.total = queue.length;
+                saySkipped(scene, { id: rowId, findings: cardFindings(scene.allRows().find(r => r.id === rowId)) }, queue);
+                if (!queue.length) {
+                    const vars = { machine: machineName(rowAtStart) };
+                    say(scene, 'noStepUp', vars);
+                    ending = fillLine('noStepUp', vars);
+                    why = 'none';
+                } else {
+                    const open = new Set(queue.map(r => r.findingId)).size;
+                    say(scene, 'plan', { vulns: vulnsWord(open), fits: fitsWord(queue.length), tokens: tokensText(spent + largestCost(queue.length, { started: true })) });
+                }
+            }
+        } else if (assistant) {
             const found = await findAndScan(scene, rowId, h, spend);
             seen ||= listed();
             why = found.why || await lookOver(scene, rowId, h, spend);
@@ -650,8 +682,9 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     if (assistant) {
         const row = rowAtEnd;
         const tried = h.tried;
-        const won = grant === 'credential' ? 'wonSignIn' : grant === 'record' ? 'wonRecord' : 'won';
-        const line = { won, end: hadBefore ? 'nothingMore' : 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: capped ? 'capped' : wallet.left() > 0 ? 'short' : 'out' }[why];
+        const won = grant === 'credential' ? 'wonSignIn' : grant === 'record' ? 'wonRecord'
+            : stepping && h.last?.answer?.session?.access === 'admin' ? 'wonAdmin' : 'won';
+        const line = { won, end: hadBefore || stepping ? 'nothingMore' : 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: capped ? 'capped' : wallet.left() > 0 ? 'short' : 'out' }[why];
         // The ending and what the run cost, in one line; a line that already says what is left stands alone
         const cost = spent ? { key: why === 'won' ? 'spentWon' : 'spent', vars: { spent: tokensText(spent), left: tokensText(wallet.left()) } } : null;
         const alone = line === 'short' || line === 'out';
@@ -662,7 +695,8 @@ export async function runHail(scene, rowId, { cap = null } = {}) {
     const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;
     // "Stopped." is the player's own Stop; any other ending says what happened
     const last = h.last;
-    const said = why === 'end' ? (hadBefore ? 'Nothing more got in.' : 'Not compromised.')
+    // A held machine is already compromised: a step up that fails says only that nothing more got in
+    const said = why === 'end' ? (hadBefore || stepping ? 'Nothing more got in.' : 'Not compromised.')
         : why === 'stopped' ? 'Stopped.'
         : why === 'refused' ? refusalText(last?.answer?.reason)
         : why === 'failed' ? (last?.sent && !last.answer ? refusalText('no_answer') : h.tried || !assistant ? 'The attack could not be sent.' : 'The request could not be sent.')

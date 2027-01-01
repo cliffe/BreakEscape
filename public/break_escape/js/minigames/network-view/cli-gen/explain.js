@@ -30,7 +30,7 @@ const MAX_TEXT = 600;
 const WEIGHTS = Object.freeze({
     3: ['state-likely', 'state-vulnerable', 'state-not', 'state-fixed', 'fail-bad-config', 'fail-unreachable', 'fail-not-vulnerable',
         'fail-no-access', 'fail-no-target', 'fail-disconnected', 'fail-unknown', 'session-link', 'check-vulnerable', 'check-not',
-        'host-down', 'denied', 'win-denied'],
+        'host-down', 'denied', 'win-denied', 'step-run', 'step-admin', 'step-already'],
     2: ['port-filtered', 'port-open', 'head-version', 'head-plain', 'vuln-head'],
     0: ['mac', 'service-info', 'risk', 'ids', 'mark-info', 'mark-good', 'mark-bad', 'prompt-user', 'prompt-root', 'background']
 });
@@ -151,6 +151,15 @@ export const RULES = Object.freeze([
     rule('sessions-head', /^Id\s+Name\s+Type\s+Information\s+Connection$/,
         'Sessions: each row is a session you hold, where sessions -i and its Id opens it and Type says which system it runs on.',
         ['Id', 'Type', 'Information', 'Connection', 'shell linux', 'shell windows']),
+    rule('step-run', /^\[\*\] Running against session \d+ \(.+\)$/,
+        'Running against session: the module works from inside a session you already hold on that machine, so it needs no address or port.',
+        ['[*] Running against session <n> (<who> @ <host>)'], 'mark'),
+    rule('step-admin', /^\[\+\] Session \d+ is now an admin session \(.+\)$/,
+        'Admin session: the same machine, now with administrator rights. Going from an ordinary account to an admin one is called privilege escalation.',
+        ['[+] Session <n> is now an admin session (<who> @ <host>)'], 'mark'),
+    rule('step-already', /^\[\*\] Session \d+ is already an admin session \(.+\)$/,
+        'Admin session: you already have administrator rights on that machine through this session, so running this again changes nothing.',
+        ['[*] Session <n> is already an admin session (<who> @ <host>)'], 'mark'),
     rule('mark-info', /^\[\*\] /,
         '[*]: a status line, saying what the tool is doing or saw, not whether it worked; look for [+] or [-] for that.',
         ['[*] <host>:<port> - Checking whether <alias> is real', '[*] <host>:<port> - Running <module>', '[*] Reading the credentials store...',

@@ -212,6 +212,21 @@ test('hostile text from the server stays text: as a string in the toast, escaped
     assert.ok(html.includes('&lt;img'));
 });
 
+test('a second answer takes the first one down, and both stay in the Notebook', async () => {
+    const p = page({ quote: { success: true, cost: 0, bought: false, line: FREE } });
+    const order = [];
+    let n = 0;
+    window.gameAlert = () => { n += 1; order.push(`up ${n}`); return { n }; };
+    window.removeNotification = (h) => order.push(`down ${h.n}`);
+    try {
+        await p.ask();
+        order.length = 0; // whatever an earlier test left up
+        await p.ask({ id: 'safe2', thing: 'the other safe' });
+        assert.deepEqual(order, ['down 1', 'up 2']);
+        assert.deepEqual(window.gameState.notes.map((x) => x.key).sort(), ['mythos-hint:object:safe1', 'mythos-hint:object:safe2']);
+    } finally { delete window.removeNotification; }
+});
+
 test('a mission without the assistant never sends the request', async () => {
     const sent = [];
     window.ApiClient = { mythosHint: async (...a) => { sent.push(a); return { success: true, cost: 0, line: 'x' }; } };
