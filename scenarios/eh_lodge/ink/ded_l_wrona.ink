@@ -77,6 +77,7 @@ VAR lodge_fav_wrona_yes = false // the player agreed to free the storm bar
 VAR lodge_fav_wrona_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_wrona_done = false // the bar was freed (scenario, at the door, only before the hand-in)
 VAR lodge_fav_wrona_tool = false // his tool was given (set on the give line)
+VAR lodge_fav_wrona_forfeit = false // the piece went in with the bar still stuck: no tool, for good
 VAR lodge_fav_door_open = false // the sea steps door stands open
 VAR wrona_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR wrona_gift_given = false // NPC-local: the harbour lamp's give has run (the hub catches up after an early close)
@@ -216,7 +217,8 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed and not lodge_fav_wrona_yes and not lodge_fav_wrona_no} [About the sea door bar. #kind:help] -> wrona_fav_back
 + {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [I've found what you asked for. #kind:show] -> wrona_relic_give
 + {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [Where should I look for it? #kind:ask] -> wrona_where
-+ {not wrona_done() and pq_ded_l_wrona_handed and lodge_fav_wrona_done and not lodge_fav_wrona_tool} [Did you have something for me? #kind:ask] -> wrona_fav_tool
++ {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed and lodge_fav_wrona_no and not lodge_fav_wrona_yes} [About that job: I'll do it after all. #kind:help] -> wrona_fav_yes
++ {not wrona_done() and pq_ded_l_wrona_handed and lodge_fav_wrona_done and not lodge_fav_wrona_tool and not lodge_fav_wrona_forfeit} [Did you have something for me? #kind:ask] -> wrona_fav_tool
 + {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona #needs_reason:needs_mark] -> wrona_mark
 + {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
 + [I'll leave you in peace. #kind:leave]
@@ -514,6 +516,11 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
     ~ wrona_gift_given = true
     #give_item:lamp:lodge_harbour_lamp
 }
+// Handed in with the bar still stuck: the tool is gone for good (a scenario trigger sets this too, after an early close).
+{ pq_ded_l_wrona_handed and not lodge_fav_wrona_done:
+    ~ lodge_fav_wrona_forfeit = true
+    #set_global:lodge_fav_wrona_forfeit:true
+}
 // The tool first, the same for both roles, so closing on the thanks can't lose it (later calls then skip).
 { pq_ded_l_wrona_handed:
     -> wrona_fav_tool_line ->
@@ -573,15 +580,22 @@ Narrator: If Wrona's one of them, you'll have opened the sea door for them.
 
 === wrona_fav_choices ===
 * [I'll free it for you. #kind:help]
-    ~ lodge_fav_wrona_yes = true
-    -> fav_row_wrona(pq_ded_l_wrona_wants) ->
-    Tomasz Wrona: Good. Lean on it. It will go. #set_global:lodge_fav_wrona_yes:true
+    -> wrona_fav_yes
 * [No, not that door. #kind:say]
     ~ lodge_fav_wrona_no = true
+    -> fav_row_wrona(pq_ded_l_wrona_wants) ->
     Tomasz Wrona: As you like. If you find the piece, I still want it. #set_global:lodge_fav_wrona_no:true
 + [Let me think about it. #kind:say]
     Tomasz Wrona: Think, then. I am not going anywhere.
 - -> hub.topics
+
+// Yes, at the offer or later from the hub after a no (until the piece is handed in).
+=== wrona_fav_yes ===
+~ lodge_fav_wrona_yes = true
+~ lodge_fav_wrona_no = false
+-> fav_row_wrona(pq_ded_l_wrona_wants) ->
+Tomasz Wrona: Good. Lean on it. It will go. #set_global:lodge_fav_wrona_yes:true #set_global:lodge_fav_wrona_no:false
+-> hub.topics
 
 === wrona_fav_back ===
 { not wrona_fav_heard: -> wrona_fav_offer }
@@ -591,7 +605,7 @@ Tomasz Wrona: So. The bar on the sea door. Same as before.
 // The tool line (A: picks, B: the Examiner's flask). Only if the bar was freed before the hand-in; once only.
 // The give tag and the global sit on the one line, so an early close after it keeps the gift.
 === wrona_fav_tool_line ===
-{ lodge_fav_wrona_done and not lodge_fav_wrona_tool:
+{ lodge_fav_wrona_done and not lodge_fav_wrona_tool and not lodge_fav_wrona_forfeit:
     ~ lodge_fav_wrona_tool = true
     { player_role == "examiner":
         Tomasz Wrona: The flask. Drink it slowly. #give_item:drink_can_hip_flask:lodge_flask_wrona #set_global:lodge_fav_wrona_tool:true
