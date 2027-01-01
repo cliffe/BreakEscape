@@ -194,7 +194,7 @@ end
       "text": "The water went down tonight, all of it, all at once. Stone came up out of the basin: steps, and walls at angles I can't draw. Nothing on the chart. The first step is as high as my waist. I don't believe people cut them." },
     { "type": "text_file", "id": "station_log_3", "name": "log_0313.txt", "takeable": false, "readable": true, "observations": "The last one.",
       "text": "There's a door at the top of the steps. It's taller than the mast. Tonight I heard it move, a long slow grinding. I'm taking the boat at first light. If you read this, don't go up the steps." },
-    { "type": "text_file", "id": "station_survey_plot", "name": "survey_plot_MBELL.txt", "takeable": true, "readable": true, "observations": "A survey plot the Skerry's laptop synced to the camp.",
+    { "type": "text_file", "id": "station_survey_plot", "name": "survey_plot_MBELL.txt", "takeable": true, "readable": true, "observations": "A survey plot the survey laptop synced to the camp. Copy it to keep it.",
       "revealsFacts": ["r_bell_mark"],
       "text": "Survey plot, M. Bell. Received from the survey laptop's sync, 02:14. Sent by the laptop, not by hand." }
   ] } },
@@ -1085,13 +1085,13 @@ v_mast_logger_lock = {
           'summary' => 'The admin page still takes the sign-in the logger came with from its maker.',
           'grants' => { 'session' => { 'account' => 'mast_logger_svc', 'access' => 'user' } } },
         { 'id' => 'old_admin', 'class' => 'unpatched', 'severity' => 'medium',
-          'summary' => "The scan found admin page version 2.0 here. The maker's notes for 2.1 list a hole that let callers skip the sign-in.",
-          'grants' => { 'session' => { 'account' => 'mast_logger_svc', 'access' => 'user' } } }
+          'summary' => "The scan found admin page version 2.0 here. The maker's notes list a hole, fixed in 2.1, that let callers skip the sign-in.",
+          'grants' => { 'session' => { 'account' => 'mast_logger_svc','access' => 'user' } } }
       ],
       'decoys' => [
         { 'id' => 'plain_admin', 'class' => 'cleartext', 'severity' => 'medium',
           'summary' => 'A password typed into the admin page may cross the network unprotected.',
-          'falseBecause' => 'The admin page only answers over an encrypted connection, so nothing typed into it can be read off the wire.' }
+          'falseBecause' => 'Nobody is signing in to the logger, so there is no typed password crossing the network for you to catch.' }
       ] }
   ]
 }
