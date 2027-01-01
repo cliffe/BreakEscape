@@ -47,7 +47,7 @@ export function planRange(view, args) {
     return {
         lines: startedNow(view),
         steps: [
-            ...hosts.map(hostId => ({ hostId, typed })),
+            ...hosts.map((hostId, i) => ({ hostId, typed, before: i, of: hosts.length })),
             { done: { size, at: nowMs() } }
         ]
     };

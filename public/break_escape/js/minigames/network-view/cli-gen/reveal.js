@@ -71,6 +71,7 @@ export class Reveal {
         this.timers = timers;
         this.onStep = onStep;
         this.onDone = onDone;
+        this.range = null; // { done, total } hosts of the range scan the last request is part of
         this.now = null; // { log, action, hidden, total, reports, elapsed, gap, timer }
         this.out = new Set(); // scans sent and not yet answered
     }
@@ -142,9 +143,12 @@ export class Reveal {
         const r = this.now;
         if (!r) return;
         const sweep = r.action === 'sweep';
-        const up = sweep ? r.reports : 1;
-        const text = `Stats: ${clock(r.elapsed)} elapsed; ${sweep ? r.reports : 0} hosts completed (${up} up), `
-            + `${sweep ? Math.max(0, r.total - r.reports) : 1} undergoing ${SCAN_TYPES[r.action]}`;
+        const range = r.action === 'scan' ? this.range : null;
+        const done = sweep ? r.reports : range?.done ?? 0;
+        const up = sweep ? r.reports : range?.total ?? 1;
+        const left = sweep ? Math.max(0, r.total - r.reports) : up - done;
+        const text = `Stats: ${clock(r.elapsed)} elapsed; ${done} hosts completed (${up} up), `
+            + `${left} undergoing ${SCAN_TYPES[r.action]}`;
         const at = r.log.lines.indexOf(r.hidden[0]);
         if (at >= 0) r.log.lines.splice(at, 0, [{ text }]);
         this.onStep?.();

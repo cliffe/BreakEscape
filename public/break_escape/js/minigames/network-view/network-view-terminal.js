@@ -790,6 +790,7 @@ export class TerminalRenderer {
             for (const l of next.lines || []) appendLine(log, l);
             if (next.offer) {
                 if (this.ctx) withTyped(next.offer, { ...step.typed, range: true }, () => this._send(next.offer, ''));
+                this.reveal.range = { done: step.before, total: step.of };
                 return;
             }
         }
@@ -799,6 +800,7 @@ export class TerminalRenderer {
     /** `ctx.perform`, and while the promise it returns is unsettled (a request out) typed lines wait. */
     _send(offer, echo, ...rest) {
         if (!this.ctx) return undefined;
+        this.reveal.range = null; // a range step sets it again
         let out;
         // Ctrl+C on a scan still out: the typed lines stop waiting for it (`hold`, its wait; other requests still count)
         let hold = null;

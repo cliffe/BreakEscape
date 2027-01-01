@@ -409,3 +409,15 @@ test('a range report says Service detection once, before Nmap done', async () =>
     assert.equal(count(lines, /^Service detection performed\./), 1, lines.join('\n'));
     assert.match(lines[lines.findIndex(l => /^Nmap done/.test(l)) - 1], /^Service detection performed\./);
 });
+
+test('Stats during a range counts the range\'s hosts', async () => {
+    const t = ranging();
+    t.enter(`nmap -sV ${RANGE}`);
+    await t.answer(0, { draw: false });
+    t.enter('');
+    assert.ok(has(t.lines(), /^Stats: .* 0 hosts completed \(3 up\), 3 undergoing Service Scan/), t.lines().join('\n'));
+    run(t);
+    await t.answer(1, { draw: false });
+    t.enter('');
+    assert.ok(has(t.lines(), /^Stats: .* 2 hosts completed \(3 up\), 1 undergoing Service Scan/), t.lines().join('\n'));
+});
