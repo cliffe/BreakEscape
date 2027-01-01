@@ -211,6 +211,11 @@ for (const step of route.steps) {
     const line = last.lines.find((t) => speakerOf(t) === step.newLine);
     check(!!line && !seenFirstLines.has(line), `first ${step.newLine} line is new`);
     seenFirstLines.add(line);
+  } else if (step.said || step.notSaid) {
+    // Text checks on the last talk's lines: said, every fragment is in some line; notSaid, none is in any line.
+    const has = (x) => last.lines.some((t) => t.toLowerCase().includes(x.toLowerCase()));
+    for (const x of [].concat(step.said || [])) check(has(x), `said: "${x}"`);
+    for (const x of [].concat(step.notSaid || [])) check(!has(x), `not said: "${x}"`);
   } else if (step.choiceCount !== undefined) {
     const got = last.story.currentChoices.length; check(got === step.choiceCount, `${got} choice(s) waiting (expected ${step.choiceCount})`);
   } else if (step.offered || step.notOffered) {

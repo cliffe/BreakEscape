@@ -23,7 +23,8 @@
   {"set":{"pq_v_samira_handed":false,"v_log_given":false,"v_sq_samira_fixed":false}},
   {"talk":"samira","reload":"wipe"},
   {"talk":"samira","picks":["I found your"]},
-  {"lines":{"*":6}},
+  {"lines":{"*":7}},
+  {"said":["you've got there"]},
   {"expect":{"samira_told":true}},
   {"tags":{"give_item:rogue_ap:kit_rogue_ap":2,"give_item:capture_log:v_reward_capture_log":2,"complete_task:v_favour_samira":2}},
 
@@ -75,7 +76,8 @@
   {"set":{"pq_v_rhys_handed":false,"v_sq_rhys_fixed":false,"v_sq_rhys_open":true}},
   {"talk":"rhys","reload":"wipe"},
   {"talk":"rhys","picks":["I found your"]},
-  {"lines":{"*":5}},
+  {"lines":{"*":6}},
+  {"said":["you've got there"]},
   {"expect":{"rhys_told":true}},
   {"tags":{"give_item:notes:v_reward_mythos":2,"complete_task:v_favour_rhys":2}},
 
@@ -100,7 +102,8 @@
   {"set":{"pq_v_colin_handed":false,"v_sq_colin_fixed":false}},
   {"talk":"colin","reload":"wipe"},
   {"talk":"colin","picks":["I found your"]},
-  {"lines":{"*":5}},
+  {"lines":{"*":6}},
+  {"said":["you've got there"]},
   {"expect":{"colin_told":true}},
   {"tags":{"give_item:lockpick:v_reward_pick":2,"complete_task:v_favour_colin":2}},
 
