@@ -3802,7 +3802,7 @@
           "contents": [
             {
               "type": "text_file", "id": "lodge_saltgate_visit_sheet", "name": "saltgate_visit.txt", "takeable": true, "readable": true,
-              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service (port 9090) left on for the nightly job.\nSigned for: K. Mensah. Engineer: signature illegible.",
+              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service (port 18090) left on for the nightly job.\nSigned for: K. Mensah. Engineer: signature illegible.",
               "observations": "A job sheet the alarm engineer saved on the bar PC.",
               "onRead": { "setVariable": { "lodge_saltgate_sheet_read": true } }
             }
@@ -5828,7 +5828,7 @@
                 and says it needs a sign-in first. Slice 2b: the step up signs in as lodge_doorctl_admin, whose profile
                 (accountProfiles.lodge_doorctl_admin_files) shows only to that admin session. %>
             {
-              "name": "maint_jobs", "label": "Maintenance jobs", "port": 9090, "product": "Latchwell Maintenance", "version": "1.4",
+              "name": "maint_jobs", "label": "Maintenance jobs", "port": 18090, "product": "Latchwell Maintenance", "version": "1.4",
               "weaknesses": [
                 { "id": "editable_job", "class": "misconfig", "family": "maint_job", "severity": "medium",
                   "summary": "The nightly job runs as admin, and any signed-in user can change it.",
@@ -9291,7 +9291,7 @@ CREDITS
       "options": [
         { "id": "firmware", "label": "The old firmware: it means the ordinary login on the sheet already counts as admin.", "reply": "The sheet says the firmware is old, and still calls that login an ordinary user, not admin." },
         { "id": "editable", "label": "The job itself: it may run as admin and still let an ordinary login change it.", "reply": "Yes. A job that runs as admin does whatever it says, so whoever can edit it has admin." },
-        { "id": "port", "label": "The open port: 9090 answers on the office network, so whoever reaches it is admin.", "reply": "Reaching a service gives you no rights on it. You would still be signed in as an ordinary user, or not at all." }
+        { "id": "port", "label": "The open port: 18090 answers on the office network, so whoever reaches it is admin.", "reply": "Reaching a service gives you no rights on it. You would still be signed in as an ordinary user, or not at all." }
       ],
       "answer": "editable",
       "lookAgain": "What kind of login does the sheet give, and what might the jobs service let that login do? Testing the controller's findings tells you more.",
