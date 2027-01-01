@@ -1459,18 +1459,18 @@ v_keylog = lambda do |json|
   JSON.generate(h)
 end
 # RF3 R2: Ingrid's open screen, LAST on her record (after v_keylog). The same rows whoever is guilty. She says she's off
-# as she goes (in the room only); a warning comes 20 s before the 90 s idle lock, re-checked when it fires, so it says
-# nothing once she is back or the screen has locked. Back at a screen that locked, she types her login, so a keylogger
-# on the lead catches it (the same catch as asking her). A reload ends a claimed session and clears the flag.
+# when she goes out for air (in the room only, twice at most), and says she's back as she sits down, which is what closes
+# the player's session. Back at a screen that locked, she types her login, so a keylogger on the lead catches it (the
+# same catch as asking her). A reload ends a claimed session and clears the flag.
 v_open_screen = lambda do |json|
   h = JSON.parse(json)
   h['eventMappings'] = (h['eventMappings'] || []) + [
     { 'eventPattern' => 'workstation_owner_left:bridge_pc', 'condition' => 'data.screenLocked === false', 'cooldown' => 0,
-      'barkInRoomOnly' => true, 'bark' => 'Back in a minute.', 'setGlobal' => { 'r_bridge_open' => true } },
-    { 'eventPattern' => 'workstation_owner_left:bridge_pc',
-      'condition' => 'data.screenLocked === false && globalVars.r_bridge_open === true',
-      'cooldown' => 0, 'delayMs' => 70_000, 'fireDuringMinigame' => true,
-      'actions' => [{ 'type' => 'hint', 'title' => 'Bridge PC', 'message' => "The bridge PC's screen locks in about twenty seconds." }] },
+      'setGlobal' => { 'r_bridge_open' => true } },
+    { 'eventPattern' => 'npc_left_post:solheim', 'condition' => "data.need === 'fresh_air'", 'cooldown' => 0, 'maxTriggers' => 2,
+      'barkInRoomOnly' => true, 'bark' => 'Back in a minute.' },
+    { 'eventPattern' => 'workstation_owner_returned:bridge_pc', 'condition' => 'globalVars.r_bridge_open === true',
+      'cooldown' => 60_000, 'overMinigame' => true, 'barkInRoomOnly' => true, 'bark' => "I'm back. I need my screen." },
     { 'eventPattern' => 'workstation_owner_returned:bridge_pc', 'cooldown' => 0, 'setGlobal' => { 'r_bridge_open' => false } },
     { 'eventPattern' => 'workstation_owner_returned:bridge_pc',
       'condition' => 'data.wasLocked === true && globalVars.r_bridge_pc_bugged === true && globalVars.r_bridge_pc_captured !== true',
