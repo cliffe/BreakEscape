@@ -347,22 +347,19 @@
               "id": "conference_room_m01_conf_screen_2",
               "name": "Presentation screen",
               "type": "m01_conf_screen",
-              "takeable": false,
-              "observations": "A slide with a red logo beside a bar chart that rises from left to right."
+              "takeable": false
             },
             {
               "id": "conference_room_m01_conf_whiteboard_3",
               "name": "Whiteboard",
               "type": "m01_conf_whiteboard",
-              "takeable": false,
-              "observations": "A whiteboard with sketches, a line graph and sticky notes."
+              "takeable": false
             },
             {
               "id": "conference_room_m01_conf_clock_4",
               "name": "Wall clock",
               "type": "m01_conf_clock",
-              "takeable": false,
-              "observations": "A round white clock with black hands and a red second hand."
+              "takeable": false
             }
           ],
           "lighting": {
@@ -606,15 +603,13 @@
               "id": "derek_office_m01_art_print_6",
               "name": "Art Print",
               "type": "m01_art_print",
-              "takeable": false,
-              "observations": "An abstract print, a coral disc over charcoal. Signed by nobody."
+              "takeable": false
             },
             {
               "id": "derek_office_m01_brass_lamp_7",
               "name": "Brass Lamp",
               "type": "m01_brass_lamp",
-              "takeable": false,
-              "observations": "A heavy brass lamp. He's left it on."
+              "takeable": false
             }
           ],
           "lighting": {
@@ -1627,8 +1622,7 @@
                 "x": 3.96,
                 "y": 0.5
               },
-              "takeable": false,
-              "observations": "Marketing textbooks and old award brochures. Most of the spines have never been cracked."
+              "takeable": false
             },
             {
               "id": "main_office_area_bin_7",
