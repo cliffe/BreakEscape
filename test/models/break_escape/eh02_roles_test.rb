@@ -317,7 +317,8 @@ module BreakEscape
       assert_equal [%w[v_samira_mail_bugged true]], sets.map { |a| [a['key'], a['value'].to_s] }
       assert_equal 'login', object('samira_mail')['lockType']
       assert_nil object('samira_mail_bug')['lockType']
-      assert_equal 'v_samira_mail_captured', object('samira_mail_capture')['revealOnGlobal']
+      catches = npc('v_samira')['eventMappings'].select { |m| m.dig('addCapture', 'targetId') == 'samira_mail' }
+      assert_equal ['global_variable_changed:v_samira_mail_captured'], catches.map { |m| m['eventPattern'] }
       samira = ink('v_samira')
       assert_ink(/\{v_samira_mail_bugged and not v_samira_mail_captured[^}]*\} \[[^\]]+\]\n\s+-> check_mail/, samira)
       assert_ink(/=== check_mail ===\n~ v_samira_mail_captured = true/, samira)
