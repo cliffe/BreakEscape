@@ -130,18 +130,19 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 + {pq_v_rhys_handed and v_sq_rhys_done and not rhys_reward_got} [You mentioned something for me? #kind:ask]
     -> rhys_gift ->
     -> hub.topics
-+ {pq_v_rhys_wants == "" and not pq_v_rhys_handed} [Anything I can find for you? #kind:help]
+// After a lost fight nothing can be handed to him, so none of the asking or handing shows.
++ {pq_v_rhys_wants == "" and not pq_v_rhys_handed and not pq_v_rhys_lost} [Anything I can find for you? #kind:help]
     -> relic_ask
 // His favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
-+ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and not pq_v_rhys_ready and not v_sq_rhys_yes and not v_sq_rhys_no} [Need a hand with anything? #kind:help]
++ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and not pq_v_rhys_ready and not v_sq_rhys_yes and not v_sq_rhys_no and not pq_v_rhys_lost} [Need a hand with anything? #kind:help]
     -> favour_ask
 // A no can be taken back until the hand-in.
-+ {v_sq_rhys_no and not v_sq_rhys_yes and not pq_v_rhys_handed} [I'll unbar the fire door and wedge it for you. #kind:say]
++ {v_sq_rhys_no and not v_sq_rhys_yes and not pq_v_rhys_handed and not pq_v_rhys_lost} [I'll unbar the fire door and wedge it for you. #kind:say]
     ~ v_sq_rhys_yes = true
     ~ v_sq_rhys_no = false
     Rhys Morgan: Legend. Third landing, right at the end. Mind the rain. #unlock_task:v_favour_rhys
     -> hub
-+ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready} [I found your {relic_name()}. #kind:show]
++ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready and not pq_v_rhys_lost} [I found your {relic_name()}. #kind:show]
     -> hand_in
 * [{tc_mark_v_rhys: About the photos of the locks|About something you found} #kind:show #needs:tc_mark_v_rhys]
     -> mark_talk
@@ -214,6 +215,8 @@ If Rhys is one of them, I've opened the back stairs to whatever comes up off the
 // The hand-in choice: his favour first if it was never answered, a nudge if the door is still barred, else the hand-in.
 === hand_in ===
 {
+- pq_v_rhys_lost:
+    -> keep_it
 - not v_sq_rhys_yes and not v_sq_rhys_no:
     -> favour_ask
 - v_sq_rhys_yes and not v_sq_rhys_done:
@@ -243,7 +246,11 @@ Rhys Morgan: No way, is that it? #quest:v_rhys
 - pq_v_rhys_handed:
     -> quest_thanks ->
     {pq_v_rhys_revealed: -> quest_revealed}
-    Rhys Morgan: Got my shot. This goes zipped in my camera bag, where nobody else can get at it.
+    {v_sq_rhys_done:
+        Rhys Morgan: Got my shot. This goes zipped in my camera bag, where nobody else can get at it.
+    - else:
+        Rhys Morgan: No photo, then. This goes zipped in my camera bag, where nobody else can get at it.
+    }
     {v_sq_rhys_open:
         ~ v_sq_rhys_fixed = true
         ~ v_sq_rhys_open = false
@@ -256,8 +263,14 @@ Rhys Morgan: No way, is that it? #quest:v_rhys
 }
 -> hub
 
+// "accused": a fight was started with him, so the server takes nothing more. Anything else can be tried again.
 === quest_refused ===
-Rhys Morgan: Actually, keep it a minute; my hands are full.
+{pq_v_rhys_refused == "accused": -> keep_it}
+Narrator: That didn't go through. Try again in a moment.
+-> hub
+
+=== keep_it ===
+Rhys Morgan: After that? Keep it. I'm done doing deals with you.
 -> hub
 
 === quest_thanks ===
@@ -280,7 +293,7 @@ Rhys Morgan: Actually, keep it a minute; my hands are full.
 // The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 // The tag matches the reward while v_favour_mythos is on (scenario.json.erb).
 === rhys_gift ===
-Rhys Morgan: There you go: 1,400 Mythos tokens. It's on the agency. #give_item:notes:v_reward_mythos #complete_task:v_favour_rhys
+Rhys Morgan: There you go: 1,400 Mythos tokens. It's on the agency. #give_item:notes:v_reward_mythos #unlock_task:v_favour_rhys #complete_task:v_favour_rhys
 ~ rhys_reward_got = true
 ->->
 
