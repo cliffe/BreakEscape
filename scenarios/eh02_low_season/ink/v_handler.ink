@@ -228,27 +228,11 @@ Handler: Get down to the promenade. From the lobby, go east along the landings. 
     ~ caught += 1
 }
 ~ temp left = v_standing_n + pq_altar_waves
-{
-- village_grade == "":
+{ village_grade == "":
     Handler: You're out. Keep walking.
     -> debrief_warning
-- caught == 0 and v_wronged_n == 0:
-    Handler: You didn't knock anyone out, so every cultist is still free.
-- caught == 0:
-    Handler: You didn't catch any of the cultists.
-- left == 0 and caught == 1:
-    Handler: You caught the only cultist.
-- left == 0 and caught == 2:
-    Handler: You caught both cultists.
-- left == 0:
-    Handler: You caught all three cultists.
-- caught == 1 and left == 1:
-    Handler: You caught one of the two cultists.
-- caught == 1:
-    Handler: You caught one of the three cultists.
-- else:
-    Handler: You caught two of the three cultists.
 }
+// How the night went comes first, so a lost night never opens on who was caught.
 {
 - v_wronged_n == 0 and v_rite_stopped:
     Handler: Nobody innocent was hurt, and you've stopped the rite.
@@ -268,6 +252,24 @@ Handler: Get down to the promenade. From the lobby, go east along the landings. 
     Handler: You knocked out at least three innocent guests. You've stopped the rite.
 - else:
     Handler: You knocked out at least three innocent guests. The rite went ahead.
+}
+{
+- caught == 0 and v_wronged_n == 0:
+    Handler: You didn't knock anyone out, so every cultist is still free.
+- caught == 0:
+    Handler: You didn't catch any of the cultists.
+- left == 0 and caught == 1:
+    Handler: You caught the only cultist.
+- left == 0 and caught == 2:
+    Handler: You caught both cultists.
+- left == 0:
+    Handler: You caught all three cultists.
+- caught == 1 and left == 1:
+    Handler: You caught one of the two cultists.
+- caught == 1:
+    Handler: You caught one of the three cultists.
+- else:
+    Handler: You caught two of the three cultists.
 }
 -> debrief_warning
 

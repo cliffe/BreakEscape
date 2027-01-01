@@ -149,7 +149,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 - v_sq_samira_done:
     Samira Haddad: Round's off? Bless you, love. Any luck with the other thing I asked for?
 - pq_v_samira_wants != "":
-    Samira Haddad: Still looking for it, love?
+    Samira Haddad: Have you found me that keepsake yet, love?
 - else:
     Samira Haddad: {&Oh, you're back, love.|Hello again.|What can I do for you?}
 }
