@@ -130,6 +130,24 @@ module BreakEscape
       response.status
     end
 
+    # Not a thank-you: the key Conor hands over when asked in the captain's name (s_conor.ink, Con Artist), so it has no
+    # hand-in rule. Everything else a guest holds must wait for the hand-in.
+    ASKED_FOR = { 'conor' => %w[conor_toolbox_key] }.freeze
+
+    # [thank-yous, handed over when asked]
+    def split_gifts(id, held)
+      asked, owed = held.partition { |i| ASKED_FOR.fetch(id, []).include?(i['id']) }
+      assert_equal ASKED_FOR.fetch(id, []), asked.map { |i| i['id'] }, "#{id}: what is handed over when asked"
+      assert asked.all? { |i| i['type'] == 'key' && !i.key?('giveRequires') }, "#{id}: asked-for item"
+      assert_not_empty owed, "#{id} has no thank-you"
+      [owed, asked]
+    end
+
+    def assert_in_bag_once(items)
+      bag = @game.reload.player_state['inventory'].to_a.map { |i| i['id'] }
+      items.each { |item| assert_equal 1, bag.count(item['id']), "#{item['id']} is not in the bag exactly once" }
+    end
+
     # Every hash in a response body that carries this id.
     def served(node, id)
       case node
@@ -144,53 +162,67 @@ module BreakEscape
         stand_by(id)
         room_id, npc = npc_entry(id)
         gifts = npc['itemsHeld'].to_a
-        assert_not_empty gifts, id
+        owed, asked = split_gifts(id, gifts)
         get room_game_url(@game, room_id: room_id)
         assert_equal 200, response.status
         gifts.each do |item|
           copies = served(response.parsed_body, item['id'])
           assert_not_empty copies, "#{item['id']} is not in the room data"
-          assert copies.all? { |c| c['giveRequires'] == true }, "#{item['id']}: the room data carries the rule itself"
+          if asked.include?(item)
+            assert copies.none? { |c| c.key?('giveRequires') }, "#{item['id']}: the room data gives it a rule"
+          else
+            assert copies.all? { |c| c['giveRequires'] == true }, "#{item['id']}: the room data carries the rule itself"
+          end
         end
 
         # A client sync cannot set the hand-in.
         put sync_state_game_url(@game), params: { globalVariables: { "pq_#{id}_handed" => true } }, as: :json
         stand_by(id)
-        gifts.each { |item| refute_equal 200, claim(id, item), "#{item['id']} was given before the hand-in" }
+        owed.each { |item| refute_equal 200, claim(id, item), "#{item['id']} was given before the hand-in" }
         held = @game.reload.player_state['inventory'].to_a.map { |i| i['id'] }
-        assert_empty held & gifts.map { |i| i['id'] }, id
+        assert_empty held & owed.map { |i| i['id'] }, id
+        asked.each do |item|
+          assert_equal 200, claim(id, item), "#{item['id']} was refused when asked for"
+          claim(id, item)
+        end
+        assert_in_bag_once(asked)
 
         # As the engine records a hand-in.
         state = @game.player_state.deep_dup
         (state['globalVariables'] ||= {})["pq_#{id}_handed"] = true
         @game.update!(player_state: state)
-        gifts.each { |item| assert_equal 200, claim(id, item), "#{item['id']} was refused after the hand-in" }
+        owed.each { |item| assert_equal 200, claim(id, item), "#{item['id']} was refused after the hand-in" }
+        gifts.each { |item| claim(id, item) }
+        assert_in_bag_once(gifts)
       end
     end
 
     test "the bow copies hold the same gated gifts, and a gift taken indoors can't be taken again out there" do
       GUESTS.each do |id|
         gifts = npc_entry(id).last['itemsHeld'].to_a
+        owed, asked = split_gifts(id, gifts)
+        stand_by(id)
+        asked.each { |item| assert_equal 200, claim(id, item), "#{item['id']} was refused when asked for" }
         copies = ["#{id}_bow", "#{id}_bow_helped"]
         copies << 'beatrix_bow_twist' if id == 'beatrix'
         copies.each do |copy|
           held = npc_entry(copy).last['itemsHeld'].to_a
           assert_equal gifts.map { |i| [i['id'], i['giveRequires']] }, held.map { |i| [i['id'], i['giveRequires']] }, copy
           stand_by(copy)
-          gifts.each { |item| refute_equal 200, claim(copy, item), "#{item['id']} from #{copy} before the hand-in" }
+          owed.each { |item| refute_equal 200, claim(copy, item), "#{item['id']} from #{copy} before the hand-in" }
+          asked.each { |item| claim(copy, item) }
         end
 
         state = @game.reload.player_state.deep_dup
         (state['globalVariables'] ||= {})["pq_#{id}_handed"] = true
         @game.update!(player_state: state)
         stand_by(id)
-        gifts.each { |item| assert_equal 200, claim(id, item), "#{item['id']} was refused after the hand-in" }
+        owed.each { |item| assert_equal 200, claim(id, item), "#{item['id']} was refused after the hand-in" }
         copies.each do |copy|
           stand_by(copy)
           gifts.each { |item| claim(copy, item) }
         end
-        bag = @game.reload.player_state['inventory'].to_a.map { |i| i['id'] }
-        gifts.each { |item| assert_equal 1, bag.count(item['id']), "#{item['id']} is in the bag more than once" }
+        assert_in_bag_once(gifts)
       end
     end
 
@@ -358,6 +390,7 @@ module BreakEscape
         BreakEscape::NetworkModel.technique_matches?(BreakEscape::NetworkModel.techniques(data)[c['technique_card']], svc,
                                                      weakness)
       end || flunk("#{pc_id}: no fitting card")
+      yield foothold, finding, card if block_given?
       post network_technique_game_url(@game), params: { foothold: foothold, finding_id: finding, item_id: card['id'] },
                                               as: :json
       assert_equal true, response.parsed_body['success'], "#{pc_id}: the technique failed"
@@ -409,7 +442,16 @@ module BreakEscape
       assert_equal 403, response.status, 'the headless laptop shows a sign-in'
       assert_refused_locked('joan')
 
-      technique_session!('joan_laptop', 'files', 'old_share')
+      # The card it takes is the Hacker's from the start; anyone else picks up the copy on the radio room desk.
+      technique_session!('joan_laptop', 'files', 'old_share') do |foothold, finding, card|
+        post network_technique_game_url(@game), params: { foothold: foothold, finding_id: finding, item_id: card['id'] },
+                                                as: :json
+        assert_equal false, response.parsed_body['success'], 'joan_laptop: a card not held worked'
+        assert_refused_locked('joan')
+        assert_equal 'card_missing_updates_found', card['id']
+        stand_in(room_of(card['id']))
+        add(card.slice('type', 'id', 'name').symbolize_keys)
+      end
       assert_one_clue('joan')
     end
 
