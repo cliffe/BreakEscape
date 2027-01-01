@@ -141,6 +141,7 @@ export async function quoteMail(src) {
     const s = sourceOf(src);
     if (!s || !sideOk(s) || typeof api()?.mythosRead !== 'function') return null;
     await flush();
+    const held = mailHeld();
     let res;
     try {
         res = await withTimeout((signal) => api().mythosRead(s, { signal }));
@@ -161,7 +162,7 @@ export async function quoteMail(src) {
     if (count <= messages.length) {
         for (const [id, from] of LOST) if (from === sourceKey(s) && !messages.includes(id)) { LOST.delete(id); TAKEN.add(id); }
     }
-    if (s.host) QUOTED.set(s.host, { ids: messages, at: Date.now(), sig: accountsSig(), none: false });
+    if (s.host) QUOTED.set(s.host, { ids: messages, at: Date.now(), sig: accountsSig(), held, none: false });
     return { count, cost, messages, afford, ...s };
 }
 
@@ -211,11 +212,14 @@ function mailboxesOn(host) {
 function unknownHost(host) {
     if (mailboxesOn(host).length) return false;
     const d = objectOf(host);
-    return !d || d.lockType === 'login' || !Array.isArray(d.contents);
+    return !d || d.lockType === 'login';
 }
 
 /** The accounts usable now: one opening may put mail on a PC that had none. */
 const accountsSig = () => resolveAccounts(mailConfig(), null, globalsNow()).map((a) => a.id).join('|');
+
+/** How many messages the page holds: a delivery since a "nothing unread" answer makes that answer old. */
+const mailHeld = () => Object.values(win()?.mailState?.mailboxes || {}).reduce((n, b) => n + listOf(b?.messages).length, 0);
 
 /** The quoted messages still unread: not read by Mythos since, nor by the player. */
 function quotedLeft(quoted) {
@@ -229,6 +233,7 @@ function quotedLeft(quoted) {
 function knownAnswer(host) {
     const q = QUOTED.get(host);
     if (!q || q.sig !== accountsSig() || Date.now() - q.at >= (q.none ? MAILBOX_PACE.refusedMs : MAILBOX_PACE.noneMs)) return null;
+    if (!q.none && !q.ids.length && q.held !== mailHeld()) return null;
     // Every quoted message done: there may be more than one quote holds
     return q.ids.length && !quotedLeft(q) ? null : q;
 }
@@ -303,7 +308,7 @@ export function mailWaiting(host) {
     const extra = quoted.ids.filter((id) => !seeded.has(id) && !looked.has(id)).length;
     if (extra) return n + extra;
     // "None" holds for a short while only: timed mail may arrive
-    return Date.now() - quoted.at < MAILBOX_PACE.noneMs ? n : Math.max(n, 1);
+    return quoted.held === mailHeld() && Date.now() - quoted.at < MAILBOX_PACE.noneMs ? n : Math.max(n, 1);
 }
 
 /** The subject the page holds for a message, or null. */

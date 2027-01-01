@@ -162,6 +162,8 @@ module BreakEscape
 
       acct = mythos_read_usable_accounts.find { |a| a['id'] == account }
       return nil unless acct && acct['kind'] == 'found'
+      # One without an unlockedBy global was never broken into: the page does not offer it either
+      return nil unless acct['unlockedBy'].is_a?(String) && !acct['unlockedBy'].empty?
 
       mythos_read_source([acct])
     end

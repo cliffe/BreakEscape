@@ -338,6 +338,17 @@ module BreakEscape
       %w[dee_found eve_found].each { |id| assert_equal REFUSAL, read(shut, account: id).body, "#{id} not opened" }
     end
 
+    test 'people side: a found account with no unlockedBy global was never broken into, so it is refused' do
+      data = S.scenario
+      acct = data['social']['mailClient']['accounts'].find { |a| a['id'] == 'cal_found' }
+      [nil, '', true].each do |gate|
+        acct['unlockedBy'] = gate
+        g = game(scenario: data)
+        assert_equal REFUSAL, read(g, account: 'cal_found').body, gate.inspect
+        assert_equal REFUSAL, read(g, 'm_cal_clue', account: 'cal_found').body, gate.inspect
+      end
+    end
+
     test 'a clue in an opened account is noted though no room with its mail program was ever entered' do
       data = S.scenario
       data['social']['mailClient']['seededMessages'] << S.message('m_dee_clue', 'dee', [MAIL1])

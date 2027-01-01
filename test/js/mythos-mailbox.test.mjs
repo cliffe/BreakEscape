@@ -640,6 +640,35 @@ test('a PC with no mailbox is asked about once, and again when an account opens 
     } finally { Object.assign(MAILBOX_PACE, { askMs, refusedMs }); }
 });
 
+test('mail delivered after a "nothing unread" answer is asked about, not hidden until the answer is old', async () => {
+    strippedSetup();
+    window.mailState = { mailboxes: { box_pc: { messages: [] } } };
+    answer = () => ({ count: 0, cost: 0, messages: [] });
+    const { askMs } = MAILBOX_PACE;
+    MAILBOX_PACE.askMs = 0;
+    try {
+        mailWaiting('pc_agnes'); await settle();
+        mailWaiting('pc_agnes'); await settle();
+        assert.equal(calls.length, 1);
+        assert.equal(mb.mailUnloaded('pc_agnes'), false);
+        window.mailState.mailboxes.box_pc.messages.push({ id: 'm_late', read: false });
+        assert.equal(mb.mailUnloaded('pc_agnes'), true); // a tap asks instead of saying there is none
+        answer = () => ({ count: 1, cost: 100, messages: ['m_late'] });
+        mailWaiting('pc_agnes'); await settle();
+        assert.equal(calls.length, 2);
+        assert.equal(mailWaiting('pc_agnes'), 1);
+    } finally { MAILBOX_PACE.askMs = askMs; }
+});
+
+test('a held object that is no sign-in PC is never asked about', async () => {
+    strippedSetup();
+    window.rooms.office.objects.pc.scenarioData.lockType = 'pin';
+    assert.equal(mailWaiting('pc_agnes'), 0);
+    assert.equal(mb.mailUnloaded('pc_agnes'), false);
+    await settle();
+    assert.equal(calls.length, 0);
+});
+
 test('no answer about a PC: nothing shown, no storm of requests, and a cast still asks', async () => {
     strippedSetup();
     answer = () => { throw new Error('offline'); };
