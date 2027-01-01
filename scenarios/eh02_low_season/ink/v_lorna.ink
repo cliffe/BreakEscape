@@ -57,6 +57,10 @@ VAR v_sq_lorna_done = false
 VAR v_sq_lorna_fixed = false
 // Synced scenario global: the scenario's own rows also set it to "ring" if the scene can no longer play.
 VAR v_sq_lorna_call = ""
+// True while the player has the ringing phone to deal with, so a chat cut mid-call picks it up again.
+VAR lorna_on_phone = false
+// The last bell has rung: too late for the call.
+VAR pq_last_bell = false // Synced scenario global
 // The Examiner starts with a PIN cracker, so she gives the staff supper instead.
 VAR v_role_examiner = false
 
@@ -342,13 +346,19 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 
 // Her favour's doing, while she locks the keepsake away. Said yes: the player minds the desk and the lifeboat
 // station rings. Said no: the phone rings out. v_sq_lorna_call is "ring" from the first ring (the scenario plays the
-// ring on it), so a chat cut mid-call leaves it as nobody answered. Once only.
+// ring on it). A chat cut mid-call leaves it as nobody answered until the next talk, which goes back to the phone
+// (through after_cleared or after_found_out). Once answered or left to ring, never again.
 === phone ===
+{lorna_on_phone and not v_sq_lorna_done and not pq_last_bell:
+    Narrator: Lorna's still in the back office, and the phone on the desk is ringing.
+    -> pick_up
+}
 {v_sq_lorna_call != "": ->->}
 {
 - v_sq_lorna_yes:
     Lorna Petrie: Mind the desk. I'll be a minute.
     ~ v_sq_lorna_call = "ring"
+    ~ lorna_on_phone = true
     Narrator: Lorna takes it through to the back office. You're alone behind the desk. The phone rings. #set_global:v_sq_lorna_call:ring
     -> pick_up
 - v_sq_lorna_no:
@@ -390,6 +400,7 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 - -> desk_back
 
 = desk_back
+~ lorna_on_phone = false
 Lorna Petrie: Right, that's locked away. Thanks for minding the desk. #unlock_task:v_favour_lorna #complete_task:v_favour_lorna
 ->->
 
