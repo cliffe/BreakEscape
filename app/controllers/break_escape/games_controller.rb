@@ -456,6 +456,12 @@ module BreakEscape
           filtered['submittedFlags'] = @game.player_state['submitted_flags']
         end
 
+        # Item ids whose addGlobal is already in savedGlobalVariables below (both read from this
+        # one row), so the page never adds them again. Only items this player has picked up.
+        if @game.player_state['itemGlobalsCredited'].present?
+          filtered['itemGlobalsCredited'] = @game.player_state['itemGlobalsCredited']
+        end
+
         # The worn item (Wearables), so the tray frame comes back after a reload
         filtered['wornItem'] = @game.worn_record if @game.worn_record
 
@@ -482,6 +488,10 @@ module BreakEscape
         if @game.player_state['currentRoom'].is_a?(String)
           filtered['savedCurrentRoom'] = @game.player_state['currentRoom']
         end
+
+        # Who is knocked out (ids only), so a lost favour reads closed before that NPC's room loads.
+        knocked_out = @game.knocked_out_npc_ids
+        filtered['knockedOutNpcs'] = knocked_out if knocked_out.any?
 
         # Include saved notes (with player observations) for session resume.
         if @game.player_state['notes'].present?
@@ -1541,6 +1551,12 @@ module BreakEscape
       method = params[:method]
       # Every card id the client holds, for an rfid lock with an access list (4.1).
       card_ids = params.key?(:card_ids) ? Array(params[:card_ids]).map(&:to_s) : nil
+      # Own rooms: every NPC unlock of an ownRoom door is refused before anything is read or written.
+      # No unlockedRooms, no npcRouteRooms, no room data; the guests go in offstage on the client.
+      if target_type == 'door' && target_id.is_a?(String) && (method == 'npc' || params[:opener].to_s == 'npc') &&
+         @game.own_room?(target_id)
+        return render json: { success: false, reason: 'own_room' }, status: :forbidden
+      end
       # Room preload (3.3): an NPC opening a lockless door into a room the player may preview gets
       # the room as a read-only preview. Downgrade only: nothing is unlocked, no encounter is
       # recorded, nothing is written. A forged opener never promotes; anything outside
@@ -1840,7 +1856,12 @@ module BreakEscape
             # come from the matching stored copy (deduction plan §4.1)
             held_source = @game.deduction_case? ? held_inventory_copy(item.to_unsafe_h) : item.to_unsafe_h
             held_entries = @game.earned_fact_entries(stored_item_fact_ids(held_source))
-            return render json: held_entries.empty? ? { success: true, already: true } : { success: true, already: true, facts: held_entries }
+            answer = { success: true, already: true }
+            answer[:facts] = held_entries unless held_entries.empty?
+            # A side-quest credit already counted goes again, in case its first answer never arrived
+            held = held_inventory_copy(item.to_unsafe_h)
+            answer.merge!(@game.item_credit_answer(held['id'] || held.dig('scenarioData', 'id')))
+            return render json: answer
           end
           # A dispensed coffee, water or fridge item comes only from POST dispense, which builds it
           if BreakEscape::Dispensers.dispensed_id?(client_item['id'])
@@ -1865,9 +1886,16 @@ module BreakEscape
             return render json: { success: false, message: validation_error },
                          status: :unprocessable_entity
           end
+          # EH1: an extra blank card (writableCards.extraBlanks) comes once, from its holder
+          blank_claim = @game.extra_blank_claim!(@collectible_item, @collectible_location, source_npc_id)
+          return render_extra_blank_claim(blank_claim, item) if %i[already refused].include?(blank_claim)
           if @collectible_item.is_a?(Hash) && @game.planted_device?(@collectible_item)
             return render json: { success: false, message: BreakEscape::NetworkAccess::DEVICE_IN_USE },
                          status: :unprocessable_entity
+          end
+          # Hidden in a room: the player still has this one. Only a take-back returns it.
+          if @game.device_hidden?((@collectible_item.is_a?(Hash) && @collectible_item['id']) || client_item['id'])
+            return render json: { success: false, message: 'Already in inventory' }, status: :unprocessable_entity
           end
 
           Rails.logger.info "[BreakEscape] Adding item to inventory: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
@@ -1884,6 +1912,8 @@ module BreakEscape
           end
           # Copy: the file stays on the PC and in its profile (access model 5.1)
           @game.record_copied_item!(@collectible_item['id']) if (source_pc_id || source_resource_id) && @collectible_transfer == 'copy'
+          # A side-quest find: the item's addGlobal (Mythos tokens), once per game for this item
+          item_credit = @game.credit_item_add_globals!(@collectible_item)
           Rails.logger.info "[BreakEscape] Item added successfully. Current inventory size: #{@game.player_state['inventory']&.length}"
           # No client reads the inventory echo from this answer (sync deltas P2); the
           # tray is reconciled by PUT /sync_state and the network delta answers.
@@ -1891,6 +1921,7 @@ module BreakEscape
           # fact's entry); nothing is added when the item reveals none.
           earned_entries = @game.earned_fact_entries(stored_item_fact_ids(stored_item))
           answer = earned_entries.empty? ? { success: true } : { success: true, facts: earned_entries }
+          answer.merge!(item_credit)
           # Server trust S8 (review R2 M1): the room copy of a gated NPC item ships without its text
           # until the gate is met. The gate has just passed, so the stored copy's content fields go back
           # in the answer, and the client merges them into the item it holds.
@@ -2326,7 +2357,10 @@ module BreakEscape
         result = @game.complete_npc_workaround!(npc_id: params[:npc_id], index: params[:index], hand: params[:hand],
                                                 dropped: dropped, heard: heard, room_id: room_id, cut: cut)
         body = result[:body]
-        body = body.merge('roomData' => serve_opened_room(result[:open_room])) if result[:status] == :ok && result[:open_room]
+        # An own room is never propped open for the player (no NPC opens it; the validator errors too)
+        if result[:status] == :ok && result[:open_room] && !@game.own_room?(result[:open_room])
+          body = body.merge('roomData' => serve_opened_room(result[:open_room]))
+        end
         render json: body, status: result[:status]
       end
     end
@@ -5125,6 +5159,10 @@ module BreakEscape
       # A key is addressed by the lock it opens; everything else by its id.
       item_id = BreakEscape::ItemIdentity.identity_candidates(item).first
       item_name = item['name']
+      # EH1: an extra blank card is found by its id alone. They share a name with each other and with
+      # the main blank, and a match by name would answer with the wrong card.
+      extra_blank = @game.writable_extra_blank_ids.include?(item_id)
+      item_name = nil if extra_blank
 
       Rails.logger.info "[BreakEscape] validate_item_collectible: type=#{log_safe(item_type)}, id=#{log_safe(item_id)}, name=#{log_safe(item_name)}"
 
@@ -5162,7 +5200,8 @@ module BreakEscape
 
       # Check if this is a starting item first (if so, skip all other checks)
       starting_item = @game.scenario_data['startItemsInInventory']&.find do |start_item|
-        start_item['type'] == item_type && (start_item['id'] == item_id || start_item['name'] == item_name)
+        start_item['type'] == item_type &&
+          (start_item['id'] == item_id || (!extra_blank && start_item['name'] == item_name))
       end
 
       if starting_item

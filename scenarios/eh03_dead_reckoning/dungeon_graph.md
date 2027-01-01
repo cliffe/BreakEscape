@@ -2,14 +2,14 @@
 
 # eh03_dead_reckoning — Scenario Graph Reference
 
-A night crossing on a small cargo ship. Someone aboard is pushing her off course. Five people could be behind it, and at least one of them is a cultist who answers to something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold pendant. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.
+A night crossing on a small cargo ship. Someone aboard is pushing her off course, for something in the sea. Five people could be behind it. At least one of them is a cultist. Who counts as a cultist, as your casebook has it: Anyone with a carved stone weight. It is black stone, cut all over with small marks. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.
 
 ## Scenario Statistics
 
 | Metric | Value |
 |---|---|
-| Story aims | 5 |
-| Total tasks | 13 (2 optional) |
+| Story aims | 6 |
+| Total tasks | 18 (7 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 27 |
 | AND-gate convergences | 0 |
@@ -131,17 +131,17 @@ flowchart TD
   reader_engine_door_log{"Door log<br/>(log reader)"}
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
-  tech_default_logins{"Default logins"}
-  cred_src_card_default_logins{"Technique: Default logins"}
-  tech_shared_accounts{"Shared accounts"}
-  cred_src_card_shared_accounts{"Technique: Shared accounts"}
-  tech_missing_updates{"Missing updates"}
-  cred_src_card_missing_updates_found{"Technique: Missing updates"}
-  cred_src_card_missing_updates{"Technique: Missing updates (The Hacker only)"}
+  tech_default_logins{"Default account sign-in"}
+  cred_src_card_default_logins{"Technique: Default account sign-in"}
+  tech_shared_accounts{"Shared-account sign-in"}
+  cred_src_card_shared_accounts{"Technique: Shared-account sign-in"}
+  tech_missing_updates{"Remote exploit"}
+  cred_src_card_missing_updates_found{"Technique: Remote exploit"}
+  cred_src_card_missing_updates{"Technique: Remote exploit (The Hacker only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
-  tech_borrowed_authority{"Borrowed authority"}
-  cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
+  tech_borrowed_authority{"Authority impersonation"}
+  cred_src_card_borrowed_authority{"Technique: Authority impersonation (The Con Artist only)"}
 
   door_engine_control --> engine_control
   door_foredeck --> foredeck
@@ -171,6 +171,10 @@ flowchart TD
   cabin_conor --> lock_case_conor
   cabin_luis --> lock_bunk_drawer_luis
   cabin_beatrix --> lock_bunk_drawer_beatrix
+  foredeck --> npc_beatrix_lund
+  npc_beatrix_lund --> small_pick_set
+  small_pick_set --> lock_display_case
+  small_pick_set --> lock_conor_toolbox
   foredeck --> npc_beatrix_lund
   npc_beatrix_lund --> small_pick_set
   small_pick_set --> lock_display_case
@@ -272,9 +276,13 @@ flowchart TD
   aim_s_verdicts{{"Judge each of the five"}}
   aim_s_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_s_hold_course{{"Stop the rite"}}
+  aim_s_favours{{"Favours"}}
 
 
-  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course aim
+  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_favours aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_s_favours optional
 ```
 
 ## Story + Puzzle (Integrated)
@@ -361,22 +369,23 @@ flowchart TD
   reader_engine_door_log{"Door log<br/>(log reader)"}
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
-  tech_default_logins{"Default logins"}
-  cred_src_card_default_logins{"Technique: Default logins"}
-  tech_shared_accounts{"Shared accounts"}
-  cred_src_card_shared_accounts{"Technique: Shared accounts"}
-  tech_missing_updates{"Missing updates"}
-  cred_src_card_missing_updates_found{"Technique: Missing updates"}
-  cred_src_card_missing_updates{"Technique: Missing updates (The Hacker only)"}
+  tech_default_logins{"Default account sign-in"}
+  cred_src_card_default_logins{"Technique: Default account sign-in"}
+  tech_shared_accounts{"Shared-account sign-in"}
+  cred_src_card_shared_accounts{"Technique: Shared-account sign-in"}
+  tech_missing_updates{"Remote exploit"}
+  cred_src_card_missing_updates_found{"Technique: Remote exploit"}
+  cred_src_card_missing_updates{"Technique: Remote exploit (The Hacker only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
-  tech_borrowed_authority{"Borrowed authority"}
-  cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
+  tech_borrowed_authority{"Authority impersonation"}
+  cred_src_card_borrowed_authority{"Technique: Authority impersonation (The Con Artist only)"}
   aim_s_watch{{"The night watch"}}
   aim_s_deck{{"Out on the foredeck"}}
   aim_s_verdicts{{"Judge each of the five"}}
   aim_s_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_s_hold_course{{"Stop the rite"}}
+  aim_s_favours{{"Favours"}}
 
   door_engine_control --> engine_control
   door_foredeck --> foredeck
@@ -406,6 +415,10 @@ flowchart TD
   cabin_conor --> lock_case_conor
   cabin_luis --> lock_bunk_drawer_luis
   cabin_beatrix --> lock_bunk_drawer_beatrix
+  foredeck --> npc_beatrix_lund
+  npc_beatrix_lund --> small_pick_set
+  small_pick_set --> lock_display_case
+  small_pick_set --> lock_conor_toolbox
   foredeck --> npc_beatrix_lund
   npc_beatrix_lund --> small_pick_set
   small_pick_set --> lock_display_case
@@ -478,7 +491,10 @@ flowchart TD
   class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class grant_mess_pc_log,reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class log_door_log,log_camera_stills,log_crew_orders note
-  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course aim
+  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_favours aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_s_favours optional
   class node_start start
 ```
 

@@ -352,43 +352,43 @@
     },
     {
       "id": "tech_default_logins",
-      "label": "Default logins",
+      "label": "Default account sign-in",
       "kind": "key",
       "optional": false
     },
     {
       "id": "cred_src_card_default_logins",
-      "label": "Technique: Default logins",
+      "label": "Technique: Default account sign-in",
       "kind": "item",
       "optional": false
     },
     {
       "id": "tech_shared_accounts",
-      "label": "Shared accounts",
+      "label": "Shared-account sign-in",
       "kind": "key",
       "optional": false
     },
     {
       "id": "cred_src_card_shared_accounts",
-      "label": "Technique: Shared accounts",
+      "label": "Technique: Shared-account sign-in",
       "kind": "item",
       "optional": false
     },
     {
       "id": "tech_missing_updates",
-      "label": "Missing updates",
+      "label": "Remote exploit",
       "kind": "key",
       "optional": false
     },
     {
       "id": "cred_src_card_missing_updates_found",
-      "label": "Technique: Missing updates",
+      "label": "Technique: Remote exploit",
       "kind": "item",
       "optional": false
     },
     {
       "id": "cred_src_card_missing_updates",
-      "label": "Technique: Missing updates (The Hacker only)",
+      "label": "Technique: Remote exploit (The Hacker only)",
       "kind": "item",
       "optional": false
     },
@@ -406,13 +406,13 @@
     },
     {
       "id": "tech_borrowed_authority",
-      "label": "Borrowed authority",
+      "label": "Authority impersonation",
       "kind": "key",
       "optional": false
     },
     {
       "id": "cred_src_card_borrowed_authority",
-      "label": "Technique: Borrowed authority (The Con Artist only)",
+      "label": "Technique: Authority impersonation (The Con Artist only)",
       "kind": "item",
       "optional": false
     }
@@ -556,6 +556,26 @@
     {
       "from": "cabin_beatrix",
       "to": "lock_bunk_drawer_beatrix",
+      "soft": false
+    },
+    {
+      "from": "foredeck",
+      "to": "npc_beatrix_lund",
+      "soft": false
+    },
+    {
+      "from": "npc_beatrix_lund",
+      "to": "small_pick_set",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_display_case",
+      "soft": false
+    },
+    {
+      "from": "small_pick_set",
+      "to": "lock_conor_toolbox",
       "soft": false
     },
     {

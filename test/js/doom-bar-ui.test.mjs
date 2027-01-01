@@ -288,11 +288,12 @@ function rig({ cfg = CFG, shown = true, reduced = false, assetsVersion = null } 
   const dispatcher = { on: (e, f) => { handlers.set(e, f); }, off: (e) => { handlers.delete(e); }, emit: (e, d) => handlers.get(e)?.(d) };
   let view = { level: 10, crossed: [], recent: [], shown };
   let isShown = shown;
-  const handle = { config: cfg, strings: doomStrings(), isShown: () => isShown, getView: () => ({ ...view, shown: isShown }) };
+  let hidden = false;
+  const handle = { config: cfg, strings: doomStrings(), isHidden: () => hidden, isShown: () => isShown && !hidden, getView: () => ({ ...view, shown: isShown && !hidden }) };
   win.hudLanesRelayout = () => { win.__rl = (win.__rl || 0) + 1; };
   const sounds = [];
   const ui = UI.installDoomBarUI({ handle, dispatcher, doc: win.document, win, loadCss: true, measureText: () => 30, playSound: (n) => sounds.push(n) });
-  return { win, doc: win.document, ui, dispatcher, sounds, set: (v) => { view = { ...view, ...v }; }, show: (b) => { isShown = b; } };
+  return { win, doc: win.document, ui, dispatcher, sounds, set: (v) => { view = { ...view, ...v }; }, show: (b) => { isShown = b; }, hide: (b) => { hidden = b; } };
 }
 
 test('without a runtime handle the view installs nothing', async () => {
@@ -376,6 +377,47 @@ test('before showWhen: the bar stays hidden and held rises are said once when it
   assert.ok(bar.classList.contains('doom-bar--on'));
   assert.match(r.doc.querySelector('.doom-live').textContent, /Early/);
   assert.equal(bar.getAttribute('aria-label'), 'Tide: 1 ft, details'.replace('1 ft', '1 ft'));
+});
+
+test('hideWhen: an open tip and card close, focus leaves, nothing is announced, and the bar comes back', async () => {
+  const r = rig({ cfg: { ...CFG, hideWhen: 'case_over' } }); await r.ui.ready;
+  const bar = r.doc.getElementById('doom-bar');
+  const live = r.doc.querySelector('.doom-live');
+  const flip = (visible) => { r.hide(!visible); r.dispatcher.emit('doom_visibility', { hidden: !visible }); };
+  bar.focus();
+  assert.ok(r.ui.tip.classList.contains('doom-tip--on'));
+  flip(false);
+  assert.ok(!bar.classList.contains('doom-bar--on'));
+  assert.ok(!r.ui.tip.classList.contains('doom-tip--on'));
+  assert.notEqual(r.doc.activeElement, bar);
+  r.set({ level: 40 });
+  r.dispatcher.emit('doom_changed', { level: 40, delta: 30, entries: [{ amount: 30, reason: 'x', quiet: true }], initial: false });
+  r.dispatcher.emit('doom_threshold', { id: 'a', at: 30, label: 'The stairs flood', held: false });
+  assert.equal(live.textContent, '');
+  assert.deepEqual(r.sounds, []);
+  assert.equal(r.doc.querySelector('.doom-delta').textContent, '');
+  r.ui.openCard();
+  assert.ok(!r.ui.card.classList.contains('doom-card--on'));
+  flip(true);
+  assert.ok(bar.classList.contains('doom-bar--on'));
+  assert.equal(live.textContent, '', 'the hidden change is not said late');
+  assert.equal(bar.querySelector('[role="meter"]').getAttribute('aria-valuenow'), '40');
+  r.ui.openCard();
+  r.ui.card.querySelector('.doom-card-collapse').focus();
+  flip(false);
+  assert.ok(!r.ui.card.classList.contains('doom-card--on'));
+  assert.equal(r.doc.activeElement, r.doc.body);
+  assert.equal(bar.getAttribute('aria-expanded'), 'false');
+});
+
+test('hideWhen true at install: the bar is never switched on', async () => {
+  const r = rig({ cfg: { ...CFG, hideWhen: 'case_over' } });
+  r.hide(true);
+  r.ui.place();
+  const bar = r.doc.getElementById('doom-bar');
+  assert.ok(!bar.classList.contains('doom-bar--on'));
+  await r.ui.ready;
+  assert.ok(!bar.classList.contains('doom-bar--on'));
 });
 
 test('reduced motion: no glow, pulse or shake classes are added', async () => {

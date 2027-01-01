@@ -41,7 +41,7 @@ export const offlineEndingOptions = (o) => o; export const refusedEndingOptions 
 export const queueConcludeRetry = () => {};
 export const withScoreLine = (c) => c; export const withCaseClosedLine = (c) => c; export const scoreStatusNote = () => undefined;`);
     put('scenario-music-events.js', readFileSync(join(jsRoot, 'music/scenario-music-events.js'), 'utf8'));
-    for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js']) put(rel, readFileSync(join(jsRoot, rel), 'utf8'));
+    for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js']) put(rel, readFileSync(join(jsRoot, rel), 'utf8'));
 
     globalThis.__results = results; globalThis.__calls = 0; globalThis.__plays = []; globalThis.__state = {};
     const log = [];

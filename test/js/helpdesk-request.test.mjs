@@ -143,7 +143,7 @@ test('pcId is passed through when given and absent when not', async () => {
 const LINES = [
     ['helpdesk.granted_mfa', null, 'Sign-in approvals now come to your phone.'],
     ['helpdesk.refused', null, 'The desk could not verify you. Tries left: 2.'],
-    ['helpdesk.refused_last', null, 'The desk could not verify you. Tries left: 0.'],
+    ['helpdesk.refused_last', null, 'The desk could not verify you. It is not taking requests for that account now.'],
     ['helpdesk.blocked', null, 'The desk is not taking requests for that account. Try again in 4 minutes.'],
     ['helpdesk.blocked', { 'body.retryIn': 61 }, 'The desk is not taking requests for that account. Try again in 2 minutes.'],
     ['helpdesk.blocked', { 'body.retryIn': 30 }, 'The desk is not taking requests for that account. Try again in 1 minute.'],

@@ -1,0 +1,172 @@
+/**
+ * THE HACKING ASSISTANT (the mission's `networkView.assistant`)
+ * ==============================================================
+ *
+ * A simulated AI assistant: it runs the player's own matching attacks on one machine and spends
+ * tokens. A cast also does the looking first (hail-runner.js). Pure: no DOM, no clock, no request. The settings and their defaults, the token sums and
+ * every fixed line it says. Nothing here is generated: each line is a template written in advance.
+ *
+ * Tokens: the most a run can cost is shown before a press; only what is used is charged, after it
+ * is used. The look price covers the looking (sweep, scan, checks, tests), charged once per machine, when the
+ * first looking request about it reaches the server; a machine already looked over costs only its attacks.
+ * Each attack whose request reached the server is charged: the first of a run costs more than the rest. A run that never reached the server costs nothing, and the count never goes below 0.
+ */
+
+/** The setting's defaults: the only place the assistant's name is written. */
+export const ASSISTANT_DEFAULTS = Object.freeze({ name: 'Mythos', tokens: 3200 });
+
+/** The prices: looking a machine over (sweep, scan, checks, tests), a run's first attack, each one after it. */
+export const TOKEN_COSTS = Object.freeze({ look: 400, firstAttack: 800, furtherAttack: 200 });
+
+/** The price of a run's nth attack (1 is the first). */
+export const attackCost = (nth) => (nth > 1 ? TOKEN_COSTS.furtherAttack : TOKEN_COSTS.firstAttack);
+
+const cleanName = (v, fallback) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : fallback);
+const count = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
+
+/**
+ * The mission's setting with its defaults filled in, or null when the mission sets none.
+ * `{ name, cry, tokens, tokensGlobal }`: tokens is the starting count; tokensGlobal the declared
+ * number global that keeps the count (saved with the game), or null (kept for this page only).
+ */
+export function assistantSettings(raw) {
+    if (raw === true) raw = {};
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const name = cleanName(raw.name, ASSISTANT_DEFAULTS.name);
+    return Object.freeze({
+        name,
+        cry: cleanName(raw.cry, `${name}!`),
+        tokens: count(raw.tokens) ?? ASSISTANT_DEFAULTS.tokens,
+        tokensGlobal: typeof raw.tokensGlobal === 'string' && raw.tokensGlobal ? raw.tokensGlobal : null
+    });
+}
+
+/** Tokens left now: the global's value when it holds a count, else the starting count. */
+export function tokensLeft(settings, globals) {
+    if (!settings) return 0;
+    const g = settings.tokensGlobal ? count(globals?.[settings.tokensGlobal]) : null;
+    return g ?? settings.tokens;
+}
+
+/** The count after spending `cost`: never below 0, and a bad cost spends nothing. */
+export function afterCharge(left, cost) {
+    const l = count(left) ?? 0;
+    const c = count(cost) ?? 0;
+    return Math.max(0, l - c);
+}
+
+/** The most a run can cost: the looking (unless already paid) and every attack in it. */
+export function largestCost(attacks, { started = false } = {}) {
+    let total = started ? 0 : TOKEN_COSTS.look;
+    for (let nth = 1; nth <= (count(attacks) ?? 0); nth++) total += attackCost(nth);
+    return total;
+}
+
+/** Enough to begin a run: its first attack, and the looking when the machine still has to be looked over. */
+export const canStart = (left, { looking = true } = {}) =>
+    (count(left) ?? 0) >= largestCost(1, { started: !looking });
+
+/** Enough for one more attack, after `made` charged ones in this run (`started`: the looking is paid). */
+export const canAttack = (left, { started = true, made = 0 } = {}) =>
+    (count(left) ?? 0) >= (started ? 0 : TOKEN_COSTS.look) + attackCost(made + 1);
+
+/** The line for a run the tokens will not pay for: 'short' with some left, 'out' with none. */
+export const outKey = (left) => (count(left) ?? 0) > 0 ? 'short' : 'out';
+
+/**
+ * Every fixed line, as templates. `{name}` is the assistant's name; other `{...}` are filled from
+ * what the page already shows (a machine's name, an attack's name, a count). A console line is
+ * `{name}: ` and then one of these (see `consoleLine`).
+ */
+export const MYTHOS_LINES = Object.freeze({
+    sweep: "{network} first. I'll have it mapped in a moment.",
+    scan: "Scanning {machine}. It won't keep secrets from me.",
+    notFound: '{machine} is not on any network you hold. Nothing spent.',
+    already: 'Already in on {machine}. Nothing spent.',
+    taken: "We're already in, and have everything from {machine}. Nothing spent.",
+    plan: '{vulns}. {fits}. Starting with the closest match.',
+    check: 'Checking {service} on {machine}. I miss very little.',
+    confirm: "Testing {finding} to see whether it's real. I don't guess.",
+    falseFinding: '{finding} is a false positive. Skipping it.',
+    fixedFinding: '{finding} has been fixed. Skipping it.',
+    needs: '{finding} cannot be attacked yet. {need}',
+    used: '{finding} has already been used.',
+    noAttack: 'You hold no attack to run on {finding}.',
+    nothingFound: 'Checked {services} on {machine}: no vulnerability found. No attack run.',
+    noneLeft: 'Checked {services} on {machine}: {findings}, none left to attack. No attack run.',
+    elsewhere: 'Not on this network. Trying the next one you hold.',
+    stoppedLooking: 'Stopped. No attack run.',
+    largest: 'Up to {tokens} tokens.',
+    trying: 'Next up: {attack}.',
+    wrongPick: 'No luck with that one. Next.',
+    won: "I'm in. Session open on {machine}.",
+    wonSignIn: "I have a saved sign-in from {machine}. It's in your keyring: use it where that account signs in.",
+    wonRecord: 'Got it from {machine}, and it is written down for you.',
+    nothing: 'Nothing got in. Tried {tried}.',
+    stopped: 'Stopped. Tried {tried}.',
+    refused: 'Refused. Stopped.',
+    failed: 'No answer came back. Stopped.',
+    spent: 'Spent {spent} tokens. {left} left.',
+    spentWon: 'Spent {spent} tokens. {left} left.',
+    out: 'Out of {name} tokens. Your attacks still work: pick one and press Run.',
+    short: 'Not enough {name} tokens for this. You can still attack it yourself.',
+    noReach: "I can't reach it. Get onto its network first.",
+    noAnswer: 'No answer from the network yet. Try again.',
+    nothingThere: 'Nothing there for {name} to talk to.',
+    notNow: 'Not now: {name} cannot be cast in the middle of this.',
+    meter: '{left} tokens',
+    help: `A simulated AI assistant: its words are written in advance. Real ones work fast, cost money to run and can be confidently wrong, so check what they did. Looking over a machine costs ${TOKEN_COSTS.look} tokens, once. In a run the first attack costs ${TOKEN_COSTS.firstAttack} and each one after it ${TOKEN_COSTS.furtherAttack}.`,
+    helpButton: 'What is {name}?'
+});
+
+/**
+ * Other wordings of the spoken steps, in the same voice (sure of itself, quick, a little vain).
+ * The console takes them in turn; MYTHOS_LINES holds the first.
+ */
+export const MYTHOS_VARIANTS = Object.freeze({
+    sweep: ['Sweeping {network}. Nothing hides from me for long.', 'Let me light up {network}.'],
+    scan: ['Eyes on {machine}. Scanning now.', 'Right, {machine}. Show me what you run.'],
+    check: ['Next, {service} on {machine}.', 'Going through {service} on {machine}. Quickly, of course.'],
+    confirm: ['Is {finding} real? Testing it.', "Proving {finding} before I trust it. That's why I'm good."],
+    plan: ['{vulns}. {fits}. Best shot goes first, naturally.', '{vulns}. {fits}. I know which one I like.'],
+    trying: ['Watch this: {attack}.', 'Now this one: {attack}.'],
+    wrongPick: ['No good. Moving on.', 'Not that one. I have others.'],
+    notFound: ["{machine} isn't on any network you hold, or I'd have found it. Nothing spent."],
+    already: ["I'm already inside {machine}. Nothing spent."],
+    taken: ["We're already in: I've had everything from {machine}. Nothing spent."],
+    falseFinding: ["{finding} is a false positive. I'm not fooled. Skipping it."],
+    fixedFinding: ['{finding} is patched. Somebody was paying attention. Skipping it.'],
+    needs: ['Not {finding}, not yet. {need}'],
+    used: ['{finding} is spent already. Next.'],
+    noAttack: ['Nothing in your kit fits {finding}. I only work with what you hold.'],
+    nothingFound: ['I looked properly: {services} on {machine}, no vulnerability found. No attack run.'],
+    noneLeft: ['Checked {services} on {machine}: {findings}, none left for me to attack. No attack run.'],
+    elsewhere: ["Wrong network. I'll try the next one you hold."],
+    won: ["{machine} is mine. Session open.", 'There. Session open on {machine}. Was there ever any doubt?'],
+    wonSignIn: ["There: a saved sign-in from {machine}. It's in your keyring, for wherever that account signs in.",
+        'Got a saved sign-in off {machine}. Take it from your keyring to where that account signs in.'],
+    wonRecord: ['Pulled it off {machine} and wrote it down for you. Naturally.'],
+    nothing: ['Tried {tried}, and none got in. Not my finest.'],
+    stopped: ['Stopping on your word. Tried {tried}.'],
+    stoppedLooking: ['Stopping there. No attack run.'],
+    spent: ['That cost {spent} tokens. {left} left.'],
+    // Only after getting in
+    spentWon: ['That cost {spent} tokens. Worth it. {left} left.']
+});
+
+/** Fill a template: every `{key}` from `vars` (a missing one is left empty). */
+export function fillLine(key, vars = {}, turn = 0) {
+    const all = [MYTHOS_LINES[key], ...(MYTHOS_VARIANTS[key] ?? [])];
+    const t = all[turn % all.length];
+    if (typeof t !== 'string') return '';
+    return t.replace(/\{(\w+)\}/g, (_, k) => (vars[k] === undefined || vars[k] === null ? '' : String(vars[k])));
+}
+
+/** A line as the console prints it: the name, a colon, the line. */
+export const consoleLine = (name, key, vars = {}, turn = 0) => `${name}: ${fillLine(key, { name, ...vars }, turn)}`;
+
+/** "1 vulnerability", "3 vulnerabilities". */
+export const vulnsWord = (n) => `${n} ${n === 1 ? 'vulnerability' : 'vulnerabilities'}`;
+
+/** "1 of your attacks fits", "5 of your attacks fit". */
+export const fitsWord = (n) => `${n} of your attacks ${n === 1 ? 'fits' : 'fit'}`;

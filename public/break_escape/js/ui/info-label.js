@@ -75,17 +75,18 @@ function stopTouchLabel() {
     }
 }
 
-function showTouchLabel(text, target) {
+function showTouchLabel(text, target, passThrough = false) {
     stopTouchLabel();
     cancelGrace();
     const mine = { text, target: target || null, at: now(), touch: true };
     hover = mine;
-    if (labelEl) labelEl.classList.add('hud-info-touch');
+    // hud-info-touch is what gives the caption pointer events; a pass-through one goes without
+    if (labelEl && !passThrough) labelEl.classList.add('hud-info-touch');
     _applyCurrent();
     const end = (e) => {
         // a tap that lands on the visible caption ends it, and its compat mouse events must not
         // reach the canvas once the caption is hidden (they would walk the player)
-        if (e && labelEl && e.target === labelEl && typeof e.preventDefault === 'function') e.preventDefault();
+        if (!passThrough && e && labelEl && e.target === labelEl && typeof e.preventDefault === 'function') e.preventDefault();
         stopTouchLabel();
         if (hover === mine) hover = null;
         _applyCurrent();
@@ -102,6 +103,8 @@ function showTouchLabel(text, target) {
  * opts.target: the tray item img the caption names; on mouse, a click on the caption acts on it.
  * opts.refresh: the tray re-set the text of the hovered slot; it keeps the old stamp, so it
  * is not a new hover, and does nothing on touch.
+ * opts.passThrough: on touch, the caption never catches a press; the press clears it and reaches
+ * what is under it.
  */
 export function setHudLabel(text, opts = {}) {
     if (!text) {
@@ -117,7 +120,7 @@ export function setHudLabel(text, opts = {}) {
         _applyCurrent();
         return;
     }
-    if (touchMode()) { showTouchLabel(text, opts.target); return; }
+    if (touchMode()) { showTouchLabel(text, opts.target, !!opts.passThrough); return; }
     stopTouchLabel();
     cancelGrace();
     hover = { text, target: opts.target || null, at: now(), touch: false };
@@ -310,6 +313,21 @@ export function dismissCaptionFor(obj) {
 }
 
 if (typeof window !== 'undefined') window.dismissCaptionFor = dismissCaptionFor;
+
+/**
+ * A device was fitted to, hidden in or taken back from a plant spot: the line about it was written for
+ * the state before, so it is put away at once. Takes the spot's sprite or its scenarioData. Text that
+ * changes with the state (observationsVariants) lifts the latch and shows.
+ */
+export function spotChanged(spot) {
+    if (!spot) return;
+    const sprite = spot.scenarioData ? spot : Object.values(window.rooms || {})
+        .flatMap(r => Object.values(r?.objects || {}))
+        .find(s => s?.scenarioData === spot || (!!spot.id && s?.scenarioData?.id === spot.id));
+    dismissCaptionFor(sprite);
+}
+
+if (typeof window !== 'undefined') window.spotChanged = spotChanged;
 
 let listenersInstalled = false;
 function installListeners() {
@@ -516,6 +534,10 @@ function targetText(pick) {
     }
     // A sign-in PC with a sticky note picture says so (slice 9.2 B)
     if (window.postitMarks?.label) text = window.postitMarks.label(t.scenarioData?.id, text);
+    // A spot with a device fitted stops saying what would go there: its name, unless the text has a fitted variant
+    if (window.takeBack?.fittedItemFor?.(t.scenarioData?.id) && text === t.scenarioData?.observations) {
+        text = t.scenarioData?.name || t.name || null;
+    }
     // A coffee machine, water cooler or fridge says what E gives (dispensers.js)
     if (window.dispensers?.label) text = window.dispensers.label(t, text);
     return text;

@@ -37,7 +37,7 @@ const panelSrc = shimAim(read('ui/objectives-panel.js'))
     .split("'./modal-stack.js'").join(`'${dataUrl('export const openModalCount = () => 0;')}'`)
     .split("'./hud-lanes.js'").join(`'${dataUrl(read('ui/hud-lanes.js'))}'`);
 const { ObjectivesPanel } = await import(dataUrl(panelSrc));
-const endingCheck = await import(dataUrl(read('systems/ending-check.js')
+const endingCheck = await import(dataUrl(shimAim(read('systems/ending-check.js'))
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)));
 
 const task = (taskId, extra = {}) => ({ taskId, title: taskId, type: 'manual', status: 'active', ...extra });
@@ -138,7 +138,7 @@ test('set_global syncSoon: requestSoon only when set; an existing set_global is 
     const block = src.slice(at, src.indexOf('break;', at));
     assert.match(block, /if \(action\.syncSoon === true\)/);
     assert.match(block, /stateSync\?\.requestSoon\?\.\(\)/);
-    assert.match(block, /writeGlobal\(action\.key, action\.value, \{ emitAlways: true, openChat: false \}\)/, 'the write is as before');
+    assert.match(block, /writeGlobal\(action\.key, action\.value, \{ emitAlways: true, openChat: false, reconcile \}\)/, 'the write is as before, with the reconcile mark passed on');
     // the only line the key adds is inside that one guard
     const guarded = block.slice(block.indexOf('if (action.syncSoon === true)'));
     assert.equal((block.match(/requestSoon/g) || []).length, 1);

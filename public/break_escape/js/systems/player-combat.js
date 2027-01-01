@@ -1508,6 +1508,7 @@ export class PlayerCombat {
     // so the room clamp in applyKnockback watches the whole push.
     const push = () => {
       if (!npcSprite || isGone(npcSprite) || !window.player) return;
+      if (window.npcHostileSystem?.isNPCKO?.(npcId)) return; // down before the hit-stop ended: it lies where it was judged
       const kb = punchKnockbackFor(window.gameScenario);
       // Push away from the NPC's reach point (sprite y + _reachDy, 0 for 80 px sprites), as the landing in npc-combat.js does:
       // the source y is shifted by the same amount, so the push direction is reach point minus player.
@@ -1558,7 +1559,8 @@ export class PlayerCombat {
   playHitAnimation(sprite, npcId) {
     if (!sprite || !sprite.scene || !npcId) return false;
     // A hit during an area attack's stomp wind-up leaves the stomp frames playing (npc-area-attack.js)
-    if (sprite.anims?.isPlaying && sprite.anims.currentAnim?.key?.startsWith(`npc-${npcId}-stomp-`)) return false;
+    // (they are held frame by frame through the wind-up and the rest, so isPlaying is not enough)
+    if ((sprite.anims?.isPlaying || window.npcAreaAttacks?.isWindingUp?.(npcId) || window.npcAreaAttacks?.isResting?.(npcId)) && sprite.anims?.currentAnim?.key?.startsWith(`npc-${npcId}-stomp-`)) return false;
 
     // Get NPC's current direction from behavior or animation
     let direction = 'down';

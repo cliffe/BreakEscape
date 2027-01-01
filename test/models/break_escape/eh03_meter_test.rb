@@ -65,15 +65,21 @@ module BreakEscape
       end
     end
 
-    test 'variants leave atmosphere alone, and only the bridge changes lights' do
+    # The foredeck's lamps go out in steps in the ending, so it changes lights too: only as part of that sequence
+    # (s_fore_dark), and there lamps may be dropped. The bridge keeps every light.
+    test 'variants leave atmosphere alone, and only the bridge and the foredeck change lights' do
       data['rooms'].each do |r, room|
         variants(r).each do |v|
           refute v.key?('atmosphere'), "room #{r} variant sets atmosphere"
           refute v.key?('emitters'), "room #{r} variant sets emitters"
           next unless v.key?('lights')
 
-          assert_equal 'bridge', r, "room #{r} variant sets lights"
-          assert_equal room['lighting']['lights'].size, v['lights'].size, 'bridge variant keeps every light'
+          assert_includes %w[bridge foredeck], r, "room #{r} variant sets lights"
+          if r == 'foredeck'
+            assert_includes v['condition'].to_s, 's_fore_dark', 'foredeck lights change outside the ending'
+          else
+            assert_equal room['lighting']['lights'].size, v['lights'].size, 'bridge variant keeps every light'
+          end
         end
       end
     end
@@ -121,8 +127,11 @@ module BreakEscape
     end
 
     test 'Kit remarks on the haze only in the mess' do
-      row = npc('kit')['eventMappings'].last
-      assert_equal 'doom_threshold:haze', row['eventPattern']
+      # Found by its event, not its place: later rows are appended after it.
+      rows = npc('kit')['eventMappings'].select { |m| m['eventPattern'].to_s.start_with?('doom_') }
+      assert_equal %w[doom_threshold:haze], rows.map { |m| m['eventPattern'] }, "Kit's meter rows"
+      row = rows.first
+      assert row['bark'].present?, 'the row says nothing'
       assert row['barkInRoomOnly'], 'the bark is dropped outside the mess'
       assert row['onceOnly'], 'the bark comes once'
     end

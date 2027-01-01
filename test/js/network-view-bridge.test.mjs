@@ -98,7 +98,7 @@ test('run rejects a path of the other skin, an offer not in the list and a pendi
 
 test('run unfolds a folded strip first', async () => {
     const h = await mount(opsBody(), { params: { skin: 'cli' } });
-    q(h, '.network-term-fold').click();
+    // The commands list starts folded in this layout
     assert.equal(h.view().getTestState().folded, true);
     const offer = net.state().offers.find(o => o.action === 'scan');
     await net.run(offer, { path: 'button' });

@@ -199,7 +199,7 @@
      "visible": true,
      "gid": 6008,
      "x": 55,
-     "y": 33,
+     "y": 40,
      "width": 44,
      "height": 28
     },
@@ -211,7 +211,7 @@
      "visible": true,
      "gid": 6002,
      "x": 104,
-     "y": 24,
+     "y": 28,
      "width": 22,
      "height": 14
     },
@@ -369,7 +369,7 @@
      "visible": true,
      "width": 29,
      "x": 84,
-     "y": 66.25
+     "y": 72
     },
     {
      "gid": 356,

@@ -154,6 +154,10 @@
       "enum": ["ask", "show"],
       "description": "How the network view (Panels) offers held techniques under a finding. ask: each unfixed finding has a Try a technique button that lists the held cards, none marked until the player presses Need a hint?. show: the cards that fit a confirmed finding are offered under it. Left out: neither."
     },
+    "unlimitedTries": {
+      "type": "boolean",
+      "description": "No lock counts wrong tries against the player: PIN, password, combination, cryptex, pairing PIN and sign-in code screens stay open and show no attempts or lockout words. A lock's or policy's own maxAttempts above 0 still applies."
+    },
     "disableAttacks": {
       "type": "boolean",
       "description": "When true the player cannot attack: no punching, no interact/attack mode toggle, and no combat tutorial step. For non-combat scenarios such as the SIS serious games."
@@ -307,6 +311,12 @@
       "enum": ["safetynet", "cyber", "eldritch"],
       "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. 'eldritch' (Eldritch Hacker) rolls the credits over a pixel-art night sea that ebbs with the music, headed by the mission name (or the credits entry's headerText), with no panels, stamps, map, ticker, matrix rain or logo. Each theme sets which visualiser modes are enabled."
     },
+    "creditsStills": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^(?!.*\\.\\.)([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.png$" },
+      "description": "Still pictures shown over the night sea during the 'eldritch' credits: 1 to 6 PNG files, each 480x270 px, named relative to public/break_escape/assets (e.g. \"credits/lodge_1.png\"). Read by public/break_escape/js/music/credits-stills.js."
+    },
     "creditsOverlay": {
       "type": "object",
       "description": "Optional mission words for the safetynet credits overlay, replacing its generic filler. operation: the name in the header's OPERTN: row (stops the rotating operation names). ticker: the footer ticker, a string or an array of lines joined with the ██ separators. Either may be left out.",
@@ -324,6 +334,24 @@
       "description": "Ops skin K3 (S6 unit 21): how this scenario's network view looks by default. Sent in the bootstrap as authored (it names no host, address or finding). Read by public/break_escape/js/minigames/network-view/skin-choice.js; a player's own choice wins over it.",
       "properties": {
         "defaultSkin": { "type": "string", "enum": ["gui", "cli"], "description": "The skin used when the player has not chosen one: gui is Panels, cli is Terminal. Read by skin-choice.js." },
+        "hailMary": { "type": "boolean", "description": "Reserved for the full console's own Hail Mary command, which is not available yet: setting it does nothing. The button in the network view comes from networkView.assistant. Off by default." },
+        "assistant": {
+          "description": "The simulated AI hacking assistant: a HUD button that casts it at a device in the room (see networkHost), and its button on a machine in the network view. It runs the player's own matching attacks and spends tokens. Its lines are written in advance; no AI and no network is involved. An object, or true for all the defaults. Off when left out or false.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "patternProperties": { "^_": {} },
+              "properties": {
+                "name": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Its name on screen. Default: Mythos." },
+                "cry": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What the player calls out when casting it. Default: the name and an exclamation mark." },
+                "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 12000. A machine costs 500 to start on and each attack 420." },
+                "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." }
+              }
+            }
+          ]
+        },
         "_comment": { "type": "string" }
       }
     },
@@ -370,8 +398,8 @@
     },
     "sideWallDoorway": {
       "type": "string",
-      "enum": ["through"],
-      "description": "Sloped (sd2) side doors: 'through' runs the wall top unbroken over the doorway and over anyone in it, with black between the slants while the door is open. Absent: the doorway is cut out of the wall top."
+      "enum": ["through", "cut"],
+      "description": "Sloped (sd2) side doors. Absent: the wall top runs unbroken over the doorway (shut or open) and over anyone in it, with black between the slants while the door is open; nothing fades. 'through': the same, plus a see-through crossing fade and the shared column's object rules (no authored object or dropped item on it). 'cut': the old look, the doorway cut out of the wall top."
     },
     "doorStyle": { "$ref": "#/definitions/doorStyle" },
     "wallTop": { "$ref": "#/definitions/wallTop" },
@@ -503,7 +531,7 @@
         "properties": {
           "autoLockMin": { "type": ["number", "null"], "minimum": 0, "description": "Game minutes after the owner leaves before an open screen locks; 0 locks in the leave roll; null: no auto lock." },
           "mfa": { "type": "string", "enum": ["none", "push", "push_number_match", "code"], "description": "Multi-factor sign-in (MFA plan S8a): the second step an enrolled account passes after its first factor at a PC under this policy. none (the default) asks nothing; push asks the owner's phone to approve; push_number_match also shows a number to match; code asks for the six digits on the owner's code_device. Sent to the browser (which PCs ask, and of which kind); who passes is decided on the server." },
-          "maxAttempts": { "type": ["integer", "null"], "minimum": 1, "description": "Server-counted failed sign-ins per PC and username before a lockout; null: no limit." },
+          "maxAttempts": { "type": ["integer", "null"], "minimum": 0, "description": "Server-counted failed sign-ins per PC and username before a lockout; null or 0: no limit. A positive number here still applies when the mission sets unlimitedTries." },
           "usb": { "type": "string", "enum": ["allowed", "storage_blocked", "blocked"], "description": "Slice 9.2 (ACCESS_MODEL_SLICE_9_2_PLAN.md 7): allowed (default) accepts every USB device; storage_blocked refuses items with usbClass storage; blocked refuses storage and hid. Governs only a workstation or an object that names a policy." },
           "social": { "type": "string", "enum": ["allowed", "blocked"] },
           "remote": { "type": "string", "enum": ["allowed", "blocked"], "description": "Networks (ACCESS_MODEL_SLICE_9_3_PLAN.md 3.4): whether a sign-in PC under this policy takes a remote sign-in through a foothold. Absent means allowed; a blocked PC is still listed in the network view, marked remote sign-in off." },
@@ -888,6 +916,17 @@
       "additionalProperties": false,
       "patternProperties": { "^_": {} }
     },
+    "needsDepartLimit": {
+      "type": "object",
+      "description": "Opt-in (systems/npc-needs-depart-limit.js, NPC_NEEDS_SYSTEM 3.5): once `count` needs NPCs have left their posts within the last `windowS` seconds of the needs clock, the next one who would leave for an urgent need of their own waits 3 s and tries again, at most 15 s in all, then goes. Never held: lures, tempted picks, visits, borrows, a mapping's set, phone answers, walks home and anything else the story starts. Not saved: a reload starts the count again. Unset: no limit.",
+      "properties": {
+        "count": { "type": "integer", "minimum": 1, "maximum": 50, "description": "How many may set off within the window" },
+        "windowS": { "type": "number", "exclusiveMinimum": 0, "maximum": 600, "description": "The window, in seconds of the needs clock" }
+      },
+      "required": ["count", "windowS"],
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} }
+    },
     "npcNeedsSeed": {
       "type": ["number", "string"],
       "description": "Seed for the NPC needs system's per-NPC jitter RNG (systems/npc-needs.js). Default: the scenario name. Same seed and inputs give the same decision log."
@@ -1053,6 +1092,7 @@
         "blankItem": { "type": "string", "minLength": 1, "description": "Id of the blank card item. One is used up by each written card." },
         "noBlankLine": { "type": "string", "minLength": 1, "maxLength": 160, "description": "Said in the card window when no blank is left: where more come from. Omit if there is nowhere." },
         "printHost": { "type": "string", "description": "Network host id. Once a technique has worked on it, cards can be printed without a blank." },
+        "extraBlanks": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "Ids of more blank items (type blank_card, each its own id), each held by an NPC in itemsHeld with a giveRequires. They write like the main blank. The server takes each once: from its holder once giveRequires is met, or off the floor if the holder has dropped it, under the same giveRequires (with koDrop it may lie there first, and is refused until then)." },
         "giver": {
           "type": "object",
           "description": "An NPC who hands cards out, one at a time: none while the player holds one they gave. They must have been met.",
@@ -2090,6 +2130,10 @@
           "type": "string",
           "description": "A declared global: the bar draws once it is true (default: shown from the start). Crossings before then still run; their toasts are held (n11)."
         },
+        "hideWhen": {
+          "type": "string",
+          "description": "A declared global: while it is true the bar, its tip and its card are hidden, whatever showWhen says; false again brings it back. Display only: level, drift, marks, effects and toasts carry on. Must not be the showWhen global."
+        },
         "hideLabelsUntilNear": {
           "type": "boolean",
           "description": "Unpassed marker labels read \"?\" until the level is near (default false)."
@@ -2796,6 +2840,7 @@
         "emptyText": { "type": "string", "description": "deduction_tamper: the optional text shown when the faded evidence leaves nothing to name (deduction plan 4.1)." },
         "value": {"x-free-data": true},
         "event_name": { "type": "string" },
+        "callOut": { "type": "object", "x-id-map": false, "description": "emit_event with event_name call_out:<npcId>: { to, staySeconds, urgent }." },
         "text": { 
           "type": "string",
           "description": "Confirmation text (for confirm_action)"
@@ -7103,6 +7148,8 @@
         "toastDuringCall": { "type": "boolean", "description": "true shows this task's Task Complete toast over an open phone call or thread instead of holding it until the chat closes (objectives-manager.js showTaskCompleteNotification). Use sparingly." },
         "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status, and its toasts keep the usual title unless failedWhenGlobal shows it failed. sis01 uses it so a reinfected restore reads \"Restore failed\"." },
         "lostWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, optional tasks only. Maps a global variable name to a short phrase: while that global is truthy and the task is still active, the objectives panel shows the row struck through with the phrase (an empty phrase reads \"Too late\"), the pill counts it as not to do, and the ending warning leaves it out. First match wins. A task lost during play also raises one plain toast, and a completed aim holding one stays open. No status change, nothing sent to the server, the score is unchanged, and the final summary still counts it as not done. A completed task shows its tick instead. The validator errors on a required task or an undeclared global." },
+        "reward": { "type": "string", "minLength": 1, "maxLength": 60, "description": "Opt-in. What the person gives for this task, shown as \"Reward: <text>\" under the open task and in its New Task toast. Display only: nothing is handed over by this setting." },
+        "lostWhenKO": { "type": "string", "x-ref": "npc", "description": "Opt-in, optional tasks only (or a task in an optional aim). An NPC id: once that person is knocked out and the task is still active, it reads \"No longer needed\", by the same rule as lostWhenGlobal. No status change and nothing sent to the server. The validator errors on an unknown NPC or a required task." },
         "failedWhenGlobal": { "type": "string", "description": "Opt-in, any task. Names a global: once this task is completed and while that global is truthy, the objectives panel shows a cross instead of a tick on the task and its finished aim, and their toasts lose the tick, trophy and chime. If the global turns truthy after the task was ticked, a Task Failed toast follows. Display only: the task and aim stay completed, so unlocks and the score are unchanged. Pair it with titleWhenGlobal to say what went wrong (sis01's reinfected restore)." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
@@ -7123,6 +7170,11 @@
               "type": "object",
               "description": "Global variables to set when this task completes",
               "additionalProperties": true
+            },
+            "addGlobal": {"x-id-map": true,
+              "type": "object",
+              "description": "global name -> number added to that global when this task completes (a top-up)",
+              "additionalProperties": {"type": "number"}
             }
           }
         },
@@ -7189,6 +7241,36 @@
                     },
                     "additionalProperties": false
                   },
+                  "ownRoom": { "type": "boolean", "description": "An own room (a guest bedroom, a private office): the openFor NPCs go in offstage to use it, the player never tailgates them and no NPC unlock ever opens it for the player (the server refuses every one). The player earns it once by the room's own lock (key, pick, password, PIN, card) and may then come and go. Needs a locked room with a lockType and a non-empty openFor; no NPC may list the room in unlockable or an unlockDoor mapping. The gate always splits." },
+                  "knock": {
+                    "type": "object",
+                    "description": "Own rooms only (BRIEF_CALLOUT): a Knock entry on the shut door's lock screen (lockpicking, PIN, password) or refusal toast. A press sends call_out:<owner> for the first openFor guest inside (else the first openFor); one knock per door every 10 s. The mission hears call_out_answered:<npcId> or call_out_no_answer:<npcId>.",
+                    "properties": {
+                      "event": { "type": "boolean", "const": true, "description": "Must be true" },
+                      "label": { "type": "string", "minLength": 1, "description": "Button text (default Knock)" }
+                    },
+                    "required": ["event"],
+                    "additionalProperties": false
+                  },
+                  "serves": {
+                    "type": "array",
+                    "description": "Own rooms only: the needs the room meets for its guests while they are inside (npc-own-rooms.js). Each entry is a preset name (bed: rest, sink: thirst) or an object.",
+                    "items": {
+                      "oneOf": [
+                        { "type": "string", "enum": ["bed", "sink"] },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "need": { "type": "string", "minLength": 1, "description": "The need served; defaults to the officeType preset's need" },
+                            "restores": { "type": "number", "minimum": 0, "description": "Level restored (preset or 60 by default)" },
+                            "seconds": { "type": "number", "minimum": 0, "description": "Seconds inside for this need (preset or 30 by default)" },
+                            "officeType": { "type": "string", "enum": ["bed", "sink"], "description": "A preset to take need, restores and seconds from" }
+                          },
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
                   "sound": {
                     "oneOf": [
                       { "type": "string" },
@@ -7231,7 +7313,7 @@
         },
         "access": { "$ref": "#/definitions/accessList" },
         "acceptsUIDOnly": { "type": "boolean", "description": "Access model 4.1: an rfid lock with access also opens to a UID-only (DESFire) copy. Default false." },
-        "maxAttempts": { "type": "integer", "minimum": 1, "description": "Password locks: wrong guesses allowed before the pad locks out (client-side). Not secret: it survives the bootstrap filter." },
+        "maxAttempts": { "type": "integer", "minimum": 0, "description": "Wrong tries allowed before the lock says it is locked (client-side); 0: no limit. Above 0 it wins over the mission's unlimitedTries. Not secret: it survives the bootstrap filter." },
         "lockoutSeconds": { "type": "integer", "minimum": 1, "description": "Password locks only, opt-in: after maxAttempts wrong guesses the door pad stays shut for this many seconds, and the count survives closing and reopening the window (client-side; a page reload resets it). Not secret: it survives the bootstrap filter." },
         "ignoreCaseAndSpaces": { "type": "boolean", "description": "Password locks only, opt-in: a typed answer that differs from the password only in capitals or spaces also opens the lock. The server decides. Default false: the answer must match exactly." },
         "passwordHint": { "type": "string", "description": "Password locks: the hint line the door pad shows when showHint is true. doors.js reads it from the door or the connected room. Not secret: it survives the bootstrap filter, so it must not contain the answer." },
@@ -7727,7 +7809,8 @@
                         "hitMessage": {"type": "string", "description": "Optional short toast shown once, the first time this NPC's wave hurts the player (e.g. \"Get out of the ring!\"). The landing flash is red on a hit."},
                         "tellSprite": {"type": "string", "description": "Reserved for the tell art; the stand-in is a ring and a tint."},
                         "tell": {"type": "string", "enum": ["ring", "stomp"], "description": "How the NPC itself telegraphs the wave. \"ring\" (default): a violet tint. \"stomp\": it rears and stamps down in time with the ring, using its atlas animation stomp_<direction> stretched to windUpMs if it has one, else a short rise and drop made in code with a small shake on landing (no shake under reduced motion). The ring, damage and timings are the same either way."},
-                        "cracks": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.png$", "description": "Stomp only, optional: a floor image (path under assets/, e.g. \"vfx/stomp_cracks.png\") shown at the ring's centre on each landing, then faded. A missing file is skipped."}
+                        "cracks": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.png$", "description": "Stomp only, optional: a floor image (path under assets/, e.g. \"vfx/stomp_cracks.png\") shown at the ring's centre on each landing, then faded. A missing file is skipped."},
+                        "restMs": {"type": "number", "minimum": 0, "maximum": 3000, "description": "After the last ring lands the NPC stands still this long, starting no attack, open to hits. Default 1500 for tell \"stomp\" (it holds the crouched landing), 0 for other tells. A pale tint shows it."}
                       },
                       "additionalProperties": false
                     }
@@ -8635,6 +8718,7 @@
         "id": { "type": "string", "description": "This object's own unique identity, distinct from opens_lock (which names the lock it opens). Used to target this specific object." },
         "name": { "type": "string" },
         "takeable": { "type": "boolean" },
+        "networkHost": { "type": "string", "minLength": 1, "description": "A room object only: the host this device is on the network (a key of the top-level hosts, or a sign-in PC's id), so the assistant (networkView.assistant) can be cast at it. Needs interactable: true. It is sent to the browser with the room, before the host is found, so use an id that gives nothing away." },
         "consumable": { "type": "boolean", "description": "Read by consumables.js consumableHealAmount. false: the object never heals or gets drunk or eaten, even when its type is a drinkable cup sprite (scenery such as an NPC's own mug). true: it heals even without a known consumable type." },
         "giveRequires": { "type": ["object", "array"], "x-id-map": false, "description": "SERVER_TRUST_FIX_PLAN.md S8 (Personal Quests E-GH), opt-in on an NPC itemsHeld entry: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before the NPC hands this item over, by a give or a pickpocket. One kind key ({ \"npcKo\": \"victoria_sterling\" }, { \"serverGlobal\": \"name\" }, { \"ops\": \"<hostId>.<service>.<weaknessId>\" }, { \"unlocked\": \"<room or object id>\" }), a list (all), or { \"anyOf\": [...] }. Until it is met POST /inventory answers exactly as for an item that is not there, and a KO does not drop the entry (unless koDrop). The client retries a refused give once after any pending KO sync. A takeable world copy of the same id bypasses it (validator ERROR)." },
         "koDrop": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S8: on a gated NPC itemsHeld entry (giveRequires), true lets a KO drop the item (and the KO'd NPC hand it over) while the gate is unmet. Default false. Ignored without giveRequires." },
@@ -8783,6 +8867,11 @@
               "type": "object",
               "description": "Global variables to set when item is read. Must be defined in scenario.globalVariables.",
               "additionalProperties": true
+            },
+            "addGlobal": {"x-id-map": true,
+              "type": "object",
+              "description": "global name -> positive whole number, added once per game when this item first reaches the inventory (the server counts it from the scenario, never from the browser). The item needs an id and must be one that can be taken. Used only if onPickup has no addGlobal.",
+              "additionalProperties": {"type": "integer", "minimum": 1}
             }
           }
         },
@@ -8798,6 +8887,11 @@
               "type": "object",
               "description": "Global variables to set when item is picked up. Must be defined in scenario.globalVariables.",
               "additionalProperties": true
+            },
+            "addGlobal": {"x-id-map": true,
+              "type": "object",
+              "description": "global name -> positive whole number, added once per game when this item first reaches the inventory (a take, a file take, a give or a knock-out drop picked up). The server counts it from the scenario. The item needs an id and must be one that can be taken. Wins over onRead.addGlobal.",
+              "additionalProperties": {"type": "integer", "minimum": 1}
             }
           }
         },
@@ -8857,7 +8951,7 @@
         "dustHint": { "type": "string", "description": "PIN locks only: shown after dusting, for example to say a digit repeats." },
         "combatOpen": { "type": "boolean", "description": "This lock's panel still opens with a hostile on the player. Default false: the panel refuses to start in a fight." },
         "showKeyboard": { "type": "boolean" },
-        "maxAttempts": { "type": "integer" },
+        "maxAttempts": { "type": "integer", "minimum": 0, "description": "Wrong tries allowed before the lock says it is locked; 0: no limit. Above 0 it wins over the mission's unlimitedTries." },
         "lockoutSeconds": { "type": "integer", "minimum": 1, "description": "Password locks only, opt-in: after maxAttempts wrong guesses the lock stays shut for this many seconds, and the count survives closing and reopening the window (client-side; a page reload resets it)." },
         "ignoreCaseAndSpaces": { "type": "boolean", "description": "Password locks only, opt-in: a typed answer that differs from the password only in capitals or spaces also opens the lock. The server decides. Default false: the answer must match exactly." },
         "postitNote": { "type": "string", "description": "A sticky note shown on the lock screen. On a sign-in PC a writesDown habit on the owner (slice 9.1) can supply one, served by GET /login_accounts; an authored note wins." },

@@ -665,3 +665,7 @@ test('q17: the frustration icon is drawn faded once its cause has cleared, and s
         assert.equal(ic.box.visible, false, 'gone once frustration settles');
     } finally { cleanupRig(); }
 });
+
+test('icon:wifi draws its dark twin on the light bubble card', () => {
+    assert.deepEqual(resolveIcon('icon:wifi', 'W'), { kind: 'sprite', key: 'icon:wifi-dark', path: 'icons/wifi-dark.png', glyph: 'W' });
+});

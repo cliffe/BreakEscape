@@ -1,0 +1,13 @@
+{
+  "key": "d541b628a8044a7223f325d48895c70b",
+  "npc": "captain",
+  "text": "We're back on my line. Good.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:41:49Z"
+}

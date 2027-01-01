@@ -243,8 +243,9 @@ function runtimeCall(fn, type) {
  *                                      soon sync; syncSoon: true does so for a same-value re-set too
  *   grant_fact     { fact }          — grants an intel fact once (note, readiness) and
  *                                      toasts "Noted: <fact label>" (00 S15)
- *   emit_event     { event_name }    — fires a raw eventDispatcher event ({ source }, plus
- *                                      searchTapped: true when options.searchTapped is true)
+ *   emit_event     { event_name, callOut? } — fires a raw eventDispatcher event ({ source }, plus
+ *                                      searchTapped: true when options.searchTapped is true; a
+ *                                      call_out:<npcId> event also carries callOut's keys)
  *   complete_task  { taskId }        — marks an objective task complete
  *   unlock_object  { objectId }      — unlocks a world object (+ optional server persist)
  *   unlock_door    { room_id }       — adds room_id to gameState.unlockedRooms
@@ -654,7 +655,7 @@ export function catchCueLine(name, doing, outcome) {
 }
 
 export function applyActions(actions, options = {}) {
-    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null } = options || {};
+    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null, reconcile = false } = options || {};
     // The addToInventory promises started for give_item actions, in order, so a caller
     // (the timer dispatcher) can retry a give lost to the network. Each carries the action
     // it ran as `.action`: a give skipped by its condition starts no promise, so the list
@@ -684,7 +685,7 @@ export function applyActions(actions, options = {}) {
                     // value to re-fire). The only new behaviour is the broadcast to
                     // cached stories that declare the name; the open chat's story is
                     // left as before (openChat: false).
-                    writeGlobal(action.key, action.value, { emitAlways: true, openChat: false });
+                    writeGlobal(action.key, action.value, { emitAlways: true, openChat: false, reconcile });
                     console.log(`[applyActions] set_global ${action.key} =`, action.value);
                     // syncSoon (opt-in) is now redundant for a changed value (writeGlobal asks for a soon sync);
                     // kept for a same-value re-set, so the server still holds it before the next step reads it.
@@ -729,7 +730,11 @@ export function applyActions(actions, options = {}) {
                 if (action.event_name && window.eventDispatcher) {
                     // searchTapped: the effects of a body search the player tapped (deduction-runtime doSettle), so
                     // a mapping can speak only then (never on a leave, a reload or another accusation). Off otherwise.
-                    window.eventDispatcher.emit(action.event_name, { source, ...(options?.searchTapped === true ? { searchTapped: true } : {}) });
+                    // callOut: call_out:<npcId> only, its { to, staySeconds, urgent }. Any other key an
+                    // action carries stays off the event, as before
+                    const co = String(action.event_name).startsWith('call_out:') ? action.callOut : null;
+                    const extra = co && typeof co === 'object' && !Array.isArray(co) ? co : {};
+                    window.eventDispatcher.emit(action.event_name, { ...extra, source, ...(options?.searchTapped === true ? { searchTapped: true } : {}) });
                 }
                 break;
 
@@ -1349,9 +1354,12 @@ export function applyActions(actions, options = {}) {
             // The chat waits its turn: while the Resume session card is up, the mission brief is pending or another
             // minigame (the title screen's Continue card) is open, nothing is emitted, since opening a minigame ends
             // the one running. A reload therefore always shows the replay once those are dealt with.
-            // The reveal counts as seen only when the player ends the chat (X / Esc) or it reaches its last line:
-            // the server tags the action with `quest`, and the release sets pq_<quest>_seen (synced) and walks the
-            // member out. A chat ended because another minigame took over, or by a hit or a knockout, is not seen:
+            // The reveal counts as seen only when the player ends the chat (X / Esc) or it reaches its last line.
+            // One exception: the chat that ran the #quest tag, closed by the player before any line after the tagged
+            // one was shown (its _questTagLine against _lineSeq), has not given the speech, so it opens again. A chat
+            // that attempt() opened starts on the speech, so closing that one always counts.
+            // The server tags the action with `quest`; the release on seen sets pq_<quest>_seen (synced) and walks
+            // the member out. A chat ended because another minigame took over, or by a hit or a knockout, is not seen:
             // the hold stays and the reveal opens again when that minigame closes (or on the next reload).
             // If no chat opens within QUEST_REVEAL_WAIT_MS of the emit (and nothing blocks it) the walk-out runs
             // anyway, so nothing hangs; that fallback does not set seen, so a reload shows the reveal, up to
@@ -1379,6 +1387,8 @@ export function applyActions(actions, options = {}) {
                     const sprite = npc?._sprite || npc?.sprite;
                     return !!sprite && (sprite.visible === false || ('scene' in sprite && !sprite.scene));
                 }
+                // The chat the #quest tag ran in, if still up; null once it has ended
+                let taggedChat = chatOpen() ? window.MinigameFramework.currentMinigame : null;
                 // One watcher per member: a second dispatch while the hold is set would leave two sets of listeners
                 if (questLeaveHold.has(npcId)) break;
                 questLeaveHold.add(npcId);
@@ -1421,6 +1431,7 @@ export function applyActions(actions, options = {}) {
                     if (fired && typeof fired.keys === 'function') {
                         for (const key of [...fired.keys()]) if (key.startsWith(`${npcId}:quest_reveal`)) fired.delete(key);
                     }
+                    taggedChat = null; // from here any chat for the member opens on the speech
                     window.eventDispatcher?.emit?.(`quest_reveal:${npcId}`, { npc: npcId });
                     window.eventDispatcher?.emit?.('quest_reveal', { npc: npcId });
                     timer = setTimeout(() => {
@@ -1444,7 +1455,12 @@ export function applyActions(actions, options = {}) {
                         // (another minigame displacing it, a hit, a knockout) leaves the reveal pending
                         const own = detail.closedByPlayer === true || detail.conversationEnded === true
                             || (detail.success === true && detail.displaced !== true);
-                        if (own) { release(); return; }
+                        const chat = taggedChat;
+                        taggedChat = null;
+                        const cutShort = detail.closedByPlayer === true && detail.conversationEnded !== true
+                            && chat?._questTagLine != null && chat._lineSeq <= chat._questTagLine
+                            && !chat._conversationOverAt;
+                        if (own && !cutShort) { release(); return; }
                     }
                     schedule(QUEST_REVEAL_SETTLE_MS);
                 }

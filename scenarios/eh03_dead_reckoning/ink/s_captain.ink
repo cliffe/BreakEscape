@@ -6,6 +6,18 @@ VAR cap_card_given = false
 VAR pq_last_bell = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
+// Favour (FB3), synced: Dev's course set on the autopilot (done), and put back at an innocent hand-in (fixed).
+VAR s_fav_dev_done = false
+VAR s_fav_dev_fixed = false
+// Each heading remark once. The "back on my line" remark only follows the "off my line" one.
+VAR cap_heading_off_said = false
+VAR cap_heading_fixed_said = false
+// Favour (FB3), synced: Conor's radio moved off sixteen (done), and put back at an innocent hand-in (fixed).
+VAR s_fav_conor_done = false
+VAR s_fav_conor_fixed = false
+// Each radio remark once. The "talking again" remark only follows the "gone quiet" one.
+VAR cap_radio_quiet_said = false
+VAR cap_radio_fixed_said = false
 
 === start ===
 { cap_range_told: -> hub }
@@ -15,6 +27,8 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
 -> hub
 
 === hub ===
+// A wordless goodbye passing through says nothing, the heading remarks included.
+~ temp passing = back == 1
 {
 - pq_last_bell:
     ~ back = 0
@@ -24,6 +38,23 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
     Captain: {&What do you need?|I've a ship to run. Be quick.|You're back. Well?}
 - back == 1:
     ~ back = 2
+}
+// Favour (FB3): after the greeting, once per state, while tonight's advice still stands.
+{ not passing and not pq_last_bell:
+    {
+    - s_fav_dev_fixed and cap_heading_off_said and not cap_heading_fixed_said:
+        ~ cap_heading_fixed_said = true
+        Captain: We're back on my line. Good.
+    - s_fav_dev_done and not s_fav_dev_fixed and not cap_heading_off_said:
+        ~ cap_heading_off_said = true
+        Captain: We're two degrees off my line. The autopilot says it's holding, and nobody can tell me why.
+    - s_fav_conor_fixed and cap_radio_quiet_said and not cap_radio_fixed_said:
+        ~ cap_radio_fixed_said = true
+        Captain: The radio's talking again. Coastguard says the wind's getting up.
+    - s_fav_conor_done and not s_fav_conor_fixed and not cap_radio_quiet_said:
+        ~ cap_radio_quiet_said = true
+        Captain: The radio's gone quiet. Not a word from the coastguard all night.
+    }
 }
 -> topics
 
@@ -51,5 +82,5 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
 Captain: Take my master card. It opens engine control.
 Captain: The ship login's on this note. It works on the bridge and engine PCs.
 #give_item:bluetooth_scanner:cap_bt_scanner
-Captain: And this scanner. Hold it close to a Bluetooth lock and it can open it.
+Captain: And this scanner. Switch it on beside a Bluetooth padlock, then tap the padlock.
 -> hub

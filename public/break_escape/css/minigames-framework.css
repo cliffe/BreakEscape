@@ -793,6 +793,17 @@ html .minigame-container.minigame-console {
     padding-top: 4px;
 }
 
+/* An assistant's tokens while its run goes (network-view/hail-runner.js) */
+.console-titlebar > .nv-console-meter {
+    flex: none;
+    font-family: 'GNF', monospace;
+    font-size: 16px;
+    line-height: 24px;
+    padding-top: 4px;
+    color: var(--ui-accent, #ffcc44);
+    white-space: nowrap;
+}
+
 .console-window .console-title {
     margin: 0;
     font-family: 'Press Start 2P', monospace;
@@ -807,6 +818,10 @@ html .minigame-container.minigame-console {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.console-window .console-title-word {
+    white-space: nowrap;
 }
 
 .console-window .console-subtitle {
@@ -1050,3 +1065,26 @@ body.laptop-app-open .laptop-frame-bar > .minigame-close-button.minigame-close-b
     .laptop-frame-bar { height: 52px; padding: 2px 8px; }
     .laptop-frame-name { font: 16px/20px 'GNF', monospace; }
 }
+
+/* Owner point 15: the Casebook button on a choose-one-clue screen (ui/casebook-peek.js). It is not a choice:
+   set apart from the choices by its own colour and a gap, square corners, 2px border, 44px touch target. */
+.casebook-peek-button {
+    display: block;
+    box-sizing: border-box;
+    min-height: 44px;
+    margin-top: 10px;
+    padding: 6px 14px;
+    font-family: inherit;
+    font-size: 16px;
+    background: #1f1a10;
+    color: #f0d890;
+    border: 2px solid #a08040;
+    border-radius: 0;
+    cursor: pointer;
+    text-align: center;
+}
+.casebook-peek-button:hover { background: #2c2416; border-color: #d0a850; color: #fff0c0; }
+.casebook-peek-button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.ol-pick .casebook-peek-button { margin: 6px 0 10px; }
+/* The casebook layer sits over the screen it was opened from */
+.minigame-container.casebook-peek { z-index: 1600; }

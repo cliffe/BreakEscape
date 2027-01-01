@@ -24,7 +24,7 @@ handler_quay: You sail with them tonight. Find out who before she gets there, be
 handler_quay: They look like anyone else. You tell them by what they have, where they've been and what they're into.
 // THE KEY (plan V3 section 9, DL10): the three profile texts, same words as scenario_brief and the casebook.
 // s_handler.ink key_again repeats them word for word. If the profiles change, change these three lines.
-handler_quay: Anyone with a pale-gold pendant is a cultist.
+handler_quay: Anyone with a carved stone weight is a cultist.
 handler_quay: So is anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out.
 handler_quay: Or anyone with any three of these: the stern rail, the drowned bells, drowned villages, a wave tattoo.
 handler_quay: Start with the web search on your laptop. Beatrix Lund is the only passenger, and her booking is online.

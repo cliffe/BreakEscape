@@ -515,4 +515,238 @@ module BreakEscape
       assert_response :success, response.body
     end
   end
+
+  # writableCards.extraBlanks: more blanks, each its own id, that an NPC hands over as a reward.
+  # Ada holds two, gated on meeting Bea; the second also says koDrop. States are earned through
+  # real requests except the met record, which is set as a room entry would set it.
+  class WritableCardsExtraBlanksTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+    include BlankCardRequests
+
+    EXTRA_A = 'test_extra_a'
+    EXTRA_B = 'test_extra_b'
+    EXTRA = { 'type' => 'blank_card', 'name' => 'Raffle card', 'sprite' => 'qr_card', 'takeable' => true,
+              'droppable' => true, 'giveRequires' => { 'npcMet' => 'test_bea' } }.freeze
+
+    def extras_scenario(extra_ids: [EXTRA_A, EXTRA_B])
+      data = BlankCardsScenario.data
+      data['disableAttacks'] = false
+      data['rooms']['front_room']['npcs'][0]['itemsHeld'] = [
+        EXTRA.merge('id' => EXTRA_A), EXTRA.merge('id' => EXTRA_B, 'koDrop' => true)
+      ].map(&:deep_dup)
+      data['writableCards']['extraBlanks'] = extra_ids if extra_ids
+      data
+    end
+
+    def build_extras(player_state = {}, **opts)
+      build(player_state, extras_scenario(**opts))
+    end
+
+    def meet_bea!
+      game = Game.find(@game.id)
+      game.player_state['encounteredNPCs'] = (Array(game.player_state['encounteredNPCs']) + ['test_bea']).uniq
+      game.save!
+    end
+
+    def gift(id, source = 'test_ada', extra = {})
+      params = { action_type: 'add', item: { id: id, type: 'blank_card', name: 'Raffle card' }.merge(extra) }
+      params[:source_npc_id] = source if source
+      post path('inventory'), params: params, as: :json
+      response
+    end
+
+    def pick_up(id)
+      gift(id, nil)
+    end
+
+    def remove(id)
+      post path('inventory'), params: { action_type: 'remove', item: { id: id } }, as: :json
+      assert_response :success, response.body
+    end
+
+    def ko_ada!
+      post path('update_room'), params: {
+        roomId: 'front_room', actionType: 'update_npc_state', data: { npcId: 'test_ada', stateChanges: { isKO: true, currentHP: 0 } }
+      }, as: :json
+      assert_response :success, response.body
+    end
+
+    def ko_drop(id)
+      post path('update_room'), params: {
+        roomId: 'front_room', actionType: 'add_object', sourceType: 'npc_defeated', sourceNpcId: 'test_ada',
+        data: { id: id, type: 'blank_card', name: 'Raffle card', x: 64, y: 64 }
+      }, as: :json
+      response
+    end
+
+    def player_drop(id)
+      post path('update_room'), params: { roomId: 'front_room', actionType: 'add_object', sourceType: 'player_drop',
+                                          data: { id: id, type: 'blank_card', name: 'Raffle card', x: 10, y: 10 } },
+                                as: :json
+      assert_response :success, response.body
+      remove(id)
+    end
+
+    def extras_record
+      state['writableCardsExtraBlanks']
+    end
+
+    test 'extra blanks count as blanks, and the window and a write answer count them by id' do
+      build_extras
+      meet_bea!
+      assert_equal 200, gift(EXTRA_A).status, response.body
+      assert_equal 200, gift(EXTRA_B).status, response.body
+      body = list
+      assert_equal 4, body['blankHeld']
+      assert_equal({ 'test_blank' => 2, EXTRA_A => 1, EXTRA_B => 1 }, body['blankCounts'])
+      assert_equal 'Raffle card', state['inventory'].find { |i| i['id'] == EXTRA_A }['name']
+      assert_not state['inventory'].find { |i| i['id'] == EXTRA_A }.key?('giveRequires'), 'the stored copy drops the gate'
+    end
+
+    test 'a start blank with the same name, or with none, never answers for an extra one' do
+      ['Raffle card', nil].each do |name|
+        data = extras_scenario
+        start = { 'type' => 'blank_card', 'id' => 'test_blank', 'name' => name, 'takeable' => true }.compact
+        data['startItemsInInventory'] = Array(data['startItemsInInventory']).reject { |i| i['id'] == 'test_blank' } << start
+        build({}, data)
+        assert_equal 422, gift(EXTRA_A).status, 'the condition still holds it back'
+        meet_bea!
+        assert_equal 200, gift(EXTRA_A).status, response.body
+        assert_includes held, EXTRA_A
+        assert_equal({ EXTRA_A => 'taken' }, extras_record)
+      end
+    end
+
+    test 'a write uses up an extra blank, names the id removed, and the used mark survives a reload' do
+      build_extras
+      meet_bea!
+      gift(EXTRA_A)
+      remove('test_blank') # both main blanks share the id, so both go
+      body = make
+      assert_response :success, response.body
+      assert_equal [EXTRA_A], body['removed']
+      assert_equal 0, body['blanksLeft']
+      assert_equal({}, body['blankCounts'])
+      assert_equal({ EXTRA_A => 'used' }, Game.find(@game.id).player_state['writableCardsExtraBlanks'])
+      assert_equal 422, gift(EXTRA_A).status, 'a blank written and used up is never given again'
+      assert_equal 422, pick_up(EXTRA_A).status
+      assert_not_includes held, EXTRA_A
+    end
+
+    test 'the main blank goes first while both are held, and a later write uses the extra' do
+      build_extras
+      meet_bea!
+      gift(EXTRA_A)
+      assert_equal ['test_blank'], make('write', 'test_ada')['removed']
+      assert_equal ['test_blank'], make('write', 'test_bea')['removed']
+      assert_equal({ EXTRA_A => 'taken' }, extras_record)
+      assert_equal 1, list['blankHeld']
+    end
+
+    test 'a repeated or retried gift adds no second blank' do
+      build_extras
+      meet_bea!
+      assert_equal 200, gift(EXTRA_A).status
+      assert_equal 200, gift(EXTRA_A).status, response.body
+      assert_equal true, response.parsed_body['already']
+      assert_equal 200, pick_up(EXTRA_A).status, 'a reload re-send of a held item is a quiet success'
+      assert_equal 1, held.count(EXTRA_A)
+      assert_equal 3, list['blankHeld']
+    end
+
+    test 'a gift before its giveRequires is met is refused and writes nothing' do
+      build_extras
+      before = state
+      assert_equal 422, gift(EXTRA_A).status
+      assert_equal before, state
+      assert_nil extras_record
+    end
+
+    test 'a gift from the wrong source, no source, a made-up id or forged contents is refused or ignored' do
+      build_extras
+      meet_bea!
+      assert_equal 422, gift(EXTRA_A, 'test_bea').status, 'another NPC cannot hand it over'
+      assert_equal 422, gift(EXTRA_A, nil).status, 'a claim with no giver is refused'
+      assert_equal 422, gift('test_extra_z').status, 'a made-up id'
+      assert_nil extras_record
+      assert_equal 200, gift(EXTRA_A, 'test_ada', name: 'Golden ticket', sprite: 'x', writtenFor: 'Bea').status
+      stored = state['inventory'].find { |i| i['id'] == EXTRA_A }
+      assert_equal 'Raffle card', stored['name'], 'the stored copy comes from the scenario'
+      assert_nil stored['writtenFor']
+    end
+
+    test 'an extra blank placed in a room by the scenario is never taken from the floor' do
+      data = extras_scenario
+      (data['rooms']['front_room']['objects'] ||= []) << EXTRA.except('giveRequires').merge('id' => EXTRA_A, 'x' => 5, 'y' => 5)
+      build({}, data)
+      meet_bea!
+      assert_equal 422, pick_up(EXTRA_A).status
+      assert_not_includes held, EXTRA_A
+    end
+
+    test 'a KO before the hand-in condition drops nothing that can be taken; after it, once each' do
+      build_extras
+      ko_ada!
+      assert_equal 200, ko_drop(EXTRA_B).status, 'koDrop: the drop itself is stored, under its own id'
+      assert_equal 422, ko_drop(EXTRA_A).status, 'no koDrop: nothing falls yet, though B has the same name'
+      assert_equal 422, pick_up(EXTRA_B).status, 'refused from the floor before giveRequires is met'
+      assert_equal 422, gift(EXTRA_B).status, 'and from the KO\'d holder'
+      assert_nil extras_record
+
+      meet_bea!
+      assert_equal 200, pick_up(EXTRA_B).status, response.body
+      assert_equal 200, ko_drop(EXTRA_A).status, response.body
+      assert_equal 200, pick_up(EXTRA_A).status, response.body
+      assert_equal({ EXTRA_B => 'taken', EXTRA_A => 'taken' }, extras_record)
+      assert_equal 4, list['blankHeld']
+    end
+
+    test 'a blank the player dropped is taken back without counting twice; a used one is not' do
+      build_extras
+      meet_bea!
+      gift(EXTRA_A)
+      player_drop(EXTRA_A)
+      assert_equal 2, list['blankHeld']
+      assert_equal 200, pick_up(EXTRA_A).status, response.body
+      assert_equal 1, held.count(EXTRA_A)
+      assert_equal 3, list['blankHeld']
+      remove('test_blank')
+      make
+      assert_equal 'used', extras_record[EXTRA_A]
+      assert_equal 422, gift(EXTRA_A).status
+    end
+
+    test 'an extra blank cannot write a card for a member the player does not know' do
+      build_extras
+      meet_bea!
+      gift(EXTRA_A)
+      remove('test_blank')
+      refused('unknown_member', 'write', 'nobody')
+      assert_includes held, EXTRA_A
+    end
+
+    test 'Start over forgets which extra blanks were taken' do
+      build_extras
+      meet_bea!
+      gift(EXTRA_A)
+      game = Game.find(@game.id)
+      game.reset_player_state!
+      game.save!
+      assert_nil state['writableCardsExtraBlanks']
+      assert_not_includes held, EXTRA_A
+    end
+
+    test 'without extraBlanks: no per-id count, and an NPC-held blank with its own id is not a blank' do
+      build_extras({}, extra_ids: nil)
+      meet_bea!
+      assert_not list.key?('blankCounts')
+      assert_equal 200, gift(EXTRA_A).status, 'held items keep the old give rule'
+      assert_equal 200, gift(EXTRA_A).status
+      assert_equal 2, list['blankHeld'], 'only the main blank counts'
+      body = make
+      assert_equal ['test_blank'], body['removed']
+      assert_not body.key?('blankCounts')
+      assert_nil extras_record
+    end
+  end
 end

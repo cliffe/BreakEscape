@@ -1,0 +1,25 @@
+{
+  "scenario": "test_side_quests",
+  "start_room": "office",
+  "nodes": [
+    {
+      "id": "office",
+      "label": "Office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "back_room",
+      "label": "Back Room",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "office",
+      "to": "back_room",
+      "soft": false
+    }
+  ]
+}

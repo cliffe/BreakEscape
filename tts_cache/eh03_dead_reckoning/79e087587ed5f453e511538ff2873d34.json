@@ -1,0 +1,13 @@
+{
+  "key": "79e087587ed5f453e511538ff2873d34",
+  "npc": "beatrix",
+  "text": "You didn't post my map, dear. Never mind. They know where to find us.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:39Z"
+}

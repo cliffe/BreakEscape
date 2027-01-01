@@ -1394,6 +1394,7 @@ export function handleObjectInteraction(sprite) {
                         window.removeFromInventory?.(held);
                         const id = held?.scenarioData?.id;
                         window.takeBack?.noteFitted?.(sprite.scenarioData, id, held.scenarioData?.name);
+                        window.spotChanged?.(sprite);
                         // used_on names this object, so the server records the plant (capture
                         // proofs, engine plan section 6); awaited with one retry in apply-actions.js
                         if (id) window.sendInventoryRemove?.(id, { usedOn: sprite.scenarioData.id || null });
@@ -1413,6 +1414,7 @@ export function handleObjectInteraction(sprite) {
                 window.takeBack?.noteFitted?.(sprite.scenarioData, heldId, held.scenarioData?.name);
                 firePendingRead(sprite);
                 applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: plantId, objectData: sprite.scenarioData });
+                window.spotChanged?.(sprite);
             }).catch(err => console.warn('[Interaction] gated plant follow-up failed:', err));
             return;
         }
@@ -2875,6 +2877,9 @@ export function tryInteractWithNearest() {
     // Score = angular closeness (primary) + distance (tiebreaker), no hard cone cutoff. The scoring is
     // interaction-reach.js pickInteractable, which the E label (ui/info-label.js) calls too, so it names what E acts on.
     const best = pickInteractable(player, { rooms, range: INTERACTION_RANGE, rangeSq: INTERACTION_RANGE_SQ, npcReachDistSq, lineClear: interactionLineClear });
+
+    // Mythos armed: E casts at a device in reach (systems/mythos-cast.js)
+    if (window.mythosCast?.interact?.(best, { inReach: (o) => isObjectInInteractionRange(o) })) return;
 
     if (!best) {
         if (window.seating?.currentSeat?.()) { window.seating.standUp(); return; } // nothing else in reach: E stands up

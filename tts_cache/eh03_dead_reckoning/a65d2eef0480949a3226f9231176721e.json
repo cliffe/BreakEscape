@@ -1,0 +1,13 @@
+{
+  "key": "a65d2eef0480949a3226f9231176721e",
+  "npc": "beatrix",
+  "text": "Have my lock picks, dear. I've no use for them.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:53:02Z"
+}

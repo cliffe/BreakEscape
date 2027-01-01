@@ -1,0 +1,13 @@
+{
+  "key": "9cff202dc5ae969f076a77136aaa49e4",
+  "npc": "conor",
+  "text": "Move the set off sixteen on the scanner PC, and don't mention it to the captain. She'd only fuss. Do both, and my prints kit is yours.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:43:37Z"
+}

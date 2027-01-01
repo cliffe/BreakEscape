@@ -292,14 +292,18 @@ export class GameMenu {
 
     /**
      * One checkbox per effect this scenario configures (window.atmosphere.listEffects; none before a scenario has loaded),
-     * plus a note slot that _syncAtmosphereRows keeps current.
+     * then one for each further effect its conversation backgrounds use (window.chatBackgroundFx.switches), plus a
+     * note slot that _syncAtmosphereRows keeps current.
      */
     _renderAtmosphereRows(page, s) {
         const host = page.querySelector('.game-menu-atmosphere-rows');
         if (!host) return;
         host.textContent = '';
         const atmo = window.atmosphere;
-        const rows = atmo?.listEffects?.(window.gameScenario ?? null) || [];
+        const rows = [...(atmo?.listEffects?.(window.gameScenario ?? null) || [])];
+        for (const row of window.chatBackgroundFx?.switches?.(window.gameScenario ?? null) || []) {
+            if (!rows.some(r => r.id === row.id)) rows.push(row);
+        }
         // The level select stays: it also gates the scenario's existing fog, shimmer, flames and colour grade.
         this._atmoNotes = document.createElement('div');
         this._atmoLabels = [];

@@ -480,28 +480,28 @@
      "y": 190
     },
     {
-     "gid": 309,
-     "height": 32,
+     "gid": 317,
+     "height": 35,
      "id": 69,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 17,
-     "x": 214,
-     "y": 238
+     "width": 16,
+     "x": 242,
+     "y": 227
     },
     {
-     "gid": 308,
-     "height": 32,
+     "gid": 316,
+     "height": 30,
      "id": 70,
      "name": "",
      "rotation": 0,
      "type": "",
      "visible": true,
-     "width": 17,
-     "x": 269,
-     "y": 238
+     "width": 16,
+     "x": 242,
+     "y": 255
     },
     {
      "gid": 873,
@@ -536,7 +536,7 @@
      "type": "",
      "visible": true,
      "width": 23,
-     "x": 289,
+     "x": 285,
      "y": 125
     },
     {
@@ -598,18 +598,6 @@
      "y": 188,
      "width": 29,
      "height": 60
-    },
-    {
-     "id": 89,
-     "name": "",
-     "rotation": 0,
-     "type": "",
-     "visible": true,
-     "gid": 6007,
-     "x": 100,
-     "y": 246,
-     "width": 45,
-     "height": 59
     },
     {
      "id": 91,
@@ -786,17 +774,6 @@
      "y": 178,
      "width": 24,
      "height": 10
-    },
-    {
-     "id": 90,
-     "name": "collision",
-     "rotation": 0,
-     "type": "collision",
-     "visible": true,
-     "x": 104,
-     "y": 232,
-     "width": 36,
-     "height": 14
     },
     {
      "id": 92,

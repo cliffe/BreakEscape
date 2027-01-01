@@ -1,0 +1,13 @@
+{
+  "key": "405df35b52fc9e89c9183300e294d362",
+  "npc": "kit",
+  "text": "Somebody help, Beatrix is out cold!",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:39Z"
+}

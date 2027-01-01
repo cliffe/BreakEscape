@@ -13,6 +13,19 @@ VAR kit_card_copied = false
 // Start screens: the Con Artist asks in the captain's name. No choice after the last bell.
 VAR s_role_con_artist = false
 VAR pq_finale = false
+// Favour (FB3, mission globals): Luis's pail went over the side (done); at an innocent hand-in he sent Kit back (fixed).
+VAR s_fav_luis_done = false
+VAR s_fav_luis_fixed = false
+// Each of the two stern-light lines is said once.
+VAR kit_clear_said = false
+VAR kit_back_said = false
+// Favour (FB3, mission globals): Beatrix's photo with the ship's position went up (done); she took it down (fixed);
+// a cultist Beatrix got her keepsake and the boat astern closes in (boat_close). Each boat line is said once.
+VAR s_fav_beatrix_done = false
+VAR s_fav_beatrix_fixed = false
+VAR s_fav_boat_close = false
+VAR kit_boat_said = false
+VAR kit_boat_close_said = false
 
 === start ===
 { kit_met: -> hub }
@@ -27,6 +40,25 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
     Kit: {&Back again?|Need something?|What can I do for you?}
 - back == 1:
     ~ back = 2
+}
+// Luis's pail: the stern light is out until an innocent Luis sends him back to it. Each line once.
+{
+- s_fav_luis_fixed and not kit_back_said:
+    ~ kit_back_said = true
+    Kit: Luis says no more scraps over the side. I've been out and got the stern light going again.
+- s_fav_luis_done and not s_fav_luis_fixed and not kit_clear_said:
+    ~ kit_clear_said = true
+    Kit: Something came up in the wake, and now the stern light's out. I'm not going near that rail.
+}
+// Beatrix's post: a boat astern while the post is up. Each line once.
+{
+- s_fav_boat_close and not s_fav_beatrix_fixed and not kit_boat_close_said:
+    ~ kit_boat_close_said = true
+    ~ kit_boat_said = true
+    Kit: That boat's near enough to hear now. Still no lights.
+- s_fav_beatrix_done and not s_fav_beatrix_fixed and not s_fav_boat_close and not kit_boat_said:
+    ~ kit_boat_said = true
+    Kit: That boat's still astern. No lights, and it's matching our speed.
 }
 * {not kit_asked_cabins} [Do you keep an eye on the cabins? #kind:ask] -> cabins
 * {kit_asked_cabins and not kit_key_given and cap_range_told} [Can I look in the key cabinet? #kind:ask] -> key
