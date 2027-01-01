@@ -268,6 +268,19 @@ test('topic case: the gate line counts people helped outside the Order', () => {
     assert.equal(line({ pq_gate_count: 3 }), 'Helped someone outside the Order: 1 of 1. That opens the final call.');
 });
 
+test('topic case: a member noun takes its plural after "one of the" and "outside the"', () => {
+    const v = `${A}venn`;
+    const { social } = questsCase();
+    social.deduction.topicClues = {};
+    social.deduction.gate = 1;
+    const view = (noun, g) => { social.deduction.verdictNoun = { guilty: noun }; return M.buildDeductionModel(social, { [`pq_${v}_taken`]: true, [`pq_${v}_handed`]: true, ...g }, {}, {}).iconBoard.quests; };
+    for (const [noun, plural] of [['Cultist', 'Cultists'], ['ENTROPY agent', 'ENTROPY agents'], ['Spy', 'Spies'], ['Witch', 'Witches'], ['Order', 'Order'], ['Sleepers', 'Sleepers']]) {
+        assert.match(view(noun, {}).rows[0].outcomeLine, new RegExp(` is not one of the ${plural}, and trusts you now\\.$`), noun);
+        assert.match(view(noun, { [`pq_${v}_revealed`]: true }).rows[0].outcomeLine, new RegExp(` is one of the ${plural}\\.$`), noun);
+        assert.equal(view(noun, {}).gateLine, `Helped someone outside the ${plural}: 0 of 1. That opens the final call.`, noun);
+    }
+});
+
 // play 5: handing in the second errand must leave the first fully ticked, its item gone and its step no longer true
 test('topic case: two errands handed in, each order and after a reload, stay fully ticked', () => {
     const { social } = questsCase();
