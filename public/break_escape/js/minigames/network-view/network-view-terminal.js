@@ -1188,7 +1188,11 @@ export class TerminalRenderer {
      * is stored and Tab completes then, unless the line has changed or the shell has gone meanwhile.
      */
     _tab(before, tries) {
-        const out = this._complete(before, tries >= MAX_FETCHES);
+        // Completing a command's name on an admin session: ask first whether this desk offers `records`
+        const now0 = tries === 0 ? this._shellNow() : null;
+        const check = !!now0 && this._mayHaveRecords(now0) && !(isObj(now0.rec.state) && now0.rec.state.pending)
+            && !/\s/.test(before.split(/[;|&]/).pop().trimStart());
+        const out = check ? { action: 'request', request: { kind: 'records-check' } } : this._complete(before, tries >= MAX_FETCHES);
         if (out && out.action === 'request') {
             const sh = this._shellNow();
             if (!sh) return;
@@ -1823,6 +1827,11 @@ export class TerminalRenderer {
             this._deskAsk(sh, text, secret, tries, { kind: 'records' });
             return;
         }
+        // `help` lists `records` exactly when typing it would work, which only the desktop's answer says
+        if (tries === 0 && !secret && /^\s*help\s*$/i.test(text) && this._mayHaveRecords(sh)) {
+            this._deskAsk(sh, text, secret, tries, { kind: 'records-check' });
+            return;
+        }
         let out;
         try { out = shell.run(text, sh.rec.state, sh.row, this.view, this._shellOpts(sh, tries >= MAX_FETCHES)); } catch (e) { out = null; }
         if (out && out.action === 'request') {
@@ -1855,6 +1864,11 @@ export class TerminalRenderer {
         if (out.action === 'background') this._leaveShell(sh.n);
         else if (exit) this._leaveShell(sh.n, { drop: true });
         else if (out.action === 'desktop') this._openDesktop(sh.n);
+    }
+
+    /** The server offers the records desk to an admin session at a PC only: others need not ask. */
+    _mayHaveRecords(sh) {
+        return sh.row?.kind === 'pc' && isObj(sh.row.session) && sh.row.session.access === 'admin';
     }
 
     /** A line typed while the shell waits: echoed once now (masked, as the prompt shows any line) and held, in order. */
@@ -1935,6 +1949,7 @@ export class TerminalRenderer {
     /** `records`: the records window when the PC has one, else the answer for an unknown command. */
     _records(sh, wait, answer) {
         const records = isObj(answer) && answer.ok ? answer.records : null;
+        if (isObj(sh.rec.desk)) sh.rec.desk.records = !!records;
         if (!records) {
             this._shellRun(sh, wait.text, wait.secret, wait.tries + 1);
             return;
@@ -1997,10 +2012,15 @@ export class TerminalRenderer {
             if (!answer.ok) sh.rec.lookSkip = request.via;
             return true;
         }
+        // Only whether `records` is offered: refused or failed means it is not, and the line or Tab goes on
+        if (request.kind === 'records-check') {
+            desk.records = !!(answer.ok && answer.records);
+            return true;
+        }
         if (answer.ok) {
             if (request.kind === 'folder') desk.folders.set(request.id, { items: answer.contents });
             else desk.items = answer.contents;
-            if (answer.records) desk.records = true; // `help` and Tab offer `records` once it is there
+            if (request.kind !== 'folder') desk.records = !!answer.records; // `help` and Tab offer `records`
             return true;
         }
         if (answer.status === 403 && request.kind === 'folder') {

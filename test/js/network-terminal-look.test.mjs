@@ -48,7 +48,7 @@ const finding = (pc, extra = {}) => ({ id: `${pc}.this_machine.rule`, alias: 'f9
 
 let n = 0;
 /** A Terminal in a shell on a PC. `mistake` is the look the machine has (or null), `found` what a look of `via` finds. */
-function setup({ mistake = null, localLook = true, fail = false, windows = false, records = null, lines = undefined } = {}) {
+function setup({ mistake = null, localLook = true, fail = false, windows = false, records = null, lines = undefined, session = {} } = {}) {
     LC.resetLocal();
     // pc-sessions.js sets the global on import: each test starts without another's sessions
     delete window.pcSessions;
@@ -64,7 +64,7 @@ function setup({ mistake = null, localLook = true, fail = false, windows = false
     const pc = view.hosts[0].id;
     t.pc = pc;
     Object.assign(view.hosts[0], { kind: 'pc', name: windows ? 'Windows PC' : 'Linux PC',
-        session: { username: 'sam', displayName: 'Sam', ...(mistake ? { look: [mistake] } : {}) } });
+        session: { username: 'sam', displayName: 'Sam', ...(mistake ? { look: [mistake] } : {}), ...session } });
     window.ApiClient = {
         networkLook: async (id, via) => {
             t.posts.push([id, [...via]]);
@@ -302,4 +302,32 @@ test('a 404 from a look: said once, the session marked gone, the map asked again
         assert.deepEqual(gone, [t.pc]);
         assert.equal(refetched, 1);
     } finally { delete window.pcSessions; }
+});
+
+test('records: help and Tab list it exactly when typing it would work', async () => {
+    const tab = async (t, text) => {
+        const input = t.root.querySelector('input');
+        input.value = text;
+        input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+        for (let i = 0; i < 6; i++) await settle();
+        return input.value.trim();
+    };
+    const LISTED = /open the staff records on this desk/;
+    for (const [access, records, want] of [['admin', { title: 'Rota' }, true], ['admin', null, false], ['user', null, false]]) {
+        const label = `${access} ${want}`;
+        const t = setup({ records, session: { access } });
+        await t.shell();
+        assert.equal(LISTED.test(await t.run('help')), want, `help before records was ever asked for: ${label}`);
+        const u = setup({ records, session: { access } });
+        await u.shell();
+        assert.equal(await tab(u, 'recor') === 'records', want, `Tab: ${label}`);
+        await u.run('records');
+        assert.equal(u.records.length, want ? 1 : 0, label);
+    }
+    // The desk stops offering them while the shell is open: help follows
+    const t = setup({ records: { title: 'Rota' }, session: { access: 'admin' } });
+    await t.shell();
+    assert.match(await t.run('help'), LISTED);
+    window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ contents: [] }) });
+    assert.doesNotMatch(await t.run('help'), LISTED);
 });
