@@ -633,6 +633,7 @@ async function mailRun(run, state) {
         moved = { contactId: el.value, draft: moved ? moved.draft : client.composer.draft() };
         // Mythos's filled-in draft is not the player's: the composer must not keep it for this person
         client.composer.edited = false;
+        client.composer.filled = false;
         client.composer._draftRestored = false;
         client.composer.carriedFrom = null;
     };
@@ -656,7 +657,11 @@ async function mailRun(run, state) {
     let left = LEFT.get(leftKey) || null;
     try { const raw = stored()?.getItem(leftKey); if (raw) left = JSON.parse(raw); } catch (e) { /* the page copy */ }
     const mythosLeft = hadOwn && isObj(left) && Object.entries(savedDrafts).every(([id, d]) => !isObj(d) || (id === left.account && sameDraft(d, left.draft)));
-    const backLine = mythosLeft ? 'The earlier draft is back.' : 'Your own draft is back.';
+    // A draft to someone else is kept for them, and the form stays on the person cast at
+    const elsewhere = (d, c) => !!(c && d?.contactId && d.contactId !== c.id);
+    const startContact = client.contacts().find((c) => c && c.targetId === target.id) || null;
+    const back = elsewhere(savedDrafts[origAccount], startContact) ? 'kept' : 'back';
+    const backLine = mythosLeft ? `The earlier draft is ${back}.` : `Your own draft is ${back}.`;
     let keepTry = false; // section 7: leave Mythos's filled-in draft for the player to carry on by hand
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
@@ -721,14 +726,21 @@ async function mailRun(run, state) {
         if (client.composeOpen) client.closeCompose(false);
         if (origAccount && client.account?.id !== origAccount) client.switchAccount(origAccount);
         // Their own draft on this account comes back; with none, the composer stays on the person cast at
-        const c = savedDrafts[client.account?.id] ? null : contactOn();
+        // or whose stored draft is to someone else
+        const own = savedDrafts[client.account?.id];
+        const at = contactOn();
+        const c = own && !elsewhere(own, at) ? null : at;
+        const kept = client.keptDrafts?.();
+        if (c && own && !(mythosLeft && kept?.has(own.contactId))) kept?.set(own.contactId, JSON.parse(JSON.stringify(own)));
         client.openCompose(c ? { presetContactId: c.id } : undefined);
+        if (c && own && client.composer?._takeKept(c.id)) client.composer.render();
     };
     // The one place drafts are settled, once: at a send (before any wait for the reply) or at end().
     // With a draft of the player's own: theirs comes back unchanged, whatever the ending. With none: a send
     // leaves nothing behind, and a settled part (or section 7's paid try) stays in the composer to carry on.
     // What Mythos settled is kept in the marks either way, so a recast isn't charged for it again.
     let draftsSettled = false;
+    let draftStays = false; // Mythos's own draft is still in the form at the end
     const byHand = () => handSends > 0 && !sent;
     const ownSent = () => !!(handSent && handSent.own);
     const settleDrafts = () => {
@@ -750,6 +762,8 @@ async function mailRun(run, state) {
             LEFT.set(leftKey, mark);
             try { stored()?.setItem(leftKey, JSON.stringify(mark)); } catch (e) { /* this page still knows */ }
             client.composer.edited = false; // Mythos's words: changing "To" never puts them over a kept draft
+            client.composer.filled = true; // but keeps them where there is none
+            draftStays = true;
         } else restoreOwn();
     };
     // Each part a try has shown passing, by step (the ending's list). Only what the tries already showed.
@@ -763,7 +777,7 @@ async function mailRun(run, state) {
         if (line) show(line);
         if (listed) {
             strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : failed.has(st) ? 'none that fit yet'
-                    : judged.has(st) ? 'in the draft, but the email failed before this counted' : 'not tried yet' })));
+                    : judged.has(st) ? `${draftStays ? 'in the draft, but ' : ''}the email failed before this counted` : 'not tried yet' })));
         }
         strip.done();
         // Nothing sent by Mythos: once the player sends one by hand, its last line ("Stopped after ...") goes
@@ -1011,8 +1025,8 @@ async function mailRun(run, state) {
             for (const t of STEPS) part[t] = (inNow.has(t) || !changed.includes(t)) ? parts[t] : prev?.[t];
             if (!apply(part)) return false;
             if (skipping) { showDraft(parts, null); return true; }
+            show(partLine(st, parts[st])); // first: a longer headline leaves the list less room to scroll into
             showDraft(part, st);
-            show(partLine(st, parts[st]));
             await wait(PEOPLE_PACE.partMs);
             if (over()) return true;
         }

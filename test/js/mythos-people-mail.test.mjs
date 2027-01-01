@@ -877,7 +877,7 @@ test('parts list at a failed ending: what passed, what failed and what was never
     const rows = partRows();
     assert.equal(rows[0], 'From: none that fit yet');
     assert.equal(rows.length, 4);
-    assert.equal(rows[1], 'Greeting: in the draft, but the email failed before this counted');
+    assert.equal(rows[1], 'Greeting: the email failed before this counted');
     close();
 });
 
@@ -1107,7 +1107,7 @@ test('hand send during a run: the player\'s own stored draft comes back', async 
     assert.equal(out.ended, 'by-hand', 'the run ends at the player\'s send');
     assert.equal(out.drafts, 1, 'no try after it');
     assert.equal(g()[TOKENS], 6400 - 100, 'nothing charged after it');
-    assert.match(out.line, /^Stopped after 1 try: you sent one yourself\. Mythos sent nothing\. Your own draft is back\.$/);
+    assert.match(out.line, /^Stopped after 1 try: you sent one yourself\. Mythos sent nothing\. Your own draft is kept\.$/);
     assert.doesNotMatch(out.line, /Nothing sent/, 'never "Nothing sent" after a send');
     close();
 });
@@ -1606,7 +1606,7 @@ test('18b: a real saved page: the same page is not paid for again, a changed one
     close();
 });
 
-const NOT_COUNTED = 'in the draft, but the email failed before this counted';
+const NOT_COUNTED = 'the email failed before this counted';
 
 test('parts list: a part in a judged draft that was never judged says so; one in no draft is "not tried yet"', async () => {
     // Every sender fails (Colm)
@@ -1733,6 +1733,50 @@ test('changing "To" with no run on keeps a draft per person; send clears theirs'
     pickTo('zed');
     pickTo('ruth');
     assert.deepEqual(mg().composer.slots, {});
+    close();
+});
+
+test('an email that failed, and the draft Mythos left, are kept when "To" is changed untouched', async () => {
+    setup({ s: { otherContact: true, trusts: [] } });
+    open();
+    pickTo('ruth');
+    write(mg().composer);
+    const mine = mg().composer.draft();
+    const panelGone = () => mg().root.querySelector('.mail-checklist-edit');
+    assert.equal(mg().composer.send(), true, JSON.stringify(mg().composer.evaluateGate()));
+    assert.ok(panelGone(), 'the failed send offers Edit & resend');
+    panelGone().click();
+    pickTo('zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft(), mine);
+    close();
+    setup({ s: { otherContact: true, trusts: ['sam'], distinct: ['office_party'], names: ['sam'] } });
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 200);
+    strip().querySelector('.ob-mythos-stop').click();
+    await p;
+    const left = mg().composer.draft();
+    assert.equal(left.slots.sender_name, 'sam_full');
+    pickTo('zed');
+    pickTo('ruth');
+    assert.deepEqual(mg().composer.draft(), left);
+    close();
+});
+
+test('your own draft to someone else: the form stays on the person cast at, and theirs is one pick away', async () => {
+    setup({ tokens: 250, s: { otherContact: true, trusts: ['helpdesk'], distinct: ['office_party'] } });
+    open();
+    pickTo('zed');
+    mg().composer.chooseTemplate('greeting', 'greet_generic');
+    const mine = mg().composer.draft();
+    close();
+    const out = await cast();
+    assert.match(out.line, /Your own draft is kept\.$/);
+    assert.equal(mg().composer.contactId, 'ruth');
+    assert.deepEqual(scheduler.state.drafts.guest, mine);
+    pickTo('zed');
+    assert.deepEqual(mg().composer.draft(), mine);
     close();
 });
 

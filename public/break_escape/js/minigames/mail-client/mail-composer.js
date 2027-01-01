@@ -327,6 +327,7 @@ export class MailComposer {
         // back untouched reopens that account's own draft, and a send clears both.
         this.carryNotice = '';
         this.edited = false;
+        this.filled = false; // filled in by Mythos, or left by a failed send: see _keepForContact
         this.carriedFrom = null;
         if (isObject(opts.carryDraft)) {
             this.carriedFrom = isStr(opts.carriedFrom) ? opts.carriedFrom : null;
@@ -536,6 +537,7 @@ export class MailComposer {
     changeContact(id) {
         if (id === this.contactId) return;
         this._keepForContact();
+        this.filled = false;
         this.selectContact(id, false);
         this._takeKept(id);
         this._emitChange();
@@ -546,8 +548,9 @@ export class MailComposer {
     _keepForContact() {
         const kept = this.opts.keptDrafts;
         if (!kept || !this.contactId || this.opts.forceTargetId || this._inkActive()) return;
-        // Only what the player wrote here may replace a kept draft: not one a program filled in
-        if (!this.edited && (kept.has(this.contactId) || !(this._draftRestored || this.carriedFrom))) return;
+        // Only what the player wrote here may replace a kept draft: not one a program filled in (`filled`
+        // also marks a failed email left in the form to send again)
+        if (!this.edited && (kept.has(this.contactId) || !(this._draftRestored || this.carriedFrom || this.filled))) return;
         kept.set(this.contactId, this.draft());
     }
 

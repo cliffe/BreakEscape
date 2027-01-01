@@ -1253,6 +1253,7 @@ export class MailClientMinigame extends SocialOverlayScene {
                 this._dismissChecklist();
                 const landed = !!(sendInfo.result && sendInfo.result.landed);
                 if (landed || this._sendCapReached()) this.closeCompose();
+                else if (this.composer) this.composer.filled = true; // kept if "To" is changed before an edit
                 // Opt-in (mailClient.doneClosesClient): after a landing, "Done" leaves the client,
                 // as the concern form's "Done" leaves its window. Default off: "Done" returns to the inbox.
                 if (landed && this.config.doneClosesClient === true) this.requestClose();
@@ -1294,6 +1295,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         if (c?.contactId) {
             this.keptDrafts().delete(c.contactId);
             c.edited = false;
+            c.filled = false;
             c._draftRestored = false;
             c.carriedFrom = null;
         }
