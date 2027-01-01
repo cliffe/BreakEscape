@@ -2815,6 +2815,71 @@
                 "onceOnly": false,
                 "cooldown": 0,
                 "completeTask": "lodge_fav_oduya_task"
+              },
+              {
+                "_why": "Calls final fix 1: testers missed the line about ringing the members in the middle of the turn call, so it is the handler's first text after that call instead. Sent once a game: lodge_ring_told (saved) is shared by these four rows. This row: the turn call heard to its end. The next three: the turn call declined, missed (a reload while it rang or was connected counts as missed) or hung up before its end, so a player who skips it still gets the text. Appended last.",
+                "eventPattern": "global_variable_changed:lodge_turn_heard",
+                "condition": "value === true && !globalVars.lodge_ring_told && !globalVars.pq_finale",
+                "onceOnly": true,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_ring_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 3000,
+                  "message": "The members are in your phone. Ring any of them, as long as they can't see you.",
+                  "waitUntilIdle": true,
+                  "maxWaitMs": 600000,
+                  "skipIfGlobal": "pq_finale"
+                }
+              },
+              {
+                "eventPattern": "phone_call_declined:ded_l_handler",
+                "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale",
+                "onceOnly": true,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_ring_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 3000,
+                  "message": "The members are in your phone. Ring any of them, as long as they can't see you.",
+                  "waitUntilIdle": true,
+                  "maxWaitMs": 600000,
+                  "skipIfGlobal": "pq_finale"
+                }
+              },
+              {
+                "eventPattern": "phone_call_missed:ded_l_handler",
+                "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale",
+                "onceOnly": true,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_ring_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 3000,
+                  "message": "The members are in your phone. Ring any of them, as long as they can't see you.",
+                  "waitUntilIdle": true,
+                  "maxWaitMs": 600000,
+                  "skipIfGlobal": "pq_finale"
+                }
+              },
+              {
+                "eventPattern": "phone_call_hung_up:ded_l_handler",
+                "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale",
+                "onceOnly": true,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_ring_told": true
+                },
+                "sendTimedMessage": {
+                  "delay": 3000,
+                  "message": "The members are in your phone. Ring any of them, as long as they can't see you.",
+                  "waitUntilIdle": true,
+                  "maxWaitMs": 600000,
+                  "skipIfGlobal": "pq_finale"
+                }
               }
             ]
           },
@@ -5469,7 +5534,7 @@
             },
             "creds": {
               "username": "r.menon",
-              "password": "starwars"
+              "password": "butterfly"
             },
             "captureProof": [
               {
@@ -6285,7 +6350,7 @@
               "lodge_item_19",
               "lodge_booking_sheet"
             ],
-            "requires": "starwars",
+            "requires": "butterfly",
             "contents": [
               {
                 "type": "notes",
@@ -6550,7 +6615,7 @@
                 "name": "Card",
                 "takeable": true,
                 "readable": true,
-                "text": "AV laptop: starwars"
+                "text": "AV laptop: butterfly"
               },
               {
                 "type": "notes",
@@ -7045,7 +7110,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "cricket5"
+              "password": "baseball3"
             },
             "currentKnot": "start",
             "chatter": {
@@ -9066,7 +9131,7 @@
             "locked": true,
             "lockType": "password",
             "lockFirst": true,
-            "requires": "cricket5",
+            "requires": "baseball3",
             "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
             "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
@@ -9530,7 +9595,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 2 June.'",
+            "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 26 June.'",
             "observations": "A bookmark on the shelf beside Oduya's phone."
           },
           {
@@ -13126,7 +13191,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "velvetsong"
+              "password": "heatherbell"
             },
             "captureProof": [
               {
@@ -13623,7 +13688,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "velvetsong",
+            "requires": "heatherbell",
             "contents": [
               {
                 "type": "notes",
@@ -13750,7 +13815,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: velvetsong"
+                "text": "PC: heatherbell"
               },
               {
                 "type": "notes",
@@ -13783,7 +13848,7 @@
             },
             "observations": "Siobhan's booking sheet for Members' Night.",
             "readable": true,
-            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: starwars. Hall set up by 19:00."
+            "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: butterfly. Hall set up by 19:00."
           },
           {
             "_comment": "S8 tea: Siobhan's only tea source used to be lodge_bar_kettle, three rooms away, so her tea parked no_source and she never left her PC. A kettle in her own room loads with her. B4b: on top of the oak filing cabinet (room art, x 258-285, y 132-186 px), elevation 34 so it draws over the cabinet; stand point on the floor strip east of the cabinet (about 307,155 px after the rescore moved useFrom dx 0.75 to 1.10, because her feet landed 11 px west of the stand point, partly behind the cabinet), 41 px clear of the forum PC.",
@@ -13825,7 +13890,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: velvetsong"
+            "text": "S. Doyle. PC: heatherbell"
           },
           {
             "type": "ops_log_terminal",
@@ -16829,7 +16894,7 @@
                   {
                     "id": "lodge_tid_a",
                     "text": "Twenty years of Oduya Books today! Cake in the shop.",
-                    "date": "2 June",
+                    "date": "26 June",
                     "fact": "lodge_oduya_date"
                   }
                 ]
@@ -17915,7 +17980,7 @@
           "source": "lodge_post_menon_mark"
         },
         "lodge_oduya_date": {
-          "text": "Delphine Oduya posts a special date on Tidings: 2 June.",
+          "text": "Delphine Oduya posts a special date on Tidings: 26 June.",
           "label": "Oduya: a date on Tidings",
           "subject": "ded_l_oduya",
           "source": "lodge_tid_a"
@@ -19656,7 +19721,8 @@
           "lastMistakeEnds": "ends the evening",
           "askNoOpener": "Get <name> to trust you first, or find a clue in their own bag.",
           "needs_mark": "Not yet. Keep looking through their posts, accounts and devices.",
-          "needs_call_tidings": "Look at what people post on Tidings.",
+          "needs_call_oduya": "Find out what her shop is celebrating first.",
+          "needs_call_hargreaves": "Find out more about her life at home first.",
           "logPickFound": "Where <name> was: <found>.",
           "stayedNoProof": "You had no proof on <name>. With proof, <threat> would have fallen further.",
           "keyHeading": "The key",
@@ -21297,6 +21363,7 @@
       "eh_lodge_missed": 0,
       "eh_lodge_solved": false,
       "eh_lodge_tide": 0,
+      "lodge_ring_told": false,
       "se_intel_tc_ded_l_quayle_location_0": false,
       "se_intel_tc_ded_l_quayle_interests_0": false,
       "se_intel_tc_ded_l_quayle_interests_1": false,
@@ -28225,7 +28292,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "cricket5",
+        "password": "baseball3",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28244,7 +28311,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "heatherbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28263,7 +28330,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "heatherbell",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -28333,7 +28400,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "cricket5",
+        "password": "baseball3",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28352,7 +28419,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "heatherbell",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28371,7 +28438,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "heatherbell",
         "foothold": "jack_lodge_bar_jack"
       }
     },
@@ -28442,7 +28509,7 @@
       "params": {
         "pc_id": "lodge_bar_pc",
         "username": "k.mensah",
-        "password": "cricket5",
+        "password": "baseball3",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28461,7 +28528,7 @@
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "heatherbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28480,7 +28547,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "heatherbell",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -30596,7 +30663,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "2 June",
+                          "date": "26 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -31068,9 +31135,10 @@
                 "clueAlreadyHeld": "Nothing here you don't already have.",
                 "lastMistakeEnds": "ends the evening",
                 "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
+                "needs_call_oduya": "Find out what her shop is celebrating first.",
                 "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
                 "truthGuiltyCount": "The evidence says: <noun>. When you named them, no line of the key was whole on your board yet. At best, the counts could have settled it.",
-                "needs_call_tidings": "Look at what people post on Tidings."
+                "needs_call_hargreaves": "Find out more about her life at home first."
               },
               "verdictBeat": "ink",
               "boardView": "icons",
@@ -31861,7 +31929,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 2 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 26 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -38563,6 +38631,7 @@
             "lodge_ko_deep_b": false,
             "lodge_lesson_on": false,
             "lodge_nar_catch": false,
+            "lodge_ring_told": false,
             "lodge_turn_rung": false,
             "oduya_ap_caught": false,
             "oduya_trick_won": false,
@@ -41424,6 +41493,70 @@
                     "condition": "globalVars.pq_ded_l_oduya_handed === true && globalVars.lodge_fav_oduya_no === true",
                     "completeTask": "lodge_fav_oduya_task",
                     "eventPattern": "game_loaded"
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": true,
+                    "condition": "value === true && !globalVars.lodge_ring_told && !globalVars.pq_finale",
+                    "setGlobal": {
+                      "lodge_ring_told": true
+                    },
+                    "eventPattern": "global_variable_changed:lodge_turn_heard",
+                    "sendTimedMessage": {
+                      "delay": 3000,
+                      "message": "The members are in your phone. Ring any of them, as long as they can't see you.",
+                      "maxWaitMs": 600000,
+                      "skipIfGlobal": "pq_finale",
+                      "waitUntilIdle": true
+                    }
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": true,
+                    "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale",
+                    "setGlobal": {
+                      "lodge_ring_told": true
+                    },
+                    "eventPattern": "phone_call_declined:ded_l_handler",
+                    "sendTimedMessage": {
+                      "delay": 3000,
+                      "message": "The members are in your phone. Ring any of them, as long as they can't see you.",
+                      "maxWaitMs": 600000,
+                      "skipIfGlobal": "pq_finale",
+                      "waitUntilIdle": true
+                    }
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": true,
+                    "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale",
+                    "setGlobal": {
+                      "lodge_ring_told": true
+                    },
+                    "eventPattern": "phone_call_missed:ded_l_handler",
+                    "sendTimedMessage": {
+                      "delay": 3000,
+                      "message": "The members are in your phone. Ring any of them, as long as they can't see you.",
+                      "maxWaitMs": 600000,
+                      "skipIfGlobal": "pq_finale",
+                      "waitUntilIdle": true
+                    }
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": true,
+                    "condition": "globalVars.lodge_turn_rung === true && globalVars.lodge_turn_heard !== true && !globalVars.lodge_ring_told && !globalVars.pq_finale",
+                    "setGlobal": {
+                      "lodge_ring_told": true
+                    },
+                    "eventPattern": "phone_call_hung_up:ded_l_handler",
+                    "sendTimedMessage": {
+                      "delay": 3000,
+                      "message": "The members are in your phone. Ring any of them, as long as they can't see you.",
+                      "maxWaitMs": 600000,
+                      "skipIfGlobal": "pq_finale",
+                      "waitUntilIdle": true
+                    }
                   }
                 ],
                 "spriteVisemes": "assets/characters/pieter_vos_visemes.png"
@@ -47640,7 +47773,7 @@
               {
                 "id": "lodge_oduya_bookmark",
                 "name": "Bookmark",
-                "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 2 June.'",
+                "text": "An Oduya Books bookmark. On the back, in gold: 'Old, odd and damp books on the harbour front. Open since 26 June.'",
                 "type": "notes",
                 "position": {
                   "x": 2.75,
@@ -51468,7 +51601,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: velvetsong",
+                    "text": "PC: heatherbell",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -51504,7 +51637,7 @@
               {
                 "id": "lodge_booking_sheet",
                 "name": "Booking sheet",
-                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: starwars. Hall set up by 19:00.",
+                "text": "Members' Night, the Anchor, Friday. Entertainment: the lodge's own band (R. Menon's, so no fee). AV laptop password: butterfly. Hall set up by 19:00.",
                 "type": "notes",
                 "position": {
                   "x": 3.1,
@@ -51543,7 +51676,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: velvetsong",
+                "text": "S. Doyle. PC: heatherbell",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -56560,7 +56693,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_a",
-                          "date": "2 June",
+                          "date": "26 June",
                           "fact": "lodge_oduya_date",
                           "text": "Twenty years of Oduya Books today! Cake in the shop."
                         }
@@ -57032,9 +57165,10 @@
                 "clueAlreadyHeld": "Nothing here you don't already have.",
                 "lastMistakeEnds": "ends the evening",
                 "noBlameAllRight": "Every name matched the evidence. The circle is short of voices tonight.",
+                "needs_call_oduya": "Find out what her shop is celebrating first.",
                 "noBlameWorkedOut": "You saw them for what they were. Naming them is what stops them.",
                 "truthGuiltyCount": "The evidence says: <noun>. When you named them, no line of the key was whole on your board yet. At best, the counts could have settled it.",
-                "needs_call_tidings": "Look at what people post on Tidings."
+                "needs_call_hargreaves": "Find out more about her life at home first."
               },
               "verdictBeat": "ink",
               "boardView": "icons",
@@ -57825,7 +57959,7 @@
                 ]
               },
               "lodge_oduya_date": {
-                "text": "Delphine Oduya posts a special date on Tidings: 2 June.",
+                "text": "Delphine Oduya posts a special date on Tidings: 26 June.",
                 "label": "Oduya: a date on Tidings",
                 "source": "lodge_tid_a",
                 "subject": "ded_l_oduya"
@@ -64527,6 +64661,7 @@
             "lodge_ko_deep_b": false,
             "lodge_lesson_on": false,
             "lodge_nar_catch": false,
+            "lodge_ring_told": false,
             "lodge_turn_rung": false,
             "oduya_ap_caught": false,
             "oduya_trick_won": false,
