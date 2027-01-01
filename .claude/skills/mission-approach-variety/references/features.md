@@ -56,11 +56,11 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Status**: approved (1 Jan), being built by SE1.
 
 ### T4 People reading email
-- **Does**: people check and answer email as one of their needs, as they already do with FriendFace.
-- **Use / skip**: would time phishing replies to the person's day.
-- **Rules**: plan beside T3; replies never slower than today (1 Jan 17:02). They read on their phone or their PC; a muffled buzz, unlike the player's own phone, can bring a faster reply; they use the phone pose to read and answer (1 Jan, evening). The buzz and the timing are the same for everyone.
-- **Set**: none yet.
-- **Status**: approved (1 Jan), built after the first calls.
+- **Does**: a person in the building is seen reading what the player sends them. Their phone gives a muffled buzz, they read for a few seconds, at their own computer if they are near it and otherwise on their phone, and any reply arrives as they finish. Teaches that a phishing email lands with a real person at a particular moment.
+- **Use / skip**: phishing targets who are in the building. Leave `inRoom` out for someone who is elsewhere. Someone knocked out, gone, hostile, hidden or in a room not yet loaded isn't seen, and the reply keeps its usual time.
+- **Rules**: plan beside T3; replies never slower than today (1 Jan 17:02). They read on their phone or their PC; a muffled buzz, unlike the player's own phone, can bring a faster reply; they use the phone pose to read and answer (1 Jan, evening). The buzz, the read and the timing are the same whether or not the email works.
+- **Set**: `inRoom` (a person NPC id) on a phish target; `readOn: "phone"` for someone who never signs in at a computer. `emailReplyDelay` must be over 5 seconds for a read to show. README, phishing; example `test_mail_read`.
+- **Status**: built, landing (#1455), not on main yet.
 
 ---
 
@@ -79,10 +79,11 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Status**: on main.
 
 ### O2 Posts and pages that hide
-- **Does**: a post, block, page or profile disappears once something has happened (for example, a person who notices they're being researched makes their profile private). Facts already noted stay noted.
-- **Use / skip**: to show a person reacting. Never to close a route: their clues must have other routes.
-- **Set**: `hideIf` (a global name, or a list that must all be true) on OSINT blocks, pages, profiles and single feed posts. Branch `be0/se1-hideif-desk`, no PR yet. Emails have no `hideIf` in that branch.
-- **Status**: built, landing (branch `be0/se1-hideif-desk`).
+- **Does**: a post, block, page or profile disappears once something has happened (for example, a person who notices they're being researched makes their profile private). Facts already noted and tasks already ticked stay. Replies to a hidden post go too, and it stays hidden after a reload. Teaches that what is online can be taken down, so note what matters when you see it.
+- **Use / skip**: to show a person reacting. Never to close a route: their clues must have other routes, and the opening clue must never be hidden before the player has it.
+- **Rules**: a disappearing post goes for the same stated reason in every game and leaves each person at least one post, so that it never hints at guilt (1 Jan).
+- **Set**: `hideIf` (a global name, or a list that must all be true) on OSINT blocks, pages, profiles and single feed posts. Emails have no `hideIf`. README, OSINT.
+- **Status**: built, landing (#1459), not on main yet.
 
 ### S1 Phishing by email
 - **Does**: write an email that must convince this person; the rules engine judges it.
@@ -115,6 +116,13 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Does**: get a login through a card or a copied page.
 - **Set**: `social.landingPages`, message kind `qr`.
 - **Status**: on main.
+
+### S6 Attach to email
+- **Does**: after building a sign-in page, "Attach to email" opens the email with the page attached, and a line says to fill in any blanks and press Send. A half-written email to the same person is kept. The laptop's Mail icon shows how many emails are unread. Teaches that a fake page reaches its victim as part of a message written for them.
+- **Use / skip**: nothing to set up. Every mission with sign-in pages and the mail client has it.
+- **Rules**: an email open to somebody else is left alone; the line says who the page was made for and who to write to.
+- **Set**: nothing extra (`social.landingPages`, `social.mailClient`).
+- **Status**: built, landing (#1463), not on main yet.
 
 ---
 
@@ -153,7 +161,7 @@ Setting names are in ACCESS under each id. One line each; the ids match `coverag
 ### A23 Helpdesks (EH rules)
 - **Does**: fill in a form or answer questions; the desk resets a password or moves the second step to the player's phone.
 - **Use / skip**: a mission with staff and accounts worth resetting. Leave out where nobody would run a desk.
-- **Rules**: no lockouts in EH. A desk may pause for a while after wrong answers (`maxTries`, `stopSeconds`), never close for good. `onFailGlobal` in an EH mission is a validator warning (branch `be0/se1-hideif-desk`).
+- **Rules**: no lockouts in EH. A desk may pause for a while after wrong answers (`maxTries`, `stopSeconds`), never close for good. `onFailGlobal` in an EH mission is a validator warning (#1459, not on main yet).
 - **Set**: top-level `helpdesks`, item `helpdesk_form`, `creds.recovery`; ACCESS A23. How long a desk stops: #1370.
 - **Status**: on main; the EH warning is landing.
 
@@ -261,6 +269,25 @@ Lockpick (`lockpick`, lock `lockType: "key"`), fingerprint kit (`fingerprint_kit
 - **Set**: mission-written files on a host; `networkLinks`; demo `demo_ops_explore`.
 - **Status**: on main (#1394, #1397).
 
+### H8 Honest prompts
+- **Does**: the console's prompts behave like the real thing, and the player's own box answers a few more everyday commands (`whoami`, `pwd`, `ps`, `ip`). Teaches how to read which machine and account you are typing at.
+- **Use / skip**: nothing to set up. Every mission with the console has it.
+- **Set**: nothing.
+- **Status**: built, landing (#1453), not on main yet.
+
+### H9 "?" notes on console output
+- **Does**: one small "?" marks the line most worth explaining in the newest answer. Tap or click it for one plain sentence about what the line means; other lines with an explanation open the same way. Teaches how to read real-shaped tool output.
+- **Use / skip**: nothing to set up. A mission can lean on it instead of having a person explain what a scan shows.
+- **Rules**: a note explains the kind of line, never this machine or this finding, so it gives nothing away (1 Jan).
+- **Set**: nothing.
+- **Status**: built, landing (#1454 for the notes, #1465 for the "?"), not on main yet.
+
+### H10 Machine kinds: till, storage box, door controller
+- **Does**: a session on one shows that kind of machine's files, logs, programs and accounts. Teaches that shop tills, storage boxes and door panels are computers too, each with its own records.
+- **Use / skip**: a shop or bar till, an office storage box, a door panel's controller. They are background to read; a clue still has to be placed by the mission.
+- **Set**: `machineKind` (`till`, `nas`, `door_controller`, or another value in the schema's list) on a sign-in PC or a `hosts` entry. Left out, the console guesses from the machine. These three are Linux, so don't give them a Windows name or product. README, network view; example `test_ops_machines`.
+- **Status**: built, landing (#1451 till; #1456 storage box and door controller), not on main yet.
+
 ### Hail Mary
 - **Rules**: replaced by Mythos in these missions (31 Dec). `networkView.hailMary` is reserved and does nothing.
 - **Status**: dropped in EH missions. Don't propose it.
@@ -315,10 +342,11 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: built, landing (#1445), switched off.
 
 ### M9 Hints on objects
-- **Does**: aim Mythos at a locked door or object: one paid hint says what it needs and where to go for it (for a lockpick, the room of the person whose favour gives one).
-- **Rules**: one layer only; must say more than the free "it's locked" (1 Jan 14:55). Not all-knowing: each hint names a source the player could have checked; the person's room is the one exception. No codes, passwords, guilt or what a clue points to. Every role. Saved in the Notebook. A lock whose code has no known source gets a paid hint saying Mythos can't tell where it's kept. Only key, PIN, password and badge locks get hints.
-- **Set**: lock `mythosHint: false` to opt a lock out; `networkView.assistant.hintGivers` (`giver`, `item`, `how`: favour, ask or copy, `roles`). Branch `hack1/hints`.
-- **Status**: built, landing (branch `hack1/hints`, after M8).
+- **Does**: arm Mythos and tap a locked door, box, pad or reader: one or two plain lines say what kind of lock it is and where to look for what opens it (for a lockpick, the room of the person whose favour gives one). Locks it can speak about get purple corner brackets, and the Notebook keeps one entry per lock. Teaches the player to identify a control before choosing how to get past it.
+- **Use / skip**: on in every mission that sets `networkView.assistant`. Use `mythosHint: false` on a lock the player should work out alone.
+- **Rules**: one layer only; must say more than the free "it's locked" (1 Jan 14:55). Costs 100 tokens, asked once with the balance shown; asking again about the same lock is free, and so is a lock the player can already open or one with nothing useful to add or where Mythos can't tell where the code is kept. Not all-knowing: each hint names a source the player could have checked; the person's room is the one exception. A person not yet met and a room not yet entered aren't named. No codes, passwords, keys, guilt or what a clue points to. Every role. Only key, PIN, password and badge locks get hints.
+- **Set**: lock `mythosHint: false`; `networkView.assistant.hintGivers` (`giver`, `item`, `how`: favour, ask or copy, `roles`, `favour`, `opens`, `openedBy`, `closedBy`). In a mission with `playerRoles`, a hint names a person only through this list, unless they have been knocked out. README; example `test_mythos_hints`.
+- **Status**: built, landing (#1464), not on main yet.
 
 ### M10 Clues from Mythos are hearsay
 - **Does**: a clue Mythos gets directly counts as hearsay, marked unconfirmed.
@@ -383,6 +411,17 @@ Full rules in `references/side-quests.md`.
 | Never mark the right answer. Easy may mark the fitting attack. | 1 Jan |
 | Pixel UI: 2px borders or 9-slice, pixel fonts, no rounded corners; works by touch at 844x390. | standing |
 | Clue-found popup, tide events and scoring: leave alone. | 1 Jan |
+
+---
+
+## 10. Outdoor areas
+
+### W1 Outdoor areas load ahead
+- **Does**: the next stretch of outdoor ground is finished before the player sees it. Through a plain doorway, a door with a leaf stays shut and then opens at once; a gap opens by itself when the area beyond is ready. Nothing new to learn: it stops ground, props and people popping into view.
+- **Use / skip**: missions whose outdoor areas are joined by doorways or gaps (today only R'lyeh) (1 Jan). Skip it elsewhere. Check guards near each gap before switching it on.
+- **Rules**: a gap with a guard or fighter beyond waits for the player's tap (1 Jan). Nothing behind a lock or a real door between rooms is loaded ahead. Through open joins with no door, people count as met and react to events one area earlier, so check met-person conditions. A gap that opens by itself sends no `door_opened`: key objectives to entering the room.
+- **Set**: top-level `outdoorLoadAhead: true`; README, outdoor rooms; example `test_outdoor_load_ahead`.
+- **Status**: built, landing, not on main yet. Open joins: #1457. Doorways and gaps: branch `be0/outdoor-doorways`, no pull request yet.
 
 ---
 
