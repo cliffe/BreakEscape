@@ -1718,14 +1718,16 @@ end
           "observations": "Fire exit. The back stairs, down to the promenade." },
         <%# Rhys's favour: the bar beside the fire door. Lift it and wedge the door (after a yes), or bar it again. Before the %>
         <%# hand-in barring it undoes the favour; after, it puts it right. Barring also ticks the housekeeper's door check. %>
-        { "type": "notes", "id": "fire_door_bar", "name": "Fire door bar", "takeable": false, "sprite": "wall_rail1",
-          "position": { "x": 4.2, "y": 1.0 }, "wallMounted": true,
-          <%# Wedged (IL7): the propped-open fire door picture shows where the bar was. It follows the global, so a reload keeps it. %>
-          "spriteVariants": [ { "condition": "globalVars.v_sq_rhys_open === true", "value": "lw_fire_door_propped1" } ],
-          "observations": "A steel bar across the back-stairs fire door. Stencilled on it: KEEP BARRED IN BAD WEATHER.",
+        { "type": "notes", "id": "fire_door_bar", "name": "Fire door", "takeable": false, "sprite": "eh_fire_door_shut1",
+          "position": { "x": 7.0, "y": 0.0 }, "wallMounted": true,
+          <%# A full-height door in the back wall, drawn in its three states. It follows the globals, so a reload keeps it. %>
+          "spriteVariants": [
+            { "condition": "globalVars.v_sq_rhys_open === true", "value": "eh_fire_door_ajar1" },
+            { "condition": "globalVars.v_sq_rhys_fixed === true", "value": "eh_fire_door_towel1" } ],
+          "observations": "The fire door onto the back stairs, with a steel bar across it. Stencilled on the bar: KEEP BARRED IN BAD WEATHER.",
           "observationVariants": [
-            { "condition": "globalVars.v_sq_rhys_fixed === true", "value": "Barred again. Somebody has laid a towel along the bottom of the door to stop the draught." },
-            { "condition": "globalVars.v_sq_rhys_open === true", "value": "The bar leans against the wall. The fire door is wedged open a hand's width, and the wind is coming in." }
+            { "condition": "globalVars.v_sq_rhys_fixed === true", "value": "Barred again, with a towel along the bottom to stop the draught." },
+            { "condition": "globalVars.v_sq_rhys_open === true", "value": "The fire door is unbarred and wedged open a hand's width, and the wind is coming in." }
           ],
           "triggerOnInteract": [
             { "type": "confirm_action",
@@ -1736,7 +1738,7 @@ end
                 { "type": "set_global", "key": "v_sq_rhys_done", "value": true },
                 { "type": "set_global", "key": "v_sq_rhys_open", "value": true },
                 { "type": "play_sound", "sound": "hit_impact" },
-                { "type": "hint", "title": "Fire door bar", "message": "The bar comes up stiff. You kick the rubber wedge under the door, and it stays open a hand's width. The wind blows straight up the stairs." } ] },
+                { "type": "hint", "title": "Fire door", "message": "The bar comes up stiff. You kick the rubber wedge under the door, and it stays open a hand's width. The wind blows straight up the stairs." } ] },
             { "type": "confirm_action",
               "condition": "globalVars.v_sq_rhys_open === true && globalVars.pq_v_rhys_handed !== true",
               "text": "Take the wedge out and bar the door again?",
@@ -1745,7 +1747,7 @@ end
                 { "type": "set_global", "key": "v_sq_rhys_done", "value": false },
                 { "type": "set_global", "key": "v_sq_rhys_open", "value": false },
                 { "type": "set_global", "key": "v_hk_door_checked", "value": true, "condition": "globalVars.v_hk_door_asked === true" },
-                { "type": "hint", "title": "Fire door bar", "message": "You pull the wedge and drop the bar. The stairs go quiet." } ] },
+                { "type": "hint", "title": "Fire door", "message": "You pull the wedge and drop the bar. The stairs go quiet." } ] },
             { "type": "confirm_action",
               "condition": "globalVars.v_sq_rhys_open === true && globalVars.pq_v_rhys_handed === true",
               "text": "Take the wedge out and bar the door again?",
@@ -1754,7 +1756,7 @@ end
                 { "type": "set_global", "key": "v_sq_rhys_fixed", "value": true },
                 { "type": "set_global", "key": "v_sq_rhys_open", "value": false },
                 { "type": "set_global", "key": "v_hk_door_checked", "value": true, "condition": "globalVars.v_hk_door_asked === true" },
-                { "type": "hint", "title": "Fire door bar", "message": "You pull the wedge and drop the bar. The stairs go quiet." } ] }
+                { "type": "hint", "title": "Fire door", "message": "You pull the wedge and drop the bar, then lay a towel along the bottom to stop the draught." } ] }
           ] }
       ]
     },

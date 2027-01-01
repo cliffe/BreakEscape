@@ -758,6 +758,10 @@ export function preload() {
     this.load.image('lw_chair_w1', 'objects/lw_chair_w1.png');
     this.load.image('lw_chair_e1', 'objects/lw_chair_e1.png');
     this.load.image('lw_fire_door_propped1', 'objects/lw_fire_door_propped1.png');
+    // Innsmouth's back-stairs fire door: barred, wedged open, barred with a towel along the bottom
+    this.load.image('eh_fire_door_shut1', 'objects/eh_fire_door_shut1.png');
+    this.load.image('eh_fire_door_ajar1', 'objects/eh_fire_door_ajar1.png');
+    this.load.image('eh_fire_door_towel1', 'objects/eh_fire_door_towel1.png');
     this.load.image('lw_delivery_hatch1', 'objects/lw_delivery_hatch1.png');
     this.load.image('usb_badusb_flat', 'objects/usb_badusb_flat.png');
     this.load.image('usb_storage_swivel', 'objects/usb_storage_swivel.png');

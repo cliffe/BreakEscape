@@ -90,7 +90,12 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 * {hk_key_lent} [Thanks for the key. #kind:say] -> key_again
 + {not v_hk_door_asked} [Anything I can do for you? #kind:help]
     ~ v_hk_door_asked = true
-    Housekeeper: You could check the fire door on the back stairs is shut. It bangs all night in this wind.
+    // She has felt the cold already if Rhys's wedge is in.
+    {v_sq_rhys_open:
+        Housekeeper: Somebody's left the fire door open on the back stairs, and it's freezing up here. Bar it for me, would you?
+    - else:
+        Housekeeper: You could check the fire door on the back stairs is shut. It bangs all night in this wind.
+    }
     -> hub
 + {v_hk_door_asked and not v_hk_door_checked} [Which door was it? #kind:ask]
     Housekeeper: The fire door on the back stairs, love. Through the door at the end of this landing.
