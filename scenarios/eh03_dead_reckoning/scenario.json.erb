@@ -509,16 +509,16 @@ v_tc = {
 }
 # SB3: clues lying about (topicClues.objectTexts). One table, one loop (v_ot_rows below; the objects are placed in C2).
 # Each person's things sit where their day takes them, one cell each, two first-hand routes per cell gated apart:
-# location (boots in the cabin; a jotted note at work), interests 0 (cabin shelf; the post orders), interests 1
+# location (boots in the cabin; a jotted note at work), interests 0 (books by the bunk; the post orders), interests 1
 # (footlocker; a magazine at work), belongings 0 (a snapshot at work; the camera stills), belongings 1 (the bunk drawer,
 # the gold rule; the break-in at work). The phrase sets are shared, so no object's form gives its clue away.
 v_ot_sets = {
   'boots' => {
-    'key_tide' => 'Sea boots by the door, soaked with salt spray off the stern rail.',
-    'loc_below' => 'Sea boots by the door, black with grease off the hold ladder.',
-    'loc_high' => 'Sea boots by the door, flecked with rust off the foremast rungs.',
-    'loc_hall' => 'Sea boots by the door, dry, with dayroom biscuit crumbs on them.',
-    'loc_quarters' => 'Sea boots by the door, dry, kicked off early for a night in.'
+    'key_tide' => 'Sea boots in the cabin, soaked with salt spray off the stern rail.',
+    'loc_below' => 'Sea boots in the cabin, black with grease off the hold ladder.',
+    'loc_high' => 'Sea boots in the cabin, flecked with rust off the foremast rungs.',
+    'loc_hall' => 'Sea boots in the cabin, dry, with dayroom biscuit crumbs on them.',
+    'loc_quarters' => 'Sea boots in the cabin, dry, kicked off early for a night in.'
   },
   'jotted' => {
     'key_tide' => 'Jotted down: out at the stern rail tonight, watching the wake.',
@@ -528,14 +528,14 @@ v_ot_sets = {
     'loc_quarters' => 'Jotted down: in my cabin tonight, door shut, early to bed.'
   },
   'shelf' => {
-    'key_bells' => 'Over the bunk, a shelf of worn books on bells that ring under the sea.',
-    'key_towns' => 'Over the bunk, a shelf of worn books on villages the sea has taken.',
-    'int_diving' => 'Over the bunk, a shelf of wreck-diving guides and an old dive log.',
-    'int_songs' => 'Over the bunk, a shelf of old coast songbooks, all well thumbed.',
-    'int_finds' => 'Over the bunk, a shelf of catalogues of clay pots off the seabed.',
-    'int_bottles' => 'Over the bunk, a shelf of ships in bottles, and one half built.',
-    'int_lighthouses' => 'Over the bunk, a shelf of photo albums, all of old lighthouses.',
-    'int_charts' => 'Over the bunk, a shelf of old sea charts, rolled and tied.'
+    'key_bells' => 'By the bunk, a pile of worn books on bells that ring under the sea.',
+    'key_towns' => 'By the bunk, a pile of worn books on villages the sea has taken.',
+    'int_diving' => 'By the bunk, a pile of wreck-diving guides and an old dive log.',
+    'int_songs' => 'By the bunk, a pile of old coast songbooks, all well thumbed.',
+    'int_finds' => 'By the bunk, a pile of catalogues of clay pots off the seabed.',
+    'int_bottles' => 'By the bunk, a pile of books on ships in bottles, with a half-built model on top.',
+    'int_lighthouses' => 'By the bunk, a pile of photo albums, all of old lighthouses.',
+    'int_charts' => 'By the bunk, a pile of books on old sea charts, some charts rolled and tied.'
   },
   'footlocker' => {
     'key_bells' => 'Inside, on top: a recording of bells said to ring under the sea.',
@@ -601,7 +601,7 @@ v_ot_rows = v_s.flat_map do |s|
   jot = v_ot_jotted.fetch(s)
   [["boots_#{s}", "tc_#{s}_location_0", 'boots', 'observations', "#{f}'s sea boots", true],
    [jot, "tc_#{s}_location_0", 'jotted', jot == 'galley_note_watch' ? 'text' : 'observations', "#{f}'s own note", false],
-   ["shelf_#{s}", "tc_#{s}_interests_0", 'shelf', 'observations', "#{f}'s bunk shelf", true],
+   ["shelf_#{s}", "tc_#{s}_interests_0", 'shelf', 'observations', "#{f}'s books by the bunk", true],
    ["locker_top_#{s}", "tc_#{s}_interests_1", 'footlocker', 'text', "#{f}'s footlocker", false],
    ["magazine_#{s}", "tc_#{s}_interests_1", 'magazine', 'observations', "#{f}'s magazine", true],
    ["snapshot_#{s}", "tc_#{s}_belongings_0", 'snapshot', 'observations', "#{f}'s snapshot", true],
@@ -1147,15 +1147,20 @@ v_objs = {
   'foredeck' => []
 }
 # One footlocker per cabin, over the painted sea chest where the cabin has one. No lock (clue slice 3).
-# SB3: each cabin also has sea boots, a shelf over the bunk and a bunk drawer (topicClues.objectTexts, v_ot_rows); each
-# workplace has the person's snapshot and magazine.
+# SB3: each cabin also has sea boots, a pile of books by the bunk (id shelf_<s>) and a bunk drawer (topicClues.objectTexts,
+# v_ot_rows); each workplace has the person's snapshot and magazine.
+# CB4: the books and boots are floor props with a place of their own in each cabin (the cabins are mirrored): inside the
+# walls, off the bunk, clear of the way in, and a tile or more from anything else a player can tap.
 # Footlocker and drawer are kept well apart (centres over 1.75 tiles) so a tap or E on one never opens the other.
 v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [3.0, 4.5] }
 v_drawer_at = { 'dev' => [1.06, 3.6], 'joan' => [1.06, 3.35], 'conor' => [3.2, 3.5], 'luis' => [2.95, 4.2], 'beatrix' => [1.3, 4.3] }
+v_books_at = { 'dev' => [2.0, 2.66], 'joan' => [2.0, 3.75], 'conor' => [2.06, 3.75], 'luis' => [2.1, 3.6], 'beatrix' => [2.5, 3.58] }
+v_boots_at = { 'dev' => [2.12, 3.8], 'joan' => [2.75, 2.88], 'conor' => [1.0, 2.84], 'luis' => [2.0, 2.56], 'beatrix' => [2.0, 2.66] }
 # CB2: two cabins open their own way, the same whoever is guilty. Joan never locks her bunk drawer (no key at all);
-# Conor hangs his drawer key on the hooks by his bunk, not in the footlocker. The other three keep the footlocker key.
+# Conor keeps his drawer key in a key box on the side wall (id key_hooks_conor), not in the footlocker. The other three
+# keep the footlocker key.
 v_drawer_open = %w[joan]
-v_key_hooks_at = { 'conor' => [2.55, 1.95] }
+v_key_hooks_at = { 'conor' => [4.1, 4.45] }
 v_locker_extra = { 'joan' => ' Spare overalls, ear defenders and a tin of hand cleaner.' }
 %w[dev joan conor luis beatrix].each do |s|
   x, y = v_locker_at.fetch(s)
@@ -1171,10 +1176,10 @@ v_locker_extra = { 'joan' => ' Spare overalls, ear defenders and a tin of hand c
                [{ 'type' => 'notes', 'id' => "locker_top_#{s}", 'name' => 'On top', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' }] +
                (in_locker ? [drawer_key] : [])),
-    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', 3.9, 1.9, 'A pair of sea boots by the cabin door.'),
-    v_look.call("shelf_#{s}", "#{f}'s bunk shelf", 'lodge_book_stack1', 1.2, 1.9, 'A shelf over the bunk, crammed full.'),
+    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', *v_boots_at.fetch(s), 'A pair of sea boots in the cabin.'),
+    v_look.call("shelf_#{s}", "#{f}'s books by the bunk", 'lodge_book_stack1', *v_books_at.fetch(s), 'A pile of books on the floor beside the bunk.'),
     # The gold rule: the bunk drawer is shut, so nothing in it is in sight, and no one thing shuts it and the break-in
-    # at work together. Three drawers lock with a key in the footlocker; Joan's is unlocked, Conor's key is on his hooks.
+    # at work together. Three drawers lock with a key in the footlocker; Joan's is unlocked, Conor's key is in his key box.
     v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, by,
                v_drawer_open.include?(s) ? "A drawer under the bunk. It has a small lock, but #{f} hasn't bothered to lock it." : 'A drawer under the bunk, with a small key lock.',
                [{ 'type' => 'notes', 'id' => "keepsake_#{s}", 'name' => 'Wrapped cloth', 'takeable' => false, 'readable' => true,
@@ -1184,10 +1189,10 @@ v_locker_extra = { 'joan' => ' Spare overalls, ear defenders and a tin of hand c
   ]
   next unless v_key_hooks_at.key?(s)
 
-  # CB2: the drawer key hangs by the bunk, in plain sight (the engine room's hook-board picture).
+  # CB2: the drawer key hangs by the bunk, in plain sight. CB4: a small key box on the side wall, by the drawer.
   hx, hy = v_key_hooks_at.fetch(s)
-  v_objs["cabin_#{s}"] << v_box.call('safe', "key_hooks_#{s}", "#{f}'s key hooks", 'lodge_hook_board1', hx, hy,
-                                     "A row of hooks by the bunk. #{f} hangs his keys here, each with a paper tag.", [drawer_key])
+  v_objs["cabin_#{s}"] << v_box.call('safe', "key_hooks_#{s}", "#{f}'s key box", 'key_cabinet2', hx, hy,
+                                     "A small key box on the wall by the bunk drawer. #{f} keeps his keys in it, each with a paper tag.", [drawer_key])
 end
 # SB4: Dev's break-in (the phone) has no written code, so his gold rule gets a second small job: a document case
 # whose key sits with the drawer key in his footlocker. One shut key or lock never closes both.
