@@ -18,7 +18,8 @@ import { PEOPLE_COSTS, tokensText, pronounWords } from '../minigames/network-vie
 import { assistantWallet } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions } from './mythos-mail-options.js';
-import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn } from '../minigames/osint-browser/osint-model.js';
+import { personMailStatus, PERSON_RUN_LINES } from './mythos-run.js';
+import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn, FEED_READ_PREFIX } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
  *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text;
@@ -65,6 +66,15 @@ export function forgetPeopleMemory() { READ.clear(); MARKS.clear(); }
 
 const globalsNow = () => (typeof window !== 'undefined' ? window.gameState?.globalVariables : null) || {};
 const cleanName = (v) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 60) : 'They');
+
+/** Two composer drafts the same, field by field (key order ignored): the one sent by hand was the stored one. */
+function sameDraft(a, b) {
+    if (!isObj(a) || !isObj(b)) return false;
+    const norm = (v) => (Array.isArray(v) ? v.map(norm) : isObj(v)
+        ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, norm(v[k])])) : (v === undefined ? null : v));
+    const FIELDS = ['contactId', 'to', 'subject', 'templates', 'slots', 'attachment', 'link', 'freeText'];
+    return FIELDS.every((f) => JSON.stringify(norm(a[f] ?? null)) === JSON.stringify(norm(b[f] ?? null)));
+}
 const postsWord = (n) => (n === 1 ? '1 post' : `${n} posts`);
 
 /** The person's profile among the sites this launcher opens: `{ key }` ('site.person') or null. */
@@ -181,10 +191,11 @@ export async function runOnPerson(run) {
     const state = { posts: 0, drafts: 0, spent: 0, ended: '', line: '', sent: false, skipped: false };
     const settings = run?.settings;
     if (!settings) { state.ended = 'no-assistant'; return state; }
-    // An email to them has already worked: no feed, no try, no send, nothing spent
-    if (mailLanded(run)) {
-        state.ended = 'already-sent';
-        state.line = alreadyLine(run);
+    // An email to them has already worked, or its reply isn't in yet: no feed, no try, no send, nothing spent
+    const status = mailStatusOf(run);
+    if (status !== 'open') {
+        state.ended = status === 'landed' ? 'already-sent' : 'reply-pending';
+        state.line = statusLine(run, status);
         if (typeof window !== 'undefined') window.gameAlert?.(state.line, 'info', settings.name, 4000);
         return state;
     }
@@ -194,25 +205,22 @@ export async function runOnPerson(run) {
 }
 
 /**
- * Has an email to this person already landed in this game, by Mythos or by hand? Mythos's own send mark, the
- * mail program's count of landed sends, or the target's landing global.
+ * Where an email to this person stands in this game, by Mythos or by hand (personMailStatus): 'landed' once it
+ * has truly worked, 'waiting' between a send and its reply, else 'open'. Mythos's own send mark counts as
+ * waiting only while no record of that send is there yet.
  */
-export function mailLanded(run) {
+export function mailStatusOf(run) {
     const targetId = typeof run?.targetId === 'string' ? run.targetId : '';
-    if (!targetId || !run.settings) return false;
-    if (typeof run.person === 'string' && readMarks(run.settings, run.person)._sent === true) return true;
+    if (!targetId || !run.settings) return 'open';
     const w = typeof window !== 'undefined' ? window : null;
-    const metrics = w?.mailScheduler?.state?.metrics || w?.mailState?.metrics;
-    if ((metrics?.[targetId]?.landed || 0) > 0) return true;
     const target = arr(w?.gameScenario?.social?.phishTargets).find((t) => t && t.id === targetId);
-    const want = target?.outcome?.setGlobal;
-    const g = globalsNow();
-    if (typeof want === 'string' && want) return g[want] === true;
-    const keys = isObj(want) ? Object.keys(want) : [];
-    return keys.length > 0 && keys.every((k) => g[k] === want[k]);
+    if (!target) return 'open';
+    const sentMark = typeof run.person === 'string' && readMarks(run.settings, run.person)._sent === true;
+    return personMailStatus(target, { sentMark });
 }
 
-const alreadyLine = (run) => `Your email has already worked on ${cleanName(run?.name)}. Nothing sent, nothing spent.`;
+const statusLine = (run, status) => (status === 'landed' ? PERSON_RUN_LINES.alreadyLanded : PERSON_RUN_LINES.replyPending)
+    .replace('{person}', cleanName(run?.name));
 
 /** The feed half. Fills `state` ({ posts, spent, ended, line }); never throws. */
 async function readFeed(run, state) {
@@ -369,35 +377,46 @@ function writeMarks(settings, person, marks) {
 
 const pronounsOf = (person) => pronounWords(person?.pronouns);
 
+/** "Chris's": always 's, as the strip's other lines write it. */
+export const possessive = (nm) => `${nm}'s`;
+
 /**
- * Where a held clue came from, when it came from a post: "Priya's post of 3 May" (the poster's first name where
- * the people data has one, the date as the post shows it). Authored posts and the feed's revealed ones are
- * both looked at. Null when no post carries the fact: then the strip says nothing about a source.
+ * Every post that carries the fact, authored and the feed's revealed ones: [{ feed, text }], text as the strip
+ * names it ("Priya's post of 3 May": the poster's first name where the people data has one, the date as the post
+ * shows it; null when the poster has no name). `feed`: a feed post, whose read the game records.
  */
-export function postSourceOf(factId) {
-    if (typeof factId !== 'string' || !factId) return null;
+function postsCarrying(factId) {
     const w = typeof window !== 'undefined' ? window : null;
     const social = w?.gameScenario?.social || {};
     const bare = (f) => (typeof f === 'string' && f.startsWith('se_intel_') ? f.slice(9) : f);
     const want = bare(factId);
+    const out = [];
     for (const site of arr(social.osint?.sites)) {
         if (!isObj(site) || site.type !== 'social') continue;
         for (const prof of arr(site.profiles)) {
             if (!isObj(prof) || typeof prof.person !== 'string') continue;
             let live = [];
             try { live = arr(w?.socialFeed?.postsFor?.(site.id, prof.person)); } catch (e) { live = []; }
-            const post = [...arr(prof.posts), ...live].find((p) => isObj(p) && typeof p.fact === 'string' && bare(p.fact) === want);
-            if (!post) continue;
             const who = arr(social.people).find((p) => p && p.id === prof.person)?.forms || {};
             const name = [who.first, who.short, who.full].find((x) => typeof x === 'string' && x.trim());
-            if (!name) return null;
-            const nm = name.trim().slice(0, 60);
-            const poss = /s$/i.test(nm) ? `${nm}'` : `${nm}'s`;
-            const date = typeof post.date === 'string' && post.date.trim() && post.date.length <= 24 ? ` of ${post.date.trim()}` : '';
-            return `${poss} post${date}`;
+            const tagged = [...arr(prof.posts).map((p) => [p, isObj(p) && p.fromFeed === true]), ...live.map((p) => [p, true])];
+            for (const [post, feed] of tagged) {
+                if (!isObj(post) || typeof post.fact !== 'string' || bare(post.fact) !== want) continue;
+                const date = typeof post.date === 'string' && post.date.trim() && post.date.length <= 24 ? ` of ${post.date.trim()}` : '';
+                out.push({ feed, text: name ? `${possessive(name.trim().slice(0, 60))} post${date}` : null });
+            }
         }
     }
-    return null;
+    return out;
+}
+
+/**
+ * Where a held clue came from, when that is a post the player has seen: "Priya's post of 3 May". Null
+ * otherwise: then the strip says nothing about a post. See clueSourceOf for the rule.
+ */
+export function postSourceOf(factId) {
+    const src = sourceOf(factId);
+    return src && src.kind === 'post' ? src.text : null;
 }
 
 /** Every object the scenario places or hands out, contents included: [{ id, name }]. */
@@ -430,30 +449,50 @@ function itemPhrase(name, people) {
 }
 
 /**
- * Where a held clue came from, for the strip: the post that carries it (postSourceOf), else the item it was
- * noted from (the fact's authored `source`, when that names an object in the scenario), else the Notebook
- * entry it made (its title, as the Notebook shows it). Null when none of these: then nothing is said.
+ * Where a held clue came from, for the strip, named only where the player has really seen it or noted the clue
+ * from it. A feed post's read is recorded (se_feed_read_<fact>): then that post, when only one feed post carries
+ * the fact. Otherwise the one possible origin among the authored posts that carry it and the item the fact names
+ * as its `source`; with more than one possible, none is named. With none at all, the Notebook entry grantFact
+ * wrote for it (its title, as the Notebook shows it). Null when nothing can be named: then nothing is said.
  */
 export function clueSourceOf(factId) {
-    const post = postSourceOf(factId);
-    if (post) return post;
+    const src = sourceOf(factId);
+    return src ? src.text : null;
+}
+
+function sourceOf(factId) {
     if (typeof factId !== 'string' || !factId) return null;
     const w = typeof window !== 'undefined' ? window : null;
     const scenario = w?.gameScenario || {};
     const social = scenario.social || {};
     const bare = factId.startsWith('se_intel_') ? factId.slice(9) : factId;
-    const fact = isObj(social.intelFacts) ? social.intelFacts[bare] : null;
-    if (!isObj(fact)) return null;
-    if (typeof fact.source === 'string' && fact.source) {
-        const item = scenarioObjects(scenario).find((o) => o.id === fact.source && o.name.trim());
-        if (item) return itemPhrase(item.name, social.people);
+    const posts = postsCarrying(bare);
+    const one = (list) => {
+        const names = [...new Set(list.map((x) => x.text))];
+        return names.length === 1 && names[0] ? { kind: 'post', text: names[0] } : null;
+    };
+    if (globalsNow()[FEED_READ_PREFIX + bare] === true) {
+        const feed = posts.filter((p) => p.feed);
+        if (feed.length) return one(feed);
     }
-    // No item kept: the Notebook entry grantFact wrote for it, named as the Notebook shows it. Only one the
-    // player holds: a clue set by a conversation writes no entry, and then nothing is said.
+    const fact = isObj(social.intelFacts) ? social.intelFacts[bare] : null;
+    const authored = posts.filter((p) => !p.feed);
+    let item = null;
+    if (isObj(fact) && typeof fact.source === 'string' && fact.source) {
+        const o = scenarioObjects(scenario).find((x) => x.id === fact.source && x.name.trim());
+        if (o) item = itemPhrase(o.name, social.people);
+    }
+    const possible = new Set([...authored.map((p) => `p:${p.text}`), ...(item ? [`i:${item}`] : [])]);
+    if (possible.size > 1) return null;
+    if (authored.length) return one(authored);
+    if (item) return { kind: 'item', text: item };
+    if (!isObj(fact)) return null;
+    // No post or item: the Notebook entry grantFact wrote for it. Only one the player holds: a clue set by a
+    // conversation writes no entry, and then nothing is said.
     const body = typeof fact.noteText === 'string' ? fact.noteText : fact.text;
     if (typeof body !== 'string' || !body) return null;
     const note = arr(w?.gameState?.notes).find((n) => isObj(n) && n.text === body && typeof n.title === 'string' && n.title.trim());
-    return note ? `your note "${note.title.trim().slice(0, 60)}"` : null;
+    return note ? { kind: 'note', text: `your note "${note.title.trim().slice(0, 60)}"` } : null;
 }
 
 /** Plain lines for one person, taken in turn where there are two wordings. */
@@ -523,7 +562,8 @@ async function mailRun(run, state) {
     const say = (ended, line) => { state.ended = ended; state.line = line; win.gameAlert?.(line, 'info', settings.name, 4000); };
     if (!target || !run.mail || typeof win.startMailClientMinigame !== 'function') { say('no-mail', `You need a computer with ${pronounsOf(arr(social.people).find((p) => p && p.id === person)).their} feed and your mail.`); return; }
     const marks = readMarks(settings, person);
-    if (marks._sent === true || mailLanded(run)) { say('already-sent', alreadyLine(run)); return; }
+    const status = mailStatusOf(run);
+    if (status !== 'open') { say(status === 'landed' ? 'already-sent' : 'reply-pending', statusLine(run, status)); return; }
 
     const fw = win.MinigameFramework;
     win.startMailClientMinigame(run.mail);
@@ -538,15 +578,18 @@ async function mailRun(run, state) {
     let opened = false;
     let sent = false;
     let plan = null;
+    let replyWait = false; // waiting for the reply to Mythos's send: a Skip now ends that wait
+    let skipWait = false;
     const strip = buildStrip(client.root?.ownerDocument || document, settings, {
         onStop: () => { stopped = true; },
-        onSkip: () => { skipping = true; state.skipped = true; },
+        onSkip: () => { if (replyWait) skipWait = true; else { skipping = true; state.skipped = true; } },
         skipLabel: 'Skip, show the finished email',
         withParts: true
     });
     client.mountFoot?.(strip.root);
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
-    const over = () => stopped || client._gone === true || fw.currentMinigame !== client || (opened && !client.composeOpen);
+    // A send by the player's own hand ends the run too (byHand, below): Mythos never tries on after it
+    const over = () => stopped || client._gone === true || fw.currentMinigame !== client || (opened && !client.composeOpen) || byHand();
     const wait = async (ms) => {
         const until = Date.now() + ms;
         while (!over() && !skipping && Date.now() < until) {
@@ -563,9 +606,22 @@ async function mailRun(run, state) {
     const sentCount = () => client.mailState?.metrics?.[target.id]?.sent || 0;
     const sentAtStart = sentCount();
     client._onDraftChange = () => {};
-    const putBackStored = () => {
+    // A send by the player's own hand during the run: which account, and whether it was their stored draft
+    let handSent = null;
+    const runHook = client.params?.onSend;
+    if (client.params) {
+        client.params.onSend = (...a) => {
+            const account = client.account?.id || null;
+            let d = null;
+            try { d = a[1]?.draft?.() || null; } catch (e) { d = null; }
+            handSent = { account, own: !!(account && savedDrafts[account] && sameDraft(savedDrafts[account], d)) };
+            return typeof runHook === 'function' ? runHook(...a) : undefined;
+        };
+    }
+    const putBackStored = (skip = null) => {
         const ids = new Set([...Object.keys(savedDrafts), ...Object.keys(client.mailState?.drafts || {})]);
         for (const id of ids) {
+            if (id === skip) continue;
             const d = savedDrafts[id] ? JSON.parse(JSON.stringify(savedDrafts[id])) : null;
             if (client.scheduler?.setDraft) client.scheduler.setDraft(id, d);
             else if (client.mailState) {
@@ -588,13 +644,16 @@ async function mailRun(run, state) {
     // leaves nothing behind, and a settled part (or section 7's paid try) stays in the composer to carry on.
     // What Mythos settled is kept in the marks either way, so a recast isn't charged for it again.
     let draftsSettled = false;
+    const byHand = () => sentCount() !== sentAtStart && !sent;
+    const ownSent = () => !!(handSent && handSent.own);
     const settleDrafts = () => {
         if (draftsSettled) return;
         draftsSettled = true;
         delete client._onDraftChange;
-        const byHand = sentCount() !== sentAtStart && !sent; // the player sent one themselves meanwhile
+        if (client.params) client.params.onSend = runHook;
         if (sent) { if (hadOwn) putBackStored(); return; }
-        if (byHand) return;
+        // The player sent one themselves meanwhile: their own stored drafts come back, bar the one they sent
+        if (byHand()) { if (hadOwn) putBackStored(ownSent() ? handSent.account : null); return; }
         const settled = plan ? plan.settled() : [];
         if (!hadOwn && (keepTry || settled.length) && client.composeOpen && client.composer) client._onDraftChange(client.composer.draft());
         else restoreOwn();
@@ -743,14 +802,19 @@ async function mailRun(run, state) {
         return `${look}${said} Nothing sent.`;
     };
     const stoppedLine = () => {
+        const tries = state.drafts === 1 ? '1 try' : `${state.drafts} tries`;
+        if (byHand()) {
+            const yours = !hadOwn ? '' : ownSent() ? ' Your own draft went with it.' : ' Your own draft is back.';
+            return `Stopped after ${tries}: you sent one yourself. Mythos sent nothing.${yours}`;
+        }
         const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : 'Your own draft is back.';
-        return `Stopped after ${state.drafts === 1 ? '1 try' : `${state.drafts} tries`}. Nothing sent. ${kept}`;
+        return `Stopped after ${tries}. Nothing sent. ${kept}`;
     };
     show(`Writing to ${name}.`);
     let prev = null;
 
     for (;;) {
-        if (over()) { end(stopped ? 'stopped' : 'closed', stoppedLine()); return; }
+        if (over()) { end(byHand() ? 'by-hand' : stopped ? 'stopped' : 'closed', stoppedLine()); return; }
         const step = plan.next();
         if (step.kind === 'stop') {
             const fresh = !plan.tries && known.length && step.why !== 'cap';
@@ -878,7 +942,7 @@ async function mailRun(run, state) {
         for (const st of STEPS) good[st] = parts[st];
         if (!ok.ok) { end('refused', `${ok.why || 'No mail can be sent from here.'} Nothing sent.`); return; }
         const m = readMarks(settings, person);
-        if (m._sent === true || sentCount() !== sentAtStart) { end('already-sent', `A message to ${name} has already gone. Nothing more sent.`); return; }
+        if (mailStatusOf(run) !== 'open' || sentCount() !== sentAtStart) { end('already-sent', `A message to ${name} has already gone. Nothing more sent.`); return; }
         // Marked before the send: a reload straight after can never send it again
         writeMarks(settings, person, { ...m, _sent: true });
         let info = null;
@@ -895,15 +959,18 @@ async function mailRun(run, state) {
         settleDrafts();
         const waits = !!target.character || client.checklistTiming?.() === 'withReply';
         if (waits && typeof info.record?.id === 'string') {
-            show(`Sent. ${name}'s reply will tell you.`);
-            // The send is over: the wait ends when the reply lands, the mail window closes or the limit passes
+            show(`Sent. Waiting for ${name}'s reply.`);
+            // The send is over: the wait ends when the reply lands, the mail window closes, the limit passes or
+            // the player skips this wait itself (a Skip pressed before the send only sped the tries up)
+            replyWait = true;
             let landed = false;
             const reply = Promise.resolve(client._whenReplyDelivered(info.record.id)).then(() => { landed = true; });
             const gone = () => client._gone === true || fw.currentMinigame !== client;
             const until = Date.now() + PEOPLE_PACE.replyWaitMs;
-            while (!landed && !gone() && !stopped && !skipping && Date.now() < until) {
+            while (!landed && !gone() && !stopped && !skipWait && Date.now() < until) {
                 await Promise.race([reply, new Promise((r) => setTimeout(r, PEOPLE_PACE.sliceMs))]);
             }
+            replyWait = false;
             if (!landed) { end('sent', `Sent. ${name}'s reply will be in the inbox.`); return; }
         }
         if (target.character) {

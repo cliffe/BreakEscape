@@ -60,7 +60,7 @@ export function startCount(s, left) {
     const name = s.tokensGlobal;
     const role = playerRole();
     const set = name ? role?.startGlobals?.[name] ?? scenario?.globalVariables?.[name] : null;
-    return Math.max(Number.isFinite(set) && set > 0 ? set : s.tokens, left);
+    return Math.max(Number.isFinite(set) && set >= 0 ? set : s.tokens, left);
 }
 
 /** What the token bar draws, or null: `{ name, left, start, perJob }` (a typical job is two attacks). */
@@ -249,7 +249,8 @@ export async function mythosOpen({ hostId, footholdId, others = [], cap = null }
 export const PERSON_RUN_LINES = Object.freeze({
     fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still work on {them} yourself.',
     lockedOut: '{person} will not read your mail right now.',
-    alreadyLanded: 'Your email has already worked on {person}. Nothing sent, nothing spent.'
+    alreadyLanded: 'Your email has already worked on {person}. Nothing sent, nothing spent.',
+    replyPending: "Your email to {person} is sent and the reply isn't in yet. Nothing more sent, nothing spent."
 });
 
 const globals = () => win().gameState?.globalVariables || {};
@@ -345,15 +346,35 @@ function computersFor(siteId, contact) {
     return { feed, mail };
 }
 
-/** Has a send to this target landed in this game? The mail program's count, or the target's landing global. */
-function landedOn(target) {
-    const metrics = win().mailScheduler?.state?.metrics || win().mailState?.metrics;
-    if ((metrics?.[target.id]?.landed || 0) > 0) return true;
+/**
+ * Where an email to this target stands in this game, by Mythos or by hand, read from what the player can see:
+ * 'landed' once it has truly worked (the landing global the reply writes; with none, a send the page shows as
+ * landed whose reply is in), 'waiting' while a send's reply isn't in yet (the same whatever the judge thought),
+ * else 'open', a reply that said no included. `sentMark`: Mythos marked a send of its own that no record shows
+ * yet (a reload straight after Send), counted as waiting.
+ */
+export function personMailStatus(target, { sentMark = false } = {}) {
+    if (!target || typeof target.id !== 'string' || !target.id) return 'open';
+    const w = win();
+    const states = [w.mailScheduler?.state, w.mailState].filter(x => x && typeof x === 'object');
+    const sends = [];
+    const jobIds = new Set();
+    for (const st of states) {
+        for (const box of Object.values(st.mailboxes && typeof st.mailboxes === 'object' ? st.mailboxes : {})) {
+            for (const m of listOf(box?.messages)) if (m.targetId === target.id && typeof m.id === 'string') sends.push(m);
+        }
+        for (const j of listOf(st.jobs)) if (typeof j.msgId === 'string') jobIds.add(j.msgId);
+    }
     const want = target.outcome?.setGlobal;
     const g = globals();
-    if (typeof want === 'string' && want) return g[want] === true;
     const keys = want && typeof want === 'object' && !Array.isArray(want) ? Object.keys(want) : [];
-    return keys.length > 0 && keys.every(k => g[k] === want[k]);
+    const hasGlobal = (typeof want === 'string' && want) || keys.length > 0;
+    if (typeof want === 'string' && want && g[want] === true) return 'landed';
+    if (keys.length && keys.every(k => g[k] === want[k])) return 'landed';
+    if (sends.some(m => jobIds.has(m.id))) return 'waiting';
+    if (!hasGlobal && sends.some(m => m.landed === true && m.judgePending !== true)) return 'landed';
+    if (sentMark && !sends.length) return 'waiting';
+    return 'open';
 }
 
 export async function mythosPersonReach(npcId) {
@@ -366,8 +387,11 @@ export async function mythosPersonReach(npcId) {
     const targetId = typeof contact?.targetId === 'string' && contact.targetId ? contact.targetId : null;
     const target = targetId ? listOf(social().phishTargets).find(t => t.id === targetId) || null : null;
     const character = target?.character || contact?.character;
-    // An email to them has already landed (by hand or by Mythos): one line, no question, nothing spent
-    if (target && landedOn(target)) return say('already_landed', 'alreadyLanded');
+    // An email to them has already worked, or its reply isn't in yet (by hand or by Mythos): one line, no
+    // question, nothing spent. A reply that said no leaves them open to a cast like anyone else.
+    const status = target ? personMailStatus(target) : 'open';
+    if (status === 'landed') return say('already_landed', 'alreadyLanded');
+    if (status === 'waiting') return say('reply_pending', 'replyPending');
     const influence = win().socialInfluence;
     if (contact && typeof character === 'string' && character && typeof influence?.isLockedOut === 'function' && influence.isLockedOut(character, 'email')) {
         return say('locked_out', 'lockedOut');
