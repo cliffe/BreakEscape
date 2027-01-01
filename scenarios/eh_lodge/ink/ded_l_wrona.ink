@@ -63,6 +63,7 @@ VAR wrona_went_cold = false // This conversation only: a push just took him to C
 VAR wrona_met = false
 VAR lodge_lure_gossip_heard = false // Synced scenario global (M2: one shared once-only flag for the three bystanders)
 VAR wrona_caught = false
+VAR lodge_fav_wrona_off = false // Synced scenario global: a fight refused the hand-in for good; hides the offer and closes the favour task as "Too late"
 VAR pq_ded_l_wrona_wants = "" // engine-written by #quest_ask:ded_l_wrona: the interests clue id of the relic he asks for
 VAR pq_finale = false // server-written when the last bell, a full tide or the way down opens the finale: relic asks and hand-ins are refused from then on
 VAR tc_open_ded_l_wrona = false // Synced scenario global, server-owned: this member will take questions about the others
@@ -213,8 +214,8 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 + {not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold} [Ask about... #kind:ask #ask_about] -> wrona_ask_t
 + {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
-+ {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed and not lodge_fav_wrona_yes and not lodge_fav_wrona_no} [About the sea door bar. #kind:help] -> wrona_fav_back
-+ {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [I've found what you asked for. #kind:show] -> wrona_relic_give
++ {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed and not lodge_fav_wrona_yes and not lodge_fav_wrona_no} [About the sea door bar. #kind:help] -> wrona_fav_back
++ {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [I've found what you asked for. #kind:show] -> wrona_relic_give
 + {not wrona_done() and pq_ded_l_wrona_handed and lodge_fav_wrona_done and not lodge_fav_wrona_tool} [Did you have something for me? #kind:ask] -> wrona_fav_tool
 + {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona #needs_reason:needs_mark] -> wrona_mark
 + {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
@@ -601,6 +602,10 @@ Tomasz Wrona: This goes in my duffel, and my duffel stays with me till morning.
     -> wrona_relic_want ->
 - pq_ded_l_wrona_refused == "kept":
     Tomasz Wrona: Then hold on to it. Bring it when you like.
+- pq_ded_l_wrona_refused == "accused":
+    // A fight closes the hand-in for good on the server: say so once, and take the offer away.
+    ~ lodge_fav_wrona_off = true
+    Tomasz Wrona: Not after that fight. Keep it.
 - else:
     Narrator: That didn't go through. Try again in a moment.
 }
