@@ -42,6 +42,10 @@ module BreakEscape
                 'requires' => '9090', 'pinLength' => 4, 'codeFoundIn' => ['letter2'] },
               { 'id' => 'blank_safe', 'type' => 'safe', 'name' => 'Blank safe', 'locked' => true, 'lockType' => 'pin',
                 'requires' => '1111', 'pinLength' => 4 },
+              { 'id' => 'paused_safe', 'type' => 'safe', 'name' => 'Paused safe', 'locked' => true, 'lockType' => 'pin',
+                'requires' => '2222', 'pinLength' => 4, 'maxAttempts' => 0, 'lockoutSeconds' => 30, 'codeFoundIn' => ['letter'] },
+              { 'id' => 'terminal', 'type' => 'safe', 'name' => 'Locked terminal', 'locked' => true, 'lockType' => 'password',
+                'requires' => 'swordfish', 'maxAttempts' => 0, 'codeFoundIn' => ['diary'] },
               { 'id' => 'quiet_box', 'type' => 'safe', 'name' => 'Quiet box', 'locked' => true, 'lockType' => 'key',
                 'requires' => 'archive_key', 'mythosHint' => false },
               { 'id' => 'crate', 'type' => 'safe', 'name' => 'Crate', 'locked' => true, 'lockType' => 'key',
@@ -57,6 +61,7 @@ module BreakEscape
               { 'id' => 'letter', 'type' => 'notes', 'name' => 'Letter to Maggie', 'takeable' => true,
                 'text' => "Dear Maggie,\nThe safe code is #{CODE} until Friday." },
               { 'id' => 'letter2', 'type' => 'notes', 'name' => 'Memo', 'takeable' => true, 'text' => 'Strict: 9090 now.' },
+              { 'id' => 'diary', 'type' => 'book', 'name' => 'Pocket diary', 'takeable' => true, 'text' => 'Login: swordfish' },
               { 'id' => 'cupboard', 'type' => 'cabinet', 'name' => 'Cupboard', 'locked' => false,
                 'contents' => [{ 'id' => 'vault_key', 'type' => 'key', 'name' => 'Vault key', 'key_id' => 'vault_key' }] }
             ],
@@ -136,7 +141,8 @@ module BreakEscape
     def assert_no_secret(text)
       refute_includes text.to_s, CODE
       refute_includes text.to_s, '9090'
-      refute_match(/letter to maggie|memo/i, text.to_s)
+      refute_includes text.to_s, 'swordfish'
+      refute_match(/letter to maggie|memo|pocket diary/i, text.to_s)
       refute_match(/canteen/i, text.to_s) if text.to_s.include?('write these down')
     end
 
@@ -312,6 +318,33 @@ module BreakEscape
       assert_equal 'Four-digit pad. People write these down: check notes and letters.', text
       refute_includes text, 'lockout'
       assert_nothing(game, 'object', 'blank_safe')
+    end
+
+    test 'a pad that pauses after wrong tries never says no lockout, even with unlimited tries' do
+      game = game_for(scenario)
+      text = line(game, 'object', 'paused_safe')
+      assert_equal 'Four-digit pad. People write these down: check notes and letters.', text
+    end
+
+    test 'a password prompt names the kind of thing, never the password or which one' do
+      game = game_for(scenario)
+      assert_equal 100, ask(game, 'object', 'terminal')['cost']
+      text = line(game, 'object', 'terminal')
+      assert_equal 'Password prompt, no lockout. People write these down: check books and diaries.', text
+      assert_no_secret(text)
+    end
+
+    # ------------------------------------------------------------------ role ranking
+
+    test "role ranking: the role's own kit wins over a giver; another role gets the giver" do
+      badge_giver = { 'giver' => 'maggie', 'item' => 'keycard', 'how' => 'ask', 'opens' => ['colm_card'] }
+      cloner = { 'inventory' => [{ 'id' => 'my_cloner', 'type' => 'rfid_cloner', 'name' => 'Cloner' }], 'playerRole' => 'thief' }
+      thief = game_for(scenario(givers: [badge_giver]), state: cloner)
+      assert_equal "Badge reader. Your cloner can copy Colm Byrne's badge, and their phone's on the WiFi in the Canteen. " \
+                   "There's more than one way in.", line(thief, 'door', 'office')
+      scholar = game_for(scenario(givers: [badge_giver]))
+      assert_equal "Badge reader. A badge on its list opens it. Maggie Lund lends one if asked, and their phone's on the " \
+                   'WiFi in the Canteen.', line(scholar, 'door', 'office')
     end
 
     # ------------------------------------------------------------------ hidden, absent, silenced

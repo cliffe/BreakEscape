@@ -200,7 +200,7 @@ module BreakEscape
         next unless obj.is_a?(Hash)
 
         hidden = shut || obj['hidden'] == true || obj['visible'] == false
-        return(hidden ? false : obj) if obj['id'] == object_id
+        return (hidden ? false : obj) if obj['id'] == object_id
 
         inner_shut = hidden || (obj['locked'] == true && !object_unlocked?(obj['id']))
         found = mythos_find_shown(Array(obj['contents']), object_id, shut: inner_shut)
@@ -263,10 +263,10 @@ module BreakEscape
       opener = mythos_code_opener(lock)
       line = if mythos_code_found?(lock, kind, id)
                "#{opener} You've already picked up something with this on it. Go back over your notes."
-             else
+      else
                kinds = sources.map { |src| SOURCE_KINDS[src] || OTHER_SOURCE_KIND }.uniq.sort.first(2)
                "#{opener} People write these down: check #{kinds.join(' and ')}."
-             end
+      end
       { line: line, free: false, more: false }
     end
 
@@ -344,9 +344,9 @@ module BreakEscape
 
         route = if where[:npc]
                   mythos_holder_route(where[:npc], tool, roles_mission: roles_mission, clone: clone && CARD_TYPES.include?(type))
-                elsif where[:room]
+        elsif where[:room]
                   mythos_kept_route(where[:room], tool)
-                end
+        end
         routes << route if route
       end
       routes.uniq { |r| r[:text] }
@@ -397,15 +397,15 @@ module BreakEscape
                when 'copy' then "#{name} lets people copy theirs while they talk, and #{mythos_where(room)}."
                else "#{name} lends one if asked, and #{mythos_where(room)}."
                end
-             elsif offered && opened
+      elsif offered && opened
                case how
                when 'favour' then "Someone #{place} would swap one for a favour."
                when 'copy' then "Someone #{place} carries one and lets people copy it."
                else "Someone #{place} might lend one."
                end
-             else
+      else
                "Someone #{place} may help with that later."
-             end
+      end
       { text: text, tool_line: "#{tool} opens it.", kit: false, rank: offered && opened ? 1 : 3, distance: mythos_distance(room) }
     end
 
@@ -415,8 +415,14 @@ module BreakEscape
 
       ko_room = npc_defeated?(npc_id) ? mythos_ko_room(npc_id) : nil
       if ko_room
-        name = mythos_npc_name(npc) || 'Someone'
-        return { text: "#{name} had one. They're out cold #{mythos_room_words(ko_room)}, and what they carried is on the floor.",
+        name = npc_encountered?(npc_id) ? mythos_npc_name(npc) : nil # unmet people stay unnamed
+        where = mythos_room_words(ko_room)
+        text = if name
+                 "#{name} had one. They're out cold #{where}, and what they carried is on the floor."
+        else
+                 "Someone who had one is out cold #{where}, and what they carried is on the floor."
+        end
+        return { text: text,
                  tool_line: "#{tool} opens it.", kit: false, rank: 1, distance: mythos_distance(ko_room) }
       end
 
@@ -438,9 +444,9 @@ module BreakEscape
     def mythos_kept_route(room_id, tool)
       text = if room_reached_durably?(room_id)
                "One is kept #{mythos_room_words(room_id)}."
-             else
+      else
                "One is kept in a room you haven't been into yet."
-             end
+      end
       { text: text, tool_line: "#{tool} opens it.", kit: false, rank: 1, distance: mythos_distance(room_id) }
     end
 
