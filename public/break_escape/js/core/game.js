@@ -34,6 +34,7 @@ import { initCombatDebug } from '../utils/combat-debug.js';
 import { DamageNumbersSystem } from '../systems/damage-numbers.js';
 import { ScreenEffectsSystem } from '../systems/screen-effects.js';
 import { createGlimpse } from '../systems/glimpse.js';
+import { createCameraLook } from '../systems/camera-look.js';  // a room's cameraLook setting (sets window.cameraLook)
 import { SpriteEffectsSystem } from '../systems/sprite-effects.js';
 import { AttackTelegraphSystem } from '../systems/attack-telegraph.js';
 import { NPCAreaAttacks, defaultAreaDeps, queueAreaCracks } from '../systems/npc-area-attack.js';
@@ -1470,6 +1471,7 @@ export function preload() {
     this.load.image('eh_relic_cthulhu', 'objects/eh_relic_cthulhu.png');
     this.load.image('eh_relic_cthulhu_close', 'objects/eh_relic_cthulhu_close.png');
     this.load.image('eh_ship_sea_boots_close', 'objects/eh_ship_sea_boots_close.png');
+    this.load.image('eh_captain_asleep1', 'objects/eh_captain_asleep1.png');
     this.load.image('cable_tangle1', 'objects/cable_tangle1.png');
     this.load.image('book_pile1', 'objects/book_pile1.png');
     this.load.image('zds_desk1', 'objects/zds_desk1.png');
@@ -2713,6 +2715,7 @@ export async function create() {
     window.damageNumbers = new DamageNumbersSystem(this);
     window.screenEffects = new ScreenEffectsSystem(this);
     window.glimpse = createGlimpse(this);   // the `glimpse` action (apply-actions.js)
+    window.cameraLook = createCameraLook(this);   // a room's cameraLook: a short look north on arrival and at each step
     window.spriteEffects = new SpriteEffectsSystem(this);
     window.attackTelegraph = new AttackTelegraphSystem(this);
     // Telegraphed area attacks for hostiles with behavior.hostile.areaAttack (EP3)
@@ -3545,6 +3548,9 @@ export async function create() {
         window.scenarioTimerDispatcher = ScenarioTimerDispatcher.forGame(gameScenario, window.gameClock, savedTimers, gameScenario.savedScenarioClock?.elapsedMs, ProgressBarTimers);
         console.log(`⏱️ Scenario timer dispatcher initialized`);
     }
+
+    // Toasts a Respawn reload carried over (systems/notifications.js)
+    window.restoreKnockoutToasts?.();
 
     // Store game reference globally
     window.game = this;

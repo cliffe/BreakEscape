@@ -272,6 +272,55 @@ module BreakEscape
       refute_includes @game.helpdesk_tries.keys, 'it_desk|sokafor'
     end
 
+    # --- stopSeconds: a shorter stop, the same five-minute window for old tries ---------------------
+
+    test 'stopSeconds defaults to 300: the stop says 300 and holds until then' do
+      3.times { ask(answers: WRONG) }
+      assert_equal({ reason: 'blocked', retryIn: 300 }, ask[:body])
+      travel_to T0 + 299
+      assert_equal 'blocked', ask[:body][:reason]
+      travel_to T0 + 300
+      assert_equal :ok, ask[:status]
+    end
+
+    test 'stopSeconds 30: the stop ends after 30 seconds with every try back' do
+      game = build(desk_overrides: { 'stopSeconds' => 30 })
+      ask(game: game, answers: WRONG)
+      travel_to T0 + 100
+      2.times { ask(game: game, answers: WRONG) }
+      assert_equal({ reason: 'blocked', retryIn: 30 }, ask(game: game)[:body])
+      travel_to T0 + 129
+      assert_equal({ reason: 'blocked', retryIn: 1 }, ask(game: game)[:body])
+      travel_to T0 + 130
+      assert_equal [2, 1, 0], Array.new(3) { ask(game: game, answers: WRONG)[:body][:triesLeft] }
+      travel_to T0 + 160
+      assert_equal :ok, ask(game: game)[:status]
+    end
+
+    test 'stopSeconds 30: tries that never stopped the desk still clear only after 300 seconds' do
+      game = build(desk_overrides: { 'stopSeconds' => 30 })
+      ask(game: game, answers: WRONG)
+      travel_to T0 + 31
+      assert_equal 1, ask(game: game, answers: WRONG)[:body][:triesLeft]
+      travel_to T0 + 330
+      assert_equal 0, ask(game: game, answers: WRONG)[:body][:triesLeft]
+    end
+
+    test 'stopSeconds 30: a full desk drops a run-out stop after 30 seconds and names the soonest wait' do
+      game = build(desk_overrides: { 'stopSeconds' => 30 })
+      3.times { ask(game: game, answers: WRONG) }
+      (HelpdeskModel::TRIES_CAP - 1).times { |i| ask(game: game, user: "ghost#{i}", answers: WRONG) }
+      assert_equal({ reason: 'blocked', retryIn: 30 }, ask(game: game, user: 'late', answers: WRONG)[:body])
+      travel_to T0 + 30
+      assert_equal 'refused', ask(game: game, user: 'late', answers: WRONG)[:body][:reason]
+    end
+
+    test 'an out of range stopSeconds is read as 300' do
+      [9, 301, 30.5, '30', nil].each do |bad|
+        assert_equal 300, HelpdeskModel.desks('helpdesks' => { 'd' => desk('stopSeconds' => bad) })['d']['stopSeconds'], bad.inspect
+      end
+    end
+
     # R1-SERVER4: the rule is evaluated for every name, account or not
     test 'the rule runs once for an account and once for a name that is not one' do
       calls = []

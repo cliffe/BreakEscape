@@ -628,3 +628,34 @@ test('laptop_desktop_opened: opening the laptop desktop sends it with the laptop
     await open(plainPc(), { contents: [] });
     assert.deepEqual(none, [], 'a PC that is not a laptop desktop sends nothing');
 });
+
+// A fitted keylogger lists the capture log before its first catch (systems/take-back.js, laptop-badges.js)
+const LOGGER_APP = { id: 'app_catches', type: 'notes', name: 'Catches', laptopApp: { kind: 'capture-log', target: 'my_laptop', showWhen: { hasContent: true } } };
+
+test('a capture log waiting on content shows while a keylogger is fitted, and is not marked new', async () => {
+    base();
+    let fitted = false;
+    const news = [];
+    window.laptopBadges = { loggerFitted: () => fitted, hadContent: () => false, noteContent: () => [],
+        shownApps: () => [], saveShownApps: () => {}, addNews: (k) => news.push(k), newsFor: () => null };
+    window.inventory.items = [{ scenarioData: { id: 'my_laptop', holds: { captures: true } } }];
+    window.captureLog = { rows: () => 0, open: () => true };
+    try {
+        apps.resetShown();
+        assert.equal(apps.visible(LOGGER_APP), false, 'nothing fitted, nothing caught');
+        fitted = true;
+        assert.equal(apps.visible(LOGGER_APP), true, 'fitted');
+        assert.equal(apps.visible({ ...LOGGER_APP, laptopApp: { ...LOGGER_APP.laptopApp, showWhen: { arrived: 'captures' } } }), true);
+        assert.equal(apps.visible({ ...LOGGER_APP, laptopApp: { ...LOGGER_APP.laptopApp, showWhen: { global: 'unset' } } }), false,
+            'an authored global still decides');
+        await open(laptop(), { contents: [WIFI, LOGGER_APP], isTakeable: false });
+        assert.ok(icon('capture-log'), 'on the desktop');
+        assert.ok(!/NEW/.test(icon('capture-log').textContent), 'no NEW tag');
+        assert.deepEqual(news.filter((k) => k === 'app:app_catches'), [], 'no news for an empty app');
+        window.takeBack = { keyloggerFitted: () => true };
+        fitted = false;
+        assert.equal(apps.visible(LOGGER_APP), true, 'the server list, after a reload');
+    } finally {
+        delete window.laptopBadges; delete window.takeBack; delete window.captureLog;
+    }
+});

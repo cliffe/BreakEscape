@@ -966,6 +966,22 @@
     .pin-minigame-interface > .pin-minigame-display-container { width: 236px; }
 }
 
+/* A sideways phone with a Knock button (npc-own-rooms.js offerKnockTo): its row takes height from
+   the plate, which cut off the keypad's last row. The empty header goes and the margins close up,
+   so the plate gets the window less 52px (338px at 390 high, 323px at 375) for the 298px and
+   312px the keys need. Pads without Knock are untouched. */
+@media (max-height: 500px) and (min-width: 601px) {
+    .pin-minigame-container:has(.minigame-knock-button) > .minigame-header { display: none; }
+    .pin-minigame-container:has(.minigame-knock-button) > .pin-minigame-game-container { margin: 4px auto 0; }
+    .pin-minigame-container:has(.minigame-knock-button) > .minigame-controls { margin: 4px 0; }
+    .pin-minigame-container .minigame-controls .minigame-knock-button {
+        box-sizing: border-box;
+        height: 40px;
+        padding-top: 0;
+        padding-bottom: 0;
+    }
+}
+
 /* The copy of the message line (syncMessageFloat in pin-minigame.js): shown only on a sideways phone while the message row
    is scrolled out of view, level with the pinned display's top and over the left column (left and width set from the row),
    so a wrong code is seen when it comes back. It never reaches the display or the keys: it is in the other column. */
