@@ -190,7 +190,7 @@ export class PlantHiding {
             if (def.roomGlobal) values.set(def.roomGlobal, this.hidden.get(id)?.room || values.get(def.roomGlobal) || '');
         }
         for (const [name, value] of values) {
-            if ((win().gameState?.globalVariables?.[name] || '') !== value) this._setRoomGlobal({ roomGlobal: name }, value);
+            if ((win().gameState?.globalVariables?.[name] || '') !== value) this._setRoomGlobal({ roomGlobal: name }, value, { reconcile: true });
         }
     }
 
@@ -599,7 +599,8 @@ export class PlantHiding {
             return { action: 'hidden', spotId: hidden.on };
         }
         if (reason === 'already_hidden' && hidden) {
-            this._finish(item, itemId, hidden);
+            // Learn where it is, but take nothing from the tray: this hide was refused
+            this._finish(null, itemId, hidden);
             this._toast(MSG_ALREADY_HIDDEN);
             return { action: 'refused', reason: 'already_hidden' };
         }
@@ -668,18 +669,21 @@ export class PlantHiding {
         this._emit('device_retrieved', { itemId, roomId: entry.room, deviceId: def.device || null }, itemId);
     }
 
-    /** hideable.roomGlobal: the room id after a hide, '' after a take-back (a synced story global). */
-    _setRoomGlobal(def, value) {
+    /**
+     * hideable.roomGlobal: the room id after a hide, '' after a take-back (a synced story global).
+     * reconcile: catching the global up after a load, so mappings show nothing for it.
+     */
+    _setRoomGlobal(def, value, { reconcile = false } = {}) {
         if (!def?.roomGlobal) return;
         if (win().gameState?.globalVariables?.[def.roomGlobal] === value) return;
-        win().applyActions?.([{ type: 'set_global', key: def.roomGlobal, value }], { source: 'object_interact' });
+        win().applyActions?.([{ type: 'set_global', key: def.roomGlobal, value }], { source: 'object_interact', reconcile });
     }
 
-    /** The tray item goes (the server already removed it), the entry is stored, the overlay drawn. */
+    /** The tray item, if given, goes (the server removed it), the entry is stored, the overlay drawn. */
     _finish(item, itemId, hidden) {
         this.hidden.set(itemId, { item: itemId, on: hidden.on, room: hidden.room });
         this._setRoomGlobal(this.hideables.get(itemId), hidden.room);
-        try { win().removeFromInventory?.(item); } catch (e) { console.warn('[plantHiding] tray removal failed:', e); }
+        try { if (item) win().removeFromInventory?.(item); } catch (e) { console.warn('[plantHiding] tray removal failed:', e); }
         this.drawOverlay(this.hidden.get(itemId));
         this._heldKey = this._heldIds().join('|');
         this._affectedRooms().forEach(r => this.applySpots(r));

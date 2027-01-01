@@ -1852,6 +1852,10 @@ module BreakEscape
             return render json: { success: false, message: BreakEscape::NetworkAccess::DEVICE_IN_USE },
                          status: :unprocessable_entity
           end
+          # Hidden in a room: the player still has this one. Only a take-back returns it.
+          if @game.device_hidden?((@collectible_item.is_a?(Hash) && @collectible_item['id']) || client_item['id'])
+            return render json: { success: false, message: 'Already in inventory' }, status: :unprocessable_entity
+          end
 
           Rails.logger.info "[BreakEscape] Adding item to inventory: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
           # Store the server's copy, never the client's fields (M6): the key and

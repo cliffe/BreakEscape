@@ -654,7 +654,7 @@ export function catchCueLine(name, doing, outcome) {
 }
 
 export function applyActions(actions, options = {}) {
-    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null } = options || {};
+    const { source = 'scenario', gameId = null, objectId = null, objectData = null, npcId = null, deferLeave = null, reconcile = false } = options || {};
     // The addToInventory promises started for give_item actions, in order, so a caller
     // (the timer dispatcher) can retry a give lost to the network. Each carries the action
     // it ran as `.action`: a give skipped by its condition starts no promise, so the list
@@ -684,7 +684,7 @@ export function applyActions(actions, options = {}) {
                     // value to re-fire). The only new behaviour is the broadcast to
                     // cached stories that declare the name; the open chat's story is
                     // left as before (openChat: false).
-                    writeGlobal(action.key, action.value, { emitAlways: true, openChat: false });
+                    writeGlobal(action.key, action.value, { emitAlways: true, openChat: false, reconcile });
                     console.log(`[applyActions] set_global ${action.key} =`, action.value);
                     // syncSoon (opt-in) is now redundant for a changed value (writeGlobal asks for a soon sync);
                     // kept for a same-value re-set, so the server still holds it before the next step reads it.
