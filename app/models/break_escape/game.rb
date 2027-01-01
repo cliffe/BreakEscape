@@ -23,6 +23,7 @@ module BreakEscape
     include RelicQuests # relic quests: POST deduction/quest_ask and the relic hand-in (no-op without topicClues.relics)
     include TopicBreakin # clue rules: POST deduction/breakin, one search per suspect (no-op without topicClues)
     include TopicLogPick # clue rules v63: POST deduction/log_pick, one person per location log (no-op without topicClues)
+    include TopicRecordsPick # H7b R1: POST deduction/records_pick, one guest record per staff desk (no-op without staffRecords)
     include DeductionQuests # personal quests slice 4: deduction/quest hand-ins (no-op without social.deduction.quests)
     include DeductionAccusation # personal quests slice 5: accuse, settle, go below (no-op without social.deduction.quests)
     include TopicCaseScore # v63: end-of-case scoring and the early catch (no-op without topicClues.score / earlyCatch)
