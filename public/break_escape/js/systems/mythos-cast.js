@@ -328,8 +328,10 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     }
 
     /** True when the player's own session on it should open it: an ordinary click. */
-    const held = (obj) => w.pcSessions?.has?.(obj.scenarioData.id) === true
-        || w.pcSessions?.has?.(hostIdOf(obj)) === true;
+    // Signed in there with nothing for Mythos to do: a found mistake (mythosStepUp) lets the cast go on
+    const held = (obj) => (w.pcSessions?.has?.(obj.scenarioData.id) === true
+        || w.pcSessions?.has?.(hostIdOf(obj)) === true)
+        && api.mythosStepUp?.(hostIdOf(obj)) !== true;
 
     // ---- mail on a machine the player holds ----
 

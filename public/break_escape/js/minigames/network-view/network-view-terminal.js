@@ -220,6 +220,9 @@ function keepMasked(state) {
     }) };
 }
 
+/** The prompt the console on this log was left at: 'msf', else null (the ordinary one, or a session's shell). */
+export const keptPrompt = (key) => KEPT_MODES.get(key)?.prompt ?? null;
+
 /** Drop every kept shell (tests). */
 export function _resetShells() {
     SHELLS.clear();
@@ -833,7 +836,7 @@ export class TerminalRenderer {
         // A use sent from the msf prompt without -z lands in the session it opens
         const mode = rest[0] ?? this.mode;
         let finding = null;
-        if (!local && offer?.action === 'use' && !mode?.stays && mode?.prompt === 'msf' && this._canLand()) {
+        if (offer?.action === 'use' && !mode?.stays && mode?.prompt === 'msf' && this._canLand()) {
             const id = offer.ids?.findingId ?? parseUseTarget(offer.target)?.finding;
             const rowId = findFinding(this.view, id)?.row.id;
             if (rowId) {
@@ -843,7 +846,7 @@ export class TerminalRenderer {
                 rest = [{ ...mode, enters: () => { const can = this._canLand(); landing.quiet ||= can; return can; } }];
             }
         }
-        try { out = local ? this._sendLocal(offer, echo) : this.ctx.perform(offer, echo, ...rest); } catch (e) { out = null; }
+        try { out = local ? this._sendLocal(offer, echo, rest[0] ?? this.mode) : this.ctx.perform(offer, echo, ...rest); } catch (e) { out = null; }
         if (!out || typeof out.then !== 'function') landed();
         if (out && typeof out.then === 'function') {
             Promise.resolve(out).then(landed, landed);
@@ -865,7 +868,7 @@ export class TerminalRenderer {
     }
 
     /** A move on a PC's own finding: sent here with `pc`, not through the scene, which works from a foothold. */
-    _sendLocal(offer, echo) {
+    _sendLocal(offer, echo, mode = this.mode) {
         const log = this._log(true);
         const redraw = () => {
             if (!this.input) return;
@@ -874,8 +877,11 @@ export class TerminalRenderer {
         // Taken now: the console may be unmounted by the time the answer comes
         const refetch = this.ctx?.refetch;
         return performLocal(offer, echo, {
-            view: () => this.view, offers: () => this.offers, log, mode: this.mode, kindShown: this.scene?.kindShown, refetch,
-            changed: () => { redraw(); this._syncLog(); }
+            view: () => this.view, offers: () => this.offers, log, mode, kindShown: this.scene?.kindShown, refetch,
+            changed: () => { redraw(); this._syncLog(); },
+            // A session won: the same road the scene takes for its own runs (run-lands.js)
+            won: () => { if (this.root) this.holdsWin(); },
+            landed: (findingId) => this.focusWin(findingId)
         });
     }
 
