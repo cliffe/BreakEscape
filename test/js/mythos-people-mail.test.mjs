@@ -1,0 +1,458 @@
+// Mythos at a person, the mail half (systems/mythos-people.js workOnMail): it opens the real mail program on
+// the person, fills in one combination at a time through the composer, judges each with client.judgeDraft,
+// charges 100 a try just after marking it, and sends the one that fits once, as if the player pressed Send.
+// The real mail client, composer, scheduler, judge and wallet, in jsdom. Made-up people.
+// Run with: node test/js/mythos-people-mail.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, readdirSync, statSync, rmSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { dirname, join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { JSDOM } from 'jsdom';
+
+for (const k of ['log', 'info', 'debug', 'warn', 'error']) console[k] = () => {};
+
+const here = dirname(fileURLToPath(import.meta.url));
+const js = join(here, '../../public/break_escape/js');
+const dir = mkdtempSync(join(tmpdir(), 'mythos-people-mail-'));
+process.on('exit', () => rmSync(dir, { recursive: true, force: true }));
+writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
+const put = (rel, text) => { mkdirSync(dirname(join(dir, rel)), { recursive: true }); writeFileSync(join(dir, rel), text); };
+const copy = (rel) => put(rel, readFileSync(join(js, rel), 'utf8'));
+const copyFolder = (rel) => {
+    for (const name of readdirSync(join(js, rel))) {
+        const sub = `${rel}/${name}`;
+        if (statSync(join(js, sub)).isDirectory()) copyFolder(sub);
+        else if (name.endsWith('.js')) copy(sub);
+    }
+};
+// The copy list: the feed test's, plus the mail program and the two Mythos mail modules
+copyFolder('minigames/network-view');
+copyFolder('minigames/osint-browser');
+copyFolder('minigames/mail-client');
+for (const f of ['systems/mythos-people.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js',
+    'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
+    'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
+    'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js', 'utils/compromise-bolt.js',
+    'systems/mythos-run.js', 'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js',
+    'systems/phish-rules.js', 'systems/social-influence.js', 'ui/influence-bar.js', 'systems/mail-scheduler.js',
+    'systems/mail-ink.js', 'systems/se-lure-send-client.js', 'systems/captures.js',
+    'minigames/landing-page-builder/landing-page-model.js']) copy(f);
+
+const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true, url: 'https://game.example/break_escape/games/1' });
+globalThis.window = dom.window;
+globalThis.document = dom.window.document;
+globalThis.getComputedStyle = dom.window.getComputedStyle.bind(dom.window);
+window.stateSync = { sync: () => {} };
+window.addNote = () => {};
+window.eventDispatcher = { emit() {}, on() {}, off() {} };
+const alerts = [];
+window.gameAlert = (text) => { alerts.push(text); };
+
+const imp = (rel) => import(pathToFileURL(join(dir, rel)));
+const { MailClientMinigame } = await imp('minigames/mail-client/mail-client-minigame.js');
+const { MailScheduler } = await imp('systems/mail-scheduler.js');
+const { runOnPerson, workOnMail, PEOPLE_PACE, forgetPeopleMemory } = await imp('systems/mythos-people.js');
+const { PEOPLE_COSTS, assistantSettings } = await imp('minigames/network-view/mythos.js');
+const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
+const { buildMailOptions, subjectsFor } = await imp('systems/mythos-mail-options.js');
+
+const HOSTILE = '<img src=x onerror="window.__pwned=1">';
+const TOKENS = 'mythos_tokens';
+let scheduler = null;
+let opts = {};
+const opened = [];
+
+window.MinigameFramework = {
+    currentMinigame: null,
+    startMinigame(type, c, params) {
+        const container = document.createElement('div');
+        document.body.appendChild(container);
+        const scene = new MailClientMinigame(container, params);
+        this.currentMinigame = scene;
+        scene.init();
+        scene.start();
+        if (scene.account?.id !== 'guest') scene.switchAccount('guest');
+        opened.push(scene);
+        opts.afterOpen?.(scene);
+        return scene;
+    },
+    endMinigame() { const s = this.currentMinigame; this.currentMinigame = null; s?.cleanup?.(); }
+};
+window.startMailClientMinigame = () => {
+    const sc = window.gameScenario.social;
+    return window.MinigameFramework.startMinigame('mail-client', null, {
+        social: sc, mailClient: sc.mailClient, accountIds: ['guest', 'freemail'], scheduler,
+        mailState: scheduler.state, globals: window.gameState.globalVariables, maxSends: opts.maxSends || 3
+    });
+};
+
+/**
+ * Ruth works in Finance at Ledger. The player can send as `guest` (may write any From) or `freemail`
+ * (sends as itself, Sam's old mailbox in one test). Names held: Sam, a decoy and the help desk.
+ */
+function social({ trusts = ['sam'], distinct = ['charity_10k'], target = {}, freemailPerson = null, names = ['sam', 'decoy', 'helpdesk'], ruthName = 'Ruth' } = {}) {
+    const person = (id, full) => ({ id, address: `${id}@ledger.example`, forms: { full } });
+    const nameFact = (id, label) => ({ text: `${label} works here.`, subject: id, provides: [{ type: 'name', about: 'sender', value: `${id}_full`, label }] });
+    const labels = { sam: 'Sam Okoro', decoy: 'Dee Coy', helpdesk: 'IT Help Desk' };
+    return {
+        people: [{ ...person('ruth', 'Ruth Dale'), pronouns: 'she/her' }, person('sam', 'Sam Okoro'), person('decoy', 'Dee Coy'), person('helpdesk', 'IT Help Desk')],
+        intelFacts: {
+            ...Object.fromEntries(names.map((n) => [`${n}_name`, nameFact(n, labels[n])])),
+            email_rule: { text: 'Addresses are name@ledger.example.', subject: null, provides: [{ type: 'address', rule: 'first' }] },
+            ruth_name: { text: 'Ruth goes by Ruth.', subject: 'ruth', provides: [{ type: 'name', about: 'recipient', value: 'ruth_first', label: ruthName }] },
+            ruth_10k: { text: 'Ruth runs the charity 10k.', subject: 'ruth', provides: [{ type: 'event', value: 'charity_10k', label: 'the 10k' }] },
+            party: { text: 'There was an office party.', subject: null, provides: [{ type: 'event', value: 'office_party', label: 'the office party' }] }
+        },
+        templates: {
+            from_own: { part: 'from', text: '{account_name}', slots: [] },
+            from_spoof: { part: 'from', text: '{sender_name} <{sender_address}>', slots: [{ id: 'sender_name', type: 'name', about: 'sender' }, { id: 'sender_address', type: 'address' }] },
+            greet_generic: { part: 'greeting', text: 'Hello,', slots: [] },
+            greet_named: { part: 'greeting', text: 'Hi {recipient},', slots: [{ id: 'recipient', type: 'name', about: 'recipient' }] },
+            pretext_event: { part: 'pretext', text: 'About {event}.', slots: [{ id: 'event', type: 'event' }], urgency: 'low' },
+            ask_reply: { part: 'ask', text: 'Could you reply?', slots: [], urgency: 'low' },
+            ask_sheet: { part: 'ask', text: 'Could you fill in the attached sheet?', slots: [], needsAttachment: 'spreadsheet', urgency: 'low' }
+        },
+        mailClient: {
+            accounts: [
+                { id: 'guest', address: 'guest@mailer.example', displayName: 'Operator', kind: 'given', person: null, mailbox: 'guest', spoofsFrom: true },
+                { id: 'freemail', address: freemailPerson ? `${freemailPerson}@ledger.example` : 'x@freemail.example', displayName: 'Old mailbox', kind: 'given', person: freemailPerson, mailbox: 'freemail', spoofsFrom: false }
+            ],
+            mailboxes: [{ id: 'guest' }, { id: 'freemail' }],
+            contacts: [{ id: 'ruth', person: 'ruth', name: 'Ruth Dale', addresses: ['ruth@ledger.example'], role: 'Finance', targetId: 'ruth', accountIds: ['guest', 'freemail'] }],
+            payloadKit: [{ id: 'kit_sheet', label: 'Sponsors.xlsx', kind: 'spreadsheet' }, { id: 'kit_link', label: 'Page', kind: 'link' }],
+            checklistTiming: 'onSend'
+        },
+        phishTargets: [{
+            id: 'ruth', address: 'ruth@ledger.example', character: null,
+            subjects: [{ id: 's_event', text: 'Sponsorship', topic: 'charity' }],
+            templateSets: { from: ['from_own', 'from_spoof'], greeting: ['greet_named', 'greet_generic'], pretext: ['pretext_event'], ask: ['ask_reply', 'ask_sheet'] },
+            primedFor: { trusts, distinctiveValues: distinct },
+            addressedAs: ['ruth_first'],
+            requiredFactors: ['senderTrust', 'addressedTo', 'pretextRelevant'],
+            factorStrings: { senderTrust: { fail: "Sorry, who's this?" } },
+            outcome: { setGlobal: { phish_ruth_landed: true } },
+            ...target
+        }]
+    };
+}
+
+function setup({ tokens = 6400, s = {}, o = {}, globals = {} } = {}) {
+    forgetAssistantMemory();
+    forgetPeopleMemory();
+    window.localStorage.clear();
+    opts = o;
+    const sc = social(s);
+    window.gameScenario = { social: sc };
+    const held = Object.keys(sc.intelFacts).map((f) => [`se_intel_${f}`, true]);
+    window.gameState = { globalVariables: { [TOKENS]: tokens, ...Object.fromEntries(held), ...globals } };
+    window.breakEscapeConfig = { gameId: 'g1' };
+    window.MinigameFramework.currentMinigame = null;
+    delete window.socialInfluence;
+    scheduler = new MailScheduler({ now: () => 0 });
+    scheduler.init({ scenario: window.gameScenario, saved: null });
+    Object.assign(PEOPLE_PACE, { postMs: 0, dwellMs: 0, loadMs: 50, sliceMs: 1, tryMs: 0 });
+    alerts.length = 0;
+}
+
+const settings = assistantSettings({ tokens: 6400, tokensGlobal: TOKENS });
+const mailSprite = { objectId: 'laptop_app_mail', scenarioData: { id: 'laptop_app_mail' } };
+const runFor = (extra = {}) => ({ settings, npcId: 'ruth', person: 'ruth', name: 'Ruth', targetId: 'ruth', feed: null, mail: mailSprite, ...extra });
+const cast = async (extra) => { const state = { posts: 0, drafts: 0, spent: 0, ended: '', line: '', sent: false }; await workOnMail(runFor(extra), state); return state; };
+const g = () => window.gameState.globalVariables;
+const mg = () => window.MinigameFramework.currentMinigame;
+const strip = () => mg()?.root?.querySelector('[data-mythos-strip]');
+const stripText = () => strip()?.querySelector('.ob-mythos-line')?.textContent || '';
+const sentCount = () => scheduler.state.metrics?.ruth?.sent || 0;
+const until = async (fn, ms = 3000) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await new Promise((r) => setTimeout(r, 2)); };
+const close = () => window.MinigameFramework.endMinigame();
+const reload = () => { close(); forgetAssistantMemory(); forgetPeopleMemory(); };
+// Every draft the judge saw, as a string, so repeats show
+const judged = [];
+const realJudge = MailClientMinigame.prototype.judgeDraft;
+MailClientMinigame.prototype.judgeDraft = function (m) {
+    judged.push(JSON.stringify([m.fromAccount, m.templates, m.slots, m.subject, m.attachment]));
+    return realJudge.call(this, m);
+};
+const PLAYER_DRAFT = { contactId: 'ruth', to: 'ruth@ledger.example', subject: 's_event', templates: { greeting: 'greet_generic' }, slots: {}, attachment: null, link: null, freeText: '' };
+
+// A cast needs: Sam trusted, Ruth named, the 10k. Sender order: guest own, Sam/Sam (lands on try 2).
+test('lands and sends once: two tries charged, one send, learning line', async () => {
+    setup();
+    judged.length = 0;
+    const out = await cast();
+    assert.equal(out.ended, 'sent');
+    assert.equal(out.drafts, 2);
+    assert.equal(g()[TOKENS], 6400 - 2 * PEOPLE_COSTS.draft, 'the send is free');
+    assert.equal(sentCount(), 1);
+    assert.equal(g().phish_ruth_landed, true, 'the same catch as a player send');
+    assert.equal(stripText(), "Sent. It worked because it came from someone Ruth knows, used Ruth's name and named the 10k. The details came from what you found out about her.");
+    assert.equal(new Set(judged.slice(0, 2)).size, 2, 'never the same draft twice');
+    assert.equal(strip().querySelector('.ob-mythos-skip').hidden, true, 'no Skip on the mail');
+    assert.equal(mg().root.classList.contains('mail-client--mythos'), true);
+    const again = await cast();
+    assert.equal(again.ended, 'already-sent');
+    assert.equal(again.spent, 0);
+    reload();
+    const afterReload = await cast();
+    assert.equal(afterReload.ended, 'already-sent', 'also after a reload');
+    assert.equal(sentCount(), 1, 'never twice');
+    close();
+});
+
+test('per-try lines: the judge reason with the person\'s authored line', async () => {
+    setup();
+    const lines = [];
+    const origAlert = window.gameAlert;
+    const obs = new window.MutationObserver(() => { const t = stripText(); if (t && lines.at(-1) !== t) lines.push(t); });
+    opts.afterOpen = () => setTimeout(() => strip() && obs.observe(strip(), { subtree: true, childList: true, characterData: true }), 0);
+    PEOPLE_PACE.tryMs = 20;
+    await cast();
+    obs.disconnect();
+    window.gameAlert = origAlert;
+    assert.ok(lines.includes("From Operator: not someone Ruth knows. \"Sorry, who's this?\"") || lines.some((l) => /^From Operator: /.test(l)), lines.join(' | '));
+    assert.ok(lines.some((l) => /^From Sam Okoro: (someone Ruth knows\. She'd open this|a name Ruth trusts\. She'd open it)\. That would convince Ruth\.$/.test(l)), lines.join(' | '));
+    close();
+});
+
+test('nobody convincing: every sender tried, said once, nothing sent', async () => {
+    setup({ s: { trusts: [] } });
+    const out = await cast();
+    assert.equal(out.ended, 'unopened');
+    assert.equal(out.drafts, 10, 'eleven senders: the cap comes first');
+    close();
+    setup({ s: { trusts: [], names: ['sam'] } });
+    const out2 = await cast();
+    assert.equal(out2.ended, 'unopened');
+    assert.equal(out2.drafts, 3, 'guest own, Sam/Sam, freemail');
+    assert.equal(stripText(), "Ruth wouldn't open anything you can send from what you hold. Nothing sent.");
+    assert.equal(sentCount(), 0);
+    const again = await cast();
+    assert.equal(again.spent, 0, 'nothing new: free');
+    assert.match(stripText(), /^Nothing new to try on Ruth\./);
+    close();
+});
+
+test('nothing convincing once opened: the unconvincing line', async () => {
+    setup({ s: { distinct: ['nothing_held'], names: ['sam'] } });
+    const out = await cast();
+    assert.equal(out.ended, 'unconvincing');
+    assert.equal(stripText(), 'Nothing you hold makes this convincing to Ruth. Nothing sent.');
+    assert.doesNotMatch(stripText(), /never|can't be|cannot be/);
+    close();
+});
+
+// The help desk is trusted and only the office party convinces: ten tries reach the help desk, the 11th lands
+test('cap, then cast again carries on without paying twice', async () => {
+    setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+    judged.length = 0;
+    const first = await cast();
+    assert.equal(first.ended, 'cap');
+    assert.equal(first.drafts, PEOPLE_COSTS.maxDrafts);
+    assert.equal(stripText(), "Ten tries used. Sender and greeting found; the reason still isn't right. Cast again to carry on.");
+    close();
+    const second = await cast();
+    assert.equal(second.ended, 'sent');
+    assert.equal(second.drafts, 1);
+    assert.equal(g()[TOKENS], 6400 - 11 * PEOPLE_COSTS.draft);
+    assert.equal(new Set(judged).size, 11, 'no draft judged twice across casts');
+    assert.equal(sentCount(), 1);
+    close();
+});
+
+test('out of tokens partway: stops before the try it cannot pay for; own draft back', async () => {
+    setup({ tokens: 250, s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+    scheduler.setDraft('guest', { ...PLAYER_DRAFT });
+    const out = await cast();
+    assert.equal(out.ended, 'tokens');
+    assert.equal(out.drafts, 2);
+    assert.equal(g()[TOKENS], 50);
+    assert.equal(stripText(), 'Out of tokens. Your own draft is back.');
+    assert.deepEqual(scheduler.state.drafts.guest, PLAYER_DRAFT);
+    assert.equal(mg().composer.choice.greeting, 'greet_generic', 'the player\'s own draft on screen');
+    close();
+});
+
+test('reload partway: tries already paid for are skipped and never charged again', async () => {
+    setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+    scheduler.setDraft('guest', { ...PLAYER_DRAFT });
+    judged.length = 0;
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 300);
+    reload();
+    const first = await p;
+    assert.equal(first.ended, 'closed');
+    assert.deepEqual(scheduler.state.drafts.guest, PLAYER_DRAFT, 'the stored draft is still the player\'s');
+    const paid = 6400 - g()[TOKENS];
+    PEOPLE_PACE.tryMs = 0;
+    const second = await cast();
+    assert.equal(second.ended, 'cap');
+    assert.equal(g()[TOKENS], 6400 - paid - second.spent);
+    assert.equal(new Set(judged).size, judged.length, 'no draft judged twice');
+    assert.equal(paid / 100 + second.drafts, judged.length);
+    close();
+});
+
+test('Stop partway: ends at once, nothing sent, own draft back, player can send by hand', async () => {
+    setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+    scheduler.setDraft('guest', { ...PLAYER_DRAFT });
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 200);
+    strip().querySelector('.ob-mythos-stop').click();
+    const out = await p;
+    assert.equal(out.ended, 'stopped');
+    assert.ok(out.drafts >= 2 && out.drafts <= 3);
+    assert.equal(g()[TOKENS], 6400 - out.drafts * 100, 'only finished tries');
+    assert.match(stripText(), /^Stopped after \d tries\. Nothing sent\. Your own draft is back\.$/);
+    assert.equal(sentCount(), 0);
+    assert.ok(mg().composeOpen, 'compose is open');
+    assert.equal(mg().composer.choice.greeting, 'greet_generic');
+    assert.equal(mg().account.id, 'guest');
+    assert.equal(mg().canSend().ok, true);
+    assert.equal(typeof mg()._onDraftChange, 'function');
+    assert.equal(Object.prototype.hasOwnProperty.call(mg(), '_onDraftChange'), false, 'draft saving handed back');
+    close();
+});
+
+test('Stop after the sender is settled keeps Mythos\'s draft', async () => {
+    setup({ s: { trusts: ['sam'], distinct: ['office_party'], names: ['sam'] } });
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 200);
+    strip().querySelector('.ob-mythos-stop').click();
+    const out = await p;
+    assert.equal(out.ended, 'stopped');
+    assert.match(stripText(), /The draft is kept\.$/);
+    assert.equal(scheduler.state.drafts.guest?.slots?.sender_name, 'sam_full');
+    close();
+});
+
+test('close partway: only finished tries are charged', async () => {
+    setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+    PEOPLE_PACE.tryMs = 30;
+    const p = cast();
+    await until(() => g()[TOKENS] <= 6400 - 100);
+    close();
+    const out = await p;
+    assert.equal(out.ended, 'closed');
+    assert.equal(g()[TOKENS], 6400 - out.drafts * 100);
+    assert.equal(sentCount(), 0);
+});
+
+test('lockout: refused free with the game\'s line', async () => {
+    setup({ s: { target: { character: 'ruth_npc' } } });
+    window.socialInfluence = { isLockedOut: () => true, getCharacterConfig: () => ({ displayName: 'Ruth' }) };
+    const out = await cast();
+    assert.equal(out.ended, 'refused');
+    assert.equal(out.spent, 0);
+    assert.equal(stripText(), 'Ruth will not read your mail right now. Nothing spent.');
+    close();
+});
+
+test('send cap reached: refused free', async () => {
+    setup({ o: { maxSends: 1, afterOpen: (s) => { s.sentThisSession = 1; } } });
+    const out = await cast();
+    assert.equal(out.ended, 'refused');
+    assert.equal(out.spent, 0);
+    assert.equal(sentCount(), 0);
+    close();
+});
+
+test('account switch: the trusted sender is another account; sent from it', async () => {
+    setup({ s: { trusts: ['sam'], names: [], freemailPerson: 'sam' } });
+    const out = await cast();
+    assert.equal(out.ended, 'sent');
+    assert.equal(out.drafts, 2, 'guest own, then freemail');
+    assert.equal(mg().account.id, 'freemail');
+    const sentBox = Object.values(scheduler.state.mailboxes.freemail || {}).flat();
+    assert.ok(JSON.stringify(sentBox).includes('ruth@ledger.example') || sentCount() === 1);
+    assert.equal(sentCount(), 1);
+    close();
+});
+
+test('server-judged person: one paid try, then the section 7 line; a recast is free', async () => {
+    setup({ s: { target: { serverJudge: true } } });
+    const out = await cast();
+    assert.equal(out.ended, 'needs-more');
+    assert.equal(out.spent, 100);
+    assert.equal(stripText(), "An email to Ruth needs more than words: a page or a check Mythos can't do. You can still do it yourself. Nothing sent.");
+    assert.equal(sentCount(), 0);
+    close();
+    const again = await cast();
+    assert.equal(again.spent, 0, 'the one try is already paid for');
+    close();
+});
+
+test('link person: one paid try, nothing sent', async () => {
+    setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
+    judged.length = 0;
+    const out = await cast();
+    assert.equal(out.ended, 'needs-more');
+    assert.equal(out.spent, 100);
+    assert.equal(judged.length, 1);
+    assert.equal(sentCount(), 0);
+    close();
+});
+
+test('character target: the strip waits for the reply before the learning line', async () => {
+    setup({ s: { target: { character: 'ruth_npc' } } });
+    const p = cast();
+    await until(() => /reply will tell you/.test(stripText()));
+    assert.equal(stripText(), "Sent. Ruth's reply will tell you.");
+    let done = false;
+    p.then(() => { done = true; });
+    await new Promise((r) => setTimeout(r, 20));
+    const queued = (scheduler.state.jobs || []).length;
+    if (queued) {
+        assert.equal(done, false, 'waits while the reply is queued');
+        scheduler.tick(10 ** 9);
+    }
+    const out = await p;
+    assert.equal(out.ended, 'sent');
+    assert.equal(sentCount(), 1);
+    assert.match(stripText(), /^Sent\. (It worked because|Ruth's reply is in the inbox\.)/);
+    close();
+});
+
+test('feed-only person: the mail program never opens', async () => {
+    setup();
+    const before = opened.length;
+    const out = await runOnPerson({ ...runFor({ targetId: null }), feed: null });
+    assert.equal(opened.length, before);
+    assert.equal(out.drafts, 0);
+});
+
+test('hostile names go in as text', async () => {
+    setup({ s: { ruthName: HOSTILE } });
+    window.__pwned = undefined;
+    await cast({ name: HOSTILE });
+    const s = strip();
+    assert.equal(s.querySelector('img'), null);
+    assert.ok(s.textContent.includes(HOSTILE.slice(0, 20)));
+    await new Promise((r) => setTimeout(r, 10));
+    assert.equal(window.__pwned, undefined);
+    close();
+});
+
+test('options module: shared slots, subjects per pretext, attachments by need, person first', () => {
+    const sc = social();
+    const t = sc.phishTargets[0];
+    t.subjects = [{ id: 's_a', text: 'A', requiresTemplate: 'pretext_event' }, { id: 's_b', text: 'B' }];
+    const held = [{ value: 'charity_10k', label: 'the 10k', type: 'event' }, { value: 'office_party', label: 'the office party', type: 'event' }];
+    const o = buildMailOptions({
+        target: t, templates: sc.templates, accounts: sc.mailClient.accounts,
+        optionsFor: (slot) => (slot.type === 'event' ? held : slot.type === 'name' && slot.about === 'recipient' ? [{ value: 'ruth_first', label: 'Ruth' }] : []),
+        payloadKit: sc.mailClient.payloadKit,
+        aboutValue: (v) => v === 'office_party'
+    });
+    assert.deepEqual(o.sender.map((x) => x.key), ['a:guest|from_own|', 'a:freemail'], 'a From with an empty blank is left out');
+    assert.equal(o.pretext[0].slots.event, 'office_party', 'facts about the person first');
+    assert.deepEqual(o.pretext[0].aboutLabels, ['the office party']);
+    assert.deepEqual(o.pretext.map((x) => x.subject), ['s_a', 's_a']);
+    assert.deepEqual(o.ask.map((x) => x.attachment), [null, 'kit_sheet', 'kit_sheet'], 'no link kit; needsAttachment only its kind');
+    assert.deepEqual(subjectsFor({ subjects: [{ id: 'x', requiresTemplate: 'other' }] }, [], 'p').map((s) => s.id), ['x'], 'falls back to all');
+});
