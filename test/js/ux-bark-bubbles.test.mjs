@@ -902,8 +902,9 @@ test('a bubble made before the sheet loaded switches to the bitmap text once it 
 });
 
 // A phone-moment bubble also shows through an open doorway (ana in the office, player in the hall)
-function doorway({ sprite = null, connections = { east: 'office' }, join = false, dark = false } = {}) {
+function doorway({ sprite = null, connections = { east: 'office' }, join = false, dark = false, covered = null } = {}) {
     const r = rig({ npcs: { ana: { x: 100, y: 100, room: 'office' } } });
+    if (covered) r.bubbles._hudRects = () => [{ x: -900, y: -900, w: 2000, h: 2000, ...covered }];
     r.rooms.hall = { doorSprites: sprite ? [{ active: true, doorProperties: { connectedRoom: 'office', ...sprite } }] : [] };
     window.gameScenario = { rooms: { hall: { connections } } };
     window.outdoorRooms = join ? { joinSideBetween: () => 'east' } : null;
@@ -923,3 +924,5 @@ test('phone bubble: not through a shut door', () => assert.equal(doorway({ sprit
 test('phone bubble: not from a room that is not joined', () => assert.equal(doorway({ connections: {} }), false));
 test('phone bubble: through an outdoor open join', () => assert.equal(doorway({ connections: {}, join: true }), true));
 test('phone bubble: none when their room is dark', () => assert.equal(doorway({ dark: true }), false));
+test('phone bubble: shown over a HUD panel when there is no other room', () => assert.equal(doorway({ covered: { hud: true } }), true));
+test('phone bubble: still never over another bubble', () => assert.equal(doorway({ covered: {} }), false));
