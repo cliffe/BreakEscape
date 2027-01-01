@@ -185,7 +185,7 @@ end
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "Something in the camp may teach you." },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
     the player's ask only once the captain has given the job (cap_rules_told), so the capture replaces the captain's
@@ -2270,13 +2270,13 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
 <% v_world_cult = {
      'solheim' => ['The wheel', "The wheel locks hard. The Orme can't leave the basin. Ingrid has left the bridge for the Door steps.",
                    [{ 'type' => 'screen_shake', 'strength' => 3, 'durationMs' => 700 }]],
-     'brooks' => ['Engine room', 'The lights dip across the ship. The engine stops.',
+     'brooks' => ['Engine room', 'The lights dip across the ship. The engine stops. Aaliyah has gone to the Door steps.',
                   [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 2000 }]],
      'bell' => ['The Door', 'A low hum rolls across the basin from the Door. Marcus has left the mess for the Door steps.',
                 [{ 'type' => 'lighting_dip', 'level' => 0.8, 'ms' => 1500 }, { 'type' => 'screen_shake', 'strength' => 2, 'durationMs' => 600 }]],
-     'ito' => ['Foghorn', 'One long blast from the foghorn. Something moves in the basin.',
+     'ito' => ['Foghorn', 'One long blast from the foghorn. Something moves in the basin. Jun has gone to the Door steps.',
                [{ 'type' => 'screen_shake', 'strength' => 4, 'durationMs' => 900 }]],
-     'karimi' => ['Lookout rail', 'A splash below the lookout rail.',
+     'karimi' => ['Lookout rail', 'A splash below the lookout rail. Hamid has left the open deck for the Door steps.',
                   [{ 'type' => 'play_sound', 'sound' => 'body_fall' }]]
    }
    v_world_inn = {
