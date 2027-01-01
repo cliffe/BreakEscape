@@ -1859,8 +1859,12 @@ function doHelp(st, args) {
     if (!args.length) return { kind: 'local', name: 'help', args: { verb: null } };
     if (norm(args[0]) === 'game') return { kind: 'local', name: 'help', args: { verb: 'game' } };
     const r = resolveVerb(args[0], st.mode.prompt, { allowNmap: true });
-    if (r.msg) return r.msg;
-    return { kind: 'local', name: 'help', args: { verb: r.verb } };
+    if (!r.msg) return { kind: 'local', name: 'help', args: { verb: r.verb } };
+    // help matches a topic by its start, as bash's own help does
+    const t = norm(args[0]);
+    const fits = unique([...verbsOf(st.mode.prompt), 'nmap', 'game'].filter(v => t && v.startsWith(t)));
+    if (fits.length === 1) return { kind: 'local', name: 'help', args: { verb: fits[0] } };
+    return r.msg;
 }
 
 // Options the real tools take with no value, which change nothing here: ignored with a note. Any

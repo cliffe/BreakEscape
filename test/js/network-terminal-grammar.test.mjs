@@ -1158,6 +1158,17 @@ test('H1: a short command runs nothing at either prompt; the whole verb still wo
     assert.deepEqual(p('msfc', view, offers).after, ['Did you mean msfconsole? Type help for the commands here.']);
 });
 
+test('H1: help takes a topic by its start, as bash does, when only one fits', () => {
+    const view = viewOf('techniques');
+    for (const mode of [SHELL, MSF]) {
+        for (const [line, verb] of [['help sc', 'scan'], ['help nm', 'nmap']]) {
+            const r = p(line, view, offersFor(view), mode);
+            assert.deepEqual([r.kind, r.name, r.args?.verb], ['local', 'help', verb], line);
+        }
+        assert.equal(p('help s', view, offersFor(view), mode).kind, 'message');
+    }
+});
+
 test('H1: help lists the game verbs under Game Commands, and help game lists only them', () => {
     const shell = G.helpFor(null, SHELL);
     const at = shell.findIndex(l => l.startsWith('Game Commands'));
