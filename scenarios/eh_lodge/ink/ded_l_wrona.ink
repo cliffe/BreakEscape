@@ -596,7 +596,7 @@ Tomasz Wrona: If a boat is in trouble, I go down those steps. I cannot shift it 
 // The risk line, then yes, no or later. Later comes back through the hub's "About the sea door bar."
 === wrona_fav_ask ===
 -> fav_risk_piece(pq_ded_l_wrona_wants) ->
-Narrator: With the bar free, anyone can open the sea door.
+Narrator: With the storm bar off, anyone can open the sea door.
 -> wrona_fav_choices
 
 === wrona_fav_choices ===

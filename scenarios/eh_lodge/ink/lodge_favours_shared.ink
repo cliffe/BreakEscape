@@ -27,7 +27,7 @@
 // The caller works out first before setting its own yes global. Call as a tunnel: -> fav_rule_once(first) ->
 === fav_rule_once(first) ===
 { first:
-    Narrator: A favour for a cultist is a favour for the tide.
+    Narrator: If the person you're helping is a cultist, you're helping the tide too.
 }
 ->->
 
