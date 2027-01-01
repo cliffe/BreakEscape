@@ -46,7 +46,7 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Use / skip**: a mission with feeds or OSINT pages. Works on most people, not all: someone sees through it, says so, and still talks afterwards. Everything it points to can be found another way.
 - **Rules**: approved as a new approach category (1 Jan 13:24). Never points at guilt, closes nothing (1 Jan).
 - **Set**: no engine setting. Ink choices shown on the global a noted post sets (`social.osint` blocks, `showIf`). See PR #1440.
-- **Status**: lodge built and being tested (EH1); Innsmouth built, landing (#1440); ship and R'lyeh to follow.
+- **Status**: lodge built and being tested (EH1); Innsmouth on main (#1440); ship and R'lyeh to follow.
 
 ### T3 Phone calls to suspects
 - **Does**: ring somebody in the building from the phone and talk them round in a short chat that uses what the player found online. The person is seen stopping, answering and hanging up. Text messages to the same person work the same way. Teaches that a caller who knows a few public facts sounds like they belong.
@@ -96,8 +96,8 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Does**: each person reacts to a miss in their own fixed way (ignores it, asks, rings to check, questions it, reports it), and a sign-in page built for one person doesn't work on somebody else.
 - **Use / skip**: every mission with phishing. A reported email is the defence the lesson is about.
 - **Rules**: a miss never closes phishing on that person (31 Dec). Anybody who is rushed or careful has at least one clue to it that the player can find before sending, such as a board post; without one, failing is the only way to learn it (1 Jan).
-- **Set**: page for one person: #1433. Miss habits: `onMiss` (`habit`, `line`, `setGlobal`) on a phish target, branch `se1/reactions`. Busy and careful people: `rushed`, `gates` under urgency, branch `se1/urgency`.
-- **Status**: built, landing (#1433, #1449, #1452).
+- **Set**: page for one person: #1433. Miss habits: `onMiss` (`habit`, `line`, `setGlobal`) on a phish target (#1449). Busy and careful people: `rushed`, `gates` under urgency (#1452).
+- **Status**: miss habits on main (#1449); busy and careful people landing (#1452), not on main yet.
 
 ### S3 A page that nearly works
 - **Does**: a fake sign-in page that is close but not good enough: the person gets as far as the password box and backs out, with a reply that says so.
@@ -110,7 +110,7 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Use / skip**: a person whose computer is on a network the player can see. Leave out where the computer holds nothing useful.
 - **Rules**: owner said implement it (1 Jan 13:25). Decided by the server only.
 - **Set**: `serverJudge: true` on the phish target, with `foothold.networkHost` and `foothold.account`; README N17.
-- **Status**: built, landing (#1423). The live social engineering lab's version is approved work A1, later.
+- **Status**: on main (#1423). The live social engineering lab's version is approved work A1, later.
 
 ### S5 QR cards and copied pages
 - **Does**: get a login through a card or a copied page.
@@ -170,6 +170,8 @@ Setting names are in ACCESS under each id. One line each; the ids match `coverag
 - **Use / skip**: not every machine (1 Jan 16:55). Admin opens what is stored on that one machine, never every suspect's account. A staff desk is one no suspect owns, can sign in to or is cached on.
 - **Rules**: owner's idea (1 Jan 17:10): a staff-only machine, where admin opens staff records and the player takes one clue of their choice, through the same choice as suspect chat. The path to admin works like the path to a vulnerability, in both the friendly view and the console: find, test, pick the attack that fits, run (1 Jan, evening). Approved (1 Jan, evening): the player finds the mistake, then Mythos may test and attack; the copied record is firm; one record per staff machine and at most two such machines a mission; a cost only if the mission sets one; a destroyed clue stays lost.
 - **Set**: on the sign-in PC's own service, `local: true`; on its weakness, `foundBy` (`sudo`, `cron`, `perms`, `config`) and `look`, with `grants.session.access: "admin"`. `system` (`linux` or `windows`) on a sign-in PC: once one PC has a planted mistake, set it on every sign-in PC, so it gives nothing away. Staff desks: `social.deduction.topicClues.staffRecords` (`pc`, `name`, `topics`, `doomSource`, `lines`). Examples `test_ops_local_step`, `test_staff_records` (on the branches).
+- **Settings file**: Look round never finds a planted file with an admin password by itself. It names the file, on clean machines too, and the player presses **Read the file** (or types `cat` in the console). On a faulty machine that gives the admin sign-in, used at the PC in the ordinary way; on a clean one it says why the file is fine.
+- **Check**: the friendly view and the console must both lead to the same mistake; play it once in each. Don't give two machines in a row the same way in.
 - **Status**: built, landing, not on main yet. Branches `hack2/step-up-console`, `hack2/admin-mission`, `hack2/records-window`, `hack2/records-pick-server`, `hack2/admin-reach`; no pull request yet.
 
 ---
@@ -244,7 +246,7 @@ Lockpick (`lockpick`, lock `lockType: "key"`), fingerprint kit (`fingerprint_kit
 ### H3 Wrong attacks never close an approach
 - **Does**: a failed attack says why in plain words and leaves everything open.
 - **Rules**: no lockout, no limited tries (31 Dec). A false positive says so; a real finding that didn't fit says "This finding is real" and why, never naming the attack that works (#1416).
-- **Status**: on main; the wording is landing (#1416, #1435).
+- **Status**: on main; the last wording is landing (#1435).
 
 ### H4 Made-up flaw ids
 - **Does**: advisories show as `CVE-<current year>-9NNNNN`.
@@ -261,7 +263,7 @@ Lockpick (`lockpick`, lock `lockType: "key"`), fingerprint kit (`fingerprint_kit
 - **Does**: the same machine crackles with lightning on its sprite in the room.
 - **Rules**: owner, 1 Jan ~15:10. Comes back after a reload or knockout; holds still with reduced motion.
 - **Set**: nothing extra; uses the host's room object (`networkHost` for devices).
-- **Status**: built, landing (#1432).
+- **Status**: on main (#1432).
 
 ### H7 Explore a compromised machine, and pivot
 - **Does**: list and read files on a taken machine, and move on through its networks.
@@ -313,7 +315,7 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 ### M2 Key M and the tutorial step
 - **Does**: M arms and disarms Mythos, as the button does. The tutorial teaches it after fighting, for no tokens.
 - **Rules**: owner, 1 Jan 14:45.
-- **Status**: built, landing (#1431).
+- **Status**: on main (#1431).
 
 ### M3 Token bar, starting tokens and roles
 - **Does**: a blue token bar under the health bar.
