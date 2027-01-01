@@ -42,6 +42,7 @@ require_relative 'validate_log_rows'
 require_relative 'validate_network_ops'
 require_relative 'validate_assistant'
 require_relative 'validate_privilege'
+require_relative 'validate_admin_reach'
 require_relative 'validate_mfa'
 require_relative 'validate_lock_step'
 require_relative 'validate_atmosphere'
@@ -14608,6 +14609,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   run.call('check_attack_fit') { check_attack_fit(json_data) }
   run.call('check_old_attack_names') { check_old_attack_names(json_data) }
   run.call('check_privilege') { check_privilege(json_data) }
+  run.call('check_admin_reach') { check_admin_reach(json_data) }
   run.call('check_mfa') { check_mfa(json_data) }
   run.call('check_lock_step') { check_lock_step(json_data) }
   run.call('check_helpdesk') { check_helpdesk(json_data, repo_root, scenario_dir) }
@@ -14701,6 +14703,14 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   work_lines = report.run_check('work', 'work report') { ValidateAccessWork.report_lines(json_data) }
   unless work_lines.empty?
     work_lines.each { |line| puts line }
+    puts
+  end
+
+  # What every admin session opens (PCs with a route to admin; nothing otherwise)
+  report.stage = 'work'
+  admin_lines = report.run_check('work', 'admin reach report') { ValidateAdminReach.report_lines(json_data) }
+  unless admin_lines.empty?
+    admin_lines.each { |line| puts line }
     puts
   end
 
