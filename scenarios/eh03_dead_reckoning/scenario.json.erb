@@ -1110,7 +1110,7 @@ v_objs = {
                   'triggerOnInteract' => [
                     { 'type' => 'confirm_action',
                       'condition' => 'globalVars.s_fav_conor_agreed === true && !globalVars.s_fav_conor_refused && !globalVars.s_fav_conor_done && !globalVars.pq_conor_handed && !globalVars.pq_conor_lost',
-                      'text' => 'Move the radio off the distress channel?',
+                      'text' => "Move the radio off sixteen, the distress channel? We won't hear anyone calling for help on it.",
                       'confirmLabel' => 'Move it', 'cancelLabel' => 'Leave it on sixteen',
                       'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_conor_done', 'value' => true },
                                       { 'type' => 'hint', 'title' => 'Radio room',
@@ -1225,15 +1225,14 @@ v_objs = {
                                                                'globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_done !== true && ' \
                                                                'globalVars.s_fav_beatrix_refused !== true && globalVars.pq_beatrix_handed !== true && globalVars.pq_beatrix_lost === true',
                               'title' => "Beatrix's tablet",
-                              'message' => 'Her draft: "Evening from the Patience Orme! Here\'s where Granny is tonight." A photo of the sea at dusk, and a little map of the ship\'s position and the course ahead.' },
+                              'message' => 'Her draft: "Here\'s where Granny is tonight." A photo of the sea at dusk, and a little map of the ship\'s position and course.' },
                             { 'type' => 'hint', 'condition' => 'globalVars.s_fav_beatrix_agreed !== true && globalVars.s_fav_beatrix_done !== true',
                               'title' => "Beatrix's tablet", 'message' => 'Her photo page. Evenings at sea, a cat, the grandchildren.' },
                             { 'type' => 'confirm_action',
                               'condition' => 'globalVars.s_fav_beatrix_agreed === true && globalVars.s_fav_beatrix_done !== true && ' \
                                              'globalVars.s_fav_beatrix_refused !== true && globalVars.pq_beatrix_handed !== true && globalVars.pq_beatrix_lost !== true',
-                              'text' => 'Her draft: "Evening from the Patience Orme! Here\'s where Granny is tonight." A photo of the sea at dusk, ' \
-                                        "and a little map of the ship's position and the course ahead. Post the photo with the ship's position? " \
-                                        'Anyone who reads it will know where the ship is tonight.',
+                              'text' => "Post her draft, \"Here's where Granny is tonight\", with a map of the ship's position and course? " \
+                                        'Anyone who reads it will know where the ship is.',
                               'confirmLabel' => 'Post it', 'cancelLabel' => 'Not now',
                               'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_beatrix_done', 'value' => true },
                                               { 'type' => 'hint', 'title' => "Beatrix's tablet",
