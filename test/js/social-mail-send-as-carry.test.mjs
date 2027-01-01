@@ -164,7 +164,10 @@ function twoSpoofable(hampshireFrom) {
     const fx = fixture();
     const targets = fx.phishTargets.map((t) => (t.id === 'hampshire'
         ? { ...t, templateSets: { ...t.templateSets, from: hampshireFrom } } : t));
-    const c = make(GUEST, { phishTargets: targets });
+    const held = { ...globals, se_intel_hampshire_careers: true, se_intel_pierce_trusts_jed: true };
+    const c = make(GUEST, {
+        phishTargets: targets, globals: held, contacts: data.visibleContacts(fx.mailClient, 'guest', held)
+    });
     c.selectContact('pierce');
     return c;
 }
