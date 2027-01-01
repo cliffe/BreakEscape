@@ -162,7 +162,7 @@ test('our own moment does not read as busy; ko during the ring still fails', () 
 
 test('onRinging: a held call for a free person, a buzz for ko and busy, nothing otherwise', () => {
     setup().onRinging('nadia_phone');
-    assert.deepEqual(calls, [['start', 'nadia', { kind: 'call', ms: null, sound: 'phone_ringtone', owner: 'call:nadia_phone' }]]);
+    assert.deepEqual(calls, [['start', 'nadia', { kind: 'call', ms: null, sound: 'phone_ringtone', owner: 'call:nadia_phone', ringing: true }]]);
     for (const [state, expected] of [
         ['ko', [['buzz', 'nadia', 'phone_ringtone']]],
         ['busy', [['buzz', 'nadia', 'muffled_buzz']]],
