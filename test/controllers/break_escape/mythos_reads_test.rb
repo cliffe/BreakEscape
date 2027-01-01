@@ -191,7 +191,8 @@ module BreakEscape
       assert_equal [true, 'm_bea_plain', true], plain.values_at('read', 'message', 'charged')
       assert_equal({}, plain['facts'])
       entry = clue['facts'].fetch("mythos_#{MAIL1}")
-      assert_equal %w[label text subject source hearsay], entry.keys
+      assert_equal %w[label text subject source post hearsay], entry.keys
+      assert_nil entry['post'] # a mail clue came from no feed post
       assert_equal "Mythos read Bea Lane's mail: had motive 9", entry['label']
       assert_equal({ 'suspect' => 'ded_b', 'clue' => 'clue_mailed_a', 'slot' => 'motive', 'source' => 'mythos' },
                    entry['hearsay'])
