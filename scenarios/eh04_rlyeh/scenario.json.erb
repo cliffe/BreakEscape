@@ -1581,7 +1581,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
     },
     "mess": {
       "type": "room_eh04g_mess", "door_sign": "Mess", "doorStyle": "eh_ship",
-      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 5.81, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 10.19, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 5.81, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 10.19, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}], "planted_rogue_ap": {"color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3}}},
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
         <%= v_routine.call(v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
@@ -1603,7 +1603,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
                               'observations' => 'A soft brush and fine powder. Dust a keypad and it shows which keys have been pressed.',
                               'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' })]))
                  .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)),
-              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 50 }),
+              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 85 }),
               'bell_laptop', 'Marcus', 'Dr Marcus Bell', 'marcus',
               "Typed into your copy's crew Wi-Fi sign-in page. Try it on his survey laptop.") %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.8, "y": 5.1 },
@@ -1630,7 +1630,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
     },
     "engine_room": {
       "type": "room_eh04g_engine", "door_sign": "Engine Room", "doorStyle": "eh_ship",
-      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 7.25, "y": 4.69, "color": "#cfeadc", "radius": 90, "intensity": 0.3, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 7.25, "y": 4.69, "color": "#cfeadc", "radius": 90, "intensity": 0.3, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}], "planted_rogue_ap": {"color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3}}},
       "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>],
       "connections": { "west": "mess" },
       "npcs": [],
