@@ -83,15 +83,53 @@ test('warning: the NPC has no needs', { skip }, () => {
     assert.doesNotMatch(got[0], /ERROR/);
 });
 
-test('warning under 3 s, from the target delay for a data-only target', { skip }, () => {
-    assert.match(lint(withTarget({ inRoom: 'ann', emailReplyDelay: 2 }))[0], /reply delay of 2 s/);
-    assert.deepEqual(lint(withTarget({ inRoom: 'ann', emailReplyDelay: 3 })), []);
+test('warning when no read could ever show, from the target delay for a data-only target', { skip }, () => {
+    const got = lint(withTarget({ inRoom: 'ann', emailReplyDelay: 5 }));
+    assert.equal(got.length, 1);
+    assert.match(got[0], /reply delay of 5 s .* more than 5 s/);
+    assert.doesNotMatch(got[0], /ERROR/);
+    assert.deepEqual(lint(withTarget({ inRoom: 'ann', emailReplyDelay: 6 })), []);
 });
 
-test("warning under 3 s, from the character's delay for a character target", { skip }, () => {
-    const short = j => { j.social.characters.jo.emailReplyDelay = 1; };
-    assert.match(lint(withTarget({ character: 'jo', inRoom: 'jo', emailReplyDelay: 30 }, short))[0], /reply delay of 1 s/);
+test("the same warning uses the character's delay for a character target", { skip }, () => {
+    const short = j => { j.social.characters.jo.emailReplyDelay = 4; };
+    assert.match(lint(withTarget({ character: 'jo', inRoom: 'jo', emailReplyDelay: 30 }, short))[0], /reply delay of 4 s/);
     assert.deepEqual(lint(withTarget({ character: 'jo', inRoom: 'jo', emailReplyDelay: 1 })), []);
+});
+
+const noPhone = (objects, npc = {}) => j => {
+    Object.assign(j.rooms.office.npcs[0], { phone: false, ...npc });
+    j.rooms.office.objects = objects;
+};
+const pc = { type: 'pc', id: 'ann_pc', workstation: true };
+
+for (const [name, change] of [
+    ['no needsHome', noPhone([pc])],
+    ['a needsHome that is no computer', noPhone([{ type: 'chair', id: 'seat' }], { needsHome: 'seat' })],
+    ['a needsHome naming nothing', noPhone([pc], { needsHome: 'gone_pc' })]
+]) {
+    test(`warning: phone false and ${name}`, { skip }, () => {
+        const got = lint(withTarget({ inRoom: 'ann' }, change));
+        assert.equal(got.length, 1);
+        assert.match(got[0], /no computer of their own.*never seen reading/);
+    });
+}
+
+test('phone false with their own computer is fine, unless readOn is phone', { skip }, () => {
+    const own = noPhone([pc], { needsHome: 'ann_pc' });
+    assert.deepEqual(lint(withTarget({ inRoom: 'ann' }, own)), []);
+    const got = lint(withTarget({ inRoom: 'ann', readOn: 'phone' }, own));
+    assert.equal(got.length, 1);
+    assert.match(got[0], /readOn is "phone".*never seen reading/);
+});
+
+test('warning: readOn without inRoom', { skip }, () => {
+    const got = lint(withTarget({ readOn: 'phone' }));
+    assert.equal(got.length, 1);
+    assert.match(got[0], /readOn does nothing without inRoom/);
+    const both = scenario();
+    both.social.phishTargets.push({ id: 'stray', readOn: 'phone' });
+    assert.equal(lint(both).length, 1);
 });
 
 test('the schema takes inRoom and readOn "phone" on a phish target, and no other readOn', { skip }, () => {

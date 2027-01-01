@@ -46,7 +46,8 @@ const social = {
     phishTargets: [
         { id: 'ann_mail', inRoom: 'ann' },
         { id: 'jo_mail', character: 'jo', inRoom: 'jo', emailReplyDelay: 9 },
-        { id: 'slow_mail', inRoom: 'ann', emailReplyDelay: 30 }
+        { id: 'slow_mail', inRoom: 'ann', emailReplyDelay: 30 },
+        { id: 'quick_mail', inRoom: 'ann', emailReplyDelay: 7 }
     ]
 };
 const target = id => social.phishTargets.find(t => t.id === id);
@@ -74,8 +75,10 @@ function rig({ person = {}, moment = true } = {}) {
         end: (h, reason) => calls.push({ ended: h.id, reason })
     };
     const lookup = id => ({ state: 'free', nearDesk: false, noPhone: false, ...person, ...people[id] });
-    const readers = new MailReaders({ scheduler, phoneMoment: moment ? phoneMoment : null, lookup, now: () => clock.t, dispatcher });
-    const r = { clock, people, shared, buzzes, phoneMoment, calls, answer, scheduler, readers, dispatcher, listeners };
+    const menu = { open: false };
+    const readers = new MailReaders({ scheduler, phoneMoment: moment ? phoneMoment : null, lookup, now: () => clock.t, dispatcher,
+        isPaused: () => menu.open });
+    const r = { menu, clock, people, shared, buzzes, phoneMoment, calls, answer, scheduler, readers, dispatcher, listeners };
     r.run = (ms, each = 1000) => { for (let i = 0; i < ms; i += each) { clock.t += each; r.readers.check(); scheduler.tick(); } };
     r.end = (id, extra = {}) => dispatcher.emit(`npc_phone_moment_ended:${id}`, { kind: 'read', owner: calls.filter(c => c.id === id).at(-1)?.owner, reason: 'done', ...extra });
     r.reads = () => calls.filter(c => c.kind === 'read');
@@ -302,7 +305,7 @@ test('a refused start is tried again; off screen is dropped', () => {
     assert.equal(r.readers.waiting.size, 0);
 });
 
-for (const [when, ms] of [['before the buzz', 0], ['between buzz and read', 6000], ['mid-read', 8000]]) {
+for (const [when, ms] of [['before the buzz', 0], ['between buzz and read', 6000]]) {
     test(`a second email ${when} joins the first and both come forward`, () => {
         const r = rig();
         r.job('m1');
@@ -316,6 +319,90 @@ for (const [when, ms] of [['before the buzz', 0], ['between buzz and read', 6000
         assert.deepEqual([r.due('m1'), r.due('m2')], [0, 0]);
     });
 }
+
+for (const [name, closed] of [['app closed', true], ['app left open', false]]) {
+    test(`a second email mid-read gets its own buzz and read afterwards (${name})`, () => {
+        const r = rig();
+        r.job('m1');
+        send(r, 'ann_mail', 'm1');
+        r.readers.onMailClosed();
+        r.run(3000);
+        r.job('m2');
+        send(r, 'ann_mail', 'm2');
+        r.job('m3');
+        send(r, 'ann_mail', 'm3');
+        if (closed) r.readers.onMailClosed();
+        r.run(4000);
+        r.end('ann');
+        assert.deepEqual([r.due('m1'), r.due('m2'), r.due('m3')], [0, 16000, 16000], 'only the first comes forward');
+        r.run(closed ? 2000 : 4000);
+        assert.equal(r.buzzes.length, 2);
+        assert.equal(r.calls.length, 2);
+        assert.equal(r.calls[1].owner, 'mail:m2');
+        r.run(5000);
+        r.end('ann');
+        assert.deepEqual([r.due('m2'), r.due('m3')], [0, 0]);
+        assert.equal(r.readers.waiting.size, 0);
+    });
+}
+
+test("a second email mid-read with no time left keeps today's timer", () => {
+    const r = rig();
+    r.job('m1');
+    send(r, 'ann_mail', 'm1');
+    r.readers.onMailClosed();
+    r.run(3000);
+    r.job('m2', 'quick_mail');
+    send(r, 'quick_mail', 'm2');
+    r.readers.onMailClosed();
+    r.run(4000);
+    r.end('ann');
+    const due = r.due('m2');
+    r.run(2000);
+    assert.deepEqual([r.calls.length, r.buzzes.length, r.readers.waiting.size], [1, 1, 0]);
+    assert.equal(r.due('m2'), due - 2000);
+});
+
+test('paused by the menu: no buzz and no read until the game carries on', () => {
+    const r = rig();
+    r.job('m1', 'slow_mail');
+    send(r, 'slow_mail', 'm1');
+    r.readers.onMailClosed();
+    r.menu.open = true;
+    r.run(5000);
+    assert.deepEqual([r.buzzes.length, r.calls.length], [0, 0]);
+    r.menu.open = false;
+    r.run(1000);
+    assert.equal(r.buzzes.length, 1);
+    r.menu.open = true;                 // between the buzz and the read
+    r.run(3000);
+    assert.equal(r.calls.length, 0);
+    r.menu.open = false;
+    r.run(2000);
+    assert.deepEqual([r.buzzes.length, r.calls.length], [2, 1]);
+});
+
+test('paused mid-read past the give-up time: the read still ends and brings the reply forward', () => {
+    const r = rig();
+    r.job('m1', 'slow_mail');
+    send(r, 'slow_mail', 'm1');
+    r.readers.onMailClosed();
+    r.run(3000);
+    r.menu.open = true;
+    r.run(18000);
+    r.menu.open = false;
+    r.run(2000);
+    assert.equal(r.readers.waiting.size, 1);
+    r.end('ann');
+    assert.equal(r.due('m1'), 0);
+});
+
+test('the game menu is what pauses it by default', () => {
+    const readers = new MailReaders({ scheduler: {} });
+    assert.equal(readers.isPaused(), false);
+    window.gameMenuOpen = true;
+    try { assert.equal(readers.isPaused(), true); } finally { delete window.gameMenuOpen; }
+});
 
 test('no reply is ever later than it was', () => {
     for (const closeAt of [0, 2000, null]) {

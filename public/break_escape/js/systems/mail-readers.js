@@ -6,6 +6,10 @@
  * desk computer or their phone, and any reply comes forward to the moment they
  * finish. A reply is only ever brought forward, never put back.
  *
+ * An email sent while they are already reading gets its own buzz and read
+ * afterwards, if there is still time before its reply is due. Nothing buzzes or
+ * starts reading while the game menu has the game paused.
+ *
  * Nothing here knows whether the email worked: onSent takes the target and the
  * message id, and keeps only the link, the reply time and the id. Nothing is
  * saved, so after a reload a waiting reply keeps its saved time.
@@ -129,14 +133,17 @@ export class MailReaders {
      * @param {function(string):Object} [deps.lookup]  lookupPerson
      * @param {function():number} [deps.now]
      * @param {Object} [deps.dispatcher]   default window.eventDispatcher
+     * @param {function():boolean} [deps.isPaused]  default: the game menu is open (ui/game-menu.js)
      */
-    constructor({ scheduler, phoneMoment = null, lookup = lookupPerson, now = () => Date.now(), dispatcher = null } = {}) {
+    constructor({ scheduler, phoneMoment = null, lookup = lookupPerson, now = () => Date.now(), dispatcher = null,
+        isPaused = () => typeof window !== 'undefined' && window.gameMenuOpen === true } = {}) {
+        this.isPaused = isPaused;
         this.scheduler = scheduler;
         this._phoneMoment = phoneMoment;
         this._dispatcher = dispatcher;
         this.lookup = lookup;
         this.now = now;
-        this.waiting = new Map();   // person id -> entry; in memory only
+        this.waiting = new Map();   // person id -> entry (entry.next: sent mid-read); in memory only
     }
 
     get phoneMoment() {
@@ -153,25 +160,32 @@ export class MailReaders {
         const npcId = target?.inRoom;
         if (typeof npcId !== 'string' || !npcId || !msgId || !this.phoneMoment) return;
         const pending = this.waiting.get(npcId);
-        if (pending) { pending.msgIds.push(msgId); return; }
+        // A read already under way is not joined: later sends queue behind it, together
+        const joins = pending?.reading ? pending.next : pending;
+        if (joins) { joins.msgIds.push(msgId); return; }
         const sentAt = this.now();
         // The same rule the reply job uses (the two kinds of target differ), worked out here
         // because an unopened send has no job and must look the same as one that has.
         const delay = this.scheduler.replyDelayMs(typeof target.character === 'string' && target.character
             ? { character: target.character } : { targetId: target.id });
-        this.waiting.set(npcId, {
+        const entry = {
             msgIds: [msgId], sentAt, D: sentAt + delay, closedAt: null,
             phoneOnly: target.readOn === 'phone', buzzed: null, reading: null
-        });
+        };
+        if (pending) pending.next = entry;
+        else this.waiting.set(npcId, entry);
     }
 
     onMailClosed() {
         const now = this.now();
-        for (const entry of this.waiting.values()) if (entry.closedAt === null) entry.closedAt = now;
+        for (const first of this.waiting.values()) {
+            for (let entry = first; entry; entry = entry.next) if (entry.closedAt === null) entry.closedAt = now;
+        }
     }
 
     /** The one-second check. */
     check() {
+        if (this.isPaused()) return this._pause();
         for (const [npcId, entry] of [...this.waiting]) {
             try {
                 if (entry.reading) this._watch(npcId, entry);
@@ -181,6 +195,16 @@ export class MailReaders {
                 console.warn('[mail-readers] check failed', e);
                 this._drop(npcId, entry);
             }
+        }
+    }
+
+    // Paused: no buzz, no read. A buzz not yet followed by its read is planned again
+    // afterwards, and a running read (frozen with the scene) is not given up on.
+    _pause() {
+        const now = this.now();
+        for (const entry of this.waiting.values()) {
+            entry.buzzed = null;
+            if (entry.reading) entry.reading.endsAt = Math.max(entry.reading.endsAt, now);
         }
     }
 
@@ -261,7 +285,9 @@ export class MailReaders {
 
     _drop(npcId, entry) {
         if (entry.reading) this.dispatcher?.off?.(entry.reading.event, entry.reading.heard);
-        if (this.waiting.get(npcId) === entry) this.waiting.delete(npcId);
+        if (this.waiting.get(npcId) !== entry) return;
+        if (entry.next) this.waiting.set(npcId, entry.next);
+        else this.waiting.delete(npcId);
     }
 }
 
