@@ -2,7 +2,7 @@
 // closes on `click`, after the press. A fast double-click, or a second tap while the panel
 // is leaving, then lands its next press on the game canvas, where the X was: the scene's
 // pointerdown would open whatever object sits there. The minigame manager stamps the time of
-// every close (globalThis.__minigameClosedAt); the scene drops a world press that follows a
+// every close (globalThis.__minigameClosedAt), as does gameConfirm; the scene drops a world press that follows a
 // player-caused close (below) within GUARD_MS. No imports, so the manager can stay free of this file.
 //
 // Only a close that a press on the panel caused arms the guard: the press and its click are

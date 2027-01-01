@@ -360,15 +360,29 @@ module BreakEscape
       nil
     end
 
-    # A gate splits when its playerMayPassIf is server-owned (`owned` answers that) or the scenario
-    # has a room rfid_cloner.
+    # A gate splits when it is an own room (gate.ownRoom: true always splits), its playerMayPassIf
+    # is server-owned (`owned` answers that) or the scenario has a room rfid_cloner.
     def gate_splits?(scenario, gate, owned)
       return false unless gate.is_a?(Hash)
+      return true if gate['ownRoom'] == true
 
       pass = gate['playerMayPassIf']
       return true if present_value?(pass) && owned.call(pass)
 
       scenario_has_rfid_cloner?(scenario)
+    end
+
+    # True when any door into room_id carries a gate with ownRoom: true (an own room: the guests on
+    # openFor go in offstage, and no NPC unlock ever opens it for the player). Every door is read,
+    # not only the first gate, so a second doorway cannot hide the flag.
+    def own_room?(scenario, room_id)
+      return false unless present_value?(room_id)
+
+      rooms_of(scenario).each_value.any? do |room|
+        room.is_a?(Hash) && room['doors'].is_a?(Array) && room['doors'].any? do |door|
+          door.is_a?(Hash) && door['connectedRoom'] == room_id && door['gate'].is_a?(Hash) && door['gate']['ownRoom'] == true
+        end
+      end
     end
 
     # Ids of the NPCs that name target_id in `unlockable` or an eventMapping's unlockDoor.

@@ -1,10 +1,15 @@
 // Joan Kettering: chief engineer, in engine control. Blunt, and it is always "my engine".
-// Same words whoever is dealt. The only dealt text is the two rumours (s_hs_mark_* stances, set by the engine).
-// Quest: the engine logbook from her drawer here; the drawer key hangs on the hook board (item joan_logbook; steps joan_p, joan_r).
-// Mark answers (SHIP_CLUE_MATRIX 3): the player states the mark they found, or says it was nothing; the ink reads no deal.
+// Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+// Quest: a relic from the deal (pq_joan_wants, set by #quest_ask:joan). Her thank-you is a keylogger, the same for every role.
+
+// Topic clues: story mark, written by the server
+VAR tc_mark_joan = false
+
+// Relic quest: the clue id she asks for. The engine sets pq_joan_ready while the player holds it.
+VAR pq_joan_wants = ""
+VAR pq_joan_ready = false
 
 // Server and engine globals
-VAR pq_joan_taken = false
 VAR pq_joan_handed = false
 VAR pq_joan_revealed = false
 VAR pq_joan_helped = false
@@ -12,32 +17,13 @@ VAR pq_joan_lost = false
 VAR pq_finale = false
 VAR pq_joan_beaten = false
 VAR pq_joan_wronged = false
-VAR pq_joan_ready = false
-VAR pq_joan_early = false
 VAR pq_joan_refused = ""
 // Mission global: set when a fight with her ends in a walk-away calm (npc_calmed mapping).
 VAR s_joan_fought = false
-VAR se_intel_joan_n = false
-VAR se_intel_joan_v = false
-VAR se_intel_joan_p = false
-VAR se_intel_joan_r = false
-VAR hearsay_dealt = false
-VAR s_hs_mark_conor_p = false
-VAR s_hs_mark_dev_r = false
-VAR se_intel_hs_conor_p = false
-VAR se_intel_hs_dev_r = false
-VAR pq_conor_beaten = false
-VAR pq_conor_wronged = false
-VAR pq_dev_beaten = false
-VAR pq_dev_wronged = false
 
 // Story state
 VAR joan_met = false
 VAR joan_job_heard = false
-VAR joan_asked_n = false
-VAR joan_asked_v = false
-VAR joan_asked_p = false
-VAR joan_asked_r = false
 VAR joan_beaten_seen = false
 VAR joan_wronged_seen = false
 VAR joan_found_seen = false
@@ -45,6 +31,9 @@ VAR joan_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR joan_lost_seen = false
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+VAR joan_reward_told = false
+VAR joan_gift_taken = false
 
 === function joan_done() ===
 ~ return pq_joan_beaten or pq_joan_wronged or pq_joan_revealed
@@ -57,31 +46,15 @@ VAR joan_lost_seen = false
 === function joan_cold() ===
 ~ return joan_fought() or pq_joan_refused == "accused"
 
-// What the two grouped choices open onto (hub.marks, hub.rumours).
-=== function joan_marks_open() ===
-~ return (se_intel_joan_n and not joan_asked_n) or (se_intel_joan_v and not joan_asked_v) or (se_intel_joan_p and not joan_asked_p) or (se_intel_joan_r and not joan_asked_r)
-
-=== function joan_rumour_conor_open() ===
-~ return hearsay_dealt and not se_intel_hs_conor_p and not pq_conor_beaten and not pq_conor_wronged
-
-=== function joan_rumour_dev_open() ===
-~ return hearsay_dealt and not se_intel_hs_dev_r and not pq_dev_beaten and not pq_dev_wronged
-
-=== function joan_rumours_open() ===
-~ return joan_rumour_conor_open() or joan_rumour_dev_open()
+// The relic slot is on offer: not settled, not fought, not handed, and the finale not started.
+=== function joan_relic_open() ===
+~ return not joan_done() and not joan_fought() and not pq_finale and not pq_joan_handed
 
 === start ===
 { joan_met or joan_done(): -> hub }
 ~ joan_met = true
 { joan_fought(): -> hub }
 Joan Kettering: Joan Kettering, chief engineer. Mind the rail, and don't touch anything with a dial on it.
-{ pq_joan_early or pq_joan_ready:
-    Joan Kettering: That's my engine logbook you've got. I'll be wanting it back. #set_global:pq_joan_taken:true
-    ~ pq_joan_taken = true
-    -> hub
-}
-Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the key's on the hook board. I can't leave this panel. #set_global:pq_joan_taken:true
-~ pq_joan_taken = true
 -> hub
 
 === hub ===
@@ -116,14 +89,160 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
 }
 -> topics
 
-// Short menu (LISTS_RULE): the errand slot first, then the job, then one choice each for the marks and the rumours.
+// Short menu: Ask about (the engine builds its menu and answers, and greys it at the cap), then the relic slot
+// (ask, then one hand-in per relic), then the job, then goodbye. #quest_ask and #quest wait for the server, so each
+// sits at the end of a spoken line. Hand-in is one tap: the engine's popup is the only warning. Thanks and tool are
+// the same whatever her role.
 = topics
-+ {not joan_done() and not joan_fought() and not pq_finale and pq_joan_taken and pq_joan_ready and not pq_joan_handed} [Here's your logbook. #kind:show] -> give
-+ {not joan_done() and not joan_fought() and pq_joan_taken and pq_joan_early and not pq_joan_handed} [I've got your logbook. #kind:show] -> early
-+ {not joan_done() and not joan_fought() and pq_joan_taken and not pq_joan_handed and not pq_joan_ready and not pq_joan_early} [What was it you needed? #kind:help] -> reminder
-* {not joan_done() and not joan_job_heard} [What does the chief engineer do? #kind:ask] -> job
-+ {not joan_done() and joan_marks_open()} [I've some questions about what I found. #kind:ask] -> marks
-+ {not joan_done() and joan_rumours_open()} [Can I ask about the others aboard? #kind:ask] -> rumours
++ {not joan_done()} [Ask about... #kind:ask #ask_about] -> hub
+// SB5: the thanks was cut off before the gift; it stays on offer until taken.
++ {joan_reward_told and not joan_gift_taken and not pq_joan_beaten and not pq_joan_wronged} [You had something for me? #kind:help]
+    -> joan_gift ->
+    -> topics
++ {joan_relic_open() and pq_joan_wants == ""} [Anything I can find for you? #kind:help]
+    Joan Kettering: Since you ask, yes. #quest_ask:joan
+    {
+    - pq_joan_wants == "key_bells": Joan Kettering: Bring me the bell from a drowned chapel if you find it.
+    - pq_joan_wants == "key_towns": Joan Kettering: If you see the map of the drowned villages, I want it.
+    - pq_joan_wants == "int_diving": Joan Kettering: There's an old brass diving helmet aboard, and I want it.
+    - pq_joan_wants == "int_finds": Joan Kettering: Fetch me that clay pot off the seabed if you come across it.
+    - pq_joan_wants == "int_songs": Joan Kettering: I want the old concertina, if you find it.
+    - pq_joan_wants == "int_bottles": Joan Kettering: Get me the ship in a bottle and I'll owe you.
+    - pq_joan_wants == "int_lighthouses": Joan Kettering: Bring me the brass lamp from an old lighthouse if it turns up.
+    - pq_joan_wants == "int_charts": Joan Kettering: I want the old chart of the approaches, if you see it.
+    - else: Joan Kettering: Nothing. Ask me later.
+    }
+    -> topics
++ {pq_joan_ready && pq_joan_wants == "key_bells" && joan_relic_open()} [Here's the bell from a drowned chapel. #kind:show]
+    Joan Kettering: Let's have a look. #quest:joan
+    {
+    - pq_joan_handed:
+        ~ joan_reward_told = true
+        Joan Kettering: Good, that's the chapel bell, ta.
+        -> joan_gift ->
+        { pq_joan_revealed:
+            -> errand_done
+        }
+    - pq_joan_refused == "kept":
+        Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
+    }
+    -> topics
++ {pq_joan_ready && pq_joan_wants == "key_towns" && joan_relic_open()} [Here's the map of the drowned villages. #kind:show]
+    Joan Kettering: Let's have a look. #quest:joan
+    {
+    - pq_joan_handed:
+        ~ joan_reward_told = true
+        Joan Kettering: The village map, ta very much.
+        -> joan_gift ->
+        { pq_joan_revealed:
+            -> errand_done
+        }
+    - pq_joan_refused == "kept":
+        Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
+    }
+    -> topics
++ {pq_joan_ready && pq_joan_wants == "int_diving" && joan_relic_open()} [Here's the old brass diving helmet. #kind:show]
+    Joan Kettering: Let's have a look. #quest:joan
+    {
+    - pq_joan_handed:
+        ~ joan_reward_told = true
+        Joan Kettering: Good, that's the diving helmet, ta.
+        -> joan_gift ->
+        { pq_joan_revealed:
+            -> errand_done
+        }
+    - pq_joan_refused == "kept":
+        Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
+    }
+    -> topics
++ {pq_joan_ready && pq_joan_wants == "int_finds" && joan_relic_open()} [Here's the clay pot off the seabed. #kind:show]
+    Joan Kettering: Let's have a look. #quest:joan
+    {
+    - pq_joan_handed:
+        ~ joan_reward_told = true
+        Joan Kettering: The seabed pot, ta very much.
+        -> joan_gift ->
+        { pq_joan_revealed:
+            -> errand_done
+        }
+    - pq_joan_refused == "kept":
+        Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
+    }
+    -> topics
++ {pq_joan_ready && pq_joan_wants == "int_songs" && joan_relic_open()} [Here's the old concertina. #kind:show]
+    Joan Kettering: Let's have a look. #quest:joan
+    {
+    - pq_joan_handed:
+        ~ joan_reward_told = true
+        Joan Kettering: Good, that's the concertina, ta.
+        -> joan_gift ->
+        { pq_joan_revealed:
+            -> errand_done
+        }
+    - pq_joan_refused == "kept":
+        Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
+    }
+    -> topics
++ {pq_joan_ready && pq_joan_wants == "int_bottles" && joan_relic_open()} [Here's the ship in a bottle. #kind:show]
+    Joan Kettering: Let's have a look. #quest:joan
+    {
+    - pq_joan_handed:
+        ~ joan_reward_told = true
+        Joan Kettering: The ship in a bottle, ta very much.
+        -> joan_gift ->
+        { pq_joan_revealed:
+            -> errand_done
+        }
+    - pq_joan_refused == "kept":
+        Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
+    }
+    -> topics
++ {pq_joan_ready && pq_joan_wants == "int_lighthouses" && joan_relic_open()} [Here's the brass lamp from an old lighthouse. #kind:show]
+    Joan Kettering: Let's have a look. #quest:joan
+    {
+    - pq_joan_handed:
+        ~ joan_reward_told = true
+        Joan Kettering: Good, that's the lighthouse lamp, ta.
+        -> joan_gift ->
+        { pq_joan_revealed:
+            -> errand_done
+        }
+    - pq_joan_refused == "kept":
+        Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
+    }
+    -> topics
++ {pq_joan_ready && pq_joan_wants == "int_charts" && joan_relic_open()} [Here's the old chart of the approaches. #kind:show]
+    Joan Kettering: Let's have a look. #quest:joan
+    {
+    - pq_joan_handed:
+        ~ joan_reward_told = true
+        Joan Kettering: The old chart, ta very much.
+        -> joan_gift ->
+        { pq_joan_revealed:
+            -> errand_done
+        }
+    - pq_joan_refused == "kept":
+        Joan Kettering: Suit yourself.
+    - else:
+        Joan Kettering: Hang on, my hands are full. Try that again.
+    }
+    -> topics
+* {not joan_done()} [{tc_mark_joan: About the laptop on the Wi-Fi|About something you found} #kind:show #needs:tc_mark_joan] -> mark_talk
+* {not joan_done() and not joan_job_heard} [What keeps an engine like this going? #kind:ask] -> job
 + [I'll let you get on. #kind:leave]
     // Fought or accused (and not settled): no friendly word, so the chat closes without a line.
     { joan_cold() and not joan_done():
@@ -140,138 +259,35 @@ Joan Kettering: Make yourself useful. My engine logbook's in the drawer, and the
     }
     -> hub
 
-= marks
-{ not joan_marks_open(): -> topics }
-+ {se_intel_joan_n and not joan_asked_n} [About last night and the steering gear. #kind:ask] -> ask_n
-+ {se_intel_joan_v and not joan_asked_v} [About the handsets on the scanner. #kind:ask] -> ask_v
-+ {se_intel_joan_p and not joan_asked_p} [About your engine records. #kind:ask] -> ask_p
-+ {se_intel_joan_r and not joan_asked_r} [About your cabin. #kind:ask] -> ask_r
-+ [That's all I wanted to ask. #kind:say] -> topics
+// The story mark (shadow IT, missing updates). The same words whatever her role; two replies, each with its own answer.
+= mark_talk
+Joan Kettering: Aye, it's mine, and it's off the books. Their engine program won't run on anything newer.
++ [Anyone on the Wi-Fi can reach it, though. #kind:say]
+    Joan Kettering: Can they. Then it comes off the Wi-Fi tonight, and I'll copy the readings off by hand.
+    -> topics
++ [Does the company know about it? #kind:ask]
+    Joan Kettering: They wanted it on their system, with their updates and their fees. I told them where to go.
+    -> topics
 
-= rumours
-{ not joan_rumours_open(): -> topics }
-* {joan_rumour_conor_open()} [What's Conor like? #kind:ask] -> rumour_conor
-* {joan_rumour_dev_open()} [What do you make of Dev? #kind:ask] -> rumour_dev
-+ [That's all I wanted to ask. #kind:say] -> topics
-
+// The job answer: what the engine needs, never where on the ship she goes.
 === job ===
 ~ joan_job_heard = true
-Joan Kettering: I keep the engine turning and the lights on. The bridge asks for revs, and I decide how she gives them.
+Joan Kettering: Fuel, oil, cooling water, and me checking all three. The bridge asks for revs, and I decide how she gives them.
 Joan Kettering: Twenty years on this engine. I know every noise she makes.
 -> hub.topics
 
-// A mark question stays on offer until the player states the finding: her answer is not in the casebook.
-// Engine records: both findings can be put to her, one at a time; the topic goes once both are said.
-=== ask_n ===
-Joan Kettering: What about it?
-* [You were down in the steering gear room last night. #kind:show]
-    ~ joan_asked_n = true
-    Joan Kettering: It's my steering gear.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Joan Kettering: Check all you like. Just don't get under my feet.
-    -> hub.topics
-
-=== ask_v ===
-Joan Kettering: Well?
-* [A spare handset by the bridge cabinet paired with your earbuds. #kind:show]
-    ~ joan_asked_v = true
-    Joan Kettering: It's for the engine software. It won't run on mine.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Joan Kettering: Then go and read Conor's machines, not mine.
-    -> hub.topics
-
-=== ask_p ===
-Joan Kettering: My records are my business. What is it?
-* (laptop) [An unlisted laptop sends your engine log to an outside address. #kind:show]
-    ~ joan_asked_p = logbook > 0
-    Joan Kettering: The old firm reads the logs. I'm not paying for that.
-    -> hub.marks
-* (logbook) [Your logbook has two night entries the bridge never asked for. #kind:show]
-    ~ joan_asked_p = laptop > 0
-    Joan Kettering: I write down what I do, asked or not.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Joan Kettering: Good. They're in better order than the bridge's.
-    -> hub.topics
-
-=== ask_r ===
-Joan Kettering: You've been in my cabin.
-* [There's a chart with tonight's track to the spot, and a wet oilskin. #kind:show]
-    ~ joan_asked_r = true
-    Joan Kettering: I check the gear at the stern. It's wet down there.
-    -> hub.marks
-+ [Nothing. Just checking. #kind:say]
-    Joan Kettering: Next time, knock.
-    -> hub.topics
-
-=== rumour_conor ===
-~ se_intel_hs_conor_p = true
-Joan Kettering: Conor's cheeky, but he keeps the radios working.
-{ s_hs_mark_conor_p:
-    Joan Kettering: Conor signed out network cable and cable ties from the stores. Not fuses. #grant_fact:hs_conor_p
-- else:
-    Joan Kettering: Conor only ever signs out fuses. I've seen the stores sheet. #grant_fact:hs_conor_p
-}
--> hub.rumours
-
-=== rumour_dev ===
-~ se_intel_hs_dev_r = true
-Joan Kettering: Dev's cabin is next to mine.
-{ s_hs_mark_dev_r:
-    Joan Kettering: Saw Dev come below at four, soaked through, a chart under his arm. #grant_fact:hs_dev_r
-- else:
-    Joan Kettering: Dev's in his bunk by ten every night. I can hear him through the wall. #grant_fact:hs_dev_r
-}
--> hub.rumours
-
-=== reminder ===
-Joan Kettering: The engine logbook. In the drawer, key on the hook board.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You keep hold of it for now. You haven't finished checking up on Joan.
--> hub
-
-=== give ===
-Narrator: You hold out the logbook. #quest:joan
-{ pq_joan_refused == "kept":
-    Joan Kettering: Hang on to it, then. I've an engine to keep running.
-    -> hub.topics
-}
-{ pq_joan_refused == "accused":
-    ~ joan_lost_seen = true
-    Joan Kettering: After that? I want nothing from you.
-    -> hub.topics
-}
-{ pq_joan_refused != "":
-    -> refused
-}
-{ pq_joan_beaten:
-    -> after_beaten
-}
-{ pq_joan_helped:
-    -> errand_done
-}
-{ pq_joan_handed:
-    Joan Kettering: Thank you. The owners stopped paying for the engine software, so I keep it running myself, off the books.
-    -> hub.topics
-}
--> refused
-
+// Her reveal, after the thanks and the logger when she is one of them (or on the next talk, from hub).
 === errand_done ===
 ~ joan_found_seen = true
-Joan Kettering: Thank you. That was the only record of what I've done to my engine.
+Joan Kettering: I've done things to my engine that nobody aboard knows about.
 Joan Kettering: She follows the course now and nothing else. The bridge can ask for slow ahead all it likes.
 Joan Kettering: Full speed to the spot, and nobody aboard can stop her before we're there.
 -> hub.topics
 
-=== refused ===
-Narrator: That didn't go through. Try again in a moment.
--> hub.topics
+=== joan_gift ===
+~ joan_gift_taken = true
+Joan Kettering: Have this. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
+->->
 
 === after_beaten ===
 ~ joan_beaten_seen = true
@@ -307,9 +323,7 @@ Joan Kettering: I've kept this engine running for twenty years, and that's the t
 
 // Her speech once she is put down as one of them (LORE_LINES_EH03 4.2).
 === caught_speech ===
-Joan Kettering: Lock me in, then. The engine's set, and nobody on that bridge can change it.
-Joan Kettering: The engine doesn't need me any more. It's set for the spot.
-->->
+Joan Kettering: Go on, then. My engine's set for the spot, and it doesn't need me any more.->->
 
 // For the foredeck at a loss, only if the player helped her (C4 places her). W1 first, W2 on a later talk.
 === won_speech ===
@@ -327,7 +341,7 @@ Joan Kettering: The engine doesn't need me any more. It's set for the spot.
 // Foredeck, after sign-off, when the player brought her errand and she was not one of them (A1).
 === helped_bow ===
 ~ back = 0
-Joan Kettering: Thanks for the logbook. My engine's in steady hands till morning.
+Joan Kettering: Thanks for finding that for me. My engine's in steady hands till morning.
 + [Leave her. #kind:leave]
     #exit_conversation
     -> helped_bow

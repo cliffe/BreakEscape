@@ -4,7 +4,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { note, setup, openBox, BOX, settle, current, slots, log, adds, warns } from './helpers/note-paging-harness.mjs';
+import { note, setup, openBox, BOX, settle, current, slots, log, adds, warns, addSent, answerAdd } from './helpers/note-paging-harness.mjs';
 
 const file = (id, name, extra = {}) => ({ type: 'text_file', id, name, takeable: true, text: `Text of ${name}`, ...extra });
 const count = (name) => log.events.filter(e => e === name).length;
@@ -487,11 +487,12 @@ test('delta m3b: a blocked note -> file hand-off toasts both notices once, joine
     setup(c);
     await openBox(c);
     await click(0);
-    log.addDelayMs = 250;
+    log.holdAdds = true;
     nextBtn().click();
-    await settle(300);       // the note's add answered and the file's add is out
+    await addSent(1);        // the hand-off has happened and the file's add is out
+    assert.deepEqual(log.heldAdds.map(a => a.id), ['f1']);
     window.containerReturnBlocked = () => 'hit';
-    await settle(400);
+    await answerAdd(1);
     delete window.containerReturnBlocked;
     assert.equal(log.fileOpens.length, 0);
     const said = log.alerts.filter(a => /rota\.txt/.test(a.m));
@@ -502,17 +503,19 @@ test('delta m3b: a blocked note -> file hand-off toasts both notices once, joine
 test('delta N1: a file whose hand-back went stale while its container stayed open cannot be added again', async () => {
     const c = [file('f1', 'a.txt'), file('f2', 'b.txt')];
     setup(c);
-    log.addDelayMs = 250;
+    log.holdAdds = true;
     await openBox(c);
     slots()[0].click();
-    await settle(40);
+    await addSent(1);
     slots()[1].click();      // overwrites the return: the first add comes back stale, container still open
-    await settle(240);       // first add answered (~250ms), second still out
+    await addSent(2);
+    await answerAdd(1);      // first add answered, second still out
     assert.equal(adds.length, 2);
+    assert.equal(slots().length, 2, 'the container is still open, with the dropped file\'s slot');
     slots()[0].click();
     await settle(20);
     assert.equal(adds.length, 2, 'a later click on the dropped file adds nothing');
-    await settle(400);
+    await answerAdd(2);
 });
 
 test('delta N3: the focus request is spent once the reader has used it', async () => {

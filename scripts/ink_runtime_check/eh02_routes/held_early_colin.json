@@ -1,7 +1,0 @@
-{ "steps": [
-  {"note":"already got it, not yet checked out: the early line"},
-  {"set":{"pq_v_colin_early":true}},
-  {"talk":"colin","picks":["already got it"]},
-  {"visits":{"already":1,"early":1,"hand_over":0}},
-  {"tags":{"quest:v_colin":0}}
-] }

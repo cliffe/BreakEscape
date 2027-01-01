@@ -60,6 +60,16 @@ const PLACEHOLDER = '/break_escape/assets/social/friendface_placeholder.png';
 const NOTHING = 'Nothing here you can use.';
 const WITHDRAWN = 'This no longer counts as evidence.';
 const NOTED_WAITING = 'Noted. Adding it to your case file.';
+
+/**
+ * A casebook clue granted here directly (its entry already on the page) gets the game's clue notice too: the clue
+ * popup or the "Noted" toast, which waits behind the open browser and shows when it closes (owner playtest 29 Dec,
+ * point 5: the tutorial's lookup showed none). A withheld cell's claim answer raises its own through grant_fact.
+ * Facts outside a deduction case are left as they were.
+ */
+function noteClueOnClose(res) {
+    try { window.deductionRuntime?.noteClue?.(res.id, res.label); } catch (e) { /* the page's own Noted line still shows */ }
+}
 // A post that shows a dealt clue (postTexts) while its text is on the way, and when it could not be fetched
 export const DEALT_LOADING = 'Loading the post...';
 export const DEALT_FAILED = 'This post would not load.';
@@ -129,7 +139,6 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         this._toolId = null;
         this._flash = null;
         this._last = null;
-        this._carried = null;           // topic cases: block noted on the page just left, whose line tops the next
         this._liveText = '';
         this._visitedNow = [];
         // Friendface reactions (FRIENDFACE_REACTIONS_PLAN.md section 4): chip keys are their
@@ -350,7 +359,6 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             this._liveText = '';
             if (this.live) this.live.textContent = '';
         }
-        this._carried = null;
         this.place = place;
         this._visit(place);
         this._renderStrip();
@@ -410,11 +418,6 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             this.main.appendChild(this._socialView(p.site, p.pageId));
         } else {
             this.main.appendChild(this._pageView(p.site, p.pageId));
-        }
-        const carried = this._carried && this._feedback.get(this._carried);
-        if (carried) {
-            this.main.prepend(h('div', { class: `ob-feedback is-${carried.outcome} ob-carried`, 'data-for': this._carried },
-                icon('mark-tick'), h('span', { class: 'ob-feedback-text' }, addressify(carried.text))));
         }
         this._flash = null;
         this._watchFeedPosts();
@@ -1138,6 +1141,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (isHeld(this.globals, fact)) return;
         const res = grantFact(fact, { scenario: this.params.social ? { social: this.params.social } : null, source: 'osint' });
         if (res.granted) {
+            noteClueOnClose(res);
             if (!this._collected.includes(fact)) this._collected.push(fact);
             if (!this._rendering) this._renderMain();
         } else if (res.pending) {
@@ -1297,6 +1301,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             if (res.granted && block.fromFeed === true) {
                 try { window.keyring?.refresh?.(); } catch (e) { /* a chip appears on the next refresh */ }
             }
+            if (res.granted) noteClueOnClose(res);
             if (res.granted || res.pending) {
                 outcome = 'noted';
                 // A withheld cell has no text here until the server answers: say "Noted" alone, and name the clue
@@ -1357,29 +1362,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         const newHead = this.main?.querySelectorAll?.('.ob-heading')?.[headsBefore];
         if (newHead && outcome !== 'nothing') newHead.scrollIntoView?.({ block: 'start' });
         if (fact && outcome !== 'nothing' && this._answerSpec()) this._checkAnswer(block, fact);
-        else if (outcome === 'noted') this._nextProfile(block.id, text);
         return this._last;
-    }
-
-    /**
-     * Topic cases (the case pack): noting a person's last line opens the next person who still has one, then the
-     * list after the last. The "Noted" line goes with the player, to the top of the page they land on.
-     */
-    _nextProfile(blockId, text) {
-        const p = this.place;
-        if (!this.social.deduction?.topicClues || p?.view !== 'social' || !p.pageId) return;
-        const pages = visiblePages(p.site, this.globals);
-        const toNote = (pg) => [...this._feedPosts(p.site.id, pg.profile.person), ...(pg.profile.posts || []), ...(pg.profile.blocks || [])]
-            .some((b) => b.fact && !isHeld(this.globals, b.fact) && !this._collected.includes(b.fact));
-        const at = pages.findIndex((pg) => pg.id === p.pageId);
-        if (at < 0 || toNote(pages[at])) return;
-        const next = [...pages.slice(at + 1), ...pages.slice(0, at)].find(toNote);
-        this.go(next ? `${p.site.id}.${next.id}` : p.site.id);
-        this._carried = blockId;
-        this._liveText = text;
-        this.live.textContent = text;
-        this._renderMain();
-        if (this.main.scrollTop) this.main.scrollTop = 0;
     }
 
     /**

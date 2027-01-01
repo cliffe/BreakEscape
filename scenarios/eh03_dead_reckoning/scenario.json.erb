@@ -9,20 +9,32 @@ v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
 v_word = -> { v_words.pop + v_digits.call(2) }
 v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
 
-# Ship login: engine_pc, autopilot_pc, mess_pc, satlink_terminal (5.1). Given by the captain, printed on both card sleeves.
+# Ship login: engine_pc and autopilot_pc only (clue slice 2). Given by the captain, printed on both card sleeves.
 v_ship_login    = v_word.call
+# Clue slice 2: the sat-link has its own word on the shared crew account, and the mess PC takes Beatrix's own sign-in.
+v_satlink_login = v_word.call
+v_beatrix_login = v_word.call
 # scanner_pc: the desk sticker and the captain's comms sheet.
 v_scanner_login = v_word.call
 # dev_phone PIN: his certificate date, day and month (DDMM), on the crew list in the key cabinet.
 v_dev_pin       = format('%02d%02d', 1 + v_rng.rand(28), 1 + v_rng.rand(12))
 v_cabinet_pins  = v_pins.call  # key_cabinet, cabinet_key (Kit)
-v_drawer_pins   = v_pins.call  # joan_drawer, joan_drawer_key (hook board)
 v_toolbox_pins  = v_pins.call  # conor_toolbox, conor_toolbox_key (hook board)
-v_berth_pins    = v_pins.call  # footlocker_<s> x5, berth_ring (berth_key_ring in the key cabinet)
+# Clue slice 3 (relics): the captain's display case (its key in the key cabinet; pickable) and the radio spares
+# locker (PIN, written only on the autopilot PC's maintenance page, which the browser gets once that PC is opened).
+v_case_pins     = v_pins.call  # display_case, display_case_key (key cabinet)
+v_spares_pin    = v_digits.call(4) # spares_locker
+# Slice 5: Beatrix's camera bag, a year (19 and two other different digits), so dusting leaves two orders. Written nowhere.
+v_bag_pin       = "19#{([0, 2, 3, 4, 5, 6, 7, 8].sample(2, random: v_rng)).join}" # beatrix_camera_bag
+# Slice 5: Luis's cash tin. Written only in one of the galley tablet's notes, which the server serves after a session there.
+v_tin_pin       = v_digits.call(4) # luis_cash_tin
+# Slice 5: the galley tablet's sign-in (Luis's galley account; its sticky note is served only at the tablet's keyboard)
+# and the account on Joan's laptop (written nowhere: only the missing-updates technique opens it).
+v_galley_login  = v_word.call
+v_joan_login    = v_word.call
 v_master_card   = 'SHIP-MASTER-01'
 v_kit_card      = 'SHIP-ENG-02' # Kits: Kit's own card, engine room only (con artist copies it)
-# The foredeck is opened by the server at the stamp (accusation.finaleRoom); no one is told this.
-v_foredeck      = SecureRandom.hex(8)
+v_steward_card  = 'SHIP-STW-03' # Clue slice 3: Luis's thank-you card, engine room only (the door has three other ways)
 
 # Kits: s_fight_hold keeps every crew member calm until the opening call ends, and again from the last bell (KITS_PLAN_V3 5).
 v_fight = { 'hostile' => { 'chaseSpeed' => 90, 'attackDamage' => 4, 'pauseToAttack' => true, 'leash' => true, 'calmAfterLeashMs' => 6000, 'maxHP' => 100,
@@ -54,7 +66,8 @@ v_shot_barks = {
   'beatrix' => ['luis', "Luis! Oh my word, somebody help him!"],
   'luis' => ['beatrix', "She's a passenger! What is wrong with you?"]
 }
-v_crew = lambda do |s, name, sprite, x, y|
+# held: the thank-you tools (v_gifts), room records only.
+v_crew = lambda do |s, name, sprite, x, y, held = nil|
   # A member's bow figure sets s_<s>_forward when it shows (foredeck v_bow), and only then: a member's record may not
   # read how their story went (DL51), hence one relay global each.
   gone = v_gone.call("s_#{s}_forward", "globalVars.s_#{s}_forward === true")
@@ -70,13 +83,13 @@ v_crew = lambda do |s, name, sprite, x, y|
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(s).to_json}, "currentKnot": "start",
       "voice": #{v_voice.fetch(sprite).to_json},
       "hiddenIf": #{gone['hiddenIf'].to_json}, "eventMappings": #{gone['eventMappings'].to_json},
-      "behavior": #{v_fight} }
+      "behavior": #{v_fight}#{held ? %(, "itemsHeld": #{held.to_json}) : ''} }
   J
 end
-v_sleeve = "Card sleeve: Ship login, bridge, engine, mess and sat-link PCs: #{v_ship_login}"
+v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
 %>
 {
-  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is changing the course, and at least one of the crew answers to something in the sea. Any two of these four: down by the steering gear at night, a second handset, an errand that does not add up, tonight's track pencilled to the spot. Put down the ones who answer to the sea. Leave the rest alone. When you are done, sign off the night's log on the bridge.",
+  "scenario_brief": "A night crossing on a small cargo ship. Someone aboard is pushing her off course. Five people could be behind it, and at least one of them is a cultist who answers to something in the sea. Who counts as a cultist, as your casebook has it: Anyone with a pale-gold pendant. Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo. Put down the cultists. Leave the rest alone. To put someone down, walk up and press Punch; it asks first. When you are done, sign off the night's log on the bridge.",
   "endGoal": "Find out which of the five answer to the sea, then sign off the night.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -129,7 +142,7 @@ v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogge
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
 v_roles = [
   ['examiner', 'Forensic examiner', 'A pick set that opens small locks, and a print kit that shows which keys on a keypad have been pressed.',
-   [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox joan_drawer footlocker_dev footlocker_joan footlocker_conor footlocker_luis footlocker_beatrix]),
+   [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox display_case]),
     v_prints.merge('id' => 's_role_prints')]],
   ['technician', 'Technician', 'Two keyloggers. Plug one into a keyboard lead and it records the next password typed on that computer.',
    [v_logger.merge('id' => 's_role_logger_a'), v_logger.merge('id' => 's_role_logger_b')]],
@@ -139,6 +152,19 @@ v_roles = [
   ['private_eye', 'Private eye', 'A six-shot revolver that puts someone down from across a room, and a print kit.',
    [v_gun.merge('id' => 's_role_revolver'), v_prints.merge('id' => 's_role_prints_pe')]]
 ]
+# Clue slice 3: the thank-you tools (CLUE_PLAN_eh03_V3 "Tool hand-over"). Each sits in the giver's itemsHeld and is
+# refused until the hand-in sets pq_<s>_handed (cultist or not). A tool that a starting kit already holds has a keylogger
+# beside it, as Innsmouth's Colin and Grace do: the ink gives the print kit or picks to the other roles and the keylogger
+# to the examiner (Conor and Beatrix) and the private eye (Conor). Dev's spare shares opens_lock with Kit's key.
+v_gifts = {
+  'dev' => [{ 'type' => 'key', 'id' => 'gift_cabinet_key', 'opens_lock' => 'cabinet_key', 'name' => 'Spare key-cabinet key', 'takeable' => true,
+              'keyPins' => v_cabinet_pins, 'observations' => "Dev's spare key on a tag: CAPTAIN'S KEY CABINET." }],
+  'joan' => [v_logger.merge('id' => 'gift_logger_joan', 'observations' => 'A keylogger that came aboard in a box of engine spares. It records what is typed.')],
+  'conor' => [v_prints.merge('id' => 'gift_prints'), v_logger.merge('id' => 'gift_logger_conor')],
+  'luis' => [{ 'type' => 'keycard', 'id' => 'gift_steward_card', 'name' => "Cook's pass card", 'card_id' => v_steward_card, 'takeable' => true,
+               'observations' => "Luis's pass card. It opens the engine room." }],
+  'beatrix' => [v_pick.merge('id' => 'gift_pick', 'name' => 'Small pick set', 'puzzle_graph_unlocks' => %w[display_case conor_toolbox]), v_logger.merge('id' => 'gift_logger_beatrix')]
+}.to_h { |s, items| [s, items.map { |i| i.merge('giveRequires' => { 'serverGlobal' => "pq_#{s}_handed" }) }] }
 %>
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "s_role_#{id}" => true }
@@ -151,20 +177,23 @@ v_roles = [
       "observations": "Your casebook. What you find on each of the crew goes in here.",
       "minigameData": { "mode": "deduction" } },
     { "type": "laptop", "id": "eh_laptop", "name": "Your laptop", "sprite": "laptop1", "takeable": true,
-      "trayPinned": true, "laptopDesktop": true,
+      "laptopDesktop": true,
       "observations": "Your laptop. It only finds a Wi-Fi network in the same room as that network's box.",
       "contents": [ { "type": "notes", "id": "app_networks", "name": "Networks", "takeable": false,
-                      "observations": "Networks.", "laptopApp": { "kind": "networks" } } ] },
+                      "observations": "Networks.", "laptopApp": { "kind": "networks" } },
+                    { "id": "app_osint", "type": "notes", "name": "Web search", "takeable": false,
+                      "laptopApp": { "kind": "osint-browser" },
+                      "minigameData": { "siteIds": ["s_booking"] } } ] },
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default logins', 'technique_icon_password'],
     ['shared_accounts', 'Shared accounts', 'technique_icon_pc-user-silhouette'], ['missing_updates', 'Missing updates', 'technique_icon_mark-exclamation']].each_with_index do |(t, n, sp), i| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
-      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your technique cards. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
+      "sprite": "<%= sp %>", "takeable": true, "observations": "One of your techniques. Use it from the laptop's Networks app." }<%= i < 3 ? ',' : '' %>
 <% end %>
   ],
   "globalVariables": {
-<% %w[satlink_terminal autopilot_pc].each do |pc| %>    "lap_<%= pc %>_warned": false,
+<% %w[satlink_terminal autopilot_pc galley_tablet].each do |pc| %>    "lap_<%= pc %>_warned": false,
     "lap_<%= pc %>_shut": false,
-<% end %>
+<% end %>    "lap_joan_laptop_warned": false,
     "cap_range_told": false,
     "kit_asked_cabins": false,
     "player_role": "",
@@ -186,10 +215,16 @@ v_roles = [
     "s_mess_pc_log_taken": false,
     "s_down_beatrix": false,
     "s_down_luis": false,
+    "s_down_dev": false,
+    "s_down_joan": false,
+    "s_down_conor": false,
     "pq_last_bell": false,
     "rite_call": 0,
     "pq_finale": false,
     "s_on_foredeck": false,
+    "s_fore_seen": false,
+    "s_fore_called": false,
+    "s_fore_heard": false,
     "s_cap_forward": false,
     "s_beatrix_forward": false,
     "s_dev_forward": false,
@@ -197,17 +232,23 @@ v_roles = [
     "s_conor_forward": false,
     "s_luis_forward": false,
     "s_briefing_done": false,
-    "s_key_shown": false,
+    "s_evening_started": false,
+    "s_sea_haze": false,
+    "s_sea_fog": false,
+    "s_sea_lost": false,
+    "doom_level": 20,
+<% %w[haze fog lost rite].each do |t| %>    "doom_threshold_<%= t %>": false,
+<% end %>    "s_key_shown": false,
     "s_debrief_go": false,
     "s_signoff_told": false,
     "lore_f_asleep": false,
     "deduction_closed": false,
+    "se_osint_state": {},
 <% %w[dev joan conor luis beatrix].each do |s| %>
     "deduction_verdict_<%= s %>": "",
     "deduction_outcome_<%= s %>": "",
     "deduction_decidable_<%= s %>": false,
-<% %w[n v p r].each do |c| %>    "se_intel_<%= s %>_<%= c %>": false,
-<% end %><% %w[p r].each do |c| %>    "se_intel_hs_<%= s %>_<%= c %>": false,
+<% %w[location_0 interests_0 interests_1 belongings_0 belongings_1].each do |c| %>    "se_intel_tc_<%= s %>_<%= c %>": false,
 <% end %>
     "pq_<%= s %>_handed": false,
     "pq_<%= s %>_revealed": false,
@@ -219,20 +260,33 @@ v_roles = [
     "pq_<%= s %>_taken": false,
     "pq_<%= s %>_refused": "",
     "pq_<%= s %>_ready": false,
-    "pq_<%= s %>_early": false,
+    "pq_<%= s %>_wants": "",
+    "se_intel_s_mark_<%= s %>": false,
+    "tc_mark_<%= s %>": false,
+    "tc_open_<%= s %>": false,
     "s_<%= s %>_fought": false,
 <% end %>
-<% %w[engine_pc mess_pc scanner_pc dev_phone autopilot_pc conor_toolbox engine_clipboard satlink_terminal key_cabinet footlocker].each do |c| %>    "s_seen_<%= c %>": false,
+<% %w[engine_pc mess_pc scanner_pc dev_phone autopilot_pc conor_toolbox engine_clipboard satlink_terminal key_cabinet].each do |c| %>    "s_seen_<%= c %>": false,
 <% end %>
     "ship_grade": "",
     "ship_lost_ids": "",
     "s_wronged_n": 0,
     "s_standing_n": 0,
-    "s_altar_n": 0
+    "s_altar_n": 0,
+    "s_rite_stopped": "",
+    "s_none_stopped": false
   },
   "exportGlobals": ["ship_grade", "ship_lost_ids"],
+<%# Clue slice 2: the three readers' logs (topicClues.readers). The dealer appends one row per person at creation. %>
+  "gameClock": { "start": "Mon 23:45" },
+  "logSources": {
+    "door_log": { "title": "Door log", "events": ["badge_swipe"], "seedRows": [], "noteLabel": "Door" },
+    "camera_stills": { "title": "Camera stills", "events": ["camera"], "seedRows": [], "noteLabel": "On show" },
+    "crew_orders": { "title": "Post orders", "events": ["badge_swipe"], "where": { "places": ["object:chart_table"] },
+                     "seedRows": [], "noteLabel": "Asked for" }
+  },
 
-<%# ===== The case: people, hearsay facts, deduction with roleSets, quests, accusation. Cells, templates, texts and dealVars are C2's. ===== %>
+<%# ===== The case: people, topic facts, deduction with roleSets, quests, accusation. Cells, templates, texts and dealVars are C2's. ===== %>
 <%
 v_s = %w[dev joan conor luis beatrix]
 v_first = { 'dev' => 'Dev', 'joan' => 'Joan', 'conor' => 'Conor', 'luis' => 'Luis', 'beatrix' => 'Beatrix' }
@@ -240,138 +294,272 @@ v_full = { 'dev' => 'Dev Raman', 'joan' => 'Joan Kettering', 'conor' => 'Conor D
 v_role = { 'dev' => 'Second officer', 'joan' => 'Chief engineer', 'conor' => 'Electrical officer', 'luis' => 'Cook', 'beatrix' => 'Passenger' }
 v_slot_names = { 'N' => 'night movements', 'V' => 'spare device', 'P' => 'errand', 'R' => 'cabin' }
 
-# Ten hearsay cards (5.4), one per P and R cell. Teller i tells (i+1)'s errand and (i+4)'s cabin, so nobody tells
-# about themselves or twice about one person. Wording is C2's: the text is left blank here (R10 until C2).
-v_cards = v_s.each_with_index.flat_map do |teller, i|
-  [[v_s[(i + 1) % 5], 'P', teller], [v_s[(i + 4) % 5], 'R', teller]]
-end
-# Card text [mark, clean]: gossip, true on any deal as a rumour. The tellers' ink says the same words.
-v_hs_text = {
-  'hs_joan_p' => ["Joan's got a laptop in engine control that isn't the ship's. I've seen it sending something every hour.",
-                  "Joan's laptop runs the old engine software. That's all I've ever seen on it."],
-  'hs_beatrix_r' => ["I passed Beatrix's cabin at the change. Wet oilskin on the hook, and a chart on her bunk.",
-                     "I passed Beatrix's cabin at the change. Her oilskin was dry on the hook."],
-  'hs_conor_p' => ['Conor signed out network cable and cable ties from the stores. Not fuses.',
-                   "Conor only ever signs out fuses. I've seen the stores sheet."],
-  'hs_dev_r' => ['Saw Dev come below at four, soaked through, a chart under his arm.',
-                 "Dev's in his bunk by ten every night. I can hear him through the wall."],
-  'hs_luis_p' => ["Luis goes down to the hold after the galley shuts. I've heard the hold door.",
-                  'Luis only goes down to the hold in the day, for stores. Never after the galley shuts.'],
-  'hs_joan_r' => ["Joan's oilskin was dripping outside her cabin this morning, and she had a chart in her hand.",
-                  "Joan's oilskin hasn't been wet all trip. Her cabin's all engine manuals."],
-  'hs_beatrix_p' => ['Beatrix posts to her group right after every change of watch. Where we are, I think.',
-                     'Beatrix posts pictures of her dinner. Nothing about the ship.'],
-  'hs_conor_r' => ['Saw Conor come in off deck soaked, chart under his arm.', "Conor's been in his bunk every night by ten."],
-  'hs_dev_p' => ["I've seen Dev on the bridge at night with his phone held up to the cabinet behind the wheel.",
-                 "Dev's phone only connects to his earbuds and the bridge speaker. He showed me."],
-  'hs_luis_r' => ["Luis's cabin door was open. His oilskin was soaked and there was a chart on his pillow.",
-                  "Luis's cabin door was open. Dry oilskin, a cookbook, nothing else."]
-}
+# Clue slice 2: clues by topic (README "Topic clues"; CLUE_PLAN_eh03_V3 section 1). 25 cells, five per person. The
+# server deals every cell at creation. Location 0 is read by the door log (one pick a game), interests 0 by the post
+# orders on the mess PC (Beatrix's also by her booking page, the opening), belongings 0 by the camera stills.
+# Belongings 1 has no route of its own: the break-in, the knock-out search or an answer finds it.
 v_facts = {}
-v_cards.each do |subj, sl, teller|
-  v_facts["hs_#{subj}_#{sl.downcase}"] = {
-    'text' => "#{v_first[teller]} told you something about #{v_first[subj]}.",
-    'label' => "#{v_full[teller]} says something about #{v_first[subj]}'s #{v_slot_names[sl]}.",
-    'subject' => subj, 'source' => teller,
-    'hearsay' => { 'suspect' => subj, 'clue' => "#{sl.downcase}_mark", 'slot' => sl, 'source' => teller }
-  }
-end
-
-# C2: the 20 cells (5.2). Times and handsets are shuffled per game without reading roles; no two members share one.
-v_times = %w[01:50 02:15 02:40 03:05 03:30]
-v_n_time = v_s.zip(v_times.shuffle(random: v_rng)).to_h
-v_v_time = v_s.zip(v_times.shuffle(random: v_rng)).to_h
-v_handset = v_s.zip(['a grey Nokia', 'a black Motorola', 'a cracked Samsung', 'a white Alcatel', 'an old Sony'].shuffle(random: v_rng)).to_h
-# Where each record sits: container => [place, room].
-v_place = {
-  'engine_pc' => ['Engine PC, engine control', 'engine_control'], 'mess_pc' => ['Mess PC, mess', 'mess'],
-  'scanner_pc' => ['Scanner PC, radio room', 'radio_room'], 'dev_phone' => ["Dev's phone, bridge", 'bridge'],
-  'autopilot_pc' => ['Autopilot PC, bridge', 'bridge'], 'joan_drawer' => ['Log drawer, engine control', 'engine_control'],
-  'conor_toolbox' => ["Conor's toolbox, radio room", 'radio_room'], 'engine_clipboard' => ['Stores clipboard, engine control', 'engine_control'],
-  'satlink_terminal' => ['Sat-link terminal, radio room', 'radio_room'], 'key_cabinet' => ["Key cabinet, captain's cabin", 'captain_cabin']
-}
-v_s.each { |s| v_place["footlocker_#{s}"] = ["#{v_first[s]}'s footlocker, #{v_first[s]}'s cabin", "cabin_#{s}"] }
-# Mark and clean texts: SHIP_CLUE_MATRIX section 3, word for word.
-v_p_texts = {
-  'pairing_dev' => ["His phone has paired with the bridge cabinet's maintenance port, which only the owners' engineer should use.",
-                    'His phone has paired with his earbuds and the bridge speaker, nothing else.'],
-  'portlog_dev' => ["The cabinet's maintenance port paired with Dev's phone in the night, twice.",
-                    "The cabinet's maintenance port has paired with nothing since the owners' engineer's laptop at the refit."],
-  'signin_joan' => ["Her unlisted laptop signs in as 'jkettering' every hour and sends the engine log to an address that isn't the owners'.",
-                    "Her unlisted laptop signs in as 'jkettering' each morning, runs the old engine software and sends nothing off the ship."],
-  'joan_logbook' => ['Two night entries for engine work the bridge never asked for.', "The logbook matches the bridge's orders, entry for entry."],
-  'toolbox_conor' => ["Under the tray: a crimper, a reel of network cable and a cut cable tie the colour of the bridge cabinet's.",
-                      'Under the tray: fuses, a meter and a bag of cable ties, unopened.'],
-  'stores_conor' => ["Signed out to Conor: a reel of network cable and a bag of cable ties the colour of the bridge cabinet's.",
-                     'Signed out to Conor: fuses. Nothing else.'],
-  'reader_luis' => ["Luis's card opened the hold last night, after the galley closed.", "Luis's card has not opened the hold since loading."],
-  'posts_beatrix' => ["She posts the ship's position to her group a minute after every change of watch.", 'Her posts say nothing about where this ship is.'],
-  'traffic_beatrix' => ["Beatrix's phone sent a message through the sat link a minute after each change of watch, each with the ship's position in it.",
-                        "Beatrix's phone used the sat link for calls home and a weather page, and sent no position."]
-}
-v_p_meta = {
-  'pairing_dev' => ['dev', 'Pairing list', 'dev_phone'], 'portlog_dev' => ['dev', 'Maintenance port log', 'autopilot_pc'],
-  'signin_joan' => ['joan', 'Sign-in log', 'engine_pc'], 'joan_logbook' => ['joan', "Joan's engine logbook", 'joan_drawer'],
-  'toolbox_conor' => ['conor', "Under the tray of Conor's toolbox", 'conor_toolbox'], 'stores_conor' => ['conor', 'Stores sign-out sheet', 'engine_clipboard'],
-  'reader_luis' => ['luis', 'Hold door reader log', 'engine_pc'],
-  'posts_beatrix' => ['beatrix', "Beatrix's posts", 'mess_pc'], 'traffic_beatrix' => ['beatrix', 'Sat-link traffic summary', 'satlink_terminal']
-}
-# id => [member, slot, mark, clean, name, container]
-v_slips = {}
-# One plain, different thing per clean cabin, all the same weight (A1b); matches the tellers' cabin rumours and the ink.
-v_cabin_clean = {
-  'dev' => 'a dry oilskin, and a book of crosswords done in pen.', 'joan' => 'a dry oilskin, and a stack of engine manuals.',
-  'conor' => 'a dry oilskin, and a heap of odd socks.', 'luis' => 'a dry oilskin, and a well-thumbed cookbook.',
-  'beatrix' => 'a dry oilskin, and a bag of knitting.'
-}
 v_s.each do |s|
-  n = v_first[s]
-  v_slips["door_log_#{s}"] = [s, 'N', "Last night at #{v_n_time[s]} #{n}'s card opened the steering gear room.",
-                              "Last night #{n}'s card opened their own cabin, the mess and the heads. Nothing else after midnight.",
-                              "Door log: #{n}", 'engine_pc']
-  v_slips["photo_#{s}"] = [s, 'N', "Kit's #{v_n_time[s]} photo of the stars has #{n} in the background, on the ladder down to the steering gear.",
-                           "#{n} is in no crew photo after midnight.", "Crew photos: #{n}", 'mess_pc']
-  v_slips["scanner_#{s}"] = [s, 'V', "An unnamed handset, #{v_handset[s]}, sat by the bridge cabinet for twenty minutes from #{v_v_time[s]} last night. It paired once with #{n}'s earbuds.",
-                             "Everything that has paired with #{n}'s earbuds is #{n}'s own phone.", "Scanner pairings: #{n}'s earbuds", 'scanner_pc']
-  v_slips["cabin_#{s}"] = [s, 'R', "In #{n}'s cabin: a chart with tonight's track pencilled to the spot, and a wet oilskin.",
-                           "In #{n}'s cabin: #{v_cabin_clean.fetch(s)}", "Inside #{n}'s footlocker", "footlocker_#{s}"]
-  v_slips["report_#{s}"] = [s, 'R', "Cabin report, #{n}: oilskin soaking wet when bunk made up. Chart under the pillow. K.B.",
-                            "Cabin report, #{n}: bunk made up, oilskin dry. Nothing else to note. K.B.", "Kit's morning report: #{n}", 'key_cabinet']
-end
-v_p_meta.each { |id, (s, name, c)| v_slips[id] = [s, 'P', v_p_texts[id][0], v_p_texts[id][1], name, c] }
-v_flag = ->(c) { "s_seen_#{c.sub(/^footlocker_.*/, 'footlocker')}" }
-v_slip = lambda do |id|
-  # The authored text stays blank: the deal writes each slip's words (roleSets.texts).
-  name, c = v_slips.fetch(id).values_at(4, 5)
-  { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true, 'addToNotes' => true,
-    'noticeStyle' => 'paper', 'text' => 'Nothing entered.', 'onRead' => { 'setVariable' => { v_flag.call(c) => true } } }
-end
-# joan_logbook is the quest item itself, so it gets no slip.
-v_slips_in = ->(c) { v_slips.select { |id, v| v[5] == c && id != 'joan_logbook' }.keys.map { |id| v_slip.call(id) } }
-
-# Example deal (the server deals per game): Dev marked on P and R, Joan a herring on N, all else clean.
-v_example_clue = lambda do |s, sl|
-  [%w[dev P], %w[dev R], %w[joan N]].include?([s, sl]) ? "#{sl.downcase}_mark" : "#{sl.downcase}_clean"
-end
-v_s.each do |s|
-  %w[N V P R].each do |sl|
-    routes = v_slips.select { |_, v| v[0] == s && v[1] == sl }.map do |id, v|
-      place, room = v_place.fetch(v[5])
-      # Laptop slice: these two records can also be read over the crew Wi-Fi (each PC holds only its own slip).
-      { 'via' => 'trigger', 'id' => "t_s_#{id}", 'place' => place, 'room' => room }
-        .merge(%w[traffic_beatrix portlog_dev].include?(id) ? { 'remotePc' => v[5] } : {})
-    end
-    v_facts["#{s}_#{sl.downcase}"] = {
-      'text' => "#{v_first[s]}: #{v_slot_names[sl]}.", 'label' => "#{v_first[s]}, #{v_slot_names[sl]}",
-      'subject' => s, 'source' => s,
-      'deduction' => { 'suspect' => s, 'clue' => v_example_clue.call(s, sl), 'routes' => routes }
-    }
+  v_facts["tc_#{s}_location_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'location', 'routes' => [
+    { 'via' => 'ops', 'id' => 'door_log', 'place' => 'The door log' }] } }
+  interests_routes = [{ 'via' => 'ops', 'id' => 'crew_orders', 'place' => 'The post orders' }]
+  if s == 'beatrix'
+    interests_routes << { 'via' => 'osint', 'id' => 'beatrix_booking_post', 'place' => "Beatrix's passenger booking", 'room' => 'bridge' }
   end
+  v_facts["tc_#{s}_interests_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => interests_routes } }
+  v_facts["tc_#{s}_interests_0"]['source'] = 'beatrix_booking_post' if s == 'beatrix'
+  v_facts["tc_#{s}_interests_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'interests', 'routes' => [
+    { 'via' => 'favour', 'id' => s, 'place' => "A favour for #{v_first[s]}" }] } }
+  v_facts["tc_#{s}_belongings_0"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [
+    { 'via' => 'ops', 'id' => 'camera_stills', 'place' => 'The camera stills' }] } }
+  v_facts["tc_#{s}_belongings_1"] = { 'subject' => s, 'deduction' => { 'suspect' => s, 'topic' => 'belongings', 'routes' => [] } }
 end
-# One slot's texts for a member, joined: i = 2 mark, 3 clean.
-v_by = ->(s, sl, i) { v_slips.select { |_, v| v[0] == s && v[1] == sl }.values.map { |v| v[i] }.join(' ') }
-
-v_pairs = %w[n_mark v_mark p_mark r_mark].combination(2).map { |a, b| { 'all' => [{ 'has' => a }, { 'has' => b }] } }
+# Slice 6 (CS11A): story marks (CLUE_PLAN_eh03_V3 section 5). One fixed Cyber Security slip per person, the same every
+# game and never a cell or on the key. Each is an ordinary fact with one award path: the takeable note v_mark_note
+# builds (revealsFacts), placed where the plan says. Holding it opens that person's "About ..." talk (tc_mark_<s>).
+# Luis's text is corrected from the plan's "no lock": the galley tablet signs in, with its password on a note.
+v_mark_text = {
+  'joan' => 'Runs an unlisted laptop on out-of-date engine software.',
+  'conor' => 'Sells the crew Wi-Fi from a box with no admin password.',
+  'luis' => 'Orders stores with a saved card on a tablet with its password stuck to it.',
+  'dev' => "Uses the date of his officer's ticket as his phone PIN.",
+  'beatrix' => "Puts her whereabouts online and stays signed in on a shared PC."
+}
+v_s.each { |s| v_facts["s_mark_#{s}"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
+v_tc_text = {
+  # id => [text, said, saidSelf, x]
+  'key_tide' => ['Was out at the stern rail.', 'Out at the stern rail, late on.', 'Out at the stern rail; I needed the air.', 'out at the stern rail'],
+  'loc_below' => ['Was down in the hold.', 'Down in the hold for a while.', 'Down in the hold, after a torch.', 'down in the hold'],
+  'loc_high' => ['Was up the foremast.', 'Up the foremast, of all places.', "Up the foremast, where there's a signal.", 'up the foremast'],
+  'loc_hall' => ['Was in the dayroom with everyone.', 'In the dayroom with the others.', 'In the dayroom, with everyone else.', 'in the dayroom'],
+  'loc_quarters' => ['Stayed in their own cabin.', 'In the bunk early, door shut.', 'In my cabin, and to bed early.', 'in bed early'],
+  'key_bells' => ['Collects tales of bells ringing under the sea.', 'The drowned bells. Those old tales of bells under the sea.', 'The drowned bells. You hear them at high tide.', 'the drowned-bell tales'],
+  'key_towns' => ['Reads up on villages the sea has taken.', 'Villages the sea took. Reads all about them.', 'Villages the sea took. I read all I can.', 'drowned villages'],
+  'int_diving' => ['Dives on old wrecks.', "Wreck diving. Can't keep out of the water.", 'Wreck diving. Have done since school.', 'wreck diving'],
+  'int_songs' => ['Knows the old coast songs by heart.', 'The old coast songs. Knows every one.', 'The old coast songs. I know most of them.', 'the old coast songs'],
+  'int_finds' => ['Catalogues pots raised from the seabed.', 'Old pots off the seabed. Catalogues them.', 'Pots off the seabed. I catalogue them.', 'pots off the seabed'],
+  'int_bottles' => ['Builds ships in bottles.', 'Ships in bottles; tweezers and patience.', 'I build ships in bottles.', 'ships in bottles'],
+  'int_lighthouses' => ['Photographs old lighthouses.', 'Old lighthouses. Photographs every one.', 'Old lighthouses. I photograph them.', 'old lighthouses'],
+  'int_charts' => ['Collects old sea charts.', 'Old sea charts. Boxes of them.', "Old sea charts. I've boxes of them.", 'old sea charts'],
+  'key_pendant' => ['Keeps a pale-gold pendant out of sight.', 'A pendant of pale gold, kept under the collar.', 'A pale-gold pendant, a family thing.', 'a pale-gold pendant'],
+  'key_medal' => ['Has a lifeboat medal.', 'A lifeboat medal, from years back.', 'My lifeboat medal, from years back.', 'a lifeboat medal'],
+  'key_tattoo' => ['Has a wave tattooed on one wrist.', 'A wave, tattooed on one wrist.', 'Had this wave tattoo done years back.', 'a wave tattoo'],
+  'bel_coin' => ['Carries an old coin from a wreck.', 'An old coin from a wreck. For luck.', 'An old wreck coin, for luck.', 'an old wreck coin'],
+  'bel_badge' => ["Has a museum volunteer's badge.", "Has a museum volunteer's badge.", 'My museum badge; I volunteer there.', 'a museum badge'],
+  'bel_compass' => ['Carries a brass pocket compass.', 'A brass pocket compass.', 'A pocket compass, from an old habit.', 'a brass compass'],
+  'bel_spyglass' => ['Carries a folding spyglass.', 'A little folding spyglass.', 'A folding spyglass, for the birds.', 'a folding spyglass'],
+  'bel_souwester' => ["Keeps a yellow sou'wester.", "Keeps a yellow sou'wester to hand.", "My sou'wester; it's always wet out there.", "a yellow sou'wester"],
+  'bel_whistle' => ["Has a bosun's whistle on a cord.", "Has a bosun's whistle on a cord.", "A bosun's whistle; it was my dad's.", "a bosun's whistle"]
+}
+v_tc_clues = v_tc_text.to_h do |id, (text, said, said_self, x)|
+  h = { 'text' => text, 'said' => said, 'saidSelf' => said_self, 'x' => x }
+  # Hidden: never in a reader's cell or the opening cell, so the camera stills never show it.
+  h['hidden'] = true if id == 'key_pendant'
+  [id, h]
+end
+# Readers (plan section 2; CLUE_DECISIONS_eh03 "door logs"): the door log is the one location log and opens one
+# person's row for good; the camera stills and the post orders show all five. A door log row names only the door.
+# No deck camera. The dealer fills {time} from rowVars and {words} from words.
+v_row_times = { 'dev' => '22:10', 'joan' => '22:25', 'conor' => '22:40', 'luis' => '23:05', 'beatrix' => '23:30' }
+v_reader = lambda do |topic, place, event, words, not_seen|
+  { 'topic' => topic, 'index' => 0, 'place' => place,
+    'row' => { 'at' => 'Mon {time}', 'event' => event, 'as' => '{suspect}', 'result' => 'ok', 'note' => '{words}' },
+    'rowVars' => v_row_times.transform_values { |t| { 'time' => t } },
+    'words' => words, 'notSeen' => not_seen }
+end
+v_readers = {
+  'door_log' => v_reader.call('location', 'The door log', 'badge_swipe', {
+    'key_tide' => 'Aft deck door', 'loc_below' => 'Hold hatch', 'loc_high' => 'Foremast hatch',
+    'loc_hall' => 'Dayroom door', 'loc_quarters' => 'Cabin corridor'
+  }, 'No card used'),
+  'camera_stills' => v_reader.call('belongings', 'The camera stills', 'camera', {
+    'key_pendant' => nil, 'key_medal' => 'Lifeboat medal in a hand', 'key_tattoo' => 'Wave tattoo on a wrist',
+    'bel_coin' => 'Old wreck coin in hand', 'bel_badge' => "Museum volunteer's badge", 'bel_compass' => 'Brass compass in hand',
+    'bel_spyglass' => 'Spyglass in a pocket', 'bel_souwester' => "Yellow sou'wester in hand", 'bel_whistle' => "Bosun's whistle on a cord"
+  }, 'Nothing on show'),
+  # No orders event is registered; badge_swipe as the plan says until one is.
+  'crew_orders' => v_reader.call('interests', 'The post orders', 'badge_swipe', {
+    'key_bells' => 'Book: bells under the sea', 'key_towns' => 'Book: villages lost to the sea',
+    'int_diving' => 'Dive torch and new fins', 'int_finds' => 'Book: finds off the seabed',
+    'int_songs' => 'Songbook of old coast songs', 'int_bottles' => 'Ship-in-a-bottle kit',
+    'int_lighthouses' => 'Lighthouse photo calendar', 'int_charts' => 'Prints of old sea charts'
+  }, 'Nothing ordered')
+}
+v_tc = {
+  'cultists' => { 'min' => 1, 'max' => 3 },
+  'tiles' => { 'location' => 1, 'interests' => 2, 'belongings' => 2 },
+  'clues' => v_tc_clues,
+  'readers' => v_readers,
+  'opening' => { 'cell' => 'tc_beatrix_interests_0', 'place' => "Beatrix's passenger booking" },
+  # Beatrix's post on her booking page shows the dealt opening clue, one sentence per interests clue (plan section 3).
+  # The server sends only the dealt sentence, once the player opens the browser.
+  'postTexts' => { 'beatrix_booking_post' => { 'texts' => {
+    'key_bells' => 'Read another old tale of bells under the sea over breakfast.',
+    'key_towns' => 'Finished another chapter on villages the sea has taken.',
+    'int_diving' => "Planned another wreck dive for when I'm back on land.",
+    'int_songs' => 'Learned another of the old coast songs, badly at first.',
+    'int_finds' => 'Added two more seabed pots to my little catalogue.',
+    'int_bottles' => 'Finished another ship in a bottle, with only mild swearing.',
+    'int_lighthouses' => 'Sorted through my old lighthouse photographs all over again.',
+    'int_charts' => 'Bought another old sea chart I have nowhere to put.'
+  } } },
+  # Relic quests: one relic per interests clue, placed in every game (CLUE_PLAN_eh03_V3 step 1b). A person asks for
+  # the relic of their interests 1 clue. One tap to hand a relic over: the engine's popup is the only warning.
+  'questConfirm' => 'vouch',
+  'relicIndex' => 1,
+  'relics' => {
+    'key_bells' => { 'name' => 'the bell from a drowned chapel', 'items' => ['relic_bell'] },
+    'key_towns' => { 'name' => 'the map of the drowned villages', 'items' => ['relic_village'] },
+    'int_diving' => { 'name' => 'the old brass diving helmet', 'items' => ['relic_helmet'] },
+    'int_songs' => { 'name' => 'the old concertina', 'items' => ['relic_concertina'] },
+    'int_finds' => { 'name' => 'the clay pot off the seabed', 'items' => ['relic_amphora'] },
+    'int_bottles' => { 'name' => 'the ship in a bottle', 'items' => ['relic_bottle_ship'] },
+    'int_lighthouses' => { 'name' => 'the brass lamp from an old lighthouse', 'items' => ['relic_lighthouse'] },
+    'int_charts' => { 'name' => 'the old chart of the approaches', 'items' => ['relic_chart'] }
+  },
+  # Openers (TC22: never a location cell): the post orders and Beatrix's booking (interests 0), the favour
+  # (interests 1) and the camera stills (belongings 0).
+  'openers' => v_s.to_h { |s| [s, %w[interests_0 interests_1 belongings_0].map { |c| "tc_#{s}_#{c}" }] },
+  # Story marks (slice 6): the server writes tc_mark_<s> once the player holds s_mark_<s>.
+  'storyMarks' => v_s.to_h { |s| [s, "s_mark_#{s}"] },
+  # One break-in per suspect, each opened its own way; the player picks the topic (plan section 4). None holds a relic.
+  'breakIns' => {
+    'dev' => { 'object' => 'dev_phone', 'name' => "Dev's phone" },
+    'joan' => { 'object' => 'joan_laptop', 'name' => "Joan's laptop" },
+    'conor' => { 'object' => 'conor_toolbox', 'name' => "Conor's toolbox" },
+    'luis' => { 'object' => 'luis_cash_tin', 'name' => "Luis's cash tin" },
+    'beatrix' => { 'object' => 'beatrix_camera_bag', 'name' => "Beatrix's camera bag" }
+  },
+  'places' => { 'bridge' => 'the bridge', 'captain_cabin' => "the captain's cabin", 'radio_room' => 'the radio room',
+                'mess' => 'the mess', 'engine_control' => 'engine control', 'crew_corridor' => 'the crew corridor',
+                'open_deck' => 'the open deck' }.merge(v_s.to_h { |s| ["cabin_#{s}", 'the cabins'] }),
+  'askCap' => { 'perSpeaker' => 3 },
+  # Off Course (meter B1): each new answer, each break-in and each proven early catch moves the bar (doom.sources).
+  'askCost' => { 'doomSource' => 'ask_noticed' },
+  'breakInCost' => { 'doomSource' => 'break_in' },
+  'earlyCatch' => { 'doomSource' => 'early_catch' },
+  # Scoring (README "Scoring and the early catch"): the server ticks these seven at the end, nothing else may. Five
+  # calls (14 each), every cultist stopped with nobody else hurt and the rite stopped (15 each). With no cultist
+  # stopped the ending is lost.
+  'score' => {
+    'verdicts' => v_s.to_h { |s| [s, "s_call_#{s}"] },
+    'allCultists' => 's_all_stopped',
+    'ending' => 's_rite_held',
+    'wonGrades' => %w[best middle],
+    'lostIfNoneStopped' => true
+  },
+  'chat' => {
+    'questions' => {
+      'location' => { 'other' => 'Where was {name} tonight?', 'self' => 'Where were you tonight?' },
+      'interests' => { 'other' => "What's {name} into?", 'self' => 'What do you do with your time?' },
+      'belongings' => { 'other' => 'What does {name} carry around?', 'self' => "What's that you've got on you?" }
+    }
+  }
+}
+# SB3: clues lying about (topicClues.objectTexts). One table, one loop (v_ot_rows below; the objects are placed in C2).
+# Each person's things sit where their day takes them, one cell each, two first-hand routes per cell gated apart:
+# location (boots in the cabin; a jotted note at work), interests 0 (cabin shelf; the post orders), interests 1
+# (footlocker; a magazine at work), belongings 0 (a snapshot at work; the camera stills), belongings 1 (the bunk drawer,
+# the gold rule; the break-in at work). The phrase sets are shared, so no object's form gives its clue away.
+v_ot_sets = {
+  'boots' => {
+    'key_tide' => 'Sea boots by the door, soaked with salt spray off the stern rail.',
+    'loc_below' => 'Sea boots by the door, black with grease off the hold ladder.',
+    'loc_high' => 'Sea boots by the door, flecked with rust off the foremast rungs.',
+    'loc_hall' => 'Sea boots by the door, dry, with dayroom biscuit crumbs on them.',
+    'loc_quarters' => 'Sea boots by the door, dry, kicked off early for a night in.'
+  },
+  'jotted' => {
+    'key_tide' => 'Jotted down: out at the stern rail tonight, watching the wake.',
+    'loc_below' => 'Jotted down: down in the hold tonight, checking the lashings.',
+    'loc_high' => 'Jotted down: up the foremast tonight, chasing a phone signal.',
+    'loc_hall' => 'Jotted down: in the dayroom tonight, playing cards with the rest.',
+    'loc_quarters' => 'Jotted down: in my cabin tonight, door shut, early to bed.'
+  },
+  'shelf' => {
+    'key_bells' => 'Over the bunk, a shelf of worn books on bells that ring under the sea.',
+    'key_towns' => 'Over the bunk, a shelf of worn books on villages the sea has taken.',
+    'int_diving' => 'Over the bunk, a shelf of wreck-diving guides and an old dive log.',
+    'int_songs' => 'Over the bunk, a shelf of old coast songbooks, all well thumbed.',
+    'int_finds' => 'Over the bunk, a shelf of catalogues of clay pots off the seabed.',
+    'int_bottles' => 'Over the bunk, a shelf of ships in bottles, and one half built.',
+    'int_lighthouses' => 'Over the bunk, a shelf of photo albums, all of old lighthouses.',
+    'int_charts' => 'Over the bunk, a shelf of old sea charts, rolled and tied.'
+  },
+  'footlocker' => {
+    'key_bells' => 'Inside, on top: a recording of bells said to ring under the sea.',
+    'key_towns' => 'Inside, on top: newspaper cuttings on villages the sea has taken.',
+    'int_diving' => 'Inside, on top: a dive mask, fins and a wreck-diving logbook.',
+    'int_songs' => 'Inside, on top: a book of old coast songs, the pages well marked.',
+    'int_finds' => 'Inside, on top: a notebook listing clay pots off the seabed.',
+    'int_bottles' => 'Inside, on top: tweezers, thread and a ship-in-a-bottle kit.',
+    'int_lighthouses' => 'Inside, on top: prints of old lighthouses, each one labelled.',
+    'int_charts' => 'Inside, on top: old sea charts, rolled and tied with string.'
+  },
+  'magazine' => {
+    'key_bells' => 'A magazine, folded open at a piece on bells under the sea.',
+    'key_towns' => 'A magazine, folded open at a piece on villages the sea took.',
+    'int_diving' => 'A magazine, folded open at a piece on diving old wrecks.',
+    'int_songs' => 'A magazine, folded open at the words of old coast songs.',
+    'int_finds' => 'A magazine, folded open at a piece on pots off the seabed.',
+    'int_bottles' => 'A magazine, folded open at a how-to on ships in bottles.',
+    'int_lighthouses' => 'A magazine, folded open at photos of old lighthouses.',
+    'int_charts' => 'A magazine, folded open at a piece on old sea charts.'
+  },
+  # In sight, so no text for the hidden pendant (the dealer never puts it here).
+  'snapshot' => {
+    'key_medal' => 'Pinned up: a snapshot of them holding a lifeboat medal.',
+    'key_tattoo' => 'Pinned up: a snapshot of them with a wave tattoo on one wrist.',
+    'bel_coin' => 'Pinned up: a snapshot of them holding an old wreck coin.',
+    'bel_badge' => "Pinned up: a snapshot of them with a museum volunteer's badge.",
+    'bel_compass' => 'Pinned up: a snapshot of them with a brass pocket compass.',
+    'bel_spyglass' => 'Pinned up: a snapshot of them with a folding spyglass.',
+    'bel_souwester' => "Pinned up: a snapshot of them with a yellow sou'wester.",
+    'bel_whistle' => "Pinned up: a snapshot of them with a bosun's whistle on a cord."
+  },
+  'drawer' => {
+    'key_pendant' => 'At the back, wrapped in a cloth: a pale-gold pendant on a chain.',
+    'key_medal' => 'At the back, wrapped in a cloth: a lifeboat medal in its box.',
+    'key_tattoo' => 'At the back, wrapped in a cloth: a snapshot of their wave tattoo.',
+    'bel_coin' => 'At the back, wrapped in a cloth: an old coin from a wreck.',
+    'bel_badge' => "At the back, wrapped in a cloth: a museum volunteer's badge.",
+    'bel_compass' => 'At the back, wrapped in a cloth: a brass pocket compass.',
+    'bel_spyglass' => 'At the back, wrapped in a cloth: a small folding spyglass.',
+    'bel_souwester' => "At the back, wrapped in a cloth: a yellow sou'wester, folded small.",
+    'bel_whistle' => "At the back, wrapped in a cloth: a bosun's whistle on a cord."
+  },
+  # SB4: Dev's document case, a second gold-rule route (his break-in, the phone, opens only by dusting).
+  'papers' => {
+    'key_pendant' => 'In with the papers: a photo of them wearing a pale-gold pendant.',
+    'key_medal' => 'In with the papers: a photo of them being given a lifeboat medal.',
+    'key_tattoo' => 'In with the papers: a photo of them with a fresh wave tattoo.',
+    'bel_coin' => 'In with the papers: a photo of them holding an old wreck coin.',
+    'bel_badge' => "In with the papers: a photo of them in a museum volunteer's badge.",
+    'bel_compass' => 'In with the papers: a photo of them with a brass pocket compass.',
+    'bel_spyglass' => 'In with the papers: a photo of them with a folding spyglass.',
+    'bel_souwester' => "In with the papers: a photo of them in a yellow sou'wester.",
+    'bel_whistle' => "In with the papers: a photo of them with a bosun's whistle."
+  }
+}
+# The jotted note at each person's work: Joan's log drawer and Luis's galley tablet note already exist.
+v_ot_jotted = { 'dev' => 'watch_book_dev', 'joan' => 'joan_drawer', 'conor' => 'radio_pad_conor',
+                'luis' => 'galley_note_watch', 'beatrix' => 'postcard_beatrix' }
+# [object id, cell, phrase set, field, place, in sight]
+v_ot_rows = v_s.flat_map do |s|
+  f = v_first[s]
+  jot = v_ot_jotted.fetch(s)
+  [["boots_#{s}", "tc_#{s}_location_0", 'boots', 'observations', "#{f}'s sea boots", true],
+   [jot, "tc_#{s}_location_0", 'jotted', jot == 'galley_note_watch' ? 'text' : 'observations', "#{f}'s own note", false],
+   ["shelf_#{s}", "tc_#{s}_interests_0", 'shelf', 'observations', "#{f}'s bunk shelf", true],
+   ["locker_top_#{s}", "tc_#{s}_interests_1", 'footlocker', 'text', "#{f}'s footlocker", false],
+   ["magazine_#{s}", "tc_#{s}_interests_1", 'magazine', 'observations', "#{f}'s magazine", true],
+   ["snapshot_#{s}", "tc_#{s}_belongings_0", 'snapshot', 'observations', "#{f}'s snapshot", true],
+   ["keepsake_#{s}", "tc_#{s}_belongings_1", 'drawer', 'text', "#{f}'s bunk drawer", false]]
+end
+v_ot_rows << ['papers_dev', 'tc_dev_belongings_1', 'papers', 'text', "Dev's document case", false]
+v_tc['objectTexts'] = v_ot_rows.to_h do |id, cell, set, field, place, seen|
+  [id, { 'cell' => cell, 'field' => field, 'place' => place, 'texts' => v_ot_sets.fetch(set) }.merge(seen ? { 'inSight' => true } : {})]
+end
 
 v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
 # Credits lines (C3_CREDITS.md), one per member and outcome.
@@ -379,47 +567,47 @@ v_credit = {
   'dev' => {
     'beaten' => 'Dev Raman was locked in the chart room. The course he laid was taken off the autopilot by hand.',
     'wronged' => 'Dev Raman was relieved of the bridge for something he never did. He still checks his sums every night.',
-    'handed_cultist' => 'Dev Raman got his workbook back and kept the ship on his course, a degree or two every watch.',
-    'helped_innocent' => 'Dev Raman took his star sights from his own workbook, and the crew trusted them.',
+    'handed_cultist' => 'Dev Raman got his keepsake and kept the ship on his course, a degree or two every watch.',
+    'helped_innocent' => 'Dev Raman got his keepsake, and the crew trusted his star sights.',
     'standing' => 'Dev Raman was a cultist, and nobody caught him. He kept laying the course to the spot.',
-    'untouched' => 'Dev Raman stood his watches and trusted the stars over the screens.',
-    'errand_open' => "Dev Raman never got his workbook back. He worked his sights out by hand."
+    'untouched' => 'Dev Raman was never one of them. He stood his watches and trusted the stars over the screens.',
+    'errand_open' => 'Dev Raman was never one of them. He asked you for a keepsake, and stood the rest of his watches without it.'
   },
   'joan' => {
     'beaten' => "Joan Kettering was locked out of engine control. The crew put the engine back on the bridge's orders.",
     'wronged' => 'Joan Kettering was taken off her engine for something she never did. Nobody else knows its noises.',
-    'handed_cultist' => 'Joan Kettering got her logbook back and kept the engine at full speed to the spot.',
-    'helped_innocent' => 'Joan Kettering got her logbook back, and kept the old engine software running herself, off the books.',
+    'handed_cultist' => 'Joan Kettering got her keepsake and kept the engine at full speed to the spot.',
+    'helped_innocent' => 'Joan Kettering got her keepsake, and kept the old engine software running herself, off the books.',
     'standing' => 'Joan Kettering was a cultist, and she was never found out. She kept the engine at full speed for the spot.',
-    'untouched' => 'Joan Kettering kept the engine turning and the lights on, as she has for twenty years.',
-    'errand_open' => "Joan Kettering never got her logbook back, and kept her notes on scrap paper."
+    'untouched' => 'Joan Kettering was never one of them. She kept the engine turning, as she has for twenty years.',
+    'errand_open' => 'Joan Kettering was never one of them. She asked you for a keepsake, and went back to her engine without it.'
   },
   'conor' => {
     'beaten' => 'Conor Devlin was locked in the radio room, and his network was cut off from the autopilot.',
-    'wronged' => 'Conor Devlin lost his job over a crime he never did. His real one was the Wi-Fi prices.',
-    'handed_cultist' => 'Conor Devlin got his price list back, and the autopilot kept taking orders from his network.',
-    'helped_innocent' => 'Conor Devlin halved his Wi-Fi prices. The crew still moaned about them.',
+    'wronged' => 'Conor Devlin lost his job over something he never did. He left the ship at the next port.',
+    'handed_cultist' => 'Conor Devlin got his keepsake, and the autopilot kept taking orders from his network.',
+    'helped_innocent' => "Conor Devlin was never one of them. You found him the keepsake he'd been after.",
     'standing' => 'Conor Devlin was a cultist, and nobody stopped him. The autopilot kept taking orders from his network.',
-    'untouched' => 'Conor Devlin kept the radios working and charged far too much for the Wi-Fi.',
-    'errand_open' => "Conor Devlin never got his price list back. He made the prices up as he went."
+    'untouched' => 'Conor Devlin was never one of them. He kept the radios and the Wi-Fi going all night.',
+    'errand_open' => 'Conor Devlin was never one of them. He asked you for a keepsake, and went back to his radios without it.'
   },
   'luis' => {
-    'beaten' => 'Luis Ferreira was locked in the galley store. The crew nailed the hold shut, and nothing else came up through it.',
+    'beaten' => 'Luis Ferreira was one of them. He spent the rest of the trip locked in the galley store.',
     'wronged' => 'Luis Ferreira was blamed for something he never did. The crew ate tinned soup for the rest of the trip.',
-    'handed_cultist' => 'Luis Ferreira got his ninth tray, and the hold stayed open every night.',
-    'helped_innocent' => 'Luis Ferreira kept feeding the stowaway in the paint locker. Nobody on his ship went hungry.',
-    'standing' => 'Luis Ferreira was a cultist, and he got away with it. He left the hold open every night for what came up from the sea.',
-    'untouched' => 'Luis Ferreira baked bread every morning and made soup when the sea got up.',
-    'errand_open' => 'Luis Ferreira never got his ninth tray back. He cooked another.'
+    'handed_cultist' => 'Luis Ferreira got his keepsake and kept a door open every night for what came up from the sea.',
+    'helped_innocent' => 'Luis Ferreira was never one of them. You found him the keepsake he asked for.',
+    'standing' => 'Luis Ferreira was a cultist, and he got away with it. He kept a door open every night for what came up from the sea.',
+    'untouched' => 'Luis Ferreira was never one of them. He baked bread every morning and made soup when the sea got up.',
+    'errand_open' => 'Luis Ferreira was never one of them. He asked you for a keepsake, and went back to his galley without it.'
   },
   'beatrix' => {
     'beaten' => 'Beatrix Lund was kept in her cabin, and her messages ashore stopped.',
-    'wronged' => 'Beatrix Lund was confined for something she never did. She kept her promise to the families anyway.',
-    'handed_cultist' => "Beatrix Lund got her camera back and sent the ship's position ashore after every watch.",
-    'helped_innocent' => 'Beatrix Lund told the families when the ship passed the spot, as she promised.',
-    'standing' => "Beatrix Lund was a cultist, and nobody found her out. She sent the ship's position ashore after every watch.",
-    'untouched' => 'Beatrix Lund posted her sunsets and kept her promise to the families.',
-    'errand_open' => "Beatrix Lund never got her camera back. She described the sunsets instead."
+    'wronged' => 'Beatrix Lund was kept in her cabin for something she never did. She went home at the next port.',
+    'handed_cultist' => "Beatrix Lund got her keepsake and kept passing the ship's position ashore after every watch.",
+    'helped_innocent' => 'Beatrix Lund was never one of them. You tracked down her keepsake and took it to her.',
+    'standing' => "Beatrix Lund was a cultist, and nobody found her out. She kept passing the ship's position ashore after every watch.",
+    'untouched' => 'Beatrix Lund was never one of them. She had her night at sea and went home happy.',
+    'errand_open' => 'Beatrix Lund was never one of them. She asked you for a keepsake, and went home without it.'
   }
 }
 
@@ -428,107 +616,120 @@ v_case = {
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
                { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' }],
   'intelFacts' => v_facts,
+  # The laptop's web search opens on Beatrix's booking (the only passenger). The fixed copy names no clue; her post
+  # claims the opening cell when the page opens and shows the dealt clue (topicClues.postTexts).
+  'osint' => {
+    'sites' => [
+      { 'id' => 's_booking', 'name' => 'Orme Line bookings', 'url' => 'ormeline.example', 'type' => 'company-site',
+        'pages' => [
+          { 'id' => 'booking', 'title' => 'Passenger booking', 'path' => '/bookings/lund', 'blocks' => [
+            { 'id' => 'booking_head', 'kind' => 'heading', 'text' => 'Passenger booking: Beatrix Lund' },
+            { 'id' => 'booking_route', 'text' => 'Route: Patience Orme, overnight cargo crossing. Sails this evening.' },
+            { 'id' => 'booking_cabin', 'text' => 'Cabin: the passenger cabin, off the crew corridor.' },
+            { 'id' => 'booking_reason', 'text' => 'Reason for travel: A holiday. I have always wanted a night at sea.' },
+            { 'id' => 'booking_note', 'text' => 'Only passenger on this sailing. Meals in the mess with the crew.' },
+            # The shown words come from topicClues.postTexts; this text is never shown.
+            { 'id' => 'beatrix_booking_post', 'kind' => 'post', 'author' => 'beatrix', 'text' => 'Latest post.',
+              'fact' => 'tc_beatrix_interests_0', 'claimOnOpen' => true }
+          ] }
+        ] }
+    ]
+  },
   'deduction' => {
     'title' => 'Who answers to the sea?',
-    'verdictNoun' => { 'guilty' => 'Answers to the sea', 'clear' => 'Clear' },
+    'casebook' => 'book',
+    'cluePopup' => true,
+    # The group, not the person: the score screen says "In the <guilty>. Stopped."
+    'verdictNoun' => { 'guilty' => 'Cult', 'clear' => 'Clear' },
     'suspects' => v_s,
+    # Clues by topic: the server deals every cell at creation; author the solution empty.
+    'solution' => {},
     'slots' => [
-      { 'id' => 'N', 'icon' => 'slot-where', 'label' => 'Night movements', 'perSuspect' => 'exactlyOne' },
-      { 'id' => 'V', 'icon' => 'slot-device', 'label' => 'Spare device', 'perSuspect' => 'exactlyOne' },
-      { 'id' => 'P', 'icon' => 'slot-has', 'label' => 'Errand', 'perSuspect' => 'exactlyOne' },
-      { 'id' => 'R', 'icon' => 'slot-access', 'label' => 'Cabin', 'perSuspect' => 'exactlyOne' }
+      { 'id' => 'location', 'label' => 'Tonight', 'perSuspect' => 'exactlyOne', 'icon' => 'relic-where' },
+      { 'id' => 'interests', 'label' => 'Interests', 'perSuspect' => 'oneOrMore', 'icon' => 'relic-want' },
+      { 'id' => 'belongings', 'label' => 'Belongings', 'perSuspect' => 'oneOrMore', 'icon' => 'slot-carry' }
     ],
+    # Key clues carry count; ordinary clues do not. Ids, counts and icons as the README example (plan section 1).
     'clues' => {
-      'n_mark' => { 'icon' => 'stairs', 'slot' => 'N', 'label' => 'Down by the steering gear', 'clause' => 'was down by the steering gear in the night' },
-      'n_clean' => { 'icon' => 'stairs/none', 'slot' => 'N', 'label' => 'Own cabin, mess and heads' },
-      'v_mark' => { 'icon' => 'phone', 'slot' => 'V', 'label' => 'A second handset', 'clause' => 'has a second handset' },
-      'v_clean' => { 'icon' => 'phone/none', 'slot' => 'V', 'label' => 'Own phone only' },
-      'p_mark' => { 'icon' => 'briefcase', 'slot' => 'P', 'label' => 'Errand does not add up', 'clause' => 'has an errand that does not add up' },
-      'p_clean' => { 'icon' => 'briefcase/none', 'slot' => 'P', 'label' => 'Errand checks out' },
-      'r_mark' => { 'icon' => 'tide', 'slot' => 'R', 'label' => 'Track to the spot', 'clause' => "has tonight's track pencilled to the spot" },
-      'r_clean' => { 'icon' => 'tide/none', 'slot' => 'R', 'label' => 'Nothing in the cabin' }
+      'key_tide' => { 'slot' => 'location', 'label' => 'Stern rail', 'icon' => 'relic-tide', 'count' => 2 },
+      'loc_below' => { 'slot' => 'location', 'label' => 'Below', 'icon' => 'relic-stairs' },
+      'loc_high' => { 'slot' => 'location', 'label' => 'Up high', 'icon' => 'ladder' },
+      'loc_hall' => { 'slot' => 'location', 'label' => 'Dayroom', 'icon' => 'relic-hall' },
+      'loc_quarters' => { 'slot' => 'location', 'label' => 'Own quarters', 'icon' => 'relic-desk' },
+      'key_bells' => { 'slot' => 'interests', 'label' => 'Drowned bells', 'icon' => 'drowned-bell', 'count' => 2 },
+      'key_towns' => { 'slot' => 'interests', 'label' => 'Drowned villages', 'icon' => 'drowned-town', 'count' => 3 },
+      'int_diving' => { 'slot' => 'interests', 'label' => 'Wreck diving', 'icon' => 'diving-helmet' },
+      'int_songs' => { 'slot' => 'interests', 'label' => 'Sea songs', 'icon' => 'concertina' },
+      'int_finds' => { 'slot' => 'interests', 'label' => 'Seabed finds', 'icon' => 'amphora' },
+      'int_bottles' => { 'slot' => 'interests', 'label' => 'Ships in bottles', 'icon' => 'bottle-ship' },
+      'int_lighthouses' => { 'slot' => 'interests', 'label' => 'Lighthouses', 'icon' => 'lighthouse' },
+      'int_charts' => { 'slot' => 'interests', 'label' => 'Old sea charts', 'icon' => 'sea-chart' },
+      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Pale-gold pendant', 'icon' => 'gold-pendant', 'count' => 1 },
+      'key_medal' => { 'slot' => 'belongings', 'label' => 'Lifeboat medal', 'icon' => 'lifeboat-medal', 'count' => 3 },
+      'key_tattoo' => { 'slot' => 'belongings', 'label' => 'Wave tattoo', 'icon' => 'relic-wave-tattoo', 'count' => 1 },
+      'bel_coin' => { 'slot' => 'belongings', 'label' => 'Wreck coin', 'icon' => 'relic-coin' },
+      'bel_badge' => { 'slot' => 'belongings', 'label' => 'Museum badge', 'icon' => 'relic-name-tag' },
+      'bel_compass' => { 'slot' => 'belongings', 'label' => 'Pocket compass', 'icon' => 'compass' },
+      'bel_spyglass' => { 'slot' => 'belongings', 'label' => 'Spyglass', 'icon' => 'spyglass' },
+      'bel_souwester' => { 'slot' => 'belongings', 'label' => "Sou'wester", 'icon' => 'souwester' },
+      'bel_whistle' => { 'slot' => 'belongings', 'label' => "Bosun's whistle", 'icon' => 'bosun-whistle' }
     },
     'profiles' => [
-      { 'id' => 'cultist', 'label' => 'Answers to the sea',
-        'text' => "Any two of these four: down by the steering gear at night, a second handset, an errand that does not add up, tonight's track pencilled to the spot.",
-        'rule' => { 'any' => v_pairs } }
+      { 'id' => 'line1', 'label' => 'The gold', 'text' => 'Anyone with a pale-gold pendant.',
+        'rule' => { 'has' => 'key_pendant' } },
+      { 'id' => 'line2', 'label' => 'The bells',
+        'text' => 'Anyone who was at the stern rail tonight and is into the drowned bells. A lifeboat medal rules that out.',
+        'rule' => { 'all' => [{ 'has' => 'key_tide' }, { 'has' => 'key_bells' }, { 'not' => { 'has' => 'key_medal' } }] } },
+      { 'id' => 'line3', 'label' => 'Three signs',
+        'text' => 'Anyone with any three of: the stern rail, the drowned bells, drowned villages, a wave tattoo.',
+        'rule' => { 'atLeast' => { 'n' => 3, 'of' => %w[key_tide key_bells key_towns key_tattoo] } } }
     ],
+    'topicClues' => v_tc,
     'brief' => { 'source' => 'scenario_brief' },
     'verdicts' => { 'allowed' => ['ko'], 'when' => 'anytime', 'reveal' => 'now' },
-    # Kits: the revolver. Six rounds in all; a shot accuses its target and every calm member in the room.
-    'shot' => { 'roundsGlobal' => 's_rounds', 'rounds' => 6, 'warnGlobal' => 's_gun_warned' },
-    'solution' => v_s.to_h { |s| [s, s == 'dev' ? 'cultist' : nil] },
-    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the ones who answer to the sea. Leave the rest alone.', 'retry' => 0 },
-    'closeHint' => "Put down anyone you are sure of. When you are done, sign off the night's log by the chart table.",
-    'closeRoute' => "Sign off the night's log on the bridge when you are ready. Anyone you have not dealt with stays as they are.",
-    'boardView' => 'icons',
-    'nudge' => true,
-    'cultists' => { 'min' => 1, 'max' => 3 },
-    'gate' => 0,
-    # The validator wants a tier list for a quests case; there is no doom in the rough version.
-    'tiers' => [{ 'at' => 0, 'label' => 'Low water' }],
-    'roleSets' => {
-      'cells' => v_s.to_h { |s| [s, %w[N V P R].to_h { |sl| [sl, "#{s}_#{sl.downcase}"] }] },
-      'questOnly' => v_s.to_h { |s| [s, %w[P R]] },
-      'rules' => { 'marksPerCultist' => 2, 'maxGeneralMarks' => 1, 'herrings' => [1, 2], 'herringMarks' => 1,
-                   'hearsayTrue' => 0.75, 'stepsPerMember' => 2, 'questConfirm' => 'vouch' },
-      # No doom in the rough version (R5 adds it).
-      'tide' => {},
-      'templates' => %w[N V P R].to_h do |sl|
-        [sl, { 'mark' => { 'clue' => "#{sl.downcase}_mark", 'lines' => ["{#{sl}_MARK}"] },
-               'clean' => { 'own' => { 'clue' => "#{sl.downcase}_clean", 'lines' => ["{#{sl}_CLEAN}"] } } }]
-      end,
-      'texts' => v_slips.map { |id, (s, sl, mark, clean)| { 'id' => id, 'member' => s, 'slot' => sl, 'field' => 'text', 'mark' => mark, 'clean' => { 'own' => clean } } },
-      'cleanFor' => v_s.to_h { |s| [s, %w[N V P R].to_h { |sl| [sl, ['own']] }] },
-      'dealVars' => v_s.to_h do |s|
-        [s, %w[N V P R].each_with_object({ 'NAME' => v_first[s] }) do |sl, h|
-          h["#{sl}_MARK"] = v_by.call(s, sl, 2)
-          h["#{sl}_CLEAN"] = v_by.call(s, sl, 3)
-        end]
-      end,
-      'documents' => {
-        'door_log' => { 'slot' => 'N', 'members' => v_s }, 'photo_feed' => { 'slot' => 'N', 'members' => v_s },
-        'scanner_history' => { 'slot' => 'V', 'members' => v_s }
-      },
-      'hearsay' => v_cards.map do |subj, sl, teller|
-        { 'id' => "hs_#{subj}_#{sl.downcase}", 'dealFrom' => { 'subject' => subj, 'slot' => sl },
-          'saysGlobal' => "s_hs_mark_#{subj}_#{sl.downcase}",
-          'text' => %w[mark clean].zip(v_hs_text.fetch("hs_#{subj}_#{sl.downcase}")).to_h,
-          'debriefText' => "#{v_first[teller]} had this wrong about #{v_first[subj]}." }
-      end,
-      # Written by hand (RE2 10.3): each lock and its two routes. The key cabinet is out: Kit's key is its one route.
-      'requiredLocks' => {
-        'engine_control_door' => %w[master_card spare_master_card kit_engine_card],
-        'engine_pc' => %w[captain_login card_sleeve], 'autopilot_pc' => %w[captain_login card_sleeve],
-        'mess_pc' => %w[captain_login card_sleeve], 'satlink_terminal' => %w[captain_login card_sleeve],
-        'scanner_pc' => %w[desk_sticker comms_sheet],
-        'joan_drawer' => %w[lockpick joan_drawer_key], 'conor_toolbox' => %w[lockpick conor_toolbox_key],
-        'footlocker_dev' => %w[lockpick berth_ring], 'footlocker_joan' => %w[lockpick berth_ring],
-        'footlocker_conor' => %w[lockpick berth_ring], 'footlocker_luis' => %w[lockpick berth_ring],
-        'footlocker_beatrix' => %w[lockpick berth_ring]
-      }
+    # Kits: the revolver. Six rounds in all; a shot accuses only the person it hits (shot.accuses).
+    'shot' => { 'roundsGlobal' => 's_rounds', 'rounds' => 6, 'warnGlobal' => 's_gun_warned', 'noiseSource' => 'shot_noise', 'accuses' => 'target' },
+    'stakes' => { 'rigidity' => 'light', 'disclosure' => 'brief', 'briefText' => 'Put down the cultists. Leave the rest alone.', 'retry' => 0 },
+    'closeHint' => "Put down anyone you are sure of. Signing off the night's log, by the chart table, ends your calls.",
+    'closeRoute' => "Signing off the night's log on the bridge ends your calls. Anyone you have not dealt with stays as they are.",
+    'strings' => {
+      'callWaiting' => "You can sign the log whenever you like. Any cultist you haven't caught by then stays free.",
+      'questInOrder' => '<name> is a cultist.',
+      'questNotInOrder' => "<name> isn't a cultist, and trusts you now.",
+      'callOpen' => "You can go forward now. Press GO FORWARD when you're ready.",
+      # Off Course: the defaults build a sentence from the label, which reads badly here.
+      'askCostLine' => 'Each question pushes us a little further off course.',
+      'stayedNoProof' => 'You had no proof on <name>, so we stay off course.',
+      'logPickFound' => 'Where <name> was: <found>.',
+      'askNoOpener' => "Find something of <name>'s first: look at their things, or search their cabin.",
+      'askHeardOnly' => "You've only heard talk about <name>. Find something of <name>'s first: look at their things, or search their cabin.",
+      # The casebook's "how to make a call" line: a player didn't know that accusing means punching.
+      'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie."
     },
+    'boardView' => 'icons',
+    # Off: "You have enough on <name>" gives the answer away.
+    'nudge' => false,
+    'gate' => 0,
+    # Relic quests (README "Relic quests"): each asks for the relic of their dealt interests 1. No item, no steps, no
+    # reward block and nothing scored: the tool each one hands over sits in their itemsHeld behind pq_<s>_handed.
     'quests' => v_s.to_h do |s|
-      item, title, want, room, look_p, look_r = {
-        'dev' => ['dev_workbook', "Dev's workbook", "Dev's errand: bring him his star-sight workbook.", 'bridge', 'Check his phone', 'Look in his footlocker'],
-        'joan' => ['joan_logbook', "Joan's logbook", "Joan's errand: bring her the engine logbook.", 'engine_control', 'Check her sign-ins', 'Look in her footlocker'],
-        'conor' => ['conor_price_list', "Conor's price list", "Conor's errand: bring him his Wi-Fi price list.", 'radio_room', 'Check his toolbox', 'Look in his footlocker'],
-        'luis' => ['ninth_tray', 'The ninth tray', "Luis's errand: bring him the ninth tray, covered.", 'mess', 'Check the hold log', 'Look in his footlocker'],
-        'beatrix' => ['beatrix_camera', "Beatrix's camera", "Beatrix's errand: bring her the camera.", 'mess', 'Check her posts', 'Look in her footlocker']
-      }.fetch(s)
-      [s, { 'title' => title, 'want' => want, 'room' => room, 'item' => item,
-            'steps' => [{ 'kind' => 'cell', 'id' => "#{s}_p", 'label' => look_p },
-                        { 'kind' => 'cell', 'id' => "#{s}_r", 'label' => look_r }],
-            'cells' => { '0' => ['P'], '1' => ['R'] }, 'reward' => [],
-            'onReveal' => [{ 'type' => 'lose_ally', 'npc' => s }] }]
+      room = { 'dev' => 'bridge', 'joan' => 'engine_control', 'conor' => 'radio_room', 'luis' => 'mess', 'beatrix' => 'mess' }.fetch(s)
+      [s, { 'title' => "#{v_first[s]}'s keepsake", 'want' => "#{v_first[s]} is after something old from the sea. Ask what.",
+            'room' => room, 'relic' => true, 'onReveal' => [] }]
     end,
     'accusation' => {
       'fedAt' => 5,
       'grades' => [{ 'max' => 0, 'id' => 'best' }, { 'max' => 2, 'id' => 'middle' }, { 'max' => 4, 'id' => 'full' }],
+      # A night with no cultist beaten never reads as a clean one (topicClues.score has lostIfNoneStopped).
+      'noneStoppedGrade' => 'full',
       'finaleRoom' => 'foredeck',
+      'reportIn' => false,
+      # Off Course: a lost fight pushes the bar (server-run, the lost_fight source).
+      'onLost' => [{ 'type' => 'doom_add', 'source' => 'lost_fight' }],
       # The server unlocks the foredeck at the stamp; this tells the browser, so the door opens without a reload.
       'onGoBelow' => { 'always' => [{ 'type' => 'unlock_door', 'room_id' => 'foredeck' }] },
-      'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing', 's_altar_n' => 'altar' },
+      'finaleGlobals' => { 'ship_grade' => 'grade', 'ship_lost_ids' => 'lost_ids', 's_wronged_n' => 'wronged', 's_standing_n' => 'standing', 's_altar_n' => 'altar',
+                           's_rite_stopped' => 'rite_stopped', 's_none_stopped' => 'none_stopped' },
       'credits' => v_s.to_h { |s| [s, v_outcomes.to_h { |o| [o, v_credit.fetch(s).fetch(o)] }] }
     }
   }
@@ -543,51 +744,59 @@ v_box = lambda do |type, id, name, sprite, x, y, obs, contents, lock = {}|
   v_at.call({ 'type' => type, 'id' => id, 'name' => name, 'takeable' => false, 'sprite' => sprite,
               'locked' => !lock.empty?, 'observations' => obs }.merge(lock).merge('contents' => contents), x, y)
 end
-v_quest_item = lambda do |id, name, sprite, text, obs|
-  { 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => true, 'readable' => true, 'addToNotes' => false,
-    'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }
-end
-# The five errand items (5.3). Joan's logbook is also her P route 2: its text is dealt (roleSets.texts).
-v_items = {
-  'dev_workbook' => v_quest_item.call('dev_workbook', "Dev's star-sight workbook", 'notes_notebook1',
-                                      'Columns of star sights in pencil, one page a night. D. Raman on the cover.', "Dev's workbook."),
-  'joan_logbook' => v_quest_item.call('joan_logbook', "Joan's engine logbook", 'notes_ledger1',
-                                      'Nothing entered.', "Joan's engine logbook, in her own hand."),
-  'conor_price_list' => v_quest_item.call('conor_price_list', "Conor's Wi-Fi price list", 'notes_clip1',
-                                          "SHIP WI-FI. One day, one week, whole trip. Ask Conor in the radio room.", "Conor's price list for the ship's Wi-Fi."),
-  'ninth_tray' => v_quest_item.call('ninth_tray', 'The ninth tray, covered', 'mugs_tray1',
-                                    'A breakfast tray under a cloth, set apart from the other eight.', 'A covered tray, still warm.'),
-  'beatrix_camera' => v_quest_item.call('beatrix_camera', "Beatrix's camera", 'office-misc-camera',
-                                        'A small camera with a strap. B. LUND on a label underneath.', "Beatrix's camera.")
-}
 v_password = ->(code) { { 'lockType' => 'password', 'requires' => code } }
-# Laptop slice: a ship PC that signs in with the shared crew account (ship_watch, the same dealt password as the
-# password lock it replaces) and can also be reached over the crew Wi-Fi. The tile shows "Ship crew" at the keyboard.
-v_laptop_target = lambda do |host, services|
-  { 'lockType' => 'login', 'access' => { 'people' => ['ship_watch'] }, 'sharedTile' => 'ship_watch',
+# Laptop slice: a ship PC that signs in with an account-only account and can also be reached over the crew Wi-Fi.
+# Clue slice 2 (decision 19d): the sat-link uses the shared crew account (ship_watch, its own dealt word); the autopilot
+# uses the bridge watch account (bridge_watch, the ship login). The tile shows the account's name at the keyboard.
+v_laptop_target = lambda do |account, host, services|
+  { 'lockType' => 'login', 'access' => { 'people' => [account] }, 'sharedTile' => account,
     'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => host, 'services' => services }
 end
-v_weak = lambda do |pc, id, cls, summary, family = nil|
+v_weak = lambda do |pc, account, id, cls, summary, family = nil|
   { 'id' => id, 'class' => cls }.merge(family ? { 'family' => family } : {})
     .merge('severity' => 'medium', 'summary' => summary,
-           'grants' => { 'session' => { 'account' => 'ship_watch', 'access' => 'user' } }, 'fixedIf' => "lap_#{pc}_shut")
+           'grants' => { 'session' => { 'account' => account, 'access' => 'user' } }, 'fixedIf' => "lap_#{pc}_shut")
 end
 v_decoy = ->(id, summary, false_because) { { 'id' => id, 'class' => 'cleartext', 'severity' => 'medium', 'summary' => summary, 'falseBecause' => false_because } }
-v_satlink_lock = v_laptop_target.call('radio-satlink', [
+v_satlink_lock = v_laptop_target.call('ship_watch', 'radio-satlink', [
   { 'name' => 'signin', 'label' => 'Remote sign-in', 'port' => 3389, 'product' => 'Halyard RemoteDesk', 'version' => '4.2',
-    'weaknesses' => [v_weak.call('satlink_terminal', 'crew_login', 'weak_auth',
+    'weaknesses' => [v_weak.call('satlink_terminal', 'ship_watch', 'crew_login', 'weak_auth',
                                  'The scan found a sign-in page with one name on it, Ship crew, and no lockout.')] },
   { 'name' => 'relay', 'label' => 'Sat-link relay', 'port' => 443, 'product' => 'Halyard SkyRelay', 'version' => '2.7',
     'decoys' => [v_decoy.call('relay_plain', 'Messages sent ashore through the sat link may cross the Wi-Fi unprotected.',
                               'The relay encrypts every message before it leaves the terminal, so nothing readable crosses the Wi-Fi.')] }
 ])
-v_autopilot_lock = v_laptop_target.call('bridge-autopilot', [
+v_autopilot_lock = v_laptop_target.call('bridge_watch', 'bridge-autopilot', [
   { 'name' => 'maintenance', 'label' => 'Maintenance page', 'port' => 8080, 'product' => 'Tidewell NavService', 'version' => '3.1',
-    'weaknesses' => [v_weak.call('autopilot_pc', 'maker_login', 'default_creds',
+    'weaknesses' => [v_weak.call('autopilot_pc', 'bridge_watch', 'maker_login', 'default_creds',
                                  "The scan found the maintenance page still offering the service account it shipped with.", 'maker_account')],
     'decoys' => [v_decoy.call('maintenance_plain', 'A sign-in typed into the maintenance page may cross the Wi-Fi unprotected.',
                               'The maintenance page uses an encrypted connection, so nothing typed into it can be read off the Wi-Fi.')] }
 ])
+# Slice 5 (CS10D): the galley tablet. Luis's galley account, owned by him, with the sign-in written down (habits.writesDown
+# on Luis), so the server serves the sticky note at the tablet's keyboard only, never with the room or over the network.
+# Over the crew Wi-Fi it opens with No password set (Innsmouth's colin_finder shape). Two wrong cards close the remote
+# way (fixedIf); the counter stays open.
+v_galley_lock = { 'lockType' => 'login', 'access' => { 'people' => ['luis'] }, 'owner' => 'luis',
+                  'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'mess-galley-tablet', 'services' => [
+  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Galleymate Share', 'version' => '2.1',
+    'weaknesses' => [v_weak.call('galley_tablet', 'luis', 'tablet_screen', 'misconfig',
+                                 'The scan found the galley tablet sharing its screen with anyone on the Wi-Fi. Nobody set a password.', 'open_screens')],
+    'decoys' => [v_decoy.call('tablet_update', 'The galley tablet may fetch its updates over the Wi-Fi without checking them.',
+                              'It was not fetching anything, so no update was crossing the Wi-Fi.')] }
+] }
+# Slice 5 (CS10D): Joan's laptop, headless and with no owner (VN:273), on its own account-only account (engine_laptop,
+# engine_control npcs). Its only way in is Missing updates over the crew Wi-Fi, so the weakness never closes: no fixedIf.
+v_joan_lock = { 'lockType' => 'login', 'access' => { 'people' => ['engine_laptop'] }, 'headless' => true,
+                'policy' => 'laptop_target', 'network' => 'crew_wifi', 'host' => 'engine-laptop', 'services' => [
+  { 'name' => 'files', 'label' => 'File sharing', 'port' => 445, 'product' => 'Bilgeport Share', 'version' => '1.3',
+    'weaknesses' => [v_weak.call('joan_laptop', 'engine_laptop', 'old_share', 'unpatched',
+                                 "The scan found the laptop's file sharing on an old version with a known flaw. The maker fixed it years ago.")
+                       .reject { |k, _| k == 'fixedIf' }] },
+  { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Bilgeport View', 'version' => '6.0',
+    'decoys' => [v_decoy.call('laptop_screen', "The laptop's remote screen may send what is on it over the Wi-Fi where anyone can see it.",
+                              'The remote screen was switched off, so nothing was crossing the Wi-Fi.')] }
+] }
 v_key_lock = ->(id, pins) { { 'lockType' => 'key', 'requires' => id, 'keyPins' => pins } }
 v_key = lambda do |id, name, pins, obs|
   { 'type' => 'key', 'id' => id, 'opens_lock' => id, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
@@ -596,24 +805,53 @@ v_note = lambda do |id, name, text, obs, x, y, sprite = nil|
   v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => false, 'readable' => true,
               'noticeStyle' => 'paper', 'text' => text, 'observations' => obs }.merge(sprite ? { 'sprite' => sprite } : {}), x, y)
 end
+# Slice 6 (CS11A): a story-mark note. Takeable, so the server stores it when it is read and grants s_mark_<s>
+# (revealsFacts), the one award path for that mark (Innsmouth's v_mark_note shape). No code is ever written on one.
+v_mark_note = lambda do |s, id, name, obs, text|
+  { 'type' => 'notes', 'id' => id, 'name' => name, 'takeable' => true, 'readable' => true, 'addToNotes' => true,
+    'revealsFacts' => ["s_mark_#{s}"], 'noticeStyle' => 'paper', 'observations' => obs, 'text' => text }
+end
+# A relic (README "Relic quests"; CLUE_PLAN_eh03_V3 step 1b): one id, one picture for the room and the bag. Never
+# notes, never used up, never loose, held or in a break-in object.
+v_relic = lambda do |id, name, obs|
+  { 'type' => 'relic', 'id' => id, 'name' => name, 'sprite' => id, 'takeable' => true, 'observations' => obs }
+end
+# Clue slice 2: a log viewer on a PC's desktop (topicClues.readers; root logSources).
+v_log_app = lambda do |id, name, source, obs|
+  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => name, 'takeable' => false,
+    'minigameData' => { 'logSource' => source }, 'observations' => obs }
+end
 v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certificate dated #{v_dev_pin[0, 2]}/#{v_dev_pin[2, 2]}/2019.\n" \
               "J. Kettering, chief engineer.\nC. Devlin, electrical officer.\nL. Ferreira, cook.\nK. Barlow, bosun."
+# A thing that never holds anything: one look, no empty container to open.
+v_look = ->(id, name, sprite, x, y, obs) { v_at.call({ 'type' => 'notes', 'id' => id, 'name' => name, 'sprite' => sprite, 'takeable' => false, 'observations' => obs }, x, y) }
 # Draw a thing on top of the furniture it stands on (rooms.js position.elevation).
 v_on = ->(h) { h.merge('position' => h['position'].merge('elevation' => 32)) }
 v_objs = {
   'bridge' => [
+    # Relics: the spares locker's code is written only here, so the browser gets it once this PC is opened.
     v_on.call(v_box.call('pc', 'autopilot_pc', 'Autopilot PC', 'pc3', 5.9, 1.8, 'The autopilot PC. It runs on the ship login.',
-               v_slips_in.call('autopilot_pc'), v_autopilot_lock)),
+               [{ 'type' => 'notes', 'id' => 'autopilot_maintenance', 'name' => 'Maintenance page', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => "The autopilot's maintenance page.",
+                  'text' => "Tidewell NavService maintenance.\nSpare parts for this unit are kept in the radio room spares locker.\n" \
+                            "Spares locker code: #{v_spares_pin}" }],
+               v_autopilot_lock.merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
+    # Slice 6: Dev's story mark is the phone's lock-screen setting, read once the phone is open.
     v_box.call('safe', 'dev_phone', "Dev's phone", 'phone4', 3.6, 3.3,
                "Dev's phone, face down by the wheel. It has a four-digit PIN. Its lock screen hint: Day and month I got my ticket.",
-               v_slips_in.call('dev_phone'), { 'lockType' => 'pin', 'requires' => v_dev_pin, 'dustable' => true,
+               [v_mark_note.call('dev', 's_mark_note_dev', 'Lock screen settings', "The lock screen page of Dev's phone settings.",
+                                 "LOCK SCREEN\nPIN: four digits.\nShow hint on lock screen: On.\nHint: Day and month I got my ticket.")],
+               { 'lockType' => 'pin', 'requires' => v_dev_pin, 'dustable' => true,
                  'lockedHint' => 'Lock screen hint: Day and month I got my ticket.' }),
     v_on.call(v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
                 "The chart table. Tonight's chart is pinned down.", 1.5, 5.0, 'chart')),
+    # Relics (decision 19a): the chart table stays a note; this open drawer beside it holds the old chart.
+    v_box.call('safe', 'chart_drawer', 'Chart drawer', 'exec_desk_drawer1', 4.1, 5.5, 'A wide chart drawer. It is not locked.',
+               [v_relic.call('relic_chart', 'Old chart of the approaches', 'An old hand-drawn chart of the approaches, the paper gone soft.')]),
     v_on.call(v_at.call({ 'type' => 'notes', 'id' => 'night_log', 'name' => "The night's log", 'takeable' => false, 'sprite' => 'notes_ledger1',
                 'observations' => "The bridge log for the night. The captain's place to sign is at the foot of the page.",
                 'triggerOnInteract' => [{ 'type' => 'confirm_action',
-                                          'text' => "Sign off the night's log? The calls you've made stand. Anyone you have not dealt with stays as they are.",
+                                          'text' => "Sign off the night's log? That ends the investigation. The calls you've made stand, and anyone you haven't dealt with stays as they are.",
                                           'confirmLabel' => 'Sign off', 'cancelLabel' => 'Not yet',
                                           'onConfirm' => [{ 'type' => 'set_global', 'key' => 'pq_last_bell', 'value' => true }] }] }, 2.6, 5.2))
   ],
@@ -625,39 +863,66 @@ v_objs = {
                   'observations' => "The spare master card. #{v_sleeve}" },
                 { 'type' => 'notes', 'id' => 'crew_list', 'name' => 'Crew list', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'text' => v_crew_list, 'observations' => 'The crew list, with certificate dates.' },
-                v_key.call('berth_ring', 'Crew footlocker keys', v_berth_pins, 'A key ring with a tag: Crew footlockers.'),
+                v_key.call('display_case_key', 'Display case key', v_case_pins, "A small brass key with a tag: Captain's display case."),
                 # Kits: finds (plan 2). The copier sets s_has_copier when picked up, so Kit's copy choice shows for any role.
                 v_prints.merge('id' => 's_found_prints', 'onePerType' => true),
                 { 'type' => 'rfid_cloner', 'id' => 's_found_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
                   'onePerType' => true, 'saved_cards' => [], 'observations' => 'A handheld copier for key cards.',
                   'onPickup' => { 'setVariable' => { 's_has_copier' => true } } },
-                v_gun.merge('id' => 's_found_revolver', 'onePerType' => true)] +
-                 v_slips_in.call('key_cabinet'),
+                v_gun.merge('id' => 's_found_revolver', 'onePerType' => true)],
                # Kits: only Kit's key opens it (the captain's say-so comes first), so no pick and no requiredLocks entry.
                v_key_lock.call('cabinet_key', v_cabinet_pins).merge('pickable' => false,
-                 'wardedMessage' => 'This lock is too fine to pick. It takes its own key, and the crew look after the keys.'))
+                 'wardedMessage' => 'Too fine to pick. Kit the bosun keeps its key; Dev has a spare.')),
+    # Relics: an open bookcase, and a display case with a key lock (its key in the key cabinet; a pick set opens it too).
+    v_box.call('safe', 'captain_bookcase', "Captain's bookcase", 'bookcase', 5.4, 5.0, "The captain's bookcase. It has no lock.",
+               [v_relic.call('relic_village', 'Map of the drowned villages', 'A folded map of a coast, with villages the sea has taken marked in red.')]),
+    v_box.call('safe', 'display_case', 'Display case', 'hce_display_case1', 3.4, 5.6, 'A glass display case with a small key lock.',
+               [v_relic.call('relic_bell', 'Bell from a drowned chapel', 'A small green bell. A label says it came up from a drowned chapel.'),
+                v_relic.call('relic_bottle_ship', 'Ship in a bottle', 'A tiny three-master in a bottle, rigging and all.')],
+               v_key_lock.call('display_case_key', v_case_pins).merge('pickable' => true))
   ],
   'radio_room' => [
     v_box.call('safe', 'conor_toolbox', "Conor's toolbox", 'aes_toolbox1', 5.95, 4.15, "Conor's toolbox, his name on the lid, with a hasp for a small padlock.",
-               [v_items['conor_price_list']] + v_slips_in.call('conor_toolbox') +
-                 [v_logger.merge('id' => 's_found_logger', 'onePerType' => true,
+               [v_logger.merge('id' => 's_found_logger', 'onePerType' => true,
                                  'observations' => 'A keylogger, still in its bag. It records what is typed on a keyboard.')],
                v_key_lock.call('conor_toolbox_key', v_toolbox_pins)),
+    # Slice 6: the crew Wi-Fi box's own pages, left open in the scanner PC's browser. Joan's and Conor's story marks.
     v_on.call(v_box.call('pc', 'scanner_pc', 'Scanner PC', 'pc3', 2.3, 1.6, 'The radio scanner PC. It runs on the scanner login.',
-               v_slips_in.call('scanner_pc'), v_password.call(v_scanner_login))),
-    v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the ship login.',
-               v_slips_in.call('satlink_terminal'), v_satlink_lock)),
+               [v_mark_note.call('joan', 's_mark_note_joan', 'Wi-Fi box: devices online',
+                                 "The crew Wi-Fi box's list of what is connected, open in the browser. It never asked for a password.",
+                                 "ORME CREW: DEVICES ONLINE\nSat-link terminal\nAutopilot PC\nGalley tablet\n" \
+                                 "engine-laptop (J. Kettering). Not on the ship's equipment list. Engine software from 2016, never updated.\n" \
+                                 'Four phones'),
+                v_mark_note.call('conor', 's_mark_note_conor', 'Wi-Fi box: sales page',
+                                 "The crew Wi-Fi box's sign-up page, open in another tab.",
+                                 "ORME CREW WI-FI\nRun by C. Devlin, electrical officer.\nA week: 10 pounds. A month: 30 pounds. Cash to Conor.\n" \
+                                 "Box settings: no admin password set.")],
+               v_password.call(v_scanner_login).merge('codeFoundIn' => ['comms_sheet', 'desk_sticker']))),
+    v_on.call(v_box.call('pc', 'satlink_terminal', 'Sat-link terminal', 'laptop1', 6.2, 1.6, 'The sat-link terminal. It runs on the shared crew account.',
+               [v_log_app.call('satlink_stills', 'Camera stills', 'camera_stills', "Stills from the ship's cameras, one of each person.")],
+               v_satlink_lock)),
     # The crew Wi-Fi box, on the back wall left of the clock (render checked: clear of the west door).
     v_at.call({ 'type' => 'pc', 'id' => 'crew_ap', 'name' => 'Crew Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'crew_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
                 'observations' => "The crew's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 3.8, 1.0),
-    v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 7.6, 3.6))
+    v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 7.6, 3.6)),
+    # Relics: its code is only on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login).
+    v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, 'A grey spares locker with a keypad on the door.',
+               [v_relic.call('relic_amphora', 'Clay pot off the seabed', 'A small clay pot, crusted with old shell. It came up from the seabed.'),
+                v_relic.call('relic_lighthouse', 'Brass lamp from an old lighthouse', 'A heavy brass lamp, taken out of an old lighthouse.')],
+               { 'lockType' => 'pin', 'requires' => v_spares_pin, 'codeFoundIn' => ['autopilot_maintenance'] })
   ],
   'mess' => [
-    v_on.call(v_box.call('safe', 'galley_counter', 'Galley counter', 'mugs_tray1', 4.0, 1.9, 'The galley counter. Breakfast trays are set out on it.',
-               [v_items['ninth_tray']])),
-    v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. It runs on the ship login.',
-               v_slips_in.call('mess_pc'), v_password.call(v_ship_login))),
+    # SH32 (owner point 25): scenery, so no text and no empty container to open.
+    v_on.call(v_at.call({ 'type' => 'mugs_tray', 'id' => 'galley_counter', 'name' => 'Galley counter', 'sprite' => 'mugs_tray1', 'takeable' => false }, 4.0, 1.9)),
+    v_on.call(v_box.call('pc', 'mess_pc', 'Mess PC', 'pc3', 5.9, 1.6, 'The crew PC in the mess. Beatrix has her own sign-in on it.',
+               [v_log_app.call('mess_orders', 'Post orders', 'crew_orders', 'What each person aboard has asked to be sent out with the post.'),
+                # Slice 6: Beatrix's story mark. Her page is left signed in on the shared PC; her posts give the ship's position.
+                v_mark_note.call('beatrix', 's_mark_note_beatrix', "Beatrix's posts",
+                                 "Beatrix's page, open in the browser. She never signed out.",
+                                 "Beatrix Lund, signed in.\n\"Day one at sea! Off the north coast, heading north at twelve knots. Map below.\"\n" \
+                                 "\"Late on deck. The officer says we turn east after the next buoy. Night night, my loves.\"")],
+               v_password.call(v_beatrix_login))),
     # Kits: the technician's use. Clip a keylogger on the mess PC's keyboard lead; once Beatrix signs in for you (her
     # ink), the keylogger shows what she typed.
     v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
@@ -687,37 +952,120 @@ v_objs = {
                                 'contents' => [{ 'type' => 'notes', 'id' => 'mess_pc_catch', 'name' => 'Caught by your keylogger',
                                                  'takeable' => false, 'readable' => true,
                                                  'observations' => 'What your keylogger caught on the mess PC.',
-                                                 'text' => "Typed on the mess PC.\nUser name: ormecrew\nPassword: #{v_ship_login}" }] } },
+                                                 'text' => "Typed on the mess PC.\nUser name: blund\nPassword: #{v_beatrix_login}" }] } },
                   { 'type' => 'hint', 'condition' => 'globalVars.s_mess_pc_log_taken === true', 'title' => 'Keylogger',
                     'message' => 'You already have a copy of what it caught.' }
                 ] }, 8.2, 2.2),
     v_box.call('safe', 'bosun_locker', "Bosun's locker", 'm10_locker1', 10.0, 1.3, "The bosun's locker. It is not locked.",
-               [{ 'type' => 'lockpick', 'id' => 'kit_lockpick', 'name' => 'Pick set', 'takeable' => true, 'onePerType' => true,
-                  'observations' => 'A pick set in a canvas roll, behind the spare gloves.' }])
+               [v_relic.call('relic_concertina', 'Old concertina', 'An old concertina with cracked bellows. It still wheezes out a note.')]),
+    # Break-in (Beatrix): her camera bag by her seat. Dust the lock (print kit: key cabinet, a starting kit or Conor's
+    # thanks). Only the _closed art: no object field swaps in the _open picture yet (as Innsmouth).
+    v_box.call('safe', 'beatrix_camera_bag', "Beatrix's camera bag", 'eh_satchel_closed', 9.4, 5.0,
+               "Beatrix's camera bag, by her seat. It has a four-digit combination lock, the kind people set to a year.",
+               [], { 'lockType' => 'pin', 'requires' => v_bag_pin, 'dustable' => true, 'codeFoundIn' => ['first_camera_photo'],
+                     'lockedHint' => 'A four-digit combination lock, the kind people set to a year.' }),
+    # Slice 5 (CS10D): the galley tablet by the counter (v_galley_lock). Its notes are served only after a session
+    # (GET /container); one of them holds the cash tin's code.
+    v_on.call(v_box.call('pc', 'galley_tablet', 'Galley tablet', 'tablet', 3.0, 1.9,
+               'The galley tablet, on its stand by the counter. The crew use it for menus and the stores list.',
+               [{ 'type' => 'notes', 'id' => 'galley_note_menu', 'name' => "Tomorrow's menu", 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note on the galley tablet.',
+                  'text' => "Breakfast at half six: porridge, eggs, toast.\nDinner: fish pie. Kit wants chips again." },
+                { 'type' => 'notes', 'id' => 'galley_note_stores', 'name' => 'Stores to order', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note on the galley tablet.',
+                  'text' => "Flour, tinned tomatoes, rice, the good coffee.\nAsk about fresh veg at the next port." },
+                { 'type' => 'notes', 'id' => 'galley_note_float', 'name' => 'Reminder', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note on the galley tablet.',
+                  'text' => "Float box: #{v_tin_pin}. Not on the lid again." },
+                { 'type' => 'notes', 'id' => 'galley_note_watch', 'name' => 'Night watch', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'A note on the galley tablet.',
+                  'text' => 'Flask of tea up to the bridge at midnight. Sugar on the side.' },
+                # Slice 6: Luis's story mark, the stores order paid on the card the tablet keeps.
+                v_mark_note.call('luis', 's_mark_note_luis', 'Orders page', 'The stores ordering page on the galley tablet.',
+                                 "HARBOUR STORES: NEXT ORDER\nFlour, rice, tinned tomatoes, the good coffee.\n" \
+                                 "Pay with: saved card (L. Ferreira).\nDeliver to: Patience Orme, galley.")],
+               v_galley_lock)),
+    # Break-in (Luis): his cash tin on the counter. Its code is only in one of the galley tablet's notes.
+    v_on.call(v_box.call('safe', 'luis_cash_tin', "Luis's cash tin", 'hq_desk_safe1', 5.0, 2.3,
+               'A small cash tin with a keypad, on the galley counter. Luis keeps the galley float in it.',
+               [], { 'lockType' => 'pin', 'requires' => v_tin_pin, 'codeFoundIn' => ['galley_note_float'],
+                     'lockedHint' => "A four-digit keypad. Luis isn't one to remember numbers; he writes things down." }))
+  ],
+  # Relics: a gear chest on the open deck, not locked.
+  'open_deck' => [
+    v_box.call('safe', 'deck_gear_chest', 'Deck gear chest', 'eh_lodge_crate', 7.0, 6.6, 'A wooden chest of deck gear. It is not locked.',
+               [v_relic.call('relic_helmet', 'Old brass diving helmet', 'An old brass diving helmet, dented, the glass still whole.')])
   ],
   'engine_control' => [
-    v_on.call(v_box.call('safe', 'joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer, with a small lock. Joan's name is on it.",
-               [v_items['joan_logbook']], v_key_lock.call('joan_drawer_key', v_drawer_pins))),
+    v_on.call(v_look.call('joan_drawer', 'Log drawer', 'exec_desk_drawer1', 2.0, 6.3, "The engine log drawer. Joan's name is on it, and her notes are on top.")),
     v_box.call('safe', 'hook_board', 'Key hooks', 'lodge_hook_board1', 6.3, 1.95, 'Keys on hooks, each with a paper tag.',
-               [v_key.call('joan_drawer_key', 'Small key: Log drawer', v_drawer_pins, 'A small key with a paper tag: Log drawer.'),
-                v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
-    v_on.call(v_box.call('safe', 'engine_clipboard', 'Stores clipboard', 'aes_clipboard1', 1.5, 4.2, 'The stores sign-out sheet on a clipboard.',
-               v_slips_in.call('engine_clipboard'))),
+               [v_key.call('conor_toolbox_key', 'Small key: Radio toolbox', v_toolbox_pins, 'A small key with a paper tag: Radio toolbox.')]),
+    # SH32 (owner point 25): scenery, so no text and a type with no handler (utils/inert-object.js): nothing to click.
+    v_on.call(v_at.call({ 'type' => 'clipboard', 'id' => 'engine_clipboard', 'name' => 'Stores clipboard', 'sprite' => 'aes_clipboard1', 'takeable' => false }, 1.5, 4.2)),
     v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
-               v_slips_in.call('engine_pc'), v_password.call(v_ship_login)))
+               [v_log_app.call('engine_door_log', 'Door log', 'door_log', "The ship's door log for tonight. It opens one person's row.")],
+               v_password.call(v_ship_login).merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
+    # Break-in (Joan): her laptop under the console, on the crew Wi-Fi. No keyboard way in (headless): the laptop's
+    # Networks app reaches it from anywhere the crew Wi-Fi does, so the engine-control door is no bar.
+    v_box.call('pc', 'joan_laptop', "Joan's laptop", 'laptop1', 4.6, 2.8,
+               "Joan's laptop, under the console. It is on the crew Wi-Fi.", [], v_joan_lock)
   ],
   'foredeck' => []
 }
-# One footlocker per cabin, over the painted sea chest where the cabin has one.
+# One footlocker per cabin, over the painted sea chest where the cabin has one. No lock (clue slice 3).
+# SB3: each cabin also has sea boots, a shelf over the bunk and a bunk drawer (topicClues.objectTexts, v_ot_rows); each
+# workplace has the person's snapshot and magazine. Positions are first guesses: check them in a render.
 v_locker_at = { 'dev' => [2.72, 4.65], 'joan' => [2.72, 4.48], 'conor' => [1.3, 4.65], 'luis' => [1.05, 3.85], 'beatrix' => [2.5, 4.3] }
 %w[dev joan conor luis beatrix].each do |s|
   x, y = v_locker_at.fetch(s)
+  f = v_first[s]
+  bx = x > 2 ? x - 1.2 : x + 1.2
+  pins = v_pins.call
   v_objs["cabin_#{s}"] = [
-    v_box.call('safe', "footlocker_#{s}", "#{v_first[s]}'s footlocker", 'lodge_gb_crate1', x, y,
-               "A footlocker with a small lock. The name card says #{v_full[s]}.",
-               { 'dev' => [v_items['dev_workbook']], 'beatrix' => [v_items['beatrix_camera']] }.fetch(s, []) + v_slips_in.call("footlocker_#{s}"),
-               v_key_lock.call('berth_ring', v_berth_pins))
+    # Not locked: the interests clue is on the note on top; the bunk drawer's key is underneath.
+    v_box.call('safe', "footlocker_#{s}", "#{f}'s footlocker", 'lodge_gb_crate1', x, y, "A footlocker. The name card says #{v_full[s]}. It is not locked.",
+               [{ 'type' => 'notes', 'id' => "locker_top_#{s}", 'name' => 'On top', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'The first thing you see in the footlocker.', 'text' => 'Odds and ends.' },
+                v_key.call("drawer_key_#{s}", "Small key: #{f}'s bunk drawer", pins, "A small key with a paper tag: #{f}'s bunk drawer.")]),
+    v_look.call("boots_#{s}", "#{f}'s sea boots", 'eh_lodge_boot_rack', 3.9, 1.9, 'A pair of sea boots by the cabin door.'),
+    v_look.call("shelf_#{s}", "#{f}'s bunk shelf", 'lodge_book_stack1', 1.2, 1.9, 'A shelf over the bunk, crammed full.'),
+    # The gold rule: the bunk drawer is locked, its key in the owner's own footlocker, so nothing in it is in sight, and
+    # no one thing shuts it and the break-in at work together.
+    v_box.call('safe', "bunk_drawer_#{s}", "#{f}'s bunk drawer", 'bedside_locker1', bx, y, 'A drawer under the bunk, with a small key lock.',
+               [{ 'type' => 'notes', 'id' => "keepsake_#{s}", 'name' => 'Wrapped cloth', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'Something wrapped in a cloth, at the back of the drawer.',
+                  'text' => 'Something wrapped in a cloth.' }],
+               v_key_lock.call("drawer_key_#{s}", pins))
   ]
+end
+# SB4: Dev's break-in (the phone) has no written code, so his gold rule gets a second small job: a document case
+# whose key sits with the drawer key in his footlocker. One shut key or lock never closes both.
+v_dev_case_pins = v_pins.call
+v_objs['cabin_dev'][0]['contents'] << v_key.call('case_key_dev', 'Small key: Document case', v_dev_case_pins,
+                                                 'A small key with a paper tag: Document case.')
+v_objs['cabin_dev'] << v_box.call('safe', 'case_dev', "Dev's document case", 'briefcase1', 3.4, 3.4,
+                                  "Dev's document case, for officer's papers. It has a small key lock.",
+                                  [{ 'type' => 'notes', 'id' => 'papers_dev', 'name' => 'Papers', 'takeable' => false,
+                                     'readable' => true, 'noticeStyle' => 'paper',
+                                     'observations' => 'His papers, in a neat stack.', 'text' => 'Officer papers.' }],
+                                  v_key_lock.call('case_key_dev', v_dev_case_pins))
+# Beatrix's camera bag code (a year): her photo by the bunk.
+v_objs['cabin_beatrix'] << v_note.call('first_camera_photo', 'Photo by the bunk', "Me with my first camera, summer of #{v_bag_pin}.",
+                                       'An old photo of a girl with a camera, in a frame by the bunk.', 3.6, 3.2, 'hce_phd_frame1')
+# Work things: [room, jotted note (new ones only), magazine, snapshot], each at [x, y].
+v_work = {
+  'dev' => ['bridge', [4.6, 3.4], [1.0, 3.2], [6.8, 3.6]],
+  'joan' => ['engine_control', nil, [3.0, 5.4], [5.6, 4.8]],
+  'conor' => ['radio_room', [3.0, 3.6], [7.0, 4.6], [1.2, 3.2]],
+  'luis' => ['mess', nil, [6.0, 3.4], [2.0, 2.2]],
+  'beatrix' => ['mess', [8.0, 5.4], [10.6, 5.6], [8.7, 1.2]]
+}
+v_work.each do |s, (room, jot, mag, snap)|
+  f = v_first[s]
+  v_objs[room] << v_look.call(v_ot_jotted.fetch(s), "#{f}'s #{s == 'beatrix' ? 'postcard' : 'notebook'}", s == 'beatrix' ? 'notes_postit1' : 'notes_notebook1',
+                              *jot, s == 'beatrix' ? 'A postcard, half written, left by her seat.' : "#{f}'s notebook, left open.") if jot
+  v_objs[room] << v_look.call("magazine_#{s}", "#{f}'s magazine", 'magazine_cover1', *mag, "A magazine with #{f}'s name on the address label.")
+  v_objs[room] << v_look.call("snapshot_#{s}", "#{f}'s snapshot", 'notes_tucked1', *snap, "A snapshot of #{f}, pinned up.")
 end
 %>
 <%# K1 item 1: after a crew member is knocked out, their chat opens 3 s later on ko_scene (the beaten or wronged scene, or a silent close). Appended last to their eventMappings; no condition, as the fight settles after the KO. %>
@@ -736,19 +1084,29 @@ end
     "bridge": {
       "type": "room_eh03_bridge", "door_sign": "Bridge",
       "connections": { "west": "captain_cabin", "east": "radio_room", "south": "mess" },
-      "lighting": {"mode": "on", "panels": false, "ambient": "#6c7294", "darkAmbient": "#424a6c", "lights": [{"x": 4.53, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 1.7, "y": 4.95, "color": "#ffd9a0", "radius": 85, "intensity": 0.7}, {"x": 2.2, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 7.8, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 5.2, "y": 7.6, "color": "#8ca4d8", "radius": 140, "intensity": 0.3, "switched": true}, {"x": 3.5, "y": 6.6, "color": "#8ca4d8", "radius": 60, "intensity": 0.4, "switched": true}, {"x": 8.5, "y": 5.3, "color": "#a0a898", "radius": 64, "intensity": 0.4, "switched": true}], "glow": [{"x": 3.56, "y": 1.75, "color": "#5cff9a", "radius": 18, "intensity": 0.6, "effect": "breathe"}, {"x": 6.4, "y": 1.75, "color": "#ffb060", "radius": 16, "intensity": 0.45}, {"x": 4.53, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 1.75, "y": 5.05, "color": "#ffd9a0", "radius": 30, "intensity": 0.25}, {"x": 3.0, "y": 1.7, "color": "#e8a860", "radius": 20, "intensity": 0.3}], "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[1.45, 0.68, 7.1, 0.65]]}},
+      "lighting": {"mode": "on", "panels": false, "ambient": "#6c7294", "darkAmbient": "#424a6c", "lights": [{"x": 4.53, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.6}, {"x": 1.7, "y": 4.95, "color": "#ffd9a0", "radius": 85, "intensity": 0.7}, {"x": 2.2, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 7.8, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 5.2, "y": 7.6, "color": "#8ca4d8", "radius": 140, "intensity": 0.3, "switched": true}, {"x": 3.5, "y": 6.6, "color": "#8ca4d8", "radius": 60, "intensity": 0.4, "switched": true}, {"x": 8.5, "y": 5.3, "color": "#a0a898", "radius": 64, "intensity": 0.4, "switched": true}], "glow": [{"x": 3.56, "y": 1.75, "color": "#5cff9a", "radius": 18, "intensity": 0.6, "effect": "breathe"}, {"x": 6.4, "y": 1.75, "color": "#ffb060", "radius": 16, "intensity": 0.45}, {"x": 4.53, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 5.34, "y": 1.66, "color": "#ff4030", "radius": 12, "intensity": 0.6}, {"x": 1.75, "y": 5.05, "color": "#ffd9a0", "radius": 30, "intensity": 0.25}, {"x": 3.0, "y": 1.7, "color": "#e8a860", "radius": 20, "intensity": 0.3}], "shimmer": {"color": "#c8d8f0", "alpha": 0.3, "rects": [[1.45, 0.68, 7.1, 0.65]]},
+        "variants": [
+          {"condition": "globalVars.s_sea_lost === true", "ambient": "#636988", "darkAmbient": "#3d4463", "fog": {"color": "#7890a8", "alpha": 0.3, "speed": 10, "direction": 170, "rects": [[1.45, 0.68, 7.1, 0.65]]}, "lights": [{"x": 4.53, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.85}, {"x": 5.34, "y": 1.66, "color": "#ff5a40", "radius": 120, "intensity": 0.85}, {"x": 1.7, "y": 4.95, "color": "#ffd9a0", "radius": 85, "intensity": 0.7}, {"x": 2.2, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 7.8, "y": 1.2, "color": "#6c86c0", "radius": 90, "intensity": 0.3}, {"x": 5.2, "y": 7.6, "color": "#8ca4d8", "radius": 140, "intensity": 0.3, "switched": true}, {"x": 3.5, "y": 6.6, "color": "#8ca4d8", "radius": 60, "intensity": 0.4, "switched": true}, {"x": 8.5, "y": 5.3, "color": "#a0a898", "radius": 64, "intensity": 0.4, "switched": true}]},
+          {"condition": "globalVars.s_sea_fog === true", "ambient": "#636988", "darkAmbient": "#3d4463", "fog": {"color": "#7890a8", "alpha": 0.3, "speed": 10, "direction": 170, "rects": [[1.45, 0.68, 7.1, 0.65]]}}
+        ]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('dev', 'Dev Raman', 'dev_raman', 5.5, 5.6)) %>,
+        <%= v_ko.call(v_crew.call('dev', 'Dev Raman', 'dev_raman', 5.5, 5.6, v_gifts['dev'])) %>,
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
           "eventMappings": [
-            { "eventPattern": "room_entered:foredeck", "condition": "globalVars.ship_grade !== '' && !globalVars.s_debrief_go", "onceOnly": true, "conversationMode": "phone-chat", "targetKnot": "foredeck_call", "ring": { "untilAnswered": true, "onMissed": "callback", "ringWhile": "!globalVars.s_debrief_go" } },
-<%# One sign-off reminder, the first time a crew member is dealt with (or all five have been searched). %>
-<% v_all_taken = v_s.map { |s| "globalVars.pq_#{s}_taken === true" }.join(' && ') %>
+<%# CS19A: the foredeck call comes after the bow lines (s_fore_seen, rows at the end of this list). This row is the fallback
+    for a deck where no line could be shown. s_fore_called keeps it to one ring per session; s_fore_heard (set in the call's
+    knot) lets a reload ring again if the call was never taken. %>
+<% v_fore_call = { 'conversationMode' => 'phone-chat', 'targetKnot' => 'foredeck_call', 'setGlobal' => { 's_fore_called' => true },
+                   'ring' => { 'untilAnswered' => true, 'onMissed' => 'callback', 'ringWhile' => '!globalVars.s_debrief_go' } }
+   v_fore_base = "globalVars.ship_grade !== '' && !globalVars.s_debrief_go && globalVars.s_fore_called !== true"
+   # After a reload s_fore_called may be left over from a ring that was never answered, so the reload rows read s_fore_heard.
+   v_fore_reload = "globalVars.ship_grade !== '' && !globalVars.s_debrief_go && globalVars.s_fore_heard !== true" %>
+            <%= { 'eventPattern' => 'room_entered:foredeck', 'condition' => v_fore_base, 'onceOnly' => true, 'delayMs' => 25000 }.merge(v_fore_call).to_json %>,
+<%# One sign-off reminder, the first time a crew member is dealt with. %>
             <%= v_s.flat_map { |s|
-              %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true'] } +
-                [["pq_#{s}_taken", "value === true && globalVars.s_signoff_told !== true && #{v_all_taken}"]] }.map { |g, condition|
+              %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true && globalVars.pq_last_bell !== true'] } }.map { |g, condition|
                 { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => condition, 'onceOnly' => true,
                   'sendTimedMessage' => { 'delay' => 4500, 'message' => "When you're done, the log's by the chart table." },
                   'setGlobal' => { 's_signoff_told' => true } }.to_json }.join(",\n            ") %>,
@@ -770,7 +1128,7 @@ end
             { "eventPattern": "game_loaded", "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true", "setGlobal": { "s_fight_hold": false } },
             { "eventPattern": "global_variable_changed:s_gun_warned", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and that's all you get. A shot accuses whoever you aim at, and any of the five in the room. Don't guess." } },
+              "sendTimedMessage": { "delay": 1000, "message": "That revolver has six rounds, and that's all you get. A shot accuses whoever you hit. Don't guess." } },
 <%# OB3: two one-off texts that used to be in the opening call. The water text comes once the opening on the quay has ended, or
     after it was closed early; waitUntilIdle holds it until no chat or minigame is open, so it never lands on the opening.
     No bottle can be taken anywhere aboard, so it is ahead of any. s_water_told keeps it to one across both rows and reloads. %>
@@ -805,7 +1163,59 @@ end
             { "eventPattern": "npc_ko:beatrix", "onceOnly": true, "setGlobal": { "s_down_beatrix": true } },
             { "eventPattern": "npc_ko:luis", "onceOnly": true, "setGlobal": { "s_down_luis": true } },
 <%# Kits: the copy of Kit's card counts only once it is saved (a cancelled copy screen leaves the choice). %>
-            { "eventPattern": "card_cloned", "condition": "data.cardId === '<%= v_kit_card %>' && globalVars.kit_card_copied !== true", "setGlobal": { "kit_card_copied": true } }
+            { "eventPattern": "card_cloned", "condition": "data.cardId === '<%= v_kit_card %>' && globalVars.kit_card_copied !== true", "setGlobal": { "kit_card_copied": true } },
+<%# Slice 5 (CS10D), appended last (check_mapping_index_drift): wrong techniques on the two break-in machines. The galley
+    tablet warns, then closes its remote way (the counter stays open). Joan's laptop has no keyboard and is her only way in,
+    so its row only warns and never threatens to close. %>
+            <%= [['galley_tablet', 'screen.tablet_screen', "That technique doesn't fit either. The galley tablet now asks for a password on its remote screen. You can still use it at the counter.",
+                  "That technique doesn't fit. The galley tablet has logged a failed attempt. One more and it will close this way in."]].flat_map { |pc, finding, shut_text, warn_text|
+                  base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_#{pc}_warned"
+                  [["#{base} === true", "lap_#{pc}_shut", shut_text], ["#{base} !== true", "lap_#{pc}_warned", warn_text]].map do |cond, flag, msg|
+                    { 'eventPattern' => "network_technique_refused:#{pc}.#{finding}", 'condition' => cond, 'onceOnly' => true,
+                      'setGlobal' => { flag => true },
+                      'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json
+                  end }.join(",\n            ") %>,
+            <%= { 'eventPattern' => 'network_technique_refused:joan_laptop.files.old_share',
+                  'condition' => "data.reason && data.reason.includes('wrong_') && globalVars.lap_joan_laptop_warned !== true", 'onceOnly' => true,
+                  'setGlobal' => { 'lap_joan_laptop_warned' => true },
+                  'sendTimedMessage' => { 'delay' => 500, 'message' => "That technique doesn't fit Joan's laptop. It doesn't lock anyone out, so try another card.",
+                                          'overMinigame' => true, 'urgent' => true } }.to_json %>,
+<%# Off Course (CS16), appended last (check_mapping_index_drift). The bar's first appearance (doom_shown fires once and not on a
+    reload), then one text per mark (doom_threshold:<id>, once per crossing). The plan's "fighting it since the quay" line is
+    left out: the captain's ink never says it. The klaxon sounds only in the four forward rooms. %>
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 0, "message": "See the new bar? That's how far off course we are." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 4500, "message": "Questions, break-ins, gunshots and fights all push us further." } },
+            { "eventPattern": "doom_shown", "onceOnly": true, "sendTimedMessage": { "delay": 9000, "message": "If it fills, the cult starts its rite early, ready or not." } },
+            { "eventPattern": "doom_threshold:haze", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Weather's turning. Go easy on the noise." } },
+            { "eventPattern": "doom_threshold:fog", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "Fog's down on the open deck. Keep a lamp in view if you go out." } },
+            { "eventPattern": "doom_threshold:lost", "onceOnly": true,
+              "actions": [ { "type": "play_sound", "sound": "klaxon", "volume": 0.3, "times": 2, "gapMs": 900, "inRooms": ["bridge", "captain_cabin", "radio_room", "mess"] } ],
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "The captain says we're well off our line now. Keep the noise down, or the rite starts early." } },
+<%# The evening starts when the quay chat closes, by its last line or by the X (every close emits conversation_closed).
+    Until s_evening_started is true the Off Course bar stays hidden (doom.showWhen). Kept last in the list. %>
+            { "eventPattern": "conversation_closed:handler_quay", "onceOnly": true, "setGlobal": { "s_evening_started": true } },
+<%# CS19A, appended last (check_mapping_index_drift): when the foredeck call rings. After the first bow line is seen, with time
+    for the rest; on an empty deck, soon after coming out; after a reload, with the deck already seen or not, if the call was
+    never taken (no onceOnly on game_loaded: a later reload may need it again). Every row is held by s_fore_called. %>
+            <%= [{ 'eventPattern' => 'global_variable_changed:s_fore_seen', 'condition' => "value === true && #{v_fore_base}", 'onceOnly' => true, 'delayMs' => 14000 },
+                 { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{v_fore_base} && globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0", 'onceOnly' => true, 'delayMs' => 5000 },
+                 { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_reload} && globalVars.s_fore_seen === true", 'delayMs' => 4000 },
+                 { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_reload} && globalVars.s_on_foredeck === true && globalVars.s_fore_seen !== true", 'delayMs' => 30000 }
+                ].map { |m| m.merge(v_fore_call).to_json }.join(",\n            ") %>,
+<%# CS23, appended last (check_mapping_index_drift): the sign-off reminder is stale once signed, so say the next step. No
+    waitUntilIdle: it must arrive while the GO FORWARD screen is up, not after it. %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true && globalVars.s_signoff_told === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 500, "message": "Log's signed. Press GO FORWARD. Closed that screen? Message me." } },
+<%# SB5, appended last (check_mapping_index_drift): the other three knock-outs, so a bow line (applyOnShow, v_fore_lines)
+    never comes from someone knocked out. Beatrix and Luis have theirs above. %>
+            { "eventPattern": "npc_ko:dev", "onceOnly": true, "setGlobal": { "s_down_dev": true } },
+            { "eventPattern": "npc_ko:joan", "onceOnly": true, "setGlobal": { "s_down_joan": true } },
+            { "eventPattern": "npc_ko:conor", "onceOnly": true, "setGlobal": { "s_down_conor": true } },
+<%# SH31, appended last (check_mapping_index_drift): once GO FORWARD opens the foredeck, say where it is and how to get there. %>
+            { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && globalVars.s_on_foredeck !== true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "waitUntilIdle": true, "message": "The foredeck's open. From the bridge go south to the mess, out of its east door and across the open deck." } }
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
@@ -847,7 +1257,7 @@ end
               "observations": <%= "The captain's master card. #{v_sleeve}".to_json %> },
             { "type": "notes", "id": "captain_login", "name": "Ship login", "takeable": true, "readable": true, "withholdTextUntilGiven": true,
               "noticeStyle": "paper", "observations": "The login the captain gave you.",
-              "text": <%= "Ship login, bridge, engine, mess and sat-link PCs: #{v_ship_login}".to_json %> }
+              "text": <%= "Ship login, bridge and engine PCs: #{v_ship_login}".to_json %> }
           ] }
       ],
       "objects": <%= v_objs['captain_cabin'].to_json %>
@@ -857,26 +1267,43 @@ end
       "connections": { "west": "bridge" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62707e", "darkAmbient": "#424a62", "lights": [{"x": 3.2, "y": 2.6, "color": "#ffcf90", "radius": 100, "intensity": 0.8}, {"x": 6.7, "y": 2.3, "color": "#68d098", "radius": 70, "intensity": 0.45}, {"x": 8.2, "y": 4.2, "color": "#ffd9a0", "radius": 80, "intensity": 0.6, "switched": true}, {"x": 1.8, "y": 3.9, "color": "#ffb070", "radius": 70, "intensity": 0.4, "switched": true}, {"x": 5.0, "y": 4.6, "color": "#8ca4d8", "radius": 120, "intensity": 0.25, "switched": true}], "glow": [{"x": 3.2, "y": 1.9, "color": "#d8b878", "radius": 34, "intensity": 0.26}, {"x": 6.65, "y": 2.0, "color": "#60c890", "radius": 26, "intensity": 0.3}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 5.0, 3.3)) %>,
-<%# Laptop slice: the shared crew sign-in on the sat-link terminal and the autopilot PC. No person; never sent to the browser. %>
+        <%= v_ko.call(v_crew.call('conor', 'Conor Devlin', 'conor_devlin', 4.3, 3.5, v_gifts['conor'])) %>,
+<%# Laptop slice: the shared crew sign-in on the sat-link terminal (its own dealt word, clue slice 2), and the bridge watch
+    sign-in on the autopilot PC (the ship login). No person; never sent to the browser. %>
         { "id": "ship_watch", "displayName": "Ship crew", "npcType": "person", "accountOnly": true, "staff": true,
-          "creds": { "username": "ormecrew", "password": <%= v_ship_login.to_json %> } }
+          "creds": { "username": "ormecrew", "password": <%= v_satlink_login.to_json %> } },
+        { "id": "bridge_watch", "displayName": "Bridge watch", "npcType": "person", "accountOnly": true, "staff": true,
+          "creds": { "username": "ormebridge", "password": <%= v_ship_login.to_json %> } }
       ],
       "objects": <%= v_objs['radio_room'].to_json %>
     },
     "mess": {
       "type": "room_eh03e_mess", "door_sign": "Mess",
       "connections": { "north": "bridge", "south": "crew_corridor", "east": "open_deck" },
-      "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#4c506c", "lights": [{"x": 5.5, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 11.19, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 4.69, "y": 2.06, "color": "#ffe0b4", "radius": 90, "intensity": 0.55}, {"x": 5.88, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 13.44, "y": 7.25, "color": "#e8a868", "radius": 90, "intensity": 0.4, "switched": true}, {"x": 4.06, "y": 7.0, "color": "#8ca4d8", "radius": 100, "intensity": 0.35, "switched": true}, {"x": 9.38, "y": 7.38, "color": "#8ca4d8", "radius": 110, "intensity": 0.32, "switched": true}], "glow": [{"x": 5.88, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}]},
+      "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#4c506c", "lights": [{"x": 5.5, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 11.19, "y": 4.69, "color": "#ffbc70", "radius": 135, "intensity": 0.95}, {"x": 4.69, "y": 2.06, "color": "#ffe0b4", "radius": 90, "intensity": 0.55}, {"x": 5.88, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#6c86c0", "radius": 60, "intensity": 0.3}, {"x": 13.44, "y": 7.25, "color": "#e8a868", "radius": 90, "intensity": 0.4, "switched": true}, {"x": 4.06, "y": 7.0, "color": "#8ca4d8", "radius": 100, "intensity": 0.35, "switched": true}, {"x": 9.38, "y": 7.38, "color": "#8ca4d8", "radius": 110, "intensity": 0.32, "switched": true}], "glow": [{"x": 5.88, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}, {"x": 10.19, "y": 1.06, "color": "#7890c0", "radius": 16, "intensity": 0.3}],
+        "variants": [
+          {"condition": "globalVars.s_sea_lost === true", "ambient": "#5a5d74", "darkAmbient": "#464a63"},
+          {"condition": "globalVars.s_sea_fog === true", "ambient": "#5a5d74", "darkAmbient": "#464a63"},
+          {"condition": "globalVars.s_sea_haze === true", "ambient": "#5e6179", "darkAmbient": "#494d68"}
+        ]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 3.4)) %>,
-        <%= v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6)) %>,
+<%# Slice 5 (CS10D): Luis signs in to the galley tablet on the galley account and has the sign-in stuck on it (writesDown):
+    the server sends that note only at the tablet's keyboard. %>
+        <%= v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 3.4, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
+              n.merge('creds' => (n['creds'] || {}).merge('username' => 'galley', 'password' => v_galley_login),
+                      'habits' => (n['habits'] || {}).merge('writesDown' => true)) }) %>,
+        <%= v_ko.call(v_crew.call('beatrix', 'Beatrix Lund', 'beatrix_lund', 8.5, 4.6, v_gifts['beatrix'])) %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.7, "y": 4.6 },
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
           "voice": <%= v_voice.fetch('kit_barlow').to_json %>,
           "storyPath": <%= v_ink.call('kit').to_json %>, "currentKnot": "start", "nonCombatant": true,
 <%# Kits: the con artist's use. Kit's own card opens only the engine room; a copier copies it in talk (s_kit.ink). %>
           "creds": { "card": { "card_id": <%= v_kit_card.to_json %>, "name": "Engine room card" } }, "staff": false,
+<%# Off Course (CS16): Kit remarks on the haze once, heard only by a player in the mess (barkInRoomOnly drops it elsewhere). %>
+          "eventMappings": [
+            { "eventPattern": "doom_threshold:haze", "onceOnly": true, "barkInRoomOnly": true,
+              "bark": "There's haze coming in. She's drifting more than she should." }
+          ],
           "itemsHeld": [
             { "type": "key", "id": "cabinet_key", "opens_lock": "cabinet_key", "name": "Key cabinet key", "takeable": true,
               "keyPins": <%= v_cabinet_pins.to_json %>, "observations": "A small key on a tag: CAPTAIN'S KEY CABINET." }
@@ -886,18 +1313,24 @@ end
     },
     "engine_control": {
       "type": "room_eh03c_engine", "door_sign": "Engine Control",
-      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>],
+      "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>, <%= v_steward_card.to_json %>],
       "connections": { "east": "crew_corridor" },
       "lighting": {"mode": "on", "panels": false, "ambient": "#62657e", "darkAmbient": "#484c66", "lights": [{"x": 5.0, "y": 3.0, "color": "#ffbc70", "radius": 130, "intensity": 0.75, "switched": true}, {"x": 5.0, "y": 6.38, "color": "#e8b080", "radius": 125, "intensity": 0.75, "switched": true}, {"x": 8.25, "y": 1.25, "color": "#ff5a48", "radius": 80, "intensity": 0.4}, {"x": 1.75, "y": 8.19, "color": "#ffbc70", "radius": 80, "intensity": 0.45, "switched": true}, {"x": 5.0, "y": 9.06, "color": "#8ca4d8", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 1.81, "y": 4.38, "color": "#8ca4d8", "radius": 70, "intensity": 0.25, "switched": true}, {"x": 4.6, "y": 2.0, "color": "#a8d8a0", "radius": 75, "intensity": 0.4}], "glow": [{"x": 3.25, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.6}, {"x": 3.88, "y": 1.56, "color": "#ffc060", "radius": 9, "intensity": 0.5}, {"x": 4.81, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.7}, {"x": 5.25, "y": 1.75, "color": "#70e090", "radius": 8, "intensity": 0.6}, {"x": 5.75, "y": 1.94, "color": "#ff6850", "radius": 8, "intensity": 0.7}, {"x": 8.0, "y": 0.94, "color": "#e06050", "radius": 24, "intensity": 0.2}]},
       "npcs": [
-        <%= v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 3.5, 4.0)) %>
+        <%= v_ko.call(v_crew.call('joan', 'Joan Kettering', 'joan_kettering', 3.5, 4.0, v_gifts['joan'])) %>,
+<%# Slice 5 (CS10D): the account on Joan's laptop. No person; never sent to the browser; its password is written nowhere. %>
+        { "id": "engine_laptop", "displayName": "Engine laptop", "npcType": "person", "accountOnly": true, "staff": true,
+          "creds": { "username": "jkettering", "password": <%= v_joan_login.to_json %> } }
       ],
       "objects": <%= v_objs['engine_control'].to_json %>
     },
     "crew_corridor": {
       "type": "room_eh03c_corridor", "door_sign": "Crew corridor",
       "connections": { "north": "mess", "west": "engine_control", "south": ["cabin_dev", "cabin_joan", "cabin_conor", "cabin_luis", "cabin_beatrix"] },
-      "lighting": {"mode": "on", "panels": false, "ambient": "#868aa4", "darkAmbient": "#40445e", "emitters": {"eh03c_corridor_lamp": [{"radius": 26, "intensity": 0.3}]}, "lights": [{"x": 4.25, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 11.12, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 17.0, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 23.38, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 1.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 7.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 12.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 18.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 23.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 1.5, "y": 2.19, "color": "#6c86c0", "radius": 80, "intensity": 0.3, "switched": true}, {"x": 7.81, "y": 2.81, "color": "#a89888", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 14.38, "y": 2.81, "color": "#8890b0", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 20.31, "y": 2.81, "color": "#8890b0", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 0.5, "y": 2.5, "color": "#ff5a48", "radius": 56, "intensity": 0.35, "switched": true}], "glow": [{"x": 4.25, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 11.12, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 17.0, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 23.38, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 7.5, "y": 1.19, "color": "#e8a860", "radius": 22, "intensity": 0.35}, {"x": 17.94, "y": 1.19, "color": "#70b080", "radius": 10, "intensity": 0.5}]},
+      "lighting": {"mode": "on", "panels": false, "ambient": "#868aa4", "darkAmbient": "#40445e", "emitters": {"eh03c_corridor_lamp": [{"radius": 26, "intensity": 0.3}]}, "lights": [{"x": 4.25, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 11.12, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 17.0, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 23.38, "y": 2.75, "color": "#ffbc70", "radius": 100, "intensity": 0.34}, {"x": 1.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 7.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 12.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 18.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 23.5, "y": 4.69, "color": "#e8a868", "radius": 56, "intensity": 0.5, "switched": true}, {"x": 1.5, "y": 2.19, "color": "#6c86c0", "radius": 80, "intensity": 0.3, "switched": true}, {"x": 7.81, "y": 2.81, "color": "#a89888", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 14.38, "y": 2.81, "color": "#8890b0", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 20.31, "y": 2.81, "color": "#8890b0", "radius": 110, "intensity": 0.3, "switched": true}, {"x": 0.5, "y": 2.5, "color": "#ff5a48", "radius": 56, "intensity": 0.35, "switched": true}], "glow": [{"x": 4.25, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 11.12, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 17.0, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 23.38, "y": 1.06, "color": "#ffb460", "radius": 12, "intensity": 0.16}, {"x": 7.5, "y": 1.19, "color": "#e8a860", "radius": 22, "intensity": 0.35}, {"x": 17.94, "y": 1.19, "color": "#70b080", "radius": 10, "intensity": 0.5}],
+        "variants": [
+          {"condition": "globalVars.s_sea_lost === true", "ambient": "#767990", "darkAmbient": "#383c53"}
+        ]},
       "objects": []
     },
 <%# The five cabins, one footlocker each (v_objs). Door signs name whose cabin it is, as the record places do. %>
@@ -912,7 +1345,8 @@ end
     "cabin_<%= s %>": {
       "type": "room_eh03f_<%= s %>", "door_sign": <%= "#{v_first[s]}'s cabin".to_json %>,
       "connections": { "north": "crew_corridor" },
-      "lighting": <%= v_cabin_light.fetch(s).to_json %>,
+<%# Off Course, lost mark: the five cabins share one ambient (#5a6082 / #424866), so one stepped variant (x0.88) for all. %>
+      "lighting": <%= v_cabin_light.fetch(s).merge('variants' => [{ 'condition' => 'globalVars.s_sea_lost === true', 'ambient' => '#4f5472', 'darkAmbient' => '#3a3f5a' }]).to_json %>,
       "objects": <%= v_objs["cabin_#{s}"].to_json %>
     },
 <% end %>
@@ -921,17 +1355,23 @@ end
       "type": "room_eh03_open_deck", "door_sign": "Open deck",
       "outdoor": { "openSides": ["south"] },
       "wallTop": { "material": "plank", "tint": "#8c9aa2" },
-      "lighting": {"mode": "on", "ambient": "#6c7294", "darkAmbient": "#4a5274", "panels": false, "lights": [{"x": 5.94, "y": 2.06, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 1.44, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 14.56, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 3.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 11.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 8, "y": 6, "color": "#7f98c0", "radius": 190, "intensity": 0.22}], "fog": {"color": "#7890a8", "alpha": 0.2, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[0, 9.1, 16, 0.9], [3.9, 5.5, 1.6, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 0, "y": 9.1, "w": 16, "h": 0.9, "tint": "#4a5668"}]}, "rain": {"intensity": 0.7, "spray": true}}},
+      "lighting": {"mode": "on", "ambient": "#6c7294", "darkAmbient": "#4a5274", "panels": false, "lights": [{"x": 5.94, "y": 2.06, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 1.44, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 14.56, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 3.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 11.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 8, "y": 6, "color": "#7f98c0", "radius": 190, "intensity": 0.22}], "fog": {"color": "#7890a8", "alpha": 0.2, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[0, 9.1, 16, 0.9], [3.9, 5.5, 1.6, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 0, "y": 9.1, "w": 16, "h": 0.9, "tint": "#4a5668"}]}, "rain": {"intensity": 0.7, "spray": true}},
+        "variants": [
+          {"condition": "globalVars.s_sea_lost === true", "fog": {"color": "#7890a8", "alpha": 0.38, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}},
+          {"condition": "globalVars.s_sea_fog === true", "fog": {"color": "#7890a8", "alpha": 0.38, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}},
+          {"condition": "globalVars.s_sea_haze === true", "fog": {"color": "#7890a8", "alpha": 0.28, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}}
+        ]},
       "connections": { "west": "mess", "east": "foredeck" },
       "npcs": [],
-      "objects": []
+      "objects": <%= v_objs['open_deck'].to_json %>
     },
     "foredeck": {
       "type": "room_eh03d_foredeck", "door_sign": "Foredeck",
       "outdoor": { "openSides": ["north", "east", "south"] },
       "lighting": {"mode": "on", "ambient": "#8a92b4", "darkAmbient": "#58618a", "panels": false, "lights": [{"x": 2.1, "y": 3.6, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 17.4, "y": 2.4, "color": "#ffd9a0", "radius": 190, "intensity": 0.75}, {"x": 7.7, "y": 15.9, "color": "#ffb45c", "radius": 90, "intensity": 0.7}, {"x": 10, "y": 9, "color": "#a8c0ff", "radius": 260, "intensity": 0.22}], "glow": [{"x": 1.53, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 2.62, "y": 4.4, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 17.0, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 18.06, "y": 3.1, "color": "#ffe2a8", "radius": 14, "intensity": 0.8}, {"x": 7.75, "y": 15.9, "color": "#ffb45c", "radius": 14, "intensity": 0.7, "effect": "fire"}], "fog": {"color": "#9ab0cc", "alpha": 0.26, "speed": 9, "direction": 165, "rects": [[0, 0, 20, 2], [19, 0, 1, 18], [0, 17, 20, 1]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[1, 0, 19, 1], [19.3, 2, 0.7, 15], [0, 17.3, 20, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 1, "y": 0, "w": 19, "h": 1, "tint": "#4a5668"}, {"x": 19.2, "y": 2, "w": 0.8, "h": 15, "tint": "#4a5668"}, {"x": 0, "y": 17.2, "w": 20, "h": 0.8, "tint": "#4a5668"}]}}},
-      "locked": true, "lockType": "password", "requires": <%= v_foredeck.to_json %>,
-      "lockedHint": "The foredeck door is shut until the log is signed and you go below.",
+      "locked": true, "lockType": "story",
+      "npcUnlockRequires": { "serverGlobal": { "name": "pq_finale", "equals": true } },
+      "lockedHint": "No key or card opens this door. Sign off the night's log on the bridge, then press GO FORWARD. Signed it already? Message your Handler for GO FORWARD.",
       "connections": { "west": "open_deck" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
@@ -948,7 +1388,8 @@ end
 v_sprite = { 'dev' => 'dev_raman', 'joan' => 'joan_kettering', 'conor' => 'conor_devlin', 'luis' => 'luis_ferreira', 'beatrix' => 'beatrix_lund' }
 v_b_gone = %w[beaten wronged helped].map { |k| "globalVars.pq_beatrix_#{k} === true" }
 v_fore = [1, 2].map do |n|
-  cond = "globalVars.ship_grade !== ''" + (n == 2 ? " && globalVars.ship_grade !== 'best'" : '')
+  cond = "globalVars.ship_grade !== '' && globalVars.ship_grade !== 'best'" # best: nothing came up
+  cond += " && globalVars.ship_grade !== 'middle'" if n == 2 # middle: one thing came up, as the closing card says
   patrol = n == 2 ? { 'patrol' => { 'enabled' => true, 'speed' => 40, 'waypointMode' => 'sequential',
                                      'waypoints' => [{ 'x' => 11.5, 'y' => 10.5, 'dwellTime' => 1500 }, { 'x' => 11.5, 'y' => 5.5, 'dwellTime' => 6000 }] } } : {}
   { 'id' => "s_deep_#{n}", 'displayName' => 'Figure at the bow', 'npcType' => 'person',
@@ -958,31 +1399,56 @@ v_fore = [1, 2].map do |n|
     'behavior' => { 'initiallyHidden' => true }.merge(patrol),
     'eventMappings' => [{ 'eventPattern' => 'global_variable_changed:ship_grade', 'condition' => cond, 'setVisible' => true }] + v_shown.call(cond) }
 end
-# pq_<s>_helped is a hand-in to a cultist only (deduction_quests.rb): those stand out at the bow with their won speech.
+# Every cultist still free stands out at the bow with their won speech (CS19A): ship_lost_ids is wronged + standing + altar
+# (deduction_accusation.rb), so in it and not wronged is a cultist nobody put down, a keepsake hand-in (pq_<s>_helped) included.
+# Beatrix keeps the hand-in gate here: beatrix_bow_twist shows a free Beatrix who was never handed anything.
+v_bow_cond = lambda do |s|
+  s == 'beatrix' ? 'globalVars.pq_beatrix_helped === true' : "globalVars.ship_lost_ids.includes('#{s}') && globalVars.pq_#{s}_wronged !== true"
+end
 v_fore += v_s.each_with_index.map do |s, i|
-  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 14.0, 5.0 + 1.5 * i, "globalVars.pq_#{s}_helped === true", "s_#{s}_forward")
+  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 14.0, 5.0 + 1.5 * i, v_bow_cond.call(s), "s_#{s}_forward")
+       .merge('itemsHeld' => v_gifts[s]) # the shared ink names the gift; same id and gate as indoors
 end
 # A1: an innocent the player helped (handed in, never revealed) stands back by the door, away from the bow, with a thank-you.
 v_fore += v_s.each_with_index.map do |s, i|
   v_bow.call("#{s}_bow_helped", v_full[s], v_sprite[s], v_ink.call(s), 'helped_bow', 6.5, 6.0 + 1.4 * i,
              "globalVars.pq_#{s}_handed === true && globalVars.pq_#{s}_revealed !== true", "s_#{s}_forward")
+       .merge('itemsHeld' => v_gifts[s])
 end
 # A1: the twist figure is Beatrix only when she is one of them and still free (in ship_lost_ids, neither wronged nor handed in);
 # an innocent Beatrix is never shown as something else. Otherwise the captain says the line.
 v_b_free = "globalVars.ship_lost_ids.includes('beatrix')"
 v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 12.0, 4.4,
                      ([v_b_free] + v_b_gone.map { |c| c.sub('=== true', '!== true') }).join(' && '), 's_beatrix_forward')
+          .merge('itemsHeld' => v_gifts['beatrix'])
 v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 12.0, 4.4, v_b_gone[0])
 # One row per way Beatrix can be away from the bow (mapping conditions take && only).
-v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call(c) }
+v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call("#{c} && globalVars.ship_grade !== 'best'") }
 v_fore << v_cap
+# CS19A: each cultist at the bow says one line as the player comes out, in crew order, so the player sees who is there.
+# Appended after the show row (index drift). applyOnShow: s_fore_seen is set only once a line has been seen, and it rings
+# the handler (handler mappings). onceOnly is saved, so a reload never plays a line twice.
+v_fore_lines = { 'dev' => "I steered her right over it, like I promised. It'll know who brought her.",
+                 'joan' => "I kept the engines turning for it all night. It'll be glad of me.",
+                 'conor' => "Nobody got a warning out on my radio. It'll remember that.",
+                 'luis' => "I kept the crew fed and quiet all night, the way it wanted.",
+                 'beatrix' => "There it is, dear. I said it would come up for us." }
+v_fore.each do |n|
+  s = n['id'][/\A(\w+?)_bow(?:_twist)?\z/, 1]
+  next unless v_fore_lines.key?(s)
+
+  # SB5: never from someone knocked out (s_down_<s>, set by the handler's npc_ko rows).
+  n['eventMappings'] << { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{n['eventMappings'][0]['condition']} && globalVars.s_down_#{s} !== true", 'onceOnly' => true,
+                          'barkDelay' => 1500 + 3000 * v_s.index(s), 'bark' => v_fore_lines[s], 'applyOnShow' => true,
+                          'setGlobal' => { 's_fore_seen' => true } }
+end
 %>
       "npcs": <%= JSON.pretty_generate(v_fore) %>,
       "objects": []
     }
   },
 
-  "creditsTheme": "cyber",
+  "creditsTheme": "eldritch",
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "Dead Reckoning",
   "creditsOverlay": { "name": "Eldritch Hacker: Cthulhu Below", "operation": "DEAD RECKONING", "ticker": ["NIGHT CROSSING", "OFF COURSE", "NO BOTTOM FOUND"] },
@@ -1000,20 +1466,32 @@ v_fore << v_cap
         "disableClose": true, "fade": true, "headerText": "DEAD RECKONING // DEBRIEF", "statusText": "CASE CLOSED",
         "closingCard": {
           "lines": [
-            { "text": "Morning at sea. The ship is back on her course. Far up at the bow, one figure still stands where it stood all night.", "condition": "globalVars.ship_grade === 'best'" },
-            { "text": "Morning at sea. The ship is still afloat. Two things came up over the bow in the night, and they are still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
-            { "text": "Morning at sea. The ship is still afloat, and nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
+            { "text": "Morning at sea. The ship is back on her course, and the foredeck is empty.", "condition": "globalVars.ship_grade === 'best'" },
+            { "text": "Morning at sea. The ship is still afloat. Something came up over the bow in the night, and it is still on deck.", "condition": "globalVars.ship_grade === 'middle'" },
+            { "text": "Morning at sea. The ship is still afloat. Two things came up over the bow in the night, and nobody aboard will go out on the foredeck now.", "condition": "globalVars.ship_grade === 'full'" },
             { "text": "Morning at sea. The ship has stopped over the spot. No bottom found.", "condition": "globalVars.ship_grade === 'fed'" },
-            { "text": "You hurt one innocent person.", "condition": "globalVars.s_wronged_n === 1" },
-            { "text": "You hurt two innocent people.", "condition": "globalVars.s_wronged_n === 2" },
-            { "text": "You hurt three or more innocent people.", "condition": "globalVars.s_wronged_n >= 3" },
-            { "text": "One cultist is still free aboard.", "condition": "globalVars.s_standing_n === 1" },
-            { "text": "At least two cultists are still free aboard.", "condition": "globalVars.s_standing_n >= 2" },
-<%# One line per cultist whose errand the player did: pq_<s>_helped is that hand-in only (deduction_quests.rb). %>
-<% { 'dev' => 'He', 'joan' => 'She', 'conor' => 'He', 'luis' => 'He', 'beatrix' => 'She' }.each do |s, pron| %>
-            { "text": <%= "You did #{v_first[s]}'s errand. #{pron} was one of them.".to_json %>, "condition": "globalVars.pq_<%= s %>_helped === true" },
-<% end %>
-            { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." }
+<%# CS20: why the night ended so, one sentence from the finale counts (deduction_accusation.rb: lost = wronged + standing +
+    altar; s_wronged_n is capped at 3 and s_standing_n at 2, so a count of 2 reads "more than one"). Best has none of the
+    three, so every cultist was put down and nobody else. One row per mix, each true only for its own mix. The member
+    credits name who got a keepsake, so the card no longer lists them one by one. %>
+            { "text": "You put down every cultist and nobody else.", "condition": "globalVars.ship_grade === 'best'" },
+<%# CS22: with no cultist stopped that is the reason, whatever else went wrong. The worst ending keeps its own rows. %>
+            { "text": "You didn't stop a single cultist.", "condition": "globalVars.s_none_stopped === true && globalVars.ship_grade !== 'fed'" },
+<% v_why ={ 's_wronged_n' => ['put down somebody who had done nothing', 'put down people who had done nothing'],
+             's_standing_n' => ['left a cultist free', 'left more than one cultist free'],
+             's_altar_n' => ['gave a cultist the keepsake they were after', 'gave cultists the keepsakes they were after'] }
+   v_why_rows = [0, 1, 2].product([0, 1, 2], [0, 1, 2]).reject { |mix| mix.sum.zero? }.map do |mix|
+     parts = v_why.keys.zip(mix).reject { |_k, n| n.zero? }
+     words = parts.map { |k, n| v_why.fetch(k)[n - 1] }
+     said = words.size == 1 ? words[0] : "#{words[0..-2].join(', ')} and #{words[-1]}"
+     cond = v_why.keys.zip(mix).map { |k, n| n == 2 ? "globalVars.#{k} >= 2" : "globalVars.#{k} === #{n}" }.join(' && ')
+     { 'text' => "You fell short because you #{said}.", 'condition' => "#{cond} && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" }.to_json
+   end %>
+            <%= v_why_rows.join(",\n            ") %>,
+            { "text": "You didn't put anyone down.", "condition": "<%= %w[dev joan conor luis beatrix].map { |s| "globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }.join(' && ') %> && (globalVars.s_none_stopped !== true || globalVars.ship_grade === 'fed')" },
+            { "text": "SAFETYNET has filed it as a navigation error in poor visibility. The crew have been reminded to check the autopilot." },
+<%# SH32 (owner point 3): one line, as the card already reaches 4 lines (grade, reason, "didn't put anyone down", SAFETYNET). %>
+            { "text": "Play again and you'll get a new mystery to solve. Or go on to the next mission." }
           ]
         },
         "credits": [
@@ -1024,21 +1502,76 @@ v_fore << v_cap
     ]
   },
 
+<%# ===== Off Course (METER_PLAN_eh03_V3, B1 and B6): noise has a price the player can see. No drift: a quiet player %>
+<%# never fills it. Every source but seen_fight is server-run (askCost, breakInCost, shot noise, accusation.onLost, %>
+<%# earlyCatch). A full bar opens the rite (no X); it is never a loss. Bands hold 8 characters. The marks latch %>
+<%# s_sea_haze, s_sea_fog and s_sea_lost for the room lighting variants (B3). showWhen is set when the quay chat closes (B4). %>
+  "doom": {
+    "label": "Off Course",
+    "description": "How far the ship has drifted off her course. Noise pushes her further.",
+    "style": "tide",
+    "max": 100,
+    "start": 20,
+    "showWhen": "s_evening_started",
+    "hideLabelsUntilNear": false,
+    "display": { "format": "band", "bands": [
+      { "from": 0, "label": "On line" }, { "from": 35, "label": "Drifting" }, { "from": 55, "label": "Fogbound" },
+      { "from": 80, "label": "Lost" }, { "from": 100, "label": "Muster" }
+    ] },
+    "strings": { "riseTitle": "Further off course", "fallTitle": "Back towards our line", "summedTitle": "{title}", "cardNext": "Next: {threshold}" },
+    "riteStrings": { "title": "ALL HANDS", "tide": "Course: <readout>", "why": "What's moved our course",
+                     "noCauses": "Nothing you did pushed us off course.", "start": "Already off course when you came aboard.",
+                     "go": "GO FORWARD", "below": "Any cultist you haven't caught will be waiting on the foredeck.",
+                     "early": "We're too far off our line. The rite has started early." },
+    "sources": {
+      "ask_noticed": { "amount": 2, "repeat": 15, "reason": "The crew noticed your questions.", "toast": false },
+      "break_in": { "amount": 4, "repeat": 5, "reason": "Break-ins get noticed." },
+      "seen_fight": { "amount": 3, "repeat": 3, "reason": "The crew saw you fight.", "toast": false },
+      "shot_noise": { "amount": 4, "repeat": 6, "reason": "The shot carried across the water." },
+      "lost_fight": { "amount": 5, "repeat": 3, "reason": "Word got round that you lost a fight." },
+      "early_catch": { "amount": -4, "repeat": 5, "reason": "Proved and stopped." }
+    },
+    "witness": { "source": "seen_fight", "line": "Someone saw that. Word goes round the ship." },
+    "thresholds": [
+      { "id": "haze", "at": 35, "label": "Drifting", "icon": "eye", "toast": "Haze is coming in.",
+        "actions": [ { "type": "set_global", "key": "s_sea_haze", "value": true }, { "type": "lighting_dip", "level": 0.85, "ms": 1200 } ] },
+      { "id": "fog", "at": 55, "label": "Fogbound", "icon": "eye", "toast": "Fog's come down.",
+        "actions": [ { "type": "set_global", "key": "s_sea_fog", "value": true }, { "type": "lighting_dip", "level": 0.7, "ms": 1600 } ] },
+      { "id": "lost", "at": 80, "label": "Lost", "icon": "alarm", "toast": "We're well off our line.",
+        "actions": [ { "type": "set_global", "key": "s_sea_lost", "value": true }, { "type": "lighting_dip", "level": 0.5, "ms": 1600 } ] },
+<%# Must sit at max (DB22). No trigger: open_rite defaults to the tide, so the rite screen opens with no X; GO FORWARD %>
+<%# stamps the finale as signing the log would. %>
+      { "id": "rite", "at": 100, "label": "Muster", "icon": "door", "toast": "All hands forward.",
+        "actions": [ { "type": "open_rite" } ] }
+    ]
+  },
+
+<%# Out on the foredeck the objective line names the handler's call, whatever else is left open. %>
+  "objectivesFocus": [
+    { "condition": "globalVars.s_on_foredeck === true && globalVars.s_debrief_go !== true", "title": "Open your phone for the debrief" }
+  ],
   "objectives": [
-    { "aimId": "s_watch", "title": "The night watch", "description": "Decide who is changing the course, then sign off the night.", "status": "active", "order": 1,
+<%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
+    { "aimId": "s_watch", "title": "The night watch", "description": "Decide who answers to the sea, then sign off the night.", "status": "active", "order": 1, "scored": false,
       "tasks": [
-        { "taskId": "s_talk_captain", "title": "If you need help, ask the captain (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false },
-        { "taskId": "s_find_changer", "title": "Stop anyone you're sure is changing the course", "type": "manual", "status": "active", "optional": true, "endingCheck": false },
-        { "taskId": "s_sign_off", "title": "Sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "onComplete": { "unlockTask": "s_go_below" } },
-        { "taskId": "s_go_below", "title": "Go below (your handler's messages)", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (captain's cabin)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
+        { "taskId": "s_find_changer", "title": "Before you sign: stop anyone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
+        { "taskId": "s_sign_off", "title": "When you're sure, sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
+        { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your Handler)", "type": "manual", "status": "locked", "scored": false }
       ] },
-    { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2,
+    { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "s_reach_foredeck", "title": "Go out to the foredeck (through the mess)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "onComplete": { "unlockTask": "s_take_debrief" } },
-        { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked" }
-      ] }
+        { "taskId": "s_reach_foredeck", "title": "Go to the foredeck (out of the mess's east door, across the open deck)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_take_debrief" } },
+        { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false }
+      ] },
+    { "aimId": "s_verdicts", "title": "Judge each of the five", "description": "Your calls on the five, made before the log is signed.", "status": "active", "order": 3, "scored": false,
+      "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "s_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' } }) %> },
+    { "aimId": "s_all_cultists", "title": "Stop every cultist, hurt nobody else", "description": "Every cultist put down, nobody else.", "status": "active", "order": 4,
+      "tasks": [ { "taskId": "s_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
+    { "aimId": "s_hold_course", "title": "Stop the rite", "description": "Sign off the night with the rite stopped.", "status": "active", "order": 5,
+      "tasks": [ { "taskId": "s_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] }
   ],
   "triggers": [
 <%# Aims complete through triggers, as eh02 does. %>
@@ -1063,6 +1596,16 @@ v_fore << v_cap
     { "id": "t_s_foredeck", "on": "room_entered:foredeck", "once": true,
       "actions": [ { "type": "set_global", "key": "s_on_foredeck", "value": true },
         { "type": "complete_task", "taskId": "s_go_below" },
+<%# CS19A: the ship's fate as a toast on the way out, once (the trigger is once). These are the only narrator words about the
+    ship: the handler's foredeck_call no longer has them. The empty-deck line comes when no cultist is left standing or at the altar. %>
+<% { 'best' => "The swell drops away. Under the keel there's only deep water again.",
+     'middle' => 'The sea floor is coming up under the keel, and it has streets on it. Something has climbed over the bow.',
+     'full' => 'The sea floor is right under the keel, and it has streets on it. Two things have climbed over the bow.',
+     'fed' => 'The engines have stopped. The ship sits dead over the spot, and two things have climbed over the bow.' }.each do |grade, text| %>
+        { "type": "hint", "title": "", "message": <%= text.to_json %>, "condition": "globalVars.ship_grade === '<%= grade %>'" },
+<% end %>
+        { "type": "hint", "title": "", "message": "No cultist made it out here. Every one of them was stopped.",
+          "condition": "globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0" },
 <%# Beatrix leaves the mess only through the relay of whichever foredeck figure of hers shows (v_bow): an innocent Beatrix the player never helped stays put. %>
 <% %w[dev joan conor luis].each do |s| %>
         { "type": "set_global", "key": "s_<%= s %>_forward", "value": true, "condition": "globalVars.pq_<%= s %>_helped === true" },
@@ -1083,9 +1626,6 @@ v_fore << v_cap
       "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true || globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true",
       "actions": [ { "type": "set_global", "key": "s_fight_hold", "value": false } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
-      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
-<%# Route triggers: each fires when the record is read (non-takeable slips send item_picked_up with onRead); joan_logbook on pick-up. %>
-<%= v_slips.keys.map { |id| JSON.generate({ 'id' => "t_s_#{id}", 'on' => 'item_picked_up:notes', 'where' => { 'itemId' => id }, 'once' => true,
-                                            'actions' => [{ 'type' => 'grant_fact', 'fact' => "#{v_slips[id][0]}_#{v_slips[id][1].downcase}" }] }) }.join(",\n    ") %>
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ] }
   ]
 }

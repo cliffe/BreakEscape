@@ -26,6 +26,15 @@ VAR hk_18_heard = false
 VAR hk_staff_heard = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
+// The storm (scenario globals). doom_threshold_rain is set at 35, doom_threshold_squall at 55 (Zadok goes home then).
+// One storm line per mark, said once. Her 35 line is either the windows (Zadok has told the player himself) or
+// Zadok's warning passed on; a text-only bark of the warning (scenario eventMapping) sets v_hk_rain_said when shown,
+// so it is never said twice. After 55 only the 55 line, which also closes the 35 one (a jump past both reads sensibly).
+VAR doom_threshold_rain = false
+VAR doom_threshold_squall = false
+VAR v_zadok_rain_said = false
+VAR v_hk_rain_said = false // Synced scenario global (her bark mapping sets it too)
+VAR v_hk_squall_said = false
 
 === start ===
 { hk_met: -> hub }
@@ -41,16 +50,30 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 - back == 1:
     ~ back = 2
 }
+{
+- doom_threshold_squall and not v_hk_squall_said:
+    ~ v_hk_squall_said = true
+    ~ v_hk_rain_said = true
+    Housekeeper: Zadok's gone home. He never leaves this early.
+- doom_threshold_rain and not doom_threshold_squall and not v_hk_rain_said:
+    ~ v_hk_rain_said = true
+    {v_zadok_rain_said:
+        Housekeeper: That's the rain on. I've shut every window up here.
+    - else:
+        Housekeeper: Zadok says he's off home if it gets any worse.
+    }
+}
 + [I've a question about one of the rooms. #kind:ask] -> rooms
 + {not hk_key_lent} [Could I borrow your master key? #kind:ask] -> key_ask
-* {hk_key_lent} [About your key... #kind:say] -> key_again
+* {hk_key_lent} [Thanks for the key. #kind:say] -> key_again
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
     Housekeeper: Right you are.
     -> hub
 
-=== rooms ===
+// The rooms and key menus are stitches of hub, so reopening the chat mid-menu comes back through hub.
+= rooms
 Housekeeper: Which one?
 + [Fifteen. #kind:ask]
     { hk_15_heard:
@@ -81,7 +104,7 @@ Housekeeper: Which one?
         Housekeeper: Eighteen's Mr Thwaite. Bait, and he folds his own towels.
     - else:
         ~ hk_18_heard = true
-        Housekeeper: Eighteen's Mr Thwaite. Same room for twenty years. Smells of bait, and he folds his own towels.
+        Housekeeper: Eighteen's Mr Thwaite. Smells of bait, and he folds his own towels.
     }
     -> hub
 + [The staff room. #kind:ask]
@@ -94,12 +117,16 @@ Housekeeper: Which one?
     -> hub
 + [Never mind. #kind:say] -> hub
 
-=== key_ask ===
+= key_ask
 Housekeeper: The master? What for?
 + {v_lorna_bolt_told} [The bolt on twelve's jammed. Lorna said you'd have the master. #kind:trick]
     -> key_lend
 + {not v_lorna_bolt_told and lorna_gone()} [I'm in twelve, and the bolt's jammed. #kind:trick]
     -> key_lend
+// Met before Lorna: the same ask, and a plain "come back after you've seen her" (BE0's standard on keys).
++ {not v_lorna_bolt_told and not lorna_gone() and not v_role_con_artist} [My room's twelve, and the door won't open. #kind:trick]
+    Housekeeper: Lorna's said nothing to me about twelve. Have a word with her at the desk, then come back up.
+    -> hub
 + {v_role_con_artist and not v_lorna_bolt_told and not lorna_gone()} [Lorna sent me up for the master. She can't leave the desk. #kind:trick]
     ~ hk_key_lent = true
     #give_item:key:master_key
@@ -124,9 +151,9 @@ Housekeeper: Twelve? It sticks, I know. Lorna's had the locksmith booked a fortn
 === key_give ===
 ~ hk_key_lent = true
 #give_item:key:master_key
-Housekeeper: Here, you can keep it for tonight. Don't lose it, it's the only one.
+Housekeeper: Here, you can keep it for tonight. Don't lose it.
 -> hub
 
 === key_again ===
-Housekeeper: You've got it, love. I'll have it back in the morning.
+Housekeeper: You're welcome, love. I'll have it back in the morning.
 -> hub

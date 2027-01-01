@@ -197,7 +197,7 @@ What people tell you may not be true. What you find yourself is.
 + [How do I tell who's in on it? #kind:ask]
 + [Go on. #kind:say]
 - The key has three lines. Match one and they're in on it.
-One: a pendant of pale gold.
+One: a small idol of pale gold.
 Two: down at the quay steps tonight, and keen on drowned bells. A lifeboat medal rules it out.
 Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo. #delivery: slow, dry
 ->->
@@ -282,7 +282,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
 // Hargreaves's folder is no longer shown, so the fallback names nobody.
 {
 - not quayle_shown():
-    Find Professor Quayle in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
+    Professor Quayle usually sits in the library, off the hall. One friendly question, then ask what's in her cuff pocket.
     Once she trusts you, ask her about the others. If she won't, try another member.
     When you've found something, I'll text you.
 - else:
@@ -302,6 +302,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     { lodge_inperson_on and not handler_phone_hello:
         ~ handler_phone_hello = true
         I'm back at the desk. Message me if you get stuck.
+        People move about all evening, but they keep going back to their usual places.
     }
     // The turn call is ringing or left as Call back: a pointer, then the menu (Father Dagon is told only in the call)
     { lodge_turn_on and lodge_inside and not lodge_turn_heard and not (pq_seal or pq_last_bell or pq_wrong_ko_finale):
@@ -322,6 +323,7 @@ That's the lot. Keep an eye on the tide. #set_global:lodge_turn_heard:true
     { not handler_phone_hello:
         ~ handler_phone_hello = true
         I'm back at the desk. Message me if you get stuck.
+        People move about all evening, but they keep going back to their usual places.
     }
 - lodge_brief_cut:
     Call me back. I'll go through the job there.
@@ -458,7 +460,7 @@ Win people over and they'll take your questions.
 ~ handler_tip_key_seen = true
 Bags, phones and the secretary's office hold the rest. Each takes a little work.
 Read the key on the board closely. It has three lines.
-One: a pendant of pale gold.
+One: a small idol of pale gold.
 Two: down at the quay steps tonight, and keen on drowned bells. A lifeboat medal rules it out.
 Three: any three of the quay steps, drowned bells, drowned towns and a wave tattoo.
 -> hub.choices
@@ -538,7 +540,7 @@ Does their row match a line of the key now?
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
-    - 1: If you've read it right, they're in on it. On one card alone, only the pendant does that.
+    - 1: If you've read it right, they're in on it. Only the idol does that on its own.
     - 2: Check for a lifeboat medal on their row. It cancels line two, but not line three.
     - else: If you've read it right, they're in on it.
     }
@@ -551,7 +553,7 @@ Does their row match a line of the key now?
     #set_global:lodge_lesson_n:{lodge_lesson_n}
     #set_global:lodge_lesson_waiting:false
     { lodge_lesson_n:
-    - 1: That's normal. Only the pendant counts alone. Lines two and three need more cards on the row.
+    - 1: That's normal. Only the idol counts alone. Lines two and three need more cards on the row.
     - 2: Keep filling their row. A lifeboat medal there cancels line two, but not line three.
     - else: Then keep filling their row.
     }

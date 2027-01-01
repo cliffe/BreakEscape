@@ -5,7 +5,7 @@ import { scrollOnWhenTapped } from '../../utils/scroll-cue.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { escapeHtml } from '../../utils/escape-html.js';
 import { escapeHtmlKeepWords } from '../../utils/escape-html.js';
-import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, SIGNED_OUT_LINE } from '../../utils/lock-scope-refusal.js';
+import { lockScopeRefusal, lockScopeRefusalLine, unlockWithRouteRoomRetry, unlockAnswerKind, SIGNED_OUT_LINE, resolveAttemptLimit, missionHasUnlimitedTries } from '../../utils/lock-scope-refusal.js';
 import { isComputerType, computerDevice } from '../../utils/computer-keywords.js';
 import { mountPcMonitor, cssZoomOf, pcPostitButtonHtml, addPostitInPlace, markPostitButtonAdded } from '../../utils/pc-monitor.js';
 import { headshotCandidates, headshotKeys, noteMissingHeadshot, npcRecordFor, headshotSourceFor, applyHeadshotBox, SILHOUETTE_URL,
@@ -32,10 +32,13 @@ export { SHORT_PORTRAIT_PX, TILE_PORTRAIT_PX, isTalkSheetSize, PORTRAIT_CROP_OVE
  * case, which only the server can tell) says passwords are case-sensitive.
  */
 export function incorrectPasswordMessage(attemptsRemaining, caseMismatch = false) {
-    const left = `${attemptsRemaining} attempt${attemptsRemaining === 1 ? '' : 's'} remaining.`;
+    // Infinity: the lock has no limit, so no count is said
+    const left = Number.isFinite(attemptsRemaining)
+        ? ` ${attemptsRemaining} attempt${attemptsRemaining === 1 ? '' : 's'} remaining.`
+        : '';
     return caseMismatch
-        ? `Incorrect password. Passwords are case-sensitive. ${left}`
-        : `Incorrect password. ${left}`;
+        ? `Incorrect password. Passwords are case-sensitive.${left}`
+        : `Incorrect password.${left}`;
 }
 
 /**
@@ -548,7 +551,9 @@ export class PasswordMinigame extends MinigameScene {
             lockedHint: typeof params.lockedHint === 'string' ? params.lockedHint.trim() : '',
             showHint: params.showHint || false,
             showKeyboard: params.showKeyboard || false,
-            maxAttempts: params.maxAttempts || 3,
+            // A note-only view (submitText) is passed a stock 3: drop the counter where there is no limit
+            maxAttempts: params.submitText && (missionHasUnlimitedTries() || params.lockable?.scenarioData?.maxAttempts === 0)
+                ? Infinity : resolveAttemptLimit(params.maxAttempts, 3),
             attempts: 0,
             showPassword: false,
             postitNote: params.postitNote || '',
@@ -1121,7 +1126,7 @@ export class PasswordMinigame extends MinigameScene {
                     </div>
                 ` : ''}
                 
-                ${(this.join || inMonitor) ? '' : `
+                ${(this.join || inMonitor || !Number.isFinite(this.gameData.maxAttempts)) ? '' : `
                 <div class="attempts-counter">
                     Attempts: <span id="attempts-display">${escapeHtml(this.gameData.attempts)}</span>/${escapeHtml(this.gameData.maxAttempts)}
                 </div>
@@ -1661,6 +1666,11 @@ export class PasswordMinigame extends MinigameScene {
             // Call server API for validation, through the shared object-unlock retry so a correct
             // password on a route-room object is not refused during the pre-promotion window (§3.6).
             const response = await unlockWithRouteRoomRetry(targetType, targetId, enteredPassword, 'password');
+            // Closed while the server was answering: the yes still counts (unlock-system.js)
+            if (window.MinigameFramework && window.MinigameFramework.currentMinigame !== this) {
+                window.applyLatePadUnlock?.(lockable, targetType, response, 'password');
+            }
+            if (this.lateYes) return;   // already succeeded on an earlier pad's yes
 
             if (response.success) {
                 // If server returned container contents, populate the lockable object
@@ -1675,6 +1685,7 @@ export class PasswordMinigame extends MinigameScene {
                 this.passwordIncorrect({ caseMismatch: response?.caseMismatch === true, serverAnswered: true });
             }
         } catch (error) {
+            if (this.lateYes) return;
             console.error('Server validation error:', error);
             // api-client sets err.status; a wrong password comes back 422 and is a real attempt.
             const refusal = lockScopeRefusal(error);
@@ -1704,6 +1715,14 @@ export class PasswordMinigame extends MinigameScene {
     
     _saveLock() {
         if (this.lockKey) notePasswordAttempts(this.lockKey, this.gameData.attempts, this.gameData.maxAttempts, this.lockoutSeconds);
+    }
+
+    /** An earlier pad's yes for this lock arrived while this one is open: succeed as normal. */
+    acceptLateYes(response) {
+        if (this.lateYes || this.gameResult?.success) return;
+        this.lateYes = true;
+        this.serverResponse = response;
+        this.passwordCorrect();
     }
 
     passwordCorrect() {
@@ -1758,7 +1777,8 @@ export class PasswordMinigame extends MinigameScene {
             name: lockable?.scenarioData?.name || null,
             lockType: 'password',
             caseMismatch,
-            attemptsRemaining
+            // Left out when the lock has no limit
+            ...(Number.isFinite(attemptsRemaining) ? { attemptsRemaining } : {})
         };
         try {
             window.eventDispatcher?.emit('password_failed', payload);
@@ -2500,7 +2520,8 @@ export class PasswordMinigame extends MinigameScene {
         if (s.accountsFailed) return remoteAccountsFailedLine(host);
         if (s.capturedFailed) return REMOTE_CAPTURES_FAILED_TEXT;
         if (s.keyringFailed) return KEYRING_FAILED_TEXT;
-        if (s.headless) return remoteHeadlessLine(host);
+        // Not beside an account the player has saved for this machine
+        if (s.headless) return s.keyring?.length ? SIGNIN_PROMPT : remoteHeadlessLine(host);
         if (s.remoteScreen === 'typed') return remoteTypedLine(host);
         return SIGNIN_PROMPT;
     }

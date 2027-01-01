@@ -516,9 +516,12 @@ function stubLayout(scene, { paneBottom, lastBottom }) {
     const pane = scene.pane;
     pane.getBoundingClientRect = () => ({ top: 0, bottom: paneBottom });
     for (const child of pane.children) {
+        // The Start row is pinned at the pane's foot
+        const start = child.classList.contains('rogue-ap-start-row');
         child.getBoundingClientRect = () => (child.hidden
             ? { top: 0, bottom: 0 }
-            : { top: lastBottom - 20, bottom: lastBottom });
+            : start ? { top: paneBottom, bottom: paneBottom + 20 }
+                : { top: lastBottom - 20, bottom: lastBottom });
     }
 }
 
@@ -568,6 +571,26 @@ test('"More below" shows on the Clone tab before Start, when no status line is d
     stubMetrics(scene.pane, { scrollHeight: 1160, clientHeight: 400 });
     stubLayout(scene, { paneBottom: 400, lastBottom: 1100 });
     assert.equal(scene.updateScrollCue(), true);
+});
+
+test('"More below" shows when rows run under the pinned Start row, but not for the page beside it', () => {
+    reset();
+    const scene = open();
+    scene.showTab('clone');
+    const pane = scene.pane;
+    stubMetrics(pane, { scrollHeight: 400, clientHeight: 300 });
+    pane.getBoundingClientRect = () => ({ top: 0, bottom: 300 });
+    const box = (el, left, top, bottom) => { el.getBoundingClientRect = () => ({ left, right: left + 260, top, bottom }); };
+    const layout = (noteBottom) => {
+        for (const child of pane.children) box(child, 0, 0, 100);
+        box(pane.querySelector('.rogue-ap-note'), 0, 100, noteBottom);
+        box(pane.querySelector('.rogue-ap-start-row'), 0, 240, 300);
+        box(pane.querySelector('.rogue-ap-preview'), 276, 0, 290);
+    };
+    layout(284); // two lines of the note are under Start, all inside the pane
+    assert.equal(scene.updateScrollCue(), true);
+    layout(238); // the note ends above Start; the page beside it reaching lower is in full view
+    assert.equal(scene.updateScrollCue(), false);
 });
 
 // ---- the preview logo changes the pane's height after render (R3 m2) -------------------------
@@ -707,4 +730,27 @@ test('the Log with no copy running shows no waiting mark', () => {
     open();
     MF.currentMinigame.showTab('log');
     assert.equal(q('.rogue-ap-waiting'), null);
+});
+
+test('"Take it back" shows only when plant-hiding says so; pressing it closes the console and takes the device', () => {
+    const asked = []; const taken = [];
+    window.plantHiding = {
+        retrievableItemForDevice: (id) => { asked.push(id); return 'kit_rogue_ap'; },
+        retrieveDevice: (id) => { taken.push([id, MF.currentMinigame]); }
+    };
+    try {
+        open({ id: 'planted_rogue_ap' });
+        const button = document.querySelector('.rogue-ap-take-back');
+        assert.equal(button.textContent, ap.TAKE_BACK_TEXT);
+        button.click();
+        assert.deepEqual(asked, ['planted_rogue_ap']);
+        assert.deepEqual(taken, [['planted_rogue_ap', null]], 'once, after the console has closed');
+
+        window.plantHiding.retrievableItemForDevice = () => null;
+        open({ id: 'planted_rogue_ap' });
+        assert.equal(document.querySelector('.rogue-ap-take-back'), null);
+        MF.currentMinigame.closeByPlayer();
+    } finally {
+        delete window.plantHiding;
+    }
 });

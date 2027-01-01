@@ -2,25 +2,25 @@
  "steps": [
   {"note":"luis: a fight the player walked away from, item ready to hand over"},
   {"talk":"luis"},
-  {"set":{"pq_luis_ready":true}},
+  {"set":{"pq_luis_wants":"key_bells","pq_luis_ready":true}},
   {"talk":"luis"},
   {"offered":["Here's"]},
   {"set":{"s_luis_fought":true,"pq_luis_lost":false}},
   {"talk":"luis"},
   {"lines":{"Narrator":0,"Luis Ferreira":1}},
   {"newLine":"Luis Ferreira"},
-  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"notOffered":["Anything I can find","Here's"]},
   {"offered":["leave you to cook"]},
   {"talk":"luis"},
   {"lines":{"*":1}},
   {"newLine":"Luis Ferreira"},
-  {"notOffered":["What was it you needed","I've got","Here's"]},
+  {"notOffered":["Anything I can find","Here's"]},
   {"expect":{"pq_luis_handed":false}},
   {"note":"luis: the same fight before ever talking"},
-  {"set":{"pq_luis_taken":false,"pq_luis_ready":false}},
+  {"set":{"pq_luis_wants":"","pq_luis_ready":false}},
   {"talk":"luis","reload":"wipe"},
   {"lines":{"Narrator":0,"Luis Ferreira":1}},
-  {"notOffered":["What was it you needed","I've got","Here's"]},
-  {"expect":{"pq_luis_taken":false}}
+  {"notOffered":["Anything I can find","Here's"]},
+  {"expect":{"pq_luis_wants":""}}
  ]
 }

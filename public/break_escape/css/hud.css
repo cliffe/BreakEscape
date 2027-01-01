@@ -741,6 +741,11 @@ body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::aft
         max-width: calc(100vw / var(--hud-zoom, 1) - 24px);
     }
 }
+/* The pill on its own second row (ui/hud-lanes.js pillRowTwo): the clock goes 8px under its foot (48px tall or more).
+   The doom bar's strip still moves the clock itself (has-doom-top). The class is only set on compact screens. */
+body.hud-pill-row2:not(.has-doom-top) #scenario-timer-display {
+    top: calc(var(--hud-pill-foot, calc(var(--hud-pill-top, 80px) + 48px)) + 8px);
+}
 /* Compact screens with a panel open: the stacked clock (about 84px tall, 92px from the top) sat on
    top of a full-screen minigame's text (the backup console's source names). While a minigame
    container is open the clock becomes one short line docked to the very top edge, over the panel
@@ -992,7 +997,38 @@ body.hud-compact #hud-info-label.hud-caption-wide.hud-info-closable.visible::aft
 #vm-controls-btn { order: 0; }
 #music-widget-btn { order: 1; }
 #hud-techniques-button { order: 2; }
-#hud-menu-button { order: 3; }
+#hud-torch-button { order: 3; }
+#hud-menu-button { order: 4; }
+
+/* Torch switch (ui/torch-button.js): an inline 22x22 pixel grid at 2x. The beam shows only while it is on. */
+.hud-torch-icon {
+    display: block;
+    width: 44px;
+    height: 44px;
+    pointer-events: none;
+}
+#hud-torch-button .torch-beam { display: none; }
+#hud-torch-button.torch-on .torch-beam { display: inline; }
+#hud-torch-button:not(.torch-on) .torch-lens { fill: #6f7780; }
+/* Bright room: the button keeps its slot, greyed and still focusable. The same torch in dull greys, so it
+   still reads as a torch on the dark button (a whole-button fade left it nearly black) */
+#hud-torch-button[aria-disabled="true"] { cursor: default; border-color: #33334a; }
+#hud-torch-button[aria-disabled="true"] .torch-body,
+#hud-torch-button[aria-disabled="true"] .torch-head { fill: #646a72; }
+#hud-torch-button[aria-disabled="true"] .torch-hi { fill: #7c838b; }
+#hud-torch-button[aria-disabled="true"] .torch-sh,
+#hud-torch-button[aria-disabled="true"] .torch-switch { fill: #4a4f56; }
+#hud-torch-button[aria-disabled="true"] .torch-lens { fill: #565c64; }
+#hud-torch-button[aria-disabled="true"]:active { transform: none; }
+#hud-torch-button[aria-disabled="true"]:hover { filter: none; }
+/* Narrow phones: the row is full, so the torch sits under Menu (the row's right end), 8px below it */
+@media (max-width: 480px) {
+    #hud-torch-button { position: absolute; top: 66px; right: 0; }
+}
+#hud-torch-button:focus-visible {
+    outline: 2px solid #5fcf69;
+    outline-offset: 2px;
+}
 
 #hud-techniques-button:focus-visible {
     outline: 2px solid #5fcf69;
@@ -1305,7 +1341,7 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
     top: 72px;
     right: 12px;
     z-index: 2001;
-    width: min(340px, calc(100vw - 24px));
+    width: min(408px, calc(100vw - 24px));
     pointer-events: none;
     image-rendering: pixelated;
 }
@@ -1337,7 +1373,9 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
 @media (prefers-reduced-motion: reduce) {
     .clue-popup-card { animation: none; }
 }
+/* The headshot's frame and the picture's: the same outer size, 64px inside a 2px border, so neither art is resized or cut */
 .clue-popup-frame {
+    box-sizing: content-box;
     flex: none;
     display: block;
     width: 64px;
@@ -1355,6 +1393,36 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
     image-rendering: pixelated;
     background-repeat: no-repeat;
 }
+/* A card with a clue picture is wider by the picture and its gap, so the text keeps today's width where there is room */
+.clue-popup-card:has(> .clue-popup-pic:not([hidden])) { width: min(408px, 100%); }
+/* The clue's casebook picture (sized in clue-popup.js: a whole number of screen pixels per art pixel), on the casebook's paper */
+.clue-popup-pic {
+    box-sizing: content-box;
+    width: 64px;
+    height: 64px;
+    flex: none;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #5fcf69;
+    background: #f1e6cd;
+}
+.clue-popup-pic[hidden] { display: none; }
+.clue-popup-pic-img,
+.clue-popup-pic-slash { display: block; image-rendering: pixelated; }
+.clue-popup-pic-slash { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+/* Only told (HEARD): the casebook's pencil frame, faded colour and pencil mark, as on its .ded-book-told tile */
+.clue-popup-told .clue-popup-pic { border-color: transparent; }
+.clue-popup-told .clue-popup-pic::after { content: ''; position: absolute; inset: -2px; border: 6px solid transparent; pointer-events: none;
+    border-image: url('../assets/ui/casebook_frame_pencil.png') 6 repeat; image-rendering: pixelated; }
+.clue-popup-told .clue-popup-pic-img { filter: saturate(0.35); }
+.clue-popup-pencil { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; z-index: 1; image-rendering: pixelated; }
+/* Below 360px wide there is no room for the picture: it goes, and the text keeps the plain card's width */
+@media (max-width: 359.98px) {
+    .clue-popup-card:has(> .clue-popup-pic:not([hidden])) { width: min(340px, 100%); }
+    .clue-popup-card > .clue-popup-pic { display: none; }
+}
 .clue-popup-text { min-width: 0; flex: 1; }
 .clue-popup-kind {
     font-family: 'Press Start 2P', monospace;
@@ -1367,6 +1435,13 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
     font-size: 20px;
     line-height: 20px;
     margin: 3px 0;
+    overflow-wrap: anywhere;
+}
+.clue-popup-from {
+    font-family: 'VT323', monospace;
+    font-size: 16px;
+    line-height: 16px;
+    color: #cfc6a8;
     overflow-wrap: anywhere;
 }
 .clue-popup-count {

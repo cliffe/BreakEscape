@@ -131,7 +131,7 @@ module BreakEscape
     # placed by its class (talk is social). extra: this role adds it to the shared kit; only: no
     # other role or the shared kit has it.
     def role_technique_view(role)
-      registry = scenario_data.is_a?(Hash) && scenario_data['techniques'].is_a?(Hash) ? scenario_data['techniques'] : {}
+      registry = NetworkModel.techniques(scenario_data)
       cards = ->(items) { Array(items).grep(Hash).select { |i| i['type'] == 'technique_card' && i['technique_card'].is_a?(String) } }
       role_item_ids = player_roles.flat_map { |r| Array(r['items']).grep(Hash).map { |i| i['id'] } }.compact
       # After a pick the role's items sit in the copy's start items too: they are not shared.

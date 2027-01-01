@@ -644,6 +644,8 @@ export class NPCBehaviorManager {
         const wasHidden = wasRecordedHidden
             || npcData?.isVisible === false
             || this.behaviors.get(npcId)?.sprite?.visible === false;
+        // An offstage own-room guest is brought back whole first (npc-own-rooms.js), then shown or hidden here
+        window.npcOwnRooms?.onSetVisible?.(npcId, visible);
         if (npcData) {
             npcData.isVisible = visible;
         }
@@ -669,7 +671,9 @@ export class NPCBehaviorManager {
                 window.npcCombat?.cancelAttack?.(npcId, 'phase');
                 window.npcCombat?.clearHold?.(npcId);
                 const hidingSprite = this.behaviors.get(npcId)?.sprite;
-                if (window.npcAreaAttacks?.isWindingUp?.(npcId)) window.npcAreaAttacks.cancel(npcId, hidingSprite);
+                // A ring winding up, or the rest after one, goes with it
+                const rings = window.npcAreaAttacks;
+                if (rings?.isWindingUp?.(npcId) || rings?.isResting?.(npcId)) rings.cancel(npcId, hidingSprite);
             } else if (wasHidden) {
                 hostileSys.announceRestoredHostile?.(npcId, this.behaviors.get(npcId)?.config?.hostile);
             }
@@ -1621,6 +1625,9 @@ export class NPCBehavior {
             }
         }
 
+        // A rest after an area attack is finished before any calm-down or pull back to its room
+        if (isHostile && window.npcAreaAttacks?.isResting?.(this.npcId)) return 'chase';
+
         // Opt-in calm-down (hostile.calmAfterLeashMs): a leashed hostile that the player has stayed away
         // from long enough turns calm and walks home. Off unless the scenario sets it.
         if (this.config.hostile.calmAfterLeashMs > 0 && this._stepLeashCalm(isHostile, playerPos)) {
@@ -1682,9 +1689,12 @@ export class NPCBehavior {
             return 'patrol';
         }
 
+        // Coming out of their own room past the player: no backing away, no stopping to face them
+        const passing = this._walksPastPlayer();
+
         // Priority 3: Maintain Personal Space
         // (none of the turn-to-player states fire through a wall: canSeePlayerToFace)
-        if (this.config.personalSpace.enabled && !this._isStaticSprite() && distanceSq < this.config.personalSpace.distanceSq && this.canSeePlayerToFace(playerPos)) {
+        if (!passing && this.config.personalSpace.enabled && !this._isStaticSprite() && distanceSq < this.config.personalSpace.distanceSq && this.canSeePlayerToFace(playerPos)) {
             return 'maintain_space';
         }
 
@@ -1693,19 +1703,37 @@ export class NPCBehavior {
             // Check if player is in interaction range - if so, face player instead (configurable).
             // A scripted goToAndStay move (patrolOverride) never pauses: a nurse answering
             // an alarm must reach the bed even when the player is standing beside it.
-            if (this.config.patrol.pauseForPlayer && (!this._stopOnArrival || this._moveYieldsToPlayer) && distanceSq < this.config.facePlayerDistanceSq && this.config.facePlayer && this.canSeePlayerToFace(playerPos)) {
+            if (!passing && this.config.patrol.pauseForPlayer && (!this._stopOnArrival || this._moveYieldsToPlayer) && distanceSq < this.config.facePlayerDistanceSq && this.config.facePlayer && this.canSeePlayerToFace(playerPos)) {
                 return 'face_player';
             }
             return 'patrol';
         }
 
         // Priority 1: Face Player
-        if (this.config.facePlayer && distanceSq < this.config.facePlayerDistanceSq && this.canSeePlayerToFace(playerPos)) {
+        if (!passing && this.config.facePlayer && distanceSq < this.config.facePlayerDistanceSq && this.canSeePlayerToFace(playerPos)) {
             return 'face_player';
         }
 
         // Priority 0: Idle
         return 'idle';
+    }
+
+    /**
+     * Does npc-own-rooms.js's way-out pass stop this NPC holding for the player (no stop, turn or
+     * backing away)? Never while hostile or in a conversation.
+     */
+    _walksPastPlayer() {
+        return !!window.npcOwnRooms?.passesPlayer?.(this.npcId)
+            && !window.npcHostileSystem?.isNPCHostile?.(this.npcId)
+            && !window.npcNeedsSystem?.world?.inChatWith?.(this.npcId);
+    }
+
+    /** The way-out pass starts: drop any pause or yield for the player already running. */
+    dropPlayerHolds() {
+        this.isSettling = false;
+        this._avoid = null;
+        this._playerPass = null;
+        this._playerDetour = null;
     }
 
     /**
@@ -2008,7 +2036,7 @@ export class NPCBehavior {
             const dwellElapsed = time - this.patrolReachedTime;
             if (dwellElapsed < this.patrolTarget.dwellTime) {
                 // Still dwelling - face player only if pauseForPlayer is enabled
-                if (this.config.patrol.pauseForPlayer) {
+                if (this.config.patrol.pauseForPlayer && !this._walksPastPlayer()) {
                     const dwellPlayer = window.player;
                     const playerPos = dwellPlayer ? {
                         x: dwellPlayer.body?.center.x ?? dwellPlayer.x,
@@ -2443,7 +2471,8 @@ export class NPCBehavior {
     _dynamicBlockers() {
         const out = [];
         const pb = window.player?.body;
-        if (pb && pb.enable !== false) {
+        // Coming out of their own room past the player (npc-own-rooms.js passesPlayer): not a blocker
+        if (pb && pb.enable !== false && !window.npcOwnRooms?.passesPlayer?.(this.npcId)) {
             out.push({ x: pb.center.x, y: pb.center.y, id: null, busy: false, isPlayer: true });
         }
         const rooms = window.rooms || {};
@@ -3664,7 +3693,7 @@ export class NPCBehavior {
         this._haltForRoute();
         // A beat facing the player who held the door before walking off
         const p = window.player;
-        if (p) this.facePlayer?.({ x: p.body?.center?.x ?? p.x, y: p.body?.center?.y ?? p.y });
+        if (p && !this._walksPastPlayer?.()) this.facePlayer?.({ x: p.body?.center?.x ?? p.x, y: p.body?.center?.y ?? p.y });
         this._pathRetryAfter = this.clockNow() + 1000;
         return true;
     }
@@ -3774,7 +3803,7 @@ export class NPCBehavior {
         if (!began) return false;
         // a KO'd NPC is already down: do not leave returningHome / patrol flags on it
         if (window.npcHostileSystem?.isNPCKO?.(this.npcId)) return false;
-        if (window.npcAreaAttacks?.isWindingUp?.(this.npcId)) window.npcAreaAttacks.cancel(this.npcId, this.sprite);
+        window.npcAreaAttacks?.cancel?.(this.npcId, this.sprite);
         this._chaseAnchor = null;
         this._gaveUpChase = false;
         this.chasePath = [];
@@ -3818,10 +3847,16 @@ export class NPCBehavior {
         if (this.config.hostile.areaAttack && window.npcAreaAttacks &&
             (window.npcAreaAttacks.holding(this.npcId, this.sprite) ||
              window.npcAreaAttacks.tryStart(this.npcId, this.sprite, this.config.hostile.areaAttack))) {
-            this.sprite.body.setVelocity(0, 0);
+            // A punch landed while he rests may still push him (a wind-up holds its ground)
+            if (!(this.sprite.knockbackTimer && window.npcAreaAttacks.isResting?.(this.npcId))) this.sprite.body.setVelocity(0, 0);
             this.isMoving = false;
             this.chasePath = [];
             this.chasePathIndex = 0;
+            // Resting, he stands (facing as he was) rather than walking on the spot; a held stomp frame stays
+            if (window.npcAreaAttacks.isResting?.(this.npcId) &&
+                !this.sprite.anims?.currentAnim?.key?.startsWith(`npc-${this.npcId}-stomp-`)) {
+                this.playAnimation('idle', this.direction);
+            }
             return true;
         }
 
@@ -4340,7 +4375,10 @@ export class NPCBehavior {
         // (nor an area attack's stomp wind-up: npc-area-attack.js stops it when the wave lands or is called off)
         if ((currentAnim.includes('attack') || currentAnim.includes('punch') || currentAnim.includes('-jab-') ||
              currentAnim.startsWith(`npc-${this.npcId}-stomp-`)) &&
-            this.sprite.anims.isPlaying) {
+            (this.sprite.anims.isPlaying ||
+             // stomp frames are held, not running, while he winds up or rests
+             (currentAnim.startsWith(`npc-${this.npcId}-stomp-`) &&
+              (window.npcAreaAttacks?.isWindingUp?.(this.npcId) || window.npcAreaAttacks?.isResting?.(this.npcId))))) {
             return;
         }
         
