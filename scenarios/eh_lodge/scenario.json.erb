@@ -2911,6 +2911,17 @@
                 "storyPath" => "scenarios/eh_lodge/ink/tide_guest.json", "currentKnot" => tg["knot"],
                 "eventMappings" => tg["maps"] }.merge(tg_extra).to_json %>,
 <% end %>
+          <%# Bar PC slice 2: the Saltgate engineer's maintenance login on the door controller. No person behind it (accountOnly), an
+              ordinary user, signs in at lodge_doorctl_pc only. Named on the visit sheet on the bar PC. Kept here beside the bar PC. %>
+          {
+            "id": "lodge_saltgate_maint",
+            "displayName": "Saltgate maintenance",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "service",
+            "creds": { "username": "saltgate.maint", "password": "Slipway-Latch-62", "accountKind": "local", "localTo": ["lodge_doorctl_pc"] }
+          },
           {
             "id": "ded_l_eddie",
             "displayName": "Eddie Tarrant",
@@ -5383,13 +5394,26 @@
         },
         {
           "type": "pc", "id": "lodge_doorctl_pc", "name": "Door controller PC", "host": "doorctl01", "sprite": "m09_door_controller1", "position": { "x": 1.8, "y": 2.0 },
-          "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary" ] },
+          "takeable": false, "headless": true, "network": "office_lan", "locked": true, "lockType": "login", "access": { "people": [ "ded_l_secretary", "lodge_saltgate_maint" ] },
           "services": [
             {
               "name": "door_admin", "label": "Door admin", "port": 8080, "product": "Latchwell Controller", "version": "1.4",
               "weaknesses": [
                 { "id": "old_firmware", "class": "unpatched", "severity": "medium", "summary": "The controller runs old firmware with a published login bypass.",
                   "grants": { "session": { "account": "ded_l_secretary", "access": "user" } } }
+              ]
+            },
+            <%# Bar PC slice 2: the engineer's maintenance service. Signed in as any user (the Saltgate login from the visit sheet, or the
+                old_firmware session), the nightly job can be changed, and it runs as admin. Without the sheet a scan still shows the service
+                and says it needs a sign-in first. %>
+            {
+              "name": "maint_jobs", "label": "Maintenance jobs", "port": 9090, "product": "Latchwell Maintenance", "version": "1.4",
+              "weaknesses": [
+                { "id": "editable_job", "class": "misconfig", "family": "maint_job", "severity": "medium",
+                  "unconfirmed": "A nightly maintenance job runs here. Check: who is allowed to change it.",
+                  "summary": "The nightly job runs as admin, and any signed-in user can change it.",
+                  "needs": { "session": "user" },
+                  "grants": { "session": { "account": "ded_l_secretary", "access": "admin" } } }
               ]
             }
           ],
@@ -8821,6 +8845,7 @@ CREDITS
     "shared": { "name": "Shared accounts", "about": "one login, many people" },
     "leftover": { "name": "Left-behind accounts", "about": "machines still signed in" },
     "cleartext": { "name": "Read in the clear", "about": "machines that send sign-ins unprotected" },
+    "maint_job": { "name": "Jobs anyone can change", "about": "admin jobs an ordinary user can edit" },
     "urgency": { "name": "Urgency", "about": "talk: hurrying them" },
     "cover_story": { "name": "Cover story", "about": "talk: looking like you belong" },
     "authority": { "name": "Borrowed authority", "about": "talk: using a bigger name" },
@@ -8852,6 +8877,19 @@ CREDITS
       "answer": "shared",
       "lookAgain": "Set the sign-in list beside the rota: who was due to count what, and which name did each count go under?",
       "item": { "type": "technique_card", "id": "card_shared", "name": "Technique: Shared accounts", "technique_card": "shared_accounts", "sprite": "key-ring", "takeable": true, "observations": "One login for a whole team, so nobody notices one more user. Give each person their own." }
+    },
+    {
+      "id": "lodge_maint_job",
+      "prompt": "The engineer changes the controller's nightly job from the van, using an ordinary maintenance login. What does that tell you?",
+      "evidence": [ { "kind": "held", "id": "lodge_saltgate_visit_sheet" } ],
+      "options": [
+        { "id": "van", "label": "Only the engineer's van can reach the controller.", "reply": "The sheet says they reached it from the bar PC. Nothing ties it to the van." },
+        { "id": "editable", "label": "Any ordinary user can change a job that runs with full control.", "reply": "Yes. If a plain login can edit the job, whoever signs in can make that job do anything the admin can." },
+        { "id": "broken", "label": "The nightly job has stopped working.", "reply": "Nothing on the sheet says it failed. Look at who is allowed to change it." }
+      ],
+      "answer": "editable",
+      "lookAgain": "Read the sheet's lines about the login and the jobs service: which login does the engineer use, and what do they change with it?",
+      "item": { "type": "technique_card", "id": "card_maint_job", "name": "Technique: Jobs anyone can change", "technique_card": "maintenance_jobs", "sprite": "m09_door_controller1", "takeable": true, "observations": "A job that runs as admin, editable by any user, hands admin to whoever signs in. Only admins should be able to change it." }
     }
   ],
   "techniques": {
@@ -8910,6 +8948,14 @@ CREDITS
       "sentence": "Reads the sign-ins a machine sends unprotected over a network you are on.",
       "summary": "Some machines send passwords unprotected, so anyone listening can read them. Only sign in over an encrypted connection.",
       "worksOn": { "class": "cleartext", "families": ["cleartext"] }
+    },
+    "maintenance_jobs": {
+      "name": "Jobs anyone can change",
+      "group": "hacking",
+      "picture": "m09_door_controller1",
+      "sentence": "Edits a job that runs as admin, where any signed-in user is allowed to change it.",
+      "summary": "A job that runs as admin must only be editable by admins. Lock it down, and remove logins left by contractors.",
+      "worksOn": { "class": "misconfig", "families": ["maint_job"] }
     },
     "urgency": {
       "name": "Urgency",
