@@ -33,6 +33,12 @@ VAR pq_finale = false
 // A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
 VAR brooks_reward_told = false
 VAR brooks_gift_taken = false
+// Favour (FB4): reset the engine fuse. yes/no is the player's answer; done is set by the fuse box in the engine room,
+// whoever resets it. The Examiner already holds a PIN cracker, so gets the first-aid kit instead.
+VAR brooks_doing_yes = false
+VAR brooks_doing_no = false
+VAR brooks_doing_done = false
+VAR r_role_examiner = false
 
 === function brooks_done() ===
 ~ return pq_brooks_beaten or pq_brooks_wronged or pq_brooks_revealed
@@ -83,10 +89,13 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. L
 // the story mark (greyed until found), the job (once), the exit.
 = topics
 + {not brooks_done()} [Ask about... #kind:ask #ask_about] -> hub
-+ {brooks_reward_told and not brooks_gift_taken and not pq_brooks_beaten and not pq_brooks_wronged} [Weren't you giving me something? #kind:help]
++ {brooks_reward_told and brooks_doing_done and not brooks_gift_taken and not pq_brooks_beaten and not pq_brooks_wronged} [Weren't you giving me something? #kind:help]
     -> brooks_gift ->
     -> topics
 + {relic_open() and pq_brooks_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
+// A chat closed before the favour was answered: the two answers wait here.
++ {relic_open() and pq_brooks_wants != "" and not brooks_doing_yes and not brooks_doing_no and not brooks_doing_done} [I'll reset the fuse for you. #kind:help] -> doing_yes
++ {relic_open() and pq_brooks_wants != "" and not brooks_doing_yes and not brooks_doing_no and not brooks_doing_done} [I'm not going down there in the dark. #kind:say] -> doing_no
 + {pq_brooks_ready and pq_brooks_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_brooks_ready and pq_brooks_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
 + {pq_brooks_ready and pq_brooks_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
@@ -138,12 +147,47 @@ Aaliyah Brooks: Ooh, let me think. #quest_ask:brooks
 - pq_brooks_wants == "int_bottles": Aaliyah Brooks: I'm after the ship in a bottle, if you're passing it.
 - pq_brooks_wants == "int_lighthouses": Aaliyah Brooks: Grab me the little lighthouse model if you see it, would you?
 - pq_brooks_wants == "int_charts": Aaliyah Brooks: Find me the old chart of these waters and I owe you one.
-- else: Aaliyah Brooks: Nah, I'm sorted, ta.
+- else:
+    Aaliyah Brooks: Nah, I'm sorted, ta.
+    -> hub.topics
 }
+-> doing_ask
+
+// Favour (FB4): the doing, the reward and the stand-in, then the player's own thought, then the answer. Same words
+// whoever is dealt.
+=== doing_ask ===
+Aaliyah Brooks: Oh, and the engine fuse has tripped. I can't leave this stove. Reset it for me? The box is at the far end of the engine room.
+Aaliyah Brooks: Bring me that too and it'll sit on the engine controller, where I can keep an eye on it.
+Aaliyah Brooks: You'd get my PIN cracker. Got one already? Then the engine room first-aid kit.
+-> doing_choice
+
+=== doing_choice ===
+If Aaliyah's one of them, that goes on the engine and the ship loses its power tonight. And I'll be down there alone in the dark. #speaker:player
++ [I'll reset the fuse for you. #kind:help] -> doing_yes
++ [I'm not going down there in the dark. #kind:say] -> doing_no
+
+=== doing_yes ===
+#set_global:brooks_doing_yes:true
+~ brooks_doing_yes = true
+Aaliyah Brooks: Ta. It's the box with the green light. Can't miss it.
+-> hub.topics
+
+=== doing_no ===
+#set_global:brooks_doing_no:true
+~ brooks_doing_no = true
+Aaliyah Brooks: Fair enough. Still want the other thing, if you find it.
 -> hub.topics
 
 // The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
+// FB4: the doing comes first; a player who never answered the favour (and never reset the fuse) answers it here.
 === hand_in ===
+{
+- not brooks_doing_yes and not brooks_doing_no and not brooks_doing_done:
+    -> doing_choice
+- brooks_doing_yes and not brooks_doing_done:
+    Aaliyah Brooks: Fuse first, then I'll take it. The box with the green light.
+    -> hub.topics
+}
 Aaliyah Brooks: Let's have a look. #quest:brooks
 {
 - pq_brooks_refused == "finale":
@@ -152,6 +196,10 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
     Narrator: After that fight, Aaliyah won't take anything from you.
 - pq_brooks_handed:
     ~ brooks_reward_told = true
+    // FB4: the gift comes first, and only once the fuse is reset; otherwise straight to the thanks.
+    { brooks_doing_done:
+        -> brooks_gift ->
+    }
     {
     - pq_brooks_wants == "key_bells": Aaliyah Brooks: The chapel bell, brilliant, cheers!
     - pq_brooks_wants == "key_towns": Aaliyah Brooks: The drowned-town print, you're a star!
@@ -162,7 +210,6 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
     - pq_brooks_wants == "int_lighthouses": Aaliyah Brooks: The lighthouse model, aw, cheers!
     - pq_brooks_wants == "int_charts": Aaliyah Brooks: The old chart, brilliant, I owe you!
     }
-    -> brooks_gift ->
     -> errand_done
 - else:
     Aaliyah Brooks: Hang on to it for now.
@@ -173,16 +220,29 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
 === errand_done ===
 { pq_brooks_helped:
     ~ brooks_found_seen = true
-    Aaliyah Brooks: You'll want full power out there. You won't get it from me.
-    Aaliyah Brooks: A dead ship in the basin when the Door opens. That's the job.
+    { brooks_doing_done:
+        Aaliyah Brooks: You reset my fuse, so the engine's running. This goes on the controller and stops it dead.
+    - else:
+        Aaliyah Brooks: You left my fuse alone. Doesn't matter. This goes on the controller either way.
+    }
+    Aaliyah Brooks: No engine, no leaving the basin.
+    Aaliyah Brooks: That's my job done. I'm off up the steps.
 - else:
-    Aaliyah Brooks: Right, back to my door.
+    Aaliyah Brooks: It's going in my satchel, buckled shut. Nowhere near my engine tonight.
+    { brooks_doing_done:
+        Aaliyah Brooks: And that fuse has held since you reset it. First time all week.
+    }
 }
 -> hub.topics
 
+// FB4 gift: her PIN cracker, or the first-aid kit for the Examiner, who already holds a cracker.
 === brooks_gift ===
 ~ brooks_gift_taken = true
-Aaliyah Brooks: Here, have my engine room card. #give_item:keycard:brooks_engine_card
+{ r_role_examiner:
+    Aaliyah Brooks: You've got one. Have the first-aid kit instead. #give_item:first_aid_kit:brooks_first_aid
+- else:
+    Aaliyah Brooks: Here, my PIN cracker. Keep it. #give_item:pin-cracker:brooks_pin_cracker
+}
 ->->
 
 === after_beaten ===

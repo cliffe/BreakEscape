@@ -1,6 +1,7 @@
 // Ingrid Solheim: the Skerry's mate, at the Orme's wheel. Clipped, a sailor's short orders, no small talk.
 // Same words whoever is dealt.
-// Quest: a relic from the deal (pq_solheim_wants, set by #quest_ask:solheim). Her thank-you is her watch login.
+// Quest: a relic from the deal (pq_solheim_wants, set by #quest_ask:solheim), plus the favour (FB4): tell the captain
+// she can keep the watch alone. Her thank-you is the spare Wi-Fi point (the Hacker: her thermos).
 // Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 
 // Story mark: the bridge PC left signed in (written by the server)
@@ -39,6 +40,12 @@ VAR r_bridge_pc_bugged = false
 VAR r_bridge_pc_captured = false
 // Start screens: the Con Artist's borrowed-authority ask for the watch login (con_login).
 VAR r_role_con_artist = false
+// Favour (FB4): tell the captain Ingrid can keep the watch alone. yes/no is the player's answer; done is set by the
+// captain's ink when she goes below. The Hacker already holds a Wi-Fi point, so gets the thermos instead.
+VAR solheim_doing_yes = false
+VAR solheim_doing_no = false
+VAR solheim_doing_done = false
+VAR r_role_technician = false
 
 === function solheim_done() ===
 ~ return pq_solheim_beaten or pq_solheim_wronged or pq_solheim_revealed
@@ -91,10 +98,13 @@ Ingrid Solheim: Ingrid Solheim. I steered the Skerry. Now I steer for your capta
 // #quest_ask and #quest wait for the server, so each ends a spoken line.
 = topics
 + {not solheim_done()} [Ask about... #kind:ask #ask_about] -> hub
-+ {solheim_reward_told and not solheim_gift_taken and not pq_solheim_beaten and not pq_solheim_wronged} [You had something to give me? #kind:help]
++ {solheim_reward_told and solheim_doing_done and not solheim_gift_taken and not pq_solheim_beaten and not pq_solheim_wronged} [You had something to give me? #kind:help]
     -> solheim_gift ->
     -> topics
 + {relic_open() and pq_solheim_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
+// A chat closed before the favour was answered: the two answers wait here.
++ {relic_open() and pq_solheim_wants != "" and not solheim_doing_yes and not solheim_doing_no} [I'll tell the captain you can hold the watch. #kind:help] -> doing_yes
++ {relic_open() and pq_solheim_wants != "" and not solheim_doing_yes and not solheim_doing_no} [The captain should stay up here. Sorry. #kind:say] -> doing_no
 + {pq_solheim_ready and pq_solheim_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
 + {pq_solheim_ready and pq_solheim_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
@@ -136,10 +146,9 @@ Ingrid Solheim: Ten seconds. Watch the heading for me.
 Ingrid Solheim: There. Nothing in that log I didn't know. Back to the wheel.
 -> hub.topics
 
-// Start screens: the Con Artist borrows the captain's authority. She hands over the login she otherwise gives as a
-// thank-you, so the later thank-you gives nothing more (solheim_gift_taken).
+// Start screens: the Con Artist borrows the captain's authority. FB4: the login is no longer her thank-you, so this
+// leaves the favour's gift in place.
 === con_login ===
-~ solheim_gift_taken = true
 Ingrid Solheim: Captain's orders. Fine. #give_item:notes:solheim_watch_login
 Ingrid Solheim: Sign out when you're done.
 -> hub.topics
@@ -165,12 +174,47 @@ Ingrid Solheim: Let me think. #quest_ask:solheim
 - pq_solheim_wants == "int_bottles": Ingrid Solheim: Bring me the ship in a bottle when you see it.
 - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Keep an eye out for the little lighthouse model for me.
 - pq_solheim_wants == "int_charts": Ingrid Solheim: I am after the old chart of these waters.
-- else: Ingrid Solheim: Nothing. I'm still on watch.
+- else:
+    Ingrid Solheim: Nothing. I'm still on watch.
+    -> hub.topics
 }
+-> doing_ask
+
+// Favour (FB4): the doing, the reward and the stand-in, then the player's own thought, then the answer. Same words
+// whoever is dealt.
+=== doing_ask ===
+Ingrid Solheim: One more thing. The captain's been up two nights. Tell her I'm fit to keep the watch alone, so she'll go and sleep.
+Ingrid Solheim: Bring me that as well and it'll live up here, by the wheel.
+Ingrid Solheim: You can have the bridge's spare Wi-Fi point for it. If you've one already, have my thermos of coffee. It'll set you up if you're hurt.
+-> doing_choice
+
+=== doing_choice ===
+If Ingrid's one of them, that goes on the wheel and the Orme can't leave the basin. And I'll have sent the captain to bed. #speaker:player
++ [I'll tell the captain you can hold the watch. #kind:help] -> doing_yes
++ [The captain should stay up here. Sorry. #kind:say] -> doing_no
+
+=== doing_yes ===
+#set_global:solheim_doing_yes:true
+~ solheim_doing_yes = true
+Ingrid Solheim: Good. She won't hear it from me.
+-> hub.topics
+
+=== doing_no ===
+#set_global:solheim_doing_no:true
+~ solheim_doing_no = true
+Ingrid Solheim: Then just the keepsake, if you come across it.
 -> hub.topics
 
 // The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever her role.
+// FB4: the doing comes first; a player who never answered the favour answers it here.
 === hand_in ===
+{
+- not solheim_doing_yes and not solheim_doing_no:
+    -> doing_choice
+- solheim_doing_yes and not solheim_doing_done:
+    Ingrid Solheim: Tell the captain first. Then I'll take it.
+    -> hub.topics
+}
 Ingrid Solheim: Let me see. #quest:solheim
 {
 - pq_solheim_refused == "finale":
@@ -179,6 +223,10 @@ Ingrid Solheim: Let me see. #quest:solheim
     Narrator: After that fight, Ingrid won't take anything from you.
 - pq_solheim_handed:
     ~ solheim_reward_told = true
+    // FB4: the gift comes first, and only once the doing is done; a refuser goes straight to the thanks.
+    { solheim_doing_done:
+        -> solheim_gift ->
+    }
     {
     - pq_solheim_wants == "key_bells": Ingrid Solheim: Thank you for the chapel bell, that is kind.
     - pq_solheim_wants == "key_towns": Ingrid Solheim: Thank you for the print, I will keep it safe.
@@ -188,12 +236,6 @@ Ingrid Solheim: Let me see. #quest:solheim
     - pq_solheim_wants == "int_bottles": Ingrid Solheim: Thank you for the ship in a bottle.
     - pq_solheim_wants == "int_lighthouses": Ingrid Solheim: Thank you for the lighthouse model.
     - pq_solheim_wants == "int_charts": Ingrid Solheim: The old chart, thank you, I am grateful.
-    }
-    // After the con she has already handed the login over: a short thanks, no second give.
-    { solheim_gift_taken:
-        Ingrid Solheim: You've already got my login. Thanks for this, though.
-    - else:
-        -> solheim_gift ->
     }
     -> errand_done
 - else:
@@ -205,17 +247,31 @@ Ingrid Solheim: Let me see. #quest:solheim
 === errand_done ===
 { pq_solheim_helped:
     ~ solheim_found_seen = true
-    Ingrid Solheim: I've stood my last watch on your wheel.
-    Ingrid Solheim: I want that Door open, and I'll be on the steps to see it. Goodbye.
+    { solheim_doing_done:
+        Ingrid Solheim: You sent the captain to her cabin. Nobody's watching this wheel but me.
+    - else:
+        Ingrid Solheim: You kept the captain up here. She can sit there all night. The wheel won't turn for her.
+    }
+    Narrator: Ingrid lashes it to the wheel and pulls the knot tight.
+    Ingrid Solheim: Twenty years I kept this ship off the rocks. Tonight she stays where she's put.
+    Ingrid Solheim: I'll be at the top of the Door steps when he wakes. Don't follow me.
 - else:
-    Ingrid Solheim: I'll keep it by the wheel.
+    Ingrid Solheim: I said I'd keep it by the wheel. I've changed my mind. It's in the chart locker, and the key's on me.
+    Ingrid Solheim: Nobody ties anything to that wheel tonight.
+    { solheim_doing_done:
+        Ingrid Solheim: I'll wake the captain at four. Two of us on the bridge tonight.
+    }
 }
 -> hub.topics
 
+// FB4 gift: the spare Wi-Fi point, or the thermos for the Hacker, who already holds one.
 === solheim_gift ===
 ~ solheim_gift_taken = true
-Ingrid Solheim: Here's my watch login. #give_item:notes:solheim_watch_login
-Ingrid Solheim: Don't make a habit of it.
+{ r_role_technician:
+    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_thermos:solheim_thermos
+- else:
+    Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:solheim_rogue_ap
+}
 ->->
 
 === after_beaten ===
