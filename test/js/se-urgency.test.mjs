@@ -201,7 +201,8 @@ for (const [limit, target] of [['without advisoryMax', JO], ['with advisoryMax',
             assert.equal(pre.passLine, pre.line);
             assert.equal('urgencyEffect' in r, false);
             const u = factor(r, 'urgencyCalibrated');
-            if (target === JO) return assert.equal(u, undefined);
+            // A rushed person always has the row now; on a miss it passes quietly and is not shown.
+            if (target === JO) return assert.deepEqual([u.mode, u.pass, u.show], ['advisory', true, undefined]);
             const plain = factor(evaluateMessage(without(target(), 'rushed'), m(), ctx()), 'urgencyCalibrated');
             assert.equal(u.pass, false);
             assert.equal(u.line, plain.line);
