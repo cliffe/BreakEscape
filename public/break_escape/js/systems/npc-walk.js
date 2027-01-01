@@ -452,7 +452,7 @@ function makeEnv(manager, env) {
         doorGates: () => w.doorGates || null,
         hostile: () => w.npcHostileSystem || null,
         loadRoom: (id, opts) => w.loadRoom?.(id, opts),
-        preloadOn: () => w.roomPreload?.enabled?.() === true,
+        preloadOn: () => w.roomPreload?.plans?.() === true,
         isDormant: (id) => w.roomDormancy?.isNpcDormant?.(id) === true,
         openDoorForNpc: (sprite, id, o) => w.openDoorForNpc?.(sprite, id, o),
         openRoomForNpc: (sprite, id, o) => w.openRoomForNpc?.(sprite, id, o),

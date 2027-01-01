@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
-    resolveEnabled, resolveForced, planPreview, roomCost, createPacer, createReachMemo,
+    resolveEnabled, resolveForced, resolvePlans, planPreview, roomCost, createPacer, createReachMemo,
     createRoomPreload, openRoomsFrom, ROOM_CAP, COST_CAP
 } from '../../public/break_escape/js/systems/room-preload.js';
 
@@ -32,6 +32,30 @@ test('switch order: nopreload, then preload, then scenario flag, then off', () =
     assert.equal(resolveForced('?preload=1'), true);
     assert.equal(resolveForced('?preload=1&nopreload=1'), false);
     assert.equal(resolveForced(''), false, 'the scenario flag alone does not send preload=1');
+});
+
+test('outdoorLoadAhead enables but does not plan', () => {
+    assert.equal(resolveEnabled('', { outdoorLoadAhead: true }), true);
+    assert.equal(resolvePlans('', { outdoorLoadAhead: true }), false);
+    assert.equal(resolveEnabled('', { outdoorLoadAhead: 'true' }), false);
+    assert.equal(resolvePlans('', { roomPreload: true, outdoorLoadAhead: true }), true);
+    assert.equal(resolvePlans('?preload=1', { outdoorLoadAhead: true }), true);
+    const api = createRoomPreload({ win: { location: { search: '' }, gameScenario: { outdoorLoadAhead: true } } });
+    assert.deepEqual([api.enabled(), api.plans(), api.forced()], [true, false, false]);
+});
+
+test('nopreload beats outdoorLoadAhead', () => {
+    assert.equal(resolveEnabled('?nopreload=1', { outdoorLoadAhead: true }), false);
+    assert.equal(resolvePlans('?nopreload=1', { roomPreload: true }), false);
+});
+
+test('previewFrom is a no-op without plans', async () => {
+    const api = createRoomPreload({ win: { location: { search: '' }, gameScenario: {}, rooms: {} } });
+    api.init({ search: '', scenario: { outdoorLoadAhead: true } });
+    const asked = [];
+    const out = await api.previewFrom(['hub'], { scenario: chain(2), load: (id) => asked.push(id) });
+    assert.deepEqual(out, { planned: [], loaded: [], cost: 0 });
+    assert.deepEqual(asked, []);
 });
 
 test('m7: the URL switch counts only where the server honours it (non-production)', () => {

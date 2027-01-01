@@ -1173,7 +1173,9 @@ export class NPCBehavior {
      * Pre-load one route room. With room preload on it is a dormant preview (a plain load would build the room
      * live, and the first-entry handshake would never run), counted against the planner's budget, and never
      * asked from a dormant room (a preview must not cascade into more previews). With preload off it is the
-     * plain speculative load, as before. Returns true when a request was started.
+     * plain speculative load, as before. A mission that only previews outdoor doorways (outdoorLoadAhead,
+     * plans() false) keeps the plain load too, but still never asks from a dormant room.
+     * Returns true when a request was started.
      */
     _askRouteRoom(roomId, reask = false) {
         if (!window.loadRoom || (window.rooms && window.rooms[roomId])) return false;
@@ -1181,8 +1183,10 @@ export class NPCBehavior {
         let opts = { speculative: true };
         if (rp?.enabled?.()) {
             if (rp.isDormant?.(this.roomId) || window.rooms?.[this.roomId]?.dormant) return false;
-            if (rp.routeBudgetOpen && !rp.routeBudgetOpen()) return false;
-            opts = { preview: true };
+            if (rp.plans?.()) {
+                if (rp.routeBudgetOpen && !rp.routeBudgetOpen()) return false;
+                opts = { preview: true };
+            }
             this._routeAskGen = rp.reachGeneration?.();
             if (reask) this._routeAsks = (this._routeAsks || 0) + 1;
         }

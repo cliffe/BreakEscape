@@ -2,8 +2,11 @@
  * Room preload: the client planner and loader helpers (ROOM_PRELOAD_PLAN 4, slice S2).
  *
  * Preload builds rooms the player has not entered yet, so NPCs that need them (a kitchen, a printer
- * room) can act there whatever order the player walked in. It is OFF by default. Resolution, read
- * once: ?nopreload=1 off; else ?preload=1 on; else the scenario's `roomPreload: true`; else off.
+ * room) can act there whatever order the player walked in. It is OFF by default. Two switches, read once:
+ *   enabled(): preview builds and dormancy work. ?nopreload=1 off; else ?preload=1, the scenario's
+ *              `roomPreload: true` or `outdoorLoadAhead: true` on; else off.
+ *   plans():   the whole-map planner runs too. The same without `outdoorLoadAhead`, which only
+ *              previews the areas behind outdoor doorways (core/rooms.js previewOutdoorDoorways).
  *
  * This module is pure state plus small schedulers and has no imports. It sets `window.roomPreload`;
  * only core/game.js imports it. Core files (rooms.js) reach it as `window.roomPreload?.`, so test
@@ -21,10 +24,17 @@ export const IDLE_TIMEOUT_MS = 250;
 export const IDLE_FALLBACK_MS = 50;
 
 /**
- * ?nopreload=1, then ?preload=1, then scenario.roomPreload === true, else off. The URL switch only
- * counts when `overrideAllowed` (the server honours it outside production only, S2 R1 m7).
+ * ?nopreload=1, then ?preload=1, then scenario.roomPreload or outdoorLoadAhead === true, else off.
+ * The URL switch only counts when `overrideAllowed` (the server honours it outside production only, S2 R1 m7).
  */
 export function resolveEnabled(search, scenario, overrideAllowed = true) {
+    const q = new URLSearchParams(search || '');
+    if (q.get('nopreload') === '1') return false;
+    return resolvePlans(search, scenario, overrideAllowed) || scenario?.outdoorLoadAhead === true;
+}
+
+/** Whether the whole-map planner runs: ?nopreload=1, then ?preload=1, then scenario.roomPreload === true. */
+export function resolvePlans(search, scenario, overrideAllowed = true) {
     const q = new URLSearchParams(search || '');
     if (q.get('nopreload') === '1') return false;
     if (overrideAllowed && q.get('preload') === '1') return true;
@@ -255,7 +265,7 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
         const s = search !== undefined ? search : (win.location?.search || '');
         const sc = scenario !== undefined ? scenario : win.gameScenario;
         const ok = allowed !== undefined ? allowed : overrideAllowed();
-        cfg = { enabled: resolveEnabled(s, sc, ok), forced: resolveForced(s, ok) };
+        cfg = { enabled: resolveEnabled(s, sc, ok), plans: resolvePlans(s, sc, ok), forced: resolveForced(s, ok) };
         return cfg;
     }
     const read = () => cfg || init();
@@ -278,6 +288,7 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
         init,
         reset,
         enabled: () => read().enabled,
+        plans: () => read().plans,
         forced: () => read().forced,
         reachGeneration: () => memo.generation(),
         bumpReach: () => memo.bump(),
@@ -376,10 +387,10 @@ export function createRoomPreload({ win = (typeof window !== 'undefined' ? windo
          * wall: the list is re-planned without it, so nothing only reachable through it is asked for.
          * A throw in one room is logged and the plan goes on. Path-grid rebuilds that previews cause
          * are batched. A call made while a run is in progress queues a rerun from the merged start
-         * rooms. Does nothing when preload is off.
+         * rooms. Does nothing unless plans() says the planner runs.
          */
         previewFrom(fromRoomIds, { scenario = win.gameScenario, load, pathfinding = win.pathfindingManager, costCap = COST_CAP, cap = ROOM_CAP } = {}) {
-            if (!read().enabled || typeof load !== 'function') return Promise.resolve({ planned: [], loaded: [], cost: 0 });
+            if (!read().plans || typeof load !== 'function') return Promise.resolve({ planned: [], loaded: [], cost: 0 });
             if (running) {
                 rerun = new Set([...(rerun || []), ...(fromRoomIds || [])]);
                 return running;

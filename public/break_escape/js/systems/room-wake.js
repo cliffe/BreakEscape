@@ -216,6 +216,7 @@ export function createRoomWake({ win = globalThis.window } = {}) {
     }
 
     function planFrom(roomId) {
+        if (!win.roomPreload?.plans?.()) return;
         try {
             if (typeof win.loadRoom === 'function') {
                 const p = win.roomPreload?.previewFrom?.([roomId], { load: (id) => win.loadRoom(id, { preview: true }) });

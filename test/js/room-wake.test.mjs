@@ -29,7 +29,7 @@ function world() {
         roomOwnsPoint: () => true,
         npcManager: { npcs: new Map(), getNPC(id) { return this.npcs.get(id); } },
         gameScenario: {},
-        roomPreload: { enabled: () => true, clearDormant() {}, bumpReach() {}, isUnpromoted: () => false, clearUnpromoted() {} },
+        roomPreload: { enabled: () => true, plans: () => true, clearDormant() {}, bumpReach() {}, isUnpromoted: () => false, clearUnpromoted() {} },
         eventDispatcher: { on(n, f) { (handlers[n] ||= []).push(f); }, emit(n, d) { for (const f of handlers[n] || []) f(d); } }
     };
     const d = createRoomDormancy({ win });
@@ -388,6 +388,17 @@ test('afterLoad plans nothing while preload is off or for a dormant room', () =>
     wake.afterLoad('b');                       // b is dormant
     win.roomPreload.enabled = () => false;
     wake.afterLoad('a');
+    assert.equal(n, 0);
+});
+
+test('planFrom skips without plans (a mission that only previews outdoor doorways)', () => {
+    const { win, wake } = world();
+    let n = 0;
+    win.roomPreload.previewFrom = () => { n += 1; return Promise.resolve(); };
+    win.roomPreload.plans = () => false;
+    win.loadRoom = () => {};
+    wake.afterLoad('a');
+    wake.afterWake('a');
     assert.equal(n, 0);
 });
 
