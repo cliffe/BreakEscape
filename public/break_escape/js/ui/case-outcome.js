@@ -216,16 +216,32 @@ export function askEarly(lines, deps = {}) {
 let leaving = false;
 
 /**
- * The way out of the credits: the list on its own screen first, with one button that leaves.
- * With no list, leave at once. `showScore` false when the credits carried the score line.
+ * The way out of the credits: the list on its own screen first, with one button that leaves (and
+ * the endChoices buttons when the scenario has them). With neither, leave at once. `showScore` false when the credits carried the score line.
  */
 export async function leaveAfterCredits({ showScore = true, leave, deps = {} }) {
     if (leaving) return;
     leaving = true;
     try {
+        // endChoices (ui/end-choices.js): Play again / Next mission join the screen's buttons, asked at the same time
+        const ec = window.endChoices;
+        const choicesAsked = ec?.wanted?.() ? ec.fetchChoices(deps.endChoices) : null;
         const asked = earlyRequest();   // its answer stands, even none: asking again only holds EXIT
-        const data = asked ? await asked : await fetchOutcome(deps);
-        if (!data || !window.showOutcomeScreen?.(HEADING, (overlay, before) => place(overlay, before, data, { heading: false, showScore }))) leave();
+        let data = asked ? await asked : null;
+        if (!asked && (wanted() || !choicesAsked)) {
+            // With the choices on, the list is given up on too: the way out must not wait on it
+            const list = fetchOutcome(deps);
+            data = choicesAsked ? await ec.withLimit(list, deps.endChoices?.timeoutMs).catch(() => null) : await list;
+        }
+        // One limit over the whole ask (save, conclusion, both tries): the screen and its way out come up
+        let choices = choicesAsked ? await ec.withLimit(choicesAsked, deps.endChoices?.timeoutMs).catch(() => ({ failed: true })) : null;
+        if (choicesAsked && (!choices || choices.failed) && ec.unsaved?.()) choices = { unsaved: true };
+        const fill = (overlay, before) => {
+            if (data) place(overlay, before, data, { heading: false, showScore });
+            // Choices that did not load ({ failed }) still leave this screen, its Return to missions checking the connection
+            if (choices) ec.place(overlay, before, choices, { endChoices: deps.endChoices });
+        };
+        if ((!data && !choices) || !window.showOutcomeScreen?.(data ? HEADING : ec.CLOSED_HEADING, fill)) leave();
     } finally {
         leaving = false;
     }

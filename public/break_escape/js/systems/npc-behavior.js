@@ -25,7 +25,7 @@ import { TILE_SIZE } from '../utils/constants.js';
 import { NPCPathfindingManager } from './npc-pathfinding.js';
 import { COMBAT_CONFIG } from '../config/combat-config.js';
 import { parseHostileConfig } from './hostile-config.js';
-import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN, wokeAtPageLoad, latchBossWake, wakeAggroDistanceSq, hurtBelowStart } from './npc-chase-leash.js';
+import { hostileMayChase, stepLeashCalm, shouldRefreshChaseAnchor, nearestPatrolPost, resolveChaseRange, shouldCloseInDirectly, CLOSE_IN_MARGIN, wokeAtPageLoad, latchBossWake, FIGHT_TIP_SEEN_MS, wakeAggroDistanceSq, hurtBelowStart, followKeepsChase, playerOutsideTether, shouldShowFightTip, bossLostFight, latchBossLost, fightTipShown, latchFightTipShown, doorWaitPoint, FIGHT_LIVE_MS, FOLLOW_RETRY_MS, takeRespawnGrace, RESPAWN_GRACE_MS } from './npc-chase-leash.js';
 import { resolveFightStyle, pickFleeHeading } from './fight-styles.js';
 import { isGone } from '../utils/phaser-alive.js';
 
@@ -279,7 +279,98 @@ export class NPCBehaviorManager {
             console.warn(`⚠️ Pathfinding manager not yet available, will use window.pathfindingManager when needed`);
         }
 
+        // A lost fight is remembered for hostile.fightTip on Tough (npc-chase-leash.js latchBossLost)
+        this._onPlayerKO = () => this.noteFightsLost();
+        window.eventDispatcher?.on?.('player_ko', this._onPlayerKO);
+        this.respawnGraceMs = takeRespawnGrace(globalThis.sessionStorage, window.breakEscapeConfig?.gameId) ? RESPAWN_GRACE_MS : 0;
+        // A follower backing off a failed path tries again at once when a door opens
+        this.doorEpoch = 0;
+        this._onDoorOpened = () => { this.doorEpoch++; };
+        window.eventDispatcher?.on?.('door_opened', this._onDoorOpened);
+        window.eventDispatcher?.on?.('door_opened_by_npc', this._onDoorOpened);
+
         console.log('✅ NPCBehaviorManager initialized');
+    }
+
+    /**
+     * The player was knocked out: every NPC with a fightTip whose fight was on, and either live or in the room the
+     * player fell in, remembers in this game (this tab) that the player lost to it, so Tough shows the tip on the next
+     * attempt (after the Respawn reload). A KO elsewhere, long after, counts for nothing.
+     */
+    noteFightsLost() {
+        for (const b of this.behaviors.values()) {
+            try {
+                const tip = b?.config?.hostile?.fightTip;
+                if (!tip || !b._fightOn()) continue;
+                if (window.currentPlayerRoom !== b._tetherHome() && !this._fightLive(b)) continue;
+                latchBossLost(b._wakeStore(), window.breakEscapeConfig?.gameId, tip);
+                b._tipLost = undefined;
+            } catch (e) { /* one NPC's state must not stop the rest */ }
+        }
+    }
+
+    /** A "follow" NPC of this boss is after the player: named by followsBoss, or (unnamed) from the boss's room. */
+    _followerChasing(boss) {
+        for (const b of this.behaviors.values()) {
+            const h = b?.config?.hostile;
+            if (b === boss || h?.roomTether !== 'follow' || !b._followEngaged) continue;
+            if (h.followsBoss ? h.followsBoss !== boss.npcId : b._tetherHome() !== boss._tetherHome()) continue;
+            if (!window.npcHostileSystem?.isNPCHostile?.(b.npcId) || window.npcHostileSystem.isNPCKO?.(b.npcId)) continue;
+            // Only while it has really had a way to the player lately: one parked at a door stops counting
+            b._noteFollowReach();
+            if (Date.now() - (b._followReachAt || 0) <= FIGHT_LIVE_MS) return true;
+        }
+        return false;
+    }
+
+    /**
+     * The 3 s after a Respawn (L4): a boss with a leash and its helpers stay at their places and do not attack.
+     * The clock runs only once the player is up and nothing covers the game.
+     */
+    _stepRespawnGrace(time) {
+        if (!(this.respawnGraceMs > 0)) return;
+        // Time since the last (throttled) look; a long gap, or the first one, counts for little
+        const delta = this._graceAt === undefined ? 0 : time - this._graceAt;
+        this._graceAt = time;
+        if (window.MinigameFramework?.currentMinigame || window.missionBriefPending === true || window.playerHealth?.isKO?.()) return;
+        this.respawnGraceMs -= Math.min(Math.max(delta || 0, 0), 100);
+    }
+
+    /** Is this NPC held by the respawn grace: a leashed boss, or a "follow" helper of one. */
+    respawnHeld(behavior) {
+        if (!(this.respawnGraceMs > 0)) return false;
+        const leashedBoss = (b) => !!b?.config?.hostile?.leash && b._isBoss();
+        if (leashedBoss(behavior)) return true;
+        const h = behavior?.config?.hostile;
+        if (h?.roomTether !== 'follow') return false;
+        for (const b of this.behaviors.values()) {
+            if (b === behavior || !leashedBoss(b)) continue;
+            if (h.followsBoss ? h.followsBoss === b.npcId : behavior._tetherHome() === b._tetherHome()) return true;
+        }
+        return false;
+    }
+
+    /** The fight with this boss is live now: it is up, and it chased in the last 20 s or a follower is chasing. */
+    _fightLive(boss) {
+        if (!boss._fightOn()) return false;
+        if (boss._lastChaseAt > 0 && Date.now() - boss._lastChaseAt <= FIGHT_LIVE_MS) return true;
+        return this._followerChasing(boss);
+    }
+
+    /** A "stay"-tethered NPC whose player is outside its home room takes no damage from the player. */
+    isTetheredAway(npcId) {
+        const b = this.behaviors.get(npcId);
+        return !!b && b.config?.hostile?.roomTether === 'stay' && b._playerOutsideTether();
+    }
+
+    /** Hold the player's out-of-combat regen: a "stay"-tethered fight is live and the player has stepped out of its room. */
+    regenHeldByTether() {
+        for (const b of this.behaviors.values()) {
+            try {
+                if (b?.config?.hostile?.roomTether === 'stay' && b._playerOutsideTether() && this._fightLive(b)) return true;
+            } catch (e) { /* skip */ }
+        }
+        return false;
     }
     
     /**
@@ -372,6 +463,7 @@ export class NPCBehaviorManager {
             if (vmWalkers) behavior.updateScriptedWalk(time, delta);
             else behavior.update(time, delta, playerPos);
         }
+        this._stepRespawnGrace?.(time);
         // NPC walk-in/walk-out (systems/npc-walk.js installs it). A hidden NPC's update
         // never runs, so the walk state machine ticks here, in the manager. On the VM only the
         // exempt walks tick: a frozen walker must not run its stall clock (respawn teleport,
@@ -1380,13 +1472,15 @@ export class NPCBehavior {
     }
     _chaseStartDistanceSq() {
         const base = this.config.hostile.aggroDistanceSq;
-        if (!this._isBoss()) return base;
-        const home = this._bossHome();
+        // A "stay" NPC already in a fight takes it up again from chaseRange once the player steps back in
+        const inFight = this.config.hostile.roomTether === 'stay' && !!this._engaged;
+        if (!inFight && !this._isBoss()) return base;
+        const home = inFight ? this._tetherHome() : this._bossHome();
         return wakeAggroDistanceSq({
             aggroDistanceSq: base,
             chaseRange: this.config.hostile.chaseRange,
             boss: true,
-            woke: this._bossWoke(),
+            woke: inFight || this._bossWoke(),
             playerInHome: !!home && window.currentPlayerRoom === home
         });
     }
@@ -1394,6 +1488,90 @@ export class NPCBehavior {
         if (this._woken || !this._isBoss()) return;
         this._woken = true;
         latchBossWake(this._wakeStore(), window.breakEscapeConfig?.gameId, this._bossHome());
+    }
+
+    /** The tether's room: the one the NPC turned hostile in (a walker may be far from its spawn room). */
+    _tetherHome() {
+        return this._tetherRoomId || this.homePosition?.roomId || this._bossHome();
+    }
+
+    /** The player is outside this "stay"-tethered NPC's home room (npc-chase-leash.js playerOutsideTether). */
+    _playerOutsideTether() {
+        return playerOutsideTether({
+            tether: this.config.hostile?.roomTether,
+            homeRoomId: this._tetherHome(),
+            playerRoomId: window.currentPlayerRoom || null,
+            roomsJoined: (a, b) => { try { return !!window.outdoorRooms?.joinSideBetween?.(window.gameScenario?.rooms, a, b); } catch (e) { return false; } }
+        });
+    }
+
+    /** Its fight is on: hostile (not stood down), not KO, and it has chased on this page or woke on an earlier one. */
+    _fightOn() {
+        const hs = window.npcHostileSystem;
+        if (!hs?.isNPCHostile?.(this.npcId) || hs.isNPCKO?.(this.npcId) || window.endingStoodDown?.()) return false;
+        return !!this._engaged || this._bossWoke();
+    }
+
+    /**
+     * hostile.fightTip: shown once per game per tip text when a chase first starts. With hint layers on (Easy and
+     * Normal) it shows at once; with them off (Tough) only after the player lost to this fight.
+     */
+    _maybeShowFightTip() {
+        const tip = this.config.hostile?.fightTip;
+        if (!tip || this._tipDone) return;
+        // Nobody would read it on a knocked-out page or one about to reload (game-over-screen.js restart)
+        if (window.playerHealth?.isKO?.() || window.breakEscapeRespawning) return;
+        const shown = (window.__fightTipsShown ||= new Set());
+        const store = this._wakeStore();
+        const gameId = window.breakEscapeConfig?.gameId;
+        // Read once: after this page's first look only the `shown` set can change it
+        if (this._tipShownRead !== tip) {
+            this._tipShownRead = tip;
+            if (fightTipShown(store, gameId, tip)) shown.add(tip);
+        }
+        if (shown.has(tip)) { this._tipDone = true; return; }
+        // Read once a page: it changes only on a KO, which noteFightsLost clears
+        if (window.beHintLayers === false && this._tipLost === undefined) this._tipLost = bossLostFight(store, gameId, tip);
+        if (!shouldShowFightTip({ tip, hintLayers: window.beHintLayers, lost: this._tipLost, alreadyShown: false })) return;
+        shown.add(tip);
+        this._tipDone = true;
+        // Remembered past this page only once it has been up long enough to read
+        setTimeout(() => {
+            if (window.playerHealth?.isKO?.() || window.breakEscapeRespawning) return;
+            latchFightTipShown(store, gameId, tip);
+        }, FIGHT_TIP_SEEN_MS);
+        try {
+            if (window.showFightTip) window.showFightTip(tip);
+            else window.showNotification?.(tip, 'info', 'Tip', 6000, { whole: true });
+        } catch (e) { /* no tip */ }
+    }
+
+    /**
+     * hostile.followsBoss on a "follow" NPC: once the named NPC is knocked out, or (having been up against the
+     * player) is calmed or hidden by the story, it turns calm and goes back to its post. Returns true on the frame
+     * it calms.
+     */
+    _stepFollowBossDown(isHostile) {
+        const bossId = this.config.hostile.followsBoss;
+        if (!bossId || !isHostile) return false;
+        const hs = window.npcHostileSystem;
+        if (!hs?.isNPCKO?.(bossId)) {
+            const hidden = window.npcManager?.isHiddenByMapping?.(bossId) === true
+                || window.npcManager?.getNPC?.(bossId)?.isVisible === false;
+            // A boss that has not turned or appeared yet stands nobody down
+            if (!hidden && hs?.isNPCHostile?.(bossId)) { this._bossWasUp = true; return false; }
+            if (!this._bossWasUp) return false;
+        }
+        this._followEngaged = false;
+        this.setHostile(false);
+        this._chaseAnchor = null;
+        this._gaveUpChase = false;
+        this.chasePath = [];
+        this.chasePathIndex = 0;
+        window.npcCombat?.resetArrival?.(this.npcId);
+        if (!this.config.patrol.enabled) this._beginReturnHome();
+        window.eventDispatcher?.emit(`npc_calmed:${this.npcId}`, { npcId: this.npcId, reason: 'boss' });
+        return true;
     }
 
     determineState(playerPos) {
@@ -1420,6 +1598,29 @@ export class NPCBehavior {
             return 'idle';
         }
 
+        // Just after a Respawn a leashed boss and its helpers leave the player be (L4)
+        if (isHostile && window.npcBehaviorManager?.respawnHeld?.(this)) {
+            return this.config.patrol.enabled ? 'patrol' : 'idle';
+        }
+
+        // Room tether "follow" (npc-chase-leash.js): once it has chased, it stays on the player through doors
+        // whatever the leash, chaseRange or aggroDistance, until the player is knocked out or its fight ends
+        const tether = this.config.hostile.roomTether;
+        if (!isHostile) this._tetherRoomId = null;
+        else if (tether && !this._tetherRoomId) this._tetherRoomId = this.roomId || null;
+        if (tether === 'follow') {
+            if (this._stepFollowBossDown(isHostile)) return 'idle';
+            const playerKO = !!window.playerHealth?.isKO?.();
+            if (!isHostile || playerKO) this._followEngaged = false;
+            if (followKeepsChase({ tether, engaged: this._followEngaged, isHostile, playerKO })
+                && !this._isStaticSprite() && !this._wakeHeld()) {
+                this._lastChaseAt = Date.now();
+                this._gaveUpChase = false;
+                this._noteFollowReach();
+                return 'chase';
+            }
+        }
+
         // Opt-in calm-down (hostile.calmAfterLeashMs): a leashed hostile that the player has stayed away
         // from long enough turns calm and walks home. Off unless the scenario sets it.
         if (this.config.hostile.calmAfterLeashMs > 0 && this._stepLeashCalm(isHostile, playerPos)) {
@@ -1432,8 +1633,10 @@ export class NPCBehavior {
         // its patrol; an unleashed one follows the player anywhere
         // A static NPC (a patient in a bed) never enters chase, so it neither walks nor swings
         // at the player; a punch still damages it, plays its hit reaction and can knock it out.
+        // A "stay" tether keeps it in its home room even without a leash (its chaseRange applies only with leash: true)
+        const leashed = this.config.hostile.leash || tether === 'stay';
         if (isHostile && !this._isStaticSprite() && !this._wakeHeld() && distanceSq < this._chaseStartDistanceSq()) {
-            if (this.config.hostile.leash && shouldRefreshChaseAnchor({
+            if (leashed && shouldRefreshChaseAnchor({
                 patrolling: !!this.config.patrol.enabled && !this.returningHome,
                 hasAnchor: !!this._chaseAnchor,
                 lastChaseAt: this._lastChaseAt,
@@ -1443,17 +1646,20 @@ export class NPCBehavior {
                 this._chaseAnchor = null;
             }
             if (!this._chaseAnchor) this._chaseAnchor = this._chasePost();
-            if (!this.config.hostile.leash || hostileMayChase({
+            if (!leashed || hostileMayChase({
                 playerPos,
                 playerRoomId: window.currentPlayerRoom || null,
                 anchor: this._chaseAnchor,
-                chaseRange: this.config.hostile.chaseRange,
-                acrossRooms: this.config.hostile.chaseAcrossRooms,
+                chaseRange: this.config.hostile.leash ? this.config.hostile.chaseRange : 0,
+                acrossRooms: tether === 'stay' ? false : this.config.hostile.chaseAcrossRooms,
                 roomsJoined: (a, b) => { try { return !!window.outdoorRooms?.joinSideBetween?.(window.gameScenario?.rooms, a, b); } catch (e) { return false; } }
             })) {
                 this._lastChaseAt = Date.now();
                 this._gaveUpChase = false;
+                this._engaged = true;
+                if (tether === 'follow') { this._followEngaged = true; this._noteFollowReach(); }
                 this._noteBossWoke();
+                this._maybeShowFightTip();
                 return 'chase';
             }
             if (!this._gaveUpChase) {
@@ -1566,7 +1772,9 @@ export class NPCBehavior {
         if (!isHostile || Date.now() - this._lastChaseAt > 8000) {
             this._chaseAnchor = null;
             this._gaveUpChase = false;
-            window.npcCombat?.resetArrival?.(this.npcId); // back from a leash: the next first wind-up waits again
+            // back from a leash: the next first wind-up waits again. A "stay" fight stepped out of is not over,
+            // so it keeps its arrival and the player keeps their guard-break progress
+            if (!(this.config.hostile.roomTether === 'stay' && this._fightOn())) window.npcCombat?.resetArrival?.(this.npcId);
         }
     }
 
@@ -3872,6 +4080,7 @@ export class NPCBehavior {
      */
     requestChasePath(playerPos, currentTime) {
         if (this.chasePathPending) return; // already waiting
+        if (this._followBackingOff()) return;
 
         this.chasePathPending = true;
         this.lastChasePathRequest = currentTime;
@@ -3904,16 +4113,94 @@ export class NPCBehavior {
                     );
                     this.chasePath = smoothed;
                     this.chasePathIndex = 0;
+                    this._doorWaitPath = false;
+                    this._followFails = 0;
+                    this._followRetryAt = 0;
+                    this._followReachAt = Date.now();
                     if (window.breakEscapeDebug) this._drawChasePathDebug(smoothed);
                     else this._clearChasePathDebug();
+                } else if (this._followEngaged && this._doorWaitPath && this.chasePath.length &&
+                           this._doorWaitRoom === window.currentPlayerRoom) {
+                    // Still no way through: keep walking to the door it is waiting by
+                    this._noteFollowFail();
                 } else {
                     // No path found (unreachable or grid not ready)
                     this.chasePath = [];
                     this.chasePathIndex = 0;
+                    this._doorWaitPath = false;
                     this._clearChasePathDebug();
+                    // A "follow" NPC in another room waits by the door towards the player, not frozen mid-room
+                    if (this._followEngaged) {
+                        this._noteFollowFail();
+                        this._walkToDoorWait(playerPos);
+                    }
                 }
             }
         );
+    }
+
+    /** In the player's room counts as having a way to them (a found path is stamped in requestChasePath). */
+    _noteFollowReach() {
+        if (this.roomId && this.roomId === window.currentPlayerRoom) this._followReachAt = Date.now();
+    }
+
+    /** A "follow" NPC found no path: the next try waits 1 s, then 2 s, then every 4 s. */
+    _noteFollowFail() {
+        const n = this._followFails || 0;
+        this._followFails = n + 1;
+        this._followRetryAt = Date.now() + FOLLOW_RETRY_MS[Math.min(n, FOLLOW_RETRY_MS.length - 1)];
+        this._followRetryRoom = window.currentPlayerRoom || null;
+        this._followRetryDoors = window.npcBehaviorManager?.doorEpoch || 0;
+    }
+
+    /** Still waiting after a failed path. A door opening or the player changing room ends the wait at once. */
+    _followBackingOff() {
+        if (!this._followEngaged || !this._followRetryAt) return false;
+        if (this._followRetryRoom !== (window.currentPlayerRoom || null) ||
+            this._followRetryDoors !== (window.npcBehaviorManager?.doorEpoch || 0)) {
+            this._followFails = 0;
+            this._followRetryAt = 0;
+            return false;
+        }
+        return Date.now() < this._followRetryAt;
+    }
+
+    /** hostile.roomTether "follow" with no path to the player: walk to the floor in front of the door towards them. */
+    _walkToDoorWait(playerPos) {
+        const playerRoom = window.currentPlayerRoom || null;
+        if (!this.roomId || !playerRoom || playerRoom === this.roomId) return;
+        const pfm = this.pathfindingManager || window.pathfindingManager;
+        let doors = [];
+        try { doors = window.doorwaysForRoom?.(this.roomId) || []; } catch (e) { doors = []; }
+        // Walking distance from the player to a spot by a door, or null when no path is known
+        const walkTo = (p) => {
+            let length = null;
+            if (typeof pfm?.findWorldPath !== 'function') return length;
+            const a = pfm.findNearestWalkableStartCell?.(playerPos.x, playerPos.y) || playerPos;
+            const b = pfm.findNearestWalkableWorldCell?.(p.x, p.y) || p;
+            pfm.findWorldPath(a.x, a.y, b.x, b.y, (path) => {
+                if (!path?.length) return;
+                let last = a;
+                length = 0;
+                for (const q of path) { length += Math.hypot(q.x - last.x, q.y - last.y); last = q; }
+            });
+            return length;
+        };
+        const spot = doorWaitPoint(doors, playerRoom, playerPos, 40, walkTo);
+        if (!spot || typeof pfm?.findWorldPath !== 'function') return;
+        const { x: nx, y: ny } = this.npcBodyPos();
+        if (Math.hypot(spot.x - nx, spot.y - ny) < 16) return;   // already waiting there
+        const from = pfm.findNearestWalkableStartCell?.(nx, ny) || { x: nx, y: ny };
+        const to = pfm.findNearestWalkableWorldCell?.(spot.x, spot.y) || spot;
+        this.chasePathPending = true;
+        this._doorWaitRoom = playerRoom;
+        pfm.findWorldPath(from.x, from.y, to.x, to.y, (path) => {
+            this.chasePathPending = false;
+            if (!path || !path.length || this.chasePath.length) return;
+            this.chasePath = pfm.smoothWorldPathForPlayer ? pfm.smoothWorldPathForPlayer(from.x, from.y, path) : path;
+            this.chasePathIndex = 0;
+            this._doorWaitPath = true;
+        });
     }
 
     /** Draw the current chase path as a red overlay for debugging (debug mode only). */
@@ -4050,7 +4337,9 @@ export class NPCBehavior {
         if (this._seat) return; // seated (seating.js): the sit frame stays
         // Don't interrupt attack animations (red tint placeholder)
         const currentAnim = this.sprite.anims?.currentAnim?.key || '';
-        if ((currentAnim.includes('attack') || currentAnim.includes('punch') || currentAnim.includes('-jab-')) &&
+        // (nor an area attack's stomp wind-up: npc-area-attack.js stops it when the wave lands or is called off)
+        if ((currentAnim.includes('attack') || currentAnim.includes('punch') || currentAnim.includes('-jab-') ||
+             currentAnim.startsWith(`npc-${this.npcId}-stomp-`)) &&
             this.sprite.anims.isPlaying) {
             return;
         }

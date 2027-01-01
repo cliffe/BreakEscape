@@ -118,6 +118,7 @@ BreakEscape::Engine.routes.draw do
       post 'objectives/unlock', to: 'games#unlock_objective', as: 'unlock_objective'  # Persist an ink/eventMapping aim or task unlock
 
       post 'conclude', to: 'games#conclude_mission'  # Client reports the story ended; server gates on concludeRequires
+      get 'end_choices'       # endChoices: Play again / Next mission after the credits, only once the run has concluded
       get 'case_outcome'      # topicClues.score: the end-of-case list and score, only once the run has concluded
 
       # VM/Flag integration

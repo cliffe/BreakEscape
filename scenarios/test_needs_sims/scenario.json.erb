@@ -363,6 +363,14 @@
           ]
         },
         {
+          "type": "m09_box_taped1",
+          "id": "empty_box",
+          "name": "Empty Box",
+          "position": { "x": 2, "y": 7 },
+          "takeable": false,
+          "needsTag": "recycling"
+        },
+        {
           "type": "dirty_mugs1",
           "id": "office_mugs",
           "name": "Abandoned Mugs",
@@ -708,7 +716,11 @@
             "rest": { "decayPerMin": 12, "urgentAt": 40, "initial": 64 },
             "thirst": { "decayPerMin": 15, "urgentAt": 40, "initial": 79 }
           },
-          "interests": { "dirty_mugs": { "weight": 3, "noticeRooms": ["office", "kitchen"] } }
+          "interests": { "dirty_mugs": { "weight": 3, "noticeRooms": ["office", "kitchen"] }, "recycling": { "weight": 1, "noticeRooms": ["office"] } },
+          "eventMappings": [
+            { "eventPattern": "npc_picked_up:empty_box", "onceOnly": true, "cooldown": 0, "delayMs": 1500, "needs": "suspend", "_comment": "She sets the box down part-way, so a textless carried item can be seen lying where someone left it." },
+            { "eventPattern": "npc_picked_up:empty_box", "onceOnly": true, "cooldown": 0, "delayMs": 60000, "needs": "resume" }
+          ]
         },
         {
           "id": "sanjay",
@@ -854,12 +866,20 @@
         },
         {
           "type": "mugs_tray1",
+          "id": "tea_counter",
+          "name": "Tea Counter",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "officeType": "kettle"
+        },
+        {
+          "type": "mugs_tray1",
           "id": "washing_up_tray",
           "name": "Washing-up Tray",
           "position": { "x": 3, "y": 3 },
           "takeable": false,
           "observations": "A tray for dirty mugs. Somebody will wash them. Eventually.",
-          "affordance": { "accepts": ["dirty_mugs"], "useSeconds": 5 }
+          "affordance": { "accepts": ["dirty_mugs", "recycling"], "useSeconds": 5 }
         },
         {
           "type": "photocopier1",
@@ -970,6 +990,14 @@
           "observations": "Rosa's own kettle, by the lounge door. Nearer to most desks than the kitchen, but nobody else touches it.",
           "_comment": "queue false: the coffee preset would queue two by the lounge door (the validator warns that a queuer could stand in the doorway); Rosa and Grace rarely want it at once.",
           "affordance": { "useFrom": { "dx": 1, "dy": 0 }, "queue": false }
+        },
+        {
+          "type": "beanbag1",
+          "id": "spare_beanbag",
+          "name": "Beanbag",
+          "position": { "x": 3, "y": 8 },
+          "takeable": false,
+          "affordance": { "satisfies": "rest", "restores": 50, "useSeconds": 10 }
         }
       ],
       "npcs": [

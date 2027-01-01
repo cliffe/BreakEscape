@@ -172,7 +172,7 @@ test('candle_1 does not satisfy candle_10: whole-name match on the variant and t
     assert.deepEqual(issues(t), []);
 });
 
-test('the real test_candle_snuff candles are referenced: true in a room payload (their own emitter key names them)', { skip }, () => {
+test('the real test_candle_snuff candles are not referenced by their own emitter key alone', { skip }, () => {
     const script = `require ${JSON.stringify(join(root, 'scripts/validate_scenario.rb'))}
       require ${JSON.stringify(join(root, 'app/services/break_escape/referenced_objects.rb'))}
       require 'json'
@@ -184,7 +184,7 @@ test('the real test_candle_snuff candles are referenced: true in a room payload 
     assert.equal(r.status, 0, r.stderr);
     const out = JSON.parse(r.stdout.trim().split('\n').pop());
     assert.ok(out.candles.length >= 3);
-    assert.deepEqual(out.referenced.sort(), out.candles.sort());
+    assert.deepEqual(out.referenced, []);
 });
 
 test('a snuffable named outside lighting.emitters gets a warning; its own emitter key and condition do not', { skip }, () => {

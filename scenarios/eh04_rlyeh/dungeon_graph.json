@@ -232,13 +232,13 @@
     },
     {
       "id": "weak_bell_laptop_remote_old_remote",
-      "label": "Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium<br/>fixed if lap_bell_laptop_shut",
+      "label": "Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "weak_bridge_pc_remote_shared_login",
-      "label": "Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium<br/>fixed if lap_bridge_pc_shut",
+      "label": "Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium",
       "kind": "lock",
       "optional": false
     },
