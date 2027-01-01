@@ -1639,12 +1639,11 @@ end
 
 # ===== SA5: the foredeck climax. Every place and time of it is in this one block, which sits before the rooms because
 # the handler's rows on the bridge read it too.
-# REBUILD (35x18, bow at the NORTH, door on the south): set v_fore_len 18, v_fore_axis 'y', v_fore_bow_dir -1; move the
-# lamps, glows, v_bow_at, v_door_at, v_fore_sea_glow and the fog/shimmer/waterLap rects onto the new deck. Figures keep
-# their spawn facing (down, towards the door), so nobody faces into a rail; check that again on the new deck.
-v_fore_len = 20      # deck length along the bow axis, in tiles
-v_fore_axis = 'x'    # the axis the bow lies along ("from the bow back" runs along it)
-v_fore_bow_dir = 1   # +1: bow at the high end (east today); -1: bow at the low end (north after the rebuild)
+# BW2B: on the 35x18 deck (bow at the NORTH, door in the south wall at column 1). Figures keep their spawn facing
+# (down, towards the door and away from the bow rail), so nobody faces into a rail.
+v_fore_len = 18      # deck length along the bow axis, in tiles
+v_fore_axis = 'y'    # the axis the bow lies along ("from the bow back" runs along it)
+v_fore_bow_dir = -1  # +1: bow at the high end; -1: bow at the low end (north, row 0)
 # How far a point is from the door towards the bow: 0 at the door end, 1 at the bow.
 v_fore_share = lambda do |p|
   t = p.fetch(v_fore_axis).to_f / v_fore_len
@@ -1666,23 +1665,34 @@ v_fore_free = { 1 => ['globalVars.s_standing_n === 1 && globalVars.s_altar_n ===
 v_fore_gate = "globalVars.pq_finale === true && globalVars.ship_grade !== ''"
 v_fore_bark = { 'base' => 3000, 'gap' => 3000 } # bow lines, in crew order, once the lights have gone
 v_fore_empty_ring = 8000 # the handler's ring on a deck with no cultist, after the lights are back
-v_fore_lamps = [{ 'x' => 2.1, 'y' => 3.6, 'color' => '#ffd9a0', 'radius' => 190, 'intensity' => 0.75 },
-                { 'x' => 17.4, 'y' => 2.4, 'color' => '#ffd9a0', 'radius' => 190, 'intensity' => 0.75 },
-                { 'x' => 7.7, 'y' => 15.9, 'color' => '#ffb45c', 'radius' => 90, 'intensity' => 0.7 },
-                { 'x' => 10, 'y' => 9, 'color' => '#a8c0ff', 'radius' => 260, 'intensity' => 0.22 }]
-v_fore_glows = [{ 'x' => 1.53, 'y' => 4.4, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
-                { 'x' => 2.62, 'y' => 4.4, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
-                { 'x' => 17.0, 'y' => 3.1, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
-                { 'x' => 18.06, 'y' => 3.1, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
-                { 'x' => 7.75, 'y' => 15.9, 'color' => '#ffb45c', 'radius' => 14, 'intensity' => 0.7, 'effect' => 'fire' }]
-v_fore_fog_rects = [[0, 0, 20, 2], [19, 0, 1, 18], [0, 17, 20, 1]]
-# SA4: every figure stands where a 1280x720 view from the door shows it (x 3.2-9.7, y 4-7.8): left of the course bar,
-# above Block/Punch, clear of the bollards and the lamp mast. The bow group stands mid-deck; back by the door each of the
-# five has a place of their own (crew order), where they stand if they are innocent and nobody stopped them.
-v_bow_at = [[7.0, 4.4], [8.3, 5.0], [7.0, 5.9], [8.3, 6.5], [7.0, 7.4]]
-v_door_at = [[3.6, 4.5], [4.7, 5.3], [3.6, 6.1], [4.7, 6.9], [3.6, 7.7]]
+# Lamps on the drawn deck: the two bow beacons (row 3) go first, then the two lamp masts (row 8) and the moon fill,
+# last the port mast's floodlight pool on the deck by the door (the lamp a player coming in sees).
+v_fore_lamps = [{ 'x' => 12.53, 'y' => 3.0, 'color' => '#ffd9a0', 'radius' => 150, 'intensity' => 0.75 },
+                { 'x' => 22.47, 'y' => 3.0, 'color' => '#ffd9a0', 'radius' => 150, 'intensity' => 0.75 },
+                { 'x' => 2.35, 'y' => 8.2, 'color' => '#ffd9a0', 'radius' => 190, 'intensity' => 0.7 },
+                { 'x' => 32.65, 'y' => 8.2, 'color' => '#ffd9a0', 'radius' => 190, 'intensity' => 0.7 },
+                { 'x' => 3.4, 'y' => 14.5, 'color' => '#ffc878', 'radius' => 150, 'intensity' => 0.65 },
+                { 'x' => 17.5, 'y' => 9.5, 'color' => '#a8c0ff', 'radius' => 300, 'intensity' => 0.22 }]
+v_fore_glows = [{ 'x' => 12.53, 'y' => 3.0, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
+                { 'x' => 22.47, 'y' => 3.0, 'color' => '#ffe2a8', 'radius' => 14, 'intensity' => 0.8 },
+                { 'x' => 1.66, 'y' => 8.0, 'color' => '#ffe2a8', 'radius' => 10, 'intensity' => 0.8 },
+                { 'x' => 3.03, 'y' => 8.43, 'color' => '#ffe2a8', 'radius' => 10, 'intensity' => 0.8 },
+                { 'x' => 33.34, 'y' => 8.0, 'color' => '#ffe2a8', 'radius' => 10, 'intensity' => 0.8 },
+                { 'x' => 31.97, 'y' => 8.43, 'color' => '#ffe2a8', 'radius' => 10, 'intensity' => 0.8 }]
+v_fore_fog_rects = [[0, 0, 35, 2], [0, 2, 6, 11], [29, 2, 6, 11]]
+# The sea beside the bow: the outer hull row at tile x (the east half mirrors the west), and strips 0.8 tall in 2.5-wide
+# bands that end 0.15 above the highest hull point of their band. The schema allows 8 rects, so the bands run x 7.5-27.5
+# round the bow; the fog covers the sea past them (x 0-6 and 29-35). None below row 13, where the hull is the map edge.
+v_fore_hull = ->(x) { x = 35 - x if x > 17.5; x <= 2.5 ? 13 - 1.56 * x : 9.1 - 0.533 * (x - 2.5) }
+v_fore_sea_rects = (3..10).map { |i| a = i * 2.5; [a, ([v_fore_hull.call(a), v_fore_hull.call(a + 2.5)].min - 0.95).round(2), 2.5, 0.8] }
+# BW2B: the bow group stands on a shallow arc south and west of the twist spot (17.0, 6.0), in the free floor between
+# the bollards and the hatch, 1.6 tiles or more apart and over 3 tiles off the bow rail. Back by the door each of the
+# five has a place of their own (crew order), east of the way in round the vent, where they stand if they are innocent
+# and nobody stopped them.
+v_bow_at = [[13.6, 6.4], [14.6, 7.7], [16.2, 8.0], [17.8, 7.7], [19.0, 6.6]]
+v_door_at = [[5.4, 14.6], [6.8, 13.5], [8.2, 14.6], [9.6, 13.5], [11.0, 14.6]]
 # A bad night: a cold light off the sea on the bow group, so the figures stay readable with the lamps out.
-v_fore_sea_glow = { 'x' => 7.8, 'y' => 5.9, 'color' => '#5a8cc0', 'radius' => 170, 'intensity' => 0.4 }
+v_fore_sea_glow = { 'x' => 16.3, 'y' => 7.0, 'color' => '#5a8cc0', 'radius' => 180, 'intensity' => 0.4 }
 # A calm night with an innocent stopped: a cold pool on each stopped innocent's empty place by the door.
 v_fore_gap = { 'color' => '#c8d8ff', 'radius' => 44, 'intensity' => 0.6 }
 
@@ -1719,10 +1729,8 @@ end
 v_fore_lighting = {
   'mode' => 'on', 'ambient' => '#8a92b4', 'darkAmbient' => '#58618a', 'panels' => false, 'lights' => v_fore_lamps, 'glow' => v_fore_glows,
   'fog' => v_fore_fog.call(0.26, 9),
-  'shimmer' => { 'color' => '#b8d0e8', 'alpha' => 0.2, 'rects' => [[1, 0, 19, 1], [19.3, 2, 0.7, 15], [0, 17.3, 20, 0.7]] },
-  'atmosphere' => { 'waterLap' => { 'rects' => [{ 'x' => 1, 'y' => 0, 'w' => 19, 'h' => 1, 'tint' => '#4a5668' },
-                                                { 'x' => 19.2, 'y' => 2, 'w' => 0.8, 'h' => 15, 'tint' => '#4a5668' },
-                                                { 'x' => 0, 'y' => 17.2, 'w' => 20, 'h' => 0.8, 'tint' => '#4a5668' }] } },
+  'shimmer' => { 'color' => '#b8d0e8', 'alpha' => 0.2, 'rects' => v_fore_sea_rects },
+  'atmosphere' => { 'waterLap' => { 'rects' => v_fore_sea_rects.map { |x, y, w, h| { 'x' => x, 'y' => y, 'w' => w, 'h' => h, 'tint' => '#4a5668' } } } },
   'variants' => v_fore_variants
 }
 v_fore_shake = ->((strength, ms)) { { 'type' => 'screen_shake', 'strength' => strength, 'durationMs' => ms, 'inRooms' => ['foredeck'] } }
