@@ -1193,13 +1193,14 @@ test('H1: exit at msf with a session open asks for exit -y; exit -y leaves with 
         assert.equal(r.kind, 'local');
         assert.equal(r.name, 'exit');
         assert.equal(r.mode.prompt, 'shell');
-        assert.deepEqual(r.notes, ['(here your sessions stay open after exit -y: msfconsole lists them again)']);
+        assert.deepEqual(r.before.map(b => b.notes), [['(here your sessions stay open after exit -y: msfconsole lists them again)']]);
     }
     // nothing open: exit leaves at once, with no note
     const none = viewOf('techniques');
     const r = p('exit', none, offersFor(none), MSF);
     assert.equal(r.name, 'exit');
     assert.equal(r.notes, undefined);
+    assert.equal(r.before, undefined);
     // at the shell prompt exit is bash's and needs no -y
     assert.equal(p('exit', held, offers, SHELL).name, 'exit');
 });

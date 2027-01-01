@@ -1394,6 +1394,13 @@ test('an upright phone has Commands in Ctrl+Z\'s place on the key row; elsewhere
     } finally { window.matchMedia = real; }
 });
 
+test('H1: exit -y with a session open prints on screen that the sessions are kept', () => {
+    const t = setup(sessionView());
+    t.enter('msfconsole');
+    t.enter('exit -y');
+    assert.ok(lineTexts(t).includes('(here your sessions stay open after exit -y: msfconsole lists them again)'), lineTexts(t).join('\n'));
+});
+
 test('H1: a command typed as the answer to "Background session 1? [y/N]" is not run', () => {
     const t = setup(sessionView());
     t.enter('msfconsole');

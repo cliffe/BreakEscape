@@ -1990,7 +1990,8 @@ function runVerb(verb, args, st, typed) {
             if (open && !st.exitYes) return message(T.EXIT_SESSIONS);
             st.mode = normMode(SHELL_MODE);
             const left = { kind: 'local', name: 'exit', args: {}, mode: { ...st.mode } };
-            return open ? withNotes(left, [T.EXIT_KEPT]) : left;
+            // A `before` entry: the renderer prints those, and `exit` itself logs nothing
+            return open ? { ...left, before: [{ kind: 'local', name: 'exit.kept', args: {}, notes: [T.EXIT_KEPT] }] } : left;
         }
         case 'clear': return needNoMore(args, 'clear') || { kind: 'local', name: 'clear', args: {} };
         case 'panels': return needNoMore(args, 'panels') || { kind: 'local', name: 'panels', args: {} };
