@@ -177,7 +177,7 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 - pq_v_lorna_handed:
     Lorna Petrie: {&You're back. Need something?|Need anything from the desk?|Yes?}
 - pq_v_lorna_ready:
-    Lorna Petrie: Is that my {relic_name()} you've got there?
+    Lorna Petrie: You've found it, haven't you? Let's see.
 - pq_v_lorna_wants != "":
     Lorna Petrie: Has it turned up yet?
 - else:
@@ -288,7 +288,7 @@ Lorna Petrie: Since you ask. #quest_ask:v_lorna
 }
 // Already in the bag: she says so, not where she last saw it.
 {pq_v_lorna_ready:
-    Lorna Petrie: Is that my {relic_name()} you've got there?
+    Lorna Petrie: Well, that's it there in your bag, isn't it?
 - else:
     -> relic_where ->
 }
