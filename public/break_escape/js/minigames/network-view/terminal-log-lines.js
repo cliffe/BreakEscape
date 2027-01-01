@@ -14,7 +14,12 @@
  *   destroy()           stops listening to the box.
  *
  * `decorate(part, span, line)` may draw one span itself; it returns true when it has.
+ * `explain(line)` gives a line's note (cli-gen/explain.js by default; null turns notes off). A tap or click on
+ * a line with one opens its note under it, and a second tap, or a tap on another line, closes it. With the
+ * log focused, Up and Down pick such a line, "?" or Enter opens or closes its note, Escape closes it. One
+ * note at a time; it is page-only (never in the log's lines) and goes with its line, on reset and on destroy.
  */
+import { explain as explainLine } from './cli-gen/explain.js';
 
 /** Within this many pixels of the end counts as at the end. */
 export const FOLLOW_SLACK = 24;
@@ -42,9 +47,28 @@ function fillText(part, text) {
     if (at < t.length) part.appendChild(doc.createTextNode(t.slice(at)));
 }
 
-export function createLineView(box, { decorate = null } = {}) {
+/** Classes of the note feature (css/network-console.css). */
+export const EXPLAINABLE_CLASS = 'network-term-explainable';
+export const EXPLAIN_LAST_CLASS = 'network-term-explain-last';
+export const NOTE_CLASS = 'network-term-explain';
+/** A press that moves further than this many pixels is a scroll or a drag, not a tap. */
+const TAP_SLACK = 8;
+/** What in a line is its own control: a press on it is that control's, never the note's. */
+const CONTROL = 'button, a, input, select, textarea, label, [role="button"], [role="link"]';
+
+let noteIds = 0;
+
+export function createLineView(box, { decorate = null, explain = explainLine } = {}) {
     let drawn = [];
     let following = true;
+    // The open note: { entry, el }, or null
+    let open = null;
+    // The line picked with Up and Down (an entry of drawn), or null
+    let picked = null;
+    let press = null;
+    const notes = typeof explain === 'function';
+    const doc = box.ownerDocument;
+    const win = doc.defaultView;
 
     const noteScroll = () => { following = !(box.scrollHeight - box.scrollTop - box.clientHeight > FOLLOW_SLACK); };
     box.addEventListener('scroll', noteScroll);
@@ -52,7 +76,6 @@ export function createLineView(box, { decorate = null } = {}) {
     const toNewest = () => { if (following) box.scrollTop = box.scrollHeight; };
 
     function row(line) {
-        const doc = box.ownerDocument;
         const el = doc.createElement('div');
         el.className = line.some(s => s.w !== undefined) ? 'network-term-line-out network-term-row' : 'network-term-line-out';
         for (const s of line) {
@@ -66,13 +89,90 @@ export function createLineView(box, { decorate = null } = {}) {
         return el;
     }
 
+    /** The line's sentence, asked once per line. */
+    function sentenceOf(entry) {
+        if (!notes) return null;
+        if (entry.note === undefined) {
+            let t = null;
+            try { t = explain(entry.spans); } catch (e) { t = null; }
+            entry.note = typeof t === 'string' && t !== '' ? t : null;
+        }
+        return entry.note;
+    }
+
+    const explainable = () => drawn.filter(d => d.note);
+
+    /** The newest line with a note shows the "?" mark (drawn by the css, so it is never copied). */
+    function markNewest() {
+        const list = explainable();
+        const last = list[list.length - 1]?.el;
+        for (const el of box.querySelectorAll(`.${EXPLAIN_LAST_CLASS}`)) if (el !== last) el.classList.remove(EXPLAIN_LAST_CLASS);
+        if (last) last.classList.add(EXPLAIN_LAST_CLASS);
+    }
+
+    function close() {
+        if (!open) return;
+        open.el.remove();
+        open.entry.el.classList.remove('network-term-explain-open');
+        open = null;
+    }
+
+    /** Scroll just enough to show `el` when it is below (or above) the visible part of the log. */
+    function reveal(el) {
+        const b = box.getBoundingClientRect?.();
+        const r = el.getBoundingClientRect?.();
+        if (!b || !r || (b.height === 0 && r.height === 0)) return;
+        if (r.bottom > b.bottom) box.scrollTop += Math.min(r.bottom - b.bottom, Math.max(0, r.top - b.top));
+        else if (r.top < b.top) box.scrollTop -= b.top - r.top;
+    }
+
+    function openFor(entry) {
+        close();
+        const text = sentenceOf(entry);
+        if (!text || !entry.el.isConnected) return;
+        const el = doc.createElement('div');
+        el.className = NOTE_CLASS;
+        el.id = `network-term-explain-${++noteIds}`;
+        // The log reads out what is added to it; a log that is not live yet gets a status of its own
+        if (box.getAttribute('aria-live') !== 'polite') el.setAttribute('role', 'status');
+        el.textContent = text;
+        entry.el.after(el);
+        entry.el.classList.add('network-term-explain-open');
+        open = { entry, el };
+        reveal(el);
+    }
+
+    function toggle(entry) {
+        if (open?.entry === entry) close(); else openFor(entry);
+    }
+
+    function pick(entry) {
+        if (picked && picked !== entry) picked.el.removeAttribute('tabindex');
+        picked = entry;
+        if (!entry) return;
+        entry.el.setAttribute('tabindex', '-1');
+        entry.el.focus?.({ preventScroll: true });
+        reveal(entry.el);
+    }
+
+    function forget(entry) {
+        if (open?.entry === entry) close();
+        if (picked === entry) picked = null;
+    }
+
     function reset() {
+        close();
+        picked = null;
         drawn = [];
         box.textContent = '';
     }
 
     function draw(lines, after = null) {
-        while (drawn.length && !lines.includes(drawn[0].spans)) drawn.shift().el.remove();
+        while (drawn.length && !lines.includes(drawn[0].spans)) {
+            const gone = drawn.shift();
+            forget(gone);
+            gone.el.remove();
+        }
         let from = 0;
         if (drawn.length) {
             const at = lines.indexOf(drawn[drawn.length - 1].spans);
@@ -81,14 +181,106 @@ export function createLineView(box, { decorate = null } = {}) {
         if (!drawn.length && after) from = Math.max(from, lines.indexOf(after) + 1);
         for (let i = from; i < lines.length; i++) {
             const el = row(lines[i]);
+            const entry = { spans: lines[i], el };
+            if (sentenceOf(entry)) el.classList.add(EXPLAINABLE_CLASS);
             box.appendChild(el);
-            drawn.push({ spans: lines[i], el });
+            drawn.push(entry);
         }
         const added = from < lines.length;
+        if (added && notes) markNewest();
         // New lines start at the left edge: a table swiped sideways must not leave the next answer out of sight
         if (added && following) box.scrollLeft = 0;
         if (added) toNewest();
         return added;
+    }
+
+    const entryOf = (target) => {
+        const el = target?.closest?.('.network-term-line-out');
+        return el ? drawn.find(d => d.el === el) || null : null;
+    };
+
+    /** Text chosen by dragging (in the log or anywhere on the page). */
+    function selecting() {
+        try {
+            const sel = win?.getSelection?.();
+            return !!sel && !sel.isCollapsed && String(sel) !== '';
+        } catch (e) { return false; }
+    }
+
+    function onPointerDown(e) {
+        press = { x: e.clientX, y: e.clientY, top: box.scrollTop, left: box.scrollLeft };
+    }
+
+    function onClick(e) {
+        const p = press;
+        press = null;
+        if (e.defaultPrevented || e.button > 0) return;
+        const target = e.target;
+        if (target?.closest?.(CONTROL)) return;
+        // A drag or a swipe is not a tap
+        if (p && (Math.abs(e.clientX - p.x) > TAP_SLACK || Math.abs(e.clientY - p.y) > TAP_SLACK
+            || box.scrollTop !== p.top || box.scrollLeft !== p.left)) return;
+        if (selecting()) return;
+        if (open && target?.closest?.(`.${NOTE_CLASS}`)) { close(); return; }
+        const entry = entryOf(target);
+        if (!entry || !entry.note) { close(); return; }
+        if (picked && picked !== entry) picked.el.removeAttribute('tabindex');
+        picked = entry;
+        toggle(entry);
+    }
+
+    function onKey(e) {
+        if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+        const list = explainable();
+        if (e.key === 'Escape') {
+            if (!open) return;
+            e.preventDefault();
+            e.stopPropagation();
+            close();
+            return;
+        }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            if (!list.length) return;
+            e.preventDefault();
+            const at = picked ? list.indexOf(picked) : -1;
+            let next;
+            if (at < 0) next = list[list.length - 1];
+            else next = list[Math.max(0, Math.min(list.length - 1, at + (e.key === 'ArrowUp' ? -1 : 1)))];
+            pick(next);
+            return;
+        }
+        if (e.key === '?' || e.key === 'Enter') {
+            const entry = picked && drawn.includes(picked) ? picked : list[list.length - 1];
+            if (!entry) return;
+            e.preventDefault();
+            if (picked !== entry) pick(entry);
+            toggle(entry);
+        }
+    }
+
+    /** A copy from the log leaves the notes out (the "?" mark is css, so it is never in the text). */
+    function onCopy(e) {
+        if (!open || !e.clipboardData) return;
+        let sel;
+        try { sel = win?.getSelection?.(); } catch (err) { return; }
+        if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return;
+        const range = sel.getRangeAt(0);
+        if (!range.intersectsNode?.(open.el)) return;
+        const copy = range.cloneContents();
+        for (const n of copy.querySelectorAll(`.${NOTE_CLASS}`)) n.remove();
+        const holder = doc.createElement('div');
+        holder.appendChild(copy);
+        const text = [...holder.childNodes].map(n => n.textContent).join('\n');
+        e.clipboardData.setData('text/plain', text);
+        e.preventDefault();
+    }
+
+    if (notes) {
+        if (!box.hasAttribute('tabindex')) box.setAttribute('tabindex', '0');
+        box.addEventListener('pointerdown', onPointerDown);
+        box.addEventListener('click', onClick);
+        box.addEventListener('keydown', onKey);
+        box.addEventListener('copy', onCopy);
     }
 
     return {
@@ -97,9 +289,20 @@ export function createLineView(box, { decorate = null } = {}) {
         reset,
         follow() { following = true; },
         drawn: () => drawn.map(d => d.spans),
+        /** The open note's sentence, or null. */
+        openNote: () => (open ? open.el.textContent : null),
+        closeNote: close,
         destroy() {
+            close();
             box.removeEventListener('scroll', noteScroll);
+            if (notes) {
+                box.removeEventListener('pointerdown', onPointerDown);
+                box.removeEventListener('click', onClick);
+                box.removeEventListener('keydown', onKey);
+                box.removeEventListener('copy', onCopy);
+            }
             drawn = [];
+            picked = null;
         }
     };
 }

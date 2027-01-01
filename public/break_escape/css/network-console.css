@@ -182,3 +182,32 @@
     .network-term *,
     .network-term *::before { animation: none; transition: none; scroll-behavior: auto; }
 }
+
+/* Explain this line (terminal-log-lines.js): a line with a note takes a tap; the newest shows "?", older ones
+   on hover or when picked. The mark is css content (alt text empty), so it is never copied or read out. */
+.network-term-log .network-term-explainable { cursor: pointer; }
+.network-term-log .network-term-explainable:is(.network-term-explain-last, :hover, :focus, .network-term-explain-open)::after {
+    content: " ?";
+    content: " ?" / "";
+    color: #ffe680;
+}
+.network-term-log .network-term-explainable:focus { outline: 2px solid #ffe680; outline-offset: -2px; }
+.network-term-log:focus-visible { outline: 2px solid #ffe680; outline-offset: -2px; }
+.network-term-log .network-term-explain {
+    position: sticky;
+    left: 0;
+    box-sizing: border-box;
+    max-width: 100cqw;
+    margin: 2px 0 4px;
+    padding: 2px 6px;
+    border: 2px solid #2d3a44;
+    border-radius: 0;
+    background: #121a20;
+    color: #b8c4cc;
+    font-family: 'VT323', monospace;
+    line-height: 20px;
+    white-space: normal;
+    overflow-wrap: break-word;
+    user-select: none;
+}
+.network-term-log .network-term-explain::before { content: "? "; content: "? " / ""; color: #ffe680; }
