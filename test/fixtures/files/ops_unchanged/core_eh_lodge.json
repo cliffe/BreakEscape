@@ -6,8 +6,11 @@
     "noticeStyle": "aged",
     "networkView": {
       "assistant": {
-        "tokensGlobal": "mythos_tokens"
-      }
+        "name": "Mythos",
+        "tokensGlobal": "mythos_tokens",
+        "topUps": true
+      },
+      "learnHint": "Something in the building may teach you."
     },
     "titleScreenName": "Eldritch Hacker: Cthulhu Below",
     "titleScreenSubtitle": "The Lodge",
@@ -140,15 +143,15 @@
       {
         "type": "technique_card",
         "id": "card_forum",
-        "name": "Field note: old forum builds",
+        "name": "Field note: password-reset bypass",
         "technique_card": "forum_module",
         "takeable": true,
-        "observations": "A folded note about an admin-reset fault in old forum builds."
+        "observations": "A folded note about an admin-reset vulnerability in old forum builds."
       },
       {
         "type": "technique_card",
         "id": "card_default",
-        "name": "Technique: Default logins",
+        "name": "Technique: Default account sign-in",
         "technique_card": "default_logins",
         "sprite": "m09_box_taped1",
         "takeable": true,
@@ -157,7 +160,7 @@
       {
         "type": "technique_card",
         "id": "card_authority",
-        "name": "Technique: Borrowed authority",
+        "name": "Technique: Authority impersonation",
         "technique_card": "borrowed_authority",
         "sprite": "id_badge",
         "takeable": true,
@@ -351,21 +354,21 @@
             "sprite": "drop_box1",
             "takeable": true,
             "rogueDevice": true,
-            "observations": "Plug it into a network socket and it lets your laptop in."
+            "observations": "Plug it into a network socket and it lets your laptop in. A socket by a shared PC, like the bar's, is a good place to start."
           },
           {
             "type": "technique_card",
             "id": "card_fixed",
-            "name": "Technique: Missing updates",
+            "name": "Technique: Remote exploit",
             "technique_card": "missing_updates",
             "sprite": "wall_clock1",
             "takeable": true,
-            "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out."
+            "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out."
           },
           {
             "type": "technique_card",
             "id": "card_leftover",
-            "name": "Technique: Left-behind accounts",
+            "name": "Technique: Old-account sign-in",
             "technique_card": "leftover_accounts",
             "sprite": "technique_icon_pc-user-silhouette",
             "takeable": true,
@@ -458,7 +461,7 @@
           {
             "type": "technique_card",
             "id": "card_urgency",
-            "name": "Technique: Urgency",
+            "name": "Technique: Urgency pressure",
             "technique_card": "urgency",
             "sprite": "technique_icon_mark-exclamation",
             "takeable": true,
@@ -467,7 +470,7 @@
           {
             "type": "technique_card",
             "id": "card_cover_story",
-            "name": "Technique: Cover story",
+            "name": "Technique: Pretexting",
             "technique_card": "cover_story",
             "sprite": "aes_hivis_hook1",
             "takeable": true,
@@ -739,7 +742,7 @@
               {
                 "type": "technique_card",
                 "id": "card_fake_page",
-                "name": "Technique: Fake sign-in page",
+                "name": "Technique: Phishing page",
                 "technique_card": "fake_page",
                 "sprite": "page-builder",
                 "takeable": true,
@@ -2194,9 +2197,9 @@
                 ]
               },
               {
-                "_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Lock the screen file and her ink put it right. object_interacted is emitted bare, hence the objectId test. Once only: the lock file's onRead fires once, so a second open could not be locked again. Appended last.",
-                "eventPattern": "object_interacted",
-                "condition": "data.objectId === 'front_desk_pc' && globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed",
+                "_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Close the mail file and her ink put it right. EH1: the PC now has a sign-in, so this counts the desktop opening (pc_desktop_opened, emitted per PC as pc_desktop_opened:<pcId>), never a tap on the sign-in screen, and not a remote open (the screen on her counter shows nothing then). Once only: the close file's onRead fires once, so a second open could not be closed again. Appended last.",
+                "eventPattern": "pc_desktop_opened:front_desk_pc",
+                "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed && data.remote !== true",
                 "onceOnly": true,
                 "cooldown": 0,
                 "setGlobal": {
@@ -3417,7 +3420,7 @@
               {
                 "type": "technique_card",
                 "id": "card_cover_story",
-                "name": "Technique: Cover story",
+                "name": "Technique: Pretexting",
                 "technique_card": "cover_story",
                 "sprite": "aes_hivis_hook1",
                 "takeable": true,
@@ -4051,6 +4054,35 @@
                 }
               }
             ]
+          },
+          {
+            "id": "lodge_frontdesk",
+            "displayName": "Desk staff",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "lodge_desk_shared",
+            "creds": {
+              "username": "frontdesk",
+              "password": "Cloakroom-Teapot-58"
+            }
+          },
+          {
+            "id": "lodge_desk_admin",
+            "displayName": "Desk administrator",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "lodge_desk_it",
+            "creds": {
+              "username": "deskadmin",
+              "password": "Vq7-hR3m-Tz9k-Wd2p",
+              "admin": true,
+              "accountKind": "local",
+              "localTo": [
+                "front_desk_pc"
+              ]
+            }
           }
         ],
         "objects": [
@@ -4091,8 +4123,8 @@
             "name": "Guest Wi-Fi router",
             "sprite": "network_rack1",
             "position": {
-              "x": 7.4,
-              "y": 1.9
+              "x": 6.94,
+              "y": 1.8
             },
             "takeable": false,
             "wifiAp": true,
@@ -4112,7 +4144,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.",
+            "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.\n\nJoin on your laptop, then open People to see what members post.",
             "observations": "A laminated card."
           },
           {
@@ -4207,7 +4239,9 @@
             "type": "pc",
             "id": "lodge_portal_pc",
             "name": "Members' portal PC",
+            "system": "windows",
             "host": "ATHENAEUM-PORTAL",
+            "networkHost": "portal01",
             "takeable": false,
             "position": {
               "x": 4.9375,
@@ -4300,30 +4334,72 @@
             "type": "pc",
             "id": "front_desk_pc",
             "name": "Front-desk PC",
+            "host": "ATHENAEUM-DESK",
+            "network": "office_lan",
             "sprite": "pc4",
             "takeable": false,
-            "locked": false,
+            "locked": true,
+            "lockType": "login",
+            "loginPicker": "accounts",
+            "system": "windows",
+            "access": {
+              "roles": [
+                "lodge_desk_shared",
+                "lodge_desk_it"
+              ]
+            },
+            "sharedTile": "lodge_frontdesk",
+            "codeFoundIn": [
+              "lodge_desk_signin_card"
+            ],
+            "services": [
+              {
+                "name": "this_machine",
+                "local": true,
+                "weaknesses": [
+                  {
+                    "id": "desk_conf_password",
+                    "class": "misconfig",
+                    "severity": "high",
+                    "foundBy": "config",
+                    "look": {
+                      "file": "C:\\ProgramData\\DeskLink\\desklink.ini",
+                      "lines": [
+                        "[Sync]",
+                        "server = ATHENAEUM-DESK",
+                        "admin_user = deskadmin",
+                        "admin_password = Vq7-hR3m-Tz9k-Wd2p"
+                      ]
+                    },
+                    "summary": "The administrator's password is written in a settings file the desk account can read. Fix: take it out of the file, let only administrators read the file, and change the password.",
+                    "grants": {
+                      "credential": "lodge_desk_admin_password"
+                    }
+                  }
+                ]
+              }
+            ],
             "position": {
               "x": 3.53125,
               "y": 2.25,
               "elevation": 20
             },
-            "observations": "Gwen's desk PC, still signed in on her counter.",
+            "observations": "Gwen's desk PC on her counter. It asks for the front desk's sign-in. Gwen keeps its card in her drawer.",
             "observationVariants": [
               {
                 "condition": "globalVars.lodge_fav_mail_open === true",
-                "value": "Gwen's desk PC, still signed in to the office mail. Anyone could read it."
+                "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it."
               }
             ],
-            "_comment": "Favours v4 G3-G5: opening this PC while Gwen's favour is live (taken, not handed) sets lodge_fav_mail_open (handler mapping on object_interacted); the Lock the screen file puts it right. A triggerOnInteract here would replace the tap and could stop the PC opening, so the lock is a file inside.",
+            "_comment": "EH1 front desk: a sign-in PC. The ordinary account is the shared front-desk login (lodge_frontdesk, tile via sharedTile); its card is in Gwen's drawer beside the PC. The PC's own contents show to any session, so everything below reads as before once signed in. Favours v4 G3-G5: opening the desktop while Gwen's favour is live sets lodge_fav_mail_open (handler mapping on pc_desktop_opened for this PC); the Close the mail file puts it right.",
             "contents": [
               {
                 "type": "text_file",
                 "id": "lodge_desk_lock_screen",
-                "name": "Lock the screen",
+                "name": "Close the mail",
                 "takeable": false,
                 "readable": true,
-                "text": "The screen locks. The mail is out of sight.",
+                "text": "You close the mail window.",
                 "onRead": {
                   "setVariable": {
                     "lodge_fav_mail_open": false
@@ -4392,6 +4468,14 @@
                     "lodge_gwen_mail"
                   ]
                 }
+              },
+              {
+                "type": "text_file",
+                "id": "lodge_desk_pc_notes",
+                "name": "Desk notes",
+                "takeable": false,
+                "readable": true,
+                "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong."
               }
             ]
           },
@@ -4406,7 +4490,7 @@
               "x": 3.875,
               "y": 3.0
             },
-            "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs.",
+            "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs, beside a card for the desk PC.",
             "contents": [
               {
                 "type": "lockpick",
@@ -4424,6 +4508,15 @@
                 "sprite": "relic_chart",
                 "takeable": true,
                 "observations": "A rolled chart of the bay, dated 1801, the corners foxed. One rock off the point is circled in old ink and marked \"Father Dagon sleeps\"."
+              },
+              {
+                "type": "notes",
+                "id": "lodge_desk_signin_card",
+                "name": "Desk PC card",
+                "takeable": true,
+                "readable": true,
+                "text": "Desk PC sign-in.\nPassword: Cloakroom-Teapot-58\nWhoever is on the desk uses this. Lock the screen when you step away. G.",
+                "observations": "A card kept in the drawer for whoever is on the desk."
               }
             ]
           },
@@ -4822,6 +4915,8 @@
             "name": "Raffle printer",
             "host": "raffle01",
             "network": "guest_wifi",
+            "networkHost": "raffle01",
+            "interactable": true,
             "sprite": "pnw_portable_printer1",
             "takeable": false,
             "locked": false,
@@ -5052,6 +5147,7 @@
               "elevation": 20
             },
             "sprite": "m01_paper_tray1",
+            "observations": "Tonight's post for the steward. Nothing in it for you.",
             "private": true,
             "owner": [
               "ded_l_steward"
@@ -5079,6 +5175,7 @@
               "y": 4.5
             },
             "sprite": "lodge_gb_crate1",
+            "observations": "Nothing in it tonight. Older unclaimed things are kept in the cloakroom.",
             "private": true,
             "owner": [
               "ded_l_steward"
@@ -5815,6 +5912,16 @@
                     "message": "People only pass through the hall. In the bar and the library they sit down with their phones."
                   }
                 ]
+              },
+              {
+                "_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.",
+                "eventPattern": "npc_hostile_state_changed",
+                "condition": "data.npcId === \"ded_l_menon\" && data.isHostile === false && !globalVars.pq_ded_l_menon_handed",
+                "onceOnly": false,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_fav_menon_off": true
+                }
               }
             ],
             "globalVarOnKO": "ded_l_menon_down"
@@ -5944,11 +6051,11 @@
             "takeable": false,
             "interactable": true,
             "active": true,
-            "observations": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+            "observations": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
             "observationVariants": [
               {
                 "condition": "globalVars.lodge_fav_alarm_off === true",
-                "value": "The flood alarm panel. The amber lights are dark. It won't sound."
+                "value": "The flood alarm panel. The blue lights are dark. It won't sound."
               }
             ],
             "spriteVariants": [
@@ -5962,7 +6069,7 @@
               {
                 "type": "confirm_action",
                 "condition": "globalVars.lodge_fav_alarm_off",
-                "text": "The flood alarm panel. The amber lights are dark. It won't sound.",
+                "text": "The flood alarm panel. The blue lights are dark. It won't sound.",
                 "confirmLabel": "Switch it on",
                 "cancelLabel": "Leave it",
                 "onConfirm": [
@@ -5978,20 +6085,20 @@
                   {
                     "type": "hint",
                     "title": "Flood alarm",
-                    "message": "The amber lights come back on. The alarm is listening again."
+                    "message": "The blue lights come back on. The alarm is listening again."
                   }
                 ]
               },
               {
                 "type": "hint",
                 "title": "Flood alarm",
-                "message": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
-                "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed"
+                "message": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
+                "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_off || !globalVars.lodge_fav_alarm_off && globalVars.ded_l_oduya_down"
               },
               {
                 "type": "confirm_action",
-                "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_alarm_off",
-                "text": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+                "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_oduya_off && !globalVars.ded_l_oduya_down && !globalVars.lodge_fav_alarm_off",
+                "text": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
                 "confirmLabel": "Silence alarm",
                 "cancelLabel": "Leave it",
                 "onConfirm": [
@@ -6014,7 +6121,7 @@
                   {
                     "type": "hint",
                     "title": "Flood alarm",
-                    "message": "You press the silence switch. The row of amber lights goes dark."
+                    "message": "You press the silence switch. The row of blue lights goes dark."
                   }
                 ]
               }
@@ -6741,6 +6848,38 @@
             }
           },
           {
+            "id": "lodge_saltgate_maint",
+            "displayName": "Saltgate maintenance",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "saltgate_service",
+            "creds": {
+              "username": "saltgate.maint",
+              "password": "Slipway-Latch-62",
+              "accountKind": "local",
+              "localTo": [
+                "lodge_doorctl_pc"
+              ]
+            }
+          },
+          {
+            "id": "lodge_doorctl_admin",
+            "displayName": "Controller admin",
+            "npcType": "person",
+            "accountOnly": true,
+            "staff": false,
+            "role": "controller_admin",
+            "creds": {
+              "username": "latch.admin",
+              "password": "qT4v-Norrow-8xKe-Brackwater",
+              "accountKind": "local",
+              "localTo": [
+                "lodge_doorctl_pc"
+              ]
+            }
+          },
+          {
             "id": "ded_l_eddie",
             "displayName": "Eddie Tarrant",
             "npcType": "person",
@@ -6906,7 +7045,7 @@
             "storyPath": "scenarios/eh_lodge/ink/ded_l_barman.json",
             "creds": {
               "username": "k.mensah",
-              "password": "princess5"
+              "password": "chocolate3"
             },
             "currentKnot": "start",
             "chatter": {
@@ -7128,6 +7267,47 @@
                 "onceOnly": true,
                 "cooldown": 0,
                 "bark": "That's the pump going again. Thank you."
+              },
+              {
+                "eventPattern": "network_foothold_gained:lodge_bar_jack",
+                "onceOnly": false,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_bar_box_in": true
+                }
+              },
+              {
+                "eventPattern": "network_device_unplugged:lodge_bar_jack",
+                "onceOnly": false,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_bar_box_in": false
+                }
+              },
+              {
+                "eventPattern": "network_foothold_dropped",
+                "condition": "data.sourceId === 'lodge_bar_jack'",
+                "onceOnly": false,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_bar_box_in": false
+                }
+              },
+              {
+                "eventPattern": "pc_signed_in:lodge_bar_pc",
+                "condition": "globalVars.lodge_bar_box_in === true && !globalVars.lodge_bar_reach_told",
+                "onceOnly": true,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_bar_reach_told": true
+                },
+                "actions": [
+                  {
+                    "type": "hint",
+                    "title": "Network view",
+                    "message": "Signed in at the bar PC with your box on its network. Open the network view again: there may be more to see from here."
+                  }
+                ]
               }
             ],
             "globalVarOnKO": "ded_l_barman_down",
@@ -7199,7 +7379,7 @@
               {
                 "type": "technique_card",
                 "id": "card_authority",
-                "name": "Technique: Borrowed authority",
+                "name": "Technique: Authority impersonation",
                 "technique_card": "borrowed_authority",
                 "sprite": "id_badge",
                 "takeable": true,
@@ -7907,6 +8087,16 @@
                     "message": "Delphine Oduya's phone joined your copy of Lodge-Guest, which showed its own sign-in page. The members' portal login went into that page, and the real lodge Wi-Fi never saw it. It is in Catches."
                   }
                 ]
+              },
+              {
+                "_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.",
+                "eventPattern": "npc_hostile_state_changed",
+                "condition": "data.npcId === \"ded_l_oduya\" && data.isHostile === false && !globalVars.pq_ded_l_oduya_handed",
+                "onceOnly": false,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_fav_oduya_off": true
+                }
               }
             ],
             "globalVarOnKO": "ded_l_oduya_down"
@@ -8493,6 +8683,16 @@
                     "message": "Your keylogger caught a sign-in. It is in Catches."
                   }
                 ]
+              },
+              {
+                "_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.",
+                "eventPattern": "npc_hostile_state_changed",
+                "condition": "data.npcId === \"ded_l_wrona\" && data.isHostile === false && !globalVars.pq_ded_l_wrona_handed",
+                "onceOnly": false,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_fav_wrona_off": true
+                }
               }
             ],
             "globalVarOnKO": "ded_l_wrona_down"
@@ -8721,6 +8921,7 @@
           {
             "type": "pc",
             "id": "lodge_bar_pc",
+            "system": "windows",
             "name": "Taproom PC",
             "takeable": false,
             "position": {
@@ -8728,7 +8929,7 @@
               "y": 3.1875,
               "elevation": 20
             },
-            "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
+            "observations": "An old PC at the end of the counter, on the same cabling as the bar's wall point. Staff sign in for the stock page; members borrow it for the portal and the feed.",
             "sprite": "pc3",
             "affordance": {
               "satisfies": [
@@ -8743,7 +8944,75 @@
               "shared": true,
               "busyBlocksFitting": true
             },
-            "minigameData": {}
+            "minigameData": {},
+            "locked": true,
+            "lockType": "login",
+            "network": "members_lan",
+            "host": "taproom01",
+            "access": {
+              "people": [
+                "ded_l_barman"
+              ]
+            },
+            "showPostit": false,
+            "services": [
+              {
+                "name": "stock_page",
+                "label": "Stock page",
+                "port": 80,
+                "product": "Cellarman Stock",
+                "version": "1.4",
+                "weaknesses": [
+                  {
+                    "id": "old_build",
+                    "class": "unpatched",
+                    "severity": "medium",
+                    "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
+                    "summary": "The stock page runs a build years old, with a known vulnerability nobody patched.",
+                    "grants": {
+                      "record": true
+                    }
+                  }
+                ]
+              }
+            ],
+            "_comment": "Bar PC slice 1: the Saltgate engineer's visit sheet, saved to the desktop. It names the ordinary maintenance login for the door controller (lodge_doorctl_pc, doorctl01) and the maintenance service left running there. A second way to the reader log only: the office panel and the controller's old firmware stay.",
+            "contents": [
+              {
+                "type": "text_file",
+                "id": "lodge_saltgate_visit_sheet",
+                "name": "saltgate_visit.txt",
+                "takeable": true,
+                "readable": true,
+                "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service (port 18090) left on for the nightly job.\nSigned for: K. Mensah. Engineer: signature illegible.",
+                "observations": "A job sheet the alarm engineer saved on the bar PC.",
+                "onRead": {
+                  "setVariable": {
+                    "lodge_saltgate_sheet_read": true
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "type": "pc",
+            "id": "lodge_bar_jack",
+            "name": "Bar wall network point",
+            "sprite": "network_port_cabinet",
+            "position": {
+              "x": 1.5,
+              "y": 0.78
+            },
+            "takeable": false,
+            "interactable": true,
+            "active": true,
+            "networkJack": true,
+            "network": "members_lan",
+            "plantedSprite": "network_dropbox_planted_cabinet",
+            "linkName": "Drop box: bar",
+            "jackConfirm": "Plug the drop box into this wall point? It joins the members' network, the same one the bar PC sits on, and calls home over its own radio. The control that would stop it: switch off unused points, or make every device prove who it is (802.1X) before it gets a network.",
+            "requiresItemHint": "You need a network drop box in hand to plug in here.",
+            "observations": "A wall network point on the back wall, by the hall door. A cable from it runs along the skirting to the bar PC, and the spare socket beside it is live. A box plugged in here would sit on the members' network with the bar PC."
           },
           {
             "type": "safe",
@@ -8792,15 +9061,20 @@
               },
               {
                 "condition": "!globalVars.lodge_fav_till_in",
-                "value": "The till's admin screen. It stays locked until the till drawer is opened. Cellar pump: ON."
+                "value": "The till's admin screen. The pump controls stay off until the till drawer is open. Cellar pump: ON."
               }
             ],
-            "_comment": "Favours v4 K6. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
+            "locked": true,
+            "lockType": "password",
+            "lockFirst": true,
+            "requires": "chocolate3",
+            "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
+            "_comment": "Favours v4 K6. A password lock on Kwame's account (the same dealt value as his creds); the tap that opens it goes on to the rows. Rows: locked until the till is opened; the pump switches either way at any time once signed in; the password row shows until the hand-in or until it is changed. It is listed last, so its dialog opens on top and the pump dialog waits under it. Nothing here moves the tide, blocks a route or changes a lock.",
             "triggerOnInteract": [
               {
                 "type": "hint",
                 "title": "Till screen",
-                "message": "The till's admin screen. It stays locked until the till itself is opened.",
+                "message": "You're signed in. The pump controls stay off until the till itself is open.",
                 "condition": "!globalVars.lodge_fav_till_in"
               },
               {
@@ -8916,7 +9190,7 @@
             "name": "Sherry glass",
             "takeable": false,
             "position": {
-              "x": 3.8,
+              "x": 3.5,
               "y": 3.3125
             },
             "observations": "A sherry glass, left on the bar.",
@@ -10130,11 +10404,11 @@
                 "type": "hint",
                 "title": "Storm bar",
                 "message": "The sea steps door, barred shut.",
-                "condition": "!globalVars.lodge_fav_door_open && !globalVars.lodge_fav_wrona_yes || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_done || !globalVars.lodge_fav_door_open && globalVars.pq_ded_l_wrona_handed"
+                "condition": "!globalVars.lodge_fav_door_open && !globalVars.lodge_fav_wrona_yes || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_done || !globalVars.lodge_fav_door_open && globalVars.pq_ded_l_wrona_handed || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_off || !globalVars.lodge_fav_door_open && globalVars.ded_l_wrona_down"
               },
               {
                 "type": "confirm_action",
-                "condition": "globalVars.lodge_fav_wrona_yes && !globalVars.lodge_fav_wrona_done && !globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_fav_door_open",
+                "condition": "globalVars.lodge_fav_wrona_yes && !globalVars.lodge_fav_wrona_done && !globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_fav_wrona_off && !globalVars.ded_l_wrona_down && !globalVars.lodge_fav_door_open",
                 "text": "The sea steps door, barred shut. The storm bar is stiff with rust.",
                 "confirmLabel": "Free the bar",
                 "cancelLabel": "Leave it",
@@ -10172,7 +10446,7 @@
             "name": "Terrace rail",
             "sprite": "wall_rail2",
             "position": {
-              "x": 8.6,
+              "x": 6.5,
               "y": 7.6
             },
             "takeable": false,
@@ -10184,23 +10458,23 @@
                 "type": "hint",
                 "title": "Terrace rail",
                 "message": "The rail above the water, wet with spray. The sea steps run down at the far end.",
-                "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed"
+                "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed || globalVars.lodge_fav_menon_off || globalVars.ded_l_menon_down"
               },
               {
                 "type": "hint",
                 "title": "Terrace rail",
                 "message": "Menon wants the piece in the photo. Bring it here first.",
-                "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.pq_ded_l_menon_ready"
+                "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && !globalVars.pq_ded_l_menon_ready"
               },
               {
                 "type": "hint",
                 "title": "Terrace rail",
                 "message": "Not now. Wait till the terrace is quiet.",
-                "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_deep_a_up || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_beast_up || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_deep_live || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.tide_guest_on_terrace || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.pq_finale"
+                "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_deep_a_up || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_beast_up || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_deep_live || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.tide_guest_on_terrace || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.pq_finale"
               },
               {
                 "type": "confirm_action",
-                "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && !globalVars.tide_sleeper_deep_a_up && !globalVars.tide_sleeper_beast_up && !globalVars.tide_sleeper_deep_live && !globalVars.tide_guest_on_terrace && !globalVars.pq_finale",
+                "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && !globalVars.tide_sleeper_deep_a_up && !globalVars.tide_sleeper_beast_up && !globalVars.tide_sleeper_deep_live && !globalVars.tide_guest_on_terrace && !globalVars.pq_finale",
                 "text": "The rail above the water, with the sea steps behind. Menon wanted a photo of the piece here.",
                 "confirmLabel": "Take the photo",
                 "cancelLabel": "Not yet",
@@ -11186,6 +11460,16 @@
                     "message": "Prof. Quayle's phone joined your copy of Lodge-Guest, which showed its own sign-in page. The members' portal login went into that page, and the real lodge Wi-Fi never saw it. It is in Catches."
                   }
                 ]
+              },
+              {
+                "_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.",
+                "eventPattern": "npc_hostile_state_changed",
+                "condition": "data.npcId === \"ded_l_quayle\" && data.isHostile === false && !globalVars.pq_ded_l_quayle_handed",
+                "onceOnly": false,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_fav_quayle_off": true
+                }
               }
             ],
             "globalVarOnKO": "ded_l_quayle_down"
@@ -11888,6 +12172,16 @@
                     "message": "Mei Lin Hargreaves's phone joined your copy of Lodge-Guest, which showed its own sign-in page. The members' portal login went into that page, and the real lodge Wi-Fi never saw it. It is in Catches."
                   }
                 ]
+              },
+              {
+                "_comment": "A fight with them is over (they calmed: the player lost, or it was stood down): the server will refuse this hand-in, so close the favour now. Not on a knockout (lostWhenKO) nor once handed in. Appended last so mapping indices stay stable.",
+                "eventPattern": "npc_hostile_state_changed",
+                "condition": "data.npcId === \"ded_l_hargreaves\" && data.isHostile === false && !globalVars.pq_ded_l_hargreaves_handed",
+                "onceOnly": false,
+                "cooldown": 0,
+                "setGlobal": {
+                  "lodge_fav_hargreaves_off": true
+                }
               }
             ],
             "globalVarOnKO": "ded_l_hargreaves_down"
@@ -12197,11 +12491,11 @@
             "observations": "An old page laid open on the lectern, in a careful hand.",
             "text": "Kept for the night\n\nAt the highest water, the circle calls Father Dagon up from under the lodge. Eight things are kept for it.\n\nThe Saltings bell calls him up. It is rung at the font.\nThe 1801 chart marks the rock where he sleeps.\nThe map of Old Ravensey shows the old street, under the sand, that he walks in by.\nThe helmet faceplate is the window he looks up through.\nThe concertina keeps every voice on one note. He answers to nothing else.\nThe clay jar filled the font with sea water.\nThe ship in the bottle carries the seal. While it holds, he stays under.\nThe lighthouse album holds the keepers' notes on turning him back. It must not be read on the night.\n\nEach is to be brought to the font before the water turns.",
             "_why_trigger": "Favours v4 (Quayle Q2): while her favour is open, a tap offers the read-aloud; at every other time the page opens in the reader as before. Not onRead (once per page). The two Narrator toasts are joined: two hint toasts from one tap can push each other off.",
-            "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+            "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off && !globalVars.ded_l_quayle_down",
             "triggerOnInteract": [
               {
                 "type": "confirm_action",
-                "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+                "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off && !globalVars.ded_l_quayle_down",
                 "text": "The old page on the lectern, Kept for the night. Prof. Quayle's recorder is running in your hand.",
                 "confirmLabel": "Read it aloud",
                 "cancelLabel": "Not now",
@@ -12372,6 +12666,8 @@
             "type": "osint-workstation",
             "id": "lodge_catalogue_pc",
             "name": "Catalogue PC",
+            "networkHost": "catalogue01",
+            "interactable": true,
             "takeable": false,
             "position": {
               "x": 5.2,
@@ -12402,7 +12698,7 @@
             "type": "text_file",
             "id": "lodge_mythos_licence",
             "name": "mythos_licence.txt",
-            "sprite": "text_file",
+            "sprite": "mythos_token1",
             "takeable": true,
             "readable": true,
             "addToNotes": false,
@@ -12615,7 +12911,7 @@
             },
             "takeable": true,
             "readable": true,
-            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 12 March.'",
+            "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 4 March.'",
             "observations": "A photo propped against Hargreaves's phone on her desk."
           },
           {
@@ -12831,7 +13127,7 @@
             },
             "creds": {
               "username": "s.doyle",
-              "password": "velvetsong"
+              "password": "lanternrose"
             },
             "captureProof": [
               {
@@ -13088,6 +13384,7 @@
           {
             "type": "pc",
             "id": "lodge_forum_pc",
+            "system": "windows",
             "name": "Forum admin PC",
             "host": "forum01",
             "sprite": "pc4",
@@ -13118,7 +13415,7 @@
                     "id": "old_build",
                     "class": "unpatched",
                     "severity": "high",
-                    "summary": "The forum is an old build with a published admin-reset fault.",
+                    "summary": "The forum is an old build with a published admin-reset vulnerability.",
                     "grants": {
                       "session": {
                         "account": "ded_l_secretary",
@@ -13188,6 +13485,7 @@
           {
             "type": "pc",
             "id": "lodge_doorctl_pc",
+            "system": "linux",
             "name": "Door controller PC",
             "host": "doorctl01",
             "sprite": "m09_door_controller1",
@@ -13202,7 +13500,9 @@
             "lockType": "login",
             "access": {
               "people": [
-                "ded_l_secretary"
+                "ded_l_secretary",
+                "lodge_saltgate_maint",
+                "lodge_doorctl_admin"
               ]
             },
             "services": [
@@ -13222,6 +13522,31 @@
                       "session": {
                         "account": "ded_l_secretary",
                         "access": "user"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "name": "maint_jobs",
+                "label": "Maintenance jobs",
+                "port": 18090,
+                "product": "Latchwell Maintenance",
+                "version": "1.4",
+                "weaknesses": [
+                  {
+                    "id": "editable_job",
+                    "class": "misconfig",
+                    "family": "maint_job",
+                    "severity": "medium",
+                    "summary": "The nightly job runs as admin, and any signed-in user can change it.",
+                    "needs": {
+                      "session": "user"
+                    },
+                    "grants": {
+                      "session": {
+                        "account": "lodge_doorctl_admin",
+                        "access": "admin"
                       }
                     }
                   }
@@ -13301,7 +13626,7 @@
               "lodge_siobhan_note",
               "lodge_siobhan_postit"
             ],
-            "requires": "velvetsong",
+            "requires": "lanternrose",
             "contents": [
               {
                 "type": "notes",
@@ -13428,7 +13753,7 @@
                 "name": "Sticky note",
                 "takeable": true,
                 "readable": true,
-                "text": "PC: velvetsong"
+                "text": "PC: lanternrose"
               },
               {
                 "type": "notes",
@@ -13503,7 +13828,7 @@
             "sprite": "notes_postit1",
             "observations": "A yellow sticky note by Siobhan's desk.",
             "readable": true,
-            "text": "S. Doyle. PC: velvetsong"
+            "text": "S. Doyle. PC: lanternrose"
           },
           {
             "type": "ops_log_terminal",
@@ -14004,6 +14329,7 @@
           "lodge_print_c"
         ],
         "biometricMatchThreshold": 0.7,
+        "lockedHint": "You can lift prints around the lodge with a print kit.",
         "connections": {
           "south": "lodge_hall",
           "east": "lodge_undercroft"
@@ -15080,7 +15406,9 @@
                   "radius": 2,
                   "windUpMs": 2000,
                   "damage": 10,
-                  "cooldownMs": 6000
+                  "cooldownMs": 6000,
+                  "tell": "stomp",
+                  "cracks": "vfx/stomp_cracks.png"
                 }
               }
             },
@@ -15138,7 +15466,9 @@
                   "radius": 2,
                   "windUpMs": 2000,
                   "damage": 12,
-                  "cooldownMs": 9000
+                  "cooldownMs": 9000,
+                  "tell": "stomp",
+                  "cracks": "vfx/stomp_cracks.png"
                 },
                 "phases": [
                   {
@@ -15221,7 +15551,9 @@
                   "radius": 2,
                   "windUpMs": 2000,
                   "damage": 12,
-                  "cooldownMs": 7000
+                  "cooldownMs": 7000,
+                  "tell": "stomp",
+                  "cracks": "vfx/stomp_cracks.png"
                 },
                 "phases": [
                   {
@@ -15317,7 +15649,9 @@
                   "windUpMs": 2000,
                   "damage": 15,
                   "cooldownMs": 6000,
-                  "rings": 1
+                  "rings": 1,
+                  "tell": "stomp",
+                  "cracks": "vfx/stomp_cracks.png"
                 },
                 "phases": [
                   {
@@ -16512,7 +16846,7 @@
                   {
                     "id": "lodge_tid_b",
                     "text": "Biscuit is three today!! Tuna for everyone.",
-                    "date": "12 March",
+                    "date": "4 March",
                     "fact": "lodge_hargreaves_date"
                   }
                 ]
@@ -17575,7 +17909,7 @@
           "source": "lodge_tid_a"
         },
         "lodge_hargreaves_date": {
-          "text": "Mei Lin Hargreaves posts a special date on Tidings: 12 March.",
+          "text": "Mei Lin Hargreaves posts a special date on Tidings: 4 March.",
           "label": "Hargreaves: a date on Tidings",
           "subject": "ded_l_hargreaves",
           "source": "lodge_tid_b"
@@ -18723,6 +19057,19 @@
           ]
         },
         "topicClues": {
+          "staffRecords": [
+            {
+              "pc": "front_desk_pc",
+              "name": "the front desk's cloakroom and visitors' log",
+              "topics": [
+                "location",
+                "belongings"
+              ],
+              "lines": {
+                "done": "Copied. The desk log notes the export."
+              }
+            }
+          ],
           "cultists": {
             "min": 1,
             "max": 2
@@ -20231,32 +20578,6 @@
           }
         ]
       },
-      "taproom01": {
-        "name": "Bar PC",
-        "network": "members_lan",
-        "sprite": "pc1",
-        "services": [
-          {
-            "name": "stock_page",
-            "label": "Stock page",
-            "port": 80,
-            "product": "Cellarman Stock",
-            "version": "1.4",
-            "weaknesses": [
-              {
-                "id": "old_build",
-                "class": "unpatched",
-                "severity": "medium",
-                "unconfirmed": "Its stock page looks old. Check: the version actually installed.",
-                "summary": "The stock page runs a build years old, with a known fault nobody patched.",
-                "grants": {
-                  "record": true
-                }
-              }
-            ]
-          }
-        ]
-      },
       "catalogue01": {
         "name": "Library catalogue PC",
         "network": "members_lan",
@@ -20312,6 +20633,10 @@
         "name": "Read in the clear",
         "about": "machines that send sign-ins unprotected"
       },
+      "maint_job": {
+        "name": "Jobs anyone can change",
+        "about": "admin jobs an ordinary user can edit"
+      },
       "urgency": {
         "name": "Urgency",
         "about": "talk: hurrying them"
@@ -20365,7 +20690,7 @@
         "item": {
           "type": "technique_card",
           "id": "card_cleartext",
-          "name": "Technique: Read in the clear",
+          "name": "Technique: Sniff sign-ins",
           "technique_card": "read_in_clear",
           "sprite": "technique_icon_visible",
           "takeable": true,
@@ -20407,20 +20732,62 @@
         "item": {
           "type": "technique_card",
           "id": "card_shared",
-          "name": "Technique: Shared accounts",
+          "name": "Technique: Shared-account sign-in",
           "technique_card": "shared_accounts",
           "sprite": "key-ring",
           "takeable": true,
           "observations": "One login for a whole team, so nobody notices one more user. Give each person their own."
         }
+      },
+      {
+        "id": "lodge_maint_job",
+        "prompt": "The sheet gives you an ordinary login and a service that runs a nightly job. Where would you look for a way to admin?",
+        "evidence": [
+          {
+            "kind": "signed_in",
+            "id": "lodge_bar_pc"
+          },
+          {
+            "kind": "talked",
+            "id": "lodge_saltgate_sheet_read"
+          }
+        ],
+        "options": [
+          {
+            "id": "firmware",
+            "label": "The old firmware: it means the ordinary login on the sheet already counts as admin.",
+            "reply": "The sheet says the firmware is old, and still calls that login an ordinary user, not admin."
+          },
+          {
+            "id": "editable",
+            "label": "The job itself: it may run as admin and still let an ordinary login change it.",
+            "reply": "Yes. A job that runs as admin does whatever it says, so whoever can edit it has admin."
+          },
+          {
+            "id": "port",
+            "label": "The open port: 18090 answers on the office network, so whoever reaches it is admin.",
+            "reply": "Reaching a service gives you no rights on it. You would still be signed in as an ordinary user, or not at all."
+          }
+        ],
+        "answer": "editable",
+        "lookAgain": "What kind of login does the sheet give, and what might the jobs service let that login do? Testing the controller's findings tells you more.",
+        "item": {
+          "type": "technique_card",
+          "id": "card_maint_job",
+          "name": "Technique: Jobs anyone can change",
+          "technique_card": "editable_admin_jobs",
+          "sprite": "m09_door_controller1",
+          "takeable": true,
+          "observations": "A job that runs as admin, editable by any user, hands admin to whoever signs in. Only admins should be able to change it."
+        }
       }
     ],
     "techniques": {
       "forum_module": {
-        "name": "Forum reset module",
+        "name": "Password-reset bypass",
         "group": "hacking",
         "picture": "pc4",
-        "sentence": "Opens the admin side of an old Threadmill forum through its published reset fault.",
+        "sentence": "Opens the admin side of an old Threadmill forum through its published reset vulnerability.",
         "summary": "A published module for old forum builds.",
         "worksOn": {
           "class": "unpatched",
@@ -20428,7 +20795,7 @@
         }
       },
       "default_logins": {
-        "name": "Default logins",
+        "name": "Default account sign-in",
         "group": "hacking",
         "picture": "m09_box_taped1",
         "sentence": "Tries the maker's own login on equipment nobody set up properly.",
@@ -20441,11 +20808,11 @@
         }
       },
       "missing_updates": {
-        "name": "Missing updates",
+        "name": "Remote exploit",
         "group": "hacking",
         "picture": "wall_clock1",
-        "sentence": "Uses a published fault on a machine that has not had its update.",
-        "summary": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out.",
+        "sentence": "Uses a published vulnerability on a machine that has not had its update.",
+        "summary": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out.",
         "worksOn": {
           "class": "unpatched",
           "families": [
@@ -20467,7 +20834,7 @@
         }
       },
       "shared_accounts": {
-        "name": "Shared accounts",
+        "name": "Shared-account sign-in",
         "group": "hacking",
         "picture": "key-ring",
         "sentence": "Signs you in as one more user on a login a whole team shares.",
@@ -20480,7 +20847,7 @@
         }
       },
       "leftover_accounts": {
-        "name": "Left-behind accounts",
+        "name": "Old-account sign-in",
         "group": "hacking",
         "picture": "technique_icon_pc-user-silhouette",
         "sentence": "Lets you act as whoever left a machine signed in.",
@@ -20493,7 +20860,7 @@
         }
       },
       "read_in_clear": {
-        "name": "Read in the clear",
+        "name": "Sniff sign-ins",
         "group": "hacking",
         "picture": "technique_icon_visible",
         "sentence": "Reads the sign-ins a machine sends unprotected over a network you are on.",
@@ -20505,8 +20872,21 @@
           ]
         }
       },
+      "editable_admin_jobs": {
+        "name": "Jobs anyone can change",
+        "group": "hacking",
+        "picture": "m09_door_controller1",
+        "sentence": "Edits a job that runs as admin, where any signed-in user is allowed to change it.",
+        "summary": "Changes a job that runs as admin, so it hands you admin. Works where any signed-in user can edit the job.",
+        "worksOn": {
+          "class": "misconfig",
+          "families": [
+            "maint_job"
+          ]
+        }
+      },
       "urgency": {
-        "name": "Urgency",
+        "name": "Urgency pressure",
         "group": "social",
         "picture": "technique_icon_mark-exclamation",
         "sentence": "Hands people a deadline so they skip their usual questions.",
@@ -20519,7 +20899,7 @@
         }
       },
       "cover_story": {
-        "name": "Cover story",
+        "name": "Pretexting",
         "group": "social",
         "picture": "aes_hivis_hook1",
         "sentence": "Gives you a believable reason to be there, so staff let you get on with it.",
@@ -20532,7 +20912,7 @@
         }
       },
       "borrowed_authority": {
-        "name": "Borrowed authority",
+        "name": "Authority impersonation",
         "group": "social",
         "picture": "id_badge",
         "sentence": "Uses a bigger name, so people do what you ask without checking.",
@@ -20545,7 +20925,7 @@
         }
       },
       "fake_page": {
-        "name": "Fake sign-in page",
+        "name": "Phishing page",
         "group": "social",
         "picture": "page-builder",
         "sentence": "Puts a copy of a real sign-in page in front of someone, so they type their login into yours.",
@@ -20573,6 +20953,15 @@
             "readable": true,
             "text": "Minutes of the March meeting. Chair Quayle (staff no. 40733, line manager Ms Hart) to give the lectern talk. Rota for refreshments to follow.",
             "observations": "The lodge's meeting minutes."
+          },
+          {
+            "type": "text_file",
+            "id": "lodge_collection_register",
+            "name": "collection_register.txt",
+            "takeable": true,
+            "readable": true,
+            "text": "Collection register\nBell: Hall\nMap of Old Ravensey: Foyer\nHelmet faceplate: Foyer\n1801 chart: Foyer\nConcertina: Vestry\nClay jar handle: Vestry\nShip in a bottle: Cloakroom\nLighthouse album: Office",
+            "observations": "Which room each of the lodge's keepsakes is kept in."
           }
         ]
       }
@@ -20588,6 +20977,14 @@
         "crack": {
           "password": "common",
           "difficulty": "easy"
+        }
+      },
+      "lodge_desk_admin_password": {
+        "kind": "password",
+        "account": "lodge_desk_admin",
+        "foundIn": "Front-desk PC settings file",
+        "proof": {
+          "technique_card": "front_desk_pc.this_machine.desk_conf_password"
         }
       }
     },
@@ -20687,6 +21084,7 @@
         "id": "lodge_blank_card"
       }
     },
+    "unlimitedTries": true,
     "globalVariables": {
       "lodge_fav_menon_w_key_bells": false,
       "lodge_fav_menon_w_key_towns": false,
@@ -20805,6 +21203,11 @@
       "pq_ded_l_oduya_ready": false,
       "pq_ded_l_wrona_ready": false,
       "pq_ded_l_hargreaves_ready": false,
+      "lodge_fav_quayle_off": false,
+      "lodge_fav_menon_off": false,
+      "lodge_fav_oduya_off": false,
+      "lodge_fav_wrona_off": false,
+      "lodge_fav_hargreaves_off": false,
       "ap_room": "",
       "ap_clone_guest": false,
       "ap_explained": false,
@@ -20827,6 +21230,7 @@
       "pq_ded_l_hargreaves_wants": "",
       "tc_open_ded_l_hargreaves": false,
       "tc_mark_ded_l_hargreaves": false,
+      "lodge_hargreaves_going_private": false,
       "pq_ded_l_quayle_early": false,
       "pq_ded_l_menon_early": false,
       "pq_ded_l_oduya_early": false,
@@ -21298,9 +21702,32 @@
       "lodge_menon_deep_up": false,
       "lodge_menon_deep_gone": false,
       "lodge_ko_menon_deep": false,
-      "mythos_tokens": 3200
+      "mythos_tokens": 3200,
+      "lodge_bar_box_in": false,
+      "lodge_bar_reach_told": false,
+      "lodge_saltgate_sheet_read": false,
+      "lodge_below_asked": false
     },
     "accountProfiles": {
+      "lodge_doorctl_admin_files": {
+        "for": {
+          "roles": [
+            "controller_admin"
+          ]
+        },
+        "contents": [
+          {
+            "type": "text_file",
+            "id": "lodge_doorctl_settings",
+            "name": "controller_settings.txt",
+            "takeable": true,
+            "transfer": "copy",
+            "readable": true,
+            "text": "LATCHWELL CONTROLLER 1.4. Admin settings.\nDoors on this controller: Hall, Library, Terrace, Vestry, Sea steps.\nReader log: every card swipe on these doors. Also readable at the office panel and the vestry reader.\nNightly job, 02:00: relocks every door. Runs as admin; any signed-in user can change it. Saltgate to fix.\nFirmware 1.4: update pending.\nContractor logins: 1 (Saltgate). Remove after each visit.",
+            "observations": "The door controller's settings, readable only from its admin account."
+          }
+        ]
+      },
       "lodge_portal_quayle": {
         "for": {
           "people": [
@@ -21448,7 +21875,10 @@
           {
             "taskId": "lodge_open_way",
             "scored": false,
-            "title": "Open the way down (no card or key opens it): ask your handler",
+            "title": "Find the way below the lodge. Ask your handler about it.",
+            "titleWhenGlobal": {
+              "lodge_below_asked": "Accuse someone who matches the key and win, then ask your handler again"
+            },
             "type": "manual",
             "status": "active"
           },
@@ -21675,7 +22105,7 @@
         "tasks": [
           {
             "taskId": "lodge_fav_menon_task",
-            "title": "Ravi Menon's keepsake",
+            "title": "Find Ravi Menon's keepsake",
             "titleWhenGlobal": {
               "pq_ded_l_menon_ready": "Take what you found to Ravi Menon",
               "pq_ded_l_menon_handed": "Take what you found to Ravi Menon",
@@ -21691,26 +22121,27 @@
             "type": "manual",
             "status": "active",
             "scored": false,
-            "reward": "A thank-you",
+            "reward": "His thanks (his gift needs the job done too)",
             "lostWhenKO": "ded_l_menon",
             "lostWhenGlobal": {
               "pq_ded_l_menon_seen": "No longer needed",
               "pq_ded_l_menon_beaten": "No longer needed",
-              "pq_ded_l_menon_wronged": "No longer needed"
+              "pq_ded_l_menon_wronged": "No longer needed",
+              "lodge_fav_menon_off": "No longer needed"
             }
           },
           {
             "taskId": "lodge_fav_menon_job",
-            "title": "Hold it up for his photo: terrace rail",
+            "title": "Take it to the terrace rail and hold it up for his photo",
             "titleWhenGlobal": {
-              "lodge_fav_menon_w_key_bells": "Hold the Saltings bell up for his photo: terrace rail",
-              "lodge_fav_menon_w_int_charts": "Hold the 1801 chart up for his photo: terrace rail",
-              "lodge_fav_menon_w_key_towns": "Hold the Old Ravensey map up for his photo: terrace rail",
-              "lodge_fav_menon_w_int_diving": "Hold the helmet faceplate up for his photo: terrace rail",
-              "lodge_fav_menon_w_int_songs": "Hold the concertina up for his photo: terrace rail",
-              "lodge_fav_menon_w_int_finds": "Hold the clay jar handle up for his photo: terrace rail",
-              "lodge_fav_menon_w_int_bottles": "Hold the ship in the bottle up for his photo: terrace rail",
-              "lodge_fav_menon_w_int_lighthouses": "Hold the lighthouse album up for his photo: terrace rail"
+              "lodge_fav_menon_w_key_bells": "Take the Saltings bell to the terrace rail and hold it up for his photo",
+              "lodge_fav_menon_w_int_charts": "Take the 1801 chart to the terrace rail and hold it up for his photo",
+              "lodge_fav_menon_w_key_towns": "Take the Old Ravensey map to the terrace rail and hold it up for his photo",
+              "lodge_fav_menon_w_int_diving": "Take the helmet faceplate to the terrace rail and hold it up for his photo",
+              "lodge_fav_menon_w_int_songs": "Take the concertina to the terrace rail and hold it up for his photo",
+              "lodge_fav_menon_w_int_finds": "Take the clay jar handle to the terrace rail and hold it up for his photo",
+              "lodge_fav_menon_w_int_bottles": "Take the ship in the bottle to the terrace rail and hold it up for his photo",
+              "lodge_fav_menon_w_int_lighthouses": "Take the lighthouse album to the terrace rail and hold it up for his photo"
             },
             "type": "manual",
             "status": "locked",
@@ -21722,7 +22153,8 @@
             "lostWhenGlobal": {
               "pq_ded_l_menon_seen": "No longer needed",
               "pq_ded_l_menon_beaten": "No longer needed",
-              "pq_ded_l_menon_wronged": "No longer needed"
+              "pq_ded_l_menon_wronged": "No longer needed",
+              "lodge_fav_menon_off": "No longer needed"
             }
           }
         ]
@@ -21741,7 +22173,7 @@
         "tasks": [
           {
             "taskId": "lodge_fav_quayle_task",
-            "title": "Prof. Quayle's keepsake",
+            "title": "Find Prof. Quayle's keepsake",
             "titleWhenGlobal": {
               "pq_ded_l_quayle_ready": "Take what you found to Prof. Quayle",
               "pq_ded_l_quayle_handed": "Take what you found to Prof. Quayle",
@@ -21757,17 +22189,18 @@
             "type": "manual",
             "status": "active",
             "scored": false,
-            "reward": "A thank-you",
+            "reward": "Her thanks (the raffle cards need the job done too)",
             "lostWhenKO": "ded_l_quayle",
             "lostWhenGlobal": {
               "pq_ded_l_quayle_seen": "No longer needed",
               "pq_ded_l_quayle_beaten": "No longer needed",
-              "pq_ded_l_quayle_wronged": "No longer needed"
+              "pq_ded_l_quayle_wronged": "No longer needed",
+              "lodge_fav_quayle_off": "No longer needed"
             }
           },
           {
             "taskId": "lodge_fav_quayle_job",
-            "title": "Read the old words aloud: library lectern",
+            "title": "Go to the library lectern and read the old words aloud",
             "type": "manual",
             "status": "locked",
             "optional": true,
@@ -21778,7 +22211,8 @@
             "lostWhenGlobal": {
               "pq_ded_l_quayle_seen": "No longer needed",
               "pq_ded_l_quayle_beaten": "No longer needed",
-              "pq_ded_l_quayle_wronged": "No longer needed"
+              "pq_ded_l_quayle_wronged": "No longer needed",
+              "lodge_fav_quayle_off": "No longer needed"
             }
           }
         ]
@@ -21797,7 +22231,7 @@
         "tasks": [
           {
             "taskId": "lodge_fav_wrona_task",
-            "title": "Tomasz Wrona's keepsake",
+            "title": "Find Tomasz Wrona's keepsake",
             "titleWhenGlobal": {
               "pq_ded_l_wrona_ready": "Take what you found to Tomasz Wrona",
               "pq_ded_l_wrona_handed": "Take what you found to Tomasz Wrona",
@@ -21813,17 +22247,18 @@
             "type": "manual",
             "status": "active",
             "scored": false,
-            "reward": "A thank-you",
+            "reward": "His thanks (his gift needs the job done too)",
             "lostWhenKO": "ded_l_wrona",
             "lostWhenGlobal": {
               "pq_ded_l_wrona_seen": "No longer needed",
               "pq_ded_l_wrona_beaten": "No longer needed",
-              "pq_ded_l_wrona_wronged": "No longer needed"
+              "pq_ded_l_wrona_wronged": "No longer needed",
+              "lodge_fav_wrona_off": "No longer needed"
             }
           },
           {
             "taskId": "lodge_fav_wrona_job",
-            "title": "Free the storm bar: sea steps door",
+            "title": "Go to the sea steps door and free the storm bar",
             "type": "manual",
             "status": "locked",
             "optional": true,
@@ -21834,7 +22269,8 @@
             "lostWhenGlobal": {
               "pq_ded_l_wrona_seen": "No longer needed",
               "pq_ded_l_wrona_beaten": "No longer needed",
-              "pq_ded_l_wrona_wronged": "No longer needed"
+              "pq_ded_l_wrona_wronged": "No longer needed",
+              "lodge_fav_wrona_off": "No longer needed"
             }
           }
         ]
@@ -21853,7 +22289,7 @@
         "tasks": [
           {
             "taskId": "lodge_fav_hargreaves_task",
-            "title": "Mei Lin Hargreaves's keepsake",
+            "title": "Find Mei Lin Hargreaves's keepsake",
             "titleWhenGlobal": {
               "pq_ded_l_hargreaves_ready": "Take what you found to Mei Lin Hargreaves",
               "pq_ded_l_hargreaves_handed": "Take what you found to Mei Lin Hargreaves",
@@ -21869,17 +22305,18 @@
             "type": "manual",
             "status": "active",
             "scored": false,
-            "reward": "A thank-you",
+            "reward": "Her thanks (her gift needs the job done too)",
             "lostWhenKO": "ded_l_hargreaves",
             "lostWhenGlobal": {
               "pq_ded_l_hargreaves_seen": "No longer needed",
               "pq_ded_l_hargreaves_beaten": "No longer needed",
-              "pq_ded_l_hargreaves_wronged": "No longer needed"
+              "pq_ded_l_hargreaves_wronged": "No longer needed",
+              "lodge_fav_hargreaves_off": "No longer needed"
             }
           },
           {
             "taskId": "lodge_fav_hargreaves_job",
-            "title": "Ask Kwame to fetch her field notebook: bar",
+            "title": "Go to the bar and ask Kwame to fetch her field notebook",
             "type": "manual",
             "status": "locked",
             "optional": true,
@@ -21890,7 +22327,8 @@
             "lostWhenGlobal": {
               "pq_ded_l_hargreaves_seen": "No longer needed",
               "pq_ded_l_hargreaves_beaten": "No longer needed",
-              "pq_ded_l_hargreaves_wronged": "No longer needed"
+              "pq_ded_l_hargreaves_wronged": "No longer needed",
+              "lodge_fav_hargreaves_off": "No longer needed"
             }
           }
         ]
@@ -21909,7 +22347,7 @@
         "tasks": [
           {
             "taskId": "lodge_fav_oduya_task",
-            "title": "Delphine Oduya's keepsake",
+            "title": "Find Delphine Oduya's keepsake",
             "titleWhenGlobal": {
               "pq_ded_l_oduya_ready": "Take what you found to Delphine Oduya",
               "pq_ded_l_oduya_handed": "Take what you found to Delphine Oduya",
@@ -21925,17 +22363,18 @@
             "type": "manual",
             "status": "active",
             "scored": false,
-            "reward": "A thank-you",
+            "reward": "Her thanks (her gift needs the job done too)",
             "lostWhenKO": "ded_l_oduya",
             "lostWhenGlobal": {
               "pq_ded_l_oduya_seen": "No longer needed",
               "pq_ded_l_oduya_beaten": "No longer needed",
-              "pq_ded_l_oduya_wronged": "No longer needed"
+              "pq_ded_l_oduya_wronged": "No longer needed",
+              "lodge_fav_oduya_off": "No longer needed"
             }
           },
           {
             "taskId": "lodge_fav_oduya_job",
-            "title": "Silence the flood alarm: Great Hall",
+            "title": "Go to the Great Hall and silence the flood alarm",
             "type": "manual",
             "status": "locked",
             "optional": true,
@@ -21946,7 +22385,8 @@
             "lostWhenGlobal": {
               "pq_ded_l_oduya_seen": "No longer needed",
               "pq_ded_l_oduya_beaten": "No longer needed",
-              "pq_ded_l_oduya_wronged": "No longer needed"
+              "pq_ded_l_oduya_wronged": "No longer needed",
+              "lodge_fav_oduya_off": "No longer needed"
             }
           }
         ]
@@ -21970,7 +22410,7 @@
             "status": "active",
             "optional": true,
             "scored": false,
-            "reward": "A useful tool"
+            "reward": "A print kit or a first-aid tin, at the hand-in"
           }
         ]
       },
@@ -27332,7 +27772,7 @@
             "item": {
               "type": "technique_card",
               "id": "card_default",
-              "name": "Technique: Default logins",
+              "name": "Technique: Default account sign-in",
               "technique_card": "default_logins",
               "sprite": "m09_box_taped1",
               "takeable": true,
@@ -27352,7 +27792,7 @@
             "item": {
               "type": "technique_card",
               "id": "card_urgency",
-              "name": "Technique: Urgency",
+              "name": "Technique: Urgency pressure",
               "technique_card": "urgency",
               "sprite": "technique_icon_mark-exclamation",
               "takeable": true,
@@ -27372,7 +27812,7 @@
             "item": {
               "type": "technique_card",
               "id": "card_leftover",
-              "name": "Technique: Left-behind accounts",
+              "name": "Technique: Old-account sign-in",
               "technique_card": "leftover_accounts",
               "sprite": "technique_icon_pc-user-silhouette",
               "takeable": true,
@@ -27392,11 +27832,11 @@
             "item": {
               "type": "technique_card",
               "id": "card_fixed",
-              "name": "Technique: Missing updates",
+              "name": "Technique: Remote exploit",
               "technique_card": "missing_updates",
               "sprite": "wall_clock1",
               "takeable": true,
-              "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out."
+              "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out."
             }
           }
         ]
@@ -27596,11 +28036,15 @@
       "ded_l_steward",
       "ded_l_tide_caller",
       "ded_l_tide_deep",
+      "lodge_frontdesk",
+      "lodge_desk_admin",
       "ded_l_menon",
       "tide_guest_tregear_in",
       "tide_guest_tregear_hurt",
       "tide_guest_townsman_a",
       "tide_guest_townsman_b",
+      "lodge_saltgate_maint",
+      "lodge_doorctl_admin",
       "ded_l_eddie",
       "ded_l_barman",
       "ded_l_oduya",
@@ -27774,13 +28218,51 @@
       }
     },
     {
+      "id": "signin_jack_lodge_hall_jack_front_desk_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "front_desk_pc",
+        "username": "frontdesk",
+        "password": "Cloakroom-Teapot-58",
+        "foothold": "jack_lodge_hall_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_hall_jack_front_desk_pc",
+      "method": "GET",
+      "path": "container/front_desk_pc",
+      "params": {
+        "foothold": "jack_lodge_hall_jack"
+      }
+    },
+    {
+      "id": "signin_jack_lodge_hall_jack_lodge_bar_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "lodge_bar_pc",
+        "username": "k.mensah",
+        "password": "chocolate3",
+        "foothold": "jack_lodge_hall_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_hall_jack_lodge_bar_pc",
+      "method": "GET",
+      "path": "container/lodge_bar_pc",
+      "params": {
+        "foothold": "jack_lodge_hall_jack"
+      }
+    },
+    {
       "id": "signin_jack_lodge_hall_jack_lodge_forum_pc",
       "method": "POST",
       "path": "login",
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "lanternrose",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -27799,7 +28281,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "lanternrose",
         "foothold": "jack_lodge_hall_jack"
       }
     },
@@ -27817,6 +28299,133 @@
       "path": "network/unplug",
       "params": {
         "jack_id": "lodge_hall_jack"
+      }
+    },
+    {
+      "id": "plant_lodge_bar_jack",
+      "method": "POST",
+      "path": "network/plant",
+      "params": {
+        "jack_id": "lodge_bar_jack"
+      }
+    },
+    {
+      "id": "network_jack_lodge_bar_jack",
+      "method": "GET",
+      "path": "network",
+      "params": {
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "keyring_jack_lodge_bar_jack",
+      "method": "GET",
+      "path": "keyring",
+      "params": {
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "signin_jack_lodge_bar_jack_lodge_portal_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "lodge_portal_pc",
+        "username": "h.quayle",
+        "password": "Marginalia-Lamp",
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_bar_jack_lodge_portal_pc",
+      "method": "GET",
+      "path": "container/lodge_portal_pc",
+      "params": {
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "signin_jack_lodge_bar_jack_front_desk_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "front_desk_pc",
+        "username": "frontdesk",
+        "password": "Cloakroom-Teapot-58",
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_bar_jack_front_desk_pc",
+      "method": "GET",
+      "path": "container/front_desk_pc",
+      "params": {
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "signin_jack_lodge_bar_jack_lodge_bar_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "lodge_bar_pc",
+        "username": "k.mensah",
+        "password": "chocolate3",
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_bar_jack_lodge_bar_pc",
+      "method": "GET",
+      "path": "container/lodge_bar_pc",
+      "params": {
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "signin_jack_lodge_bar_jack_lodge_forum_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "lodge_forum_pc",
+        "username": "s.doyle",
+        "password": "lanternrose",
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_bar_jack_lodge_forum_pc",
+      "method": "GET",
+      "path": "container/lodge_forum_pc",
+      "params": {
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "signin_jack_lodge_bar_jack_lodge_doorctl_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "lodge_doorctl_pc",
+        "username": "s.doyle",
+        "password": "lanternrose",
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "desktop_jack_lodge_bar_jack_lodge_doorctl_pc",
+      "method": "GET",
+      "path": "container/lodge_doorctl_pc",
+      "params": {
+        "foothold": "jack_lodge_bar_jack"
+      }
+    },
+    {
+      "id": "unplug_lodge_bar_jack",
+      "method": "POST",
+      "path": "network/unplug",
+      "params": {
+        "jack_id": "lodge_bar_jack"
       }
     },
     {
@@ -27864,13 +28473,51 @@
       }
     },
     {
+      "id": "signin_wifi_guest_wifi_front_desk_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "front_desk_pc",
+        "username": "frontdesk",
+        "password": "Cloakroom-Teapot-58",
+        "foothold": "wifi_guest_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_guest_wifi_front_desk_pc",
+      "method": "GET",
+      "path": "container/front_desk_pc",
+      "params": {
+        "foothold": "wifi_guest_wifi"
+      }
+    },
+    {
+      "id": "signin_wifi_guest_wifi_lodge_bar_pc",
+      "method": "POST",
+      "path": "login",
+      "params": {
+        "pc_id": "lodge_bar_pc",
+        "username": "k.mensah",
+        "password": "chocolate3",
+        "foothold": "wifi_guest_wifi"
+      }
+    },
+    {
+      "id": "desktop_wifi_guest_wifi_lodge_bar_pc",
+      "method": "GET",
+      "path": "container/lodge_bar_pc",
+      "params": {
+        "foothold": "wifi_guest_wifi"
+      }
+    },
+    {
       "id": "signin_wifi_guest_wifi_lodge_forum_pc",
       "method": "POST",
       "path": "login",
       "params": {
         "pc_id": "lodge_forum_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "lanternrose",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -27889,7 +28536,7 @@
       "params": {
         "pc_id": "lodge_doorctl_pc",
         "username": "s.doyle",
-        "password": "velvetsong",
+        "password": "lanternrose",
         "foothold": "wifi_guest_wifi"
       }
     },
@@ -28857,6 +29504,7 @@
                 "lodge_print_c"
               ],
               "door_sign": "Vestry. Enrolled members only.",
+              "lockedHint": "You can lift prints around the lodge with a print kit.",
               "ambientSound": "eh_house_tone",
               "ambientVolume": 0.5,
               "lighting": {
@@ -30018,7 +30666,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "12 March",
+                          "date": "4 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -31273,7 +31921,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 12 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 4 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -32133,7 +32781,7 @@
                 {
                   "item": {
                     "id": "card_default",
-                    "name": "Technique: Default logins",
+                    "name": "Technique: Default account sign-in",
                     "type": "technique_card",
                     "sprite": "m09_box_taped1",
                     "takeable": true,
@@ -32154,7 +32802,7 @@
                 {
                   "item": {
                     "id": "card_urgency",
-                    "name": "Technique: Urgency",
+                    "name": "Technique: Urgency pressure",
                     "type": "technique_card",
                     "sprite": "technique_icon_mark-exclamation",
                     "takeable": true,
@@ -32174,7 +32822,7 @@
                 {
                   "item": {
                     "id": "card_leftover",
-                    "name": "Technique: Left-behind accounts",
+                    "name": "Technique: Old-account sign-in",
                     "type": "technique_card",
                     "sprite": "technique_icon_pc-user-silhouette",
                     "takeable": true,
@@ -32194,11 +32842,11 @@
                 {
                   "item": {
                     "id": "card_fixed",
-                    "name": "Technique: Missing updates",
+                    "name": "Technique: Remote exploit",
                     "type": "technique_card",
                     "sprite": "wall_clock1",
                     "takeable": true,
-                    "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out.",
+                    "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out.",
                     "technique_card": "missing_updates"
                   },
                   "type": "give_item"
@@ -37197,10 +37845,13 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Open the way down (no card or key opens it): ask your handler",
+                  "title": "Find the way below the lodge. Ask your handler about it.",
                   "scored": false,
                   "status": "active",
-                  "taskId": "lodge_open_way"
+                  "taskId": "lodge_open_way",
+                  "titleWhenGlobal": {
+                    "lodge_below_asked": "Accuse someone who matches the key and win, then ask your handler again"
+                  }
                 },
                 {
                   "type": "manual",
@@ -37419,13 +38070,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Ravi Menon's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Ravi Menon's keepsake",
+                  "reward": "His thanks (his gift needs the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_menon_task",
                   "lostWhenKO": "ded_l_menon",
                   "lostWhenGlobal": {
+                    "lodge_fav_menon_off": "No longer needed",
                     "pq_ded_l_menon_seen": "No longer needed",
                     "pq_ded_l_menon_beaten": "No longer needed",
                     "pq_ded_l_menon_wronged": "No longer needed"
@@ -37445,7 +38097,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Hold it up for his photo: terrace rail",
+                  "title": "Take it to the terrace rail and hold it up for his photo",
                   "reward": "His gift, when you hand it over",
                   "scored": false,
                   "status": "locked",
@@ -37454,19 +38106,20 @@
                   "lostWhenKO": "ded_l_menon",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_menon_off": "No longer needed",
                     "pq_ded_l_menon_seen": "No longer needed",
                     "pq_ded_l_menon_beaten": "No longer needed",
                     "pq_ded_l_menon_wronged": "No longer needed"
                   },
                   "titleWhenGlobal": {
-                    "lodge_fav_menon_w_int_finds": "Hold the clay jar handle up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_songs": "Hold the concertina up for his photo: terrace rail",
-                    "lodge_fav_menon_w_key_bells": "Hold the Saltings bell up for his photo: terrace rail",
-                    "lodge_fav_menon_w_key_towns": "Hold the Old Ravensey map up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_charts": "Hold the 1801 chart up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_diving": "Hold the helmet faceplate up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_bottles": "Hold the ship in the bottle up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_lighthouses": "Hold the lighthouse album up for his photo: terrace rail"
+                    "lodge_fav_menon_w_int_finds": "Take the clay jar handle to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_songs": "Take the concertina to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_key_bells": "Take the Saltings bell to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_key_towns": "Take the Old Ravensey map to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_charts": "Take the 1801 chart to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_diving": "Take the helmet faceplate to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_bottles": "Take the ship in the bottle to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_lighthouses": "Take the lighthouse album to the terrace rail and hold it up for his photo"
                   }
                 }
               ],
@@ -37485,13 +38138,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Prof. Quayle's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Prof. Quayle's keepsake",
+                  "reward": "Her thanks (the raffle cards need the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_quayle_task",
                   "lostWhenKO": "ded_l_quayle",
                   "lostWhenGlobal": {
+                    "lodge_fav_quayle_off": "No longer needed",
                     "pq_ded_l_quayle_seen": "No longer needed",
                     "pq_ded_l_quayle_beaten": "No longer needed",
                     "pq_ded_l_quayle_wronged": "No longer needed"
@@ -37511,7 +38165,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Read the old words aloud: library lectern",
+                  "title": "Go to the library lectern and read the old words aloud",
                   "reward": "Raffle cards, at the hand-in",
                   "scored": false,
                   "status": "locked",
@@ -37520,6 +38174,7 @@
                   "lostWhenKO": "ded_l_quayle",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_quayle_off": "No longer needed",
                     "pq_ded_l_quayle_seen": "No longer needed",
                     "pq_ded_l_quayle_beaten": "No longer needed",
                     "pq_ded_l_quayle_wronged": "No longer needed"
@@ -37541,13 +38196,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Tomasz Wrona's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Tomasz Wrona's keepsake",
+                  "reward": "His thanks (his gift needs the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_wrona_task",
                   "lostWhenKO": "ded_l_wrona",
                   "lostWhenGlobal": {
+                    "lodge_fav_wrona_off": "No longer needed",
                     "pq_ded_l_wrona_seen": "No longer needed",
                     "pq_ded_l_wrona_beaten": "No longer needed",
                     "pq_ded_l_wrona_wronged": "No longer needed"
@@ -37567,7 +38223,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Free the storm bar: sea steps door",
+                  "title": "Go to the sea steps door and free the storm bar",
                   "reward": "What he promised, at the hand-in",
                   "scored": false,
                   "status": "locked",
@@ -37576,6 +38232,7 @@
                   "lostWhenKO": "ded_l_wrona",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_wrona_off": "No longer needed",
                     "pq_ded_l_wrona_seen": "No longer needed",
                     "pq_ded_l_wrona_beaten": "No longer needed",
                     "pq_ded_l_wrona_wronged": "No longer needed"
@@ -37597,13 +38254,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Mei Lin Hargreaves's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Mei Lin Hargreaves's keepsake",
+                  "reward": "Her thanks (her gift needs the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_hargreaves_task",
                   "lostWhenKO": "ded_l_hargreaves",
                   "lostWhenGlobal": {
+                    "lodge_fav_hargreaves_off": "No longer needed",
                     "pq_ded_l_hargreaves_seen": "No longer needed",
                     "pq_ded_l_hargreaves_beaten": "No longer needed",
                     "pq_ded_l_hargreaves_wronged": "No longer needed"
@@ -37623,7 +38281,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Ask Kwame to fetch her field notebook: bar",
+                  "title": "Go to the bar and ask Kwame to fetch her field notebook",
                   "reward": "What she promised, at the hand-in",
                   "scored": false,
                   "status": "locked",
@@ -37632,6 +38290,7 @@
                   "lostWhenKO": "ded_l_hargreaves",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_hargreaves_off": "No longer needed",
                     "pq_ded_l_hargreaves_seen": "No longer needed",
                     "pq_ded_l_hargreaves_beaten": "No longer needed",
                     "pq_ded_l_hargreaves_wronged": "No longer needed"
@@ -37653,13 +38312,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Delphine Oduya's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Delphine Oduya's keepsake",
+                  "reward": "Her thanks (her gift needs the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_oduya_task",
                   "lostWhenKO": "ded_l_oduya",
                   "lostWhenGlobal": {
+                    "lodge_fav_oduya_off": "No longer needed",
                     "pq_ded_l_oduya_seen": "No longer needed",
                     "pq_ded_l_oduya_beaten": "No longer needed",
                     "pq_ded_l_oduya_wronged": "No longer needed"
@@ -37679,7 +38339,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Silence the flood alarm: Great Hall",
+                  "title": "Go to the Great Hall and silence the flood alarm",
                   "reward": "What she promised, at the hand-in",
                   "scored": false,
                   "status": "locked",
@@ -37688,6 +38348,7 @@
                   "lostWhenKO": "ded_l_oduya",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_oduya_off": "No longer needed",
                     "pq_ded_l_oduya_seen": "No longer needed",
                     "pq_ded_l_oduya_beaten": "No longer needed",
                     "pq_ded_l_oduya_wronged": "No longer needed"
@@ -37710,7 +38371,7 @@
                 {
                   "type": "manual",
                   "title": "Check the mail Gwen Pryce was sent",
-                  "reward": "A useful tool",
+                  "reward": "A print kit or a first-aid tin, at the hand-in",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_gwen_task",
@@ -37777,8 +38438,11 @@
           },
           "networkView": {
             "assistant": {
+              "name": "Mythos",
+              "topUps": true,
               "tokensGlobal": "mythos_tokens"
-            }
+            },
+            "learnHint": "Something in the building may teach you."
           },
           "noticeStyle": "aged",
           "playerRegen": {
@@ -37883,6 +38547,7 @@
           },
           "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.\n\nThe key: a member is in on it if any one of these three lines fits them.\nAnyone with a pale-gold idol.\nAnyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.\nAnyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
           "techniqueHints": "ask",
+          "unlimitedTries": true,
           "globalVariables": {
             "ap_room": "",
             "pq_seal": false,
@@ -37974,6 +38639,7 @@
             "deduction_missed": 0,
             "eh_briefing_done": false,
             "eh_circle_warned": false,
+            "lodge_bar_box_in": false,
             "lodge_bar_pc_set": false,
             "lodge_blank_held": false,
             "lodge_cloak_bulb": false,
@@ -38016,6 +38682,7 @@
             "ded_l_wrona_heard": false,
             "ded_l_wrona_named": false,
             "lodge_av_dock_set": false,
+            "lodge_below_asked": false,
             "lodge_deep_a_line": false,
             "lodge_deep_b_seen": false,
             "lodge_desk_wary_1": false,
@@ -38105,10 +38772,13 @@
             "lodge_fav_kwame_wet": false,
             "lodge_fav_mail_left": false,
             "lodge_fav_mail_open": false,
+            "lodge_fav_menon_off": false,
             "lodge_fav_menon_yes": false,
+            "lodge_fav_oduya_off": false,
             "lodge_fav_oduya_yes": false,
             "lodge_fav_pump_back": false,
             "lodge_fav_quayle_no": false,
+            "lodge_fav_wrona_off": false,
             "lodge_fav_wrona_yes": false,
             "lodge_fed_chat_open": false,
             "lodge_gwen_push_due": false,
@@ -38153,6 +38823,7 @@
             "eh_lodge_t_fake_page": false,
             "eh_lodge_wrong_calls": 0,
             "hargreaves_ap_caught": false,
+            "lodge_bar_reach_told": false,
             "lodge_bell_logger_in": false,
             "lodge_deep_hide_told": false,
             "lodge_door_log_tried": false,
@@ -38162,6 +38833,7 @@
             "lodge_fav_menon_tool": false,
             "lodge_fav_oduya_done": false,
             "lodge_fav_oduya_tool": false,
+            "lodge_fav_quayle_off": false,
             "lodge_fav_quayle_yes": false,
             "lodge_fav_wrona_done": false,
             "lodge_fav_wrona_tool": false,
@@ -38334,6 +39006,7 @@
             "eh_lodge_k_read_in_clear": 0,
             "eh_lodge_t_read_in_clear": false,
             "lodge_cloak_ticket_found": false,
+            "lodge_fav_hargreaves_off": false,
             "lodge_fav_hargreaves_yes": false,
             "lodge_fav_quayle_forfeit": false,
             "lodge_menon_warned_kwame": false,
@@ -38360,6 +39033,7 @@
             "lodge_fav_hargreaves_done": false,
             "lodge_fav_hargreaves_tool": false,
             "lodge_gwen_warned_harbour": false,
+            "lodge_saltgate_sheet_read": false,
             "pq_ded_l_hargreaves_ready": false,
             "pq_ded_l_hargreaves_wants": "",
             "pq_ded_l_steward_revealed": false,
@@ -38445,6 +39119,7 @@
             "eh_lodge_k_guessable_passwords": 0,
             "eh_lodge_t_guessable_passwords": false,
             "lodge_fav_quayle_w_int_bottles": false,
+            "lodge_hargreaves_going_private": false,
             "se_intel_lodge_ask_ded_l_menon": false,
             "se_intel_lodge_ask_ded_l_oduya": false,
             "se_intel_lodge_ask_ded_l_wrona": false,
@@ -38806,7 +39481,7 @@
                 "itemsHeld": [
                   {
                     "id": "card_fake_page",
-                    "name": "Technique: Fake sign-in page",
+                    "name": "Technique: Phishing page",
                     "type": "technique_card",
                     "sprite": "page-builder",
                     "takeable": true,
@@ -40202,11 +40877,11 @@
                   {
                     "cooldown": 0,
                     "onceOnly": true,
-                    "condition": "data.objectId === 'front_desk_pc' && globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed",
+                    "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed && data.remote !== true",
                     "setGlobal": {
                       "lodge_fav_mail_open": true
                     },
-                    "eventPattern": "object_interacted"
+                    "eventPattern": "pc_desktop_opened:front_desk_pc"
                   },
                   {
                     "cooldown": 0,
@@ -41411,7 +42086,7 @@
                 "itemsHeld": [
                   {
                     "id": "card_cover_story",
-                    "name": "Technique: Cover story",
+                    "name": "Technique: Pretexting",
                     "type": "technique_card",
                     "sprite": "aes_hivis_hook1",
                     "takeable": true,
@@ -42112,8 +42787,8 @@
                 "sprite": "network_rack1",
                 "wifiAp": true,
                 "position": {
-                  "x": 7.4,
-                  "y": 1.9
+                  "x": 6.94,
+                  "y": 1.8
                 },
                 "takeable": false,
                 "observations": "The router that gives guests the lodge's Wi-Fi.",
@@ -42122,7 +42797,7 @@
               {
                 "id": "lodge_wifi_card",
                 "name": "Wi-Fi card",
-                "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.",
+                "text": "Guest Wi-Fi. Network: Lodge-Guest. Key: tidewater-1887.\n\nJoin on your laptop, then open People to see what members post.",
                 "type": "notes",
                 "sprite": "lw_guest_card",
                 "position": {
@@ -42235,6 +42910,7 @@
                 },
                 "locked": true,
                 "sprite": "pc4",
+                "system": "windows",
                 "lockType": "login",
                 "position": {
                   "x": 4.9375,
@@ -42255,6 +42931,7 @@
                   "useSeconds": 30,
                   "busyBlocksFitting": true
                 },
+                "networkHost": "portal01",
                 "observations": "The Athenaeum's members' portal. A member's name and password open their profile. It's slow tonight, so most people use the bar and library PCs.",
                 "hasContents": true,
                 "loginAccounts": [
@@ -42315,99 +42992,38 @@
               },
               {
                 "id": "front_desk_pc",
+                "host": "ATHENAEUM-DESK",
                 "name": "Front-desk PC",
                 "type": "pc",
-                "locked": false,
+                "access": {
+                  "roles": [
+                    "lodge_desk_shared",
+                    "lodge_desk_it"
+                  ]
+                },
+                "locked": true,
                 "sprite": "pc4",
-                "contents": [
-                  {
-                    "id": "lodge_desk_lock_screen",
-                    "name": "Lock the screen",
-                    "text": "The screen locks. The mail is out of sight.",
-                    "type": "text_file",
-                    "onRead": {
-                      "setVariable": {
-                        "lodge_fav_mail_open": false
-                      }
-                    },
-                    "readable": true,
-                    "takeable": false
-                  },
-                  {
-                    "id": "lodge_desk_signins",
-                    "name": "Recent sign-ins",
-                    "text": "Desk login. Signed in now: front desk. Last night, float count: front desk. Last night, float count: bar till. Last night: guest PC.",
-                    "type": "text_file",
-                    "onRead": {
-                      "setVariable": {
-                        "lodge_read_signins": true
-                      }
-                    },
-                    "readable": true,
-                    "takeable": false
-                  },
-                  {
-                    "id": "lodge_robing_chest_memo",
-                    "name": "Robing chest, from Siobhan",
-                    "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now. Please don't write it on the noticeboard this time.\n\nSiobhan",
-                    "type": "text_file",
-                    "readable": true,
-                    "takeable": false,
-                    "referenced": true
-                  },
-                  {
-                    "id": "lodge_proxy_log",
-                    "name": "Mail link log",
-                    "type": "ops_log_terminal",
-                    "sprite": "lodge_log_terminal1",
-                    "takeable": false,
-                    "minigameData": {
-                      "anomaly": {
-                        "rowId": "s1"
-                      },
-                      "flagCue": true,
-                      "logSource": "members_proxy",
-                      "wrongNotes": {
-                        "named": "It doesn't show a click made before the notice went out.",
-                        "unnamed": "It doesn't show a click made before the notice went out."
-                      },
-                      "flagActions": [
-                        {
-                          "key": "lodge_proxy_log_done",
-                          "type": "set_global",
-                          "value": true
-                        }
-                      ],
-                      "flaggedNote": "Flagged. Someone opened it before the notice went out.",
-                      "flagActionLabel": "Flag it",
-                      "instructionText": "Which link was opened before the notice went out? Flag it to save it as a lead."
-                    },
-                    "observations": "The front desk's log of clicks on links in the Athenaeum's mail: when each link was opened, and on which computer."
-                  },
-                  {
-                    "id": "lodge_front_desk_mail",
-                    "name": "Mail",
-                    "type": "mail_terminal",
-                    "takeable": false,
-                    "minigameData": {
-                      "accountIds": [
-                        "lodge_gwen_mail"
-                      ]
-                    },
-                    "observations": "Gwen's mail."
-                  }
-                ],
+                "system": "windows",
+                "lockType": "login",
                 "position": {
                   "x": 3.53125,
                   "y": 2.25,
                   "elevation": 20
                 },
                 "takeable": false,
-                "observations": "Gwen's desk PC, still signed in on her counter.",
+                "loginPicker": "accounts",
+                "observations": "Gwen's desk PC on her counter. It asks for the front desk's sign-in. Gwen keeps its card in her drawer.",
                 "observationVariants": [
                   {
-                    "value": "Gwen's desk PC, still signed in to the office mail. Anyone could read it.",
+                    "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it.",
                     "condition": "globalVars.lodge_fav_mail_open === true"
+                  }
+                ],
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "frontdesk",
+                    "displayName": "Desk staff"
                   }
                 ],
                 "referenced": true
@@ -42437,6 +43053,16 @@
                     "takeable": true,
                     "observations": "A rolled chart of the bay, dated 1801, the corners foxed. One rock off the point is circled in old ink and marked \"Father Dagon sleeps\".",
                     "referenced": true
+                  },
+                  {
+                    "id": "lodge_desk_signin_card",
+                    "name": "Desk PC card",
+                    "text": "Desk PC sign-in.\nPassword: Cloakroom-Teapot-58\nWhoever is on the desk uses this. Lock the screen when you step away. G.",
+                    "type": "notes",
+                    "readable": true,
+                    "takeable": true,
+                    "observations": "A card kept in the drawer for whoever is on the desk.",
+                    "referenced": true
                   }
                 ],
                 "position": {
@@ -42444,7 +43070,7 @@
                   "y": 3.0
                 },
                 "takeable": false,
-                "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs."
+                "observations": "The steward's desk drawer. A pick roll sits on top of the raffle stubs, beside a card for the desk PC."
               },
               {
                 "id": "lodge_phone",
@@ -42836,6 +43462,8 @@
                   "y": 7.4
                 },
                 "takeable": false,
+                "networkHost": "raffle01",
+                "interactable": true,
                 "observations": "Prints the raffle cards. It's on the guest Wi-Fi, like everything else in here.",
                 "referenced": true
               },
@@ -43032,7 +43660,8 @@
                     "work"
                   ],
                   "useSeconds": 35
-                }
+                },
+                "observations": "Tonight's post for the steward. Nothing in it for you."
               },
               {
                 "id": "lodge_foyer_lost_box",
@@ -43059,7 +43688,8 @@
                     "work"
                   ],
                   "useSeconds": 35
-                }
+                },
+                "observations": "Nothing in it tonight. Older unclaimed things are kept in the cloakroom."
               }
             ],
             "lighting": {
@@ -43730,6 +44360,15 @@
                     },
                     "eventPattern": "ap_hall_moved_retired:ded_l_menon",
                     "fireOnlyWhenLoaded": true
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "condition": "data.npcId === \"ded_l_menon\" && data.isHostile === false && !globalVars.pq_ded_l_menon_handed",
+                    "setGlobal": {
+                      "lodge_fav_menon_off": true
+                    },
+                    "eventPattern": "npc_hostile_state_changed"
                   }
                 ],
                 "globalVarOnKO": "ded_l_menon_down",
@@ -43871,7 +44510,7 @@
                 },
                 "takeable": false,
                 "interactable": true,
-                "observations": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+                "observations": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
                 "spriteVariants": [
                   {
                     "value": "alarm_panel2_off",
@@ -43880,7 +44519,7 @@
                 ],
                 "triggerOnInteract": [
                   {
-                    "text": "The flood alarm panel. The amber lights are dark. It won't sound.",
+                    "text": "The flood alarm panel. The blue lights are dark. It won't sound.",
                     "type": "confirm_action",
                     "condition": "globalVars.lodge_fav_alarm_off",
                     "onConfirm": [
@@ -43896,7 +44535,7 @@
                       {
                         "type": "hint",
                         "title": "Flood alarm",
-                        "message": "The amber lights come back on. The alarm is listening again."
+                        "message": "The blue lights come back on. The alarm is listening again."
                       }
                     ],
                     "cancelLabel": "Leave it",
@@ -43905,13 +44544,13 @@
                   {
                     "type": "hint",
                     "title": "Flood alarm",
-                    "message": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
-                    "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed"
+                    "message": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
+                    "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_off || !globalVars.lodge_fav_alarm_off && globalVars.ded_l_oduya_down"
                   },
                   {
-                    "text": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+                    "text": "The flood alarm panel. A row of small blue lights, all lit. It's listening.",
                     "type": "confirm_action",
-                    "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_alarm_off",
+                    "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_oduya_off && !globalVars.ded_l_oduya_down && !globalVars.lodge_fav_alarm_off",
                     "onConfirm": [
                       {
                         "key": "lodge_fav_oduya_done",
@@ -43932,7 +44571,7 @@
                       {
                         "type": "hint",
                         "title": "Flood alarm",
-                        "message": "You press the silence switch. The row of amber lights goes dark."
+                        "message": "You press the silence switch. The row of blue lights goes dark."
                       }
                     ],
                     "cancelLabel": "Leave it",
@@ -43941,7 +44580,7 @@
                 ],
                 "observationVariants": [
                   {
-                    "value": "The flood alarm panel. The amber lights are dark. It won't sound.",
+                    "value": "The flood alarm panel. The blue lights are dark. It won't sound.",
                     "condition": "globalVars.lodge_fav_alarm_off === true"
                   }
                 ]
@@ -44705,7 +45344,7 @@
                   },
                   {
                     "id": "card_authority",
-                    "name": "Technique: Borrowed authority",
+                    "name": "Technique: Authority impersonation",
                     "type": "technique_card",
                     "sprite": "id_badge",
                     "takeable": true,
@@ -44996,6 +45635,47 @@
                     "onceOnly": true,
                     "condition": "value === false && globalVars.lodge_fav_pump_back === true",
                     "eventPattern": "global_variable_changed:lodge_fav_pump_off"
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "setGlobal": {
+                      "lodge_bar_box_in": true
+                    },
+                    "eventPattern": "network_foothold_gained:lodge_bar_jack"
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "setGlobal": {
+                      "lodge_bar_box_in": false
+                    },
+                    "eventPattern": "network_device_unplugged:lodge_bar_jack"
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "condition": "data.sourceId === 'lodge_bar_jack'",
+                    "setGlobal": {
+                      "lodge_bar_box_in": false
+                    },
+                    "eventPattern": "network_foothold_dropped"
+                  },
+                  {
+                    "actions": [
+                      {
+                        "type": "hint",
+                        "title": "Network view",
+                        "message": "Signed in at the bar PC with your box on its network. Open the network view again: there may be more to see from here."
+                      }
+                    ],
+                    "cooldown": 0,
+                    "onceOnly": true,
+                    "condition": "globalVars.lodge_bar_box_in === true && !globalVars.lodge_bar_reach_told",
+                    "setGlobal": {
+                      "lodge_bar_reach_told": true
+                    },
+                    "eventPattern": "pc_signed_in:lodge_bar_pc"
                   }
                 ],
                 "globalVarOnKO": "ded_l_barman_down",
@@ -45600,6 +46280,15 @@
                       "roleLabel": "Antiquarian book dealer"
                     },
                     "eventPattern": "npc_used:lodge_wing_chair"
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "condition": "data.npcId === \"ded_l_oduya\" && data.isHostile === false && !globalVars.pq_ded_l_oduya_handed",
+                    "setGlobal": {
+                      "lodge_fav_oduya_off": true
+                    },
+                    "eventPattern": "npc_hostile_state_changed"
                   }
                 ],
                 "globalVarOnKO": "ded_l_oduya_down",
@@ -46164,6 +46853,15 @@
                       "roleLabel": "Harbour pilot"
                     },
                     "eventPattern": "npc_used:lodge_catalogue_pc"
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "condition": "data.npcId === \"ded_l_wrona\" && data.isHostile === false && !globalVars.pq_ded_l_wrona_handed",
+                    "setGlobal": {
+                      "lodge_fav_wrona_off": true
+                    },
+                    "eventPattern": "npc_hostile_state_changed"
                   }
                 ],
                 "globalVarOnKO": "ded_l_wrona_down",
@@ -46398,9 +47096,18 @@
               },
               {
                 "id": "lodge_bar_pc",
+                "host": "taproom01",
                 "name": "Taproom PC",
                 "type": "pc",
+                "access": {
+                  "people": [
+                    "ded_l_barman"
+                  ]
+                },
+                "locked": true,
                 "sprite": "pc3",
+                "system": "windows",
+                "lockType": "login",
                 "position": {
                   "x": 4.53,
                   "y": 3.1875,
@@ -46420,8 +47127,39 @@
                   "useSeconds": 30,
                   "busyBlocksFitting": true
                 },
+                "showPostit": false,
                 "minigameData": {},
-                "observations": "An old PC at the end of the counter, the guests' feed page still open on it."
+                "observations": "An old PC at the end of the counter, on the same cabling as the bar's wall point. Staff sign in for the stock page; members borrow it for the portal and the feed.",
+                "hasContents": true,
+                "loginAccounts": [
+                  {
+                    "username": "k.mensah",
+                    "displayName": "Kwame Mensah",
+                    "portrait": "assets/characters/kwame_mensah_talk.png",
+                    "avatar": null
+                  }
+                ],
+                "referenced": true
+              },
+              {
+                "id": "lodge_bar_jack",
+                "name": "Bar wall network point",
+                "type": "pc",
+                "active": true,
+                "sprite": "network_port_cabinet",
+                "position": {
+                  "x": 1.5,
+                  "y": 0.78
+                },
+                "takeable": false,
+                "jackConfirm": "Plug the drop box into this wall point? It joins the members' network, the same one the bar PC sits on, and calls home over its own radio. The control that would stop it: switch off unused points, or make every device prove who it is (802.1X) before it gets a network.",
+                "networkJack": true,
+                "interactable": true,
+                "observations": "A wall network point on the back wall, by the hall door. A cable from it runs along the skirting to the bar PC, and the spare socket beside it is live. A box plugged in here would sit on the members' network with the bar PC.",
+                "plantedSprite": "network_dropbox_planted_cabinet",
+                "requiresItemHint": "You need a network drop box in hand to plug in here.",
+                "jackPlanted": false,
+                "referenced": true
               },
               {
                 "id": "lodge_till",
@@ -46447,19 +47185,23 @@
                 "name": "Till screen",
                 "type": "pc",
                 "active": true,
+                "locked": true,
                 "sprite": "bp_monitor1",
+                "lockType": "password",
                 "position": {
                   "x": 4.15,
                   "y": 2.45
                 },
                 "takeable": false,
+                "lockFirst": true,
+                "lockedHint": "Till admin sign-in. Account: k.mensah. Password needed.",
                 "interactable": true,
                 "observations": "The till's admin screen. Cellar pump: ON.",
                 "triggerOnInteract": [
                   {
                     "type": "hint",
                     "title": "Till screen",
-                    "message": "The till's admin screen. It stays locked until the till itself is opened.",
+                    "message": "You're signed in. The pump controls stay off until the till itself is open.",
                     "condition": "!globalVars.lodge_fav_till_in"
                   },
                   {
@@ -46544,7 +47286,7 @@
                     "condition": "globalVars.lodge_fav_pump_off === true"
                   },
                   {
-                    "value": "The till's admin screen. It stays locked until the till drawer is opened. Cellar pump: ON.",
+                    "value": "The till's admin screen. The pump controls stay off until the till drawer is open. Cellar pump: ON.",
                     "condition": "!globalVars.lodge_fav_till_in"
                   }
                 ],
@@ -46584,7 +47326,7 @@
                 "type": "notes",
                 "sprite": "eh_lodge_sherry_glass",
                 "position": {
-                  "x": 3.8,
+                  "x": 3.5,
                   "y": 3.3125
                 },
                 "takeable": false,
@@ -47575,12 +48317,12 @@
                     "type": "hint",
                     "title": "Storm bar",
                     "message": "The sea steps door, barred shut.",
-                    "condition": "!globalVars.lodge_fav_door_open && !globalVars.lodge_fav_wrona_yes || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_done || !globalVars.lodge_fav_door_open && globalVars.pq_ded_l_wrona_handed"
+                    "condition": "!globalVars.lodge_fav_door_open && !globalVars.lodge_fav_wrona_yes || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_done || !globalVars.lodge_fav_door_open && globalVars.pq_ded_l_wrona_handed || !globalVars.lodge_fav_door_open && globalVars.lodge_fav_wrona_off || !globalVars.lodge_fav_door_open && globalVars.ded_l_wrona_down"
                   },
                   {
                     "text": "The sea steps door, barred shut. The storm bar is stiff with rust.",
                     "type": "confirm_action",
-                    "condition": "globalVars.lodge_fav_wrona_yes && !globalVars.lodge_fav_wrona_done && !globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_fav_door_open",
+                    "condition": "globalVars.lodge_fav_wrona_yes && !globalVars.lodge_fav_wrona_done && !globalVars.pq_ded_l_wrona_handed && !globalVars.lodge_fav_wrona_off && !globalVars.ded_l_wrona_down && !globalVars.lodge_fav_door_open",
                     "onConfirm": [
                       {
                         "key": "lodge_fav_wrona_done",
@@ -47624,7 +48366,7 @@
                 "active": true,
                 "sprite": "wall_rail2",
                 "position": {
-                  "x": 8.6,
+                  "x": 6.5,
                   "y": 7.6
                 },
                 "takeable": false,
@@ -47635,24 +48377,24 @@
                     "type": "hint",
                     "title": "Terrace rail",
                     "message": "The rail above the water, wet with spray. The sea steps run down at the far end.",
-                    "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed"
+                    "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed || globalVars.lodge_fav_menon_off || globalVars.ded_l_menon_down"
                   },
                   {
                     "type": "hint",
                     "title": "Terrace rail",
                     "message": "Menon wants the piece in the photo. Bring it here first.",
-                    "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.pq_ded_l_menon_ready"
+                    "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && !globalVars.pq_ded_l_menon_ready"
                   },
                   {
                     "type": "hint",
                     "title": "Terrace rail",
                     "message": "Not now. Wait till the terrace is quiet.",
-                    "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_deep_a_up || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_beast_up || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_deep_live || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.tide_guest_on_terrace || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && globalVars.pq_finale"
+                    "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_deep_a_up || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_beast_up || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.tide_sleeper_deep_live || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.tide_guest_on_terrace || globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && globalVars.pq_finale"
                   },
                   {
                     "text": "The rail above the water, with the sea steps behind. Menon wanted a photo of the piece here.",
                     "type": "confirm_action",
-                    "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready && !globalVars.tide_sleeper_deep_a_up && !globalVars.tide_sleeper_beast_up && !globalVars.tide_sleeper_deep_live && !globalVars.tide_guest_on_terrace && !globalVars.pq_finale",
+                    "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.lodge_fav_menon_off && !globalVars.ded_l_menon_down && globalVars.pq_ded_l_menon_ready && !globalVars.tide_sleeper_deep_a_up && !globalVars.tide_sleeper_beast_up && !globalVars.tide_sleeper_deep_live && !globalVars.tide_guest_on_terrace && !globalVars.pq_finale",
                     "onConfirm": [
                       {
                         "key": "lodge_menon_deep_up",
@@ -48673,6 +49415,15 @@
                       "roleLabel": "Athenaeum chair"
                     },
                     "eventPattern": "npc_used:lodge_bar_settle"
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "condition": "data.npcId === \"ded_l_quayle\" && data.isHostile === false && !globalVars.pq_ded_l_quayle_handed",
+                    "setGlobal": {
+                      "lodge_fav_quayle_off": true
+                    },
+                    "eventPattern": "npc_hostile_state_changed"
                   }
                 ],
                 "globalVarOnKO": "ded_l_quayle_down",
@@ -49338,6 +50089,15 @@
                       "roleLabel": "New member"
                     },
                     "eventPattern": "npc_used:lodge_bar_settle"
+                  },
+                  {
+                    "cooldown": 0,
+                    "onceOnly": false,
+                    "condition": "data.npcId === \"ded_l_hargreaves\" && data.isHostile === false && !globalVars.pq_ded_l_hargreaves_handed",
+                    "setGlobal": {
+                      "lodge_fav_hargreaves_off": true
+                    },
+                    "eventPattern": "npc_hostile_state_changed"
                   }
                 ],
                 "globalVarOnKO": "ded_l_hargreaves_down",
@@ -49633,7 +50393,7 @@
                   {
                     "text": "The old page on the lectern, Kept for the night. Prof. Quayle's recorder is running in your hand.",
                     "type": "confirm_action",
-                    "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+                    "condition": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off && !globalVars.ded_l_quayle_down",
                     "onConfirm": [
                       {
                         "key": "lodge_fav_quayle_done",
@@ -49663,7 +50423,7 @@
                     "confirmLabel": "Read it aloud"
                   }
                 ],
-                "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed",
+                "triggerOnInteractWhen": "globalVars.lodge_fav_quayle_yes && !globalVars.lodge_fav_quayle_done && !globalVars.pq_ded_l_quayle_handed && !globalVars.lodge_fav_quayle_off && !globalVars.ded_l_quayle_down",
                 "referenced": true
               },
               {
@@ -49821,6 +50581,8 @@
                   "useSeconds": 30,
                   "busyBlocksFitting": true
                 },
+                "networkHost": "catalogue01",
+                "interactable": true,
                 "minigameData": {},
                 "observations": "The library's catalogue terminal. Members post their special dates on Tidings here, and it reaches the forum. Two printouts sit in the tray.",
                 "routeObject": true,
@@ -49831,7 +50593,7 @@
                 "name": "mythos_licence.txt",
                 "text": "Athenaeum catalogue project: Mythos seat licence, 1,400 tokens.\nBought for the card catalogue in March. Never set up, never used.\nPlease use it before it lapses. Library committee",
                 "type": "text_file",
-                "sprite": "text_file",
+                "sprite": "mythos_token1",
                 "onPickup": {
                   "addGlobal": {
                     "mythos_tokens": 1400
@@ -49927,7 +50689,7 @@
               {
                 "id": "lodge_hargreaves_cat_photo",
                 "name": "Cat photo",
-                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 12 March.'",
+                "text": "A snapshot of a cat in a birthday crown. On the back, in biro: 'Biscuit, born 4 March.'",
                 "type": "notes",
                 "sprite": "eh_photo_print",
                 "position": {
@@ -50447,6 +51209,7 @@
                 },
                 "locked": true,
                 "sprite": "pc4",
+                "system": "windows",
                 "lockType": "login",
                 "position": {
                   "x": 6.15,
@@ -50484,6 +51247,7 @@
                 },
                 "locked": true,
                 "sprite": "m09_door_controller1",
+                "system": "linux",
                 "headless": true,
                 "lockType": "login",
                 "position": {
@@ -50492,7 +51256,8 @@
                 },
                 "takeable": false,
                 "observations": "A small box under the desk that runs the door cards. It takes commands only from a signed-in session on the lodge network.",
-                "hasContents": true
+                "hasContents": true,
+                "referenced": true
               },
               {
                 "id": "lodge_tea_mug",
@@ -50608,7 +51373,7 @@
                   {
                     "id": "lodge_siobhan_note",
                     "name": "Sticky note",
-                    "text": "PC: velvetsong",
+                    "text": "PC: lanternrose",
                     "type": "notes",
                     "readable": true,
                     "takeable": true,
@@ -50683,7 +51448,7 @@
               {
                 "id": "lodge_siobhan_postit",
                 "name": "Sticky note",
-                "text": "S. Doyle. PC: velvetsong",
+                "text": "S. Doyle. PC: lanternrose",
                 "type": "notes",
                 "sprite": "notes_postit1",
                 "position": {
@@ -51342,6 +52107,7 @@
               "lodge_print_c"
             ],
             "door_sign": "Vestry. Enrolled members only.",
+            "lockedHint": "You can lift prints around the lodge with a print kit.",
             "connections": {
               "east": "lodge_undercroft",
               "south": "lodge_hall"
@@ -51861,6 +52627,8 @@
                     "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.",
                     "blockChip": 2,
                     "areaAttack": {
+                      "tell": "stomp",
+                      "cracks": "vfx/stomp_cracks.png",
                       "damage": 10,
                       "radius": 2,
                       "windUpMs": 2000,
@@ -51941,6 +52709,8 @@
                     "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.",
                     "blockChip": 2,
                     "areaAttack": {
+                      "tell": "stomp",
+                      "cracks": "vfx/stomp_cracks.png",
                       "damage": 12,
                       "radius": 2,
                       "windUpMs": 2000,
@@ -52031,6 +52801,8 @@
                     "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.",
                     "blockChip": 3,
                     "areaAttack": {
+                      "tell": "stomp",
+                      "cracks": "vfx/stomp_cracks.png",
                       "damage": 12,
                       "radius": 2,
                       "windUpMs": 2000,
@@ -52129,7 +52901,9 @@
                     "fightTip": "Dagon blocks until he attacks: hit him as he swings or just after. When a ring shows on the floor, get out of it.",
                     "blockChip": 3,
                     "areaAttack": {
+                      "tell": "stomp",
                       "rings": 1,
+                      "cracks": "vfx/stomp_cracks.png",
                       "damage": 15,
                       "radius": 2,
                       "windUpMs": 2000,
@@ -52795,7 +53569,8 @@
         "status": 200,
         "body": {
           "footholds": [],
-          "techniqueHints": "ask"
+          "techniqueHints": "ask",
+          "localLook": true
         }
       },
       {
@@ -52870,7 +53645,8 @@
               ]
             }
           ],
-          "techniqueHints": "ask"
+          "techniqueHints": "ask",
+          "localLook": true
         }
       },
       {
@@ -52896,6 +53672,191 @@
         "body": {
           "error": "Not signed in: lodge_portal_pc",
           "reason": "no_session"
+        }
+      },
+      {
+        "id": "signin_jack_lodge_hall_jack_front_desk_pc",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "lodge_frontdesk",
+          "username": "frontdesk",
+          "displayName": "Desk staff",
+          "via": "password",
+          "remote": true,
+          "footholdId": "jack_lodge_hall_jack",
+          "host": "ATHENAEUM-DESK",
+          "look": [
+            {
+              "via": "config",
+              "shape": "settings",
+              "file": "C:\\ProgramData\\DeskLink\\desklink.ini"
+            }
+          ]
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_hall_jack_front_desk_pc",
+        "status": 200,
+        "body": {
+          "container_id": "front_desk_pc",
+          "contents": [
+            {
+              "id": "lodge_desk_lock_screen",
+              "name": "Close the mail",
+              "text": "You close the mail window.",
+              "type": "text_file",
+              "onRead": {
+                "setVariable": {
+                  "lodge_fav_mail_open": false
+                }
+              },
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "lodge_desk_signins",
+              "name": "Recent sign-ins",
+              "text": "Desk login. Signed in now: front desk. Last night, float count: front desk. Last night, float count: bar till. Last night: guest PC.",
+              "type": "text_file",
+              "onRead": {
+                "setVariable": {
+                  "lodge_read_signins": true
+                }
+              },
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "lodge_robing_chest_memo",
+              "name": "Robing chest, from Siobhan",
+              "text": "Gwen,\n\nI've changed the code on the robing chest in the vestry. It's 7503 now. Please don't write it on the noticeboard this time.\n\nSiobhan",
+              "type": "text_file",
+              "readable": true,
+              "takeable": false
+            },
+            {
+              "id": "lodge_proxy_log",
+              "name": "Mail link log",
+              "type": "ops_log_terminal",
+              "sprite": "lodge_log_terminal1",
+              "takeable": false,
+              "minigameData": {
+                "anomaly": {
+                  "rowId": "s1"
+                },
+                "flagCue": true,
+                "logSource": "members_proxy",
+                "wrongNotes": {
+                  "named": "It doesn't show a click made before the notice went out.",
+                  "unnamed": "It doesn't show a click made before the notice went out."
+                },
+                "flagActions": [
+                  {
+                    "key": "lodge_proxy_log_done",
+                    "type": "set_global",
+                    "value": true
+                  }
+                ],
+                "flaggedNote": "Flagged. Someone opened it before the notice went out.",
+                "flagActionLabel": "Flag it",
+                "instructionText": "Which link was opened before the notice went out? Flag it to save it as a lead."
+              },
+              "observations": "The front desk's log of clicks on links in the Athenaeum's mail: when each link was opened, and on which computer."
+            },
+            {
+              "id": "lodge_front_desk_mail",
+              "name": "Mail",
+              "type": "mail_terminal",
+              "takeable": false,
+              "minigameData": {
+                "accountIds": [
+                  "lodge_gwen_mail"
+                ]
+              },
+              "observations": "Gwen's mail."
+            },
+            {
+              "id": "lodge_desk_pc_notes",
+              "name": "Desk notes",
+              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong.",
+              "type": "text_file",
+              "readable": true,
+              "takeable": false
+            }
+          ],
+          "session": {
+            "npcId": "lodge_frontdesk",
+            "username": "frontdesk",
+            "displayName": "Desk staff",
+            "via": "password",
+            "remote": true,
+            "footholdId": "jack_lodge_hall_jack",
+            "host": "ATHENAEUM-DESK",
+            "look": [
+              {
+                "via": "config",
+                "shape": "settings",
+                "file": "C:\\ProgramData\\DeskLink\\desklink.ini"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "signin_jack_lodge_hall_jack_lodge_bar_pc",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "ded_l_barman",
+          "username": "k.mensah",
+          "displayName": "Kwame Mensah",
+          "via": "password",
+          "portrait": "assets/characters/kwame_mensah_talk.png",
+          "remote": true,
+          "footholdId": "jack_lodge_hall_jack",
+          "host": "taproom01"
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_hall_jack_lodge_bar_pc",
+        "status": 200,
+        "body": {
+          "container_id": "lodge_bar_pc",
+          "contents": [
+            {
+              "id": "lodge_saltgate_visit_sheet",
+              "name": "saltgate_visit.txt",
+              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service (port 18090) left on for the nightly job.\nSigned for: K. Mensah. Engineer: signature illegible.",
+              "type": "text_file",
+              "onRead": {
+                "setVariable": {
+                  "lodge_saltgate_sheet_read": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "observations": "A job sheet the alarm engineer saved on the bar PC."
+            },
+            {
+              "id": "lodge_files",
+              "type": "network_share",
+              "name": "Lodge-Files (\\\\LODGE-FS01\\Lodge-Files)",
+              "takeable": false,
+              "locked": false,
+              "hasContents": true
+            }
+          ],
+          "session": {
+            "npcId": "ded_l_barman",
+            "username": "k.mensah",
+            "displayName": "Kwame Mensah",
+            "via": "password",
+            "portrait": "assets/characters/kwame_mensah_talk.png",
+            "remote": true,
+            "footholdId": "jack_lodge_hall_jack",
+            "host": "taproom01"
+          }
         }
       },
       {
@@ -53034,6 +53995,402 @@
         "body": {
           "success": true,
           "endedPcIds": [
+            "lodge_bar_pc",
+            "front_desk_pc",
+            "lodge_forum_pc",
+            "lodge_doorctl_pc"
+          ],
+          "inventory": [
+            {
+              "id": "lodge_kwame_dropbox",
+              "name": "Drop box",
+              "type": "drop_box",
+              "sprite": "drop_box1",
+              "takeable": true,
+              "rogueDevice": true,
+              "giveRequires": {
+                "serverGlobal": "pq_ded_l_barman_handed"
+              },
+              "observations": "Plug it into a network socket and it lets your laptop in."
+            }
+          ]
+        }
+      },
+      {
+        "id": "plant_lodge_bar_jack",
+        "status": 200,
+        "body": {
+          "success": true,
+          "foothold": {
+            "id": "jack_lodge_bar_jack",
+            "via": "jack",
+            "name": "Drop box: bar",
+            "itemId": "netlink_jack_lodge_bar_jack",
+            "sourceId": "lodge_bar_jack",
+            "network": {
+              "id": "members_lan",
+              "name": "Members' network"
+            }
+          },
+          "first": true,
+          "inventory": [
+            {
+              "id": "netlink_jack_lodge_bar_jack",
+              "type": "network_link",
+              "name": "Drop box: bar",
+              "sprite": "drop_box1",
+              "takeable": false,
+              "footholdId": "jack_lodge_bar_jack",
+              "sourceId": "lodge_bar_jack",
+              "observations": "Your Drop box on Bar wall network point. Open it to see what it reaches."
+            }
+          ]
+        }
+      },
+      {
+        "id": "network_jack_lodge_bar_jack",
+        "status": 200,
+        "body": {
+          "footholds": [
+            {
+              "id": "jack_lodge_bar_jack",
+              "via": "jack",
+              "name": "Drop box: bar",
+              "itemId": "netlink_jack_lodge_bar_jack",
+              "sourceId": "lodge_bar_jack",
+              "network": {
+                "id": "members_lan",
+                "name": "Members' network"
+              },
+              "source": {
+                "name": "Bar wall network point",
+                "room": "Bar"
+              },
+              "hosts": [
+                {
+                  "id": "lodge_bar_pc",
+                  "kind": "pc",
+                  "name": "Taproom PC",
+                  "host": "taproom01",
+                  "sprite": "pc3",
+                  "headless": false,
+                  "system": "windows",
+                  "lookPaths": {
+                    "windows": {
+                      "settings": [
+                        "C:\\ProgramData\\DeskLink\\desklink.ini"
+                      ]
+                    }
+                  },
+                  "remoteSignIn": true
+                },
+                {
+                  "id": "catalogue01",
+                  "kind": "device",
+                  "name": "Library catalogue PC",
+                  "sprite": "kiosk"
+                },
+                {
+                  "id": "portal01",
+                  "kind": "device",
+                  "name": "Members' portal PC",
+                  "sprite": "pc1"
+                },
+                {
+                  "id": "lodge_files",
+                  "kind": "file_share",
+                  "name": "Lodge-Files",
+                  "host": "LODGE-FS01",
+                  "open": true
+                }
+              ],
+              "networks": [
+                {
+                  "id": "members_lan",
+                  "name": "Members' network",
+                  "via": null,
+                  "hosts": [
+                    {
+                      "id": "lodge_bar_pc",
+                      "kind": "pc",
+                      "name": "Taproom PC",
+                      "host": "taproom01",
+                      "sprite": "pc3",
+                      "headless": false,
+                      "system": "windows",
+                      "lookPaths": {
+                        "windows": {
+                          "settings": [
+                            "C:\\ProgramData\\DeskLink\\desklink.ini"
+                          ]
+                        }
+                      },
+                      "remoteSignIn": true
+                    },
+                    {
+                      "id": "catalogue01",
+                      "kind": "device",
+                      "name": "Library catalogue PC",
+                      "sprite": "kiosk"
+                    },
+                    {
+                      "id": "portal01",
+                      "kind": "device",
+                      "name": "Members' portal PC",
+                      "sprite": "pc1"
+                    },
+                    {
+                      "id": "lodge_files",
+                      "kind": "file_share",
+                      "name": "Lodge-Files",
+                      "host": "LODGE-FS01",
+                      "open": true
+                    }
+                  ],
+                  "route": "up",
+                  "ops": true
+                }
+              ]
+            }
+          ],
+          "techniqueHints": "ask",
+          "localLook": true
+        }
+      },
+      {
+        "id": "keyring_jack_lodge_bar_jack",
+        "status": 200,
+        "body": {
+          "rev": "06f67e",
+          "entries": [],
+          "captures": {}
+        }
+      },
+      {
+        "id": "signin_jack_lodge_bar_jack_lodge_portal_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_bar_jack_lodge_portal_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: lodge_portal_pc",
+          "reason": "no_session"
+        }
+      },
+      {
+        "id": "signin_jack_lodge_bar_jack_front_desk_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_bar_jack_front_desk_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: front_desk_pc",
+          "reason": "no_session"
+        }
+      },
+      {
+        "id": "signin_jack_lodge_bar_jack_lodge_bar_pc",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "ded_l_barman",
+          "username": "k.mensah",
+          "displayName": "Kwame Mensah",
+          "via": "password",
+          "portrait": "assets/characters/kwame_mensah_talk.png",
+          "remote": true,
+          "footholdId": "jack_lodge_bar_jack",
+          "host": "taproom01"
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_bar_jack_lodge_bar_pc",
+        "status": 200,
+        "body": {
+          "container_id": "lodge_bar_pc",
+          "contents": [
+            {
+              "id": "lodge_saltgate_visit_sheet",
+              "name": "saltgate_visit.txt",
+              "text": "SALTGATE ALARMS. Visit sheet, job 4471.\nSite: the Athenaeum, Harbour Street.\nWork done: sea steps reader tested. Battery changed in the door controller. Firmware NOT updated, customer to book a visit.\nAccess: controller sits on the office network. Reached it from this PC.\nOur maintenance login on the controller (ordinary user, not admin), for next time: saltgate.maint / Slipway-Latch-62\nMaintenance jobs service (port 18090) left on for the nightly job.\nSigned for: K. Mensah. Engineer: signature illegible.",
+              "type": "text_file",
+              "onRead": {
+                "setVariable": {
+                  "lodge_saltgate_sheet_read": true
+                }
+              },
+              "readable": true,
+              "takeable": true,
+              "observations": "A job sheet the alarm engineer saved on the bar PC."
+            },
+            {
+              "id": "lodge_files",
+              "type": "network_share",
+              "name": "Lodge-Files (\\\\LODGE-FS01\\Lodge-Files)",
+              "takeable": false,
+              "locked": false,
+              "hasContents": true
+            }
+          ],
+          "session": {
+            "npcId": "ded_l_barman",
+            "username": "k.mensah",
+            "displayName": "Kwame Mensah",
+            "via": "password",
+            "portrait": "assets/characters/kwame_mensah_talk.png",
+            "remote": true,
+            "footholdId": "jack_lodge_bar_jack",
+            "host": "taproom01"
+          }
+        }
+      },
+      {
+        "id": "signin_jack_lodge_bar_jack_lodge_forum_pc",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "ded_l_secretary",
+          "username": "s.doyle",
+          "displayName": "Siobhan Doyle",
+          "via": "password",
+          "portrait": "assets/characters/siobhan_doyle_talk.png",
+          "remote": true,
+          "footholdId": "jack_lodge_bar_jack",
+          "host": "forum01"
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_bar_jack_lodge_forum_pc",
+        "status": 200,
+        "body": {
+          "container_id": "lodge_forum_pc",
+          "contents": [
+            {
+              "id": "lodge_forum_log",
+              "name": "Forum sign-in log",
+              "type": "ops_log_terminal",
+              "takeable": false,
+              "minigameData": {
+                "anomaly": {
+                  "rowId": "s3"
+                },
+                "flagCue": true,
+                "logSource": "forum_signins",
+                "flagActions": [
+                  {
+                    "key": "lodge_forum_log_done",
+                    "type": "set_global",
+                    "value": true
+                  }
+                ],
+                "flagActionLabel": "Flag it",
+                "instructionText": "The forum login is only meant to be used at the Forum admin PC. Flag the sign-in from somewhere else to save it as a lead, then press CONFIRM."
+              },
+              "observations": "The forum's sign-in history."
+            },
+            {
+              "id": "lodge_forum_mail_log",
+              "name": "Forum mailer log",
+              "type": "ops_log_terminal",
+              "takeable": false,
+              "minigameData": {
+                "anomaly": {
+                  "rowId": "s1"
+                },
+                "flagCue": true,
+                "logSource": "oduya_mail_relay",
+                "sortByTime": true,
+                "wrongNotes": {
+                  "named": "This row is in a member's own name. It doesn't show which computer they used.",
+                  "unnamed": "Members use that computer, so an opened link there is nothing unusual."
+                },
+                "flagActions": [
+                  {
+                    "key": "lodge_relay_log_done",
+                    "type": "set_global",
+                    "value": true
+                  }
+                ],
+                "flaggedNote": "Flagged. That one was opened at a staff desk.",
+                "flagActionLabel": "Flag it",
+                "instructionText": "Members open these links on the catalogue PC, the portal PC or the AV laptop. One was opened at a desk only staff use. Select that row, press Flag it, then press CONFIRM."
+              },
+              "observations": "The forum's mailer, which hands the list mail to the lodge's relay. It keeps the relay's click log."
+            }
+          ],
+          "session": {
+            "npcId": "ded_l_secretary",
+            "username": "s.doyle",
+            "displayName": "Siobhan Doyle",
+            "via": "password",
+            "portrait": "assets/characters/siobhan_doyle_talk.png",
+            "remote": true,
+            "footholdId": "jack_lodge_bar_jack",
+            "host": "forum01"
+          }
+        }
+      },
+      {
+        "id": "signin_jack_lodge_bar_jack_lodge_doorctl_pc",
+        "status": 200,
+        "body": {
+          "success": true,
+          "npcId": "ded_l_secretary",
+          "username": "s.doyle",
+          "displayName": "Siobhan Doyle",
+          "via": "password",
+          "portrait": "assets/characters/siobhan_doyle_talk.png",
+          "remote": true,
+          "footholdId": "jack_lodge_bar_jack",
+          "host": "doorctl01"
+        }
+      },
+      {
+        "id": "desktop_jack_lodge_bar_jack_lodge_doorctl_pc",
+        "status": 200,
+        "body": {
+          "container_id": "lodge_doorctl_pc",
+          "contents": [
+            {
+              "id": "lodge_doorctl_log",
+              "name": "Reader log",
+              "type": "ops_log_terminal",
+              "takeable": false,
+              "minigameData": {
+                "logSource": "lodge_door_log"
+              },
+              "observations": "The door controller's reader log."
+            }
+          ],
+          "session": {
+            "npcId": "ded_l_secretary",
+            "username": "s.doyle",
+            "displayName": "Siobhan Doyle",
+            "via": "password",
+            "portrait": "assets/characters/siobhan_doyle_talk.png",
+            "remote": true,
+            "footholdId": "jack_lodge_bar_jack",
+            "host": "doorctl01"
+          }
+        }
+      },
+      {
+        "id": "unplug_lodge_bar_jack",
+        "status": 200,
+        "body": {
+          "success": true,
+          "endedPcIds": [
+            "lodge_bar_pc",
             "lodge_forum_pc",
             "lodge_doorctl_pc"
           ],
@@ -53142,7 +54499,8 @@
               ]
             }
           ],
-          "techniqueHints": "ask"
+          "techniqueHints": "ask",
+          "localLook": true
         }
       },
       {
@@ -53167,6 +54525,38 @@
         "status": 403,
         "body": {
           "error": "Not signed in: lodge_portal_pc",
+          "reason": "no_session"
+        }
+      },
+      {
+        "id": "signin_wifi_guest_wifi_front_desk_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_guest_wifi_front_desk_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: front_desk_pc",
+          "reason": "no_session"
+        }
+      },
+      {
+        "id": "signin_wifi_guest_wifi_lodge_bar_pc",
+        "status": 403,
+        "body": {
+          "success": false,
+          "message": "PC not reachable"
+        }
+      },
+      {
+        "id": "desktop_wifi_guest_wifi_lodge_bar_pc",
+        "status": 403,
+        "body": {
+          "error": "Not signed in: lodge_bar_pc",
           "reason": "no_session"
         }
       },
@@ -54150,6 +55540,7 @@
                 "lodge_print_c"
               ],
               "door_sign": "Vestry. Enrolled members only.",
+              "lockedHint": "You can lift prints around the lodge with a print kit.",
               "ambientSound": "eh_house_tone",
               "ambientVolume": 0.5,
               "lighting": {
@@ -55311,7 +56702,7 @@
                       "posts": [
                         {
                           "id": "lodge_tid_b",
-                          "date": "12 March",
+                          "date": "4 March",
                           "fact": "lodge_hargreaves_date",
                           "text": "Biscuit is three today!! Tuna for everyone."
                         }
@@ -56566,7 +57957,7 @@
                 ]
               },
               "lodge_hargreaves_date": {
-                "text": "Mei Lin Hargreaves posts a special date on Tidings: 12 March.",
+                "text": "Mei Lin Hargreaves posts a special date on Tidings: 4 March.",
                 "label": "Hargreaves: a date on Tidings",
                 "source": "lodge_tid_b",
                 "subject": "ded_l_hargreaves"
@@ -57426,7 +58817,7 @@
                 {
                   "item": {
                     "id": "card_default",
-                    "name": "Technique: Default logins",
+                    "name": "Technique: Default account sign-in",
                     "type": "technique_card",
                     "sprite": "m09_box_taped1",
                     "takeable": true,
@@ -57447,7 +58838,7 @@
                 {
                   "item": {
                     "id": "card_urgency",
-                    "name": "Technique: Urgency",
+                    "name": "Technique: Urgency pressure",
                     "type": "technique_card",
                     "sprite": "technique_icon_mark-exclamation",
                     "takeable": true,
@@ -57467,7 +58858,7 @@
                 {
                   "item": {
                     "id": "card_leftover",
-                    "name": "Technique: Left-behind accounts",
+                    "name": "Technique: Old-account sign-in",
                     "type": "technique_card",
                     "sprite": "technique_icon_pc-user-silhouette",
                     "takeable": true,
@@ -57487,11 +58878,11 @@
                 {
                   "item": {
                     "id": "card_fixed",
-                    "name": "Technique: Missing updates",
+                    "name": "Technique: Remote exploit",
                     "type": "technique_card",
                     "sprite": "wall_clock1",
                     "takeable": true,
-                    "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out.",
+                    "observations": "A known vulnerability stays open on a machine until it is patched. Do that as soon as the update is out.",
                     "technique_card": "missing_updates"
                   },
                   "type": "give_item"
@@ -62490,10 +63881,13 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Open the way down (no card or key opens it): ask your handler",
+                  "title": "Find the way below the lodge. Ask your handler about it.",
                   "scored": false,
                   "status": "active",
-                  "taskId": "lodge_open_way"
+                  "taskId": "lodge_open_way",
+                  "titleWhenGlobal": {
+                    "lodge_below_asked": "Accuse someone who matches the key and win, then ask your handler again"
+                  }
                 },
                 {
                   "type": "manual",
@@ -62712,13 +64106,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Ravi Menon's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Ravi Menon's keepsake",
+                  "reward": "His thanks (his gift needs the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_menon_task",
                   "lostWhenKO": "ded_l_menon",
                   "lostWhenGlobal": {
+                    "lodge_fav_menon_off": "No longer needed",
                     "pq_ded_l_menon_seen": "No longer needed",
                     "pq_ded_l_menon_beaten": "No longer needed",
                     "pq_ded_l_menon_wronged": "No longer needed"
@@ -62738,7 +64133,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Hold it up for his photo: terrace rail",
+                  "title": "Take it to the terrace rail and hold it up for his photo",
                   "reward": "His gift, when you hand it over",
                   "scored": false,
                   "status": "locked",
@@ -62747,19 +64142,20 @@
                   "lostWhenKO": "ded_l_menon",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_menon_off": "No longer needed",
                     "pq_ded_l_menon_seen": "No longer needed",
                     "pq_ded_l_menon_beaten": "No longer needed",
                     "pq_ded_l_menon_wronged": "No longer needed"
                   },
                   "titleWhenGlobal": {
-                    "lodge_fav_menon_w_int_finds": "Hold the clay jar handle up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_songs": "Hold the concertina up for his photo: terrace rail",
-                    "lodge_fav_menon_w_key_bells": "Hold the Saltings bell up for his photo: terrace rail",
-                    "lodge_fav_menon_w_key_towns": "Hold the Old Ravensey map up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_charts": "Hold the 1801 chart up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_diving": "Hold the helmet faceplate up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_bottles": "Hold the ship in the bottle up for his photo: terrace rail",
-                    "lodge_fav_menon_w_int_lighthouses": "Hold the lighthouse album up for his photo: terrace rail"
+                    "lodge_fav_menon_w_int_finds": "Take the clay jar handle to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_songs": "Take the concertina to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_key_bells": "Take the Saltings bell to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_key_towns": "Take the Old Ravensey map to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_charts": "Take the 1801 chart to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_diving": "Take the helmet faceplate to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_bottles": "Take the ship in the bottle to the terrace rail and hold it up for his photo",
+                    "lodge_fav_menon_w_int_lighthouses": "Take the lighthouse album to the terrace rail and hold it up for his photo"
                   }
                 }
               ],
@@ -62778,13 +64174,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Prof. Quayle's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Prof. Quayle's keepsake",
+                  "reward": "Her thanks (the raffle cards need the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_quayle_task",
                   "lostWhenKO": "ded_l_quayle",
                   "lostWhenGlobal": {
+                    "lodge_fav_quayle_off": "No longer needed",
                     "pq_ded_l_quayle_seen": "No longer needed",
                     "pq_ded_l_quayle_beaten": "No longer needed",
                     "pq_ded_l_quayle_wronged": "No longer needed"
@@ -62804,7 +64201,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Read the old words aloud: library lectern",
+                  "title": "Go to the library lectern and read the old words aloud",
                   "reward": "Raffle cards, at the hand-in",
                   "scored": false,
                   "status": "locked",
@@ -62813,6 +64210,7 @@
                   "lostWhenKO": "ded_l_quayle",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_quayle_off": "No longer needed",
                     "pq_ded_l_quayle_seen": "No longer needed",
                     "pq_ded_l_quayle_beaten": "No longer needed",
                     "pq_ded_l_quayle_wronged": "No longer needed"
@@ -62834,13 +64232,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Tomasz Wrona's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Tomasz Wrona's keepsake",
+                  "reward": "His thanks (his gift needs the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_wrona_task",
                   "lostWhenKO": "ded_l_wrona",
                   "lostWhenGlobal": {
+                    "lodge_fav_wrona_off": "No longer needed",
                     "pq_ded_l_wrona_seen": "No longer needed",
                     "pq_ded_l_wrona_beaten": "No longer needed",
                     "pq_ded_l_wrona_wronged": "No longer needed"
@@ -62860,7 +64259,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Free the storm bar: sea steps door",
+                  "title": "Go to the sea steps door and free the storm bar",
                   "reward": "What he promised, at the hand-in",
                   "scored": false,
                   "status": "locked",
@@ -62869,6 +64268,7 @@
                   "lostWhenKO": "ded_l_wrona",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_wrona_off": "No longer needed",
                     "pq_ded_l_wrona_seen": "No longer needed",
                     "pq_ded_l_wrona_beaten": "No longer needed",
                     "pq_ded_l_wrona_wronged": "No longer needed"
@@ -62890,13 +64290,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Mei Lin Hargreaves's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Mei Lin Hargreaves's keepsake",
+                  "reward": "Her thanks (her gift needs the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_hargreaves_task",
                   "lostWhenKO": "ded_l_hargreaves",
                   "lostWhenGlobal": {
+                    "lodge_fav_hargreaves_off": "No longer needed",
                     "pq_ded_l_hargreaves_seen": "No longer needed",
                     "pq_ded_l_hargreaves_beaten": "No longer needed",
                     "pq_ded_l_hargreaves_wronged": "No longer needed"
@@ -62916,7 +64317,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Ask Kwame to fetch her field notebook: bar",
+                  "title": "Go to the bar and ask Kwame to fetch her field notebook",
                   "reward": "What she promised, at the hand-in",
                   "scored": false,
                   "status": "locked",
@@ -62925,6 +64326,7 @@
                   "lostWhenKO": "ded_l_hargreaves",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_hargreaves_off": "No longer needed",
                     "pq_ded_l_hargreaves_seen": "No longer needed",
                     "pq_ded_l_hargreaves_beaten": "No longer needed",
                     "pq_ded_l_hargreaves_wronged": "No longer needed"
@@ -62946,13 +64348,14 @@
               "tasks": [
                 {
                   "type": "manual",
-                  "title": "Delphine Oduya's keepsake",
-                  "reward": "A thank-you",
+                  "title": "Find Delphine Oduya's keepsake",
+                  "reward": "Her thanks (her gift needs the job done too)",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_oduya_task",
                   "lostWhenKO": "ded_l_oduya",
                   "lostWhenGlobal": {
+                    "lodge_fav_oduya_off": "No longer needed",
                     "pq_ded_l_oduya_seen": "No longer needed",
                     "pq_ded_l_oduya_beaten": "No longer needed",
                     "pq_ded_l_oduya_wronged": "No longer needed"
@@ -62972,7 +64375,7 @@
                 },
                 {
                   "type": "manual",
-                  "title": "Silence the flood alarm: Great Hall",
+                  "title": "Go to the Great Hall and silence the flood alarm",
                   "reward": "What she promised, at the hand-in",
                   "scored": false,
                   "status": "locked",
@@ -62981,6 +64384,7 @@
                   "lostWhenKO": "ded_l_oduya",
                   "skippedLabel": "not done",
                   "lostWhenGlobal": {
+                    "lodge_fav_oduya_off": "No longer needed",
                     "pq_ded_l_oduya_seen": "No longer needed",
                     "pq_ded_l_oduya_beaten": "No longer needed",
                     "pq_ded_l_oduya_wronged": "No longer needed"
@@ -63003,7 +64407,7 @@
                 {
                   "type": "manual",
                   "title": "Check the mail Gwen Pryce was sent",
-                  "reward": "A useful tool",
+                  "reward": "A print kit or a first-aid tin, at the hand-in",
                   "scored": false,
                   "status": "active",
                   "taskId": "lodge_fav_gwen_task",
@@ -63070,8 +64474,11 @@
           },
           "networkView": {
             "assistant": {
+              "name": "Mythos",
+              "topUps": true,
               "tokensGlobal": "mythos_tokens"
-            }
+            },
+            "learnHint": "Something in the building may teach you."
           },
           "noticeStyle": "aged",
           "playerRegen": {
@@ -63176,6 +64583,7 @@
           },
           "scenario_brief": "You're posing as a prospective member at Members' Night, an open evening at the Athenaeum of Maritime Antiquities, a harbour-town society of historians and collectors. Five members are under suspicion; the staff aren't involved. At 21:13 tonight the tide bell rang. Talk to people, look around, and check what you find on each member against the key in your casebook.\n\nThe key: a member is in on it if any one of these three lines fits them.\nAnyone with a pale-gold idol.\nAnyone down at the quay steps and into the drowned bells, unless they hold a lifeboat medal.\nAnyone with any three of: the quay steps, drowned bells, drowned towns, wave tattoo.\n\nStakes: Help a member with their errand and their file fills in, but if they're in on it, you have helped them. Fight a member and you have named them. Name an innocent and the tide comes in sooner. Everyone in on it that you beat is one fewer on their side, and the tide drops. The higher the tide when you go below, the harder it gets.",
           "techniqueHints": "ask",
+          "unlimitedTries": true,
           "globalVariables": {
             "ap_room": "",
             "pq_seal": false,
@@ -63267,6 +64675,7 @@
             "deduction_missed": 0,
             "eh_briefing_done": false,
             "eh_circle_warned": false,
+            "lodge_bar_box_in": false,
             "lodge_bar_pc_set": false,
             "lodge_blank_held": false,
             "lodge_cloak_bulb": false,
@@ -63309,6 +64718,7 @@
             "ded_l_wrona_heard": false,
             "ded_l_wrona_named": false,
             "lodge_av_dock_set": false,
+            "lodge_below_asked": false,
             "lodge_deep_a_line": false,
             "lodge_deep_b_seen": false,
             "lodge_desk_wary_1": false,
@@ -63398,10 +64808,13 @@
             "lodge_fav_kwame_wet": false,
             "lodge_fav_mail_left": false,
             "lodge_fav_mail_open": false,
+            "lodge_fav_menon_off": false,
             "lodge_fav_menon_yes": false,
+            "lodge_fav_oduya_off": false,
             "lodge_fav_oduya_yes": false,
             "lodge_fav_pump_back": false,
             "lodge_fav_quayle_no": false,
+            "lodge_fav_wrona_off": false,
             "lodge_fav_wrona_yes": false,
             "lodge_fed_chat_open": false,
             "lodge_gwen_push_due": false,
@@ -63446,6 +64859,7 @@
             "eh_lodge_t_fake_page": false,
             "eh_lodge_wrong_calls": 0,
             "hargreaves_ap_caught": false,
+            "lodge_bar_reach_told": false,
             "lodge_bell_logger_in": false,
             "lodge_deep_hide_told": false,
             "lodge_door_log_tried": false,
@@ -63455,6 +64869,7 @@
             "lodge_fav_menon_tool": false,
             "lodge_fav_oduya_done": false,
             "lodge_fav_oduya_tool": false,
+            "lodge_fav_quayle_off": false,
             "lodge_fav_quayle_yes": false,
             "lodge_fav_wrona_done": false,
             "lodge_fav_wrona_tool": false,
@@ -63627,6 +65042,7 @@
             "eh_lodge_k_read_in_clear": 0,
             "eh_lodge_t_read_in_clear": false,
             "lodge_cloak_ticket_found": false,
+            "lodge_fav_hargreaves_off": false,
             "lodge_fav_hargreaves_yes": false,
             "lodge_fav_quayle_forfeit": false,
             "lodge_menon_warned_kwame": false,
@@ -63653,6 +65069,7 @@
             "lodge_fav_hargreaves_done": false,
             "lodge_fav_hargreaves_tool": false,
             "lodge_gwen_warned_harbour": false,
+            "lodge_saltgate_sheet_read": false,
             "pq_ded_l_hargreaves_ready": false,
             "pq_ded_l_hargreaves_wants": "",
             "pq_ded_l_steward_revealed": false,
@@ -63738,6 +65155,7 @@
             "eh_lodge_k_guessable_passwords": 0,
             "eh_lodge_t_guessable_passwords": false,
             "lodge_fav_quayle_w_int_bottles": false,
+            "lodge_hargreaves_going_private": false,
             "se_intel_lodge_ask_ded_l_menon": false,
             "se_intel_lodge_ask_ded_l_oduya": false,
             "se_intel_lodge_ask_ded_l_wrona": false,
@@ -63889,6 +65307,8 @@
           "savedCurrentRoom": "lodge_quay",
           "sessions": {},
           "signedInPcs": [
+            "front_desk_pc",
+            "lodge_bar_pc",
             "lodge_forum_pc",
             "lodge_doorctl_pc"
           ],
@@ -63911,6 +65331,7 @@
           ],
           "gainedFootholds": [
             "lodge_hall_jack",
+            "lodge_bar_jack",
             "lodge_guest_ap"
           ],
           "hideables": {
@@ -64127,11 +65548,16 @@
       "opsLog": {
         "forum_signins": [
           {
+            "n": 2,
             "as": {
               "account": "s.doyle"
             },
             "me": 1,
             "seq": 1,
+            "last": [
+              0,
+              1768478400000
+            ],
             "event": "signin_ok",
             "where": {
               "id": "lodge_forum_pc",
@@ -64383,6 +65809,8 @@
       "opsFindings": {},
       "room_states": {},
       "signedInPcs": [
+        "front_desk_pc",
+        "lodge_bar_pc",
         "lodge_forum_pc",
         "lodge_doorctl_pc"
       ],
@@ -64430,11 +65858,15 @@
         "ded_l_steward",
         "ded_l_tide_caller",
         "ded_l_tide_deep",
+        "lodge_frontdesk",
+        "lodge_desk_admin",
         "ded_l_menon",
         "tide_guest_tregear_in",
         "tide_guest_tregear_hurt",
         "tide_guest_townsman_a",
         "tide_guest_townsman_b",
+        "lodge_saltgate_maint",
+        "lodge_doorctl_admin",
         "ded_l_eddie",
         "ded_l_barman",
         "ded_l_oduya",
@@ -64468,6 +65900,7 @@
       ],
       "gainedFootholds": [
         "lodge_hall_jack",
+        "lodge_bar_jack",
         "lodge_guest_ap"
       ],
       "globalVariables": {
