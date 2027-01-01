@@ -894,7 +894,7 @@ v_case = {
       'callOpen' => "You can go forward now. Press GO FORWARD when you're ready.",
       # Off Course: the defaults build a sentence from the label, which reads badly here.
       'askCostLine' => 'Each question pushes us a little further off course.',
-      'stayedNoProof' => 'You had no proof on <name>, so we stay off course.',
+      'stayedNoProof' => 'You were right about <name>, but had no proof, so we stay off course.',
       'lastMistakeEnds' => 'ends the voyage',
       'logPickFound' => 'Where <name> was: <found>.',
       'askNoOpener' => "Find something of <name>'s first: look at their things, or search their cabin.",
@@ -1209,7 +1209,7 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'mess_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
                 'observations' => "The mess PC's keyboard lead, plugged in round the back.",
                 'observationVariants' => [{ 'condition' => 'globalVars.s_mess_pc_bugged === true',
-                                            'value' => 'Your keylogger is on the lead, out of sight. Tap the lead again to take it back.' }],
+                                            'value' => 'Your keylogger is on the lead, waiting for Beatrix to sign in. Tap the lead again to take it back.' }],
                 'requiresItem' => 'keylogger', 'consumesItem' => true,
                 'takeBack' => { 'clearGlobal' => 's_mess_pc_bugged' },
                 'affordance' => { 'busyBlocksFitting' => { 'of' => 'mess_pc' } },
