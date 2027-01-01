@@ -291,6 +291,7 @@ export class NetworkViewMinigame extends MinigameScene {
             showKind: (findingId) => this.showKind(findingId),
             hailPress: (rowId) => this.hailPress(rowId),
             hailClear: () => this.hailClear(),
+            say: (text) => this.showNotice(text),
             // `render` is handed the raw view: a layout that names a finding's class reads this one
             maskedView: () => this.terminalView(),
             // The map layout's details panel: the console's own log, read-only, and whether the console can open

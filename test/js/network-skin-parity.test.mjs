@@ -412,7 +412,7 @@ test('4 use: two cards and four findings, eight pairs, each by every use path, e
     const pairs = uses.map(o => ({ tech: o.ids.techniqueId, finding: o.ids.findingId, item: o.ids.itemId }));
     for (const p of pairs) {
         const results = {};
-        // The map's Run is not offered on a false or fixed finding; the Terminal still asks, and the server refuses
+        // The map neither offers Run nor takes a drop on a false or fixed finding; the Terminal still asks, and the server refuses
         const dead = ['false', 'confirmed+fixed'].includes(FOUR.filter(f => f.id === p.finding).map(f => `${f.status}${f.fixed ? '+fixed' : ''}`)[0]);
         for (const path of ['select:pointer', 'select:keyboard', 'drag', 'typed:command', 'typed:verb', 'typed:framework', 'quick']) {
             const h = await mount(richBody(), { params: { skin: skinOfPath(path) }, hold: true });
@@ -422,7 +422,7 @@ test('4 use: two cards and four findings, eight pairs, each by every use path, e
             const found = MODEL.findFinding(h.view().view, p.finding).finding;
             const untested = found.status === 'unconfirmed';
             await press(h, offer, path);
-            if (dead && path.startsWith('select:')) {
+            if (dead && (path.startsWith('select:') || path === 'drag')) {
                 assert.equal(q(h, '[data-techniques] [data-action="use"]')?.disabled ?? true, true, `${p.finding}: Run is not offered`);
                 assert.equal(h.calls.length, 0, `${p.finding} by ${path}: nothing sent`);
                 h.end();
@@ -438,7 +438,7 @@ test('4 use: two cards and four findings, eight pairs, each by every use path, e
             assert.equal(p.item, CARDS[p.tech].itemId);
             h.end();
         }
-        const ref = dead ? 'drag' : 'select:pointer';
+        const ref = dead ? 'typed:command' : 'select:pointer';
         for (const [path, rec] of Object.entries(results)) same(rec, results[ref], `${p.tech} on ${p.finding}: ${path} differs`, path, ref);
     }
 });

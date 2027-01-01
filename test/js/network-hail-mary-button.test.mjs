@@ -330,3 +330,19 @@ test('one region stays on the page and speaks what the redrawn box says', async 
     assert.equal(q(h, '.nv-result').getAttribute('role'), null);
     h.end();
 });
+
+test('a card dropped on a false, fixed or worked finding sends nothing and says what the disabled Run says', async () => {
+    for (const [name, change] of [['false', { status: 'false' }], ['fixed', { status: 'confirmed', fixed: true }], ['worked', null]]) {
+        const h = await open(body(3));
+        const view = h.view();
+        const finding = view.view.hosts.concat(...view.view.networks.map(n => n.hosts)).find(r => r.id === 'web').findings[0];
+        if (change) Object.assign(finding, change);
+        else view.workedBy.set(finding.id, { card: 'a1', grant: 'record' });
+        view.render();
+        const out = await view.renderer.dropCard('a1', finding.alias);
+        assert.deepEqual(out, { sent: false }, name);
+        assert.equal(uses(h).length, 0, name);
+        assert.equal(q(h, '.network-view-notice').textContent, 'Pick an attack under a vulnerability, then Run.', name);
+        h.end();
+    }
+});

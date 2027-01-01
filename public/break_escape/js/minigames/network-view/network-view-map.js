@@ -369,6 +369,12 @@ export class MapRenderer extends PanelsRenderer {
 
     async dropCard(cardId, findingAlias) {
         if (this.hailRunning()) return { sent: false };
+        // A false, fixed or worked finding has no attacks to pick, so no Run: a drop says what Run does there
+        const hit = findFinding(this.view, findingAlias);
+        if (hit && !this.offersAttacks(hit.row, hit.finding)) {
+            this.ctx?.say?.(MAP_TEXT.pickAttack);
+            return { sent: false };
+        }
         return super.dropCard(cardId, findingAlias);
     }
 
