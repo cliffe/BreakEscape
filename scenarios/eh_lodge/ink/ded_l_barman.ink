@@ -71,6 +71,18 @@ VAR tech_cover_story_held = false // server-written: the Cover story card is hel
 VAR lodge_keylogger_held = false // server-written: any keylogger is held
 VAR player_role = "" // Synced scenario global: the role id, set by the role pick
 VAR kwame_dropbox_given = false // NPC-local, saved: the errand's drop box was handed over (not to The Hacker)
+// Favours v4 (CONTRACT_V4). Synced scenario globals (declared false in the scenario), except the kwame_* locals.
+VAR pq_ded_l_hargreaves_handed = false // server-written: Hargreaves has had her piece, so her errand is over
+VAR lodge_fav_hargreaves_yes = false // the player agreed to send Kwame for her notebook
+VAR lodge_fav_hargreaves_done = false // ink-set here: Kwame is back with the notebook (only before her hand-in)
+VAR lodge_fav_kwame_wet = false // ink-set here: Kwame is soaked (true until he goes to get dry)
+VAR lodge_fav_kwame_lied = false // ink-set here: the player told him Gwen wanted it
+VAR lodge_fav_alarm_off = false // Oduya's flood alarm is silenced (scenario, at the panel)
+VAR lodge_fav_till_pw = false // scenario: the till admin password was changed
+VAR kwame_errand_dropped = false // NPC-local: the player backed out of sending him
+VAR kwame_lie_said = false // NPC-local: the "Gwen says she never asked" line was said
+VAR kwame_soak_asked = false // NPC-local: "What happened down there?" was asked
+VAR kwame_alarm_told = false // NPC-local: the player told him the flood alarm is off
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -86,8 +98,30 @@ VAR kwame_dropbox_given = false // NPC-local, saved: the errand's drop box was h
 }
 Kwame Mensah: Evening. Tea, coffee, or the lodge's own rum? I'd take the tea. The rum has opinions.
 Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin screen, a password I never set.
-Kwame Mensah: Get me back into it and I'll go through lost property with you. #set_global:pq_ded_l_barman_taken:true
--> hub.topics
+-> kwame_till_offer
+
+// The till favour (WORDS.md 2, with the WORDS_V4 7 cost). `+` choices: a no comes back through the hub.
+// The plug condition matches the hand-over's gate, so he never promises a plug he won't give.
+=== kwame_till_offer ===
+{
+- player_role == "technician":
+    Kwame Mensah: Get me back into it and you can have the plug the alarm engineer left on the till. And I'll go through lost property with you.
+    Narrator: It sounded like a keylogger, the same as the ones in your kit. A spare meant one more keyboard you could watch.
+- not kwame_keylogger_given and not lodge_keylogger_held:
+    Kwame Mensah: Get me back into it and you can have the plug and the box the alarm engineer left. And I'll go through lost property with you.
+- else:
+    Kwame Mensah: Get me back into it and you can have the box the alarm engineer left in the cellar. And I'll go through lost property with you.
+}
+Kwame Mensah: Careful on the admin page. The same screen runs the cellar pump.
+Kwame Mensah: Switch the wrong thing off and the cellar floods.
+Kwame Mensah: And once you're in, change the password, would you? Then it's not just anyone's.
+* [I'll have a go. #kind:help]
+    ~ pq_ded_l_barman_taken = true
+    Kwame Mensah: Good. Shout if you need anything from me. #set_global:pq_ded_l_barman_taken:true
+    -> hub.topics
++ [Not right now. #kind:say]
+    Kwame Mensah: No rush. The till's not going anywhere.
+    -> hub.topics
 
 === hub ===
 { ded_hs_struck and not lodge_nar_hs_struck:
@@ -114,6 +148,11 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you. #s
     ~ kwame_guest_asked = true
     Kwame Mensah: Would you look on the terrace for her? I've the bar to run.
 }
+// Favours v4: after the player lied to send him out, the next visit opens with this, once.
+{ lodge_fav_kwame_lied and lodge_fav_hargreaves_done and not kwame_lie_said:
+    ~ kwame_lie_said = true
+    Kwame Mensah: Gwen says she never asked for anything. Next time, just tell me straight.
+}
 {
 - ded_l_barman_wary:
     Kwame Mensah: Back? I've glasses to polish, and they don't ask questions. #delivery: flat, cooler than before
@@ -133,12 +172,21 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you. #s
 -> topics
 
 = topics
-+ {not kwame_talk_bar_done and kwame_core() < 7} [Busy night? #kind:ask] -> kwame_talk_bar
-* {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 7} [You must hear a lot behind the bar. #kind:ask] -> kwame_regulars
-* {kwame_talk_bar_done and kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 7} [Anyone ever try it on with you? #kind:ask] -> kwame_tryon
++ {not kwame_talk_bar_done and kwame_core() < 7 and kwame_fav_n() < 3} [Busy night? #kind:ask] -> kwame_talk_bar
+* {kwame_talk_bar_done and not kwame_regulars_heard and kwame_core() < 7 and kwame_fav_n() < 3} [You must hear a lot behind the bar. #kind:ask] -> kwame_regulars
+* {kwame_talk_bar_done and kwame_regulars_heard and not kwame_tryon_heard and kwame_core() < 7 and kwame_fav_n() < 3} [Anyone ever try it on with you? #kind:ask] -> kwame_tryon
 + [{kwame_glasses_heard and kwame_offer_live():Anything new behind the bar?|Anything here worth a closer look?} #kind:ask] -> kwame_glasses
-* {not kwame_till_asked} [What about the till? #kind:ask] -> kwame_till
-* {not kwame_printout_asked} [What do you print at shift change? #kind:ask] -> kwame_printout
+// Favours v4: Hargreaves's errand (gone once he is back, once the player backs out, or once she has had her piece),
+// then the alarm, the soaking and the put-right. kwame_fav_n() counts them; the till and printout questions make way.
+* {kwame_errand_live()} [Mei Lin left her field notebook outside. #kind:say] -> kwame_errand_truth
+* {kwame_errand_live()} [Gwen wants something from the quay. #kind:say] -> kwame_errand_lie
+* {kwame_errand_live()} [Never mind, forget I asked. #kind:leave] -> kwame_errand_drop
+* {kwame_alarm_tell_shown()} [The flood alarm's off for now. #kind:say] -> kwame_alarm_tell
+* {lodge_fav_kwame_wet and not kwame_soak_asked} [What happened down there? #kind:ask] -> kwame_soak
+* {lodge_fav_kwame_wet} [Go and get dry, Kwame. #kind:say] -> kwame_dry
++ {not pq_ded_l_barman_taken and not pq_ded_l_barman_ready} [About getting you back into the till... #kind:help] -> kwame_till_offer
+* {not kwame_till_asked and kwame_fav_n() == 0} [What about the till? #kind:ask] -> kwame_till
+* {not kwame_printout_asked and kwame_fav_n() == 0} [What do you print at shift change? #kind:ask] -> kwame_printout
 + {(pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan)} [Has anything been handed in? #kind:ask] -> kwame_lost_property
 + {pq_ded_l_barman_ready and not pq_ded_l_barman_handed} [I've got you back into the till. #kind:help] -> kwame_hand_over
 * {not ded_l_barman_kind_given and kwame_core() + kwame_chat_shown() < 6} [Thanks for keeping everyone's glass full. #kind:say] -> kwame_kind
@@ -148,12 +196,18 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you. #s
 // makes way only when seven other choices are up, because two of those lines give technique cards. The thanks line makes
 // way at six. They come back as the others retire.
 // Keep in step with = topics: this counts every choice there that is not small talk or thanks.
+// Favours v4: the favour choices count here too, so the six-choice cap holds (the till and printout questions make
+// way while any favour choice shows; small talk also makes way when three do).
 === function kwame_core() ===
-~ temp n = 2 // "Anything here worth a closer look?" and the exit
-{ not kwame_till_asked:
+~ temp f = kwame_fav_n()
+~ temp n = 2 + f // "Anything here worth a closer look?" and the exit, plus the favour choices
+{ not kwame_till_asked and f == 0:
     ~ n = n + 1
 }
-{ not kwame_printout_asked:
+{ not kwame_printout_asked and f == 0:
+    ~ n = n + 1
+}
+{ not pq_ded_l_barman_taken and not pq_ded_l_barman_ready:
     ~ n = n + 1
 }
 { (pq_ded_l_barman_tool or pq_ded_l_barman_handed) and not (kwame_lp_quayle and kwame_lp_menon and kwame_lp_oduya and kwame_lp_wrona and kwame_lp_hargreaves and kwame_lp_siobhan):
@@ -166,13 +220,76 @@ Kwame Mensah: Get me back into it and I'll go through lost property with you. #s
 
 // 1 when a small-talk line is on the menu.
 === function kwame_chat_shown() ===
-{ kwame_core() >= 7:
+{ kwame_core() >= 7 or kwame_fav_n() >= 3:
     ~ return 0
 }
 { not kwame_talk_bar_done or (kwame_talk_bar_done and not kwame_regulars_heard) or (kwame_talk_bar_done and kwame_regulars_heard and not kwame_tryon_heard):
     ~ return 1
 }
 ~ return 0
+
+// Favours v4. Hargreaves's errand shows while she has a yes, he is not back, and she has not had her piece.
+=== function kwame_errand_live() ===
+~ return lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed and not kwame_errand_dropped
+
+=== function kwame_alarm_tell_shown() ===
+~ return lodge_fav_alarm_off and not kwame_alarm_told and not kwame_errand_live()
+
+// How many favour choices are on the menu (at most three at once: the errand's three, or alarm, soaked and dry).
+=== function kwame_fav_n() ===
+~ temp n = 0
+{ kwame_errand_live():
+    ~ n = n + 3
+}
+{ kwame_alarm_tell_shown():
+    ~ n = n + 1
+}
+{ lodge_fav_kwame_wet and not kwame_soak_asked:
+    ~ n = n + 1
+}
+{ lodge_fav_kwame_wet:
+    ~ n = n + 1
+}
+~ return n
+
+// The errand: he goes out by the porch and comes back soaked. The favour is done on the line he is back.
+=== kwame_errand_truth ===
+Kwame Mensah: Out on the quay steps, in this? Go on, then. For her.
+-> kwame_errand_go
+
+=== kwame_errand_lie ===
+~ lodge_fav_kwame_lied = true
+Kwame Mensah: Gwen wants it? Right. If Gwen's asking, I'll go. #set_global:lodge_fav_kwame_lied:true
+-> kwame_errand_go
+
+=== kwame_errand_go ===
+Narrator: Kwame takes his coat and goes out by the porch.
+~ lodge_fav_kwame_wet = true
+~ lodge_fav_hargreaves_done = true
+Narrator: A few minutes later he's back, soaked to the knee, with the notebook. #set_global:lodge_fav_kwame_wet:true #set_global:lodge_fav_hargreaves_done:true
+Kwame Mensah: Got her notebook. It's drying behind the bar. Tell her, would you?
+-> hub.topics
+
+// Backing out: no tool from her, and her hand-in still works. Closes the chat with his usual goodbye.
+=== kwame_errand_drop ===
+~ kwame_errand_dropped = true
+-> kwame_leave
+
+=== kwame_alarm_tell ===
+~ kwame_alarm_told = true
+Kwame Mensah: Off? Then I'll keep an eye on the cellar floor myself.
+-> hub.topics
+
+=== kwame_soak ===
+~ kwame_soak_asked = true
+Kwame Mensah: Something had hold of my boot. I'm not saying what.
+-> hub.topics
+
+// The put-right: the bucket and sign go (scenario follows lodge_fav_kwame_wet).
+=== kwame_dry ===
+~ lodge_fav_kwame_wet = false
+Kwame Mensah: Fair. There's dry socks in lost property, somewhere. #set_global:lodge_fav_kwame_wet:false
+-> hub.topics
 
 === kwame_till ===
 ~ kwame_till_asked = true
@@ -389,8 +506,14 @@ Narrator: You show Kwame the till is open. #quest:ded_l_barman
     -> kwame_quest_refused
 }
 Kwame Mensah: Drawer, float, the lot. You're a wonder.
+{ lodge_fav_till_pw:
+    Kwame Mensah: You changed it? Good. I'll sleep better.
+- else:
+    Kwame Mensah: Still the old password, then. I'll ask Siobhan in the morning.
+}
 Kwame Mensah: Lost property's yours to go through.
-{ not kwame_keylogger_given and not lodge_keylogger_held:
+// The Hacker is promised a spare plug in the offer, so a keylogger already held does not stop it for them.
+{ not kwame_keylogger_given and (not lodge_keylogger_held or player_role == "technician"):
     ~ kwame_keylogger_given = true
     Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me. #give_item:usb:lodge_kwame_keylogger
 }
