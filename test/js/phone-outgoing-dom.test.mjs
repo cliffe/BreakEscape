@@ -159,6 +159,21 @@ test('no answer adds a "No answer" row and the phone reopens; End while dialling
     } finally { w.restore(); }
 });
 
+test('a busy person leaves a "Busy" row; the next unanswered call reads "No answer" again', async () => {
+    const w = makeWorld({ npcs: [desk] });
+    try {
+        for (const flags of [{ _busy: true }, {}]) {
+            w.fw.currentMinigame = null;
+            openPhone(w);
+            w.ringer.placeCall('desk', {});
+            Object.assign(w.fw.currentMinigame, { _endedByCall: true, _noAnswer: true, ...flags });
+            w.fw.endMinigame(true);
+            await w.advance(100);
+        }
+        assert.deepEqual(rows(w), ['Busy', 'No answer']);
+    } finally { w.restore(); }
+});
+
 test('a reload mid-call saves no pending call (an outgoing call is never a missed call)', () => {
     const w = makeWorld({ npcs: [desk] });
     try {

@@ -879,7 +879,7 @@ export default class NPCManager {
       case 'missed': text = withheld ? 'Missed call: No caller ID' : 'Missed call'; break;
       case 'incoming': text = withheld ? 'Call: No caller ID' : `Incoming call, ${lasted(opts.seconds)}`; break;
       case 'outgoing': text = `Outgoing call, ${lasted(opts.seconds)}`; break;
-      case 'no_answer': text = 'No answer'; break;
+      case 'no_answer': text = opts.busy === true ? 'Busy' : 'No answer'; break;   // the event stays no_answer
       case 'voicemail': text = 'Voicemail'; break;
       default: return null;
     }
