@@ -640,6 +640,17 @@ export class PanelsRenderer {
         }
     }
 
+    /** After "Read the file": what it held, or the settings line of a clean machine, into view. */
+    showRead(hostId) {
+        const el = this.readElement(hostId);
+        return el ? this.scrollIntoViewSoft(el) : false;
+    }
+
+    readElement(hostId) {
+        const li = [...(this.game?.querySelectorAll?.('[data-host-id]') || [])].find(x => x.dataset.hostId === hostId && x.querySelector('.network-local'));
+        return li?.querySelector('.network-finding-file')?.closest('[data-finding]') || li?.querySelector('[data-look-line="config"]') || null;
+    }
+
     /** One finding: alias, class, severity, status (Fixed on a confirmed one), the line, then Confirm, needs or the reason. */
     findingHtml(row, f) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
