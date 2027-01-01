@@ -96,6 +96,8 @@ export const TEXT = Object.freeze({
     N_ALREADY: 'This hash is already being cracked. Showing that run.',
     N_BUSY: 'john is already working on this hash. Wait for its answer.',
     N_WAIT: 'Working on it: about <s>s left. Press a key for status, Ctrl+C to stop.',
+    N_LONG: 'This will take about <about>. You can close this and come back: it keeps running.',
+    N_LONG_KEYS: 'Press a key for status, Ctrl+C to stop.',
     N_ABORT_WAIT: 'Back at the prompt. The crack goes on; john --restore shows it again.',
     N_BG_CRACKED: '<file> cracked while you were away. The password is in your keyring.',
     N_BG_DONE: '<file>: the crack finished. <outcome>',
@@ -549,8 +551,13 @@ function usageLines(state) {
         note(first ? fill(TEXT.N_NO_ARGS, { file: clip(first.name, 20) }) : TEXT.N_NO_HASHES)];
 }
 
+/** A wait from this many seconds also says it keeps running with the console closed. */
+const LONG_WAIT_S = 20;
+const aboutText = (s) => (s >= 45 && s <= 75 ? 'a minute' : s <= 119 ? `${s} seconds` : `${Math.round(s / 60)} minutes`);
 /** The note lines for a wait with `left` seconds to go. */
-const waitNotes = (left) => [note(fill(TEXT.N_WAIT, { s: String(left) }))];
+const waitNotes = (left) => (left < LONG_WAIT_S
+    ? [note(fill(TEXT.N_WAIT, { s: String(left) }))]
+    : [note(fill(TEXT.N_LONG, { about: aboutText(left) })), note(TEXT.N_LONG_KEYS)]);
 
 /** Start (or pick up) a run on one hash. `ids` are the fact ids to send ([] for the built-in list or a pick-up). */
 function startRun(state, file, ids, builtin, nowMs, { resume = false } = {}) {

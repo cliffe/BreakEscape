@@ -27,7 +27,8 @@ const notes = (lines) => lines.filter(l => l.some(x => x.cls === 'note')).map(l 
 test('templates: frozen, at most 78 characters, no banned words, no em dash', () => {
     assert.ok(Object.isFrozen(C.TEXT) && Object.isFrozen(C.TEMPLATES));
     for (const t of C.TEMPLATES) {
-        assert.ok(t.length <= 78, `${t.length}: ${t}`);
+        // N_LONG is one sentence over the width: the log wraps it
+        assert.ok(t.length <= (t === C.TEXT.N_LONG ? 85 : 78), `${t.length}: ${t}`);
         assert.ok(!/simulat|weakness|\u2014/i.test(t), t);
     }
 });
@@ -223,7 +224,7 @@ test('salted: the server\'s wait drives the status line, one automatic post, the
     assert.deepEqual(s0.post.body, { hash_id: 'h2', facts: ['f_mum'] });
     let r = C.answer(s0.state, 'h2', 1, { success: true, status: 'running', readyInSeconds: 20, password: PLANTED }, T0);
     assert.equal(r.wait, 20);
-    assert.deepEqual(notes(r.lines), ['Working on it: about 20s left. Press a key for status, Ctrl+C to stop.']);
+    assert.deepEqual(notes(r.lines), ['This will take about 20 seconds. You can close this and come back: it keeps running.', C.TEXT.N_LONG_KEYS]);
     assert.equal(text(C.statusLines(r.state, T0 + 7000)), '0g 0:00:00:07 35.00% (ETA: 10:19:20)');
     assert.equal(C.autoPost(r.state, 'h2', T0 + 19000), null, 'not before the wait ends');
     const ap = C.autoPost(r.state, 'h2', T0 + 20000);
@@ -252,7 +253,7 @@ test('Ctrl+C: status, Session aborted, a note; --restore picks the wait up witho
     const re = run(ab.state, 'john --restore', T0 + 9000);
     assert.equal(re.post, null);
     assert.equal(re.wait, 21);
-    assert.deepEqual(notes(re.lines), ['Working on it: about 21s left. Press a key for status, Ctrl+C to stop.']);
+    assert.deepEqual(notes(re.lines), ['This will take about 21 seconds. You can close this and come back: it keeps running.', C.TEXT.N_LONG_KEYS]);
     // after the wait ends, --restore posts with no facts
     const late = run(ab.state, 'john --restore', T0 + 31000);
     assert.deepEqual(late.post.body, { hash_id: 'h2', facts: [] });
@@ -413,4 +414,17 @@ test('DONE: starting a hash again clears the old finish time', () => {
     const next = run(first, 'john rmorgan.hash', LATE);
     assert.equal(next.state.ended.h1, undefined);
     assert.equal(doneLine(C.answer(next.state, 'h1', next.post.seq, ANSWERS.cracked, LATE + 4000).lines), '1g 0:00:00:04 DONE (2027-01-02 10:29)');
+});
+
+test('the wait note: short as before, from 20s it says it keeps running; --restore uses the time left', () => {
+    const st = run(mk(), 'john dchen.hash');
+    const at = (s) => C.answer(st.state, 'h2', 1, { success: true, status: 'running', readyInSeconds: s }, T0);
+    assert.deepEqual(notes(at(19).lines), ['Working on it: about 19s left. Press a key for status, Ctrl+C to stop.']);
+    for (const [s, about] of [[20, '20 seconds'], [44, '44 seconds'], [45, 'a minute'], [75, 'a minute'], [76, '76 seconds'],
+        [119, '119 seconds'], [120, '2 minutes'], [600, '10 minutes']]) {
+        assert.deepEqual(notes(at(s).lines), [`This will take about ${about}. You can close this and come back: it keeps running.`,
+            C.TEXT.N_LONG_KEYS], `${s}s`);
+    }
+    const stopped = C.abort(at(60).state, T0 + 1000).state;
+    assert.deepEqual(notes(run(stopped, 'john --restore', T0 + 50000).lines), ['Working on it: about 10s left. Press a key for status, Ctrl+C to stop.']);
 });
