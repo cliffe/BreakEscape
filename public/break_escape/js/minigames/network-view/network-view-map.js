@@ -34,7 +34,7 @@ import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched } from './attack-order.js';
 import { everyAttack } from './hail-mary.js';
-import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText } from './mythos.js';
+import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
@@ -588,6 +588,8 @@ export class MapRenderer extends PanelsRenderer {
         const none = { button: '', lines: '' };
         const a = this.scene?.assistant;
         if (!a) return none;
+        // A role whose assistant works on people only: why there is no button, where it would be
+        if (!worksOnMachines(a)) return offered ? { button: '', lines: `<span class="nv-hail-status">${escapeHtml(fillLine('onlyPeople', { name: a.name }))}</span>` } : none;
         const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
         // The assistant counts only what the player's screen shows: the masked view, and its row

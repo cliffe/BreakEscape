@@ -97,7 +97,7 @@ import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACT
 import { MapRenderer } from './network-view-map.js';
 import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet, askPrice, scenePrice, machineName, noteChecked } from './hail-runner.js';
 import { nameHosts } from './cli-gen/defaults.js';
-import { assistantSettings, roleTokens } from './mythos.js';
+import { assistantSettings, roleTokens, worksOnMachines } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
@@ -1350,6 +1350,7 @@ export class NetworkViewMinigame extends MinigameScene {
      * never spends more than the figure asked about, whatever the price has become since.
      */
     hailPress(rowId) {
+        if (!this.mayHailMachines()) return;
         if (this.hail?.running || !this.assistant) { this.startHailPress(rowId); return; }
         if (this._askingPrice) return;
         const price = scenePrice(this, rowId);
@@ -1382,7 +1383,13 @@ export class NetworkViewMinigame extends MinigameScene {
     hailClear() { hailClear(this); }
 
     /** Every matching attack on one machine, one at a time, through the Run button's own path. */
-    runHail(rowId, opts) { return runHail(this, rowId, opts); }
+    runHail(rowId, opts) { return this.mayHailMachines() ? runHail(this, rowId, opts) : Promise.resolve(null); }
+
+    /** False only for a role whose assistant works on people and not machines. */
+    mayHailMachines() {
+        const a = this.assistant;
+        return !a?.people || worksOnMachines({ ...a, ...roleTokens(a, window.gameScenario, window.gameState?.globalVariables?.player_role) });
+    }
 
     /** A cast from the room (params.castTarget): once, when the view first loads, at that machine. */
     startCast() {

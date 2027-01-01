@@ -74,6 +74,9 @@ export function roleTokens(settings, scenario, roleId) {
     };
 }
 
+/** Whether this role's assistant works on machines (`a`: the settings with the role's `uses`, as roleTokens adds). */
+export const worksOnMachines = (a) => a?.people !== true || !Array.isArray(a.uses) || a.uses.includes('machines');
+
 /** The "?" words: where it works on people, their prices and what this role's tokens are for too. */
 export const helpText = (a) => a?.people === true
     ? `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpPeople} ${usesLine(a)}` : MYTHOS_LINES.help;
