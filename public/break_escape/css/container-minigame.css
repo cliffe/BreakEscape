@@ -1582,6 +1582,14 @@
     .laptop-card-line { flex-basis: 100%; }
 }
 
+/* A x2 monitor on a short window (1280x800) has few pixels to spare: less air round the cards and over the
+   apps, so the Catches app and its count stay above "More below" */
+@media (min-width: 501px) and (min-height: 451px) and (max-height: 850px) {
+    .pc-monitor[data-ui-scale="2"] .laptop-news { padding: 2px 12px; }
+    .pc-monitor[data-ui-scale="2"] .laptop-news-cards { gap: 2px; }
+    .pc-monitor[data-ui-scale="2"] .container-minigame.desktop-mode.pc-desktop.laptop-home .desktop-icons { padding-top: 4px; }
+}
+
 .laptop-card-open:focus-visible,
 .laptop-news-arrow:focus-visible {
     outline: 2px solid #00ff00;
