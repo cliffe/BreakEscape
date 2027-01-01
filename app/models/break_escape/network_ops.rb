@@ -492,13 +492,16 @@ module BreakEscape
       # H7b L1: a finding on the PC's own local service says so
       row['local'] = true if found[:local]
       row.merge!('class' => entry['class'], 'severity' => entry['severity'],
-                 'summary' => ops_finding_summary(entry, letter, found[:finding_id], kind_hidden), 'status' => FINDING_STATUS[letter])
+                 'summary' => ops_finding_summary(found, letter, kind_hidden), 'status' => FINDING_STATUS[letter])
       if kind_hidden
         row.delete('class')
         row.delete('severity') if letter == 'u'
         row['kindHidden'] = true
       end
-      cli = ops_finding_cli(entry) unless kind_hidden
+      # A local mistake says only what is seen until a test or the attack settles it
+      unread = found[:local] && letter == 'u'
+      row.delete('severity') if unread
+      cli = ops_finding_cli(entry) unless kind_hidden || unread
       row['cli'] = cli if cli
       if letter != 'f' && ops_fits_wanted?(found[:finding_id])
         fitting = ops_fitting_cards(found)
@@ -579,17 +582,31 @@ module BreakEscape
 
     # While a finding is unconfirmed, an entry with `unconfirmed` text sends that and never its
     # `summary`; a decoy the same way, so the two stay alike.
-    def ops_finding_summary(entry, letter, finding_id, kind_hidden)
+    def ops_finding_summary(found, letter, kind_hidden)
+      entry = found[:entry]
       early = entry['unconfirmed']
       return early if letter == 'u' && early.is_a?(String) && !early.strip.empty?
       # "ask" mode hides the kind until a confirm, a hint or a wrong pick, and a summary often names it.
-      return HIDDEN_SUMMARY if letter == 'u' && !ops_family_shown?(finding_id)
+      return HIDDEN_SUMMARY if letter == 'u' && !ops_family_shown?(found[:finding_id])
+      # A local mistake: what the look showed, with no verdict and no fix. The player works that out, then tests it.
+      return ops_seen_summary(entry) if letter == 'u' && found[:local]
 
       text = entry['summary']
       return text if text.is_a?(String) && !text.strip.empty?
       return HIDDEN_CONFIRMED_SUMMARY if letter == 'c' && kind_hidden
 
       CLASS_SUMMARIES[entry['class']].to_s
+    end
+
+    # What a look shows of one local mistake, in plain words: the rule, or who runs a file and its permissions.
+    def ops_seen_summary(entry)
+      seen = ops_look_entry(entry) || {}
+      case seen['shape']
+      when 'sudo_rule' then "An admin rule for this account: #{seen['rule']}"
+      when 'root_job' then "An admin job runs #{seen['script']}. Its permissions: #{seen['mode']}"
+      when 'service_perms' then "#{seen['service']} runs as admin from #{seen['path']}. Its permissions: #{seen['acl']}"
+      else HIDDEN_SUMMARY
+      end
     end
 
     # --- S2: needs ----------------------------------------------------------------------------
