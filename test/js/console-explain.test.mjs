@@ -942,14 +942,13 @@ test('drawer: the mark is on the heaviest line since the last typed one, the fir
     s.view.destroy();
 });
 
-test('drawer: one hint per game under the mark, until a note is opened', inGame('hint-1', () => {
+test('drawer: one hint per game at the end of the log, until a note is opened', inGame('hint-1', () => {
     const lines = [UP(), MAC()];
     const before = JSON.stringify(lines);
     const s = setup(lines);
-    const [up] = s.rows();
     assert.equal(hintsIn(s.box).length, 1);
     assert.equal(hintsIn(s.box)[0].textContent, 'Lines marked ? have an explanation. Tap one to read it.');
-    assert.equal(up.nextElementSibling, hintsIn(s.box)[0]);
+    assert.equal(s.box.lastElementChild, hintsIn(s.box)[0]);
     assert.equal(s.view.drawn().length, 2);
     assert.equal(JSON.stringify(lines), before);
     const range = document.createRange();
@@ -961,10 +960,10 @@ test('drawer: one hint per game under the mark, until a note is opened', inGame(
     s.box.dispatchEvent(e);
     assert.equal(copied, lines.map(l => l[0].text).join('\n'));
     window.getSelection().removeAllRanges();
-    // It moves with the mark, and reset removes it until the next draw
+    // It stays at the end as lines are added, and reset removes it until the next draw
     lines.push(OPEN());
     s.view.draw(lines);
-    assert.equal(s.rows()[2].nextElementSibling, hintsIn(s.box)[0]);
+    assert.equal(s.box.lastElementChild, hintsIn(s.box)[0]);
     assert.equal(hintsIn(s.box).length, 1);
     s.view.reset();
     assert.equal(hintsIn(s.box).length, 0);
@@ -1102,3 +1101,78 @@ test('door log: a card line has its note in cat and grep output, and nothing els
     ]) assert.equal(say(line), null, line);
     assert.equal(explain([{ text: 'user@door-ctl-01:~$ ', cls: 'prompt' }, { text: DOOR_CARD }]) === note, false, 'typed text');
 });
+
+/** Fake geometry: a box 0..h high, its rows 20px each in order, moved up by scrollTop. */
+function laid(box, h) {
+    const size = { h };
+    const real = window.Element.prototype.getBoundingClientRect;
+    window.Element.prototype.getBoundingClientRect = function () {
+        if (this === box) return { top: 0, bottom: size.h, height: size.h, left: 0, right: 300, width: 300 };
+        const at = [...box.children].indexOf(this);
+        if (at < 0) return { top: 0, bottom: 0, height: 0, left: 0, right: 0, width: 0 };
+        const top = at * 20 - box.scrollTop;
+        return { top, bottom: top + 20, height: 20, left: 0, right: 300, width: 300 };
+    };
+    Object.defineProperty(box, 'clientHeight', { configurable: true, get: () => size.h });
+    Object.defineProperty(box, 'scrollHeight', { configurable: true, get: () => box.children.length * 20 });
+    let at = 0;
+    Object.defineProperty(box, 'scrollTop', { configurable: true, get: () => at, set: v => { at = Math.max(0, Math.min(v, box.children.length * 20 - size.h)); } });
+    return { size, restore: () => { window.Element.prototype.getBoundingClientRect = real; } };
+}
+const MARKED = (s) => s.rows().findIndex(r => r.classList.contains(EXPLAIN_LAST_CLASS));
+
+test('drawer: the mark is the heaviest line wholly in view, else the heaviest of the answer', () => {
+    const s = setup([]);
+    // port-open (2), host-up (1), mac (0), nothing, nothing
+    const lines = [OPEN(), UP(), MAC(), NONE(), NONE()];
+    const draw = (h, set = lines) => {
+        const g = laid(s.box, h);
+        s.view.reset();
+        s.view.follow();
+        try { s.view.draw(set); return MARKED(s); } finally { g.restore(); }
+    };
+    assert.equal(draw(200), 0, 'all in view');
+    assert.equal(draw(80), 1, 'the heaviest has scrolled off');
+    assert.equal(draw(70), 2, 'a line only partly in view does not count');
+    assert.equal(draw(40), 0, 'none in view: the heaviest of the answer');
+    assert.equal(draw(40, [UP(), UP(), NONE(), NONE()]), 0, 'none in view, a tie: the first');
+    assert.equal(draw(40, [UP(), UP()]), 0, 'in view, a tie: the first');
+    s.view.destroy();
+});
+
+test('drawer: toNewest chooses again in a shorter log, never while the player has scrolled up', () => {
+    const s = setup([]);
+    const g = laid(s.box, 200);
+    try {
+        const lines = [OPEN(), UP(), MAC(), NONE()];
+        s.view.draw(lines);
+        assert.equal(MARKED(s), 0);
+        g.size.h = 60;
+        s.view.toNewest();
+        assert.equal(MARKED(s), 1);
+        g.size.h = 200;
+        s.box.scrollTop = 0;
+        s.view.toNewest();
+        assert.equal(MARKED(s), 0);
+        g.size.h = 40;
+        s.box.scrollTop = 0;
+        s.box.dispatchEvent(new window.Event('scroll'));
+        s.view.toNewest();
+        assert.equal(s.box.scrollTop, 0);
+        assert.equal(MARKED(s), 0, 'scrolled up: left alone');
+        s.view.draw([...lines, UP()]);
+        assert.equal(MARKED(s), 0, 'nor by new lines');
+    } finally { g.restore(); }
+    s.view.destroy();
+});
+
+test('drawer: the hint is the last thing in the log, beside the prompt', inGame('hint-end', () => {
+    const lines = [OPEN(), UP(), NONE()];
+    const s = setup(lines);
+    assert.equal(s.box.lastElementChild.className, lineLog.HINT_CLASS);
+    s.view.draw([...lines, NONE(), MAC()]);
+    assert.equal(hintsIn(s.box).length, 1);
+    assert.equal(s.box.lastElementChild.className, lineLog.HINT_CLASS);
+    assert.equal(s.box.children.length, 6);
+    s.view.destroy();
+}));

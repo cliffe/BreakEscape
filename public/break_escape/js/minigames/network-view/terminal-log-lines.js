@@ -15,8 +15,9 @@
  *
  * `decorate(part, span, line)` may draw one span itself; it returns true when it has.
  * `explain(line)` gives a line's note (cli-gen/explain.js by default; null turns notes off) and `weigh(line)` says
- * which is most worth one: of the lines since the last typed one, the heaviest (the first, on a tie) shows "?".
- * Until the player opens a note, once per game, one line under it says what the mark is (`hint: false`: never).
+ * which is most worth one: of the lines since the last typed one that are in view, the heaviest (the first, on a
+ * tie) shows "?". Until the player opens a note, once per game, a line at the end of the log says what the mark
+ * is (`hint: false`: never).
  * A tap or click on
  * a line with one opens its note under it, and a second tap, or a tap on another line, closes it. With the
  * log focused, Up and Down pick such a line, "?" or Enter opens or closes its note, Escape closes it. One
@@ -95,7 +96,12 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
     const noteScroll = () => { following = !(box.scrollHeight - box.scrollTop - box.clientHeight > FOLLOW_SLACK); };
     box.addEventListener('scroll', noteScroll);
 
-    const toNewest = () => { if (following) box.scrollTop = box.scrollHeight; };
+    /** To the end, while following; the "?" is then chosen again from what is in view. Scrolled up, nothing moves. */
+    function toNewest() {
+        if (!following) return;
+        box.scrollTop = box.scrollHeight;
+        if (notes) markLine();
+    }
 
     function row(line) {
         const el = doc.createElement('div');
@@ -132,25 +138,42 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         hintEl = null;
     }
 
-    /**
-     * The "?" mark (drawn by the css, so it is never copied): on the line most worth explaining of those drawn
-     * since the player last typed one. With none there to explain, it stays where it was.
-     */
-    function markLine() {
+    /** The lines with a note drawn since the player last typed one: the answer on screen. */
+    function answer() {
         let from = drawn.length;
         while (from > 0 && drawn[from - 1].spans[0]?.cls !== 'prompt') from--;
-        let best = null;
-        for (const d of drawn.slice(from)) if (d.note && (!best || d.weight > best.weight)) best = d;
-        if (best) marked = best;
-        for (const el of box.querySelectorAll(`.${EXPLAIN_LAST_CLASS}`)) if (el !== marked?.el) el.classList.remove(EXPLAIN_LAST_CLASS);
-        marked?.el.classList.add(EXPLAIN_LAST_CLASS);
-        if (!marked || !hint || !hintWanted()) { removeHint(); return; }
+        return drawn.slice(from).filter(d => d.note);
+    }
+
+    /** The once-per-game hint: the last thing in the log, next to the prompt, while there is a "?" to speak of. */
+    function placeHint() {
+        if (!hint || !(marked || answer().length) || !hintWanted()) { removeHint(); return; }
         if (!hintEl) {
             hintEl = doc.createElement('div');
             hintEl.className = HINT_CLASS;
             hintEl.textContent = HINT_TEXT;
         }
-        if (marked.el.nextSibling !== hintEl) marked.el.after(hintEl);
+        if (box.lastChild !== hintEl) box.appendChild(hintEl);
+    }
+
+    /**
+     * The "?" mark (drawn by the css, so it is never copied): on the line most worth explaining of the answer's
+     * lines that are wholly in view, or of the whole answer when none is (or the box has no size). The first on
+     * a tie. With nothing to explain in the answer it stays where it was.
+     */
+    function markLine() {
+        let list = answer();
+        const b = box.getBoundingClientRect?.();
+        if (b?.height > 0) {
+            const seen = list.filter(d => {
+                const r = d.el.getBoundingClientRect();
+                return r.height > 0 && r.top >= b.top - 0.5 && r.bottom <= b.bottom + 0.5;
+            });
+            if (seen.length) list = seen;
+        }
+        if (list.length) marked = list.reduce((best, d) => (d.weight > best.weight ? d : best));
+        for (const el of box.querySelectorAll(`.${EXPLAIN_LAST_CLASS}`)) if (el !== marked?.el) el.classList.remove(EXPLAIN_LAST_CLASS);
+        marked?.el.classList.add(EXPLAIN_LAST_CLASS);
     }
 
     function cancelReveal() {
@@ -216,7 +239,7 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
     function forget(entry) {
         if (open?.entry === entry) close();
         if (picked === entry) picked = null;
-        if (marked === entry) { marked = null; removeHint(); }
+        if (marked === entry) marked = null;
     }
 
     function reset() {
@@ -248,7 +271,8 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
             drawn.push(entry);
         }
         const added = from < lines.length;
-        if (added && notes) markLine();
+        // The hint goes in before the scroll, and the "?" is chosen after it (in toNewest)
+        if (added && notes) placeHint();
         // New lines start at the left edge: a table swiped sideways must not leave the next answer out of sight
         if (added && following) box.scrollLeft = 0;
         if (added) toNewest();
