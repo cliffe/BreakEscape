@@ -114,13 +114,13 @@ test('a second run asks again from the balance now, and the ceiling is the attac
     h.end();
 });
 
-test('a machine not yet looked over: the balance is the most it says', async () => {
+test('a machine not yet looked over: the price of each step, and what the player has', async () => {
     const b = body(3);
     for (const r of webRows(b)) r.scanned = false;
     const h = await open(b);
     await press(h);
     assert.equal(asked.length, 1);
-    assert.equal(asked[0].text, 'Use Mythos on Web gateway? It may spend up to all 12,000 tokens you have.');
+    assert.equal(asked[0].text, 'Use Mythos on Web gateway? 400 tokens to look it over, 800 for the first attack, then 200 for each one after. It stops as soon as one works. You have 12,000.');
     await answer(0, false);
     assert.equal(uses(h).length, 0);
     assert.equal(sent(h).length, 0, 'no scan before the yes');

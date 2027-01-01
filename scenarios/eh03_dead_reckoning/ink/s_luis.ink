@@ -244,7 +244,7 @@ If Luis is one of them, I'll be feeding whatever follows the ship. And Kit has t
 - (answers)
 + [I'll tip the pail for you. #kind:say] -> luis_yes
 + [I'll leave the pail alone. #kind:say] -> luis_no
-+ {not pq_luis_ready and not luis_fought()} [Where should I look for it?]
++ {not pq_luis_ready and not luis_fought() and not luis_where} [Where should I look for it?]
     -> luis_where ->
     -> answers
 
@@ -253,7 +253,7 @@ If Luis is one of them, I'll be feeding whatever follows the ship. And Kit has t
 {
 - pq_luis_wants == "key_bells": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
 - pq_luis_wants == "key_towns": Luis Ferreira: Try the captain's cabin. That's where I last saw it.
-- pq_luis_wants == "int_diving": Luis Ferreira: Look out on the deck. That's where I last saw it.
+- pq_luis_wants == "int_diving": Luis Ferreira: Look on the open deck. That's where I last saw it.
 - pq_luis_wants == "int_finds": Luis Ferreira: Try the radio room. That's where I last saw it.
 - pq_luis_wants == "int_songs": Luis Ferreira: Try the mess. That's where I last saw it.
 - pq_luis_wants == "int_bottles": Luis Ferreira: Try the captain's cabin. That's where I last saw it.

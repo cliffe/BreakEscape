@@ -213,7 +213,7 @@ module BreakEscape
     WHERE = {
       'key_bells' => ['relic_bell', 'captain_cabin', "Try the captain's cabin."],
       'key_towns' => ['relic_village', 'captain_cabin', "Try the captain's cabin."],
-      'int_diving' => ['relic_helmet', 'open_deck', 'Look out on the deck.'],
+      'int_diving' => ['relic_helmet', 'open_deck', 'Look on the open deck.'],
       'int_finds' => ['relic_amphora', 'radio_room', 'Try the radio room.'],
       'int_songs' => ['relic_concertina', 'mess', 'Try the mess.'],
       'int_bottles' => ['relic_bottle_ship', 'captain_cabin', "Try the captain's cabin."],
