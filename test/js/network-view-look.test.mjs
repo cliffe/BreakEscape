@@ -392,3 +392,12 @@ test('one local find: the Friendly view and the Console agree, before use, after
     assert.deepEqual(gui.used.who, ['root', 'admin']);
     assert.deepEqual(cli, gui);
 });
+
+test('a hint on a local finding sends nothing while no look has been done', async () => {
+    const body = serverBody({ hints: 'ask' });
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, look: LOOK });
+    const look = fakeLook(h);
+    assert.equal(await h.scene.hintFits(FID), null);
+    assert.deepEqual(look.calls, []);
+});
