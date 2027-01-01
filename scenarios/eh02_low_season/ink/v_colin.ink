@@ -1,36 +1,37 @@
 // Colin Thwaite: angler, a regular. Lounge, by the bar; room 18.
-// Same words whoever is dealt. The only dealt text is the two rumours (v_hs_mark_* stances, set by the engine).
-// Quest: his key ring from the kitchen key safe (item brass_key_ring; steps colin_p, colin_r).
+// Same words whoever is dealt. Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+// Quest: a relic from the deal (pq_v_colin_wants, set by #quest_ask:v_colin).
+
+// Topic clues: opener and story mark, written by the server
+VAR tc_open_v_colin = false
+VAR tc_mark_v_colin = false
+
+// Relic quest: the clue id he asks for.
+// The engine sets pq_v_colin_ready while the player holds the relic he asked for.
+VAR pq_v_colin_wants = ""
+VAR pq_v_colin_ready = false
 
 // Server and engine globals
-VAR pq_v_colin_taken = false
 VAR pq_v_colin_handed = false
 VAR pq_v_colin_revealed = false
 VAR pq_v_colin_beaten = false
 VAR pq_v_colin_wronged = false
 VAR pq_v_colin_lost = false
-VAR pq_v_colin_ready = false
-VAR pq_v_colin_early = false
 VAR pq_v_colin_refused = ""
-VAR hearsay_dealt = false
-VAR v_hs_mark_lorna_p = false
-VAR v_hs_mark_samira_r = false
-VAR se_intel_hs_lorna_p = false
-VAR se_intel_hs_samira_r = false
+
+// Kits: this role starts with picks, so his thank-you is a keylogger
+VAR v_role_examiner = false
 
 // Story state
 VAR colin_met = false
-VAR colin_job_heard = false
-VAR colin_night_heard = false
-VAR colin_box_heard = false
-VAR colin_tide_heard = false
 VAR colin_beaten_seen = false
 VAR colin_wronged_seen = false
 VAR colin_found_seen = false
 VAR colin_cleared_seen = false
 VAR colin_lost_seen = false
-// Set while the hand-over warning is on screen, so a reopen shows it again
-VAR colin_confirm_open = false
+VAR colin_reward_got = false
+// The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
+VAR colin_reward_told = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -51,53 +52,33 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
-=== function rumour_lorna_open() ===
-~ return hearsay_dealt and not se_intel_hs_lorna_p and not pq_v_lorna_beaten and not pq_v_lorna_wronged
-
-=== function rumour_samira_open() ===
-~ return hearsay_dealt and not se_intel_hs_samira_r and not pq_v_samira_beaten and not pq_v_samira_wronged
+// The relic he asked for, by its plain name.
+=== function relic_name() ===
+{
+- pq_v_colin_wants == "int_bottles": ~ return "ship in a bottle"
+- pq_v_colin_wants == "int_lighthouses": ~ return "lighthouse model"
+- pq_v_colin_wants == "int_charts": ~ return "chart of the bay"
+- pq_v_colin_wants == "int_finds": ~ return "seabed pot"
+- pq_v_colin_wants == "int_diving": ~ return "diving helmet"
+- pq_v_colin_wants == "key_bells": ~ return "chapel bell"
+- pq_v_colin_wants == "key_towns": ~ return "drowned village map"
+- pq_v_colin_wants == "int_songs": ~ return "concertina"
+}
+~ return "keepsake"
 
 === start ===
 { colin_met or colin_done(): -> hub }
 ~ colin_met = true
-// A fight lost before they met has dropped the errand; hub has his line for it
 { pq_v_colin_lost: -> hub }
-Colin Thwaite: Evening. Colin. Room eighteen, same week every November for twenty years.
-Colin Thwaite: You couldn't do me a favour? I left my key ring at the desk and Lorna's put it in the kitchen key safe. She keeps meaning to fetch it.
-Colin Thwaite: It's got the van and the boat shed on it. I'd like it back before the morning tide.
--> offer
-
-// Asked again from the hub after "Maybe later."
-=== reoffer ===
-Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back before the morning tide.
--> offer
-
-// The errand is accepted only by "I'll keep an eye out" or "I've already got it" (the tag for the casebook, the
-// ink set too: the tag applies after the next choices are built). The question shows once and comes back here.
-=== offer ===
-+ {not pq_v_colin_lost and not pq_v_colin_early and not pq_v_colin_ready} [I'll keep an eye out for it. #kind:help]
-    Colin Thwaite: Good of you. I'll be here, or on the wall. #set_global:pq_v_colin_taken:true
-    ~ pq_v_colin_taken = true
-    -> hub
-+ {not pq_v_colin_lost and (pq_v_colin_early or pq_v_colin_ready)} [I've already got it. #kind:show]
-    #set_global:pq_v_colin_taken:true
-    ~ pq_v_colin_taken = true
-    -> already
-* {not colin_tide_heard} [What's so special about the morning tide? #kind:ask]
-    ~ colin_tide_heard = true
-    Colin Thwaite: The bass come in on the turn. Miss it and you've driven up here for nothing.
-    -> offer
-+ [Maybe later. #kind:leave]
-    ~ back = 2
-    #exit_conversation
-    Colin Thwaite: Right you are.
-    -> hub
+Colin Thwaite: Evening; Colin, room eighteen, same week every November for twenty years.
+-> hub
 
 === hub ===
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
 { pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen: -> after_found_out }
-{ pq_v_colin_handed and not colin_done() and not colin_cleared_seen: -> after_cleared }
+{ pq_v_colin_handed and not colin_done() and not colin_reward_got and not colin_reward_told: -> reward_again }
+{ pq_v_colin_handed and not colin_done() and colin_reward_got and not colin_cleared_seen: -> after_cleared }
 { pq_v_colin_lost and not colin_lost_seen and not colin_done(): -> after_lost }
 { not v_colin_saw_ko and others_down() and not colin_done(): -> saw_ko }
 // Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once he has been
@@ -124,18 +105,19 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
 -> topics
 
 = topics
-+ {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin. #kind:accuse] -> after_beaten
-+ {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
-+ {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
-// The errand first (a found key ring goes at the top), then his topics, the two rumours behind one choice, the exit.
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_early and not pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring. #kind:show] -> early
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_ready and not pq_v_colin_handed} [I've got your key ring. #kind:show] -> hand_over
-+ {not pq_v_colin_lost and not colin_done() and not pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [Did you need something? #kind:help] -> reoffer
-+ {not pq_v_colin_lost and not colin_done() and pq_v_colin_taken and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_early} [What was it you wanted fetching? #kind:help] -> reminder
-* {not colin_done() and not colin_job_heard} [Why Innsmouth, of all places? #kind:ask] -> job
-* {not colin_done() and not colin_night_heard} [Where were you last night? #kind:ask] -> night
-* {not colin_done() and not colin_box_heard} [Where do you keep your fishing gear? #kind:ask] -> box
-+ {not colin_done() and (rumour_lorna_open() or rumour_samira_open())} [Ask about the other guests. #kind:ask] -> guests
+* {pq_v_colin_beaten and not colin_beaten_seen} [It's over, Colin. #kind:accuse] -> after_beaten
+* {pq_v_colin_wronged and not colin_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
+* {pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
+// Ask about, then the relic slot (ask, then hand-in once held, then gone), the story mark, his once-only choice, the exit.
++ {not colin_done()} [Ask about... #kind:ask #ask_about] -> hub
+// A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
++ {pq_v_colin_handed and not colin_done() and not colin_reward_got} [What was it you wanted to give me? #kind:ask]
+    -> colin_gift ->
+    -> hub.topics
++ {not colin_done() and pq_v_colin_wants == "" and not pq_v_colin_handed} [Anything I can find for you? #kind:help] -> relic_ask
++ {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and pq_v_colin_ready} [I found your {relic_name()}. #kind:show] -> give
+* {not colin_done()} [{tc_mark_v_colin: About the key tag in your tackle box|About something you found} #kind:show #needs:tc_mark_v_colin] -> mark_talk
+* {not colin_done()} [Why Innsmouth, of all places? #kind:ask] -> job
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -146,102 +128,100 @@ Colin Thwaite: My key ring, from the kitchen key safe. I'd still like it back be
     }
     -> hub
 
-// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
-= guests
-* {not colin_done() and rumour_lorna_open()} [What do you make of Lorna? #kind:ask] -> rumour_lorna
-* {not colin_done() and rumour_samira_open()} [Have you met Samira, the tour leader? #kind:ask] -> rumour_samira
-+ [Never mind. #kind:say] -> topics
-
 // His one line after the player accused him and lost the fight. The same whether he is one of them or not.
+// The request stands after a lost fight.
 === after_lost ===
 ~ back = 0
 ~ colin_lost_seen = true
 Colin Thwaite: You want to pick on someone slower next time.
-{ pq_v_colin_taken and not pq_v_colin_handed:
-    Colin Thwaite: And never mind my keys. I'll sort them out myself.
-}
 -> hub
 
+// The fishing-gear answer is folded in here.
 === job ===
-~ colin_job_heard = true
-Colin Thwaite: The harbour wall. Best bass fishing on this coast in November, and nobody else wants it.
-Colin Thwaite: The town's not friendly, but the fish don't mind, and neither do I.
+Colin Thwaite: Best bass fishing in November and nobody else wants it; my tackle box lives padlocked in the lounge.
 -> hub.topics
 
-=== night ===
-~ colin_night_heard = true
-Colin Thwaite: In here with a pint till ten, then bed. I'm up at five for the tide.
-Colin Thwaite: Same as every night I'm here. I'm not exciting.
+// The story mark (key control). True whatever his role.
+=== mark_talk ===
+Colin Thwaite: Lorna lends the regulars a spare set so we're not waiting on the desk.
 -> hub.topics
 
-=== box ===
-~ colin_box_heard = true
-Colin Thwaite: Rods in the van. The tackle box lives in the laundry, it stinks the room out otherwise.
-Colin Thwaite: Padlocked. I lost a good reel in this hotel once.
--> hub.topics
-
-=== rumour_lorna ===
-~ se_intel_hs_lorna_p = true
-Colin Thwaite: Lorna works hard, I'll give her that.
-{ v_hs_mark_lorna_p:
-    Colin Thwaite: The water man asked Lorna for cash, no order number. She signed anyway. #grant_fact:hs_lorna_p
-- else:
-    Colin Thwaite: The water man had an order number from head office. Lorna checked it. #grant_fact:hs_lorna_p
+// The relic request: one line per clue id he can be dealt. #quest_ask:v_colin waits for the server.
+=== relic_ask ===
+Colin Thwaite: Might be. #quest_ask:v_colin
+{
+- pq_v_colin_wants == "int_bottles": Colin Thwaite: Ship in a bottle somewhere here; fetch it if you're passing.
+- pq_v_colin_wants == "int_lighthouses": Colin Thwaite: Want that old lighthouse model, if you find it.
+- pq_v_colin_wants == "int_charts": Colin Thwaite: Old chart of the bay's about; bring it here.
+- pq_v_colin_wants == "int_finds": Colin Thwaite: There's a clay pot off the seabed somewhere, and I'm after it.
+- pq_v_colin_wants == "int_diving": Colin Thwaite: Old brass diving helmet; find it for me.
+- pq_v_colin_wants == "key_bells": Colin Thwaite: Chapel bell from the bay; I want it.
+- pq_v_colin_wants == "key_towns": Colin Thwaite: Get me the map of the drowned village, would you.
+- pq_v_colin_wants == "int_songs": Colin Thwaite: Old concertina in this place somewhere; I'll have it.
+- else: Colin Thwaite: Nothing comes to mind; ask me later.
 }
+-> relic_where ->
 -> hub.topics
 
-=== rumour_samira ===
-~ se_intel_hs_samira_r = true
-Colin Thwaite: To nod to. She runs that coach party like a sergeant.
-{ v_hs_mark_samira_r:
-    Colin Thwaite: The housekeeper had Samira's room open. I saw her tour itinerary on the desk, tonight's high water ringed. #grant_fact:hs_samira_r
-- else:
-    Colin Thwaite: The housekeeper had Samira's room open. Her tour itinerary on the desk, nothing else. #grant_fact:hs_samira_r
+// Where the thing he asked for was last seen (the relics never move).
+=== relic_where ===
+{
+- pq_v_colin_wants == "key_bells" or pq_v_colin_wants == "key_towns": Colin Thwaite: It's in the glass case in the lobby.
+- pq_v_colin_wants == "int_charts" or pq_v_colin_wants == "int_finds": Colin Thwaite: Bookcase in here, behind the glass.
+- pq_v_colin_wants == "int_lighthouses" or pq_v_colin_wants == "int_diving": Colin Thwaite: Laundry cupboard, last I heard.
+- pq_v_colin_wants == "int_bottles" or pq_v_colin_wants == "int_songs": Colin Thwaite: Lorna keeps it locked in her back office.
 }
--> hub.topics
+->->
 
-=== reminder ===
-Colin Thwaite: My key ring. It's in the key safe in the kitchen. Van and boat shed.
--> hub.topics
-
-=== early ===
-~ back = 2
-#exit_conversation
-Narrator: You decide to hold on to it until you've looked at Colin's tackle box and his room.
--> hub
-
-=== already ===
-{ pq_v_colin_ready: -> hand_over }
--> early
-
-=== hand_over ===
-{ colin_confirm_open:
-    Narrator: You still have it. Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
-- else:
-    ~ colin_confirm_open = true
-    Colin Thwaite: That's the one. Where did you find it?
-    Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
-}
-+ [Not just yet. #kind:say]
-    ~ colin_confirm_open = false
-    Colin Thwaite: Suit yourself. I'll ask the kitchen again in the morning.
-    -> hub.topics
-+ [Here you are. #kind:show]
-    ~ colin_confirm_open = false
-    -> give
-
+// One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
+// The thanks and the tool are the same whatever his role; a reveal follows. "kept" means he wasn't handed it.
 === give ===
-Narrator: You give Colin the key ring. #quest:v_colin
-{ pq_v_colin_refused != "":
+Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
+{
+- pq_v_colin_handed:
+    -> quest_thanks ->
+    { pq_v_colin_revealed:
+        -> quest_speech ->
+        Colin Thwaite: I'll be singing all the way. Father Dagon likes to hear them coming.
+        Narrator: Colin has what he came for. It's too late to stop him now.
+    }
+- pq_v_colin_refused == "kept":
+    Colin Thwaite: Suit yourself.
+- else:
     -> refused
 }
-{ pq_v_colin_revealed:
-    -> quest_speech ->
-    Colin Thwaite: I'll be singing all the way. Father Dagon likes to hear them coming.
-    -> hub.topics
+-> hub.topics
+
+=== quest_thanks ===
+{
+- pq_v_colin_wants == "int_bottles": Colin Thwaite: Ship in a bottle; ta.
+- pq_v_colin_wants == "int_lighthouses": Colin Thwaite: Lighthouse model; much obliged.
+- pq_v_colin_wants == "int_charts": Colin Thwaite: Chart of the bay; right, ta for that.
+- pq_v_colin_wants == "int_finds": Colin Thwaite: That seabed pot; aye, cheers.
+- pq_v_colin_wants == "int_diving": Colin Thwaite: Helmet; heavy old thing, thanks.
+- pq_v_colin_wants == "key_bells": Colin Thwaite: Chapel bell; I owe you one.
+- pq_v_colin_wants == "key_towns": Colin Thwaite: Village map; good, ta.
+- pq_v_colin_wants == "int_songs": Colin Thwaite: Concertina; right, I'm obliged.
+- else: Colin Thwaite: Ta.
 }
-Colin Thwaite: Thank you. The square one's the van. I'll be on the wall at six.
-Colin Thwaite: Twenty years, and nobody here has ever fetched me so much as a towel.
+-> colin_gift ->
+->->
+
+// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+=== colin_gift ===
+~ colin_reward_got = true
+{
+- v_role_examiner: Colin Thwaite: Have this. Somebody left it down here, and it's not mine. #give_item:keylogger:v_reward_logger_colin
+- else: Colin Thwaite: Take these picks; I'm forever locking the keys in the van. #give_item:lockpick:v_reward_pick
+}
+->->
+
+// The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
+// The gift itself is the choice in topics, which stays until it is taken.
+=== reward_again ===
+~ back = 0
+~ colin_reward_told = true
+Colin Thwaite: Here, I never gave you anything for finding that.
 -> hub.topics
 
 === refused ===
@@ -251,7 +231,7 @@ Narrator: That didn't go through. Try again in a moment.
 === after_cleared ===
 ~ back = 0
 ~ colin_cleared_seen = true
-Colin Thwaite: The keys are back on my belt, and that's where they're staying. If I catch anything tomorrow, you're having one.
+Colin Thwaite: If I catch anything tomorrow, you're having one.
 -> hub.topics
 
 === after_found_out ===
@@ -297,6 +277,6 @@ Colin Thwaite: Twenty Novembers I've sung at the Homecoming. Tonight I was to le
 
 // His speech after a hand-in that reveals him (lore plan 6.4).
 === quest_speech ===
-Colin Thwaite: Lovely. That's the van, the boat shed and the slipway gate, and they're all mine again.
+Colin Thwaite: What you found me goes back to Father Dagon tonight.
 Colin Thwaite: Some of them can't manage the walk. I'll row those out to the reef myself.
 ->->

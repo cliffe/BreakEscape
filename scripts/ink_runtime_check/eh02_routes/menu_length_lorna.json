@@ -1,4 +1,5 @@
-{ "globals": {}, "steps": [
-  {"note": "lorna: no menu longer than six, whatever the errand, fight and event order"},
-  {"explore": {"talk": "lorna", "events": [{"pq_v_lorna_taken": true}, {"pq_v_lorna_early": true}, {"pq_v_lorna_taken": true, "pq_v_lorna_ready": true}, {"pq_v_lorna_lost": true}, {"pq_v_colin_beaten": true}], "maxChoices": 6}}
+{ "globals": {},
+  "steps": [
+  {"note":"lorna: no menu longer than six, whatever the request, fight and event order"},
+  {"explore":{"talk":"lorna","events":[{"pq_v_lorna_wants":"key_towns"},{"pq_v_lorna_wants":"key_towns","pq_v_lorna_ready":true},{"pq_v_lorna_lost":true},{"pq_v_colin_beaten":true}],"maxChoices":6}}
 ] }

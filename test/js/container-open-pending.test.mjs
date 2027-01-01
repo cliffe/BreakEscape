@@ -293,7 +293,7 @@ test('doors: a failed request says so too', async () => {
     handleUnlock({ doorProperties: { roomId: 'front', connectedRoom: 'hall', locked: false } }, 'door');
     posts[0].reject(new TypeError('Failed to fetch'));
     await flush();
-    assert.deepEqual(alerts, ["Couldn't open it. Try again."]);
+    assert.deepEqual(alerts, ["The door won't open just now. Try again."]);
 });
 
 // R1 M1: a pane somewhere else inside the limit must not hold a dead request for good

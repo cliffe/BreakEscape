@@ -1,0 +1,12 @@
+{ "steps": [
+  {"note":"went to bed: the wake-up line"},
+  {"set":{"pq_finale":true,"pq_last_bell":true}},
+  {"talk":"handler","knot":"bed_call"},
+  {"lines":{"Handler":2}},
+  {"newLine":"Handler"},
+  {"note":"the storm came ashore before bed: a different first line, same directions"},
+  {"set":{"pq_finale":true,"pq_last_bell":false}},
+  {"talk":"handler","knot":"bed_call"},
+  {"lines":{"Handler":2}},
+  {"newLine":"Handler"}
+] }

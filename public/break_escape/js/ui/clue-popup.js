@@ -2,16 +2,21 @@
  * The clue achievement popup (personal-quests plan section 7, slice 6a).
  *
  * When the player earns a clue in a deduction case that opts in (`social.deduction.cluePopup: true`), a card slides in
- * under the HUD: the NPC's headshot, the clue's short title and "n/of clues from <NPC>" (the clues of that NPC the player
- * holds now, from the runtime's `clueCard`, over the public slot count). Under the count sits a row of 2px pips, one per
- * slot, filled up to the total. Several clues for one person that arrive while that person's card is still held merge
- * into it and fill its pips. After a short hold it shrinks and flies into the casebook's slot in the kit row, which
+ * under the HUD: the NPC's headshot, the clue's short title and "n/of clues about <NPC>" (the runtime's `clueCard`: that person's
+ * filled boxes over their boxes, as their casebook page counts them). Under the count sits a row of 2px pips, one per
+ * box, filled up to the total. Several clues for one person that arrive while that person's card is still held merge
+ * into it and fill its pips. After a hold (shorter while another card waits) it shrinks and flies into the casebook's slot in the kit row, which
  * pulses; with that slot not on screen it flies to the Bag button, else the inventory. Under reduced motion it fades in
  * place and the target still pulses.
  * Several clues at once queue; each card waits for the one before. The queue holds while a minigame or chat is open
- * (the card starts on `minigame_ended`), and a card already held when a panel opens leaves at once. A notify lane too
+ * (the card starts on `minigame_ended`); a panel that opens before a card has had its hold takes it down, and it goes back
+ * to the front of the queue to show once the panel closes. A notify lane too
  * short for the card (hud-lanes sets data-yielded) gets the clue's ordinary "Noted" toast instead. X sends the card away early.
  *
+ * A cell clue with a casebook picture (the runtime's clueCard gives `icon` only under the icon board view) shows it between
+ * the headshot and the text, only when the card has a title: it never says more than the text. The picture is drawn at the
+ * largest whole number of screen pixels per art pixel that fits the headshot's 64px, never stretched; a "/none" clue gets the
+ * board's slash. It stays hidden until it loads, and a picture that fails is dropped, so the card is today's card.
  * It reads nothing but what the player holds: no count of unseen clues, nothing that differs by role. Text is set with
  * `textContent` only. It is started dynamically from hud.js (like casebook-button.js), so no module imports it.
  * Imports npc-headshot.js only.
@@ -19,25 +24,54 @@
 
 import { applyHeadshotBox, headshotSourceFor, npcRecordFor, SILHOUETTE_URL } from '../utils/npc-headshot.js';
 
-export const HOLD_MS = 1600;
+// Time held before the flight: with FLIGHT_MS the card is up 3.5 s, or 2.5 s when another card is waiting
+export const HOLD_MS = 3100;
+export const QUEUED_HOLD_MS = 2100;
+// A card with this many lines of text, or more, is held this much longer (with or without another card waiting)
+export const LONG_CARD_LINES = 6;
+export const LONG_EXTRA_MS = 1000;
 export const FLIGHT_MS = 400;
 export const FADE_MS = 400;
 export const PULSE_MS = 240;
 export const STEP_PX = 2;
+export const PIC_BOX_PX = 64; // the headshot frame's inner size: the picture is never taller than the headshot
+export const ICON_DIR = '/break_escape/assets/icons/deduction/';
+const ICON_ID = /^[a-z0-9-]+(\/none)?$/;
 const BAG_BUTTON_ID = 'inventory-bag-button';
 const FALLBACK_ID = 'inventory-container';
 
-/** "1 clue from Ngozi Okoro", "3 clues from Ngozi Okoro"; with the public slot count: "2/4 clues from Ngozi Okoro". */
+/** "1 clue about Ngozi Okoro"; with the casebook's box count: "3/5 clues about Ngozi Okoro", as their casebook page has it. */
 export function countLine(total, name, of = null) {
     const n = Number(of) > 0 ? `${total}/${of}` : `${total}`;
-    return `${n} ${total === 1 && !(Number(of) > 0) ? 'clue' : 'clues'} from ${name}`;
+    return `${n} ${total === 1 && !(Number(of) > 0) ? 'clue' : 'clues'} about ${name}`;
 }
 
-/** The pip count (the public slot count, at most 8) and how many are filled. */
+/** The pip count (the casebook's boxes for the person, at most 8) and how many are filled. */
 export function pipState(total, of) {
     const n = Math.min(8, Math.max(0, Math.floor(Number(of) || 0)));
     return { n, filled: Math.min(n, Math.max(0, Math.floor(Number(total) || 0))) };
 }
+
+/**
+ * The size of a clue picture `art` px across, in the layer's CSS px: the largest whole number of screen pixels per art
+ * pixel (the layer's zoom times the device pixel ratio) that fits `box` CSS px, at least one. Returns { k, css }.
+ */
+export function pictureSize(art, zoom = 1, dpr = 1, box = PIC_BOX_PX) {
+    const a = Math.max(1, Math.floor(Number(art) || 0));
+    const per = (Number(zoom) > 0 ? Number(zoom) : 1) * (Number(dpr) > 0 ? Number(dpr) : 1);
+    const k = Math.max(1, Math.floor((box * per + 1e-6) / a));
+    return { k, css: (a * k) / per };
+}
+
+/** The picture a card shows: a cell's valid icon id, and only with a title to say the same thing. Else null. */
+export function pictureOf(info) {
+    if (!info || info.kind !== 'cell' || typeof info.icon !== 'string' || !ICON_ID.test(info.icon)) return null;
+    return typeof info.title === 'string' && info.title.trim() ? info.icon : null;
+}
+
+/** Only told, not proven: a hearsay item, or a clue the casebook pencils (the runtime's clueCard `told`). */
+export const toldOf = (info) => info?.kind === 'hearsay' || info?.told === true;
+export const headingOf = (info) => (toldOf(info) ? 'HEARD' : 'NEW CLUE');
 
 const even = (n) => Math.round(n / STEP_PX) * STEP_PX;
 
@@ -53,13 +87,14 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
     if (w.__cluePopupStarted) return w.__cluePopupStarted;
     const timers = opts.timers || { set: (fn, ms) => w.setTimeout(fn, ms), clear: (id) => w.clearTimeout(id) };
     const hold = opts.holdMs ?? HOLD_MS;
+    const queuedHold = opts.queuedHoldMs ?? QUEUED_HOLD_MS;
     const flight = opts.flightMs ?? FLIGHT_MS;
     const reduced = () => {
         if (typeof opts.reducedMotion === 'function') return !!opts.reducedMotion();
         try { return !!w.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch (e) { return false; }
     };
     const queue = [];
-    let current = null; // { el, holdTimer, leaving }
+    let current = null; // { el, info, holdTimer, shortTimer, due, leaving }
     let root = null;
 
     function layer() {
@@ -83,6 +118,66 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         return box;
     }
 
+    /** Screen px per layer CSS px: the layer's zoom (the HUD zoom) times the device pixel ratio. */
+    function screenPer() {
+        let z = 1;
+        try { z = parseFloat(w.getComputedStyle?.(layer())?.zoom) || 1; } catch (e) { z = 1; }
+        return { zoom: z > 0 ? z : 1, dpr: Number(w.devicePixelRatio) > 0 ? Number(w.devicePixelRatio) : 1 };
+    }
+
+    /** Put the card's clue picture in (or take it out): hidden until it loads at a whole-number scale, dropped if it fails. */
+    function setPicture(el, info) {
+        const old = el.querySelector('.clue-popup-pic');
+        if (old) old.parentNode.removeChild(old);
+        const id = pictureOf(info);
+        if (!id) return;
+        const box = doc.createElement('span');
+        box.className = `clue-popup-pic${/\/none$/.test(id) ? ' clue-popup-pic-none' : ''}`;
+        box.setAttribute('aria-hidden', 'true');
+        box.dataset.icon = id;
+        box.hidden = true;
+        const img = doc.createElement('img');
+        img.className = 'clue-popup-pic-img';
+        img.alt = '';
+        const slash = /\/none$/.test(id) ? doc.createElement('img') : null;
+        if (slash) { slash.className = 'clue-popup-pic-slash'; slash.alt = ''; }
+        box.appendChild(img);
+        if (slash) box.appendChild(slash);
+        if (toldOf(info)) {
+            const pencil = doc.createElement('img'); // the casebook's pencil mark on the box
+            pencil.className = 'clue-popup-pencil';
+            pencil.alt = '';
+            pencil.src = '/break_escape/assets/ui/casebook_pencil.png';
+            box.appendChild(pencil);
+        }
+        let done = false;
+        const ready = () => {
+            if (done || !box.parentNode) return;
+            const art = Number(img.naturalWidth) || 0;
+            if (!(art > 0)) { fail(); return; }
+            done = true;
+            const { zoom, dpr } = screenPer();
+            const { k } = pictureSize(Math.max(art, Number(img.naturalHeight) || 0), zoom, dpr);
+            box.dataset.scale = String(k);
+            const px = (n) => `${(n * k) / (zoom * dpr)}px`;
+            img.style.width = px(art);
+            img.style.height = px(Number(img.naturalHeight) || art);
+            if (slash) { slash.style.width = img.style.width; slash.style.height = img.style.height; }
+            box.hidden = false;
+            relayout();
+        };
+        const fail = () => {
+            done = true;
+            if (box.parentNode) { box.parentNode.removeChild(box); relayout(); }
+        };
+        img.addEventListener('load', ready);
+        img.addEventListener('error', fail);
+        img.src = `${ICON_DIR}${id.split('/')[0]}.png`;
+        if (slash) slash.src = `${ICON_DIR}overlay-none.png`;
+        el.insertBefore(box, el.querySelector('.clue-popup-text'));
+        if (img.complete && Number(img.naturalWidth) > 0) ready();
+    }
+
     /** Write the count line and the pips; with `step`, a newly filled pip takes a short delay of its own so they fill one by one. */
     function paint(el, info, step, count = el.querySelector('.clue-popup-count'), pips = el.querySelector('.clue-popup-pips')) {
         if (!(Number(info.total) > 0)) return; // a card built with no total has no count or pips to fill
@@ -96,8 +191,21 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         let fresh = 0;
         Array.from(pips.children).forEach((p, i) => {
             const on = i < filled;
+            if (!on) p.classList.remove('on');
             if (on && !p.classList.contains('on')) { p.style.transitionDelay = step ? `${(fresh++) * 100}ms` : '0ms'; p.classList.add('on'); }
         });
+    }
+
+    /** The line saying who or what the clue came from (the runtime's `from`), under the title; none without one. */
+    function setFrom(el, info, text = el.querySelector('.clue-popup-text')) {
+        let line = el.querySelector('.clue-popup-from') || text.querySelector('.clue-popup-from');
+        if (!info.from) { line?.remove(); return; }
+        if (!line) {
+            line = doc.createElement('div');
+            line.className = 'clue-popup-from';
+            text.insertBefore(line, text.querySelector('.clue-popup-count'));
+        }
+        line.textContent = info.from;
     }
 
     function build(info) {
@@ -111,12 +219,14 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         text.className = 'clue-popup-text';
         const head = doc.createElement('div');
         head.className = 'clue-popup-kind';
-        head.textContent = info.kind === 'hearsay' ? 'HEARD' : 'NEW CLUE';
+        head.textContent = headingOf(info);
+        el.classList.toggle('clue-popup-told', toldOf(info));
         const title = doc.createElement('div');
         title.className = 'clue-popup-title';
         title.textContent = info.title || '';
         text.appendChild(head);
         text.appendChild(title);
+        setFrom(el, info, text);
         if (info.kind === 'cell' && Number(info.total) > 0) {
             const count = doc.createElement('div');
             count.className = 'clue-popup-count';
@@ -142,6 +252,7 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         el.appendChild(frame);
         el.appendChild(text);
         el.appendChild(x);
+        setPicture(el, info);
         return el;
     }
 
@@ -200,7 +311,7 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         if (!c || c.leaving) return;
         if (checkYield(c)) return; // the lanes may have dropped it since the last look: toast once, no flight
         c.leaving = true;
-        if (c.holdTimer) timers.clear(c.holdTimer);
+        stopHold(c);
         if (c.panelTimer) timers.clear(c.panelTimer);
         const target = targetEl();
         if (reduced() || !target) {
@@ -243,7 +354,7 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
     function checkYield(c) {
         if (!c || c !== current || c.leaving || !root || root.dataset.yielded !== '1') return false;
         c.leaving = true; // set first: every later check (the 250 ms look, depart) returns, so the toast fires once
-        if (c.holdTimer) timers.clear(c.holdTimer);
+        stopHold(c);
         if (c.panelTimer) timers.clear(c.panelTimer);
         const i = c.info || {};
         const named = i.name ? (i.kind === 'cell' && Number(i.total) > 0 ? countLine(Number(i.total), i.name, i.of) : `Clue from ${i.name}`) : '';
@@ -260,26 +371,79 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         timers.set(() => checkYield(c), opts.yieldCheckMs ?? 60);
         timers.set(() => checkYield(c), opts.yieldRecheckMs ?? 250);
     };
-    /** A panel that opens while the card is held would sit under it: the card leaves as soon as it is seen. */
+    /** A panel cut the card off before its hold ended: take it down and put it first in the queue, to show afterwards. */
+    function requeue(c) {
+        c.leaving = true;
+        stopHold(c);
+        if (c.panelTimer) timers.clear(c.panelTimer);
+        current = null;
+        if (c.el.parentNode) c.el.parentNode.removeChild(c.el);
+        queue.unshift(c.info);
+        relayout();
+        later(opts.panelRetryMs ?? 400);
+    }
+    /** A panel that opens while the card is held would sit under it: the card comes down as soon as it is seen. */
     const watchPanel = (c) => {
         if (c.panelTimer) timers.clear(c.panelTimer);
         c.panelTimer = timers.set(() => {
             if (c !== current || c.leaving) return;
-            if (panelOpen()) { depart(); return; }
+            if (panelOpen()) { requeue(c); return; }
             watchPanel(c);
         }, opts.panelWatchMs ?? 150);
     };
+    /** The hold ran out. A panel opened since the last look cut it short, unless the lane had already dropped the card. */
+    function holdOver() {
+        const c = current;
+        if (!c || c.leaving) return;
+        if (panelOpen() && !checkYield(c)) { requeue(c); return; }
+        depart();
+    }
+    function stopHold(c) {
+        if (c.holdTimer) timers.clear(c.holdTimer);
+        if (c.shortTimer) timers.clear(c.shortTimer);
+        c.holdTimer = c.shortTimer = null;
+    }
+    /** The card's lines of text as laid out (the pips are not text); 0 where nothing is laid out. */
+    function textLines(el) {
+        let n = 0;
+        for (const part of Array.from(el.querySelector('.clue-popup-text')?.children || [])) {
+            if (part.classList.contains('clue-popup-pips') || !(part.offsetHeight > 0)) continue;
+            const lh = parseFloat(w.getComputedStyle?.(part)?.lineHeight);
+            n += lh > 0 ? Math.max(1, Math.round(part.offsetHeight / lh)) : 1;
+        }
+        return n;
+    }
+    /** (Re)start a card's hold: the full one, cut to the short one as soon as that has passed with a card waiting. */
+    function arm(c) {
+        stopHold(c);
+        c.due = false;
+        const extra = textLines(c.el) >= LONG_CARD_LINES ? LONG_EXTRA_MS : 0;
+        c.holdTimer = timers.set(holdOver, hold + extra);
+        if (queuedHold >= hold) return;
+        c.shortTimer = timers.set(() => {
+            if (c !== current || c.leaving) return;
+            c.due = true;
+            if (queue.length) holdOver();
+        }, queuedHold + extra);
+    }
+    /** A waited card counts what the casebook counts now, not what it did when the clue came in. */
+    function recount(info) {
+        if (info.kind !== 'cell' || !info.fact) return info;
+        let now = null;
+        try { now = w.deductionRuntime?.clueCard?.(info.fact); } catch (e) { now = null; }
+        return now && Number(now.total) > 0 ? { ...info, total: now.total, of: now.of, told: now.told } : info;
+    }
     function next() {
         if (current || queue.length === 0) return;
         if (panelOpen()) { later(opts.panelRetryMs ?? 400); return; }
-        const info = queue.shift();
+        const info = recount(queue.shift());
         const el = build(info);
         layer().appendChild(el);
         // Hidden until the HUD lanes place it (data-lane set), so it never paints at the CSS fallback spot
         if (w.__hudLanesStarted?.relayout) { const L = layer(); if (!L.dataset.lane) L.style.visibility = 'hidden'; }
         relayout();
         current = { el, info, leaving: false, holdTimer: null };
-        current.holdTimer = timers.set(depart, hold);
+        arm(current);
         watchYield(current);
         watchPanel(current);
     }
@@ -290,23 +454,33 @@ export function startCluePopup(doc = document, w = window, opts = {}) {
         // The same person's cards merge: into the card on screen while it is held, else into one waiting
         const same = (a, b) => a && b && a.kind === 'cell' && b.kind === 'cell' && a.suspect === b.suspect;
         if (current && !current.leaving && same(current.info, info)) {
-            current.info = { ...current.info, ...info, total: Math.max(Number(current.info.total) || 0, Number(info.total) || 0) };
+            current.info = { ...current.info, ...info, icon: info.icon, from: info.from, told: info.told, total: Number(info.total) || Number(current.info.total) || 0 };
             current.el.querySelector('.clue-popup-title').textContent = info.title || '';
+            current.el.querySelector('.clue-popup-kind').textContent = headingOf(current.info);
+            current.el.classList.toggle('clue-popup-told', toldOf(current.info));
+            setFrom(current.el, current.info);
             paint(current.el, current.info, true);
+            setPicture(current.el, current.info); // the picture follows the title to the newest clue
             relayout(); // a longer title may rewrap and grow the card: the toasts below move with it
-            if (current.holdTimer) timers.clear(current.holdTimer);
-            current.holdTimer = timers.set(depart, hold);
+            arm(current);
             watchYield(current);
             return true;
         }
         const waiting = queue.find((q) => same(q, info));
         if (waiting) {
-            waiting.total = Math.max(Number(waiting.total) || 0, Number(info.total) || 0);
+            waiting.total = Number(info.total) || Number(waiting.total) || 0;
+            if (info.of) waiting.of = info.of;
             waiting.title = info.title;
+            waiting.icon = info.icon;
+            waiting.from = info.from;
+            waiting.told = info.told;
+            if (info.fact) waiting.fact = info.fact;
             return true;
         }
         queue.push(info);
         next();
+        // one more waiting now: a card already past its short hold leaves at once
+        if (current?.due && queue.length && !current.leaving) holdOver();
         return true;
     }
 
