@@ -51,16 +51,16 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 ### T3 Phone calls to suspects
 - **Does**: ring a suspect and trick them in a short chat that uses what the player found online.
 - **Use / skip**: suits the Con Artist. The player must be out of the person's sight, and the person is seen answering.
-- **Rules**: owner asked for a plan first (1 Jan 16:52). No build until the owner picks slices. Quick, human, not a long conversation (1 Jan 16:55).
+- **Rules**: approved with all its features (1 Jan, evening). Quick, human, not a long conversation. A failed call never closes anything. Who falls for it is fixed and says nothing about guilt. Any role can call. A call gives notes and codes, not facts that count for the case.
 - **Set**: none yet. Plan in SE1's `PHONE_CALL_PLAN.md`.
-- **Status**: being planned.
+- **Status**: approved (1 Jan), being built by SE1.
 
 ### T4 People reading email
 - **Does**: people check and answer email as one of their needs, as they already do with FriendFace.
 - **Use / skip**: would time phishing replies to the person's day.
 - **Rules**: plan beside T3; replies never slower than today (1 Jan 17:02). They read on their phone or their PC; a muffled buzz, unlike the player's own phone, can bring a faster reply; they use the phone pose to read and answer (1 Jan, evening). The buzz and the timing are the same for everyone.
 - **Set**: none yet.
-- **Status**: being planned.
+- **Status**: approved (1 Jan), built after the first calls.
 
 ---
 
@@ -160,9 +160,9 @@ Setting names are in ACCESS under each id. One line each; the ids match `coverag
 ### A18b Finding your own way up to admin
 - **Does**: look round a machine, spot a believable mistake, and become admin on it.
 - **Use / skip**: not every machine (1 Jan 16:55). Admin opens what is stored on that one machine, never every suspect's account.
-- **Rules**: owner's idea (1 Jan 17:10): a staff-only machine, where admin opens staff records and the player takes one clue of their choice, through the same choice as suspect chat. The path to admin works like the path to a vulnerability, in both the friendly view and the console: find, test, pick the attack that fits, run (1 Jan, evening). Plan only.
+- **Rules**: owner's idea (1 Jan 17:10): a staff-only machine, where admin opens staff records and the player takes one clue of their choice, through the same choice as suspect chat. The path to admin works like the path to a vulnerability, in both the friendly view and the console: find, test, pick the attack that fits, run (1 Jan, evening). Approved (1 Jan, evening): the copied record is firm; one pick per staff machine and at most two such machines a mission; a cost only if the mission sets one; a destroyed clue stays lost; the player finds the mistake, then Mythos may test and attack.
 - **Set**: none yet. HACK2's plan; approved work A7.
-- **Status**: being planned. No build until the owner picks parts.
+- **Status**: approved (1 Jan), being built by HACK2.
 
 ---
 
@@ -304,7 +304,7 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 - **Status**: on main.
 
 ### M7 No Mythos on a machine already taken
-- **Rules**: the orchestrator's ruling, 1 Jan 09:53 (the owner hasn't been asked): once the player has a session on a machine, Mythos isn't offered there, even if admin is still to be won. The player finishes by hand. It replaces earlier notes that said otherwise. Stepping up to admin (A18b) is a separate goal: whether Mythos may help there, once the player has found the mistake, is a question for the owner.
+- **Rules**: the orchestrator's ruling, 1 Jan 09:53 (the owner hasn't been asked): once the player has a session on a machine, Mythos isn't offered there, even if admin is still to be won. The player finishes by hand. It replaces earlier notes that said otherwise. Stepping up to admin (A18b) is a separate goal: once the player has found the mistake, Mythos may help there (1 Jan, evening).
 - **Status**: check the code on main before relying on it.
 
 ### M8 Aimed at a person
@@ -323,10 +323,10 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 ### M10 Clues from Mythos are hearsay
 - **Does**: a clue Mythos gets directly counts as hearsay, marked unconfirmed.
 - **Rules**: owner, 1 Jan ~15:10: one in five is wrong; the first is always right; all its other advice is always right. Checking the clue another way settles it. No second route is required for such clues (15:11). No scoring change approved.
-- **Status**: not settled: don't use yet. Approved, but waits for the early-catch answer (M11).
+- **Status**: approved, being built (HACK1). Don't use until it's on main.
 
 ### M11 Early-catch reward and clues from compromised accounts
-- **Rules**: whether Mythos-only clues count towards the early unmasking reward before they're confirmed is put to the owner, unanswered (approved work Q4). How Mythos reads clues from a compromised account is a separate plan (HACK1), built after M10.
+- **Rules**: clues that only came from Mythos don't count towards the early unmasking reward until the player confirms them another way (1 Jan, evening). How Mythos reads clues from a compromised account is a separate plan (HACK1), built after M10.
 - **Status**: being planned. Don't use yet.
 
 ---
