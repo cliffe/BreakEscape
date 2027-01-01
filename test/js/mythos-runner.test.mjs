@@ -62,14 +62,14 @@ test('a cast opens the console at the machine: every line from the template list
     assert.equal(uses(h).length, 2);
     assert.deepEqual(said(h), [
         '1 vulnerability. 3 of your attacks fit. Starting with the closest match.',
-        'Up to 1760 tokens.',
+        'Up to 1260 tokens.',
         'Trying Attack 1. The version matches.',
         MYTHOS_LINES.wrongPick,
         'Trying Attack 2. The version matches.',
         "I'm in. Session open on Web gateway.",
-        'Spent 1340 tokens. 10660 left.'
+        'Spent 840 tokens. 11160 left.'
     ]);
-    assert.equal(left(settingsOf(h)), 12000 - 500 - 2 * 420);
+    assert.equal(left(settingsOf(h)), 12000 - 2 * 420);
     // Each attack printed its own command line, through the scene's own path
     const echoes = logFor(h.view().footholdId).lines.filter(l => l[0]?.cls === 'prompt');
     assert.ok(echoes.length >= 2, 'the command lines are printed');
@@ -81,7 +81,7 @@ test('a cast opens the console at the machine: every line from the template list
 
 test('tokens running out part-way: it stops before the attack it cannot pay for, never below zero', async () => {
     const { b } = body(5);
-    const h = await cast(b, { assistant: SETTINGS({ tokens: 500 + 2 * 420 + 100 }) });
+    const h = await cast(b, { assistant: SETTINGS({ tokens: 2 * 420 + 100 }) });
     await step(h, WRONG);
     await step(h, WRONG);
     await step(h, WRONG);
@@ -94,9 +94,9 @@ test('tokens running out part-way: it stops before the attack it cannot pay for,
 
 test('too few tokens to begin: nothing is sent, nothing spent', async () => {
     const { b } = body(3);
-    const h = await cast(b, { assistant: SETTINGS({ tokens: 900 }) });
+    const h = await cast(b, { assistant: SETTINGS({ tokens: 400 }) });
     assert.equal(sent(h).length, 0);
-    assert.equal(left(settingsOf(h)), 900);
+    assert.equal(left(settingsOf(h)), 400);
     assert.deepEqual(said(h), [`Out of ${NAME} tokens. Your attacks still work: pick one and press Run.`]);
     h.end();
 });
@@ -110,7 +110,7 @@ test('Stop: the attack already out gets its answer, nothing after it', async () 
     await step(h, WRONG);
     assert.equal(uses(h).length, 2);
     assert.equal(said(h).at(-2), 'Stopped. Tried 2.');
-    assert.equal(left(settingsOf(h)), 12000 - 500 - 2 * 420);
+    assert.equal(left(settingsOf(h)), 12000 - 2 * 420);
     h.end();
 });
 
@@ -123,7 +123,7 @@ test('closing part-way sends nothing more', async () => {
     await step(h, WRONG);
     assert.equal(uses(h).length, 1);
     // The one that was out reached the server and is paid for
-    assert.equal(left(settings), 12000 - 500 - 420);
+    assert.equal(left(settings), 12000 - 420);
 });
 
 test('a refused run stops it, and is paid for (it reached the server)', async () => {
@@ -133,7 +133,7 @@ test('a refused run stops it, and is paid for (it reached the server)', async ()
     await step(h, WRONG);
     assert.equal(uses(h).length, 1);
     assert.equal(said(h).at(-2), MYTHOS_LINES.refused);
-    assert.equal(left(settingsOf(h)), 12000 - 920);
+    assert.equal(left(settingsOf(h)), 12000 - 420);
     h.end();
 });
 
@@ -196,7 +196,7 @@ test('tokens kept in the mission\'s global survive a reload (read back from the 
     await step(h, WRONG);
     await step(h, WIN);
     const saved = window.gameState.globalVariables.assistant_tokens;
-    assert.equal(saved, 12000 - 500 - 2 * 420);
+    assert.equal(saved, 12000 - 2 * 420);
     h.end();
     forgetAssistantMemory();
     // A reload: a fresh page, the globals restored from the save
@@ -207,7 +207,7 @@ test('tokens kept in the mission\'s global survive a reload (read back from the 
     await step(again, WRONG);
     await step(again, WRONG);
     await step(again, WRONG);
-    assert.equal(window.gameState.globalVariables.assistant_tokens, saved - 500 - 3 * 420);
+    assert.equal(window.gameState.globalVariables.assistant_tokens, saved - 3 * 420);
     again.end();
 });
 

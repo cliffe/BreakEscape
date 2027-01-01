@@ -1084,3 +1084,20 @@
         transition: none;
     }
 }
+
+/* The assistant's "?" (what it is): a square touch target beside its button */
+.nv-hail-what {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    flex: 0 0 40px;
+    padding: 0;
+    border: 2px solid currentColor;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.nv-hail-what[aria-expanded="true"],
+.nv-hail-what:focus-visible { outline: 2px solid #b26bff; }

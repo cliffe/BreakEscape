@@ -35,6 +35,7 @@ import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks } from './attack-order.js';
 import { hailMaryRuns } from './hail-mary.js';
 import { MYTHOS_LINES, fillLine, largestCost, canStart } from './mythos.js';
+import { owesLooking } from './hail-runner.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
@@ -411,14 +412,15 @@ export class MapRenderer extends PanelsRenderer {
         const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
         const runs = offered ? hailMaryRuns(this.view, row, { workedBy: this.scene.workedBy }).length : 0;
-        const paid = canStart(a.tokens);
+        const owes = owesLooking(a, row.id, row);
+        const paid = canStart(a.tokens, { looking: owes });
         // The assistant does the looking itself, so any live machine can be handed to it
         const ready = running || (offered && paid);
         const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine('out', { name: a.name }) : '');
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
-            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${runs > 0 && !running ? largestCost(runs) : ''}"></span>`
+            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${runs > 0 && !running ? largestCost(runs, { started: !owes }) : ''}"></span>`
                 + '<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false">?</button>'
                 + '<span class="nv-hail-about" data-assistant-about hidden></span>' : '');
         if (!offered && !running) return { button: '', lines };

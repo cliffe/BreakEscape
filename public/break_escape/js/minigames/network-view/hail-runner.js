@@ -46,8 +46,30 @@ export function assistantWallet(settings) {
     };
 }
 
+// Machines whose looking has been paid for, kept for this game in this browser (and in memory)
+const PAID = new Set();
+const paidKey = (settings, hostId) => `mythos-looked:${(typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || ''}:${settings.name}:${hostId}`;
+const stored = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId ? window.localStorage : null);
+function lookedPaid(settings, hostId) {
+    const k = paidKey(settings, hostId);
+    try { return PAID.has(k) || stored()?.getItem(k) === '1'; } catch (e) { return false; }
+}
+function markPaid(settings, hostId) {
+    const k = paidKey(settings, hostId);
+    PAID.add(k);
+    try { stored()?.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
+}
+
+/** Whether a run on this machine would have the 500 to pay: not paid before, and something left to look at. */
+export function owesLooking(settings, hostId, row) {
+    if (!settings || lookedPaid(settings, hostId)) return false;
+    return !(row && row.scanned === true
+        && rowServices(row).every(s => rowFindings(row, s.name).length)
+        && rowFindings(row).every(f => f.status !== 'unconfirmed'));
+}
+
 /** For tests: forget the in-memory counts. */
-export function forgetAssistantMemory() { MEMORY.clear(); }
+export function forgetAssistantMemory() { MEMORY.clear(); PAID.clear(); }
 
 // A cast waiting for the view it opens: { footholdId, hostId }, taken once by the view's starter
 let queuedCast = null;
@@ -109,7 +131,11 @@ async function findAndScan(scene, rowId, h, spend) {
     while (!rowNow()) {
         if (h.stopped || gone()) return { why: 'stopped' };
         const sweep = scene.currentOffers().find(o => o.action === 'sweep' && !tried.has(o.target));
-        if (!sweep) { say(scene, 'notFound', { machine: 'That machine' }); return { why: 'absent' }; }
+        if (!sweep) {
+            if (scene.castOthers?.length) say(scene, 'elsewhere');
+            else say(scene, 'notFound', { machine: 'That machine' });
+            return { why: 'absent' };
+        }
         tried.add(sweep.target);
         const block = scene.networkBlocks?.().find(b => b.id === sweep.target);
         say(scene, 'sweep', { network: block?.name || scene.view?.network?.name || sweep.target });
@@ -193,10 +219,16 @@ export async function runHail(scene, rowId) {
     const assistant = scene.assistant || null;
     if (!(assistant || scene.hailMary) || scene.hail?.running || gone()) return null;
     const wallet = assistant ? (scene.mythosWallet ??= assistantWallet(assistant)) : null;
-    let started = false;
     let spent = 0;
+    const rowAtStart = scene.allRows().find(r => r.id === rowId) || null;
     const spend = {
-        start() { if (!started && wallet) { started = true; spent += TOKEN_COSTS.start; wallet.charge(TOKEN_COSTS.start); } },
+        // The looking, once per machine: called only after a looking request reached the server
+        start() {
+            if (!wallet || lookedPaid(assistant, rowId)) return;
+            markPaid(assistant, rowId);
+            spent += TOKEN_COSTS.start;
+            wallet.charge(TOKEN_COSTS.start);
+        },
         attack() { if (wallet) { spent += TOKEN_COSTS.attack; wallet.charge(TOKEN_COSTS.attack); } }
     };
     // Vulnerabilities refused for a need the view did not yet show
@@ -207,7 +239,15 @@ export async function runHail(scene, rowId) {
         return hailMaryRuns(scene.view, row, { workedBy: scene.workedBy }).filter(r => !skip.has(r.findingId));
     };
     const key = (r) => JSON.stringify([r.findingId, r.attackId]);
-    if (assistant && !canStart(wallet.left())) {
+    // Already in comes before the tokens: there is nothing to buy
+    if (assistant && rowAtStart?.session) {
+        const vars = { machine: machineName(rowAtStart) };
+        scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine('already', vars) };
+        say(scene, 'already', vars);
+        scene.redraw();
+        return 'already';
+    }
+    if (assistant && !canStart(wallet.left(), { looking: owesLooking(assistant, rowId, rowAtStart) })) {
         scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine('out', { name: assistant.name }) };
         say(scene, 'out');
         scene.redraw();
@@ -233,14 +273,15 @@ export async function runHail(scene, rowId) {
                 saySkipped(scene, row, queue);
                 if (!queue.length) {
                     const key = findings.length ? 'noneLeft' : 'nothingFound';
-                    const vars = { machine: machineName(row), findings: `${findings.length} ${findings.length === 1 ? 'finding' : 'findings'}` };
+                    const services = rowServices(row).map(s => s.label).join(', ') || 'the services';
+                    const vars = { services, machine: machineName(row), findings: `${findings.length} ${findings.length === 1 ? 'finding' : 'findings'}` };
                     say(scene, key, vars);
                     ending = fillLine(key, vars);
                     why = 'none';
                 } else {
                     const open = findings.filter(f => queue.some(r => r.findingId === f.id)).length;
                     say(scene, 'plan', { vulns: vulnsWord(open), fits: fitsWord(queue.length) });
-                    say(scene, 'largest', { tokens: largestCost(queue.length, { started }) });
+                    say(scene, 'largest', { tokens: largestCost(queue.length, { started: true }) });
                 }
             }
         }
@@ -250,7 +291,7 @@ export async function runHail(scene, rowId) {
             queue = queue.filter(r => open.has(key(r)));
             const next = queue.shift();
             if (!next) { why = 'end'; break; }
-            if (assistant && !canAttack(wallet.left(), { started })) { why = 'out'; break; }
+            if (assistant && !canAttack(wallet.left())) { why = 'out'; break; }
             const offer = scene.currentOffers().find(o => o.action === 'use'
                 && o.ids?.findingId === next.findingId && o.ids?.techniqueId === next.attackId);
             if (!offer) continue;
@@ -261,7 +302,7 @@ export async function runHail(scene, rowId) {
             scene.redraw();
             const out = await scene.dispatch(offer, undefined, { halted: () => h.stopped || gone() });
             if (!out?.sent) h.tried -= 1;
-            if (assistant && reached(out)) { spend.start(); spend.attack(); }
+            if (assistant && reached(out)) spend.attack();
             if (out?.answer?.reason === 'need_unmet') skip.add(next.findingId);
             why = stopReason(out, { stopped: h.stopped, last: !queue.length });
             if (why === 'won') wonOn = next.findingId;

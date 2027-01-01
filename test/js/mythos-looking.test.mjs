@@ -115,7 +115,7 @@ test('a false positive and a fixed finding are said and skipped', async () => {
     assert.ok(!sent(h).includes('technique'));
     assert.ok(said(h).includes('f1 is a false positive. Skipping it.'), said(h).join('\n'));
     assert.ok(said(h).includes('f2 has been fixed. Skipping it.'));
-    assert.match(said(h).at(-2), /^2 findings on .*, none left to attack\. No attack run\.$/);
+    assert.match(said(h).at(-2), /^Checked .* on .*: 2 findings, none left to attack\. No attack run\.$/);
     h.end();
 });
 

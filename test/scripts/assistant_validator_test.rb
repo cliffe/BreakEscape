@@ -40,6 +40,24 @@ class AssistantValidatorTest < Minitest::Test
     assert_match(/WARNING.*wins/, out.join)
   end
 
+  def test_a_server_owned_tokens_global_is_an_error
+    json = scenario(assistant: { 'tokensGlobal' => 't' }, globals: { 't' => 900 })
+    json['heldItemGlobals'] = { 't' => {} }
+    assert_match(/ERROR.*only the server may write/, check_assistant(json).join)
+  end
+
+  def test_a_role_starting_the_tokens_is_fine
+    json = scenario(assistant: { 'tokensGlobal' => 't' }, globals: { 't' => 900 })
+    json['playerRoles'] = [ { 'id' => 'a', 'startGlobals' => { 't' => 5000 } } ]
+    assert_empty check_assistant(json)
+  end
+
+  def test_hail_mary_without_an_assistant_is_a_warning
+    json = scenario
+    json['networkView'] = { 'hailMary' => true }
+    assert_match(/WARNING.*not available/, check_assistant(json).join)
+  end
+
   def test_network_host_must_name_a_host
     [ 'nope', '', 7, nil ].each do |value|
       out = check_assistant(scenario(objects: [ { 'networkHost' => value } ]))

@@ -53,7 +53,7 @@ test('hailMary alone gives the friendly view no button (it turns on the console 
 test('the button shows the tokens, the most it can cost and a "?" help, all as text', async () => {
     const h = await open(body(3));
     assert.equal(q(h, HAIL).textContent, 'Mythos');
-    assert.equal(q(h, '[data-panel-host="web"] .nv-hail-meter').textContent, '12000 tokens Up to 1760 tokens.');
+    assert.equal(q(h, '[data-panel-host="web"] .nv-hail-meter').textContent, '12000 tokens Up to 1260 tokens.');
     const about = q(h, '[data-panel-host="web"] [data-assistant-about]');
     assert.ok(about.hidden);
     await click(h, '[data-panel-host="web"] [data-assistant-help]');
@@ -165,31 +165,32 @@ test('an unmet need refused by the server leaves that weak spot out and goes on 
     h.end();
 });
 
-test('nothing ready: the button is disabled and says why', async () => {
+test('nothing ready: pressing says none is left, sends no attack and spends nothing', async () => {
     const h = await open(body(3, { needs: [{ kind: 'fact', label: 'key', met: false }] }));
-    assert.ok(q(h, HAIL).disabled);
-    assert.equal(statusText(h), 'No attack you have is ready for this machine.');
+    await click(h, HAIL);
+    await tick();
+    assert.equal(uses(h).length, 0);
+    assert.match(statusText(h), /^Checked .*, none left to attack\. No attack run\.$/);
+    assert.equal(h.view().assistant.tokens, 12000);
     h.end();
 });
 
+// A tested machine, so attacks only (the checks and confirms are mythos-looking.test.mjs's)
 test('sends exactly the requests that pressing Run on each by hand sends', async () => {
     const answers = [WRONG, WRONG, WRONG];
-    const auto = await open(body(3, { status: 'unconfirmed' }));
-    const tested = { success: true, finding: { ...body().footholds[0].hosts[0].findings[0], status: 'confirmed' } };
+    const auto = await open(body(3));
     await click(auto, HAIL);
-    await step(auto, tested);
     for (const a of answers) await step(auto, a);
     const sent = auto.calls.filter(c => c[0] !== 'network');
     auto.end();
 
-    const hand = await open(body(3, { status: 'unconfirmed' }));
+    const hand = await open(body(3));
     for (let i = 1; i <= 3; i++) {
         await click(hand, `[data-finding="f1"] [data-technique="a${i}"] [data-action="select-technique"]`);
         await click(hand, '[data-panel-host="web"] .nv-run');
-        if (i === 1) await step(hand, tested);
         await step(hand, WRONG);
     }
     assert.deepEqual(sent, hand.calls.filter(c => c[0] !== 'network'));
-    assert.equal(sent.length, 4);
+    assert.equal(sent.length, 3);
     hand.end();
 });

@@ -20,7 +20,7 @@
  */
 
 import { assistantSettings, canStart } from '../minigames/network-view/mythos.js';
-import { assistantWallet, queueCast } from '../minigames/network-view/hail-runner.js';
+import { assistantWallet, queueCast, owesLooking } from '../minigames/network-view/hail-runner.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 const settings = () => assistantSettings(win().gameScenario?.networkView?.assistant);
@@ -45,6 +45,9 @@ function viewRows(view) {
 const canSweep = (view) => (Array.isArray(view?.networks) ? view.networks : [])
     .some(b => b && b.route !== 'down' && b.swept === false);
 
+/** The design's limit on working out the reach: an answer later than this counts as none. */
+export const REACH_LIMIT_MS = 1500;
+
 /** Whether the player can reach this machine through a link they hold. Spends nothing. */
 export async function mythosReach(hostId) {
     const s = settings();
@@ -52,30 +55,41 @@ export async function mythosReach(hostId) {
     if (!s || typeof hostId !== 'string' || !hostId || typeof links?.list !== 'function' || typeof links.view !== 'function') {
         return { ok: false, reason: 'no_route' };
     }
-    const enough = () => canStart(assistantWallet(s).left());
-    let unseenAt = null;
-    for (const f of links.list()) {
-        let answer = null;
-        try { answer = await links.view(f.id); } catch (e) { answer = null; }
+    const enough = (row) => canStart(assistantWallet(s).left(), { looking: owesLooking(s, hostId, row) });
+    let timer = null;
+    const late = new Promise(resolve => { timer = setTimeout(() => resolve(null), links.reachLimitMs ?? REACH_LIMIT_MS); });
+    const within = (p) => Promise.race([Promise.resolve(p).catch(() => null), late]);
+    let answers;
+    try {
+        // One sync for them all, then every link's view together
+        await within(links.sync?.());
+        const held = links.list();
+        answers = await Promise.all(held.map(async f => ({ id: f.id, answer: await within(links.view(f.id, { sync: false })) })));
+    } finally {
+        clearTimeout(timer);
+    }
+    const unseen = [];
+    for (const { id, answer } of answers) {
         if (!answer?.ok) continue;
         const row = viewRows(answer.view).find(r => r.id === hostId);
         if (row) {
             // A machine already broken into opens as usual and costs nothing, so tokens do not matter
-            if (row.session || enough()) return { ok: true, footholdId: f.id };
-            return { ok: false, reason: 'no_tokens' };
+            if (row.session) return { ok: true, footholdId: id, session: true };
+            return enough(row) ? { ok: true, footholdId: id } : { ok: false, reason: 'no_tokens' };
         }
-        if (!unseenAt && canSweep(answer.view)) unseenAt = f.id;
+        if (canSweep(answer.view)) unseen.push(id);
     }
-    if (!unseenAt) return { ok: false, reason: 'no_route' };
-    return enough() ? { ok: true, footholdId: unseenAt, unseen: true } : { ok: false, reason: 'no_tokens' };
+    if (!unseen.length) return { ok: false, reason: 'no_route' };
+    const [footholdId, ...others] = unseen;
+    return enough(null) ? { ok: true, footholdId, unseen: true, ...(others.length ? { others } : {}) } : { ok: false, reason: 'no_tokens' };
 }
 
 /** Open the network view in the full console at this machine, and start the run there. */
-export async function mythosOpen({ hostId, footholdId } = {}) {
+export async function mythosOpen({ hostId, footholdId, others = [] } = {}) {
     const links = win().networkLinks;
     if (!settings() || typeof hostId !== 'string' || !hostId || typeof footholdId !== 'string' || !footholdId) return false;
     if (typeof links?.open !== 'function' || !links.get?.(footholdId)) return false;
-    queueCast({ footholdId, hostId });
+    queueCast({ footholdId, hostId, others });
     links.open(footholdId);
     // A view that did not open leaves no cast waiting for the next one
     queueCast(null);

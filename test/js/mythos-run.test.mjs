@@ -68,7 +68,7 @@ test('reach: an unswept network the player holds may hold it', async () => {
 
 test('reach: a machine already broken into is in reach with no tokens', async () => {
     await page(body({ session: { pcId: 'web', via: 'technique' } }), { tokens: 0 });
-    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a' });
+    assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'jack_a', session: true });
 });
 
 test('open: the full console at that machine, running; the saved choice of view is unchanged', async () => {

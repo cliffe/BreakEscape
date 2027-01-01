@@ -3,6 +3,7 @@
 # The hacking assistant: `networkView.assistant` and the room-object field `networkHost`. One entry
 # point, check_assistant, called by scripts/validate_scenario.rb. The shape is the schema's job.
 require_relative '../lib/break_escape/network_model'
+require_relative 'server_owned_globals'
 
 def check_assistant(json_data)
   return [] unless json_data.is_a?(Hash)
@@ -27,6 +28,13 @@ def check_assistant(json_data)
     elsif setting.key?('tokens') && setting['tokens'] != globals[name]
       warn.call("tokens is #{setting['tokens']} but tokensGlobal '#{name}' starts at #{globals[name]}, which wins")
     end
+    if name.is_a?(String) && globals.key?(name) && scenario_server_owned_globals(json_data).include?(name)
+      err.call("tokensGlobal '#{name}' is one only the server may write, so spent tokens would not be saved " \
+               "and a reload would refill them; give the assistant a global of its own")
+    end
+  elsif view.is_a?(Hash) && view['hailMary'] == true
+    warn.call("'networkView.hailMary' does nothing yet (the console command is not available); " \
+              "set networkView.assistant for the button")
   end
 
   objects = nm.room_objects(json_data)

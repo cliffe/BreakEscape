@@ -277,6 +277,9 @@ export class NetworkLinks {
     /** The last GET /network entry fetched for this foothold, or null. */
     lastView(footholdId) { return this.views.get(footholdId) ?? null; }
 
+    /** Send the latest globals first, waiting no longer than a view would. */
+    sync() { return syncBeforeFetch({ waitMs: this.viewSyncWaitMs ?? VIEW_SYNC_WAIT_MS }); }
+
     /**
      * GET /network for one foothold. Resolves
      *   { ok: true, view }                 the entry { id, via, name, network, hosts }

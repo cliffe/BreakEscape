@@ -16,7 +16,8 @@ export const MOVED_PX = 8;
 export const MYTHOS_ROOM_LINES = Object.freeze({
     noRoute: "{name} can't reach it. Get onto its network first.",
     noTokens: 'Out of {name} tokens. You can still attack it yourself.',
-    notDevice: 'Nothing there for {name} to talk to.'
+    notDevice: 'Nothing there for {name} to talk to.',
+    notNow: 'Not now: {name} cannot be cast in the middle of this.'
 });
 export const line = (key, name) => MYTHOS_ROOM_LINES[key].split('{name}').join(name);
 
@@ -58,6 +59,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
 
     /** Rooms load and things change while armed: asked again each tick. */
     function syncOutlines() {
+        // A knock-out or another screen opening puts it away, with nothing spent
+        if (armed && (ko() || inPanel())) { handle.disarm(); return; }
         const want = armed ? new Set(allObjects().filter(isCastable)) : new Set();
         for (const obj of [...outlines.keys()]) if (!want.has(obj)) unoutline(obj);
         for (const obj of want) {
@@ -114,7 +117,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         if (casting) return;
         const cfg = api.mythosConfig();
         const player = w.player;
-        if (!cfg || !player || interrupted() || isGone(obj)) return;
+        if (!cfg || !player || isGone(obj)) return;
+        if (interrupted()) { say('notNow'); return; }
         const from = { x: player.x, y: player.y };
         const mine = casting = { cancelled: false };
         const off = () => mine.cancelled || interrupted()
@@ -142,7 +146,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             armed = false;   // one cast, then back to the hand (not disarm(): this cast goes on)
             changed();
             if (!reach?.ok) { say(reach?.reason === 'no_tokens' ? 'noTokens' : 'noRoute'); return; }
-            try { await api.mythosOpen({ hostId, footholdId: reach.footholdId }); }
+            // Already broken into: the device opens as it usually would
+            if (reach.session && w.handleObjectInteraction) { w.handleObjectInteraction(obj); return; }
+            try { await api.mythosOpen({ hostId, footholdId: reach.footholdId, ...(reach.others ? { others: reach.others } : {}) }); }
             catch (e) { console.warn('[mythos] open failed', e); }
         } finally {
             if (casting === mine) casting = null;
@@ -150,9 +156,17 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         }
     }
 
+    /** In reach: any walk ends where the player is, and the cast goes ahead. */
+    function castHere(obj) {
+        pending = null;
+        w.__clearPendingTapUse?.();
+        w.stopPlayerWalk?.();
+        cast(obj);
+    }
+
     /** Cast now if in reach, else walk there as a tap on it would (the arrival casts). */
     function aim(obj, { walk, inReach }) {
-        if (inReach(obj)) { cast(obj); return; }
+        if (inReach(obj)) { castHere(obj); return; }
         pending = obj;
         if (walk(obj) === false) pending = null;
     }
@@ -206,7 +220,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             const obj = near.includes(best?.target) ? best.target : near[0];
             if (obj) {
                 if (held(obj)) { handle.disarm(); return false; }
-                cast(obj);
+                castHere(obj);
                 return true;
             }
             if (!best || best.kind === 'door') return false;

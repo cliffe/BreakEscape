@@ -95,7 +95,7 @@ import {
 } from './view-texts.js';
 import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
-import { hailPress, stopHail, hailClear, runHail, takeCast, assistantWallet } from './hail-runner.js';
+import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistantWallet } from './hail-runner.js';
 import { assistantSettings } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine } from './terminal-format.js';
@@ -1272,7 +1272,17 @@ export class NetworkViewMinigame extends MinigameScene {
         this._castStarted = true;
         this.openMachine = target;
         if (this.mounted === 'gui') this.renderer.chosen = target;
-        this.castRun = this.runHail(target);
+        this.castOthers = Array.isArray(this.params?.castOthers) ? this.params.castOthers : [];
+        this.castRun = this.runHail(target).then(why => { if (why === 'absent') this.castOnNext(target); return why; });
+    }
+
+    /** The machine was not behind this link: the cast goes on at the next one the player holds. */
+    castOnNext(target) {
+        const [footholdId, ...others] = this.castOthers;
+        if (!footholdId || this._reported || this._ending || !this.gameState?.isActive) return;
+        queueCast({ footholdId, hostId: target, others });
+        window.networkLinks?.open?.(footholdId);
+        queueCast(null);
     }
 
     /** A Run the guard turned away (no request for the attack went out): said in the log and on the screen, with what to do. */
@@ -1596,7 +1606,7 @@ export function startNetworkViewMinigame(footholdId, { message = null, unplugJac
         skin: cast ? 'cli' : startingSkin(),
         hailMary: window.gameScenario?.networkView?.hailMary === true,
         assistant: window.gameScenario?.networkView?.assistant ?? null,
-        ...(cast ? { castTarget: cast.hostId } : {})
+        ...(cast ? { castTarget: cast.hostId, castOthers: cast.others ?? [] } : {})
     });
 }
 

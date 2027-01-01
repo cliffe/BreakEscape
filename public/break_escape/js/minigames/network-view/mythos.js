@@ -7,8 +7,9 @@
  * every fixed line it says. Nothing here is generated: each line is a template written in advance.
  *
  * Tokens: the most a run can cost is shown before a press; only what is used is charged, after it
- * is used. START covers the sweep, scan, checks and tests of one machine, charged once, when the first
- * request about that machine reaches the server; ATTACK is charged for each attack whose request
+ * is used. START covers the looking (sweep, scan, checks, tests), charged once per machine, when the first
+ * looking request about it reaches the server; a machine already looked over costs only its attacks.
+ * ATTACK is charged for each attack whose request
  * reached it. A run that never reached the server costs nothing, and the count never goes below 0.
  */
 
@@ -58,8 +59,9 @@ export function largestCost(attacks, { started = false } = {}) {
     return (started ? 0 : TOKEN_COSTS.start) + n * TOKEN_COSTS.attack;
 }
 
-/** Enough to begin a run: the start and one attack. */
-export const canStart = (left) => (count(left) ?? 0) >= TOKEN_COSTS.start + TOKEN_COSTS.attack;
+/** Enough to begin a run: one attack, and the start when the machine still has to be looked over. */
+export const canStart = (left, { looking = true } = {}) =>
+    (count(left) ?? 0) >= (looking ? TOKEN_COSTS.start : 0) + TOKEN_COSTS.attack;
 
 /** Enough for one more attack (the start already paid). */
 export const canAttack = (left, { started = true } = {}) =>
@@ -83,8 +85,9 @@ export const MYTHOS_LINES = Object.freeze({
     needs: '{finding} cannot be attacked yet. {need}',
     used: '{finding} has already been used.',
     noAttack: 'You hold no attack to run on {finding}.',
-    nothingFound: 'Checked {machine}: no vulnerability found. No attack run.',
-    noneLeft: '{findings} on {machine}, none left to attack. No attack run.',
+    nothingFound: 'Checked {services} on {machine}: no vulnerability found. No attack run.',
+    noneLeft: 'Checked {services} on {machine}: {findings}, none left to attack. No attack run.',
+    elsewhere: 'Not on this network. Trying the next one you hold.',
     stoppedLooking: 'Stopped. No attack run.',
     largest: 'Up to {tokens} tokens.',
     trying: 'Trying {attack}. The version matches.',
@@ -98,8 +101,9 @@ export const MYTHOS_LINES = Object.freeze({
     out: 'Out of {name} tokens. Your attacks still work: pick one and press Run.',
     noReach: "{name} can't reach it. Get onto its network first.",
     nothingThere: 'Nothing there for {name} to talk to.',
+    notNow: 'Not now: {name} cannot be cast in the middle of this.',
     meter: '{left} tokens',
-    help: 'A simulated AI assistant: its words are written in advance. Real ones work fast, cost money to run and can be confidently wrong, so check what they did.',
+    help: 'A simulated AI assistant: its words are written in advance. Real ones work fast, cost money to run and can be confidently wrong, so check what they did. Looking over a machine costs 500 tokens, once; after that it costs only the attacks.',
     helpButton: 'What is {name}?'
 });
 
