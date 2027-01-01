@@ -1,56 +1,193 @@
 {
   "scenario_id": "test_combat_arena",
   "scenario_name": "Test: combat arena",
-  "scenario_brief": "TEST: combat arena.\n\nA probe, not a mission. One room, four fighters in the corners, each hostile from the start and held to its post by a short leash, so each can be fought on its own: a brawler (the default style), a guarded fighter (Derek's numbers), a slugger (Kevin's numbers) and a cower (Maya's numbers). window.__test.combat.fightProbe(npcId, policy) walks to one of them and records the fight: swing opportunities, hits taken, hits taken per minute, hits landed and swings cancelled. Nothing here unlocks anything.",
-  "endGoal": "Demo only: fight the four and read the probe numbers.",
+  "scenario_brief": "TEST: combat arena.\n\nA probe, not a mission. The start room is a safe lobby with six first aid kits. Each kind of fight has its own room: Brawler (the default style), Guarded (Derek's numbers), Slugger (Kevin's numbers), Brawler pair (two default brawlers) and Cower (Maya's numbers), which is through the Brawler room. A fighter is hostile, but leashed to its post: it starts when the player walks up and gives up when the player leaves the room. window.__test.combat.fightProbe(npcId, policy) walks to a fighter in the current room and records the fight: swing opportunities, hits taken, hits taken per minute, hits landed and swings cancelled. Nothing here unlocks anything.",
+  "endGoal": "Demo only: walk into a room, fight, and heal in the lobby between fights.",
   "startRoom": "arena",
   "startPosition": { "x": 5, "y": 5 },
   "globalVariables": {},
   "rooms": {
     "arena": {
       "type": "room_office",
-      "door_sign": "Arena",
-      "connections": {},
+      "door_sign": "Arena lobby",
+      "connections": {
+        "north": "brawler_room",
+        "east": "guarded_room",
+        "south": "pair_room",
+        "west": "slugger_room"
+      },
+      "npcs": [],
+      "objects": [
+        {
+          "type": "first_aid_kit1",
+          "id": "arena_kit_1",
+          "name": "First aid kit 1",
+          "position": { "x": 2, "y": 6 },
+          "takeable": true,
+          "healAmount": 100,
+          "observations": "Take it, then use it from the inventory to heal."
+        },
+        {
+          "type": "first_aid_kit1",
+          "id": "arena_kit_2",
+          "name": "First aid kit 2",
+          "position": { "x": 3, "y": 6 },
+          "takeable": true,
+          "healAmount": 100,
+          "observations": "Take it, then use it from the inventory to heal."
+        },
+        {
+          "type": "first_aid_kit1",
+          "id": "arena_kit_3",
+          "name": "First aid kit 3",
+          "position": { "x": 4, "y": 6 },
+          "takeable": true,
+          "healAmount": 100,
+          "observations": "Take it, then use it from the inventory to heal."
+        },
+        {
+          "type": "first_aid_kit1",
+          "id": "arena_kit_4",
+          "name": "First aid kit 4",
+          "position": { "x": 5, "y": 6 },
+          "takeable": true,
+          "healAmount": 100,
+          "observations": "Take it, then use it from the inventory to heal."
+        },
+        {
+          "type": "first_aid_kit1",
+          "id": "arena_kit_5",
+          "name": "First aid kit 5",
+          "position": { "x": 6, "y": 6 },
+          "takeable": true,
+          "healAmount": 100,
+          "observations": "Take it, then use it from the inventory to heal."
+        },
+        {
+          "type": "first_aid_kit1",
+          "id": "arena_kit_6",
+          "name": "First aid kit 6",
+          "position": { "x": 7, "y": 6 },
+          "takeable": true,
+          "healAmount": 100,
+          "observations": "Take it, then use it from the inventory to heal."
+        }
+      ]
+    },
+    "brawler_room": {
+      "type": "room_office",
+      "door_sign": "Brawler",
+      "connections": { "south": "arena", "north": "cower_room" },
       "npcs": [
         {
           "id": "arena_brawler",
           "displayName": "Brawler",
           "npcType": "person",
-          "position": { "x": 2, "y": 2 },
+          "position": { "x": 4, "y": 3 },
           "spriteSheet": "female_security_guard_v2",
           "storyPath": "scenarios/ink/generic-npc.json",
           "currentKnot": "start",
-          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70 } }
-        },
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70 }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "guarded_room": {
+      "type": "room_office",
+      "door_sign": "Guarded",
+      "connections": {
+        "west": "arena"
+      },
+      "npcs": [
         {
           "id": "arena_guarded",
           "displayName": "Guarded",
           "npcType": "person",
-          "position": { "x": 7, "y": 2 },
+          "position": { "x": 7, "y": 4 },
           "spriteSheet": "derek_lawson",
           "storyPath": "scenarios/ink/generic-npc.json",
           "currentKnot": "start",
-          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70, "fightStyle": "guarded", "attackDamage": 30, "maxHP": 150, "attackCooldown": 3200 } }
-        },
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70, "fightStyle": "guarded", "attackDamage": 30, "maxHP": 150, "attackCooldown": 3200 }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "slugger_room": {
+      "type": "room_office",
+      "door_sign": "Slugger",
+      "connections": {
+        "east": "arena"
+      },
+      "npcs": [
         {
           "id": "arena_slugger",
           "displayName": "Slugger",
           "npcType": "person",
-          "position": { "x": 2, "y": 7 },
+          "position": { "x": 2, "y": 4 },
           "spriteSheet": "kevin_park",
           "storyPath": "scenarios/ink/generic-npc.json",
           "currentKnot": "start",
-          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70, "fightStyle": "slugger", "attackDamage": 30, "attackCooldown": 2600 } }
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70, "fightStyle": "slugger", "attackDamage": 30, "attackCooldown": 2600 }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "pair_room": {
+      "type": "room_office",
+      "door_sign": "Brawler pair",
+      "connections": {
+        "north": "arena"
+      },
+      "npcs": [
+        {
+          "id": "arena_pair_a",
+          "displayName": "Pair brawler A",
+          "npcType": "person",
+          "position": { "x": 3, "y": 7 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70 }
+          }
         },
+        {
+          "id": "arena_pair_b",
+          "displayName": "Pair brawler B",
+          "npcType": "person",
+          "position": { "x": 6, "y": 7 },
+          "spriteSheet": "female_security_guard_v2",
+          "storyPath": "scenarios/ink/generic-npc.json",
+          "currentKnot": "start",
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70 }
+          }
+        }
+      ],
+      "objects": []
+    },
+    "cower_room": {
+      "type": "room_office",
+      "door_sign": "Cower",
+      "connections": { "south": "brawler_room" },
+      "npcs": [
         {
           "id": "arena_cower",
           "displayName": "Cower",
           "npcType": "person",
-          "position": { "x": 7, "y": 7 },
+          "position": { "x": 5, "y": 3 },
           "spriteSheet": "female_scientist_v2",
           "storyPath": "scenarios/ink/generic-npc.json",
           "currentKnot": "start",
-          "behavior": { "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70, "fightStyle": "cower", "fleeSpeed": 120, "attackDamage": 5, "attackCooldown": 1200 } }
+          "behavior": {
+            "hostile": { "startHostile": true, "leash": true, "chaseRange": 110, "aggroDistance": 70, "fightStyle": "cower", "fleeSpeed": 120, "attackDamage": 5, "attackCooldown": 1200 }
+          }
         }
       ],
       "objects": []

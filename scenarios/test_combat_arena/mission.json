@@ -1,6 +1,6 @@
 {
   "display_name": "Test: combat arena",
-  "description": "Engine check for combat tuning: one brawler, one guarded, one slugger and one cower in a single room, for the fightProbe behaviour baseline.",
+  "description": "Engine check for combat tuning: a brawler, a guarded fighter, a slugger, a pair of brawlers and a cower, each in its own room by a safe lobby with first aid kits.",
   "difficulty_level": 1,
   "collection": "testing"
 }
