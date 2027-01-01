@@ -192,7 +192,7 @@ function setup({ tokens = 6400, s = {}, o = {}, globals = {} } = {}) {
     delete window.socialInfluence;
     scheduler = new MailScheduler({ now: () => 0 });
     scheduler.init({ scenario: window.gameScenario, saved: null });
-    Object.assign(PEOPLE_PACE, { postMs: 0, dwellMs: 0, loadMs: 50, sliceMs: 1, tryMs: 0, replyWaitMs: 45000 });
+    Object.assign(PEOPLE_PACE, { postMs: 0, dwellMs: 0, loadMs: 50, sliceMs: 1, notedMs: 0, partMs: 0, resultMs: 0, charMs: 0, quickTryMs: 0, tryMs: 0, replyWaitMs: 45000 });
     globalThis.__standInInkSets = true;
     alerts.length = 0;
 }
@@ -278,7 +278,8 @@ test('nobody convincing: every sender tried, said once, nothing sent', async () 
     const out2 = await cast();
     assert.equal(out2.ended, 'unopened');
     assert.equal(out2.drafts, 3, 'guest own, Sam/Sam, freemail');
-    assert.equal(stripText(), "Ruth wouldn't open anything you can send from what you hold. Nothing sent.");
+    // The part that failed and where to look, with Ruth's authored answer to it (her factorStrings line)
+    assert.equal(stripText(), 'None of the senders you hold is someone Ruth trusts. Find out who they deal with. Ruth: "Sorry, who\'s this?" Nothing sent.');
     assert.equal(sentCount(), 0);
     const again = await cast();
     assert.equal(again.spent, 0, 'nothing new: free');
@@ -290,8 +291,8 @@ test('nothing convincing once opened: the unconvincing line', async () => {
     setup({ s: { distinct: ['nothing_held'], names: ['sam'] } });
     const out = await cast();
     assert.equal(out.ended, 'unconvincing');
-    assert.equal(stripText(), 'Nothing you hold makes this convincing to Ruth. Nothing sent.');
-    assert.doesNotMatch(stripText(), /never|can't be|cannot be/);
+    assert.equal(stripText(), 'None of the reasons you hold is something Ruth is expecting. Find out what is going on in their work. Nothing sent.');
+    assert.doesNotMatch(stripText(), /never|can't be|cannot be|would work|10k/, 'never whether it would work, never the missing clue');
     close();
 });
 

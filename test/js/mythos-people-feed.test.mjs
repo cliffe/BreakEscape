@@ -118,7 +118,7 @@ function setup({ tokens = 6400, held = ['ruth_held'], feedPosts = [], globals = 
     window.gameState = { globalVariables: { [TOKENS]: tokens, ...Object.fromEntries(held.map((f) => [`se_intel_${f}`, true])), ...globals } };
     window.breakEscapeConfig = { gameId: 'g1' };
     window.MinigameFramework.currentMinigame = null;
-    Object.assign(PEOPLE_PACE, { postMs: 0, dwellMs: 0, loadMs: 50, sliceMs: 1 });
+    Object.assign(PEOPLE_PACE, { postMs: 0, dwellMs: 0, loadMs: 50, sliceMs: 1, notedMs: 0, partMs: 0, resultMs: 0, charMs: 0, quickTryMs: 0, tryMs: 0 });
     alerts.length = 0;
 }
 

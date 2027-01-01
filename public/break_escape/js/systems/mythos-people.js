@@ -21,8 +21,22 @@ import { buildMailOptions } from './mythos-mail-options.js';
 import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWithdrawn } from '../minigames/osint-browser/osint-model.js';
 
 /** The run's pace (tests set these to 0). postMs: a post with no read dwell; dwellMs: a feed post not read yet
- *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text. */
-export const PEOPLE_PACE = { postMs: 1000, dwellMs: 2000, loadMs: 6000, sliceMs: 100, tryMs: 1200, replyWaitMs: 45000 };
+ *  (FEED_READ_DWELL_MS plus the tracker's 250 ms tick and a margin); loadMs: the longest wait for a post's text;
+ *  notedMs: a post with something noted stays in view with its clue marked. The mail: partMs between the parts
+ *  of a try as they go in; a result line stays resultMs plus charMs a character, at most resultMaxMs; from try
+ *  quickFrom + 1 on only the changed part and the result show, quickTryMs a try (the landing try keeps its full
+ *  time); tryMs is the least any result stays. Skip, Stop or a close ends every wait at once. */
+export const PEOPLE_PACE = {
+    postMs: 1000, dwellMs: 2000, loadMs: 6000, sliceMs: 100, notedMs: 1800,
+    partMs: 600, resultMs: 1500, charMs: 30, resultMaxMs: 4000, quickFrom: 3, quickTryMs: 1200, tryMs: 0,
+    replyWaitMs: 45000
+};
+
+/** How long a result line stays: long enough to read it. */
+export function readMs(text) {
+    const len = typeof text === 'string' ? text.length : 0;
+    return Math.max(PEOPLE_PACE.tryMs, Math.min(PEOPLE_PACE.resultMaxMs, PEOPLE_PACE.resultMs + PEOPLE_PACE.charMs * len));
+}
 
 const NOT_SELECTABLE = new Set(['h', 'heading', 'link', 'image', 'list']);
 
@@ -76,7 +90,7 @@ function reducedMotion() {
 }
 
 /** The strip at the foot of the browser: every line goes in by textContent. */
-function buildStrip(doc, settings, { onStop, onSkip }) {
+function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now' }) {
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
         if (cls) n.className = cls;
@@ -94,11 +108,24 @@ function buildStrip(doc, settings, { onStop, onSkip }) {
     const buttons = el('div', 'ob-mythos-buttons');
     const skip = el('button', 'minigame-button ob-mythos-skip', 'Skip');
     skip.type = 'button';
-    skip.setAttribute('aria-label', 'Skip, read the rest now');
+    skip.setAttribute('aria-label', skipLabel);
     const stop = el('button', 'minigame-button ob-mythos-stop', 'Stop');
     stop.type = 'button';
-    if (typeof onSkip === 'function') skip.addEventListener('click', (e) => { e.preventDefault?.(); onSkip(); });
-    else skip.hidden = true; // the mail half has no Skip: each try is one step the player watches
+    // The S key skips too, unless the player is typing
+    let onKey = null;
+    if (typeof onSkip === 'function') {
+        skip.addEventListener('click', (e) => { e.preventDefault?.(); onSkip(); });
+        skip.setAttribute('aria-keyshortcuts', 'S');
+        onKey = (e) => {
+            if (e.key !== 's' && e.key !== 'S') return;
+            if (e.ctrlKey || e.metaKey || e.altKey || skip.hidden || !root.isConnected) return;
+            const t = e.target;
+            if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return;
+            e.preventDefault?.();
+            onSkip();
+        };
+        doc.addEventListener?.('keydown', onKey);
+    } else skip.hidden = true;
     stop.addEventListener('click', (e) => { e.preventDefault?.(); onStop(); });
     buttons.append(skip, stop);
     root.append(who, line, tokens, buttons);
@@ -106,7 +133,11 @@ function buildStrip(doc, settings, { onStop, onSkip }) {
         root,
         say(text) { line.textContent = text; },
         money(spent, left) { tokens.textContent = `Spent ${tokensText(spent)}. ${tokensText(left)} left.`; },
-        done() { skip.hidden = true; stop.hidden = true; }
+        done() {
+            skip.hidden = true;
+            stop.hidden = true;
+            if (onKey) { doc.removeEventListener?.('keydown', onKey); onKey = null; }
+        }
     };
 }
 
@@ -122,7 +153,7 @@ function buildStrip(doc, settings, { onStop, onSkip }) {
  * @returns {Promise<{ posts: number, drafts: number, spent: number, ended: string }>}
  */
 export async function runOnPerson(run) {
-    const state = { posts: 0, drafts: 0, spent: 0, ended: '', line: '', sent: false };
+    const state = { posts: 0, drafts: 0, spent: 0, ended: '', line: '', sent: false, skipped: false };
     const settings = run?.settings;
     if (!settings) { state.ended = 'no-assistant'; return state; }
     await readFeed(run, state);
@@ -161,9 +192,11 @@ async function readFeed(run, state) {
     const over = () => stopped || mg._gone === true || fw.currentMinigame !== mg;
     const strip = buildStrip(mg.container?.ownerDocument || document, settings, {
         onStop: () => { stopped = true; },
-        onSkip: () => { skipping = true; }
+        onSkip: () => { skipping = true; state.skipped = true; }
     });
     mg.mountFoot(strip.root);
+    // A person Mythos can read but not write to: the last line says so
+    const noMail = typeof run.targetId === 'string' && run.targetId ? '' : ` You have no mail address for ${name}.`;
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
     show(`Reading ${name}'s feed.`);
 
@@ -189,7 +222,7 @@ async function readFeed(run, state) {
     const ids = mg.drawnBlocks().filter(worth).map((b) => b.id);
     if (!ids.length) {
         state.ended = mg.drawnBlocks().some((b) => !NOT_SELECTABLE.has(b.kind)) ? 'all-read' : 'no-feed';
-        show(state.ended === 'all-read' ? `Nothing new to note on ${name}'s feed: every post is read. Nothing spent.` : `${name} has no public feed.`);
+        show(state.ended === 'all-read' ? `Nothing new to note on ${name}'s feed: every post is read. Nothing spent.${noMail}` : `${name} has no public feed.`);
         strip.done();
         return;
     }
@@ -205,7 +238,7 @@ async function readFeed(run, state) {
         const paid = postReadByMythos(settings, person, id);
         if (!paid && state.posts >= PEOPLE_COSTS.maxPosts) {
             state.ended = 'cap';
-            show(`Read ${postsWord(state.posts)}, the most for one cast. Cast again to read on.`);
+            show(`Read ${postsWord(state.posts)}, the most for one cast. Cast again to read on.${noMail}`);
             strip.done();
             return;
         }
@@ -233,7 +266,10 @@ async function readFeed(run, state) {
             state.spent += PEOPLE_COSTS.post;
             state.posts += 1;
         }
-        show(picked.outcome === 'noted' && typeof mg._liveText === 'string' && mg._liveText ? mg._liveText : 'Nothing to note in that post.');
+        const noted = picked.outcome === 'noted' && typeof mg._liveText === 'string' && mg._liveText;
+        show(noted ? mg._liveText : 'Nothing to note in that post.');
+        // Something noted: the post stays in view with its clue marked, long enough to see it
+        if (noted && !skipping) await wait(PEOPLE_PACE.notedMs);
     }
     if (over()) {
         state.ended = stopped ? 'stopped' : 'closed';
@@ -243,7 +279,7 @@ async function readFeed(run, state) {
     }
     state.ended = 'done';
     const tail = passed ? ` ${postsWord(passed)} would not load: nothing spent on ${passed === 1 ? 'it' : 'them'}.` : '';
-    show(`Done: read ${postsWord(state.posts)} on ${name}'s feed.${tail}`);
+    show(`Done: read ${postsWord(state.posts)} on ${name}'s feed.${tail}${noMail}`);
     strip.done();
 }
 
@@ -278,6 +314,37 @@ function writeMarks(settings, person, marks) {
 }
 
 const pronounsOf = (person) => pronounWords(person?.pronouns);
+
+/**
+ * Where a held clue came from, when it came from a post: "Priya's post of 3 May" (the poster's first name where
+ * the people data has one, the date as the post shows it). Authored posts and the feed's revealed ones are
+ * both looked at. Null when no post carries the fact: then the strip says nothing about a source.
+ */
+export function postSourceOf(factId) {
+    if (typeof factId !== 'string' || !factId) return null;
+    const w = typeof window !== 'undefined' ? window : null;
+    const social = w?.gameScenario?.social || {};
+    const bare = (f) => (typeof f === 'string' && f.startsWith('se_intel_') ? f.slice(9) : f);
+    const want = bare(factId);
+    for (const site of arr(social.osint?.sites)) {
+        if (!isObj(site) || site.type !== 'social') continue;
+        for (const prof of arr(site.profiles)) {
+            if (!isObj(prof) || typeof prof.person !== 'string') continue;
+            let live = [];
+            try { live = arr(w?.socialFeed?.postsFor?.(site.id, prof.person)); } catch (e) { live = []; }
+            const post = [...arr(prof.posts), ...live].find((p) => isObj(p) && typeof p.fact === 'string' && bare(p.fact) === want);
+            if (!post) continue;
+            const who = arr(social.people).find((p) => p && p.id === prof.person)?.forms || {};
+            const name = [who.first, who.short, who.full].find((x) => typeof x === 'string' && x.trim());
+            if (!name) return null;
+            const nm = name.trim().slice(0, 60);
+            const poss = /s$/i.test(nm) ? `${nm}'` : `${nm}'s`;
+            const date = typeof post.date === 'string' && post.date.trim() && post.date.length <= 24 ? ` of ${post.date.trim()}` : '';
+            return `${poss} post${date}`;
+        }
+    }
+    return null;
+}
 
 /** Plain lines for one person, taken in turn where there are two wordings. */
 function mailLines(name, P) {
@@ -357,16 +424,21 @@ async function mailRun(run, state) {
     const L = mailLines(name, P);
     const wallet = assistantWallet(settings);
     let stopped = false;
+    let skipping = state.skipped === true; // Skip on the feed goes straight to the finished email too
     let opened = false;
     let sent = false;
     let plan = null;
-    const strip = buildStrip(client.root?.ownerDocument || document, settings, { onStop: () => { stopped = true; } });
+    const strip = buildStrip(client.root?.ownerDocument || document, settings, {
+        onStop: () => { stopped = true; },
+        onSkip: () => { skipping = true; state.skipped = true; },
+        skipLabel: 'Skip, show the finished email'
+    });
     client.mountFoot?.(strip.root);
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
     const over = () => stopped || client._gone === true || fw.currentMinigame !== client || (opened && !client.composeOpen);
     const wait = async (ms) => {
         const until = Date.now() + ms;
-        while (!over() && Date.now() < until) {
+        while (!over() && !skipping && Date.now() < until) {
             await new Promise((r) => setTimeout(r, Math.min(PEOPLE_PACE.sliceMs, Math.max(0, until - Date.now()))));
         }
     };
@@ -396,7 +468,9 @@ async function mailRun(run, state) {
         if (!opened || client._gone === true || fw.currentMinigame !== client) return;
         if (client.composeOpen) client.closeCompose(false);
         if (origAccount && client.account?.id !== origAccount) client.switchAccount(origAccount);
-        client.openCompose();
+        // Their own draft on this account comes back; with none, the composer stays on the person cast at
+        const c = savedDrafts[client.account?.id] ? null : contactOn();
+        client.openCompose(c ? { presetContactId: c.id } : undefined);
     };
     // The one place drafts are settled, once: at a send (before any wait for the reply) or at end().
     // With a draft of the player's own: theirs comes back unchanged, whatever the ending. With none: a send
@@ -419,6 +493,16 @@ async function mailRun(run, state) {
         settleDrafts();
         if (line) show(line);
         strip.done();
+        // Nothing sent by Mythos: once the player sends one by hand, its last line ("Stopped after ...") goes
+        if (!sent && client.params) {
+            const hook = client.params.onSend;
+            client.params.onSend = (...a) => {
+                client.params.onSend = hook;
+                strip.root.remove?.();
+                client.root?.classList?.remove('mail-client--mythos');
+                return typeof hook === 'function' ? hook(...a) : undefined;
+            };
+        }
     };
     const cost = PEOPLE_COSTS.draft;
 
@@ -490,7 +574,7 @@ async function mailRun(run, state) {
             const f = arr(r?.factors).find((x) => x && x.mode === 'required' && !x.pass);
             show(f ? `Tried a draft to ${name}: ${L.fail(f)}.` : `Tried a draft to ${name}.`);
         }
-        await wait(PEOPLE_PACE.tryMs);
+        await wait(readMs(state.line));
         // With no draft of their own, the player carries on from Mythos's; with one, theirs comes back
         keepTry = !hadOwn;
         end('needs-more', line7);
@@ -502,6 +586,7 @@ async function mailRun(run, state) {
     plan = createMailPlan(options, { known, maxTries: PEOPLE_COSTS.maxDrafts });
     const bad = { sender: new Set(), greeting: new Set(), pretext: new Set() };
     const announced = new Set();
+    const lastFail = {}; // by step: the last failing factor a try met, for the ending
     const isBad = { sender: (v) => v.sender === 'bad', greeting: (v) => v.greeting === false, pretext: (v) => v.pretext === false };
     const noneIs = { sender: `is someone ${name} knows`, greeting: `uses ${name}'s name`, pretext: `gives ${name} a reason to read on` };
     const stopLine = (why, settled) => {
@@ -511,8 +596,18 @@ async function mailRun(run, state) {
             const mid = found.length ? `${upper(andList(found))} found; the ${next} still isn't right.` : `The ${next} still isn't right.`;
             return `${numberWord(PEOPLE_COSTS.maxDrafts)} tries used. ${mid} Cast again to carry on.`;
         }
-        if (why === 'unopened') return `${name} wouldn't open anything you can send from what you hold. Nothing sent.`;
-        return `Nothing you hold makes this convincing to ${name}. Nothing sent.`;
+        // Nothing left: the part that failed and where to look, the same words for everyone, then the
+        // person's own authored answer to it (the lesson). Never whether anything would work, never the clue.
+        const at = why === 'unopened' ? 'sender' : STEPS[Math.min(settled.length, 3)];
+        const look = {
+            sender: `None of the senders you hold is someone ${name} trusts. Find out who they deal with.`,
+            greeting: `None of the greetings you hold is how ${name} expects to be addressed. Find out what they are called.`,
+            pretext: `None of the reasons you hold is something ${name} is expecting. Find out what is going on in their work.`,
+            ask: `None of the requests you hold is something ${name} would do. Find out what they are usually asked for.`
+        }[at];
+        const f = lastFail[at];
+        const said = f && isObj(target.factorStrings?.[f.id]) && typeof f.reply === 'string' && f.reply ? ` ${name}: "${f.reply}"` : '';
+        return `${look}${said} Nothing sent.`;
     };
     const stoppedLine = () => {
         const kept = plan.settled().length && !hadOwn ? 'The draft is kept.' : 'Your own draft is back.';
@@ -534,11 +629,14 @@ async function mailRun(run, state) {
             end('tokens', plan.settled().length ? 'Out of tokens. The draft is kept.' : 'Out of tokens. Your own draft is back.');
             return;
         }
-        if (!apply(step.parts)) {
+        // Put together in view, one changed part at a time; Stop meanwhile costs nothing for this try
+        const quick = skipping || state.drafts >= PEOPLE_PACE.quickFrom;
+        if (!(await putTogether(step.parts, quick)) || !apply(step.parts)) {
             plan.record({ sender: step.parts.sender }, { sender: 'bad' }, { paid: false });
             continue;
         }
         if (over()) continue;
+        // Judged, marked and charged once, with the whole draft standing
         const result = client.judgeDraft(composer.buildMessage());
         const v = verdictOf(result);
         if (!v) { end('failed', 'The mail program could not judge this draft. Nothing sent.'); return; }
@@ -550,9 +648,51 @@ async function mailRun(run, state) {
         state.spent += cost;
         state.drafts += 1;
         plan.record(step.parts, v);
+        for (const f of arr(result.factors)) if (f && f.mode === 'required' && !f.pass && OWNER[f.id]) lastFail[OWNER[f.id]] = f;
         show(tryLine(step.parts, result, v));
         prev = step.parts;
-        await wait(PEOPLE_PACE.tryMs);
+        // Long enough to read; from the fourth try on a short beat, but the landing try always gets its time
+        await wait(quick && !v.landed ? Math.max(PEOPLE_PACE.tryMs, PEOPLE_PACE.quickTryMs) : readMs(state.line));
+    }
+
+    // Each part that changed since the last try goes in on its own, the strip naming it and what it was built from.
+    // False when the sender can't write to this person. The caller applies the whole draft after.
+    async function putTogether(parts, quick) {
+        const changed = STEPS.filter((st) => !prev || prev[st]?.key !== parts[st]?.key);
+        if (quick || !changed.length) return apply(parts);
+        const inNow = new Set();
+        for (const st of changed) {
+            inNow.add(st);
+            const part = {};
+            for (const t of STEPS) part[t] = (inNow.has(t) || !changed.includes(t)) ? parts[t] : prev?.[t];
+            if (!apply(part)) return false;
+            if (skipping) return true;
+            show(partLine(st, parts[st]));
+            await wait(PEOPLE_PACE.partMs);
+            if (over()) return true;
+        }
+        return true;
+    }
+
+    // "From: Tom Reid, named in Priya's post of 3 May"; "Reason: the new rota, from Priya's post of 3 May".
+    // A source is named only for a clue the player holds that came from a post.
+    function partLine(st, opt) {
+        const values = Object.values(isObj(opt?.slots) ? opt.slots : {});
+        const entryOf = (val) => arr(composer?.entries).find((e) => e && e.value === val) || null;
+        let src = null;
+        for (const val of values) { const e = entryOf(val); src = e ? postSourceOf(e.factId) : null; if (src) break; }
+        const text = typeof opt?.label === 'string' ? opt.label : '';
+        if (st === 'sender') return `From: ${text || 'this account'}${src ? `, named in ${src}` : ''}.`;
+        const from = src ? `, from ${src}` : '';
+        if (st === 'pretext') {
+            const named = values.map((val) => entryOf(val)?.label).filter((x) => typeof x === 'string' && x);
+            const subj = arr(target.subjects).find((x) => x && x.id === opt?.subject)?.text;
+            const what = named.length ? andList(named) : `"${text}"`;
+            return `Reason: ${what}${from}.${typeof subj === 'string' && subj ? ` Subject: "${subj}".` : ''}`;
+        }
+        if (st === 'greeting') return `Greeting: "${text}"${from}.`;
+        const file = opt?.attachment ? arr(client.config?.payloadKit).find((k) => k && k.id === opt.attachment)?.label : null;
+        return `Request: "${text}"${typeof file === 'string' && file ? `, with ${file} attached` : ''}${from}.`;
     }
 
     function tryLine(parts, result, v) {
@@ -616,7 +756,7 @@ async function mailRun(run, state) {
             const reply = Promise.resolve(client._whenReplyDelivered(info.record.id)).then(() => { landed = true; });
             const gone = () => client._gone === true || fw.currentMinigame !== client;
             const until = Date.now() + PEOPLE_PACE.replyWaitMs;
-            while (!landed && !gone() && Date.now() < until) {
+            while (!landed && !gone() && !stopped && !skipping && Date.now() < until) {
                 await Promise.race([reply, new Promise((r) => setTimeout(r, PEOPLE_PACE.sliceMs))]);
             }
             if (!landed) { end('sent', `Sent. ${name}'s reply will be in the inbox.`); return; }
