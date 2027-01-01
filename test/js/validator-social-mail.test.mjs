@@ -520,13 +520,14 @@ test('replies.onMiss: a good one passes; each bad shape is named', { skip }, () 
 test('nearThreshold: a good band passes; each bad shape is named', { skip }, () => {
   const pages = [{ id: 'p1', targets: { t: { linkThreshold: 60 } } }, { id: 'p2', targets: { t: { linkThreshold: 70 } } }];
   const cases = [
-    ['good', { nearThreshold: 45, replies: { missWeakPage: 'Nearly.' } }, pages, null],
+    ['good', { nearThreshold: 45, requiredFactors: ['linkCredible'], replies: { missWeakPage: 'Nearly.' } }, pages, null],
     ['no band, no reply', {}, pages, null],
-    ['not a number', { nearThreshold: '45' }, pages, /nearThreshold must be a number/],
-    ['at linkThreshold', { nearThreshold: 60 }, pages, /60 is not under landingPages\[p1\]\.targets\.t\.linkThreshold 60/],
-    ['nothing to compare', { nearThreshold: 45 }, [{ id: 'p3', targets: { other: { linkThreshold: 60 } } }], /no linkThreshold to compare with/],
-    ['with character', { nearThreshold: 45, character: 'x' }, pages, /set on a target with a character/],
-    ['with serverJudge', { nearThreshold: 45, serverJudge: true }, pages, /set on a serverJudge target/],
+    ['not a number', { nearThreshold: '45', requiredFactors: ['linkCredible'] }, pages, /nearThreshold must be a number/],
+    ['at linkThreshold', { nearThreshold: 60, requiredFactors: ['linkCredible'] }, pages, /60 is not under landingPages\[p1\]\.targets\.t\.linkThreshold 60/],
+    ['nothing to compare', { nearThreshold: 45, requiredFactors: ['linkCredible'] }, [{ id: 'p3', targets: { other: { linkThreshold: 60 } } }], /no linkThreshold to compare with/],
+    ['with character', { nearThreshold: 45, requiredFactors: ['linkCredible'], character: 'x' }, pages, /set on a target with a character/],
+    ['with serverJudge', { nearThreshold: 45, requiredFactors: ['linkCredible'], serverJudge: true }, pages, /set on a serverJudge target/],
+    ['link not required', { nearThreshold: 45, requiredFactors: ['senderTrust'] }, pages, /needs linkCredible in requiredFactors/],
     ['reply without band', { replies: { missWeakPage: 'Nearly.' } }, pages, /missWeakPage is set but the target has no nearThreshold/],
   ];
   const input = cases.map(([, t, p]) => [{ id: 't', ...t }, p]);

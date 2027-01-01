@@ -18,7 +18,7 @@ globalThis.window = { gameState: { globalVariables: {} }, addNote: () => {}, sub
 
 const { evaluateMessage, dataOnlyReply, CANONICAL } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/systems/phish-rules.js')));
-const { performSend, dataOnlyText } = await import(
+const { performSend, dataOnlyText, rejudgeForChecklist } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/minigames/mail-client/mail-bridge.js')));
 const { linkInfoFor, scorePage, applyScore, setBuilt } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/minigames/landing-page-builder/landing-page-model.js')));
@@ -65,7 +65,7 @@ function send(t, rec, { m = mail(), prior = 0, timing = 'onSend', globals = null
         scheduler: { addMessage: (mailbox) => ({ id: `m${++n}`, mailbox }), scheduleTextJob: (job) => { jobs.push(job); } }
     };
     const out = performSend(scene, { ...m, targetId: t.id });
-    return { out, jobs, globals: window.gameState.globalVariables, captures: captured.slice() };
+    return { out, jobs, scene, globals: window.gameState.globalVariables, captures: captured.slice() };
 }
 
 test('the scenario sets the band: 45 under 60', () => {
@@ -96,9 +96,12 @@ test('a real page built in the builder scores into the band, and a better one cl
     const s = score(near);
     assert.ok(s.credibility >= NEAR && s.credibility < LIMIT && s.gatesPassed, `near page scored ${s.credibility}`);
     assert.equal(judge(IVY(), built(near)).linkCause, 'weakPage');
-    // The same page with a padlock clears the threshold: the padlock proves nothing to a careful
-    // reader, but it is what gets Ivy past the password box here.
-    const better = { ...near, padlock: true };
+    // A padlock proves nothing about who runs a site, so this page scores it at 0: adding one
+    // doesn't help. Asking for what the real rota page asks for is what gets Ivy to sign in.
+    const locked = { ...near, padlock: true };
+    assert.equal(score(locked).credibility, s.credibility, 'a padlock adds nothing');
+    assert.equal(judge(IVY(), built(locked)).linkCause, 'weakPage');
+    const better = { ...near, fields: ['email', 'password'] };
     assert.ok(score(better).meetsThreshold);
     assert.equal(judge(IVY(), built(better)).landed, true);
 });
@@ -181,6 +184,14 @@ test('no lockout: after a near miss, a better page lands and captures', () => {
     assert.equal(second.jobs[0].outcomeGlobal, 'sr_ivy_landed');
     assert.equal(second.captures.length, 1);
     assert.equal(second.globals.se_landing_pages[PAGE].victim.submitted, true);
+});
+
+test('the checklist rejudges the page as it was sent, not as it was improved since', () => {
+    const { out, scene, globals } = send(IVY(), record(50), { timing: 'withReply' });
+    globals.se_landing_pages[PAGE] = record(70);
+    const again = rejudgeForChecklist(scene, out.record);
+    assert.equal(again.result.linkCause, 'weakPage');
+    assert.equal(again.result.landed, false);
 });
 
 test('unopened: a near page sent from an unknown sender off-topic gets nothing', () => {

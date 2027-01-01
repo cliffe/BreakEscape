@@ -279,6 +279,7 @@ module ValidateSocial
       issues = []
       issues << err("#{at} is set on a target with a character; its on_email ink writes the reply, so the band would be ignored") if t['character']
       issues << err("#{at} is set on a serverJudge target; the server judges it, so the band would be ignored") if t['serverJudge'] == true
+      issues << err("#{at} needs linkCredible in requiredFactors, or no send can miss on its page") unless list(t['requiredFactors']).include?('linkCredible')
       limits = link_thresholds(ctx, t['id'])
       if limits.empty?
         issues << err("#{at} has no linkThreshold to compare with: no landingPages[].targets.#{t['id']} sets one")
