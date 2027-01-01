@@ -507,6 +507,23 @@ test('a lost night takes its reason from the server\'s lostBy counts, with or wi
   }
 });
 
+test('a lost night that says what the player did never also says "Nothing you did"', () => {
+  const why = (data) => {
+    const handle = openRiteScreen({ doc, view: riteView({ trigger: 'seal', data: { level: 20, max: 100, causes: [], ...data }, tiers }) });
+    const lines = [...doc.querySelectorAll('.rite-why .rite-line, .rite-why .rite-cause')].map((e) => e.textContent);
+    const shown = !!doc.querySelector('.rite-why');
+    handle.close();
+    return { lines, shown };
+  };
+  const start = `+20 ${RITE_STRINGS.start}`;
+  const lost = { fed: true, lostBy: { wrong: 1, helped: 0 } };
+  assert.deepEqual(why({ ...lost, start: 20 }).lines, [start]);
+  assert.equal(why(lost).shown, false); // nothing left under the heading
+  assert.deepEqual(why({ start: 20 }).lines, [start, RITE_STRINGS.noCauses]); // not lost: as before
+  assert.deepEqual(why({ start: 20, fed: true, lostBy: { wrong: 0, helped: 0 } }).lines, [start, RITE_STRINGS.noCauses]);
+  assert.deepEqual(why({ ...lost, causes: [{ amount: 10, reason: 'You rang the bell', count: 1 }] }).lines, ['+10 You rang the bell']);
+});
+
 test('a lost night with no lostBy reads as before', () => {
   const because = (extra) => riteView({ trigger: 'seal', data: { level: 100, max: 100, fed: true }, wronged: 1, ...extra }).because;
   assert.equal(because({ tiers }), 'Too late because: 1 innocent knocked out');
