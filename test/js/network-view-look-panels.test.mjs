@@ -189,3 +189,13 @@ test('an unread settings file: its paths and Read the file; busy while reading; 
     assert.equal(read(), null);
     assert.ok(li().querySelector('.network-finding-file'));
 });
+
+test('after Read the file the panel shows what it held, or the settings line of a clean machine', () => {
+    draw(viewWith({ looks: done(ENTRIES), row: { findings: [finding({ status: 'confirmed', lines: ['password = tulip'] })] } }));
+    assert.equal(renderer.readElement(ID).dataset.finding, 'f9');
+    assert.equal(renderer.showRead(ID), true);
+    draw(viewWith({ looks: done([]) }));
+    assert.equal(renderer.readElement(ID).dataset.lookLine, 'config');
+    draw(viewWith());
+    assert.equal(renderer.showRead(ID), false);
+});

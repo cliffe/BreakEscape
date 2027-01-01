@@ -753,7 +753,7 @@ test('next step signed in where looking round is offered: the look and its findi
 });
 
 test('next step with a settings file and looking round', () => {
-    const FILE_NEXT = 'Next: the file holds an admin sign-in. Press Open, sign out, then sign in with it.';
+    const FILE_NEXT = 'Next: the file holds an admin sign-in. Use it on this machine.';
     const session = { username: 'desk', via: 'password' };
     const file = { id: 'pc.file', local: true, status: 'confirmed', lines: ['password = tulip'], workedGrant: 'credential' };
     const row = (over = {}) => ({ id: 'pc', kind: 'pc', host: 'PC', session, ...over });

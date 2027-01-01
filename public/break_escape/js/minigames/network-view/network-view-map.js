@@ -215,7 +215,7 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
         // A settings file that has been read gave a sign-in, not access: the session held is still the ordinary one
         const ordinary = !isTechniqueSession(row.session) && row.session?.access !== 'admin';
         if (ordinary && findings.some(f => f.local === true && Array.isArray(f.lines) && workedOn(view, f, workedBy))) {
-            return 'Next: the file holds an admin sign-in. Press Open, sign out, then sign in with it.';
+            return 'Next: the file holds an admin sign-in. Use it on this machine.';
         }
         return 'Next: you are in. Press Open to look around.';
     }
@@ -911,6 +911,9 @@ export class MapRenderer extends PanelsRenderer {
         box.scrollTop = Math.max(0, top);
         return true;
     }
+
+    /** What "Read the file" found, at the top of the panel. */
+    showRead(hostId) { return this.showStep(this.readElement(hostId)); }
 
     /** The height of the panel's head where it stays stuck over the top of the panel (upright phones), else none. */
     headRoom() {
