@@ -225,6 +225,18 @@
       "optional": false
     },
     {
+      "id": "npc_tomasz_wrona",
+      "label": "Tomasz Wrona",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_picks",
+      "label": "Lock picks",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "lock_lodge_hargreaves_phone",
       "label": "Hargreaves's phone<br/>PIN lock",
       "kind": "lock",
@@ -900,6 +912,71 @@
     {
       "from": "lodge_bar",
       "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "npc_tomasz_wrona",
+      "soft": false
+    },
+    {
+      "from": "npc_tomasz_wrona",
+      "to": "lock_picks",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "door_lodge_cloakroom",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_menon_bag",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_oduya_briefcase",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_wrona_duffel",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_quayle_handbag",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_hargreaves_tote",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_menon_flightcase",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_library_drawer",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_wrona_tablet_case",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lodge_relay_cabinet",
+      "soft": false
+    },
+    {
+      "from": "lock_picks",
+      "to": "lock_lectern_laptop",
       "soft": false
     },
     {
