@@ -46,7 +46,7 @@
   {"expect": {"pq_joan_handed": false}},
   {"note": "conor: lost while the item is in hand"},
   {"talk": "conor"},
-  {"set": {"pq_conor_wants": "key_bells", "pq_conor_ready": true}},
+  {"set": {"pq_conor_wants": "key_bells", "pq_conor_ready": true, "s_fav_conor_refused": true}},
   {"talk": "conor"},
   {"offered": ["Here's"]},
   {"set": {"pq_finale": true}},

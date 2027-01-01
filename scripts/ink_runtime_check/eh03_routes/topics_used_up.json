@@ -57,7 +57,7 @@
   {"talk": "conor", "picks": ["See you later"], "cutAfter": 1},
   {"talk": "conor"},
   {"choiceCount": 4},
-  {"set": {"pq_conor_wants": "key_bells", "pq_conor_ready": true}},
+  {"set": {"pq_conor_wants": "key_bells", "pq_conor_ready": true, "s_fav_conor_refused": true}},
   {"talk": "conor"},
   {"choiceCount": 4},
   {"offered": ["Ask about", "Here's", "See you later"]},
