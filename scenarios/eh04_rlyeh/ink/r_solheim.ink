@@ -270,7 +270,7 @@ Ingrid Solheim: Let me see. #quest:solheim
 { r_role_technician:
     Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos
 - else:
-    Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:solheim_rogue_ap
+    Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
 }
 ->->
 

@@ -34,6 +34,14 @@ VAR bell_reward_told = false
 VAR bell_gift_taken = false
 // Start screens: the Con Artist's borrowed-authority ask for the locker code (locker_code).
 VAR r_role_con_artist = false
+// Favour (FB4): hold the keepsake up at the top of the Door steps. yes/no is the player's answer; done is set by the
+// top step (only after a yes, with the keepsake held). The Examiner and Private Eye already carry a prints kit, so get
+// the hip flask instead.
+VAR bell_doing_yes = false
+VAR bell_doing_no = false
+VAR bell_doing_done = false
+VAR r_role_examiner = false
+VAR r_role_private_eye = false
 
 === function bell_done() ===
 ~ return pq_bell_beaten or pq_bell_wronged or pq_bell_revealed
@@ -87,10 +95,13 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 // The Con Artist's locker ask shows only once the laptop or the job has been asked, so it takes that one's place.
 = topics
 + {not bell_done()} [Ask about... #kind:ask #ask_about] -> hub
-+ {bell_reward_told and not bell_gift_taken and not pq_bell_beaten and not pq_bell_wronged} [What was I meant to take? #kind:help]
++ {bell_reward_told and bell_doing_done and not bell_gift_taken and not pq_bell_beaten and not pq_bell_wronged} [What was I meant to take? #kind:help]
     -> bell_gift ->
     -> topics
 + {relic_open() and pq_bell_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
+// A chat closed before the favour was answered: the two answers wait here.
++ {relic_open() and pq_bell_wants != "" and not bell_doing_yes and not bell_doing_no and not bell_doing_done} [I'll hold it up at the top of the steps. #kind:help] -> doing_yes
++ {relic_open() and pq_bell_wants != "" and not bell_doing_yes and not bell_doing_no and not bell_doing_done} [I'm not climbing up to the Door with it. #kind:say] -> doing_no
 + {pq_bell_ready and pq_bell_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_bell_ready and pq_bell_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
 + {pq_bell_ready and pq_bell_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
@@ -163,12 +174,47 @@ Dr Marcus Bell: Oh, now, let me think. #quest_ask:bell
 - pq_bell_wants == "int_bottles": Dr Marcus Bell: I'd be thrilled if you found me the ship in a bottle.
 - pq_bell_wants == "int_lighthouses": Dr Marcus Bell: Do look out for the little lighthouse model for me, won't you?
 - pq_bell_wants == "int_charts": Dr Marcus Bell: I'd love the old chart of these waters, if you can lay hands on it.
-- else: Dr Marcus Bell: Nothing comes to mind, I'm afraid.
+- else:
+    Dr Marcus Bell: Nothing comes to mind, I'm afraid.
+    -> hub.topics
 }
+-> doing_ask
+
+// Favour (FB4): the doing, the reward and the stand-in, then the player's own thought, then the answer. Same words
+// whoever is dealt.
+=== doing_ask ===
+Dr Marcus Bell: I'm logging the hum from the Door. I'd love to know if something old from these waters changes it.
+Dr Marcus Bell: Would you take it up the Door steps and hold it up at the top? My meter reads it from here. Later I'll take it up myself.
+Dr Marcus Bell: You'd have my sample brush and powder, for fingerprints. If you carry a kit, my flask of brandy. It'll steady you if you're hurt.
+-> doing_choice
+
+=== doing_choice ===
+If Marcus is one of them, I'll have held it up to the Door for him. Alone, on those steps, in the fog. #speaker:player
++ [I'll hold it up at the top of the steps. #kind:help] -> doing_yes
++ [I'm not climbing up to the Door with it. #kind:say] -> doing_no
+
+=== doing_yes ===
+#set_global:bell_doing_yes:true
+~ bell_doing_yes = true
+Dr Marcus Bell: Wonderful. Take your time on the steps. They're slippery.
+-> hub.topics
+
+=== doing_no ===
+#set_global:bell_doing_no:true
+~ bell_doing_no = true
+Dr Marcus Bell: No, of course. Do bring it anyway, if you find it.
 -> hub.topics
 
 // The hand-over. The engine's popup is the only warning. Thanks and gift are the same whatever the role.
+// FB4: the doing comes first; a player who never answered the favour answers it here.
 === hand_in ===
+{
+- not bell_doing_yes and not bell_doing_no and not bell_doing_done:
+    -> doing_choice
+- bell_doing_yes and not bell_doing_done:
+    Dr Marcus Bell: Oh, not yet. Up the steps first, please. I need the reading.
+    -> hub.topics
+}
 Dr Marcus Bell: Oh, let me have a look. #quest:bell
 {
 - pq_bell_refused == "finale":
@@ -177,6 +223,10 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
     Narrator: After that fight, Marcus won't take anything from you.
 - pq_bell_handed:
     ~ bell_reward_told = true
+    // FB4: the gift comes first, and only once the keepsake was held up; otherwise straight to the thanks.
+    { bell_doing_done:
+        -> bell_gift ->
+    }
     {
     - pq_bell_wants == "key_bells": Dr Marcus Bell: The chapel bell, how marvellous, thank you!
     - pq_bell_wants == "key_towns": Dr Marcus Bell: The drowned-town print, oh, that's wonderful, thank you.
@@ -187,7 +237,6 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
     - pq_bell_wants == "int_lighthouses": Dr Marcus Bell: The lighthouse model, how lovely, thank you.
     - pq_bell_wants == "int_charts": Dr Marcus Bell: The old chart, what a treasure, thank you.
     }
-    -> bell_gift ->
     -> errand_done
 - else:
     Dr Marcus Bell: Do hang on to it for me, just for now.
@@ -198,16 +247,31 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
 === errand_done ===
 { pq_bell_helped:
     ~ bell_found_seen = true
-    Dr Marcus Bell: That's all I was waiting for. I'm done calling depths for this ship.
-    Dr Marcus Bell: Cthulhu wakes today. I mean to be standing on his steps when he does.
+    { bell_doing_done:
+        Dr Marcus Bell: You carried it up there for me. He heard it. The meter jumped.
+    - else:
+        Dr Marcus Bell: You wouldn't take it up the steps. That's all right. I'll carry it up myself.
+    }
+    Dr Marcus Bell: Held up at the Door, it helps him wake.
+    Dr Marcus Bell: I'm going up to sit on the top step and listen to him.
 - else:
-    Dr Marcus Bell: Well, back to my soundings.
+    { bell_doing_done:
+        Dr Marcus Bell: That reading frightened me. It's wrapped up and locked in my kit bag.
+        Dr Marcus Bell: Nobody takes it up those steps again. I shouldn't have asked you.
+    - else:
+        Dr Marcus Bell: Well, back to my soundings.
+    }
 }
 -> hub.topics
 
+// FB4 gift: his brush and powder, or the hip flask for the Examiner and Private Eye, who already carry a prints kit.
 === bell_gift ===
 ~ bell_gift_taken = true
-Dr Marcus Bell: Do take my sample brush and powder. #give_item:fingerprint_kit:bell_prints
+{ r_role_examiner or r_role_private_eye:
+    Dr Marcus Bell: You've a kit. Have my flask. It's good brandy. #give_item:drink_can_flask:drink_can_flask
+- else:
+    Dr Marcus Bell: The brush and powder. Take it, please. #give_item:fingerprint_kit:bell_prints
+}
 ->->
 
 === after_beaten ===
