@@ -92,6 +92,7 @@ Kit: I go through every cabin each morning. Anything that shouldn't be aboard go
 -> hub
 
 === key ===
+#set_global:kit_key_given:true
 ~ kit_key_given = true
 #give_item:key:cabinet_key
 Kit: Here's my key to it. Look all you like, then lock it again.

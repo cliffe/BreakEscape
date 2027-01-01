@@ -29,14 +29,14 @@ VAR c_quiet = false
 {
 - pq_last_bell:
     #exit_conversation
-    Captain: The night's done as far as I'm concerned. Get some rest.
+    Captain Abena Owusu: The night's done as far as I'm concerned. Get some rest.
     -> DONE
 - pq_finale:
     #exit_conversation
-    Captain: Not now. I've a ship to hold.
+    Captain Abena Owusu: Not now. I've a ship to hold.
     -> DONE
 }
-Captain: Owusu. Go ahead.
+Captain Abena Owusu: Owusu. Go ahead.
 -> open
 
 = open
@@ -50,19 +50,19 @@ Captain: Owusu. Go ahead.
     -> sayso
 + [The owners asked me to go through the crew list with you. #kind:trick]
     #exit_conversation
-    Captain: The owners haven't rung this ship in a month. Whatever you're after, ask me plainly.
+    Captain Abena Owusu: The owners haven't rung this ship in a month. Whatever you're after, ask me plainly.
     -> DONE
 + [Sorry, Captain. It can wait. #kind:leave]
     -> bye
 
 = cabinet
 ~ c_cabinet = true
-Captain: It does. Kit's thorough, and I'm glad of him tonight. What do you need?
+Captain Abena Owusu: It does. Kit's thorough, and I'm glad of him tonight. What do you need?
 -> warm
 
 = sayso
 ~ c_sayso = true
-Captain: Good. That's how it should be. Go on.
+Captain Abena Owusu: Good. That's how it should be. Go on.
 -> warm
 
 // Warmed up. The ask (always no, courteously, her own reason), the other researched line if held and not said yet,
@@ -70,7 +70,7 @@ Captain: Good. That's how it should be. Go on.
 = warm
 + [Could you tell Kit to open the key cabinet for me? #kind:ask]
     #exit_conversation
-    Captain: No, and it's nothing you said. On my ship, say-so is given face to face. Come to my cabin.
+    Captain Abena Owusu: No, and it's nothing you said. On my ship, say-so is given face to face. Come to my cabin.
     -> DONE
 + {s_phone_captain_cabinet and not c_cabinet} [Kit says anything odd from the cabins ends up in your key cabinet. #kind:say]
     -> cabinet
@@ -78,12 +78,12 @@ Captain: Good. That's how it should be. Go on.
     -> sayso
 + {not c_quiet} [Quiet night up there? #kind:ask]
     ~ c_quiet = true
-    Captain: Quiet enough. I'd like it to stay that way till dawn.
+    Captain Abena Owusu: Quiet enough. I'd like it to stay that way till dawn.
     -> warm
 + [That's all, Captain. #kind:leave]
     -> bye
 
 = bye
 #exit_conversation
-Captain: Very good. Carry on.
+Captain Abena Owusu: Very good. Carry on.
 -> DONE

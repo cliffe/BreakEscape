@@ -55,7 +55,7 @@ Joan Kettering: Engine control. Who's this, and what do you want?
     -> dials
 + [It's the bridge. We need more revs, now. #kind:trick]
     #exit_conversation
-    Joan Kettering: The bridge has its own voice, and that's not it. I decide the revs. Night, love.
+    Joan Kettering: Is it? Then I'll ring the bridge back on the number I know, and ask them. I do that with every order. Night, love.
     -> DONE
 + [Sorry to bother you. #kind:leave]
     -> bye
