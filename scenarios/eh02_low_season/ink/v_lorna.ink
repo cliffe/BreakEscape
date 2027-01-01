@@ -69,6 +69,8 @@ VAR lorna_call_via_found = false
 VAR pq_last_bell = false // Synced scenario global
 // The Examiner starts with a PIN cracker, so she gives the staff supper instead.
 VAR v_role_examiner = false
+// Harbour Life: the player noted Colin's post about the booking mix-up (scenario global, set by the engine on noting)
+VAR se_intel_hl_lorna_bookings = false
 
 // The other four, for her one line after anyone is knocked out (v_lorna_saw_ko)
 VAR v_lorna_saw_ko = false
@@ -209,6 +211,8 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 + {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and pq_v_lorna_ready and not pq_v_lorna_lost} [I found your {relic_name()}. #kind:show] -> hand_in
 * {not lorna_done()} [{tc_mark_v_lorna: About the cash water deliveries|About something you found} #kind:show #needs:tc_mark_v_lorna] -> mark_talk
 * {not lorna_done()} [Who brings the bottled water? #kind:ask] -> water
+// Harbour Life: after the water question, in its place; held back while Grace's list choice shows (menu at six).
+* {water and se_intel_hl_lorna_bookings and not lorna_done() and not pq_v_lorna_lost and not (v_sq_grace_yes and not v_sq_grace_done)} [I hear the new booking system lost Colin's room. #kind:say] -> bookings_talk
 // Grace's favour: shown once the player has agreed to fetch the list, until Lorna has written it.
 + {not lorna_done() and v_sq_grace_yes and not v_sq_grace_done} [Which rooms have had the bottled water? #kind:ask] -> water_list
 + [I'll let you get on. #kind:leave]
@@ -243,6 +247,11 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 ~ lorna_lost_seen = true
 Lorna Petrie: Raise your hands to me again and you're out of this hotel.
 ->->
+
+// Harbour Life: a guest who knows staff business. Wary and professional; closes nothing. Same words every game.
+=== bookings_talk ===
+Lorna Petrie: Colin tells everyone that one. I don't discuss other guests' bookings, so we'll leave it there. #delivery: clipped
+-> hub.topics
 
 === mark_talk ===
 Lorna Petrie: The water comes off my cousin's van, and head office pays whatever I write on the invoice.
