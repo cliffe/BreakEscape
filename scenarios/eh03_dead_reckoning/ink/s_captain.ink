@@ -12,6 +12,12 @@ VAR s_fav_dev_fixed = false
 // Each heading remark once. The "back on my line" remark only follows the "off my line" one.
 VAR cap_heading_off_said = false
 VAR cap_heading_fixed_said = false
+// Favour (FB3), synced: Conor's radio moved off sixteen (done), and put back at an innocent hand-in (fixed).
+VAR s_fav_conor_done = false
+VAR s_fav_conor_fixed = false
+// Each radio remark once. The "talking again" remark only follows the "gone quiet" one.
+VAR cap_radio_quiet_said = false
+VAR cap_radio_fixed_said = false
 
 === start ===
 { cap_range_told: -> hub }
@@ -42,6 +48,12 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
     - s_fav_dev_done and not s_fav_dev_fixed and not cap_heading_off_said:
         ~ cap_heading_off_said = true
         Captain: We're two degrees off my line. The autopilot says it's holding, and nobody can tell me why.
+    - s_fav_conor_fixed and cap_radio_quiet_said and not cap_radio_fixed_said:
+        ~ cap_radio_fixed_said = true
+        Captain: The radio's talking again. Coastguard says the wind's getting up.
+    - s_fav_conor_done and not s_fav_conor_fixed and not cap_radio_quiet_said:
+        ~ cap_radio_quiet_said = true
+        Captain: The radio's gone quiet. Not a word from the coastguard all night.
     }
 }
 -> topics
