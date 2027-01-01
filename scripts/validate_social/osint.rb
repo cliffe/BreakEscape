@@ -213,13 +213,24 @@ module ValidateSocial
           # C3: a reply (any reply field) is never a fact's granting element (the access validator
           # reports a fact on a reply as an error)
           served = BreakEscape::AccessWork.own_feed_posts(npc)
+          profile = feed_profile(ctx, npc['feed'])
           npc['feed']['posts'].each_with_index.filter_map do |p, j|
             next unless served.any? { |s| s.equal?(p) } && p['fact'].is_a?(String)
 
-            { id: p['id'], fact: p['fact'], where: "rooms.#{rid}.npcs[#{i}].feed.posts[#{j}][#{p['id']}]" }
+            { id: p['id'], fact: p['fact'], where: "rooms.#{rid}.npcs[#{i}].feed.posts[#{j}][#{p['id']}]",
+              gates: BreakEscape::TopicPostTexts.hide_groups([profile, p].compact) }
           end
         end
       end
+    end
+
+    # The Friendface profile an NPC's feed posts to, or nil.
+    def self.feed_profile(ctx, feed)
+      osint = ctx.social['osint']
+      return nil unless osint.is_a?(Hash)
+
+      site = sites(osint).find { |s| s['id'] == feed['site'] }
+      Mail.hash_list(site && site['profiles']).find { |pr| pr['person'] == feed['person'] }
     end
 
     # Yields [id, path] for every block, post, result and metadata field, with or without a fact:
@@ -251,6 +262,13 @@ module ValidateSocial
 
     # ---- references: fact, showIf, hideIf, unlockedBy, card ------------------------------------
 
+    # Where the browser honours showIf and hideIf: blocks, pages, profiles and posts, as walk writes their paths.
+    GATED_PATH = /\Asocial\.osint\.sites\[\d+\]\.(blocks\[\d+\]|pages\[\d+\](\.blocks\[\d+\])?|profiles\[\d+\](\.(blocks|posts)\[\d+\])?)\z/
+
+    def self.ignored_gate(path, key)
+      warn_("#{path}.#{key} does nothing: the browser hides or shows only blocks, pages, profiles and posts")
+    end
+
     def self.references(ctx, osint)
       issues = []
       facts = Mail.facts(ctx)
@@ -266,13 +284,31 @@ module ValidateSocial
       end
       walk(osint, 'social.osint') do |h, path|
         issues.concat(global_gates(ctx, h, path))
+        %w[showIf hideIf].each { |k| issues << ignored_gate(path, k) if h.key?(k) && !GATED_PATH.match?(path) }
         if h.key?('card') && !cards.include?(h['card'])
           issues << err("#{path}.card '#{h['card']}' is not a social.conceptCards id")
         end
         issues.concat(unlocked_by(h['unlockedBy'], "#{path}.unlockedBy", facts, site_ids)) if h.key?('unlockedBy')
       end
-      feed_posts(ctx).each { |post, path| issues.concat(global_gates(ctx, post.slice('hideIf'), path)) }
-      issues
+      feed_posts(ctx).each do |post, path|
+        issues.concat(global_gates(ctx, post.slice('hideIf'), path))
+        issues << ignored_gate(path, 'showIf') if post.key?('showIf')
+      end
+      issues.concat(opening_clue(ctx))
+    end
+
+    # The casebook points at the page holding the opening clue whatever its hideIf says (deduction_case.rb
+    # topic_opening_page).
+    def self.opening_clue(ctx)
+      cell = BreakEscape::TopicClues.config(ctx.json)&.dig('opening', 'cell')
+      return [] unless cell.is_a?(String)
+
+      BreakEscape::TopicPostTexts.spots(ctx.json).filter_map do |id, list|
+        next unless list.any? { |s| s.block['fact'] == cell && s.hide_ifs.any? }
+
+        warn_("the opening clue '#{cell}' is in OSINT block '#{id}', which is under a hideIf: once that holds, " \
+              'the casebook points the player at something that is gone')
+      end
     end
 
     # showIf is one global name (02: "showIf names a global"); hideIf is one or a list of them. The browser
@@ -391,7 +427,8 @@ module ValidateSocial
     # favours entry (the favour route), or a fact a grant_fact / grant_facts action inside social.deduction names
     # (a favour's reward). The deduction lints check those paths (DL18, DL30), so this check leaves them alone.
     # Without social.deduction nothing changes (deduction plan invariant 6).
-    def self.deduction_routed?(ctx, fid, fact)
+    # `ignore_via` leaves out the routes of one kind.
+    def self.deduction_routed?(ctx, fid, fact, ignore_via: nil)
       ded = ctx.social.is_a?(Hash) ? ctx.social['deduction'] : nil
       return false unless ded.is_a?(Hash)
 
@@ -400,7 +437,8 @@ module ValidateSocial
       return true if ValidateSocial::TopicClues.breakin_cell_json?(ctx.json, fid)
 
       favours = ded['favours'].is_a?(Hash) ? ded['favours'] : {}
-      return true if cell.is_a?(Hash) && (Array(cell['routes']).any? { |r| r.is_a?(Hash) } || favours.key?(cell['suspect']))
+      routed = cell.is_a?(Hash) && Array(cell['routes']).any? { |r| r.is_a?(Hash) && (ignore_via.nil? || r['via'] != ignore_via) }
+      return true if routed || (cell.is_a?(Hash) && favours.key?(cell['suspect']))
 
       named = []
       walk(ded, '') do |h, _|
@@ -418,7 +456,9 @@ module ValidateSocial
       actions = action_grants(ctx)
       inks = ink_grants(ctx)
       by_fact = Hash.new { |h, k| h[k] = [] }
-      elements(osint).each { |e| by_fact[e[:fact]] << e }
+      spots = BreakEscape::TopicPostTexts.spots(ctx.json) # the hideIfs on the way to each block and post
+      elements(osint).each { |e| by_fact[e[:fact]] << e.merge(gates: spots[e[:id]].first&.hide_ifs || []) }
+      opening = BreakEscape::TopicClues.config(ctx.json)&.dig('opening', 'cell') # opening_clue's to judge
       feed_elements(ctx).each { |e| by_fact[e[:fact]] << e }
 
       Mail.facts(ctx).each do |fid, f|
@@ -428,6 +468,11 @@ module ValidateSocial
         # `alsoAwards: true` marks a block that credits a fact another block already awards (a staff
         # address pin and the Contact page both state the email pattern). Held state is per fact, so every
         # block shows Noted together; exactly one element (the fact's source) is the primary award.
+        listed = ValidateSocial::TopicClues.plain_listed?(f, false) && BreakEscape::TopicClues.listed_fact_ids(ctx.json).include?(fid)
+        unless fid == opening || outside || listed || actions.key?(fid) || inks.key?(fid) ||
+               deduction_routed?(ctx, fid, f, ignore_via: 'osint')
+          issues.concat(losable_source(fid, els))
+        end
         if els.length > 1 && els.reject { |e| e[:shared] }.length == 1 && els.find { |e| !e[:shared] }[:id] == f['source']
           nil
         elsif els.length > 1
@@ -450,6 +495,17 @@ module ValidateSocial
         end
       end
       issues
+    end
+
+    # A warning when every element granting the fact can be hidden before it is noted. One hidden only on the
+    # fact's own se_intel_ global goes after it is noted.
+    def self.losable_source(fid, els)
+      losable = els.all? { |e| e[:gates].flatten.any? { |name| name != "se_intel_#{fid}" } }
+      return [] if els.empty? || !losable
+
+      names = els.map { |e| "'#{e[:id]}'" }.join(', ')
+      [warn_("fact '#{fid}' is granted only by OSINT element #{names}, which a hideIf (on it, or on its page or profile) " \
+             "can take away: a player who has not noted it by then can lose it. Give the fact another route, or hide it only on se_intel_#{fid}")]
     end
 
     # ---- osint-workstation objects --------------------------------------------------

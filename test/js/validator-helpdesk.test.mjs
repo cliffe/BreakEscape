@@ -514,7 +514,7 @@ test('schema: triesLeftGlobal is a known desk key', { skip }, () => {
     assert.equal(schema.properties.helpdesks.additionalProperties.properties.triesLeftGlobal.type, 'string');
 });
 
-const CLOSES = "this desk closes for good after wrong answers; use stopSeconds so the player can try again";
+const CLOSES = "this desk closes for good after wrong answers; drop onFailGlobal; the desk then stops for stopSeconds (default 300) and the player can try again";
 const burning = (theme) => {
     const sc = base();
     if (theme) sc.creditsTheme = theme;
