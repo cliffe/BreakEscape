@@ -8,7 +8,7 @@
  {"set":{"lodge_fav_menon_done":true}},
  {"note":"FIX9: the next talk says the errand is done and the copier comes with the piece, once"},
  {"talk":"menon","knot":"hub","reload":true,"picks":[]},
- {"said":["Great photo, that. Now hand it over and the card copier's yours"]},
+ {"said":["Great photo, that. Now hand me the piece and the card copier's yours"]},
  {"gave":{}},
  {"answer":{"quest":{"pq_ded_l_menon_handed":true}}},
  {"talk":"menon","knot":"hub","reload":true,"picks":["found what you asked for"]},
