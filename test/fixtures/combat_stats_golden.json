@@ -8542,6 +8542,14 @@
     "wim"
    ]
   },
+  "test_ops_local_step": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "desk_admin",
+    "receptionist"
+   ]
+  },
   "test_ops_lock_step": {
    "fightDifficulty": "story",
    "hostile": {},
