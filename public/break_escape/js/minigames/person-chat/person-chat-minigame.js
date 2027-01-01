@@ -17,7 +17,7 @@ import PersonChatUI from './person-chat-ui.js';
 import PhoneChatConversation from '../phone-chat/phone-chat-conversation.js'; // Reuse phone-chat conversation logic
 import InkEngine from '../../systems/ink/ink-engine.js';
 import { attachPretext } from './person-chat-pretext.js';
-import { processGameActionTags, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice, holdChoicesWhileAsking, guardChoiceTaps } from '../helpers/chat-helpers.js';
+import { processGameActionTags, questTagPending, pushSetGlobalsToStory, isVerdictTag, pushDeductionGlobalsToStory, determineSpeaker as determineSpeakerFromTags, choiceAsksEnding, choiceAsksEndingEarly, confirmEndingBeforeChoice, holdChoicesWhileAsking, guardChoiceTaps } from '../helpers/chat-helpers.js';
 import { splitReplyTags, partitionSlowTags, tagAction } from './person-chat-pending-reply.js';
 import npcConversationStateManager from '../../systems/npc-conversation-state.js';
 import { ensureHearsayStances } from '../../systems/hearsay-stances.js';
@@ -31,6 +31,12 @@ import { advanceDelayMs, readingTimeMs, hasSkipStopTag } from './dialogue-pacing
 import { isSessionOverlayShowing, onSessionOverlayClosed, whenSessionOverlayClosed } from '../../utils/session-overlay-pause.js';
 import { displayDashes } from '../../utils/display-dashes.js';
 import { getDisplaySettings, textAdvanceMode } from '../../ui/display-settings.js';
+
+// The note while a hand-in's answer is out (plain text, not overridable)
+const QUEST_WAIT_NOTE = Object.freeze({
+    first: 'Waiting for an answer...',
+    later: 'Still no answer. You can leave and come back.',
+});
 
 /** The one end-of-conversation prompt, for every path that ends a chat (touch first, keyboard second). */
 export const END_PROMPT = 'Tap Close or press Space.';
@@ -144,6 +150,8 @@ export class PersonChatMinigame extends MinigameScene {
         this._restUnsettled = false; // That rest was named with settle: false (its state tags have not run)
         this._clickRestId = null; // The rest id the last click was made from (revertToSettled)
         this._revertAfterCleanupSave = false; // Cleanup dropped a reply with an unrun #ending_check
+        this._questHolds = new Map(); // suspect -> #quest batches still running (the hand-in's answer not in)
+        this._closeCtl = null; // AbortController aborted at cleanup: the quest popup's close signal (_closeSignal)
         this._seededContext = null; // The line a server-seeded position rested on (one display only)
 
         // TTS Manager for voice synthesis
@@ -796,7 +804,10 @@ export class PersonChatMinigame extends MinigameScene {
             // A quest giver's hand-in choice reads pq_<npc>_ready (steps ticked and item held): set it before the story loads
             // Await only when there is a runtime: a bare await would yield a tick before loadStory for every chat
             const syncQuestReady = window.deductionRuntime?.syncQuestReady;
-            if (typeof syncQuestReady === 'function') {
+            // With their hand-in already sent there is nothing to offer, and this would only queue behind that answer
+            // with the chat still blank; _awaitQuestAnswerOnReopen waits for it with a note on screen.
+            const handInSent = window.deductionRuntime?.questHandInSent?.(this.npcId) === true;
+            if (typeof syncQuestReady === 'function' && !handInSent) {
                 try { await syncQuestReady(this.npcId); } catch (e) { /* the refusal branch still answers */ }
             }
             const loaded = await this.conversation.loadStory(storySource);
@@ -1025,6 +1036,10 @@ export class PersonChatMinigame extends MinigameScene {
 
             // Clear any stale choices from a previous conversation before showing new dialogue
             this.ui.hideChoices();
+
+            // Left after a hand-in's yes with the answer still out: the saved story is past the #quest line, so
+            // wait for the real outcome (gift or refusal) before the next line reads it
+            if (!(await this._awaitQuestAnswerOnReopen())) return;
 
             // Show initial dialogue
             this.showCurrentDialogue();
@@ -1516,11 +1531,113 @@ export class PersonChatMinigame extends MinigameScene {
      */
     _tagOptions() {
         const opts = { npcId: this.npcId || this.npc?.id || null, engine: this.inkEngine?.story ? this.inkEngine : null };
+        // Only the #quest tag reads it: the chat's close, which cancels a hand-over popup with no answer
+        const closedSignal = this._closeSignal?.();
+        if (closedSignal) opts.closedSignal = closedSignal;
         // The per-run ledger id, so an #influence / #report tag is deduped under the
         // same run as the pretext externals (00 §8 "Idempotency"). Set only for a
         // social conversation; absent for every other NPC, which reads nothing of it.
         if (this._socialRunId) opts.runId = this._socialRunId;
         return opts;
+    }
+
+    /** This chat's close signal (aborted in cleanup), made on first use. */
+    _closeSignal() {
+        if (!this._closeCtl && typeof AbortController === 'function') this._closeCtl = new AbortController();
+        return this._closeCtl ? this._closeCtl.signal : null;
+    }
+
+    /** True while a #quest batch of this chat is still running (its hand-in's answer not in yet). */
+    _questHeld() {
+        return !!this._questHolds && this._questHolds.size > 0;
+    }
+
+    /**
+     * Hold the suspects of a batch's #quest tags until the batch finishes. While held, nothing this chat settles
+     * goes to the server: the story is past a hand-in line with no answer (a reload replays from the click's rest).
+     */
+    _holdQuestTags(run, tags) {
+        const ids = (Array.isArray(tags) ? tags : []).filter(t => tagAction(t) === 'quest').map((t) => {
+            const at = String(t).indexOf(':');
+            return (at >= 0 ? String(t).slice(at + 1).trim() : '') || this.npcId;
+        });
+        if (ids.length === 0) return;
+        if (!this._questHolds) this._questHolds = new Map();
+        const holds = this._questHolds;
+        for (const id of ids) holds.set(id, (holds.get(id) || 0) + 1);
+        const clear = () => {
+            for (const id of ids) {
+                const n = (holds.get(id) || 0) - 1;
+                if (n > 0) holds.set(id, n); else holds.delete(id);
+            }
+        };
+        Promise.resolve(run).then(clear, clear);
+    }
+
+    /**
+     * Show a short waiting note in the chat while `promise` is out: after firstMs (held back while a popup is
+     * open, then counted again from its close), then the later text. It goes when the promise settles.
+     * @returns {Promise} the same promise
+     */
+    _waitNote(promise, { firstMs = 2000, laterMs = 20000 } = {}) {
+        const p = Promise.resolve(promise);
+        let el = null;
+        let done = false;
+        let stage = 0;
+        const timers = new Set();
+        const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
+        const confirmOpen = () => { try { return window.gameConfirmOpen?.() === true; } catch (e) { return false; } };
+        const put = (n) => {
+            if (done || this._cleanedUp || n <= stage) return;
+            stage = n;
+            const host = this.ui?.elements?.dialogueBox || this.ui?.elements?.root;
+            if (!host || typeof document === 'undefined') return;
+            if (!el) {
+                el = document.createElement('div');
+                el.className = 'person-chat-wait-note';
+                el.setAttribute('role', 'status');
+                host.appendChild(el);
+            }
+            el.textContent = n === 1 ? QUEST_WAIT_NOTE.first : QUEST_WAIT_NOTE.later;
+        };
+        const arm = () => {
+            if (done) return;
+            if (confirmOpen()) { later(arm, 250); return; }
+            later(() => (confirmOpen() ? arm() : put(1)), firstMs);
+            later(() => put(2), laterMs);
+        };
+        const clear = () => {
+            done = true;
+            for (const id of timers) clearTimeout(id);
+            timers.clear();
+            if (el) { el.remove(); el = null; }
+            this._waitNoteClears?.delete(clear);
+        };
+        (this._waitNoteClears = this._waitNoteClears || new Set()).add(clear);
+        arm();
+        p.then(clear, clear);
+        return p;
+    }
+
+    /**
+     * At a reopen: when this NPC's hand-in request went (the yes) and its tag has not finished, wait for it with
+     * the note, then copy the answer's globals into the story. Resolves false when the chat closed meanwhile.
+     */
+    async _awaitQuestAnswerOnReopen() {
+        let pending = null;
+        try {
+            if (window.deductionRuntime?.questHandInSent?.(this.npcId) === true) pending = questTagPending(this.npcId);
+        } catch (e) { pending = null; }
+        if (!pending) return true;
+        console.log(`⏳ ${this.npcId}: a hand-in answer is still out; waiting before the next line`);
+        // Held like the chat that sent it: leaving again during the wait must not settle past the hand-in line
+        this._holdQuestTags(pending, [`quest:${this.npcId}`]);
+        // Nothing else is on screen yet, so the note comes almost at once
+        await this._waitNote(Promise.resolve(pending).catch(() => {}), { firstMs: 200 });
+        if (this._cleanedUp) return false;
+        this._questTagLine = this._lineSeq; // no line of the answer shown yet (quest_reveal reads it)
+        pushDeductionGlobalsToStory(this.inkEngine?.story);
+        return true;
     }
 
     /**
@@ -1981,7 +2098,7 @@ export class PersonChatMinigame extends MinigameScene {
             const w = this._settleWanted;
             // (the wanted rest must still be the current one: a late finish after a click
             // would otherwise store a later story under the old rest id)
-            if (this._tagsInFlight === 0 && w && !this._cleanedUp &&
+            if (this._tagsInFlight === 0 && w && !this._cleanedUp && !(this._questHeld?.() === true) &&
                 !this._displayInFlight && !this._pendingReply &&
                 w.rest === (this._atChoiceRest ? this._restId : null)) {
                 this._settleNow(w);
@@ -2007,6 +2124,8 @@ export class PersonChatMinigame extends MinigameScene {
             trySettle();
         };
         const list = Array.isArray(tags) ? tags : [];
+        // before release's handler below, so the hold is gone when a finished batch settles
+        this._holdQuestTags?.(run, list);
         const asksEnding = list.some(t => tagAction(t) === 'ending_check');
         if (!asksEnding) {
             // (_slowTagTimeoutMs: tests that chain several replies behind one held give)
@@ -2333,7 +2452,12 @@ export class PersonChatMinigame extends MinigameScene {
                     // Person-chat holds toasts until close; this flush is a no-op while the chat is open
                     Promise.resolve(run).then(() => { if (!this._cleanedUp) window.flushHeldNotifications?.(); }, () => {});
                     // A #verdict's answer must be in the story before the next line is read (the call beat)
-                    if (fast.some(isVerdictTag)) this._verdictWait = Promise.resolve(run).catch(() => {}).then(() => pushDeductionGlobalsToStory(this.inkEngine?.story));
+                    if (fast.some(isVerdictTag)) {
+                        const wait = Promise.resolve(run).catch(() => {});
+                        // a hand-in (#quest) says it is waiting after about 2 s; other server tags wait as before
+                        const held = fast.some(t => /^\s*quest\s*(:|$)/i.test(t)) && this._waitNote ? this._waitNote(wait) : wait;
+                        this._verdictWait = held.then(() => pushDeductionGlobalsToStory(this.inkEngine?.story));
+                    }
                 }
                 pushSetGlobalsToStory(fast, this.inkEngine?.story);
                 if (slow.length > 0) this._trackTags(processGameActionTags(slow, this.ui, this._tagOptions()), slow);
@@ -3132,6 +3256,20 @@ export class PersonChatMinigame extends MinigameScene {
         this._flushTrailingTags();
         this._dropPageHideHook();
 
+        // The chat is gone: a hand-over popup still up (or not yet open) closes with no answer. After the flush,
+        // so a #quest it ran sees the close too. With a hand-in still out: before its yes, the story goes back
+        // to the rest the click came from (the offer is there at the next talk); after it, the position past
+        // the line stays in memory only, and the next talk waits for the answer.
+        try { this._closeCtl?.abort(); } catch (e) { /* best effort */ }
+        for (const clear of [...(this._waitNoteClears || [])]) clear();
+        const questHeld = this._questHeld?.() === true;
+        if (questHeld) {
+            const sent = [...this._questHolds.keys()].some((id) => {
+                try { return window.deductionRuntime?.questHandInSent?.(id) === true; } catch (e) { return false; }
+            });
+            if (!sent) this._revertAfterCleanupSave = true;
+        }
+
         // End the influence ledger run and unwrap ChooseChoiceIndex / the pretext
         // close interceptor (no-op for a non-social or non-pretext conversation).
         this._endSocialRun();
@@ -3157,7 +3295,7 @@ export class PersonChatMinigame extends MinigameScene {
         this._settleWanted = null;
         // Not at a rest deliberately left unsettled (state tags that path does not run)
         const unsettledRest = this._atChoiceRest && this._restUnsettled;
-        if (closedAtRest && !unsettledRest && this.isConversationActive && this.inkEngine && this.inkEngine.story) {
+        if (closedAtRest && !unsettledRest && !questHeld && this.isConversationActive && this.inkEngine && this.inkEngine.story) {
             this._settleNow({ sync: true, rest: this._atChoiceRest ? this._restId : null });
         }
         // A reply with an unrun #ending_check was dropped: put the in-memory story back to
