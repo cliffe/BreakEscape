@@ -29,6 +29,16 @@ VAR rhys_reward_got = false
 // The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
 VAR rhys_reward_told = false
 VAR rhys_lost_seen =false
+// His favour (scenario globals, so a reload keeps them): asked, yes or no, done (fire door unbarred and wedged),
+// put right (barred again after the hand-in), open (the door stands wedged right now). The bar object on the
+// back stairs sets done, open and fixed. v_favour_mythos: his payment is the Mythos tokens, else the locker key.
+VAR v_sq_rhys_asked = false
+VAR v_sq_rhys_yes = false
+VAR v_sq_rhys_no = false
+VAR v_sq_rhys_done = false
+VAR v_sq_rhys_fixed = false
+VAR v_sq_rhys_open = false
+VAR v_favour_mythos = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -122,8 +132,11 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
     -> hub.topics
 + {pq_v_rhys_wants == "" and not pq_v_rhys_handed} [Anything I can find for you? #kind:help]
     -> relic_ask
+// His favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
++ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and not pq_v_rhys_ready and not v_sq_rhys_yes and not v_sq_rhys_no} [Need a hand with anything? #kind:help]
+    -> favour_ask
 + {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready} [I found your {relic_name()}. #kind:show]
-    -> quest_give
+    -> hand_in
 * [{tc_mark_v_rhys: About the photos of the locks|About something you found} #kind:show #needs:tc_mark_v_rhys]
     -> mark_talk
 * [What are you taking pictures of, out here? #kind:ask]
@@ -169,14 +182,55 @@ Rhys Morgan: Now you mention it. #quest_ask:v_rhys
 -> relic_where ->
 -> hub
 
+// His favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
+// ask skips straight to the risk. The same words whoever is dealt.
+=== favour_ask ===
+{not v_sq_rhys_asked:
+    ~ v_sq_rhys_asked = true
+    Rhys Morgan: When you find it, I want a shot of it in the back-stairs fire doorway, with the storm behind it.
+    Rhys Morgan: Lift the bar on that door and wedge it open for me, then bring it to me. Two minutes, tops.
+    Rhys Morgan: Do that for me and I'll see you're paid for your trouble. It's on the agency.
+    {v_favour_mythos:
+        Narrator: Rhys will give you 1,400 Mythos tokens.
+    - else:
+        Narrator: Rhys will give you the staff locker key.
+    }
+}
+If Rhys is one of them, I've opened the back stairs to whatever comes up off the shingle, and that door's meant to stay barred in a storm. #speaker:player
++ [I'll unbar the fire door and wedge it for you. #kind:say]
+    ~ v_sq_rhys_yes = true
+    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain.
++ [No. That door stays barred in this weather. #kind:say]
+    ~ v_sq_rhys_no = true
+    Rhys Morgan: Fair enough. Bring it down anyway if it turns up.
+- -> hub
+
+// The hand-in choice: his favour first if it was never answered, a nudge if the door is still barred, else the hand-in.
+=== hand_in ===
+{
+- not v_sq_rhys_yes and not v_sq_rhys_no:
+    -> favour_ask
+- v_sq_rhys_yes and not v_sq_rhys_done:
+    Rhys Morgan: That door's still barred, mind. Wedge it first, then I'll get the shot.
+    -> hub
+}
+-> quest_give
+
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
-// The thanks and the tool are the same whatever his role; a reveal follows. "kept" means he wasn't handed it.
+// The thanks and the tool are the same whatever his role; a reveal follows, or his innocent words (and, if the
+// door still stands open, his barring it again). "kept" means he wasn't handed it.
 === quest_give ===
 Rhys Morgan: No way, is that it? #quest:v_rhys
 {
 - pq_v_rhys_handed:
     -> quest_thanks ->
     {pq_v_rhys_revealed: -> quest_revealed}
+    Rhys Morgan: Got my shot. This goes zipped in my camera bag, where nobody else can get at it.
+    {v_sq_rhys_open:
+        ~ v_sq_rhys_fixed = true
+        ~ v_sq_rhys_open = false
+        Rhys Morgan: I've barred that fire door again on my way back. The stairs were running like a stream.
+    }
 - pq_v_rhys_refused == "kept":
     Rhys Morgan: Fair enough. You know where I am.
 - else:
@@ -206,7 +260,9 @@ Rhys Morgan: Actually, keep it a minute; my hands are full.
 // Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
 === rhys_gift ===
 ~ rhys_reward_got = true
-Rhys Morgan: This locker key was left in my room, and it's no use to me. #give_item:key:v_reward_locker_key
+// With v_favour_mythos on, this tag becomes #give_item:notes:v_reward_mythos (the validator refuses it while the
+// flag is off, as he then holds no notes item).
+Rhys Morgan: There you go, as promised. It's on the agency. #give_item:key:v_reward_locker_key
 ->->
 
 // The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
@@ -243,8 +299,6 @@ Rhys Morgan: Oh, I meant to give you something for finding it.
 
 === found_out_lines ===
 ~ rhys_found_done = true
-Rhys Morgan: Tonight they come up out of the water, and the fire doors will be open for them.
-Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact
 Narrator: Rhys has what he came for. It's too late to stop him now. #exit_conversation
 -> END
 
@@ -281,7 +335,14 @@ Rhys Morgan: So guests get knocked out here now. I'll keep my back to the wall, 
 Rhys Morgan: Yes, all right. I was going to open the fire doors at two and let Father Dagon's people in.
 ->->
 
-// Owner, 27 Dec: his speech after a hand-in that reveals him, about what the player just helped with (lore plan 6.2).
+// His speech after a hand-in that reveals him, about the favour the player did or refused (favours, LINES_eh02 2).
 === quest_speech ===
-Rhys Morgan: The sea wants back what you found me. Tonight it gets it, and the hotel too.
+{v_sq_rhys_no:
+    Rhys Morgan: You wouldn't do the door. No bother, I'll lift that bar myself at two. #delivery: cheerful
+    Rhys Morgan: They come up off the shingle at two, and I'll be at the top of the stairs to let them in.
+- else:
+    Rhys Morgan: Lovely light on it in that doorway. Set in an open door, it tells them the way in is theirs. #delivery: cheerful
+    Rhys Morgan: They come up off the shingle at two, and the back stairs are open for them. You saw to that.
+}
+Rhys Morgan: I'd stay in your room tonight.
 ->->

@@ -1594,7 +1594,7 @@ end
               "condition": "globalVars.v_sq_rhys_open === true",
               "bark": "Who's had that fire door open? The back stairs are soaked." },
             { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
-              "condition": "globalVars.v_sq_rhys_fixed === true",
+              "condition": "globalVars.v_sq_rhys_fixed === true && globalVars.v_sq_rhys_open !== true",
               "bark": "Fire door's barred again. Good." }
           ] }
       ],
@@ -1615,7 +1615,45 @@ end
         <%# The north door (top left) is the back stairs: a fire exit sign just right of it, its arrow pointing at the door, in view from the west door. %>
         { "type": "notes", "id": "sign_back_stairs", "name": "Back stairs", "takeable": false, "sprite": "exit_sign1",
           "position": { "x": 2.5, "y": 1.0 }, "wallMounted": true,
-          "observations": "Fire exit. The back stairs, down to the promenade." }
+          "observations": "Fire exit. The back stairs, down to the promenade." },
+        <%# Rhys's favour: the bar beside the fire door. Lift it and wedge the door (after a yes), or bar it again. Before the %>
+        <%# hand-in barring it undoes the favour; after, it puts it right. Barring also ticks the housekeeper's door check. %>
+        { "type": "notes", "id": "fire_door_bar", "name": "Fire door bar", "takeable": false, "sprite": "wall_rail1",
+          "position": { "x": 4.2, "y": 1.0 }, "wallMounted": true,
+          "observations": "A steel bar across the back-stairs fire door. Stencilled on it: KEEP BARRED IN BAD WEATHER.",
+          "observationVariants": [
+            { "condition": "globalVars.v_sq_rhys_fixed === true", "value": "Barred again. Somebody has laid a towel over the wet top step." },
+            { "condition": "globalVars.v_sq_rhys_open === true", "value": "The bar leans against the wall. The fire door is wedged open a hand's width, and the rain is coming in." }
+          ],
+          "triggerOnInteract": [
+            { "type": "confirm_action",
+              "condition": "globalVars.v_sq_rhys_yes === true && globalVars.v_sq_rhys_open !== true && globalVars.pq_v_rhys_handed !== true",
+              "text": "Lift the bar and wedge the fire door open for Rhys? The back stairs go down to the shingle.",
+              "confirmLabel": "Lift and wedge", "cancelLabel": "Leave it barred",
+              "onConfirm": [
+                { "type": "set_global", "key": "v_sq_rhys_done", "value": true },
+                { "type": "set_global", "key": "v_sq_rhys_open", "value": true },
+                { "type": "play_sound", "sound": "hit_impact" },
+                { "type": "hint", "title": "Fire door bar", "message": "The bar comes up stiff. You kick the rubber wedge under the door, and it stays open a hand's width. Rain blows straight up the stairs." } ] },
+            { "type": "confirm_action",
+              "condition": "globalVars.v_sq_rhys_open === true && globalVars.pq_v_rhys_handed !== true",
+              "text": "Take the wedge out and bar the door again?",
+              "confirmLabel": "Bar it", "cancelLabel": "Leave it open",
+              "onConfirm": [
+                { "type": "set_global", "key": "v_sq_rhys_done", "value": false },
+                { "type": "set_global", "key": "v_sq_rhys_open", "value": false },
+                { "type": "set_global", "key": "v_hk_door_checked", "value": true, "condition": "globalVars.v_hk_door_asked === true" },
+                { "type": "hint", "title": "Fire door bar", "message": "You pull the wedge and drop the bar. The stairs go quiet." } ] },
+            { "type": "confirm_action",
+              "condition": "globalVars.v_sq_rhys_open === true && globalVars.pq_v_rhys_handed === true",
+              "text": "Take the wedge out and bar the door again?",
+              "confirmLabel": "Bar it", "cancelLabel": "Leave it open",
+              "onConfirm": [
+                { "type": "set_global", "key": "v_sq_rhys_fixed", "value": true },
+                { "type": "set_global", "key": "v_sq_rhys_open", "value": false },
+                { "type": "set_global", "key": "v_hk_door_checked", "value": true, "condition": "globalVars.v_hk_door_asked === true" },
+                { "type": "hint", "title": "Fire door bar", "message": "You pull the wedge and drop the bar. The stairs go quiet." } ] }
+          ] }
       ]
     },
     "room_12": {
@@ -1650,7 +1688,7 @@ end
       "chatBackground": "assets/backgrounds/rooms/eh02_low_season_promenade.png",
       "outdoor": { "openSides": ["east", "west"] },
       "locked": true, "lockType": "story",
-      "lockedHint": "No key, card or code opens this door. Go to bed in room 12 and choose GO BELOW, then it opens.",
+      "lockedHint": "Bar or no bar, you're not going out in this yet. No key, card or code opens this door. Go to bed in room 12 and choose GO BELOW, then it opens.",
       "connections": { "south": "landing_3" },
       "npcs": [
 <% [1, 2].each do |n| %>

@@ -27,7 +27,7 @@
   {"talk":"rhys","picks":["See you later"],"cutAfter":1},
   {"talk":"rhys"},
   {"choiceCount":4},
-  {"set":{"pq_v_rhys_wants":"int_lighthouses","pq_v_rhys_ready":true}},
+  {"set":{"pq_v_rhys_wants":"int_lighthouses","pq_v_rhys_ready":true,"v_sq_rhys_no":true}},
   {"talk":"rhys"},
   {"choiceCount":4},
   {"offered":["I found your","See you later"]},
