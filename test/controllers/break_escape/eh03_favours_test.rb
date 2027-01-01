@@ -226,9 +226,13 @@ module BreakEscape
                        'pq_finale' => 'Too late' }, task['lostWhenGlobal'], person)
 
         ink = File.read(PATH.dirname.join("ink/s_#{person}.ink"))
-        assert_equal 1, ink.scan("#unlock_task:#{task['taskId']}").size, "#{person}: opened by the yes"
+        unlock = "#unlock_task:#{task['taskId']}"
+        ticks, opens = ink.lines.grep(/#(un)?lock_task:|#complete_task:/).partition { |l| l.include?('#complete_task:') }
+        assert_equal 1, opens.count { |line| line.include?(unlock) }, "#{person}: opened by the yes"
         gives = ink.lines.grep(/#give_item:/).grep_v(/conor_toolbox_key/)
         assert(gives.all? { |line| line.include?("#complete_task:#{task['taskId']}") }, "#{person}: every gift ticks it")
+        # A job done before the yes still ticks: the task is opened on the same line, just before the tick
+        assert(ticks.all? { |line| line.match?(/#{unlock}\s+#complete_task:#{task['taskId']}/) }, "#{person}: opened, then ticked")
         refute_includes ink, '#unlock_aim', person
       end
     end
