@@ -240,6 +240,8 @@ v_ap_console = {
     { 'global' => 'r_down_bell', 'text' => "Marcus is down. He won't be going online again tonight." },
     { 'global' => 'r_ap_caught_brooks', 'text' => 'Phone (A. Brooks) joined the copy and filled in the sign-in page.', 'npcId' => 'brooks' },
     { 'global' => 'r_down_brooks', 'text' => "Aaliyah is down. She won't be going online again tonight." },
+    { 'global' => 'r_ap_seen_ito', 'text' => 'Handset (J. Ito) joined the copy by itself. Nothing typed.' },
+    { 'global' => 'r_ap_seen_solheim', 'text' => 'Phone (I. Solheim) joined the copy, opened the sign-in page and left. Nothing typed.' },
     { 'global' => 'r_ap_engine_quiet', 'text' => 'While the box was in the engine room, nobody came in there to go online.' },
     { 'global' => 'r_ap_nobody_left', 'text' => "Nobody is going online any more, so this copy can't catch anyone now." }
   ]
@@ -336,6 +338,8 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_ap_portal_signin": false,
     "r_ap_caught_bell": false,
     "r_ap_caught_brooks": false,
+    "r_ap_seen_ito": false,
+    "r_ap_seen_solheim": false,
     "r_ap_engine_quiet": false,
     "r_ap_nobody_left": false,
     "r_down_solheim": false,
@@ -1346,7 +1350,15 @@ end
 v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
   { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true", 'setGlobal' => { 'r_ap_nobody_left' => true } }
 } + [{ 'eventPattern' => 'global_variable_changed:r_ap_room', 'condition' => "globalVars.r_ap_room === 'engine_room'",
-       'setGlobal' => { 'r_ap_engine_quiet' => true } }]
+       'setGlobal' => { 'r_ap_engine_quiet' => true } }] +
+  # RA3d: log lines only, the same in every game and saying nothing about guilt. Once the copy is up in the mess, Jun's
+  # spare handset joins by itself and Ingrid's phone opens the page and leaves; neither types anything and nobody is
+  # caught. Hamid never joins. Whichever of the three set-up globals changes last starts the wait; game_loaded covers a
+  # reload with the box already set up. No onceOnly: setting a true global again changes nothing.
+  %w[global_variable_changed:r_ap_room global_variable_changed:r_ap_clone_crew global_variable_changed:r_ap_portal_signin game_loaded]
+    .product([['ito', 8000], ['solheim', 45_000]]).map { |ev, (s, ms)|
+      { 'eventPattern' => ev, 'condition' => "#{v_ap_here} && globalVars.r_ap_seen_#{s} !== true", 'delayMs' => ms,
+        'setGlobal' => { "r_ap_seen_#{s}" => true } } }
 %>
 
   "rooms": {
