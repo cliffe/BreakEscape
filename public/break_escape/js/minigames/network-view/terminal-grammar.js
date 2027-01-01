@@ -2008,6 +2008,7 @@ const PROMPT_MSF = /^msf6?(?:\s*([a-z]*)\(([^)]*)\))?\s*>\s*/i;
 /** The module path a copied prompt names: `exploit(multi/x)` is `exploit/multi/x`; a bare `(x)` is `x`. */
 const promptPath = (m) => { const path = (m[2] || '').trim(); return m[1] && path ? `${m[1]}/${path}` : path; };
 const REDIRECTS = new Set(['|', '>', '>>', '<']);
+const PAGED_HELP = /^((?:db_)?nmap\s+(?:-h|--help))\s*\|\s*less$/;
 const STATE_ONLY = new Set(['msf.use', 'msf.set', 'msf.unset', 'back']);
 
 function parseInner(line, offers, view, mode) {
@@ -2040,6 +2041,9 @@ function parseInner(line, offers, view, mode) {
             }
         }
     }
+    // `nmap -h | less` is the one pipe here: the whole of the long help page
+    const paged = PAGED_HELP.exec(text);
+    if (paged) text = paged[1];
     const words = text.split(/\s+/).filter(Boolean);
     if (words.some(w => REDIRECTS.has(w))) return message(T.PIPES);
 
@@ -2070,6 +2074,7 @@ function parseInner(line, offers, view, mode) {
     }
     const out = { ...final };
     delete out.mode;
+    if (paged && out.name === 'help') out.args = { ...out.args, full: true };
     // What a NAME=value line printed about itself stays with it
     const shown = [...before, ...(final.before || [])];
     if (shown.length) out.before = shown.map(r => { const c = { ...r }; delete c.mode; return c; });

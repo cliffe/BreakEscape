@@ -84,13 +84,17 @@ const KIND_GROUPS = Object.freeze({
     pc: 'Computers', device: 'Devices', file_share: 'File shares', printer: 'Printers and devices', phone: 'Phones'
 });
 
+// nmap's page is longer than the screen: this much of it, then how to read the rest
+const NMAP_HELP_SHOWN = 18;
+const NMAP_HELP_MORE = '(more: nmap -h | less)';
+
 /** Everything the Terminal prints that Panels never shows. Shared texts (aliases, state words, results) are not here. */
 export const TERMINAL_ONLY_TEXT = Object.freeze([
     OPENING_TEXT, PRACTICE_TEXT, STRIP_LABEL, STRIP_OPEN_LABEL, CHANGE_LINE_TEXT, CHANGE_LINE_MSF_TEXT, CHANGE_LINE_NET_TEXT, CHANGE_LINE_NET_OTHER_TEXT, CHANGE_LINE_SESSION_TEXT,
     PROMPT_LABEL, SET_TEXT, UNSET_TEXT, PAYLOAD_TEXT,
     '$', 'msf >', 'msf <type>(<module>) >', ...framework.BANNER_SHOWN,
     ...HOST_HEAD, ...HOST_ADDR_HEAD, ...RESOURCE_HEAD, ...SERVICE_HEAD, ...TECHNIQUE_HEAD,
-    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...GRAMMAR_TEXT
+    ...scanner.TEMPLATES, ...framework.TEMPLATES, ...GRAMMAR_TEXT, NMAP_HELP_MORE
 ]);
 
 // ---------------------------------------------------------------------------------------------
@@ -801,6 +805,7 @@ function commandLines(result, view, mode, scene) {
     switch (name) {
         case 'help': {
             const page = helpPageFor(args.verb ?? null, mode);
+            if (page && /^(db_)?nmap$/.test(args.verb ?? '') && !args.full) return [...page.slice(0, NMAP_HELP_SHOWN), note(NMAP_HELP_MORE)];
             if (page) return page;
             const lines = helpFor(args.verb ?? null, mode);
             return lines.map((t, i) => (i === 0 && !args.verb ? [span(t, 'head')] : [span(t)]));
