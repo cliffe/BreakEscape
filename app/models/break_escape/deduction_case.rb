@@ -156,6 +156,8 @@ module BreakEscape
         'earned' => earned, 'fadedEarned' => earned.select { |id| deduction_cell_faded?(id) } }.tap do |view|
         known = TopicClues.on?(scenario_data) ? topic_known_keys : []
         view['known'] = known if known.any? # topics with nothing left to ask about (topic_ask.rb)
+        picks = TopicClues.on?(scenario_data) ? topic_records_picks.select { |_pc, cell| earned.include?(cell) } : {}
+        view['recordsPicks'] = picks if picks.any? # H7b R1: staff desks already copied from (held cells only)
         # EH1 "gone quiet": cell ids only, left out when empty so a case with nothing closed carries no new key
         reach = deduction_reach_cells
         view['quiet'] = reach[:quiet] if reach[:quiet].any?
