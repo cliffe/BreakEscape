@@ -1732,7 +1732,7 @@ end
           "observations": "A steel bar across the back-stairs fire door. Stencilled on it: KEEP BARRED IN BAD WEATHER.",
           "observationVariants": [
             { "condition": "globalVars.v_sq_rhys_fixed === true", "value": "Barred again. Somebody has laid a towel over the wet top step." },
-            { "condition": "globalVars.v_sq_rhys_open === true", "value": "The bar leans against the wall. The fire door is wedged open a hand's width, and the rain is coming in." }
+            { "condition": "globalVars.v_sq_rhys_open === true", "value": "The bar leans against the wall. The fire door is wedged open a hand's width, and the wind is coming in." }
           ],
           "triggerOnInteract": [
             { "type": "confirm_action",
@@ -1743,7 +1743,7 @@ end
                 { "type": "set_global", "key": "v_sq_rhys_done", "value": true },
                 { "type": "set_global", "key": "v_sq_rhys_open", "value": true },
                 { "type": "play_sound", "sound": "hit_impact" },
-                { "type": "hint", "title": "Fire door bar", "message": "The bar comes up stiff. You kick the rubber wedge under the door, and it stays open a hand's width. Rain blows straight up the stairs." } ] },
+                { "type": "hint", "title": "Fire door bar", "message": "The bar comes up stiff. You kick the rubber wedge under the door, and it stays open a hand's width. The wind blows straight up the stairs." } ] },
             { "type": "confirm_action",
               "condition": "globalVars.v_sq_rhys_open === true && globalVars.pq_v_rhys_handed !== true",
               "text": "Take the wedge out and bar the door again?",
