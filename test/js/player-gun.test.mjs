@@ -937,3 +937,10 @@ test('ShotGate: lost, then a failed sync, then a retry: one shotId throughout', 
     assert.equal(new Set(sent).size, 1, 'the same id every time');
     assert.equal(gate.unsent, null);
 });
+
+test('drawing the gun puts an armed Mythos cast away', () => {
+    const { handle } = live();
+    let disarmed = 0;
+    window.mythosCast = { disarm: () => disarmed++ };
+    try { handle.draw(); assert.equal(disarmed, 1); } finally { delete window.mythosCast; handle.holster(); }
+});

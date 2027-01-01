@@ -101,3 +101,18 @@ test('open: a link the player does not hold opens nothing', async () => {
     assert.equal(await mythosOpen({ hostId: 'web', footholdId: 'nope' }), false);
     assert.equal(h.view(), null);
 });
+
+test('reach: one sync, every view together, and every link that could sweep it is kept', async () => {
+    const real = window.networkLinks;
+    const log = [];
+    const view = { hosts: [], networks: [{ route: 'up', swept: false, hosts: [] }] };
+    window.networkLinks = {
+        sync: async () => { log.push('sync'); },
+        list: () => [{ id: 'one' }, { id: 'two' }],
+        view: async (id, o) => { log.push(`${id} ${o.sync}`); return { ok: true, view }; }
+    };
+    try {
+        assert.deepEqual(await mythosReach('ghost'), { ok: true, footholdId: 'one', unseen: true, others: ['two'] });
+        assert.deepEqual(log, ['sync', 'one false', 'two false']);
+    } finally { window.networkLinks = real; }
+});

@@ -6,7 +6,7 @@ import { mount, loadFixture, settle, imp } from './support/network-view-harness.
 
 // Without a tokens global the count lasts as long as the page, so each test starts with a full one.
 // A failed test leaves its view open, and the view's refetch timer would keep the file running.
-const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
+const { assistantWallet, forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
 test.beforeEach(() => forgetAssistantMemory());
 test.afterEach(() => window.MinigameFramework?.endMinigame?.(false, null));
 
@@ -171,7 +171,7 @@ test('nothing ready: pressing says none is left, sends no attack and spends noth
     await tick();
     assert.equal(uses(h).length, 0);
     assert.match(statusText(h), /^Checked .*, none left to attack\. No attack run\.$/);
-    assert.equal(h.view().assistant.tokens, 12000);
+    assert.equal(assistantWallet(h.view().assistant).left(), 12000);
     h.end();
 });
 
