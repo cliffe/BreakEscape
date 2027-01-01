@@ -319,8 +319,9 @@ export class ApiClient {
   // Confirm a finding (ops core plan 6): `findingId` is the built id, never the alias. Answers
   // { success, already?, finding } (a confirmed finding carries needs[]); a refusal throws with
   // err.status (400, 403, 404) and err.body { success: false, reason }. No retry.
-  static async networkConfirm(footholdId, { findingId } = {}) {
-    return this.post('/network/confirm', { foothold: footholdId, finding_id: findingId });
+  // A finding on the machine the player is signed in to (`local: true`) sends `pc` and no foothold.
+  static async networkConfirm(footholdId, { findingId, pc = null } = {}) {
+    return this.post('/network/confirm', { ...(pc ? { pc } : { foothold: footholdId }), finding_id: findingId });
   }
 
   // Use a technique card on a finding (ops core plan 6): `findingId` is the built id and `itemId`
@@ -328,8 +329,16 @@ export class ApiClient {
   // Answers { success, already?, grant: 'session' | 'credential' | 'record', session?, endedPcIds?,
   // keyringChanged? }; a refusal throws with err.status (400, 403, 404, 422) and err.body
   // { success: false, reason, need? }. No retry.
-  static async networkTechnique(footholdId, { findingId, itemId } = {}) {
-    return this.post('/network/technique', { foothold: footholdId, finding_id: findingId, item_id: itemId });
+  // `pc` works as in networkConfirm.
+  static async networkTechnique(footholdId, { findingId, itemId, pc = null } = {}) {
+    return this.post('/network/technique', { ...(pc ? { pc } : { foothold: footholdId }), finding_id: findingId, item_id: itemId });
+  }
+
+  // Look round a PC the player holds a session at: `via` is one look or a list of them (sudo, cron,
+  // perms, config). Answers { success, looked, findings, keyringChanged? }; a look that finds nothing
+  // answers the same as a clean machine. A refusal throws with err.status (400, 404). No retry.
+  static async networkLook(pc, via, { hint = null } = {}) {
+    return this.post('/network/look', { pc, via, ...(hint ? { hint } : {}) });
   }
 
   // What a foothold reaches: { footholds: [{ id, via, name, network, hosts }] }, every
