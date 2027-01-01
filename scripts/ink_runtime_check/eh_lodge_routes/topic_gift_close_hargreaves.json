@@ -21,11 +21,11 @@
  {"notSaid":["Take my tote key","Here, the PIN cracker"]},
  {"talk":"hargreaves","knot":"hargreaves_reveal_replay","reload":true,"picks":[]},
  {"said":["Take my tote key","Here, the PIN cracker","want it to be me"]},
- {"note":"cultist, closed on the gift line in the replay: a further replay skips the key, still gives the tool, and is not blank"},
+ {"note":"cultist, closed on the gift line in the replay: key and tool both came with it, a further replay says neither and is not blank"},
  {"set":{"pq_ded_l_hargreaves_handed":false,"pq_ded_l_hargreaves_revealed":false,"pq_ded_l_hargreaves_seen":false,"lodge_fav_hargreaves_tool":false}},
  {"talk":"hargreaves","knot":"hub","reload":"wipe","picks":["found what you asked for"],"closeOn":"You go to hand it over"},
  {"talk":"hargreaves","knot":"hargreaves_reveal_replay","reload":true,"picks":[],"closeOn":"Take my tote key"},
  {"said":["Take my tote key"]},
  {"talk":"hargreaves","knot":"hargreaves_reveal_replay","reload":true,"picks":[]},
- {"said":["Here, the PIN cracker","want it to be me"],"notSaid":["Take my tote key"]}
+ {"said":["want it to be me"],"notSaid":["Take my tote key","Here, the PIN cracker"]}
 ]}

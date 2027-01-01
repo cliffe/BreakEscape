@@ -21,11 +21,11 @@
  {"notSaid":["key to my flight case","as promised"]},
  {"talk":"menon","knot":"menon_reveal_replay","reload":true,"picks":[]},
  {"said":["key to my flight case","The copier's yours, as promised","off downstairs"]},
- {"note":"cultist, closed on the gift line in the replay: a further replay skips the key, still gives the tool, and is not blank"},
+ {"note":"cultist, closed on the gift line in the replay: key and tool both came with it, a further replay says neither and is not blank"},
  {"set":{"pq_ded_l_menon_handed":false,"pq_ded_l_menon_revealed":false,"pq_ded_l_menon_seen":false,"lodge_fav_menon_tool":false}},
  {"talk":"menon","knot":"hub","reload":"wipe","picks":["found what you asked for"],"closeOn":"You go to hand it over"},
  {"talk":"menon","knot":"menon_reveal_replay","reload":true,"picks":[],"closeOn":"key to my flight case"},
  {"said":["key to my flight case"]},
  {"talk":"menon","knot":"menon_reveal_replay","reload":true,"picks":[]},
- {"said":["The copier's yours, as promised","off downstairs"],"notSaid":["key to my flight case"]}
+ {"said":["off downstairs"],"notSaid":["key to my flight case","as promised"]}
 ]}

@@ -21,11 +21,11 @@
  {"notSaid":["old harbour lamp","Look after them"]},
  {"talk":"wrona","knot":"wrona_reveal_replay","reload":true,"picks":[]},
  {"said":["old harbour lamp","Picks. Look after them","Stay ashore"]},
- {"note":"cultist, closed on the gift line in the replay: a further replay skips the lamp, still gives the tool, and is not blank"},
+ {"note":"cultist, closed on the gift line in the replay: lamp and tool both came with it, a further replay says neither and is not blank"},
  {"set":{"pq_ded_l_wrona_handed":false,"pq_ded_l_wrona_revealed":false,"pq_ded_l_wrona_seen":false,"lodge_fav_wrona_tool":false}},
  {"talk":"wrona","knot":"hub","reload":"wipe","picks":["found what you asked for"],"closeOn":"You go to hand it over"},
  {"talk":"wrona","knot":"wrona_reveal_replay","reload":true,"picks":[],"closeOn":"old harbour lamp"},
  {"said":["old harbour lamp"]},
  {"talk":"wrona","knot":"wrona_reveal_replay","reload":true,"picks":[]},
- {"said":["Picks. Look after them","Stay ashore"],"notSaid":["old harbour lamp"]}
+ {"said":["Stay ashore"],"notSaid":["old harbour lamp","Look after them"]}
 ]}

@@ -386,11 +386,12 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
 // Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
 // thanks if the bar was never freed.
 === wrona_reveal ===
+// The gift and the tool if a close cut the hand-in short (the replay comes here); each once only.
+// First, so both land on the speech's first line: a close during a replay can't lose either.
+-> wrona_catch_up ->
 { not lodge_fav_wrona_done:
     Tomasz Wrona: So. You brought it.
 }
-// The gift and the tool if a close cut the hand-in short (the replay comes here); each once only.
--> wrona_catch_up ->
 -> wrona_piece_line ->
 { lodge_fav_wrona_done:
     Tomasz Wrona: He comes in on the water, and you have opened the door.
@@ -567,14 +568,18 @@ Tomasz Wrona: So. The bar on the sea door. Same as before.
 }
 ->->
 
-// The hub's catch-up after a close on the hand-in's first line: the lamp and the door line, then the tool. Once each, no guilt.
+// The hub's catch-up after a close on the hand-in's first line: the lamp and the tool, both on the first line
+// shown (the lamp's tag sits alone, as at the hand-in), then the door line. Once each, no guilt.
 === wrona_catch_up ===
 { not wrona_gift_given:
     ~ wrona_gift_given = true
-    Tomasz Wrona: Take my old harbour lamp. It has never gone out on me. #give_item:lamp:lodge_harbour_lamp
+    #give_item:lamp:lodge_harbour_lamp
+    -> wrona_fav_tool_line ->
+    Tomasz Wrona: Take my old harbour lamp. It has never gone out on me.
     Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
+- else:
+    -> wrona_fav_tool_line ->
 }
--> wrona_fav_tool_line ->
 ->->
 
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).

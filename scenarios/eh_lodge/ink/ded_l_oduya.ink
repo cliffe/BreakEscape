@@ -384,11 +384,12 @@ Delphine Oduya: My briefcase? Stock and paperwork. Not for browsing, I'm afraid.
 // Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
 // close if the alarm was never silenced.
 === oduya_reveal ===
+// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
+// First, so both land on the speech's first line: a close during a replay can't lose either.
+-> oduya_catch_up ->
 { not lodge_fav_oduya_done:
     Delphine Oduya: Our business is done.
 }
-// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
--> oduya_catch_up ->
 { lodge_fav_oduya_done:
     Delphine Oduya: The water's coming up under the floor, and nobody's listening for it.
 }
@@ -561,13 +562,17 @@ Delphine Oduya: Well? The alarm by the vestry door, while I take my call.
 }
 ->->
 
-// The hub's catch-up after a close on the hand-in's first line: the briefcase key, then the tool. Once each, no guilt.
+// The hub's catch-up after a close on the hand-in's first line: the briefcase key and the tool, both on the
+// first line shown (the key's tag sits alone, as at the hand-in). Once each, no guilt.
 === oduya_catch_up ===
 { not oduya_gift_given:
     ~ oduya_gift_given = true
-    Delphine Oduya: Have my spare briefcase key. Borrow whatever you need tonight. #give_item:key:lodge_key_oduya_briefcase
+    #give_item:key:lodge_key_oduya_briefcase
+    -> oduya_fav_tool_line ->
+    Delphine Oduya: Have my spare briefcase key. Borrow whatever you need tonight.
+- else:
+    -> oduya_fav_tool_line ->
 }
--> oduya_fav_tool_line ->
 ->->
 
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).

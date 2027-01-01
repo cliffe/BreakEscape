@@ -255,11 +255,12 @@ Ravi Menon: Cables, and volunteer work I'm behind on. The rest is private, sorry
 // Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
 // thanks if the photo was never taken.
 === menon_reveal ===
+// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
+// First, so both land on the speech's first line: a close during a replay can't lose either.
+-> menon_catch_up ->
 { not lodge_fav_menon_done:
     Ravi Menon: Honestly, you've been a star.
 }
-// The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
--> menon_catch_up ->
 { lodge_fav_menon_done:
     Ravi Menon: You held it up beautifully.
 }
@@ -453,13 +454,17 @@ Ravi Menon: Still up for holding it at the rail for me? Same deal.
 }
 ->->
 
-// The hub's catch-up after a close on the hand-in's first line: the case key, then the tool. Once each, no guilt.
+// The hub's catch-up after a close on the hand-in's first line: the case key and the tool, both on the first
+// line shown (the key's tag sits alone, as at the hand-in). Once each, no guilt.
 === menon_catch_up ===
 { not menon_gift_given:
     ~ menon_gift_given = true
-    Ravi Menon: Here, the key to my flight case. Help yourself to anything useful in there. #give_item:key:lodge_key_menon_case
+    #give_item:key:lodge_key_menon_case
+    -> menon_fav_tool_line ->
+    Ravi Menon: Here, the key to my flight case. Help yourself to anything useful in there.
+- else:
+    -> menon_fav_tool_line ->
 }
--> menon_fav_tool_line ->
 ->->
 
 // The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
