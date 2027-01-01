@@ -33,7 +33,10 @@ module BreakEscape
       when 'technique_card'
         # A technique yields a saved connection, never a password (plan 4.3): the kind is read here too,
         # not only by the validator (S3 server R1 m3). S7 widens it to `hash` (a hash, never a password).
-        %w[saved_connection hash].include?(entry['kind']) && technique_finding_used?(proof['technique_card'])
+        # H7b L1 (CONTRACT_LOOK.md 1): a password only when the finding is a settings-file mistake on a
+        # PC's local service (foundBy config), which the right look settles at once.
+        kinds = local_config_finding?(proof['technique_card']) ? %w[password] : %w[saved_connection hash]
+        kinds.include?(entry['kind']) && technique_finding_used?(proof['technique_card'])
       when 'harvested'
         # S5b: a hash record whose "<pcId>|<npcId>" pair the collect has written to `harvestedAccounts`
         # (server-written, never synced).
@@ -54,6 +57,18 @@ module BreakEscape
     # Whether the server's `opsUsed` list (OPS_CORE_PLAN.md section 8, server-written only) records
     # that this finding id was used with a grant. The one reader the technique route and the
     # `technique_card` proof share.
+    # H7b L1: whether a finding id names a settings-file weakness (foundBy config, no family) on a
+    # sign-in PC's local service.
+    def local_config_finding?(finding_id)
+      return false unless finding_id.is_a?(String)
+
+      NetworkModel.local_hosts(scenario_data).any? do |rec|
+        NetworkModel.local_findings_of(rec[:id], rec).any? do |found|
+          found[:finding_id] == finding_id && found[:entry]['foundBy'] == 'config' && !found[:entry].key?('family')
+        end
+      end
+    end
+
     def technique_finding_used?(finding_id)
       used = player_state.is_a?(Hash) ? player_state['opsUsed'] : nil
       finding_id.is_a?(String) && !finding_id.empty? && used.is_a?(Array) && used.include?(finding_id)
@@ -439,6 +454,8 @@ module BreakEscape
       found_in = entry['foundIn']
       definition = CredentialModel.item_definition(scenario_data, found_in)
       label = definition.is_a?(Hash) && CredentialModel.present_string?(definition['name']) ? definition['name'] : found_in.to_s
+      # H7b L1: a password read in a settings file has no item to be found in; its own label names it
+      label = credential_label(entry) if label.empty? && CredentialModel.proof_kind(entry['proof']) == 'technique_card'
       {
         'id' => id,
         'kind' => 'password',

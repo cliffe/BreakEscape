@@ -66,6 +66,9 @@
     "common_password": { "name": "Common password in use", "about": "passwords from the top of every guess list" },
     "default": { "name": "Factory password still set", "about": "machines still on the maker's own login" },
     "fixed": { "name": "Outdated: known flaw", "about": "versions with a published flaw that were never updated" },
-    "cleartext": { "name": "Sign-ins sent unencrypted", "about": "pages that send sign-ins without encrypting them" }
+    "cleartext": { "name": "Sign-ins sent unencrypted", "about": "pages that send sign-ins without encrypting them" },
+    "sudo_rule": { "name": "Admin rule too broad", "about": "admin rules that allow any instruction (fix: list the exact commands)" },
+    "root_job": { "name": "Admin job runs an editable file", "about": "admin jobs running files staff can edit (fix: only admins may write them)" },
+    "service_perms": { "name": "Service files left open", "about": "services running files anyone can change (fix: only admins may write them)" }
   }
 }

@@ -96,6 +96,7 @@ BreakEscape::Engine.routes.draw do
       post 'network/check',   to: 'games#network_check',   as: 'network_check'    # Check a scanned service for findings (ops core S2)
       post 'network/confirm', to: 'games#network_confirm', as: 'network_confirm'  # Confirm a finding (ops core S2)
       post 'network/technique', to: 'games#network_technique', as: 'network_technique' # Use a technique card on a finding (ops core S3)
+      post 'network/look', to: 'games#network_look', as: 'network_look' # Look round a PC from a session there (H7b L1)
 
       # Objectives system
       get 'objectives'                                      # Get current objective state

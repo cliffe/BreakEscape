@@ -1153,6 +1153,9 @@ module BreakEscape
       row['machineKind'] = kind if kind
       # Discovery's fields (address by the host's own network; scanned and services once scanned)
       ops_add_host_fields!(row, pc['id'], object_network(pc), NetworkModel.services_of(pc))
+      # H7b L1: the player's findings on the PC's local service, only when any are held
+      local = ops_local_finding_rows(pc['id'].to_s)
+      row['localFindings'] = local if local.any?
       remote = !remote_blocked?(pc)
       session = access_sessions[pc['id'].to_s]
       open_here = !remote && technique_session_through?(session, foothold_id)
