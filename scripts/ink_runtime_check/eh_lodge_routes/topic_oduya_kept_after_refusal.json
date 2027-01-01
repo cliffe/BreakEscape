@@ -1,12 +1,13 @@
 {"globals":{"lodge_topic_mode":true},
  "steps":[
  {"note":"oduya, topic mode: refused once (not held), then the player keeps it at the confirm: the kept line, no thanks, the choice stays"},
- {"set":{"pq_ded_l_oduya_wants":"key_bells","pq_ded_l_oduya_ready":true}},
+ {"note":"favours v4: the hand-in shows once the favour has an answer (here a no)"},
+ {"set":{"pq_ded_l_oduya_wants":"key_bells","pq_ded_l_oduya_ready":true,"lodge_fav_oduya_no":true}},
  {"answer":{"quest":{"pq_ded_l_oduya_refused":"item not held"}}},
- {"talk":"oduya","knot":"hub","picks":["found what you asked for"]},
+ {"talk":"oduya","knot":"hub","picks":["found what you asked for","Just take this"]},
  {"said":["You've not got it on you."]},
  {"answer":{"quest":{"pq_ded_l_oduya_refused":"kept"}}},
- {"talk":"oduya","knot":"hub","picks":["found what you asked for"]},
+ {"talk":"oduya","knot":"hub","picks":["found what you asked for","Just take this"]},
  {"said":["Keep it a while, then. I can wait.","[choice] I've found what you asked for."],"notSaid":["The Saltings chapel hand bell","spare briefcase key","You've not got it on you."]},
  {"expect":{"pq_ded_l_oduya_handed":false}},
  {"maxRun":9}
