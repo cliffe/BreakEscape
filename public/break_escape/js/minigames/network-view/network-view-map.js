@@ -171,7 +171,8 @@ export function mythosOffer(settings, view, row, seen, { workedBy = null, kindSh
     if (!settings || !row) return { offer: true, left: null };
     const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
     // Held: offered only for a mistake the player has found there (mythos-step-up.js)
-    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null };
+    // A find with no attack held for it: no offer, and `noAttack` for the words that say why
+    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null, ...(now.noAttack ? { noAttack: true } : {}) };
     if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
     // Waiting on a need: as nothing left, with the need for the tap's reply
     if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
@@ -612,6 +613,8 @@ export class MapRenderer extends PanelsRenderer {
         const seen = offered ? seenMachine(this.ctx?.maskedView?.() || this.view, row.id, this.scene.kindShown) : null;
         // A machine already taken is not offered; one Compromised with something left says what
         const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        // Held, with a mistake found there and no attack for it: why there is no button, where it would be
+        const noAttack = offer?.noAttack === true ? fillLine('alreadyNoAttack', { machine: machineName(row) }) : '';
         if (offer && !offer.offer) offered = false;
         const owes = owesLooking(a, row.id, seen?.row || row, seen?.view || this.view, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown });
         const paid = canStart(a.tokens, { looking: owes });
@@ -620,7 +623,7 @@ export class MapRenderer extends PanelsRenderer {
         const most = price && price.most < price.left ? price.most : '';
         // The assistant does the looking itself, so any live machine can be handed to it
         const ready = running || (offered && paid);
-        const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : ''));
+        const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : noAttack));
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')

@@ -1,0 +1,227 @@
+// Mythos's step up to admin, in the order a player meets it: signed in as an ordinary user, Look round
+// in the view, cast in the room, Test in the view, cast again, say yes. The view, the room's cast
+// (systems/mythos-cast.js) and the reach (systems/mythos-run.js) are the real ones; the server is a fake
+// ApiClient that keeps one body (the test_ops_local_step front desk PC) and changes it as the server would.
+// Run with: node test/js/mythos-step-up-live.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { mount, settle, imp } from './support/network-view-harness.mjs';
+import { mythosTmp, thing } from './mythos-harness.mjs';
+
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const read = (rel) => readFileSync(join(js, rel), 'utf8');
+let pcSource = read('systems/pc-sessions.js');
+for (const [from, file] of [["'../utils/sync-before-fetch.js'", 'utils/sync-before-fetch.js'], ["'./mfa-client.js'", 'systems/mfa-client.js'], ["'./helpdesk-client.js'", 'systems/helpdesk-client.js']]) {
+    pcSource = pcSource.split(from).join(`'${dataUrl(read(file))}'`);
+}
+const { PcSessions } = await import(dataUrl(pcSource));
+
+const room = await mythosTmp();
+const C = await room.imp('systems/mythos-cast.js');
+const run = await imp('systems/mythos-run.js');
+const { forgetAssistantMemory, assistantWallet } = await imp('minigames/network-view/hail-runner.js');
+const { logFor } = await imp('minigames/network-view/terminal-format.js');
+const { resetLocal } = await imp('minigames/network-view/local-console.js');
+const { ASSISTANT_DEFAULTS, assistantSettings } = await imp('minigames/network-view/mythos.js');
+
+const NAME = ASSISTANT_DEFAULTS.name;
+const TOKENS = 12000;
+const PC = 'fd_desk_01';
+const FID = 'fh1';
+const FINDING = `${PC}.this_machine.dbctl_rule`;
+const clone = (v) => JSON.parse(JSON.stringify(v));
+const SESSION = { username: 'rpatel', displayName: 'Ravina Patel', via: 'password' };
+const CARD = { local_misconfig: { itemId: 'card_local_misconfig', name: 'Local misconfiguration',
+    worksOn: { class: 'misconfig', families: ['sudo_rule', 'root_job', 'service_perms'] } } };
+const NO_TRY = "Already in as an ordinary user. I can't go further without an attack for what you found. Nothing spent.";
+
+/** The server's copy: the front desk PC, held as an ordinary user, nothing found on it yet. */
+function server({ cards = true, mistake = true, remote = true } = {}) {
+    const row = { id: PC, kind: 'pc', name: 'Front desk PC', host: 'FD-DESK-01', sprite: 'pc_desktop', headless: false,
+        system: 'linux', remoteSignIn: remote, ...(remote ? { session: { ...SESSION, remote: false } } : {}) };
+    const body = {
+        localLook: true, techniques: cards ? clone(CARD) : {},
+        footholds: [{ id: FID, via: 'network', name: 'Office network', itemId: 'kit_dropbox', sourceId: 'office_port',
+            network: { id: 'office_lan', name: 'Office network' }, hosts: [row] }]
+    };
+    const found = { id: FINDING, alias: 'f1', hostId: PC, service: 'this_machine', local: true, status: 'unconfirmed', kindHidden: true,
+        summary: 'Something here looks out of place. Test it to see what.' };
+    const s = { body, row, looks: [], confirms: [], runs: [] };
+    s.api = {
+        networkLook: async (pc, vias) => {
+            s.looks.push([pc, vias]);
+            if (mistake) row.localFindings = [clone(found)];
+            return { success: true, looked: [...vias], findings: clone(row.localFindings || []) };
+        },
+        networkConfirm: async (id, params) => {
+            s.confirms.push(params);
+            const f = row.localFindings.find(x => x.id === params.findingId);
+            Object.assign(f, { status: 'confirmed', kindHidden: false, class: 'misconfig', family: 'sudo_rule', severity: 'high',
+                summary: 'The rule lets this account give dbctl any instruction, as admin.' });
+            return { success: true, finding: clone(f) };
+        },
+        networkTechnique: async (id, params) => {
+            s.runs.push(params);
+            const f = row.localFindings.find(x => x.id === params.findingId);
+            Object.assign(f, { used: true, workedWith: 'local_misconfig', workedGrant: 'session' });
+            if (row.session) row.session.access = 'admin';
+            s.admin = true;
+            return { success: true, grant: 'session', session: { pcId: PC, access: 'admin' }, finding: clone(f) };
+        }
+    };
+    return s;
+}
+
+/** The page: the room's cast at the PC, and the view opened from the drop box. */
+async function page(s) {
+    forgetAssistantMemory();
+    resetLocal();
+    const p = { s, said: [], asked: [], sessions: new PcSessions() };
+    p.sessions.load({ [PC]: { npcId: 'receptionist', ...SESSION } }, [PC]);
+    p.openView = async () => {
+        const h = await mount(s.body, { params: { assistant: { tokens: TOKENS }, hailGapMs: 0, skin: 'cli' } });
+        // mount gives a fresh server and page stand-ins: put this one's back
+        Object.assign(window.ApiClient, s.api, { network: async () => clone(s.body), logout: async () => ({}) });
+        window.pcSessions = p.sessions;
+        window.gameScenario = { networkView: { assistant: { tokens: TOKENS } } };
+        window.gameAlert = (text) => p.said.push(String(text));
+        h.scene = h.view();
+        h.scene.redraw();
+        p.h = h;
+        return h;
+    };
+    p.closeView = () => { window.MinigameFramework?.endMinigame?.(false, null); };
+    const w = window;
+    w.gameAlert = (text) => p.said.push(String(text));
+    p.pc = thing(PC, { lockType: 'login', name: 'Front desk PC' });
+    w.rooms = { front_office: { objects: { pc: p.pc } } };
+    w.player = { x: 90, y: 100 };
+    w.setInterval = () => 1;
+    w.clearInterval = () => {};
+    w.matchMedia = () => ({ matches: true });
+    w.soundManager = { play() {} };
+    w.handleObjectInteraction = (obj) => p.said.push(`[opened ${obj.scenarioData.id}]`);
+    const api = {
+        mythosConfig: run.mythosConfig, mythosReach: run.mythosReach, mythosGlance: run.mythosGlance, mythosStepUp: run.mythosStepUp,
+        // The game's yes/no: the price asked is kept, and the player says yes
+        mythosAsk: async (q) => { p.asked.push(q); return true; },
+        // As mythos-run's open: the view at that machine, and the run started there
+        mythosOpen: async ({ hostId }) => {
+            const h = await p.openView();
+            h.scene.castTarget = hostId;
+            h.scene.startCast();
+            await h.scene.castRun;
+            await settle();
+        }
+    };
+    const fx = { later: () => {}, showCry: () => () => {}, playSignal: async (scene, from, to, opts) => !opts.abort() };
+    p.cast = C.installMythosCast({ api, scene: null, w, doc: w.document, fx });
+    /** Arm and tap the PC in the room, as the player does: with the view closed. */
+    p.castInRoom = async () => {
+        p.closeView();
+        await run.mythosFetch();
+        p.cast.arm();
+        p.cast.handleTap({ objects: [p.pc], inReach: () => true, walk: () => true });
+        for (let i = 0; i < 20; i++) await settle();
+        if (p.h && window.MinigameFramework?.currentMinigame) await settle();
+    };
+    // The page's links are this server's, not the last test's: the drop box plugged in, its view fetched
+    await p.openView();
+    p.closeView();
+    p.spent = () => TOKENS - assistantWallet(assistantSettings({ tokens: TOKENS })).left();
+    return p;
+}
+
+const viewLines = (p) => (logFor(FID)?.lines || []).map(l => l.map(x => x.text).join(''));
+const hailButton = (p) => p.h.scene.container.querySelector('[data-hail]');
+
+async function lookRound(p) {
+    const h = await p.openView();
+    // The row's Look round button (the scene's dispatch of 'look-round')
+    assert.equal((await h.scene.lookRound(PC)).sent, true, 'Look round is offered on the held PC');
+    await settle();
+    h.scene.redraw();
+}
+
+async function testInView(p) {
+    const h = await p.openView();
+    const offer = h.scene.currentOffers().find(o => o.action === 'confirm' && o.target === FINDING);
+    assert.ok(offer, 'Test is offered on the found mistake');
+    await h.scene.dispatch(offer);
+    await settle();
+    h.scene.redraw();
+}
+
+test('(a) an attack held: sign in, Look round, cast, Test, cast, yes: the step up is offered, priced and won', async () => {
+    const s = server();
+    const p = await page(s);
+    let h = await p.openView();
+    assert.equal(hailButton(p), null, 'no Mythos button on a held machine with nothing found');
+    await lookRound(p);
+    assert.deepEqual(s.looks.map(l => l[0]), [PC]);
+    assert.ok(hailButton(p), 'the Mythos button is there once a mistake has been found');
+    await p.castInRoom();
+    assert.equal(p.asked.length, 1, `asked once, said: ${p.said.join(' | ')}`);
+    assert.ok(p.asked[0].price?.most > 0, 'a price is asked');
+    assert.equal(s.confirms.length, 1, 'the cast tested the find first');
+    assert.equal(s.runs.length, 1, 'and ran the attack held');
+    assert.equal(s.row.session.access, 'admin');
+    assert.ok(viewLines(p).some(t => t.startsWith(`${NAME} is in as admin on Front desk PC.`)), viewLines(p).join('\n'));
+    assert.ok(p.spent() > 0);
+});
+
+test('(a) Test by hand first, then cast: no test charge, the attack only', async () => {
+    const s = server();
+    const p = await page(s);
+    await lookRound(p);
+    await testInView(p);
+    assert.equal(s.confirms.length, 1);
+    assert.ok(hailButton(p), 'the Mythos button is there after the Test');
+    await p.castInRoom();
+    assert.equal(p.asked.length, 1, `asked once, said: ${p.said.join(' | ')}`);
+    assert.equal(s.confirms.length, 1, 'no second test');
+    assert.equal(s.runs.length, 1);
+    assert.equal(s.row.session.access, 'admin');
+});
+
+test('(b) no attack held: every cast says so plainly, asks nothing and spends nothing', async () => {
+    const s = server({ cards: false });
+    const p = await page(s);
+    await p.castInRoom();
+    assert.deepEqual(p.said.filter(t => !t.startsWith('[')), [C.MYTHOS_ROOM_LINES.already], 'before Look round: Already in, no hint');
+    p.said.length = 0;
+    let h = await p.openView();
+    assert.ok(!/attack for what you found/.test(h.scene.container.textContent), 'nothing said before a find');
+    await lookRound(p);
+    assert.equal(hailButton(p), null, 'no button: nothing Mythos can do there');
+    assert.match(p.h.scene.container.querySelector('.nv-hail-status')?.textContent || '', /Already in on Front desk PC as an ordinary user\. I can't go further without an attack for what you found\./);
+    await p.castInRoom();
+    assert.deepEqual(p.said.filter(t => !t.startsWith('[')), [NO_TRY], 'found, untested');
+    p.said.length = 0;
+    await testInView(p);
+    await p.castInRoom();
+    assert.deepEqual(p.said.filter(t => !t.startsWith('[')), [NO_TRY], 'found, tested');
+    assert.deepEqual([p.asked.length, s.runs.length, p.spent()], [0, 0, 0]);
+    assert.ok(!NO_TRY.includes('Local misconfiguration') && !/sudo|dbctl/i.test(NO_TRY), 'never names the attack or the kind');
+});
+
+test('a machine with no mistake: the cast is the same before and after Look round', async () => {
+    const said = [];
+    for (const cards of [true, false]) {
+        const s = server({ cards, mistake: false });
+        const p = await page(s);
+        await p.castInRoom();
+        const before = p.said.splice(0);
+        await lookRound(p);
+        assert.equal(hailButton(p), null);
+        await p.castInRoom();
+        said.push(before, p.said.splice(0));
+        assert.deepEqual([p.asked.length, s.confirms.length, s.runs.length, p.spent()], [0, 0, 0, 0]);
+    }
+    for (const one of said) assert.deepEqual(one, said[0]);
+});
+

@@ -22,6 +22,7 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+copyFolder('minigames/ops-cracker');
 for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/container-read.js', 'utils/read-action.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js']) copy(f);
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
@@ -100,16 +101,18 @@ test('an admin-session need, and a card with no session need, read as before', (
     }
 });
 
-test('options and info for a step-up list SESSION and not RHOSTS or RPORT', () => {
+test('options and info for a step-up list SESSION, blank until set, and not RHOSTS or RPORT', () => {
     const v = recordView();
     const m = allModules(v)[0];
     const names = moduleOptions(m).map(o => o.name);
     assert.ok(names.includes('SESSION') && !names.includes('RHOSTS') && !names.includes('RPORT'), names.join());
     const mode = { prompt: 'msf', module: m.findingId, technique: m.attackId, opts: {} };
     for (const shown of [text(GEN.showOptions(v, mode)), text(GEN.info(v, mode))]) {
-        assert.ok(shown.some(l => /^\s*SESSION\s+1\b/.test(l)), shown.join('\n'));
+        assert.ok(shown.some(l => /^\s*SESSION\s+yes\b/.test(l)), shown.join('\n'));
         assert.ok(!shown.some(l => /^\s*(RHOSTS|RPORT)\b/.test(l)), shown.join('\n'));
     }
+    const set = text(GEN.showOptions(v, { ...mode, session: '1' }));
+    assert.ok(set.some(l => /^\s*SESSION\s+1\s+yes\b/.test(l)), set.join('\n'));
     delete v.networks[0].hosts[0].findings[0].needs;
     assert.deepEqual(moduleOptions(allModules(v)[0]).map(o => o.name).slice(0, 2), ['RHOSTS', 'RPORT']);
 });
@@ -130,7 +133,7 @@ function localView({ other = false } = {}) {
         session: { username: 'kit', displayName: 'Kit' } };
     return view;
 }
-function localSetup({ other = false, refetch = undefined } = {}) {
+function localSetup({ other = false, refetch = undefined, view: given = undefined } = {}) {
     LC.resetLocal();
     _resetShells();
     delete window.pcSessions;
@@ -138,7 +141,7 @@ function localSetup({ other = false, refetch = undefined } = {}) {
     const root = document.createElement('div');
     document.body.appendChild(root);
     window.pauseKeyboardInput = () => {};
-    const view = localView({ other });
+    const view = given || localView({ other });
     window.ApiClient = { networkTechnique: async () => ({ success: true, grant: 'session',
         session: { username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' } }) };
     window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ contents: [] }) });
@@ -184,7 +187,7 @@ test('a local module leaves SESSION to the player: blank in show options, run an
         await t.enter(line);
         const said = t.lines().slice(before).join('\n');
         assert.match(said, /failed to validate: SESSION\./);
-        assert.match(said, /Type sessions, then set SESSION <number>\./);
+        assert.match(said, /Type sessions to list them, then set SESSION <number>\./);
         assert.doesNotMatch(said, /Running against|Checking/);
     }
     const chips = () => suggestions(t.view, offersOf(t.view, {}), t.r.mode).map(c => c.command);
@@ -315,7 +318,7 @@ test('a server step-up through the scene prints its admin line and lands in the 
     const body = serverBody();
     const h = await mount(body, { params: { skin: 'cli' } });
     serverAnswers(h, body);
-    for (const line of ['msfconsole -q', 'search', 'use 0', 'run']) await sceneType(h, line);
+    for (const line of ['msfconsole -q', 'search', 'use 0', 'set SESSION 1', 'run']) await sceneType(h, line);
     const lines = h.view().getTestState().log;
     assert.ok(lines.some(l => /^\[\+\] Session 1 is now an admin session \(root @ /.test(l)), lines.join('\n'));
     assert.ok(!lines.some(l => REMOTE.test(l)), lines.join('\n'));
@@ -338,4 +341,77 @@ test('a Panels win with the console left at msf says sessions -i <n>', async () 
     assert.ok(lines.includes('Type sessions -i 1 to use it.'), lines.join('\n'));
     assert.ok(!lines.some(l => /^Type open /.test(l)), lines.join('\n'));
     h.end();
+});
+
+/** `localView` with a second PC that has a local finding of its own: the local module's path then has two targets. */
+function twoTargetView() {
+    const view = localView({ other: true });
+    view.hosts[1].kind = 'pc';
+    view.hosts[1].name = 'Other PC';
+    view.hosts[1].findings = [{ id: 'other_pc.this_machine.rule', alias: 'f8', hostId: 'other_pc', service: 'this_machine', local: true,
+        class: 'misconfig', status: 'confirmed', summary: 'S.', needs: [{ kind: 'session', label: 'Other PC', met: true }] }];
+    return view;
+}
+
+for (const targets of [1, 2]) {
+    test(`a local module with ${targets} target${targets > 1 ? 's' : ''}: SESSION is asked for, picks the machine, and unset clears it`, async () => {
+        const t = localSetup({ other: true, view: targets > 1 ? twoTargetView() : undefined });
+        const said = async (line) => { const before = t.lines().length; await t.enter(line); return t.lines().slice(before); };
+        const chips = () => suggestions(t.view, offersOf(t.view, {}), t.r.mode).map(c => c.command);
+        const number = (id) => String(G.numberedSessions(t.view).find(e => e.row.id === id).number);
+        // With two targets the second PC is the one picked, so the first the module loaded is not simply kept
+        const pc = targets > 1 ? 'other_pc' : t.view.hosts[0].id;
+        await t.enter('msfconsole -q');
+        await t.enter('search local');
+        await t.enter('use 0');
+        let out = await said('show options');
+        assert.ok(out.some(l => /^\s*SESSION\s+yes\s/.test(l)), out.join('\n'));
+        assert.ok(!out.some(l => /^\s*(RHOSTS|RPORT)\b/.test(l)), out.join('\n'));
+        assert.ok(!chips().some(c => /RHOSTS/.test(c)), chips().join());
+        out = await said('run');
+        assert.ok(out.includes('[-] Msf::OptionValidateError One or more options failed to validate: SESSION.'), out.join('\n'));
+        assert.ok(out.includes('This module runs inside a session you hold. Type sessions to list them, then set SESSION <number>.'), out.join('\n'));
+        assert.ok(!out.some(l => /RHOSTS/.test(l)), out.join('\n'));
+        out = await said('set RHOSTS 10.9.9.9');
+        assert.ok(out.includes('This module runs inside a session, so the session picks the machine. Type sessions, then set SESSION <number>.'), out.join('\n'));
+        out = await said(`set SESSION ${number(pc)}`);
+        assert.deepEqual(out.slice(1), [`SESSION => ${number(pc)}`]);
+        out = await said('show options');
+        assert.ok(out.some(l => new RegExp(`^\\s*SESSION\\s+${number(pc)}\\s+yes\\s`).test(l)), out.join('\n'));
+        out = await said('unset SESSION');
+        assert.deepEqual(out.slice(1), ['Unsetting SESSION...']);
+        out = await said('show options');
+        assert.ok(out.some(l => /^\s*SESSION\s+yes\s/.test(l)), out.join('\n'));
+        out = await said('run');
+        assert.ok(out.includes('[-] Msf::OptionValidateError One or more options failed to validate: SESSION.'), out.join('\n'));
+        await t.enter(`set SESSION ${number(pc)}`);
+        out = await said('run');
+        const host = G.hostDnsName(t.view, pc) || G.hostAddress(t.view, pc);
+        assert.ok(out.some(l => l.startsWith(`[*] Running against session ${number(pc)} (`) && l.includes(`@ ${host})`)), out.join('\n'));
+        assert.ok(out.some(l => l.startsWith(`[+] Session ${number(pc)} is now an admin session (`) && l.endsWith(`@ ${host})`)), out.join('\n'));
+        assert.ok(!t.lines().some(l => /failed to validate: RHOSTS|Type set RHOSTS/.test(l)), t.lines().join("\n"));
+    });
+}
+
+test('a shared local path refuses a session on a machine it has nothing for, in plain words', async () => {
+    const view = twoTargetView();
+    view.hosts[1].findings = [];
+    view.hosts.push({ id: 'third_pc', kind: 'pc', name: 'Third PC', scanned: true, address: '10.9.9.10', services: [],
+        session: { username: 'lee', displayName: 'Lee' },
+        findings: [{ id: 'third_pc.this_machine.rule', alias: 'f7', hostId: 'third_pc', service: 'this_machine', local: true, class: 'misconfig',
+            status: 'confirmed', summary: 'S.', needs: [{ kind: 'session', label: 'Third PC', met: true }] }] });
+    const t = localSetup({ view });
+    for (const line of ['msfconsole -q', 'search local', 'use 0']) await t.enter(line);
+    const other = G.numberedSessions(t.view).find(e => e.row.id === 'other_pc');
+    const host = G.hostDnsName(t.view, other.row) || G.hostAddress(t.view, other.row);
+    await t.enter(`set SESSION ${other.number}`);
+    assert.ok(t.lines().includes(`Session ${other.number} is on ${host}. This module has nothing to run against there. Pick another session.`), t.lines().join('\n'));
+    assert.equal(t.r.mode.session ?? null, null);
+});
+
+test('use <attack> on <alias> still runs a local attack straight away', async () => {
+    const t = localSetup({ other: true, view: twoTargetView() });
+    await t.enter('msfconsole -q');
+    await t.enter('use local_misconfig on f8');
+    assert.ok(t.lines().some(l => /is now an admin session \(.+ @ other-pc\./.test(l)), t.lines().join('\n'));
 });

@@ -119,7 +119,7 @@ module BreakEscape
     end
 
     # The post `post` on `person`'s profile on any osint site, when it carries a case cell:
-    # { cell:, post:, site:, site_type:, show_ifs: }, else nil. Read from the stored scenario, never the client.
+    # { cell:, post:, site:, site_type:, show_ifs:, hide_ifs: }, else nil. Read from the stored scenario, never the client.
     def mythos_clue_post(person, post)
       cells = deduction_cell_ids
       Array(scenario_data.dig('social', 'osint', 'sites')).each do |site|
@@ -135,7 +135,8 @@ module BreakEscape
           return nil unless cell && cells.include?(cell)
 
           return { cell: cell, post: post, site: site['id'], site_type: site['type'],
-                   show_ifs: [pr['showIf'], block['showIf']].grep(String).reject(&:empty?) }
+                   show_ifs: BreakEscape::TopicPostTexts.gate_globals([pr, block], 'showIf'),
+                   hide_ifs: BreakEscape::TopicPostTexts.hide_groups([pr, block]) }
         end
       end
       nil
@@ -148,6 +149,7 @@ module BreakEscape
       return false if deduction_earned_cells.include?(cell) || deduction_cell_faded?(cell)
       return false unless deduction_claim_ok?(cell, 'osint', '')
       return false unless found[:show_ifs].all? { |g| topic_post_truthy?(global_variable_value(g)) }
+      return false if found[:hide_ifs].any? { |names| names.all? { |g| topic_post_truthy?(global_variable_value(g)) } }
       return false unless BreakEscape::TopicPostTexts.site_listed?(found[:site_type], topic_post_profile)
 
       launchers = launcher ? [launcher] : mythos_osint_launcher_ids

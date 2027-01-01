@@ -11,7 +11,7 @@
  * runner's own attack loop follows.
  */
 
-import { rowFindings, isFixed, workedOn, maskKinds } from './ops-model.js';
+import { rowFindings, isFixed, workedOn, maskKinds, findingNeeds } from './ops-model.js';
 import { hailMaryRuns } from './hail-mary.js';
 import { say, pause, reached, unreached, goneFor, own } from './hail-runner.js';
 import { fillLine } from './mythos.js';
@@ -48,6 +48,16 @@ export function stepUpRuns(view, row, opts = {}) {
 export function stepUpUntested(view, row, opts = {}) {
     const ids = new Set(stepUpRuns(view, row, opts).map(r => r.findingId));
     return stepUpFindings(row, { view, workedBy: opts.workedBy }).filter(f => f.status === 'unconfirmed' && ids.has(f.id));
+}
+
+/**
+ * Whether a mistake the player has found here is there to step up with, but no attack held would be
+ * tried on it (none held, or none that counts by the usual rules). A find still waiting on a need is
+ * left out: there the missing thing is not an attack. The cast then says so, and spends nothing.
+ */
+export function stepUpNoAttack(view, row, opts = {}) {
+    const findings = stepUpFindings(row, { view, workedBy: opts.workedBy });
+    return findings.length > 0 && findings.every(f => findingNeeds(f).every(n => n.met === true)) && !stepUpRuns(view, row, opts).length;
 }
 
 /** whatLeft's answer on a held machine with a step up on offer, else null. */

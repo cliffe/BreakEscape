@@ -581,6 +581,7 @@ export class MailComposer {
         this.toAddress = c ? (arr(c.addresses)[0] || '') : '';
         this.choice = {};
         this.slots = {};
+        this._subjectId = null; // each person's own: never the last person's subject
         this.attachment = null;
         this.link = null;
         for (const part of PARTS) {
@@ -1307,7 +1308,7 @@ export class MailComposer {
         }
         if (this.contact && !this.target) {
             this.root.appendChild(el('p', 'mail-compose-note',
-                'This recipient is not a phishing target: the message is kept in Sent but is not judged and delivers nothing.'));
+                "They won't reply. Your message is kept in Sent."));
         }
         if (this.target) {
             this._renderFrom();
