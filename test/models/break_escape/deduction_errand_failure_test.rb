@@ -760,7 +760,9 @@ module BreakEscape
     end
 
     test 'the raffle card check fails with no blank and no technique that fits the printer' do
-      scenario = lodge
+      # The favour blanks go too: any role can earn those, so they would hide what this checks.
+      favour_blanks = %w[quayle_a quayle_b quayle_c quayle_d menon_a menon_b].map { |id| "lodge_blank_#{id}" }
+      scenario = remove_items(lodge, favour_blanks)
       scenario['techniques'].each_value { |t| t['worksOn']['families'] = [] if t.dig('worksOn', 'families') }
       refute walk_after(scenario, nil).raffle_card?
       assert walk_after(as_role('con_artist', scenario), nil).raffle_card?
