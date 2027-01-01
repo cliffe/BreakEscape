@@ -585,7 +585,7 @@ Tomasz Wrona: If a boat is in trouble, I go down those steps. I cannot shift it 
 - else:
     Tomasz Wrona: Do that, and my lock picks are yours when you bring me the piece. They were my father's.
 }
-Tomasz Wrona: And bring me {fav_piece_name(pq_ded_l_wrona_wants)} when you find it.
+Tomasz Wrona: It's {fav_piece_name(pq_ded_l_wrona_wants)} I'm after.
 -> wrona_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About the sea door bar."
