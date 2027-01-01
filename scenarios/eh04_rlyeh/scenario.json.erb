@@ -247,7 +247,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 <% %w[solheim ito brooks bell karimi kit captain pilar].each do |s| %>    "needs_hold_<%= s %>": true,
 <% end %>
     "lap_bell_laptop_warned": false,
-    "lap_bridge_pc_warned": false,
+    "lap_recorder_warned": false,
     "lap_ito_tablet_warned": false,
     "cap_rules_told": false,
     "cap_asked_night": false,
@@ -861,7 +861,8 @@ v_bell_laptop_lock = {
 }
 # CR3C: the camera recorder, reached only over the ship's Wi-Fi. It still has the account its maker shipped it with
 # (the ship's page names the maker). The account is account-only, admitted by role. A wrong technique only warns.
-# Its password is never shown anywhere: the default-logins card is the way in.
+# Its password is never shown anywhere. RA3a: two findings, each opening it on its own: the maker's account (the
+# default-logins card) and the crew's one watch login with no limit on tries (the shared-accounts card).
 v_recorder_password = SecureRandom.hex(8)
 v_recorder_lock = {
   'lockType' => 'login', 'access' => { 'roles' => ['recorder_service'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
@@ -871,6 +872,9 @@ v_recorder_lock = {
       'weaknesses' => [
         { 'id' => 'maker_login', 'class' => 'default_creds', 'family' => 'maker_account', 'severity' => 'high',
           'summary' => 'The admin page still takes the sign-in the recorder came with from its maker.',
+          'grants' => { 'session' => { 'account' => 'recorder_svc', 'access' => 'user' } } },
+        { 'id' => 'watch_login', 'class' => 'weak_auth', 'severity' => 'medium',
+          'summary' => 'One watch login, shared by the whole crew. It never limits how many passwords are tried.',
           'grants' => { 'session' => { 'account' => 'recorder_svc', 'access' => 'user' } } }
       ],
       'decoys' => [
@@ -880,21 +884,15 @@ v_recorder_lock = {
       ] }
   ]
 }
-# CR3C: the bridge PC signs in with Ingrid's watch account (creds on her NPC). RA1: the Wi-Fi scan only reports the
-# shared watch account (a fitting card is logged and opens nothing); the PC opens at the keyboard. A wrong technique only warns, and nothing
-# closes. The captain's note, the incident card, Ingrid's thank-you and the keylogger capture open it at the keyboard.
+# CR3C: the bridge PC signs in with Ingrid's watch account (creds on her NPC). RA3a: a Wi-Fi scan of it finds no
+# weakness (only the decoy below, so a wrong card gets its plain answer); the PC opens at the keyboard only. The
+# captain's note, the incident card, Ingrid's thank-you and the keylogger capture open it there.
 v_bridge_pc_lock = {
   'lockType' => 'login', 'access' => { 'people' => ['solheim'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
   'host' => 'bridge-pc', 'codeFoundIn' => %w[incident_card bridge_login_note solheim_watch_login],
   'services' => [
     { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 3389, 'product' => 'Orme Bridge Desk', 'version' => '1.0',
-      'weaknesses' => [
-        { 'id' => 'shared_login', 'class' => 'weak_auth', 'severity' => 'medium',
-          'summary' => 'Shared watch account. Remote sign-in needs the watch password.',
-          # RA1: report-only. A weakness with no grants is a validator error under techniqueHints, so the fitting card
-          # is only written down (record) and opens nothing.
-          'grants' => { 'record' => true } }
-      ],
+      'weaknesses' => [],
       'decoys' => [
         { 'id' => 'bridge_maker', 'class' => 'default_creds', 'severity' => 'medium',
           'summary' => 'The PC may still have an account from its maker.',
@@ -1338,13 +1336,13 @@ end
     recorder only warns. Nothing closes, so the stills stay reachable. %>
             { "eventPattern": "network_technique_refused:camera_recorder.admin.maker_login", "condition": "data.reason && data.reason.includes('wrong_')", "onceOnly": true,
               "sendTimedMessage": { "delay": 500, "message": "That technique doesn't fit the camera recorder. It has logged the attempt, nothing more. Try another.", "overMinigame": true, "urgent": true } },
-<%# CR3C: a wrong technique on the bridge PC's real weakness only warns, twice; nothing closes. Second row first, so one
-    refusal fires one row. Only Jun's tablet rows (CR6A) come after these. RA1: the finding is now report-only
-    (grants a record, opens nothing); a wrong card still warns here, the fitting card is only logged. %>
-<% v_bpc_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bridge_pc_warned" %>
-            <%= [["#{v_bpc_base} === true", nil, "That technique doesn't fit either. Check the scan report against what each one needs."],
-                 ["#{v_bpc_base} !== true", 'lap_bridge_pc_warned', "That technique doesn't fit. The bridge PC has logged a failed attempt."]].map { |cond, flag, msg|
-                  { 'eventPattern' => 'network_technique_refused:bridge_pc.remote.shared_login', 'condition' => cond, 'onceOnly' => true,
+<%# CR3C, RA3a: a wrong technique on the camera recorder's shared watch login only warns, twice; nothing closes. These
+    two rows were the bridge PC's (its finding is gone) and keep their places, so later onceOnly rows keep theirs.
+    Second row first, so one refusal fires one row. Only Jun's tablet rows (CR6A) come after these. %>
+<% v_rec_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_recorder_warned" %>
+            <%= [["#{v_rec_base} === true", nil, "That technique doesn't fit either. Check the scan report against what each one needs."],
+                 ["#{v_rec_base} !== true", 'lap_recorder_warned', "That technique doesn't fit. The camera recorder has logged a failed attempt."]].map { |cond, flag, msg|
+                  { 'eventPattern' => 'network_technique_refused:camera_recorder.admin.watch_login', 'condition' => cond, 'onceOnly' => true,
                     'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }
                     .merge(flag ? { 'setGlobal' => { flag => true } } : {}).to_json }.join(",\n            ") %>,
 <%# CR6A: a wrong technique on Jun's radio tablet only warns: the tablet is the one way into his break-in, so nothing
