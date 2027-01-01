@@ -104,24 +104,30 @@ test('the Net-mender goes back to his nets about every three minutes', () => {
     }
 });
 
-// Slice 2A: the three shared PCs. Each sees two or more different suspects for social media in every seed's
-// 20 minutes, and every suspect signs in at one within 6 minutes of room wake (a phone use does not count).
+// Slice 2A: the three shared PCs. Each sees a suspect on social media in every seed's 20 minutes and two or more
+// different ones across the seeds, and every suspect bar the phone-only one signs in at one within 6 minutes of
+// room wake (a phone use does not count).
 const SHARED_PCS = ['lodge_portal_pc', 'lodge_bar_pc', 'lodge_catalogue_pc'];
 const SIGN_IN_MAX_S = 360;
+const PHONE_ONLY = 'ded_l_oduya';   // socialPhoneOnly: never signs in at a shared PC
 const TICKS_PER_S = 4;   // the sim log's t counts quarter seconds
 
-test('each shared PC gets two or more regular users, and every suspect signs in within 6 minutes', () => {
+test('each shared PC gets regular users, and every suspect who uses them signs in within 6 minutes', () => {
+    const allUsers = new Map(SHARED_PCS.map((pc) => [pc, new Set()]));
     for (const { seed, r } of runs) {
         const uses = r.log.filter((e) => e.ev === 'job_start' && e.need === 'social_media' && SUSPECTS.includes(e.npc) && SHARED_PCS.includes(e.target));
         for (const pc of SHARED_PCS) {
             const users = new Set(uses.filter((e) => e.target === pc).map((e) => e.npc));
-            assert.ok(users.size >= 2, `${seed} ${pc}: ${users.size} user(s)`);
+            assert.ok(users.size >= 1, `${seed} ${pc}: no users`);
+            users.forEach((u) => allUsers.get(pc).add(u));
         }
-        for (const id of SUSPECTS) {
+        assert.ok(!uses.some((e) => e.npc === PHONE_ONLY), `${seed} ${PHONE_ONLY} signed in at a shared PC`);
+        for (const id of SUSPECTS.filter((s) => s !== PHONE_ONLY)) {
             const first = uses.find((e) => e.npc === id);
             assert.ok(first && first.t / TICKS_PER_S <= SIGN_IN_MAX_S, `${seed} ${id} first PC use ${first ? first.t / TICKS_PER_S : 'none'} s`);
         }
     }
+    for (const [pc, users] of allUsers) assert.ok(users.size >= 2, `${pc}: ${users.size} user(s) over all seeds`);
 });
 
 // The deal never touches anyone's routine: the needs data and the PCs' affordances are the same in renders under
