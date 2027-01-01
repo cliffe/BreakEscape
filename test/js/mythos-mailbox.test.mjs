@@ -46,7 +46,7 @@ window.MinigameFramework = { currentMinigame: null };
 
 const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 const mb = await imp('systems/mythos-mailbox.js');
-const { quoteMail, mailQuestion, runMail, mailWaiting, mailLookedByMythos, mythosBusy, forgetMailboxMemory, MAILBOX_PACE } = mb;
+const { quoteMail, mailQuestion, runMail, mailWaiting, mailLookedByMythos, mythosBusy, forgetMailboxMemory, MAILBOX_PACE, offerMail, closeFinishedMail } = mb;
 const { PEOPLE_PACE, HEARSAY_TEACH, forgetPeopleMemory } = await imp('systems/mythos-people.js');
 const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
 
@@ -108,7 +108,7 @@ function setup({ people = true, tokens = 1000, role = null, seeds = null, mailSt
         ? { read: true, message: body.message, charged: true, facts: body.message === 'm2' ? { mythos_c_motive: NOTE } : {} }
         : { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] });
     Object.assign(PEOPLE_PACE, { sliceMs: 1, teachMs: 0, answerMs: 40 });
-    Object.assign(MAILBOX_PACE, { lineMs: 0, closeMs: 60000 });
+    Object.assign(MAILBOX_PACE, { lineMs: 0 });
 }
 const tokensNow = () => window.gameState.globalVariables[TOKENS];
 const stripLine = () => [...document.querySelectorAll('.ob-mythos-line')].pop()?.textContent;
@@ -345,4 +345,94 @@ test('mailWaiting counts by the mail program\'s rule, less Mythos reads, and the
     assert.deepEqual([...mailLookedByMythos()], ['m1']);
     assert.equal(mailWaiting('host_agnes'), 2);
     assert.equal(mailWaiting('host_nowhere'), 0);
+});
+
+// ── part C: the finished strip stays, and the one offer every hook uses ──
+
+let alerts;
+let asked;
+function offerSetup(opts = {}) {
+    setup(opts);
+    alerts = []; asked = [];
+    window.gameAlert = (text) => { alerts.push(text); };
+    window.healthUI = { blinks: 0, blinkTokens() { this.blinks += 1; } };
+    window.gameConfirm = async (text, yes, no) => { asked.push({ text, yes, no }); return window.__say ?? true; };
+    window.__say = true;
+}
+
+test('the finished strip stays until X, or until another Mythos run starts', async () => {
+    setup();
+    assert.equal('closeMs' in MAILBOX_PACE, false);
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    await new Promise((r) => setTimeout(r, 30));
+    assert.ok(box(), 'still there after the run');
+    // Another run takes the finished one away and shows its own
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m2'] }, 'PC-1');
+    assert.equal(document.querySelectorAll('[data-mythos-mailbox]').length, 1);
+    box().querySelector('.mythos-mailbox-close').click();
+    assert.equal(box(), null);
+    // closeFinishedMail leaves a run still going
+    MAILBOX_PACE.lineMs = 100;
+    const run = runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m3'] }, 'PC-1');
+    await until(() => box());
+    closeFinishedMail();
+    assert.ok(box());
+    await run;
+});
+
+test('offerMail: yes starts the run, in the cast price question\'s yes/no', async () => {
+    offerSetup();
+    assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'started');
+    assert.deepEqual(asked, [{ text: 'Read the unread mail on PC-1? 3 messages, 300 tokens.', yes: 'Use Mythos', no: 'Not now' }]);
+    await until(() => !mythosBusy());
+    assert.equal(stripLine(), 'Read 3 messages on PC-1. 1 note for the casebook.');
+});
+
+test('offerMail: No sends nothing more and spends nothing', async () => {
+    offerSetup();
+    window.__say = false;
+    assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'no');
+    assert.deepEqual(calls, [{ host: 'host_agnes' }]);
+    assert.equal(box(), null);
+    assert.equal(tokensNow(), 1000);
+});
+
+test('offerMail: count 0 says its line and asks nothing; refused and no answer are none, in silence', async () => {
+    offerSetup();
+    answer = () => ({ count: 0, cost: 0, messages: [] });
+    assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'empty');
+    assert.deepEqual(alerts, ['Nothing unread on PC-1. Nothing spent.']);
+    assert.equal(asked.length, 0);
+    alerts = [];
+    answer = () => { throw Object.assign(new Error('no'), { status: 403 }); };
+    assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'none');
+    answer = () => new Promise(() => {});
+    assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'none');
+    assert.deepEqual(alerts, []);
+    assert.equal(asked.length, 0);
+});
+
+test('offerMail: affording none says the question as a line and blinks the tokens', async () => {
+    offerSetup({ tokens: 50 });
+    assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'no');
+    assert.equal(asked.length, 0);
+    assert.deepEqual(alerts, ['Read the unread mail on PC-1? 3 messages, 300 tokens. You can afford none.']);
+    assert.equal(window.healthUI.blinks, 1);
+});
+
+test('offerMail: another run on says the busy line and sends nothing', async () => {
+    offerSetup();
+    window.MinigameFramework.currentMinigame = { hail: { running: true } };
+    assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'busy');
+    window.MinigameFramework.currentMinigame = null;
+    assert.deepEqual(alerts, ['Mythos is still working. Stop it first, or wait.']);
+    assert.equal(calls.length, 0);
+});
+
+test('offerMail: people off or the wrong side is none, with nothing sent or said', async () => {
+    offerSetup({ people: false });
+    assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'none');
+    offerSetup({ role: ['people'] });
+    assert.equal(await offerMail({ host: 'host_agnes' }, 'PC-1'), 'none');
+    assert.deepEqual([calls.length, alerts.length, asked.length], [0, 0, 0]);
 });

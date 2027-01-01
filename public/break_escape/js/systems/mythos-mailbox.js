@@ -17,16 +17,20 @@
  * never knows, stores or shows whether a note is right. Tokens go only on `charged: true`.
  */
 
-import { assistantSettings, tokensText } from '../minigames/network-view/mythos.js';
+import { assistantSettings, tokensText, fillLine } from '../minigames/network-view/mythos.js';
 import { assistantWallet } from '../minigames/network-view/hail-runner.js';
 import { resolveAccounts } from '../minigames/mail-client/mail-data.js';
 import { mythosUses } from './mythos-run.js';
 import { buildStrip, fileHearsayFacts, hearsayTaught, markHearsayTaught, possessive, PEOPLE_PACE, HEARSAY_TEACH } from './mythos-people.js';
 
 export const MAIL_COSTS = Object.freeze({ message: 100, maxMessages: 8 });
-/** The run's pace (tests set these to 0). lineMs: each line stays this long; closeMs: the finished strip stays
- *  this long before it goes (the X closes it sooner). The answer wait is PEOPLE_PACE.answerMs, as mythosClue's. */
-export const MAILBOX_PACE = { lineMs: 1000, closeMs: 8000 };
+/** The run's pace (tests set it to 0). lineMs: each line stays this long. The finished strip stays until the
+ *  player presses its X or starts another Mythos run. The answer wait is PEOPLE_PACE.answerMs, as mythosClue's. */
+export const MAILBOX_PACE = { lineMs: 1000 };
+/** Lines of the offer that mailQuestion does not word. {name} is the setting's name. */
+export const MAIL_LINES = Object.freeze({
+    busy: '{name} is still working. Stop it first, or wait.'
+});
 
 const win = () => (typeof window !== 'undefined' ? window : null);
 const listOf = (v) => (Array.isArray(v) ? v.filter((x) => x && typeof x === 'object') : []);
@@ -264,6 +268,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
     const w = win();
     if (!s || !sideOk(s) || !isObj(quote) || !w?.document?.body || typeof api()?.mythosRead !== 'function') return null;
     if (mythosBusy()) return null;
+    closeFinishedMail(w.document);
     RUNNING = true;
     const st = settings();
     const wallet = assistantWallet(st);
@@ -290,8 +295,7 @@ export async function runMail(src, quote, name, { onDone } = {}) {
         }
     };
     let teach = false;
-    let closeTimer = null;
-    const close = () => { clearTimeout(closeTimer); box.remove(); };
+    const close = () => { box.remove(); };
     const finish = (ended, text) => {
         state.ended = ended;
         if (text !== null) {
@@ -309,7 +313,6 @@ export async function runMail(src, quote, name, { onDone } = {}) {
             x.setAttribute('aria-label', 'Close');
             x.addEventListener('click', (e) => { e.preventDefault?.(); close(); });
             strip.root.querySelector('.ob-mythos-buttons')?.appendChild(x);
-            closeTimer = setTimeout(close, MAILBOX_PACE.closeMs);
         }
         try { onDone?.(state); } catch (e) { /* the caller's own trouble */ }
         return state;
@@ -358,6 +361,53 @@ export async function runMail(src, quote, name, { onDone } = {}) {
         console.warn('Mythos: the mail run stopped', e);
         return finish('failed', `Stopped. Read ${messagesWord(state.read)} ${where}.${leftTail()}`);
     }
+}
+
+/** Take away any finished mail strip still showing (another Mythos run is starting). A run still going is left. */
+export function closeFinishedMail(doc = win()?.document) {
+    if (!doc?.querySelectorAll) return;
+    for (const b of doc.querySelectorAll('[data-mythos-mailbox]')) {
+        if (![...b.querySelectorAll('.ob-mythos-stop')].some((x) => !x.hidden)) b.remove();
+    }
+}
+
+/** The busy line, said in the game's usual way. True when a run is on (the line was said). */
+export function sayBusy() {
+    if (!mythosBusy()) return false;
+    const w = win();
+    const name = settings()?.name;
+    if (name) w?.gameAlert?.(MAIL_LINES.busy.split('{name}').join(name), 'info', name, 4000);
+    return true;
+}
+
+/**
+ * The one offer every hook uses: quote, ask through the game's yes/no, run. `source`: { host } or { account };
+ * `name`: the machine's, or the person's for an account. `quote`: one already asked for (skips the request).
+ * Resolves 'none' (people off, wrong side, refused, no answer: nothing said), 'empty' (count 0, its line said),
+ * 'no' (the player said no, or can afford none: the question said as a line and the tokens blink),
+ * 'started' (the run is on) or 'busy' (another run is on: its line said).
+ */
+export async function offerMail(source, name, { quote = null } = {}) {
+    const s = sourceOf(source);
+    const w = win();
+    if (!s || !sideOk(s)) return 'none';
+    if (sayBusy()) return 'busy';
+    const q = isObj(quote) ? quote : await quoteMail(s);
+    if (!q) return 'none';
+    const st = settings();
+    const text = mailQuestion(q, name);
+    const sayLine = () => w?.gameAlert?.(text, 'info', st?.name, 6000);
+    if (q.count === 0) { sayLine(); return 'empty'; }
+    if (q.afford === 0) { w?.healthUI?.blinkTokens?.(); sayLine(); return 'no'; }
+    if (typeof w?.gameConfirm === 'function') {
+        let yes = false;
+        try { yes = (await w.gameConfirm(text, fillLine('askYes', { name: st.name }), fillLine('askNo', { name: st.name }), { armMs: 300 })) === true; } catch (e) { yes = false; }
+        if (!yes) return 'no';
+    }
+    if (sayBusy()) return 'busy';
+    const run = runMail(s, q, name);
+    if (!RUNNING) { await run; return 'none'; }
+    return 'started';
 }
 
 /** Tests: forget this page's marks and the run lock, as a reload does. */
