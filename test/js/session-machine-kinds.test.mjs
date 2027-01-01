@@ -351,3 +351,32 @@ for (const kind of Object.keys(KINDS)) {
         }
     });
 }
+
+// ---------------------------------------------------------------------------------------------
+// The till's days
+// ---------------------------------------------------------------------------------------------
+
+const DAY = 86400000;
+const till = (row, when) => FS.fsFor(row, null, { env: { when } });
+const spoolDates = (fs) => FS.nodeAt(fs, ['var', 'spool', 'harbourpos']).children.map(f => f.name.slice(9, 19));
+const posdLog = (fs) => FS.nodeAt(fs, ['var', 'log', 'harbourpos', 'posd.log']).lines;
+
+test('till: today\'s receipts whenever up since before opening, yesterday\'s only when it was up then; the log agrees', () => {
+    const seen = { beforeOpening: 0, afterOpening: 0 };
+    // Four weeks with no holiday, so every row passes through its boot day
+    for (const row of rowsOf('till')) for (let i = 0; i < 28; i++) {
+        const now = Date.UTC(2027, 1, 1, 22) + i * DAY;
+        const iso = (t) => new Date(t).toISOString().slice(0, 10);
+        const fs = till(row, `${iso(now)} 22:00`);
+        const boot = now - fs.facts.uptimeSeconds * 1000;
+        const opening = (t) => Date.parse(`${iso(t)}T${new Date(t).getUTCDay() === 0 ? '10:00' : '08:30'}:00Z`);
+        const want = [now - DAY, now].filter(t => boot < opening(t)).map(iso);
+        assert.deepEqual(spoolDates(fs), want, `${row.id} ${iso(now)} booted ${new Date(boot).toISOString()}`);
+        for (const t of [now - DAY, now]) {
+            assert.equal(posdLog(fs).some(l => l.startsWith(iso(t)) && /shift opened/.test(l)), want.includes(iso(t)), `${row.id} ${iso(t)} log`);
+        }
+        for (const l of posdLog(fs)) assert.ok(Date.parse(`${l.slice(0, 19).replace(' ', 'T')}Z`) >= boot, `before the boot: ${l}`);
+        if (iso(boot) === iso(now - DAY)) seen[boot < opening(now - DAY) ? 'beforeOpening' : 'afterOpening']++;
+    }
+    assert.ok(seen.beforeOpening && seen.afterOpening, JSON.stringify(seen));
+});

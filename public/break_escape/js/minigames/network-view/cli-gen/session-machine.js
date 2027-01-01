@@ -614,11 +614,14 @@ function tillDress({ R, now, clock }) {
         code += r.int(1, 4);
         return { code, item, price, vat, pence: Math.round(Number(price) * 100) };
     });
+    const hoursOf = (abs) => (weekday(abs) === 0 ? [10 * 3600, 16 * 3600] : [8 * 3600 + 1800, 17 * 3600]);
+    // A day's trading is on the till only when it has been up since before that day's opening
+    const wasUp = (abs) => clock.boot < abs * 86400 + hoursOf(abs)[0];
     // One day's sales, from that day's own stream: the same list for the receipts file and the log
     const salesOf = (abs) => {
         const rd = R(`till:sales:${abs}`);
         const sunday = weekday(abs) === 0;
-        const [open, close] = sunday ? [10 * 3600, 16 * 3600] : [8 * 3600 + 1800, 17 * 3600];
+        const [open, close] = hoursOf(abs);
         const n = sunday ? rd.int(14, 24) : rd.int(28, 50);
         const times = Array.from({ length: n }, () => abs * 86400 + rd.int(open + 120, close - 60)).sort((a, b) => a - b);
         return times.map(t => {
@@ -655,11 +658,11 @@ function tillDress({ R, now, clock }) {
                 ...items.map(i => fill(T.till.plu, { code: i.code, item: i.item, price: i.price, vat: i.vat }))], 'pos', 'pos'));
             // Receipts: yesterday's and today's so far, numbered on from one day to the next
             b.put(['var', 'spool', 'harbourpos'], dirNode('harbourpos', 'pos', 'pos', 'drwxr-x---'));
-            if (now !== null && clock.upDays >= 2) {
+            if (now !== null) {
                 const yesterday = clock.nowDay - 1;
                 let receipt = 20000 + ((yesterday * 41) % 60000) + R('till:receipt').int(0, 900);
                 for (const abs of [yesterday, clock.nowDay]) {
-                    const sales = done(salesOf(abs));
+                    const sales = wasUp(abs) ? done(salesOf(abs)) : [];
                     if (!sales.length) continue;
                     const name = `receipts-${dateOf(abs)}.log`;
                     b.put(['var', 'spool', 'harbourpos', name], fileNode(name, [fill(T.till.receiptsHead, { lane, date: dateOf(abs) }),
@@ -674,10 +677,13 @@ function tillDress({ R, now, clock }) {
             posd.add(boot, 'posd', fillT(T.till.posd[0]));
             posd.add(boot + 1, 'posd', fillT(T.till.posd[1], { n: items.length }));
             for (const i of [0, 1, 2]) periphd.add(boot + 1, 'periphd', T.till.periphd[i]);
-            for (const day of logDays(clock, 5, 'till:log')) {
+            for (let d = 4; d >= 0; d--) {
+                const day = { abs: clock.nowDay - d, ...clock.ago(d, 'till:log') };
+                if (!wasUp(day.abs)) continue;
                 const sales = salesOf(day.abs);
-                posd.add(day.abs * 86400 + 8 * 3600 + 600 + day.r.int(1, 40), 'posd', fillT(T.till.posd[4], { n: items.length }));
-                posd.add(sales[0].t - day.r.int(300, 1200), 'posd', fillT(T.till.posd[2]));
+                const prices = day.abs * 86400 + 8 * 3600 + 600 + day.r.int(1, 40);
+                if (prices > boot) posd.add(prices, 'posd', fillT(T.till.posd[4], { n: items.length }));
+                posd.add(Math.max(boot + 60, sales[0].t - day.r.int(300, 1200)), 'posd', fillT(T.till.posd[2]));
                 const close = day.abs * 86400 + 17 * 3600 + 3000 + day.r.int(1, 30);
                 posd.add(close, 'posd', fillT(T.till.posd[3], { n: sales.length }));
                 posd.add(close + day.r.int(2, 9), 'posd', fillT(T.till.posd[5], { n: sales.length }));
