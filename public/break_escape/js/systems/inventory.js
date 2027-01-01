@@ -2055,8 +2055,10 @@ export async function addToInventory(sprite) {
             }
         }
         
-        // If this is the Bluetooth scanner, automatically open the minigame after adding to inventory
-        if (sprite.scenarioData.type === "bluetooth_scanner" && window.startBluetoothScannerMinigame) {
+        // A Bluetooth scanner opens its screen when the player gets it, not when the bag is rebuilt after a
+        // reload (or the server puts it back): then it covered the map with nobody asking for it
+        if (sprite.scenarioData.type === "bluetooth_scanner" && !sprite._restoredFromSave && !sprite._serverAdded &&
+            window.startBluetoothScannerMinigame) {
             // Small delay to ensure the item is fully added to inventory
             setTimeout(() => {
                 console.log('Auto-opening bluetooth scanner minigame after adding to inventory');
