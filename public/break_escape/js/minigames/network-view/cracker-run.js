@@ -71,7 +71,7 @@ export function createCrackRun(deps = {}) {
     function arm(hashId) {
         cancel(timers.get(hashId));
         timers.delete(hashId);
-        const run = game.state.runs[hashId];
+        const run = Object.hasOwn(game.state.runs, hashId) ? game.state.runs[hashId] : undefined;
         if (closed || !run || !Number.isFinite(run.deadline) || run.autoPosted) return;
         timers.set(hashId, later(() => {
             timers.delete(hashId);
@@ -133,7 +133,7 @@ export function createCrackRun(deps = {}) {
         if (loading) { loading = null; done(); return; }
         const fg = game.state.fg;
         if (!fg) return;
-        const out = game.state.runs[fg.hashId];
+        const out = Object.hasOwn(game.state.runs, fg.hashId) ? game.state.runs[fg.hashId] : undefined;
         if (out && out.seq > out.accepted) aborted.add(fg.hashId);
         const r = CC.abort(game.state, now());
         game.state = r.state;

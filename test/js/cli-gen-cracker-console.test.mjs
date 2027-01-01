@@ -313,3 +313,19 @@ test('notes use class note; every note line fits 78 characters', () => {
     assert.ok(!/\.password\b/.test(src), 'the module never reads a password field');
     assert.ok(!/document\.|window\.|localStorage|Date\.now|performance\./.test(src));
 });
+
+test('a hash id named like an object prototype key is an ordinary id', () => {
+    for (const id of ['__proto__', 'constructor', 'toString']) {
+        const row = { ...SALTED, id };
+        const s = C.adopt(mk({ rows: [row] }), { rows: [row], crackFacts: FACTS, intelFacts: INTEL }, T0);
+        assert.equal(Object.getPrototypeOf(s.runs), Object.prototype, id);
+        assert.equal(text(run(s, 'ls ~/loot').lines), 'dchen.hash  intel.txt', id);
+        const r = run(s, 'john dchen.hash');
+        assert.equal(r.post?.hashId, id);
+        assert.equal(Object.getPrototypeOf(r.state.runs), Object.prototype, id);
+        const waiting = C.answer(r.state, id, r.post.seq, { success: true, status: 'running', readyInSeconds: 30 }, T0);
+        assert.equal(waiting.wait, 30, id);
+        assert.equal(C.statusLines(waiting.state, T0).length, 1, id);
+        assert.ok(C.abort(waiting.state, T0).lines.length, id);
+    }
+});

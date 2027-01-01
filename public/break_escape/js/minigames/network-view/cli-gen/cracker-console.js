@@ -127,16 +127,18 @@ const clip = (v, n = 24) => { const s = cleanText(v); return s.length > n ? `${s
 // ---------------------------------------------------------------------------------------------
 // State
 
+/** Only an own property: ids come from scenario keys. */
+const own = (obj, k) => (isObj(obj) && Object.hasOwn(obj, k) ? obj[k] : undefined);
+
 const hashRows = (rows) => (Array.isArray(rows) ? rows : []).filter(r => isObj(r) && isStr(r.id) && r.kind === 'hash');
 
 function syncRuns(state, rows, crackFacts, intelFacts, nowMs) {
-    const runs = {};
-    for (const row of rows) {
-        const old = state.runs[row.id];
+    // fromEntries, so an id such as __proto__ becomes an own key
+    return Object.fromEntries(rows.map((row) => {
+        const old = own(state.runs, row.id);
         const base = old ? { ...old, intelFacts } : CM.initialState({ row, crackFacts, intelFacts });
-        runs[row.id] = CM.adoptRow(base, row, crackFacts, nowMs);
-    }
-    return runs;
+        return [row.id, CM.adoptRow(base, row, crackFacts, nowMs)];
+    }));
 }
 
 export function createState({ rows = [], crackFacts = [], intelFacts = {}, home = '/home/kali', tzOffsetMin = 0 } = {}, nowMs = 0) {
@@ -165,8 +167,8 @@ export function adopt(state, { rows, crackFacts, intelFacts } = {}, nowMs = 0) {
         intelFacts: isObj(intelFacts) ? intelFacts : state.intelFacts
     };
     next.runs = syncRuns(next, next.rows, next.crackFacts, next.intelFacts, nowMs);
-    if (next.fg && !next.runs[next.fg.hashId]) next.fg = null;
-    if (next.restorable && !next.runs[next.restorable]) next.restorable = null;
+    if (next.fg && !own(next.runs, next.fg.hashId)) next.fg = null;
+    if (next.restorable && !own(next.runs, next.restorable)) next.restorable = null;
     return next;
 }
 
@@ -444,7 +446,7 @@ const dateText = (state, ms) => {
     const d = local(state, ms);
     return `${d.getUTCFullYear()}-${two(d.getUTCMonth() + 1)}-${two(d.getUTCDate())} ${two(d.getUTCHours())}:${two(d.getUTCMinutes())}`;
 };
-const sinceStart = (state, hashId, nowMs) => (Number.isFinite(state.started[hashId]) ? (nowMs - state.started[hashId]) / 1000 : 0);
+const sinceStart = (state, hashId, nowMs) => (Number.isFinite(own(state.started, hashId)) ? (nowMs - own(state.started, hashId)) / 1000 : 0);
 
 function startLines(row, builtin) {
     const lines = [span(TEXT.ENCODING)];
@@ -456,7 +458,7 @@ function startLines(row, builtin) {
 /** The status line at `nowMs` for the foreground run: percentage and ETA come only from the server's wait. */
 export function statusLines(state, nowMs) {
     if (!state.fg) return [];
-    const run = state.runs[state.fg.hashId];
+    const run = own(state.runs, state.fg.hashId);
     const time = elapsedText(sinceStart(state, state.fg.hashId, nowMs));
     const left = run ? CM.secondsLeft(run, nowMs) : null;
     const total = run && Number.isFinite(run.waitTotal) && run.waitTotal > 0 ? run.waitTotal : null;
@@ -521,13 +523,13 @@ function usageLines(state) {
 /** Start (or pick up) a run on one hash. `ids` are the fact ids to send ([] for the built-in list or a pick-up). */
 function startRun(state, file, ids, builtin, nowMs, { resume = false } = {}) {
     const hashId = file.row.id;
-    let run = state.runs[hashId];
+    let run = own(state.runs, hashId);
     const { head, press } = startLines(file.row, builtin);
     const user = usernameOf(file.row);
     const st = CM.statusOf(run);
     if (st === 'cracked') return result(state, [...head, span(TEXT.NONE_LEFT), note(TEXT.N_IN_KEYRING)]);
-    const started = { ...state.started };
-    if (!(resume && Number.isFinite(started[hashId]))) started[hashId] = nowMs;
+    let started = state.started;
+    if (!(resume && Number.isFinite(own(started, hashId)))) started = { ...started, [hashId]: nowMs };
     let next = { ...state, started, fg: { hashId, user }, restorable: state.restorable === hashId ? null : state.restorable };
     if (st === 'infeasible') {
         return { ...result({ ...next, fg: null }, [...head, ...press, ...doneLines(next, hashId, nowMs, false, user), ...outcomeNotes(run)]) };
@@ -568,7 +570,7 @@ function john(state, args, nowMs) {
         return result(state, [span(TEXT.NONE_LOADED), note(fill(TEXT.N_FORMAT, { fmt: salted ? 'sha512crypt' : 'NT' }))]);
     }
     if (o.show) {
-        const cracked = CM.statusOf(state.runs[f.row.id]) === 'cracked';
+        const cracked = CM.statusOf(own(state.runs, f.row.id)) === 'cracked';
         const user = usernameOf(f.row);
         return result(state, cracked
             ? [span(fill(TEXT.SHOW_LINE, { user, mask: MASK })), span(''), span(TEXT.SHOW_ONE), note(TEXT.N_IN_KEYRING)]
@@ -604,7 +606,7 @@ export function command(state, words, nowMs = 0) {
 
 /** A crack answer (or a refusal body) for request `seq`. Lines only while the run is in the foreground. */
 export function answer(state, hashId, seq, body, nowMs = 0) {
-    const run = state.runs[hashId];
+    const run = own(state.runs, hashId);
     if (!run) return { state, lines: [], wait: null, done: true };
     const took = CM.acceptAnswer(run, seq, safeAnswer(body), nowMs);
     let next = { ...state, runs: { ...state.runs, [hashId]: took } };
@@ -631,7 +633,7 @@ export function answer(state, hashId, seq, body, nowMs = 0) {
 
 /** The one automatic post when a running wait ends (the window's rule): facts [], by buildRequest. */
 export function autoPost(state, hashId, nowMs) {
-    const run = state.runs[hashId];
+    const run = own(state.runs, hashId);
     if (!run || !CM.shouldAutoPost(run, nowMs)) return null;
     const req = CM.buildRequest(run, { auto: true });
     return { state: { ...state, runs: { ...state.runs, [hashId]: req.state } }, post: { hashId, seq: req.seq, body: req.body } };
@@ -641,7 +643,7 @@ export function autoPost(state, hashId, nowMs) {
 export function abort(state, nowMs = 0) {
     if (!state.fg) return { state, lines: [] };
     const hashId = state.fg.hashId;
-    const run = state.runs[hashId];
+    const run = own(state.runs, hashId);
     const waiting = run && CM.statusOf(run) === 'running';
     const lines = [...statusLines(state, nowMs), span(TEXT.ABORTED), note(waiting ? TEXT.N_ABORT_WAIT : TEXT.N_ABORT_FAST)];
     return { state: { ...state, fg: null, restorable: waiting ? hashId : state.restorable }, lines };
