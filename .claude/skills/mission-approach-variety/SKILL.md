@@ -63,7 +63,7 @@ Then fill the table from those lines, and check it from the player's side:
 
 A favour changes the table twice: it gives that suspect's clues (the `errand` column), and its reward gives a role an approach it didn't start with. Plan them here, not later. `references/side-quests.md` has the rules and mistakes.
 
-- [ ] Who holds which tool. For each role's starting tools, pick one or two people who would plausibly own one. Every suspect holds something, or tokens.
+- [ ] Who holds which tool. For each role's starting tools, pick one or two people who would plausibly own one. Every suspect holds something: a tool, tokens, or at most one of them food.
 - [ ] What they want, and what earns the tool. Start from the favour the person already asks, if the mission has one. A different kind for each, showing something about the person.
 - [ ] What's at stake in getting it: somebody minds, something is in the way, a side to take, or a doubt about what it's for. Then what it leads to later. With a hidden enemy, each favour also hands over a different part of the enemy's plan, and doing it has a cost that matters (not embarrassment, paperwork or a telling-off).
 - [ ] What the tool is good for. The favour has already given that person's clues, so the tool must work on at least two of the others. Put the most useful tools behind the favours a player can do early.

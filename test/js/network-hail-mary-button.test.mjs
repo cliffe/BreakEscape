@@ -2,7 +2,13 @@
 // the Run button's own requests, and every way of stopping it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mount, loadFixture, settle } from './support/network-view-harness.mjs';
+import { mount, loadFixture, settle, imp } from './support/network-view-harness.mjs';
+
+// Without a tokens global the count lasts as long as the page, so each test starts with a full one.
+// A failed test leaves its view open, and the view's refetch timer would keep the file running.
+const { assistantWallet, forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
+test.beforeEach(() => forgetAssistantMemory());
+test.afterEach(() => window.MinigameFramework?.endMinigame?.(false, null));
 
 const root = (h) => h.view().container;
 const q = (h, s) => root(h).querySelector(s);
@@ -29,12 +35,30 @@ function body(n = 3, { status = 'confirmed', needs = [] } = {}) {
     }
     return b;
 }
-const open = (b, params = {}, extra = {}) => mount(b, { hold: true, params: { hailMary: true, hailGapMs: 0, ...params }, ...extra });
+const open = (b, params = {}, extra = {}) => mount(b, { hold: true, params: { assistant: { tokens: 12000 }, hailGapMs: 0, ...params }, ...extra });
 
 test('off by default: no button, no live line', async () => {
     const h = await mount(body());
     assert.equal(q(h, '[data-hail]'), null);
     assert.equal(q(h, '.nv-hail-live'), null);
+    h.end();
+});
+
+test('hailMary alone gives the friendly view no button (it turns on the console command only)', async () => {
+    const h = await mount(body(), { params: { hailMary: true } });
+    assert.equal(q(h, '[data-hail]'), null);
+    h.end();
+});
+
+test('the button shows the tokens, the most it can cost and a "?" help, all as text', async () => {
+    const h = await open(body(3));
+    assert.equal(q(h, HAIL).textContent, 'Mythos');
+    assert.equal(q(h, '[data-panel-host="web"] .nv-hail-meter').textContent, '12000 tokens Up to 1200 tokens.');
+    const about = q(h, '[data-panel-host="web"] [data-assistant-about]');
+    assert.ok(about.hidden);
+    await click(h, '[data-panel-host="web"] [data-assistant-help]');
+    assert.equal(q(h, '[data-panel-host="web"] [data-assistant-about]').hidden, false);
+    assert.match(q(h, '[data-panel-host="web"] [data-assistant-about]').textContent, /^A simulated AI assistant/);
     h.end();
 });
 
@@ -69,7 +93,7 @@ test('no win: the line says how many were tried', async () => {
     assert.equal(uses(h).length, 5);
     assert.equal(statusText(h), 'Not compromised. Tried 5 attacks.');
     assert.equal(liveText(h), 'Not compromised. Tried 5 attacks.');
-    assert.equal(q(h, HAIL).textContent, 'Hail Mary');
+    assert.equal(q(h, HAIL).textContent, 'Mythos');
     assert.ok(!q(h, '[data-choose="web01"]').disabled);
     h.end();
 });
@@ -147,32 +171,33 @@ test('an unmet need refused by the server leaves that weak spot out and goes on 
     h.end();
 });
 
-test('nothing ready: the button is disabled and says why', async () => {
+test('nothing ready: pressing says none is left, sends no attack and spends nothing', async () => {
     const h = await open(body(3, { needs: [{ kind: 'fact', label: 'key', met: false }] }));
-    assert.ok(q(h, HAIL).disabled);
-    assert.equal(statusText(h), 'No attack you have is ready for this machine.');
+    await click(h, HAIL);
+    await tick();
+    assert.equal(uses(h).length, 0);
+    assert.match(statusText(h), /^Checked .*, none left to attack\. No attack run\.$/);
+    assert.equal(assistantWallet(h.view().assistant).left(), 12000);
     h.end();
 });
 
+// A tested machine, so attacks only (the checks and confirms are mythos-looking.test.mjs's)
 test('sends exactly the requests that pressing Run on each by hand sends', async () => {
     const answers = [WRONG, WRONG, WRONG];
-    const auto = await open(body(3, { status: 'unconfirmed' }));
-    const tested = { success: true, finding: { ...body().footholds[0].hosts[0].findings[0], status: 'confirmed' } };
+    const auto = await open(body(3));
     await click(auto, HAIL);
-    await step(auto, tested);
     for (const a of answers) await step(auto, a);
     const sent = auto.calls.filter(c => c[0] !== 'network');
     auto.end();
 
-    const hand = await open(body(3, { status: 'unconfirmed' }));
+    const hand = await open(body(3));
     for (let i = 1; i <= 3; i++) {
         await click(hand, `[data-finding="f1"] [data-technique="a${i}"] [data-action="select-technique"]`);
         await click(hand, '[data-panel-host="web"] .nv-run');
-        if (i === 1) await step(hand, tested);
         await step(hand, WRONG);
     }
     assert.deepEqual(sent, hand.calls.filter(c => c[0] !== 'network'));
-    assert.equal(sent.length, 4);
+    assert.equal(sent.length, 3);
     hand.end();
 });
 
@@ -256,7 +281,7 @@ test('two machines: one runs, the other shows no progress and cannot be chosen',
     await click(h, HAIL);
     const other = '[data-panel-host="web01"]';
     assert.equal(q(h, `${other} .nv-hail-status`), null);
-    assert.ok([...root(h).querySelectorAll(`${other} button:not([data-hail])`)].every(x => x.disabled));
+    assert.ok([...root(h).querySelectorAll(`${other} button:not([data-hail]):not([data-assistant-help])`)].every(x => x.disabled));
     assert.equal(h.view().renderer.choose('web01'), false);
     h.view().hailPress('web01');
     assert.equal(h.view().hail.rowId, 'web', 'a press for another machine starts no second run');

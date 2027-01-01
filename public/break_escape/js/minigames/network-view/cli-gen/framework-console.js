@@ -18,7 +18,7 @@ import {
 } from '../ops-model.js';
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL } from '../view-texts.js';
 import { modulesOf, moduleOf, moduleOptions, moduleValues, sessionRows } from '../terminal-grammar.js';
-import { hostTarget, sessionShown, findingCli, serviceCli } from './defaults.js';
+import { hostTarget, sessionShown, findingCli, serviceCli, hostName as shownHost } from './defaults.js';
 import { serviceKind, noUsualFit } from '../attack-fit.js';
 import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NO_ATTACK_FITS_TEXT } from '../attack-words.js';
 import { realismFor, fill as fillRealism } from '../realism/index.js';
@@ -45,7 +45,7 @@ const CREDS_HEAD = ['user', 'private', 'origin', 'where'];
 const LIST_TITLES = Object.freeze({ hosts: 'Hosts', services: 'Services', vulns: 'Vulnerabilities', creds: 'Credentials' });
 const HOSTS_EMPTY_TEXT = 'No hosts found yet. Sweep the network first: db_nmap -sn <range>';
 const SERVICES_EMPTY_TEXT = 'No services found yet. Scan a host first: db_nmap -sV <host>';
-const VULNS_EMPTY_TEXT = 'No weak spots found yet. Check a service first: db_nmap -sV --script vuln -p <port> <host>';
+const VULNS_EMPTY_TEXT = 'No vulnerabilities found yet. Check a service first: db_nmap -sV --script vuln -p <port> <host>';
 const CREDS_EMPTY_TEXT = 'No passwords held yet. Capture or find one, then type creds again.';
 const CREDS_FAILED_TEXT = 'Could not load your passwords. Type creds to try again.';
 const CREDS_LOADING_TEXT = '[*] Reading the credentials store...';
@@ -84,7 +84,8 @@ const labelled = (key, value) => lineOf(span(INFO_LABELS[key], 'head'), span(str
 /** A machine's one name in every console line: `PRN-01 (10.20.0.12)`, or its id alone. */
 export function hostName(row) {
     const address = typeof row?.address === 'string' && row.address !== '' ? row.address : '';
-    return address && address !== row?.id ? `${str(row?.id)} (${address})` : str(row?.id);
+    const name = shownHost(row);
+    return address && address !== row?.id && address !== name ? `${name} (${address})` : name;
 }
 
 /** The modules of a view, in the one order and numbering `use <number>` also uses (terminal-grammar.js `modulesOf`), with `host` (address) and `port`. */
@@ -150,7 +151,7 @@ export function banner() {
 export function search(view, word = '') {
     const w = str(word).trim().toLowerCase();
     const hits = moduleList(view).filter(m => !w || [
-        m.module, m.title, m.alias, m.row.id, m.row.address, m.service?.product, m.service?.name
+        m.module, m.title, m.alias, m.row.id, shownHost(m.row), m.row.address, m.service?.product, m.service?.name
     ].some(v => str(v).toLowerCase().includes(w)));
     if (!hits.length) return [note(NO_MODULES_TEXT)];
     return table(SEARCH_HEAD, hits.map(m => [m.number, m.module, m.disclosure, m.rank, CHECK_YES_TEXT, `${m.title} (${m.alias})`]));
@@ -237,7 +238,7 @@ const empty = (key, text) => [[span(LIST_TITLES[key], 'head')], [span('='.repeat
 
 /** `hosts`: the machines found so far, as `address name purpose`. */
 export function hosts(view) {
-    const rows = foundRows(view).map(r => [str(r.address), str(r.id), PURPOSES[r.kind] || 'device']);
+    const rows = foundRows(view).map(r => [str(r.address), shownHost(r), PURPOSES[r.kind] || 'device']);
     return rows.length ? listing('hosts', HOSTS_HEAD, rows) : empty('hosts', HOSTS_EMPTY_TEXT);
 }
 
@@ -371,7 +372,7 @@ function useSuccess(offer, answer, view, mode) {
     lines.push(last);
     const next = Object.prototype.hasOwnProperty.call(SUCCESS_NEXT, answer.grant) ? SUCCESS_NEXT[answer.grant] : '';
     // Name the command that works on the session just opened, not a general "open it"
-    if (answer.grant === 'session') lines.push(note(openLine(aim.row.id, values.session, mode)));
+    if (answer.grant === 'session') lines.push(note(openLine(shownHost(aim.row), values.session, mode)));
     else if (next) lines.push(note(next));
     return lines;
 }

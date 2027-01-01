@@ -56,7 +56,7 @@ suspects:
 # Side quests: optional. One per suspect; others where it suits them. See references/side-quests.md.
 # stake: minds (somebody does), danger, side (to take) or doubt. later: what it leads to.
 # With hidden_enemy, each suspect's quest also needs helps_enemy, risk_line and if_guilty.
-# kind: fetch, find_out, fix, message, cover or skill. reward: an approach id some role starts with, or tokens.
+# kind: fetch, find_out, fix, message, cover or skill. reward: an approach id some role starts with, tokens, or food.
 quests:
   - person: ash
     kind: fix

@@ -81,7 +81,10 @@ def scenario_server_owned_globals(json_data)
     names << 'player_role'
     # ... and every declared name any role's startGlobals sets.
     declared = json_data['globalVariables'].is_a?(Hash) ? json_data['globalVariables'] : {}
-    roles.each { |r| r['startGlobals'].each_key { |n| names << n if declared.key?(n) } if r['startGlobals'].is_a?(Hash) }
+    # ... except the assistant's token count, which the game spends.
+    assistant = json_data.dig('networkView', 'assistant') if json_data['networkView'].is_a?(Hash)
+    tokens = assistant['tokensGlobal'] if assistant.is_a?(Hash)
+    roles.each { |r| r['startGlobals'].each_key { |n| names << n if declared.key?(n) && n != tokens } if r['startGlobals'].is_a?(Hash) }
   end
   names.map(&:to_s).to_set
 end

@@ -199,6 +199,40 @@ html .game-display-dialog {
   }
 }
 
+/* Mythos (ui/mythos-button.js): a third button, only in a mission that sets the assistant up.
+   Icon mythos.png is 32x32, shown at 2x. */
+#hud-mythos-button .combat-button-icon {
+  background: url('../assets/icons/mythos.png') no-repeat center / 64px 64px;
+}
+
+/* Armed: the face stays down on a violet bezel */
+#hud-mythos-button.armed {
+  --bezel: #b26bff;
+  --face: #4a2a6e;
+  transform: translateY(4px);
+  box-shadow:
+    inset 0 3px 0 rgba(0, 0, 0, 0.45),
+    0 0 0 2px var(--bezel-dark),
+    0 0 0 9px var(--bezel),
+    0 0 0 11px var(--bezel-dark),
+    0 2px 0 11px var(--bezel-base);
+}
+
+/* The strip ends further left for three buttons, and less far for Mythos alone */
+@media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+  body:has(#hud-mythos-button) #inventory-container {
+    right: 312px;
+  }
+  body:has(#hud-mythos-button:only-child) #inventory-container {
+    right: 128px;
+  }
+}
+
+/* Armed: the pointer changes over the game (mythos-cast.js sets it per device as well) */
+body.mythos-armed canvas {
+  cursor: crosshair;
+}
+
 /* Guard strain: four pips in a 2px-bordered strip on top of the block button, shown while strain is above 0 */
 #hud-strain {
   position: absolute;
@@ -1543,6 +1577,7 @@ body.hud-bar-strip #scenario-timer-display.scenario-timer--red {
 .rite-below-line { color: #ffd166; }
 .rite-member { color: #e8f0e8; }
 .rite-sentence { color: #9fb4a0; }
+.rite-last-mistake { flex: 1 1 100%; color: #ffd166; }
 .rite-note { flex: 1 1 100%; min-height: 22px; color: #ff8a80; }
 .rite-note.rite-later { color: #b8b8c8; }
 /* GO BELOW stays at the foot of the card while the rest scrolls (a phone held sideways showed it below the fold). The

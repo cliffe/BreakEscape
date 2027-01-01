@@ -59,7 +59,9 @@ module BreakEscape
       'lodge_oduya_phone' => [from('lodge_catalogue_pc')], # her date post
       'lodge_hargreaves_phone' => [from('lodge_catalogue_pc')], # her date post
       'lodge_siobhan_pc' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note')],
-      'lodge_door_log' => [from('lodge_secretary_badge', 'type:rfid_cloner')]
+      # Siobhan's badge stays on her lanyard: it is copied while she talks, with a card copier. The same log is
+      # read at other readers (the 'ops' routes), and certain_cells never counts on the log.
+      'lodge_door_log' => [from('type:rfid_cloner', npc: 'ded_l_secretary')]
     }.freeze
 
     # How each account holder's password can be had.

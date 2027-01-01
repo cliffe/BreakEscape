@@ -104,6 +104,13 @@
         --bag-side: 220px;
         right: calc(var(--bag-side) + var(--bag-size) + 10px);
     }
+    /* Three buttons with Mythos, or Mythos alone (hud.css) */
+    body:has(#hud-mythos-button) #inventory-container:has(> .bag-button) {
+        --bag-side: 312px;
+    }
+    body:has(#hud-mythos-button:only-child) #inventory-container:has(> .bag-button) {
+        --bag-side: 128px;
+    }
 }
 
 #inventory-container:has(> .bag-button)::after {
@@ -158,6 +165,19 @@
 #inventory-more-arrow:focus-visible {
     outline: 2px solid #ffd54a;
     outline-offset: 2px;
+}
+
+/* Something out of view has news (inventory.js): the item badge's green square, on the corner */
+#inventory-more-arrow .inventory-more-news {
+    position: absolute;
+    top: -8px;
+    right: -6px;
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    background: #5fcf69;
+    border: 2px solid #000;
+    pointer-events: none;
 }
 
 #inventory-more-arrow[hidden] {
