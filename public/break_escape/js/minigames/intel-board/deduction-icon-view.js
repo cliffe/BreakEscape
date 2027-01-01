@@ -248,26 +248,29 @@ function keySection(ib, st, handlers, rerender) {
 
 // ---------------------------------------------------------------- the toolbar: tide chip, (i), Words
 
+/** The tide chip for a shown level; keeps what it drew in `st`, so the next one flashes on a move or a new mark. */
+export function tideChipEl(tc, st, msgs) {
+    const lbl = tc.labels && typeof tc.labels === 'object' ? tc.labels : {};
+    const marks = Array.isArray(lbl.marks) ? lbl.marks : [];
+    const moved = st.tideLevel !== null && tc.level !== null && tc.level !== st.tideLevel;
+    const passedNow = marks.filter((m) => m.passed).map((m) => m.id);
+    const crossed = st.passed ? marks.filter((m) => m.passed && !st.passed.includes(m.id)) : [];
+    const next = marks.find((m) => !m.passed);
+    const chip = h('span', { class: `ded-tidechip${moved ? ' is-moving' : ''}${crossed.length ? ' is-crossed' : ''}`, 'data-control': 'tide-chip', role: 'img',
+        'aria-label': `${lbl.name || ''}${lbl.name ? ': ' : ''}${tc.readout}${next && next.label ? `. ${next.label}` : ''}` },
+    pic('tide', 'ded-chip-ic'), h('span', { class: 'ded-tide-read', text: `${lbl.name ? `${lbl.name} ` : ''}${tc.readout}` }));
+    for (const m of crossed) chip.appendChild(h('span', { class: 'ded-tide-cross', text: m.label }));
+    if (crossed.length) msgs.push(crossed.map((m) => m.label).join(', '));
+    st.passed = passedNow;
+    st.tideLevel = tc.level;
+    return chip;
+}
+
 function toolbar(model, ib, st, handlers, rerender, msgs) {
     const S = handlers.S;
     const bar = h('div', { class: 'ded-iconbar' });
     const tc = ib.tideChip;
-    if (tc && tc.shown) {
-        const lbl = tc.labels && typeof tc.labels === 'object' ? tc.labels : {};
-        const marks = Array.isArray(lbl.marks) ? lbl.marks : [];
-        const moved = st.tideLevel !== null && tc.level !== null && tc.level !== st.tideLevel;
-        const passedNow = marks.filter((m) => m.passed).map((m) => m.id);
-        const crossed = st.passed ? marks.filter((m) => m.passed && !st.passed.includes(m.id)) : [];
-        const next = marks.find((m) => !m.passed);
-        const chip = h('span', { class: `ded-tidechip${moved ? ' is-moving' : ''}${crossed.length ? ' is-crossed' : ''}`, 'data-control': 'tide-chip', role: 'img',
-            'aria-label': `${lbl.name || ''}${lbl.name ? ': ' : ''}${tc.readout}${next && next.label ? `. ${next.label}` : ''}` },
-        pic('tide', 'ded-chip-ic'), h('span', { class: 'ded-tide-read', text: `${lbl.name ? `${lbl.name} ` : ''}${tc.readout}` }));
-        for (const m of crossed) chip.appendChild(h('span', { class: 'ded-tide-cross', text: m.label }));
-        if (crossed.length) msgs.push(crossed.map((m) => m.label).join(', '));
-        bar.appendChild(chip);
-        st.passed = passedNow;
-        st.tideLevel = tc.level;
-    }
+    if (tc && tc.shown) bar.appendChild(tideChipEl(tc, st, msgs));
     const info = h('button', { type: 'button', class: 'ded-btn ded-info-btn', 'data-control': 'stakes', 'aria-expanded': String(st.infoOpen), 'aria-label': model.stakes.line, title: model.stakes.line, text: 'i' });
     info.addEventListener('click', () => { st.infoOpen = !st.infoOpen; rerender(); });
     const words = h('button', { type: 'button', class: 'ded-btn ded-words-btn', 'data-control': 'words', 'aria-pressed': String(st.words), text: ib.labels.wordsToggle });
