@@ -1453,7 +1453,7 @@ export function installNpcWalk(manager, env = {}) {
             // when he gives up. His home is where he stands, in the room he is in, so the leash and the
             // walk back after the fight stay here. homePosition.roomId is read by _chasePost; a
             // later home replaces it: an arrival names the room it ended in, and a home set by a walk has
-            // none, being in his scenario room.
+            // none, being in his scenario room (or, for a walk-in cancelled on camera, only while he fades).
             behavior.cancelMove?.();
             const p = bodyPos(behavior);
             behavior.homePosition = { x: p.x, y: p.y, roomId: behavior.roomId || w.homeRoom };

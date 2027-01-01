@@ -6,11 +6,11 @@
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { floorRoomAt } from '../../public/break_escape/js/systems/npc-chase-leash.js';
+import { floorRoomAt, bossLostFight } from '../../public/break_escape/js/systems/npc-chase-leash.js';
 
 ['log', 'info', 'warn', 'debug'].forEach((k) => { console[k] = () => {}; });
 globalThis.window = globalThis.window || {};
-const { NPCBehavior } = await import('../../public/break_escape/js/systems/npc-behavior.js');
+const { NPCBehavior, NPCBehaviorManager } = await import('../../public/break_escape/js/systems/npc-behavior.js');
 
 // 10x10 rooms. office and hall side by side; store is stacked under office, its two wall rows over office's last rows
 const room = (worldX, worldY) => ({ worldX, worldY, mapWidth: 10, mapHeight: 10 });
@@ -109,6 +109,51 @@ test('a "stay" fighter: the room it turned hostile in, even if a script walks it
     stateWith(b, 'office', { x: 190, y: 160 });
     hostileNow = true;
     assert.equal(b._chasePost().roomId, 'office', 'calm again: where it stands');
+});
+
+// A boss with no room tether, moved by a script or an errand before its fight. Its home room was the scenario's.
+function manager(...behaviors) {
+    const m = Object.create(NPCBehaviorManager.prototype);
+    m.behaviors = new Map(behaviors.map((b) => [b.npcId, b]));
+    window.npcHostileSystem = { isNPCHostile: () => true, isNPCKO: () => false };
+    return m;
+}
+const TIP = 'Step back when it lifts its arm.';
+function fightLost(boss, playerRoom) {
+    const saved = new Map();
+    const store = { getItem: (k) => saved.get(k) ?? null, setItem: (k, v) => saved.set(k, String(v)) };
+    boss._wakeStore = () => store;
+    boss._engaged = true;
+    window.breakEscapeConfig = { gameId: 1 };
+    window.currentPlayerRoom = playerRoom;
+    manager(boss).noteFightsLost();
+    return bossLostFight(store, 1, TIP);
+}
+
+test('a moved boss with no tether: a knock-out counts in the room it fights in, not the one it left', () => {
+    const moved = npc({ hostile: { fightTip: TIP } });
+    arrive(moved, 480, 160, 'hall');
+    assert.equal(fightLost(moved, 'hall'), true);
+    assert.equal(fightLost(moved, 'office'), false);
+    const still = npc({ hostile: { fightTip: TIP } });
+    assert.equal(fightLost(still, 'office'), true, 'a boss nobody moved: as before');
+    assert.equal(fightLost(still, 'hall'), false);
+});
+
+test('a moved boss with no tether: unnamed helpers who turn hostile beside it count as its helpers', () => {
+    const boss = npc();
+    arrive(boss, 480, 160, 'hall');
+    boss._engaged = true;
+    const helper = (room) => {
+        const h = npc({ hostile: { roomTether: 'follow' } });
+        Object.assign(h, { npcId: 'helper', _tetherRoomId: room, _followEngaged: true, _followReachAt: Date.now() });
+        h._noteFollowReach = () => {};
+        return h;
+    };
+    const beside = helper('hall');
+    assert.equal(manager(boss, beside)._followerChasing(boss), true);
+    assert.equal(manager(boss, beside)._fightLive(boss), true, 'so its fight is still live');
+    assert.equal(manager(boss, helper('office'))._followerChasing(boss), false, 'one left in the old room is not its helper');
 });
 
 test('floorRoomAt: wall rows belong to no room, a shared column to the room that owns it', () => {

@@ -1754,8 +1754,8 @@ export class NPCBehavior {
      * Its home may be in another room than the scenario's: where a walk ended
      * (_triggerGoToStayArrival) or a walker turned hostile (npc-walk.js).
      * homePosition.roomId names that room; a home with none is in homeRoomId.
-     * A "stay" fighter keeps the room it turned hostile in, as _tetherHome does, even
-     * if a script walks it elsewhere mid fight: no blow lands from outside that room.
+     * A "stay" fighter keeps the room it turned hostile in (_tetherRoomId, once that is
+     * set), even if a script walks it elsewhere mid fight: no blow lands from outside it.
      */
     _chasePost() {
         const stationary = !this.config.patrol.enabled || this.returningHome;
