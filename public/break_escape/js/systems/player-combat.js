@@ -1508,6 +1508,7 @@ export class PlayerCombat {
     // so the room clamp in applyKnockback watches the whole push.
     const push = () => {
       if (!npcSprite || isGone(npcSprite) || !window.player) return;
+      if (window.npcHostileSystem?.isNPCKO?.(npcId)) return; // down before the hit-stop ended: it lies where it was judged
       const kb = punchKnockbackFor(window.gameScenario);
       // Push away from the NPC's reach point (sprite y + _reachDy, 0 for 80 px sprites), as the landing in npc-combat.js does:
       // the source y is shifted by the same amount, so the push direction is reach point minus player.

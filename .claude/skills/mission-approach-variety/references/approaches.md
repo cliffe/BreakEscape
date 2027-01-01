@@ -1,0 +1,26 @@
+# The approaches the engine has
+
+Check the README section before using a setting; this list says what exists and what a believable "no" is. Kinds: P people, H physical, W wireless, C computers, O open sources.
+
+| Approach (id) | Kind | What the player does | Settings to look up | What makes it a "no" |
+|---|---|---|---|---|
+| Talking (`talk`) | P | Asks the person, or asks others about them | deduction cases: topic clues, openers, errands | They don't answer that topic, or not yet |
+| Errand (`errand`) | P | Does them a favour | `social.deduction.quests` | They want nothing, or do it themselves |
+| Phishing email (`phish`) | P | Writes a message that must convince this person | `social.phishTargets`, `social.mailClient` | Nothing personal online to make it convincing; checks the sender; reports it |
+| QR card or fake page (`qr`) | P | Gets a login through a card or a copied page | `social.landingPages`, message kind `qr` | Reads the address first; never scans codes |
+| Phone pretext (`call`) | P | Rings pretending to be someone | `social.pretextNpcs` | Rings back on the known number |
+| Social media and web (`osint`) | O | Reads profiles, posts and company pages | `social.osint` | No profile, or a private one |
+| Lock picking or keys (`locks`) | H | Picks or finds the key | `lockType: "key"`, `lockpick` | A PIN, card or print lock instead; keeps it on them |
+| PIN lock (`pin`) | H | Finds the code, dusts the pad, or uses the cracker | `lockType: "pin"`, `dustable`, `fingerprint_kit`, `pin-cracker` | Wipes the pad; uses a key |
+| Fingerprints (`prints`) | H | Lifts a print and opens a print lock | `lockType: "biometric"` | Nothing of theirs takes a print |
+| Card copying (`rfid`) | W | Copies a card near its owner | `rfid_cloner`, NPC `cloneable` | Card in a shielded sleeve; a card type that can't be copied; no card |
+| Bluetooth (`bluetooth`) | W | Finds a device and opens its lock | `bluetooth_scanner` | Turned off |
+| Rogue Wi-Fi (`rogue_wifi`) | W | Hides an access point that copies the real network's name | `rogue_ap`, `hideable`, `wifiTwin` | Uses mobile data; has no phone; notices the sign-in page |
+| Keylogger (`keylogger`) | C | Fits it, then gets the person back to their keyboard | `requiresItem`, `captureProof` | Second sign-in step; own laptop never left; checks the cables |
+| Written-down password (`written`) | C | Finds it on a note | `habits.writesDown`, `postitNote` | Uses a password manager |
+| Password cracking (`crack`) | C | Uses facts learnt about the person | `cachedAccounts`, `crack` | A long random password |
+| Hacking (`hack`) | C | Finds a vulnerability and uses a matching attack | `networks`, `weaknesses`, `technique_card` | Patched, or not on a network the player can reach |
+| Planted device (`plant`) | C | Drop box, or a USB stick someone plugs in | `rogueDevice`, `networkJack`, `grant_foothold` | Port switched off; hands the stick in |
+| Logs and cameras (`logs`) | C | Reads a record of who went where | `logSources`, readers | Wasn't in view; signed in on paper |
+
+Add a row when the engine gains an approach. If a "no" in the last column has no setting behind it yet, ask the orchestrator before promising it in a plan.

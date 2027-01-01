@@ -1047,6 +1047,8 @@ export function createNPCCollision(scene, npcSprite, player) {
                 // Squeezing past the player (npc-behavior.js _notePlayerBlock): no separation
                 // and no settle until the two are clear
                 if (behavior?.isPassingPlayer?.()) return false;
+                // Coming out of their own room past the player (npc-own-rooms.js passesPlayer)
+                if (window.npcOwnRooms?.passesPlayer?.(npc.npcId)) return false;
                 if (!shouldAllowNPCPush(npc, plyr)) return false;
                 // q53 g: a routed or patrolling NPC is not shoved off its route
                 const routed = keepsRouteAgainstPlayer(behavior, npc.npcId, npc._holdsGround === true);

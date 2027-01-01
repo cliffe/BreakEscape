@@ -154,6 +154,10 @@ module BreakEscape
       # 1. NPC known. Gap B: a player hand-over repairs a dropped met write (report_one! does not),
       # but only at step 3, once every check that can return 403 has passed
       return { status: :forbidden, body: { 'error' => 'unknown hand-over' } } unless npc
+      # An own room the player has not earned is never propped open, whatever is reported: nothing is written
+      if unearned_own_door?(AccessWork.workarounds(scenario_data, npc)[strict_int(index) || -1])
+        return { status: :forbidden, body: { 'success' => false, 'error' => 'own_room', 'reason' => 'own_room' } }
+      end
 
       met = Array(player_state['encounteredNPCs']).include?(npc_id)
 
@@ -335,6 +339,10 @@ module BreakEscape
 
     private
 
+    def unearned_own_door?(w)
+      w.is_a?(Hash) && w['do'] == 'prop_door' && w['door'].is_a?(String) && own_room?(w['door']) && !room_unlocked?(w['door'])
+    end
+
     def strict_int(v)
       return v if v.is_a?(Integer) && v >= 0
       return v.to_i if v.is_a?(String) && v.match?(/\A\d{1,6}\z/)
@@ -346,6 +354,7 @@ module BreakEscape
     # anything less; the server ignores such an entry rather than fail on it)
     def performable?(npc, w)
       return false unless w.is_a?(Hash) && PERFORMED_KINDS.include?(w['do']) && w['at'].is_a?(Numeric)
+      return false if unearned_own_door?(w)   # never handed over
 
       case w['do']
       when 'writes_down'

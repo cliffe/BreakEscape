@@ -465,3 +465,32 @@ test('a tap that noted a clue object\'s fact hushes its line until the player mo
     assert.match(shown(), /Nothing here/, 'outside topic-clue objects nothing changes');
     delete window.rooms.open_plan.objects.shelf;
 });
+
+test('a plant spot line is put away when a device is fitted or taken back', async () => {
+    const { spotChanged } = await import(pathToFileURL(join(dir, 'info-label.js')));
+    const idle = 'A keyboard lead. A keylogger would clip in here.';
+    const data = { id: 'lead', name: 'Keyboard lead', observations: idle };
+    const lead = { x: 900, y: 900, active: true, interactable: true, visible: true, scenarioData: data };
+    window.rooms.open_plan.objects.lead = lead;
+    let fitted = null;
+    window.takeBack = { fittedItemFor: id => (id === 'lead' ? fitted : null) };
+    try {
+        tick(900, 930);
+        assert.equal(shown(), idle);
+        fitted = 'logger';
+        spotChanged(lead);                    // the fit
+        assert.equal(shown(), null);
+        tick(900, 930);
+        assert.equal(shown(), null);
+        tick(900, 1100); tick(900, 930);      // away and back: the name, not the stale line
+        assert.equal(shown(), 'Keyboard lead');
+        fitted = null;
+        spotChanged(data);                    // take-back knows only the scenarioData
+        assert.equal(shown(), null);
+        tick(900, 930);
+        assert.equal(shown(), null);
+    } finally {
+        delete window.takeBack;
+        delete window.rooms.open_plan.objects.lead;
+    }
+});
