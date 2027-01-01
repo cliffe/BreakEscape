@@ -919,9 +919,8 @@ module BreakEscape
                                                                     access: grant[:access], technique: finding_id)
         detail['access'] = grant[:access]
         as = ops_account_as(npc['id'])
-        body = { success: true, grant: 'session',
-                 session: login_session_answer(npc, 'technique', pc_id: record[:id], foothold: route[:foothold], from: route[:from]) }
-        body = with_ended_pc_ids(body, ended)
+        # the answer is built below, once the use is recorded: its local finding rows say what worked
+        body = with_ended_pc_ids({ success: true, grant: 'session', session: nil }, ended)
       else
         as = nil
         body = { success: true, grant: grant[:kind] }
@@ -931,6 +930,9 @@ module BreakEscape
       player_state['opsUsed'] = used + [finding_id] unless used.include?(finding_id)
       player_state['opsUsedWith'] = ops_used_with.merge(finding_id => technique_id)
       ops_record_knack!(technique_id, record[:id])
+      if npc
+        body[:session] = login_session_answer(npc, 'technique', pc_id: record[:id], foothold: route[:foothold], from: route[:from])
+      end
       write_log_row!('technique_used', as: as, where: ops_where(record), detail: detail)
       save!
       { status: :ok, body: body }
