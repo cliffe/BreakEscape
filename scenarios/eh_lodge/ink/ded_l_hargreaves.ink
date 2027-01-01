@@ -193,11 +193,30 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_no} [About your field notebook. #kind:help] -> hargreaves_fav_back
 + {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
++ {not hargreaves_done() and not pq_finale and not lodge_fav_hargreaves_off and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [Where should I look for it? #kind:ask] -> hargreaves_where
 + {not hargreaves_done() and pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool} [Did you have something for me? #kind:ask] -> hargreaves_fav_tool
 + {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: I could tell where your photo was taken, just from the picture.|About something you found} #kind:show #needs:tc_mark_ded_l_hargreaves #needs_reason:needs_mark] -> hargreaves_mark
 + [I'll let you get back to it. #kind:leave]
     Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
     -> hub.topics
+
+// Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.
+=== hargreaves_where ===
+{
+- pq_ded_l_hargreaves_wants == "key_bells":
+    Mei Lin Hargreaves: Last I heard, it was in the display case in the Great Hall.
+- pq_ded_l_hargreaves_wants == "key_towns" or pq_ded_l_hargreaves_wants == "int_diving":
+    Mei Lin Hargreaves: Last I heard, it was in the collection store, in the foyer.
+- pq_ded_l_hargreaves_wants == "int_charts":
+    Mei Lin Hargreaves: Last I heard, Gwen had it in her desk, in the foyer.
+- pq_ded_l_hargreaves_wants == "int_songs" or pq_ded_l_hargreaves_wants == "int_finds":
+    Mei Lin Hargreaves: Last I heard, it was in the chest in the vestry, with the robes.
+- pq_ded_l_hargreaves_wants == "int_bottles":
+    Mei Lin Hargreaves: Last I heard, it was with the unclaimed things in the cloakroom.
+- pq_ded_l_hargreaves_wants == "int_lighthouses":
+    Mei Lin Hargreaves: Last I heard, Siobhan had it in her desk, in the office.
+}
+-> hub.topics
 
 // The settle lines (the hub's hargreaves_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.

@@ -216,12 +216,31 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed and not lodge_fav_wrona_yes and not lodge_fav_wrona_no} [About the sea door bar. #kind:help] -> wrona_fav_back
 + {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [I've found what you asked for. #kind:show] -> wrona_relic_give
++ {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [Where should I look for it? #kind:ask] -> wrona_where
 + {not wrona_done() and pq_ded_l_wrona_handed and lodge_fav_wrona_done and not lodge_fav_wrona_tool} [Did you have something for me? #kind:ask] -> wrona_fav_tool
 + {not wrona_done() and not wrona_mark_heard} [{tc_mark_ded_l_wrona: You keep your tablet PIN on a card in its case.|About something you found} #kind:show #needs:tc_mark_ded_l_wrona #needs_reason:needs_mark] -> wrona_mark
 + {not wrona_done() and not wrona_tin_shown and not tc_open_ded_l_wrona and not ded_l_wrona_cold and not wrona_went_cold and not ded_l_wrona_show_refused} [Can I see your pipe tin? #kind:ask] -> wrona_show
 + [I'll leave you in peace. #kind:leave]
     Tomasz Wrona: Go well, friend. Fair winds. #exit_conversation
     -> hub.topics
+
+// Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.
+=== wrona_where ===
+{
+- pq_ded_l_wrona_wants == "key_bells":
+    Tomasz Wrona: Last I heard, it was in the display case in the Great Hall.
+- pq_ded_l_wrona_wants == "key_towns" or pq_ded_l_wrona_wants == "int_diving":
+    Tomasz Wrona: Last I heard, it was in the collection store, in the foyer.
+- pq_ded_l_wrona_wants == "int_charts":
+    Tomasz Wrona: Last I heard, Gwen had it in her desk, in the foyer.
+- pq_ded_l_wrona_wants == "int_songs" or pq_ded_l_wrona_wants == "int_finds":
+    Tomasz Wrona: Last I heard, it was in the chest in the vestry, with the robes.
+- pq_ded_l_wrona_wants == "int_bottles":
+    Tomasz Wrona: Last I heard, it was with the unclaimed things in the cloakroom.
+- pq_ded_l_wrona_wants == "int_lighthouses":
+    Tomasz Wrona: Last I heard, Siobhan had it in her desk, in the office.
+}
+-> hub.topics
 
 // The settle lines (the hub's wrona_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.

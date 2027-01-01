@@ -214,12 +214,31 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_handed and not lodge_fav_quayle_yes and not lodge_fav_quayle_no} [About reading at the lectern. #kind:help] -> quayle_fav_back
 + {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [I've found what you asked for. #kind:show] -> quayle_relic_give
++ {not quayle_done() and not pq_finale and not lodge_fav_quayle_off and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [Where should I look for it? #kind:ask] -> quayle_where
 + {not quayle_done() and pq_ded_l_quayle_handed and lodge_fav_quayle_done and not lodge_fav_quayle_tool} [Did you have something for me? #kind:ask] -> quayle_fav_tool
 + {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle #needs_reason:needs_mark] -> quayle_mark
 + {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
 + [I'll let you get back to your book. #kind:leave]
     Prof. Harriet Quayle: Mind the third stair on your way out. It creaks like a committee. #exit_conversation
     -> hub.topics
+
+// Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.
+=== quayle_where ===
+{
+- pq_ded_l_quayle_wants == "key_bells":
+    Prof. Harriet Quayle: Last I heard, it was in the display case in the Great Hall.
+- pq_ded_l_quayle_wants == "key_towns" or pq_ded_l_quayle_wants == "int_diving":
+    Prof. Harriet Quayle: Last I heard, it was in the collection store, in the foyer.
+- pq_ded_l_quayle_wants == "int_charts":
+    Prof. Harriet Quayle: Last I heard, Gwen had it in her desk, in the foyer.
+- pq_ded_l_quayle_wants == "int_songs" or pq_ded_l_quayle_wants == "int_finds":
+    Prof. Harriet Quayle: Last I heard, it was in the chest in the vestry, with the robes.
+- pq_ded_l_quayle_wants == "int_bottles":
+    Prof. Harriet Quayle: Last I heard, it was with the unclaimed things in the cloakroom.
+- pq_ded_l_quayle_wants == "int_lighthouses":
+    Prof. Harriet Quayle: Last I heard, Siobhan had it in her desk, in the office.
+}
+-> hub.topics
 
 // The settle lines (the hub's quayle_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
