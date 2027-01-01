@@ -45,10 +45,39 @@ class CheckApproachesTest < Minitest::Test
     data = example
     data.delete('quests')
     data.delete('finds')
+    data.delete('features')
     out, code = run_checker(data)
     assert_equal 0, code, out
     refute_includes out, 'tools it can earn'
     assert_equal "0 errors, 0 warnings\n", out.lines.last
+  end
+
+  def test_features_not_covered_yet_are_a_warning_only
+    out, code = run_checker(example)
+    assert_equal 0, code, out
+    line = out.lines.find { |l| l.include?('features: not yet covered:') }
+    assert line, out
+    ids = line.split('covered:').last.delete('.').split(',').map(&:strip)
+    assert_includes ids, 'S2'
+    example['features'].each_key { |id| refute_includes ids, id }
+  end
+
+  def test_an_unknown_feature_id_is_refused
+    data = example
+    data['features']['Z99'] = 'used'
+    assert_refused data, 'features: unknown id Z99'
+  end
+
+  def test_a_feature_left_out_needs_a_reason
+    data = example
+    data['features']['A13'] = ' '
+    assert_refused data, 'features / A13: say used, planned, or why it\'s left out.'
+  end
+
+  def test_features_must_be_a_map
+    data = example
+    data['features'] = %w[D1 D3]
+    assert_refused data, 'features must be a map'
   end
 
   def test_a_tool_may_work_on_everyone

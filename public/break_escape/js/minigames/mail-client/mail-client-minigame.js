@@ -1247,6 +1247,8 @@ export class MailClientMinigame extends SocialOverlayScene {
             account: this.account,
             showReplyToNote,
             showReplyPending,
+            // SE-A: an "ignore" person's miss says plainly that no reply comes and why.
+            missHabit: sendInfo.missHabit || null,
             // The banner may read per the pretext the learner sent (E13 F-2), matching the
             // immediate reply's byChoice branch (sentTemplateIdOf resolves the same pick).
             sentTemplateId: sentTemplateIdOf(sendInfo.record || this.lastComposed),
