@@ -1186,7 +1186,23 @@ v_objs = {
                           'affordance' => { 'satisfies' => 'chores', 'restores' => 40, 'useSeconds' => 35, 'capacity' => 1,
                                             'useFrom' => { 'dx' => 0, 'dy' => 1 } } }, 1.5, 4.2)),
     v_on.call(v_box.call('pc', 'engine_pc', 'Engine PC', 'pc3', 4.4, 1.6, 'The engine control PC. It runs on the ship login.',
-               [v_log_app.call('engine_door_log', 'Door log', 'door_log', "The ship's door log for tonight. It opens one person's row.")],
+               [v_log_app.call('engine_door_log', 'Door log', 'door_log', "The ship's door log for tonight. It opens one person's row."),
+                # Favours (FB3): Joan's doing. The Governor page, and the one-time button that takes it off.
+                { 'type' => 'notes', 'id' => 'engine_governor', 'name' => 'Governor', 'takeable' => false, 'readable' => true,
+                  'addToNotes' => false, 'observations' => "The engine governor's page.",
+                  'text' => 'GOVERNOR: ON. Engine speed limited.',
+                  'textVariants' => [
+                    { 'condition' => 'globalVars.s_fav_joan_fixed', 'value' => 'GOVERNOR: ON. Engine speed limited.' },
+                    { 'condition' => 'globalVars.s_fav_joan_done', 'value' => 'GOVERNOR: OFF. Engine speed unlimited.' }] },
+                { 'type' => 'notes', 'id' => 'engine_governor_off', 'name' => 'Take the governor off', 'takeable' => false,
+                  'observations' => 'The governor switch on the engine PC.',
+                  'triggerOnInteract' => [
+                    { 'type' => 'confirm_action', 'condition' => '!globalVars.s_fav_joan_done && !globalVars.pq_joan_handed',
+                      'text' => "Take the governor off? She'll run flat out, and there's no quick stop.",
+                      'confirmLabel' => 'Take it off', 'cancelLabel' => 'Leave it on',
+                      'onConfirm' => [{ 'type' => 'set_global', 'key' => 's_fav_joan_done', 'value' => true },
+                                      { 'type' => 'hint', 'title' => 'Engine control',
+                                        'message' => "A low thrum comes up through the deck. It doesn't stop." }] }] }],
                v_password.call(v_ship_login).merge('codeFoundIn' => ['captain_login', 'master_card', 'spare_master_card']))),
     # Break-in (Joan): her laptop under the console, on the crew Wi-Fi. No keyboard way in (headless): the laptop's
     # Networks app reaches it from anywhere the crew Wi-Fi does, so the engine-control door is no bar.
