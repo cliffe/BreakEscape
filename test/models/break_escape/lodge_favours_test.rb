@@ -30,7 +30,7 @@ module BreakEscape
     TYPES = { 'lodge_copier_menon' => 'rfid_cloner', 'lodge_picks_wrona' => 'lockpick',
               'lodge_cracker_hargreaves' => 'pin-cracker', 'lodge_prints_oduya' => 'fingerprint_kit' }.freeze
 
-    FAVOUR_GLOBALS = (GUESTS.product(%w[yes no done tool]).map { |s, k| "lodge_fav_#{s}_#{k}" } +
+    FAVOUR_GLOBALS = (GUESTS.product(%w[yes no done tool forfeit]).map { |s, k| "lodge_fav_#{s}_#{k}" } +
                       %w[door_open alarm_off kwame_wet kwame_lied pump_off till_pw mail_open mail_left]
                         .map { |k| "lodge_fav_#{k}" }).freeze
     LASTING = %w[door_open alarm_off kwame_wet pump_off mail_open].map { |k| "lodge_fav_#{k}" }.freeze
@@ -73,11 +73,11 @@ module BreakEscape
   # opens on a yes only, ticks when the errand is done first, and is skipped quietly if the piece is handed in first.
   class LodgeFavourRowsTest < ActiveSupport::TestCase
     ROW_GUESTS = {
-      'menon' => ['Ravi Menon', 'With the piece, pose for his photo: terrace rail', 'A useful tool'],
-      'quayle' => ['Prof. Quayle', 'Read the old words aloud: library lectern', 'Raffle cards'],
-      'wrona' => ['Tomasz Wrona', 'Free the storm bar: sea steps door', 'A useful tool'],
-      'hargreaves' => ['Mei Lin Hargreaves', 'Ask Kwame to fetch her field notebook: bar', 'A useful tool'],
-      'oduya' => ['Delphine Oduya', 'Silence the flood alarm: vestry door', 'A useful tool']
+      'menon' => ['Ravi Menon', 'Hold the piece up for his photo: terrace rail', 'What he promised, at the hand-in'],
+      'quayle' => ['Prof. Quayle', 'Read the old words aloud: library lectern', 'Raffle cards, at the hand-in'],
+      'wrona' => ['Tomasz Wrona', 'Free the storm bar: sea steps door', 'What he promised, at the hand-in'],
+      'hargreaves' => ['Mei Lin Hargreaves', 'Ask Kwame to fetch her field notebook: bar', 'What she promised, at the hand-in'],
+      'oduya' => ['Delphine Oduya', 'Silence the flood alarm: vestry door', 'What she promised, at the hand-in']
     }.freeze
 
     def data
@@ -136,6 +136,7 @@ module BreakEscape
         assert job['title'] == errand, "#{guest}: errand title"
         assert job['status'] == 'locked' && job['optional'] == true, "#{guest}: errand locked and optional"
         assert job['reward'] == reward, "#{guest}: errand reward words"
+        assert [job['title'], job['reward']].all? { |s| s.length <= 60 }, "#{guest}: errand words fit"
         assert job['skippedLabel'] == 'not done', "#{guest}: skipped label"
         assert job['lostWhenKO'] == "ded_l_#{guest}", "#{guest}: errand lost on KO"
         assert job['lostWhenGlobal'].keys.sort == %w[beaten seen wronged].map { |k| "pq_ded_l_#{guest}_#{k}" },
@@ -166,7 +167,7 @@ module BreakEscape
     end
 
     test 'the handler opens the errand on a yes and skips it at a hand-in with the errand undone, last in its list' do
-      rows = handler_mappings.last((4 * ROW_GUESTS.size) + 2)
+      rows = handler_mappings.last((7 * ROW_GUESTS.size) + 2)
       { 'gwen' => %w[steward lodge_fav_gwen_tool], 'kwame' => %w[barman pq_ded_l_barman_tool] }.each do |s, (pq, tool)|
         reload = rows.find { |m| m['completeTask'] == "lodge_fav_#{s}_task" }
         assert reload && reload['eventPattern'] == 'game_loaded' &&
@@ -187,6 +188,30 @@ module BreakEscape
         assert skips.all? { |m| m['condition'].include?("globalVars.lodge_fav_#{guest}_done !== true") },
                "#{guest}: skip only with the errand undone"
         assert !data['triggers'].any? { |t| Array(t['actions']).any? { |a| a['type'] == 'skip_task' } }, 'no skip_task'
+      end
+    end
+
+    test 'a hand-in with the errand undone forfeits the tool, and the errand row cannot tick after it' do
+      ROW_GUESTS.each_key do |guest|
+        flag = "lodge_fav_#{guest}_forfeit"
+        assert data['globalVariables'][flag] == false, "#{guest}: forfeit declared false"
+        t = trigger("t_lodge_fav_#{guest}_forfeit")
+        assert t && t['on'] == "global_variable_changed:pq_ded_l_#{guest}_handed", "#{guest}: forfeit on hand-in"
+        assert t['condition'] == "globalVars.lodge_fav_#{guest}_done !== true", "#{guest}: only with the errand undone"
+        assert t['actions'] == [{ 'type' => 'set_global', 'key' => flag, 'value' => true }], "#{guest}: forfeit action"
+      end
+    end
+
+    test 'a reload ticks the errand and piece rows a trigger missed, in the last mappings' do
+      rows = handler_mappings.last(3 * ROW_GUESTS.size)
+      assert rows.all? { |m| m['eventPattern'] == 'game_loaded' && !m['condition'].include?('||') }, 'plain load mappings'
+      ROW_GUESTS.each_key do |guest|
+        fav = "globalVars.lodge_fav_#{guest}_"
+        handed = "globalVars.pq_ded_l_#{guest}_handed === true"
+        job = rows.select { |m| m['completeTask'] == "lodge_fav_#{guest}_job" }.map { |m| m['condition'] }
+        assert job == ["#{fav}yes === true && #{fav}done === true && #{fav}forfeit !== true"], "#{guest}: errand row"
+        piece = rows.select { |m| m['completeTask'] == "lodge_fav_#{guest}_task" }.map { |m| m['condition'] }
+        assert piece == ["#{handed} && #{fav}yes === true", "#{handed} && #{fav}no === true"], "#{guest}: piece row"
       end
     end
   end
