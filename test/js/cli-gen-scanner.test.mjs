@@ -618,4 +618,10 @@ test('Service Info names Windows only when the page says Windows; a Samba or sto
     assert.equal(info({ name: 'ops-nas' }, {}), 'Service Info: OS: Unix');
     assert.equal(info({ name: 'ops-nas', host: 'OPS-NAS' }, {}), 'Service Info: Host: OPS-NAS; OS: Unix');
     assert.match(info({}, { cli: { banner: 'Linux file service' } }), /OS: Linux;/);
+    // A system the mission set on the row wins over what the services show, and adds no line where they show none
+    assert.match(info({ system: 'linux' }, { product: 'Microsoft Windows file service' }), /OS: Linux;/);
+    assert.match(info({ system: 'windows' }, { cli: { banner: 'Linux file service' } }), /OS: Windows;/);
+    assert.match(info({ system: 'windows' }, { product: 'Samba smbd' }), /OS: Windows;/);
+    assert.equal(info({ system: 'linux' }, { product: 'Samba smbd' }), 'Service Info: OS: Unix');
+    assert.equal(info({ system: 'linux' }, {}), '');
 });
