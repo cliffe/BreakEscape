@@ -26,6 +26,16 @@ VAR samira_speech_done = false
 VAR samira_caught_done = false
 VAR samira_found_done = false
 VAR samira_lost_seen =false
+// Her gift after the hand-in: set before the gift line, so a cut chat never gives it twice.
+VAR samira_reward_got = false
+// Her favour (scenario globals, so a reload keeps them): asked, yes or no, done (the housekeeper's round struck off),
+// put right (an innocent Samira has the round put back on). The Hacker already has a Wi-Fi box, so gets the cake.
+VAR v_sq_samira_asked = false
+VAR v_sq_samira_yes = false
+VAR v_sq_samira_no = false
+VAR v_sq_samira_done = false
+VAR v_sq_samira_fixed = false
+VAR v_role_technician = false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 // Kits: the keylogger on the guest PC's keyboard lead; she signs in once when asked to check her mail
@@ -115,10 +125,17 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 = topics
 + [Ask about... #kind:ask #ask_about]
     -> hub
+// A gift still owed after a cut thanks (the gift line sits in a choice reply).
++ {pq_v_samira_handed and not samira_reward_got} [You mentioned something for me? #kind:ask]
+    -> samira_gift ->
+    -> hub.topics
 + {pq_v_samira_wants == "" and not pq_v_samira_handed} [Anything I can find for you? #kind:help]
     -> relic_ask
+// Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
++ {pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and not v_sq_samira_yes and not v_sq_samira_no} [Anything else you need tonight? #kind:help]
+    -> favour_ask
 + {pq_v_samira_wants != "" and not pq_v_samira_handed and pq_v_samira_ready} [I found your {relic_name()}. #kind:show]
-    -> quest_give
+    -> hand_in
 * [{tc_mark_v_samira: About the free-rooms email|About something you found} #kind:show #needs:tc_mark_v_samira]
     -> mark_talk
 * {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could you check your email for tomorrow's coach times? #kind:ask]
@@ -172,18 +189,53 @@ Samira Haddad: Funny you should ask. #quest_ask:v_samira
 -> relic_where ->
 -> hub
 
+// Her favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
+// ask skips straight to the risk. The same words whoever is dealt.
+=== favour_ask ===
+{not v_sq_samira_asked:
+    ~ v_sq_samira_asked = true
+    Samira Haddad: When you bring it me, do one more thing. Tell the housekeeper to skip her two o'clock round tonight, and say Lorna asked.
+    Samira Haddad: My lot are up at all hours, and a knock at two frightens them half to death. She won't take it from me.
+    Samira Haddad: You can have my group's travel Wi-Fi box. If you've one already, there's half a birthday cake going, and it'll do you good if you're hurt.
+}
+If Samira's one of them, her coach party follow her down to the water at two, and nobody's on the landing to turn them back. #speaker:player
++ [I'll tell the housekeeper Lorna wants the round off. #kind:say]
+    ~ v_sq_samira_yes = true
+    Samira Haddad: You're a star. She's usually on the second landing with her trolley.
++ [No. I won't lie to her in Lorna's name. #kind:say]
+    ~ v_sq_samira_no = true
+    Samira Haddad: Suit yourself, love. Bring me the other thing anyway, if it turns up.
+- -> hub
+
+// The hand-in choice: her favour first if it was never answered, a nudge if the round is still on, else the hand-in.
+=== hand_in ===
+{
+- not v_sq_samira_yes and not v_sq_samira_no:
+    -> favour_ask
+- v_sq_samira_yes and not v_sq_samira_done:
+    Samira Haddad: Have you had a word with the housekeeper yet, love? Do that, then I'll take it.
+    -> hub
+}
+-> quest_give
+
 // One tap: the engine's hand-over popup (questConfirm "vouch") is the only warning. The #quest tag rides on a spoken
 // reaction line (README "A tool as the thank-you"): on a line with no text, ink would build the next line before the
 // server answers. That line shows before the popup, so it reads right whether she is handed it or not.
-// Only a real hand-in (pq_v_samira_handed) brings the thanks, the same whatever her role, then any reveal. No gift:
-// the keylogger she once gave is now the housekeeper's favour (approaches plan 4).
+// Only a real hand-in (pq_v_samira_handed) brings the thanks and her gift, the same whatever her role, then any
+// reveal, or her innocent words (and, if the round was struck off, her putting it back).
 // Kept at the popup: pq_v_samira_refused is "kept", and the choice comes back while she still wants it held.
 === quest_give ===
 Samira Haddad: You found it? Oh, let's see. #quest:v_samira
 {
 - pq_v_samira_handed:
     -> quest_thanks ->
+    -> samira_gift ->
     {pq_v_samira_revealed: -> quest_revealed}
+    Samira Haddad: Thank you. This stays in my bag tonight, where I can feel it.
+    {v_sq_samira_done:
+        ~ v_sq_samira_fixed = true
+        Samira Haddad: And I've told the housekeeper to do her round after all. I'd sleep better if she did.
+    }
 - pq_v_samira_refused == "kept":
     Samira Haddad: All right, but don't you go losing it.
 - else:
@@ -206,6 +258,18 @@ Samira Haddad: Hang on to it a minute; I can't think straight just now.
 - pq_v_samira_wants == "key_towns": Samira Haddad: That's the drowned village map, love, you're a marvel.
 - pq_v_samira_wants == "int_songs": Samira Haddad: A concertina, and it still wheezes, oh, thank you!
 - else: Samira Haddad: Oh, thank you, love.
+}
+->->
+
+// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice.
+// The Hacker has a Wi-Fi box already and gets the cake. Anyone else gets the box and a capture log to read its catches.
+=== samira_gift ===
+~ samira_reward_got = true
+{v_role_technician:
+    Samira Haddad: You've a box of your own. Have the cake instead. It was Doreen's birthday and they've left half. #give_item:cake1:v_reward_cake
+- else:
+    Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap
+    Narrator: It comes with a capture log, for reading what the box catches. #give_item:capture_log:v_reward_capture_log
 }
 ->->
 
@@ -235,8 +299,6 @@ Samira Haddad: Hang on to it a minute; I can't think straight just now.
 
 === found_out_lines ===
 ~ samira_found_done = true
-Samira Haddad: At two o'clock I knock on every door, and they follow me down to the water.
-Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fourteen.#delivery: calm, pleasant
 Narrator: Samira has what she came for. It's too late to stop her now. #exit_conversation
 -> END
 
@@ -274,7 +336,13 @@ Samira Haddad: Fine. I brought a whole coachload here, and nobody at home will c
 Samira Haddad: They've drunk the water at every meal since we got here.
 ->->
 
-// Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with (lore plan 6.1).
+// Her speech after a hand-in that reveals her, about the favour the player did or refused (favours, LINES_eh02 1).
 === quest_speech ===
-Samira Haddad: What you found me belongs to the sea. Tonight it goes back in. My coach party goes with it.
+{v_sq_samira_no:
+    Samira Haddad: You wouldn't stop her round. Never mind, love. One woman with a trolley can't turn a whole coach party round. #delivery: tender
+- else:
+    Samira Haddad: You kept the landing empty for me, love. That round was the only thing that would have met us on the stairs. #delivery: tender
+}
+Samira Haddad: At two I carry this to every door, and my party get up and follow it down to the water.
+Samira Haddad: I'll knock on their doors myself at two. They always come when I call.
 ->->

@@ -168,12 +168,20 @@ v_favour_rows = lambda do |g|
   elsif v_favour_left[g]
     cases << [open, "#{asked} #{v_favour_left[g]}"]
   end
-  rows + cases.map do |when_, message|
+  hints = cases.map do |when_, message|
     { 'eventPattern' => "global_variable_changed:pq_v_#{g}_ready", 'onceOnly' => true,
       'condition' => "value === true && globalVars.v_sq_#{g}_hinted !== true && #{when_}",
       'setGlobal' => { "v_sq_#{g}_hinted" => true },
       'actions' => [{ 'type' => 'hint', 'title' => "#{v_ko_names[g]}'s favour", 'message' => message }] }
   end
+  # Rhys's fire door, still wedged open when the squall comes (every deal). Last of his rows.
+  if g == 'rhys'
+    hints << { 'eventPattern' => 'global_variable_changed:doom_threshold_squall', 'onceOnly' => true,
+               'condition' => 'value === true && globalVars.v_sq_rhys_open === true',
+               'actions' => [{ 'type' => 'hint', 'title' => 'The back stairs',
+                               'message' => 'The lamp on the back stairs goes out. The fire door bangs against its wedge.' }] }
+  end
+  rows + hints
 end
 # fields: extra NPC fields (the rogue AP's needs); rows: extra eventMappings, kept last (a catch row goes at the end).
 v_guest = lambda do |g, name, sprite, x, y, held = [], fields: {}, rows: []|
@@ -324,18 +332,24 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
                  'private_eye' => 'role_private_eye' }
 # Tool rewards (decisions 3 and 11): each guest holds one, handed over by their ink's #give_item only once the server
 # has set pq_v_<g>_handed (the relic hand-in). The revolver stays in lost property.
-v_gate = ->(g, item) { item.merge('giveRequires' => { 'serverGlobal' => "pq_v_#{g}_handed" }) }
+# Every reward and stand-in drops where its holder falls when knocked out (koDrop, set here for all of them).
+v_gate = ->(g, item) { item.merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => "pq_v_#{g}_handed" }) }
 v_rewards = {
   # Each guest holds the tool and, beside it, what their ink gives a role that already starts with the tool. The
   # keylogger is the housekeeper's favour, not a guest's (approaches plan 4).
-  # Colin's stand-in (the hip flask) is not here yet: the validator finds no sprite for its type.
-  'colin' => [v_gate.call('colin', v_pick.merge('id' => 'v_reward_pick', 'onePerType' => true))],
+  # The flask's type is its own id, so its picture is named in sprite.
+  'colin' => [v_gate.call('colin', v_pick.merge('id' => 'v_reward_pick', 'onePerType' => true)),
+              v_gate.call('colin', { 'type' => 'drink_can_flask', 'id' => 'drink_can_flask', 'name' => 'Hip flask of brandy',
+                                     'sprite' => 'eh_hip_flask', 'takeable' => true, 'healAmount' => 20,
+                                     'observations' => 'A flat steel flask of brandy.' })],
   'grace' => [v_gate.call('grace', v_prints.merge('id' => 'v_reward_prints', 'onePerType' => true)),
               v_gate.call('grace', { 'type' => 'first_aid_kit', 'id' => 'v_reward_first_aid', 'name' => 'First aid kit', 'sprite' => 'first_aid_kit1',
                                      'takeable' => true, 'healAmount' => 40, 'observations' => 'A small first aid kit.' })],
-  # Samira's tool (the rogue AP box, v_rogue_ap, with v_capture_log) is not here yet: the planted device and the catch
-  # are tied to the id of the Hacker's box.
-  'samira' => [v_gate.call('samira', { 'type' => 'cake1', 'id' => 'v_reward_cake', 'name' => 'Half a birthday cake', 'sprite' => 'cake1',
+  # Samira's box keeps the Hacker's id (kit_rogue_ap): the planted device and each catch's proof name it. The Hacker
+  # never gets it (her ink gives the cake instead); the others get a capture log with it, as nobody else holds one.
+  'samira' => [v_gate.call('samira', v_rogue_ap),
+               v_gate.call('samira', v_capture_log.merge('id' => 'v_reward_capture_log')),
+               v_gate.call('samira', { 'type' => 'cake1', 'id' => 'v_reward_cake', 'name' => 'Half a birthday cake', 'sprite' => 'cake1',
                                        'takeable' => true, 'healAmount' => 20, 'observations' => 'Half a birthday cake.' })],
   'lorna' => [v_gate.call('lorna', { 'type' => 'key', 'id' => 'v_reward_master_key', 'opens_lock' => 'master_key', 'name' => 'Copy of the master key',
                                      'takeable' => true, 'keyPins' => v_master_pins, 'observations' => 'A copy of the master key for the guest rooms and the staff room.' }),
@@ -468,7 +482,8 @@ v_reveal = {
     "v_sq_lorna_call": "",
     "v_sq_rhys_open": false,
     "v_favour_mythos": <%= v_favour_mythos.to_json %>,
-<% %w[samira rhys grace colin lorna].each do |g| %>
+<% if v_favour_mythos %>    "mythos_tokens": 0,
+<% end %><% %w[samira rhys grace colin lorna].each do |g| %>
     "pq_v_<%= g %>_handed": false,
     "pq_v_<%= g %>_revealed": false,
     "pq_v_<%= g %>_seen": false,
@@ -1515,7 +1530,14 @@ end
           "observations": "The housekeeper's trolley. The drawer is not locked.",
           "contents": [
             { "type": "notes", "id": "hk_clipboard", "name": "Housekeeping clipboard", "takeable": true, "readable": true,
-              "text": "Rooms to do today: 12 (new guest), 15 Haddad, 16 Morgan, 17 Adeyemi, 18 Thwaite.\nMaster key: ask me if you need to get into a room." }<% v_trolley_notes.each do |n| %>,
+              "text": "Rooms to do today: 12 (new guest), 15 Haddad, 16 Morgan, 17 Adeyemi, 18 Thwaite.\nMaster key: ask me if you need to get into a room.\n\nNIGHT ROUND, 2 A.M. Landings 1, 2 and 3. Knock and check every door. Report anything odd to the desk.",
+              <%# Samira's favour: the round struck off (done), then put back on by an innocent Samira (fixed). Most advanced first. %>
+              "textVariants": [
+                { "condition": "globalVars.v_sq_samira_fixed === true",
+                  "value": "Rooms to do today: 12 (new guest), 15 Haddad, 16 Morgan, 17 Adeyemi, 18 Thwaite.\nMaster key: ask me if you need to get into a room.\n\nNIGHT ROUND, 2 A.M. Crossed out: OFF TONIGHT, Lorna's orders. Written under it: ON. Landings 1, 2 and 3. S. says do it." },
+                { "condition": "globalVars.v_sq_samira_done === true",
+                  "value": "Rooms to do today: 12 (new guest), 15 Haddad, 16 Morgan, 17 Adeyemi, 18 Thwaite.\nMaster key: ask me if you need to get into a room.\n\nNIGHT ROUND, 2 A.M. Crossed out: Landings 1, 2 and 3. Written under it: OFF TONIGHT, Lorna's orders." }
+              ] }<% v_trolley_notes.each do |n| %>,
             <%= n.to_json %><% end %>
           ] },
         <%# Laptop slice: the open hotel Wi-Fi, on the back wall between the notice board and the right-hand door. %>
@@ -1557,9 +1579,23 @@ end
               "bark": "Zadok says he's off home if it gets any worse.",
               "setGlobal": { "v_hk_rain_said": true }, "applyOnShow": true },
             <%# Her favour: once she has asked, walking through to the back stairs (where the fire door is) counts as checking it. %>
+            <%# Not while Rhys's favour has it wedged open: barring it again (the bar's confirm) ticks it then. %>
             { "eventPattern": "room_entered:landing_3", "onceOnly": true,
-              "condition": "globalVars.v_hk_door_asked === true && globalVars.v_hk_door_checked !== true",
-              "setGlobal": { "v_hk_door_checked": true } }
+              "condition": "globalVars.v_hk_door_asked === true && globalVars.v_hk_door_checked !== true && globalVars.v_sq_rhys_open !== true",
+              "setGlobal": { "v_hk_door_checked": true } },
+            <%# Favours: her round struck off for Samira (and put back on), Rhys's fire door wedged open (and barred again). %>
+            { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
+              "condition": "globalVars.v_sq_samira_done === true && globalVars.v_sq_samira_fixed !== true",
+              "bark": "Twenty years of two o'clock rounds, and tonight I'm told to sleep." },
+            { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
+              "condition": "globalVars.v_sq_samira_fixed === true",
+              "bark": "Round's back on. I'll be up those stairs at two." },
+            { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
+              "condition": "globalVars.v_sq_rhys_open === true",
+              "bark": "Who's had that fire door open? The back stairs are soaked." },
+            { "eventPattern": "room_entered:landing_2", "onceOnly": true, "delayMs": 1500,
+              "condition": "globalVars.v_sq_rhys_fixed === true",
+              "bark": "Fire door's barred again. Good." }
           ] }
       ],
       "objects": [

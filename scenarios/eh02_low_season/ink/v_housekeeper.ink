@@ -41,6 +41,15 @@ VAR v_hk_squall_said = false
 VAR v_hk_door_asked = false
 VAR v_hk_door_checked = false
 VAR v_hk_logger_given = false
+// Samira's favour (scenario globals): the player passes on "Lorna says skip the round"; done strikes it off her
+// clipboard; fixed is an innocent Samira having it put back on. Her talk line about it is said once.
+VAR v_sq_samira_yes = false
+VAR v_sq_samira_done = false
+VAR v_sq_samira_fixed = false
+VAR hk_off_talked = false
+// Rhys's favour: the fire door is wedged open. She won't tick her own check while it is.
+VAR v_sq_rhys_open = false
+VAR hk_door_open_said = false
 
 === start ===
 { hk_met: -> hub }
@@ -49,12 +58,22 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 -> hub
 
 === hub ===
+// On a return visit, her round struck off is on her mind before anything else (once).
 {
+- back == 2 and v_sq_samira_done and not v_sq_samira_fixed and not hk_off_talked:
+    ~ back = 0
+    ~ hk_off_talked = true
+    Housekeeper: Lorna's never stopped my round before. I don't like it, but it's her hotel.
 - back == 2:
     ~ back = 0
     Housekeeper: {&Back again, love?|Still up?|Need something, love?}
 - back == 1:
     ~ back = 2
+}
+// Her fire-door check while the door stands wedged open (once).
+{v_hk_door_asked and v_sq_rhys_open and not v_hk_door_checked and not hk_door_open_said:
+    ~ hk_door_open_said = true
+    Housekeeper: That fire door's stood open in a gale. I'm not ticking it till it's barred.
 }
 {
 - doom_threshold_squall and not v_hk_squall_said:
@@ -83,11 +102,23 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
     ~ v_hk_logger_given = true
     Housekeeper: Bless you. Have this, it came in a box of old office cables. The label says keylogger. It clips onto a keyboard lead, apparently. #give_item:keylogger:v_hk_logger
     -> hub
++ {v_sq_samira_yes and not v_sq_samira_done} [Lorna says skip your two o'clock round tonight. #kind:say] -> skip_round
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
     Housekeeper: Right you are.
     -> hub
+
+// Samira's favour: the player's own thought, then tell her or not.
+= skip_round
+Tell the housekeeper Lorna wants tonight's round off? Samira's coach party sleep on that landing. #speaker:player
++ [Tell her. #kind:say]
+    Housekeeper: Lorna said that? I've never missed it.
+    Housekeeper: All right, if it's from her. I'll put it on the sheet.
+    ~ v_sq_samira_done = true
+    Narrator: She strikes a line through the round on her clipboard.
+    -> hub
++ [Not yet. #kind:say] -> hub
 
 // The rooms and key menus are stitches of hub, so reopening the chat mid-menu comes back through hub.
 = rooms
