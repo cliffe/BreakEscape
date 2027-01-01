@@ -1,0 +1,212 @@
+// systems/mythos-cast.js, hints at locks (section 5 of tmp/handover/hack1/MYTHOS_HINTS.md): a tap or E on
+// a locked object or door that is not a machine asks api.mythosHint; a people-only role at a networked
+// lock gets the hint; machines and people cast as before; the thin outline is on the current room's
+// locks only, never on a hidden or opened one; a second press while one is under way does nothing.
+// Run with: node test/js/mythos-cast-hints.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { mythosTmp, thing } from './mythos-harness.mjs';
+
+const { imp } = await mythosTmp();
+const C = await imp('systems/mythos-cast.js');
+const flush = () => new Promise((r) => setTimeout(r, 0));
+
+/** The strength each glow was added with, kept on the thing. */
+function glowing(o) {
+    o.strengths = [];
+    const add = o.postFX.addGlow;
+    o.postFX.addGlow = (colour, strength, ...rest) => { o.strengths.push(strength); return add(colour, strength, ...rest); };
+    return o;
+}
+const door = (room, props = {}) => glowing(thing(`door_${room}`, {}, {
+    scenarioData: undefined,
+    doorProperties: { locked: true, open: false, connectedRoom: room, lockType: 'key', ...props }
+}));
+
+function setup({ hints = true, uses = null, hold = false } = {}) {
+    const dom = new JSDOM('<!doctype html><body></body>', { url: 'http://localhost/' });
+    const w = dom.window;
+    const s = { hints: [], reached: [], lines: [], opened: [] };
+    const o = {
+        pc: thing('pc1', { lockType: 'login', locked: true }),
+        printer: thing('printer', { networkHost: 'ops-printer' }),
+        reader: thing('reader', { networkHost: 'ops-reader', locked: true, lockType: 'rfid' }),
+        safe: thing('safe', { locked: true, lockType: 'pin', name: 'Wall safe' }),
+        opened: thing('cab', { locked: false, lockType: 'key' }),
+        hiddenSafe: thing('safe2', { locked: true, lockType: 'key' }, { visible: false }),
+        tucked: thing('box', { locked: true, lockType: 'key', hidden: true }),
+        quiet: thing('quiet', { locked: true, lockType: 'key', mythosHint: false }),
+        mug: thing('mug')
+    };
+    Object.values(o).forEach(glowing);
+    const d = { shut: door('archive'), open: door('yard', { open: true }), unlocked: door('lobby', { locked: false }), gone: door('loft') };
+    d.gone.visible = false;
+    const far = glowing(thing('farsafe', { locked: true, lockType: 'key' }));
+    const farDoor = door('vault');
+    w.rooms = {
+        office: { objects: { ...o }, doorSprites: Object.values(d) },
+        hall: { objects: { far }, doorSprites: [farDoor] }
+    };
+    w.currentPlayerRoom = 'office';
+    w.player = { x: 90, y: 100 };
+    w.setInterval = (fn) => { s.tick = fn; return 1; };
+    w.clearInterval = () => {};
+    w.matchMedia = () => ({ matches: true });
+    w.gameAlert = (text) => s.lines.push(text);
+    w.soundManager = { play: () => {} };
+    w.pcSessions = { has: () => false };
+    let release = () => {};
+    const api = {
+        mythosConfig: () => ({ name: 'Mythos', cry: 'Mythos!', tokens: 900 }),
+        mythosReach: async (id) => { s.reached.push(id); return { ok: true, footholdId: 'wifi' }; },
+        mythosOpen: async (x) => { s.opened.push(x); },
+        ...(uses ? { mythosUses: () => uses, mythosPersonLine: (key) => `person:${key}`, mythosPersonGlance: () => null } : {}),
+        ...(hints ? {
+            mythosHint: (t) => {
+                s.hints.push(t);
+                return hold ? new Promise((r) => { release = () => r({ status: 'bought' }); }) : Promise.resolve({ status: 'free' });
+            }
+        } : {})
+    };
+    const fx = { later: () => {}, showCry: () => () => {}, playSignal: async (sc, f, t, opts) => !opts.abort() };
+    const cast = C.installMythosCast({ api, w, doc: w.document, fx });
+    const tap = (obj) => cast.handleTap({ objects: obj ? [obj] : [], inReach: () => true, walk: () => true });
+    const tapDoor = (dr) => cast.tapAt({ objects: [], npcs: [], onPixels: (x) => x === dr, inReach: () => true, walk: () => true });
+    return { w, s, cast, o, d, far, farDoor, tap, tapDoor, release: () => release() };
+}
+
+test('armed: locks of this room get the thin outline, machines keep theirs; hidden, opened, opted-out, other rooms never', () => {
+    const t = setup();
+    t.cast.arm();
+    assert.deepEqual(t.o.pc.strengths, [3]);
+    assert.deepEqual(t.o.printer.strengths, [3]);
+    assert.deepEqual(t.o.reader.strengths, [3], 'a networked reader is a machine to this role');
+    assert.deepEqual(t.o.safe.strengths, [C.HINT_GLOW_STRENGTH]);
+    assert.equal(C.HINT_GLOW_STRENGTH, 1);
+    assert.deepEqual(t.d.shut.strengths, [1]);
+    for (const x of [t.o.opened, t.o.hiddenSafe, t.o.tucked, t.o.quiet, t.o.mug, t.d.open, t.d.unlocked, t.d.gone, t.far, t.farDoor]) {
+        assert.equal(x.strengths.length, 0, x.scenarioData?.id || x.doorProperties.connectedRoom);
+    }
+    // Opened while armed: gone on the next tick
+    t.o.safe.scenarioData.locked = false;
+    t.d.shut.doorProperties.open = true;
+    t.s.tick();
+    assert.equal(t.o.safe.glows.length + t.d.shut.glows.length, 0);
+    t.cast.disarm();
+    assert.equal(t.o.pc.glows.length, 0);
+});
+
+test('a mission without hints: no outline on locks, and a lock tap says "nothing there" as before', () => {
+    const t = setup({ hints: false });
+    t.cast.arm();
+    assert.equal(t.o.safe.strengths.length + t.d.shut.strengths.length, 0);
+    assert.equal(t.tap(t.o.safe), true);
+    assert.deepEqual(t.s.lines, ['Nothing there for Mythos to talk to.']);
+    assert.equal(t.tapDoor(t.d.shut), false, 'a door tap goes on as today');
+});
+
+test('a tap on a locked object asks for a hint, then Mythos goes back in the hand', async () => {
+    const t = setup();
+    t.cast.arm();
+    assert.equal(t.tap(t.o.safe), true);
+    await flush();
+    assert.equal(t.s.hints.length, 1);
+    const h = t.s.hints[0];
+    assert.deepEqual({ kind: h.kind, id: h.id, thing: h.thing }, { kind: 'object', id: 'safe', thing: 'the Wall safe' });
+    assert.equal(h.here(), true);
+    t.w.currentPlayerRoom = 'hall';
+    assert.equal(h.here(), false, 'leaving the room ends it');
+    assert.deepEqual(t.s.lines, []);
+    await flush();
+    assert.equal(t.cast.armed(), false);
+});
+
+test('a tap on something plain that is not locked still says "nothing there"', () => {
+    const t = setup();
+    t.cast.arm();
+    t.tap(t.o.mug);
+    t.tap(t.o.opened);
+    assert.equal(t.s.hints.length, 0);
+    assert.equal(t.s.lines.length, 2);
+});
+
+test('a tap on a locked door asks about the room behind it; open, unlocked or unseen doors go on as today', async () => {
+    const t = setup();
+    t.cast.arm();
+    assert.equal(t.tapDoor(t.d.open), false);
+    assert.equal(t.tapDoor(t.d.unlocked), false);
+    assert.equal(t.tapDoor(t.d.gone), false);
+    assert.equal(t.tapDoor(t.d.shut), true);
+    await flush();
+    assert.deepEqual(t.s.hints.map(h => [h.kind, h.id, h.thing]), [['door', 'archive', 'this door']]);
+});
+
+test('E on a locked door or lock asks for the hint; E on an open door is as before', async () => {
+    const t = setup();
+    t.cast.arm();
+    assert.equal(t.cast.interact({ kind: 'door', target: t.d.open }, { inReach: () => false }), false);
+    assert.equal(t.cast.interact({ kind: 'door', target: t.d.shut }, { inReach: () => false }), true);
+    await flush();
+    t.cast.arm();
+    assert.equal(t.cast.interact({ kind: 'object', target: t.o.safe }, { inReach: () => false }), true);
+    await flush();
+    assert.deepEqual(t.s.hints.map(h => h.id), ['archive', 'safe']);
+});
+
+test('a second press while a hint is under way does nothing', async () => {
+    const t = setup({ hold: true });
+    t.cast.arm();
+    t.tap(t.o.safe);
+    await flush();
+    assert.equal(t.tap(t.o.safe), true);
+    assert.equal(t.tapDoor(t.d.shut), true);
+    assert.equal(t.cast.interact({ kind: 'door', target: t.d.shut }, { inReach: () => true }), true);
+    assert.equal(t.tap(t.o.pc), true, 'not even a machine');
+    await flush();
+    assert.equal(t.s.hints.length, 1);
+    assert.deepEqual(t.s.reached, []);
+    t.release();
+    await flush();
+    t.cast.arm();
+    t.tap(t.o.safe);
+    await flush();
+    assert.equal(t.s.hints.length, 2, 'free to ask again after');
+});
+
+test('machines and networked readers cast as today for a role that works on machines', async () => {
+    const t = setup();
+    t.cast.arm();
+    t.tap(t.o.pc);
+    await flush();
+    t.cast.arm();
+    t.tap(t.o.reader);
+    await flush();
+    assert.deepEqual(t.s.reached, ['pc1', 'ops-reader']);
+    assert.equal(t.s.hints.length, 0);
+});
+
+test('a people-only role: a networked lock gets the hint, a machine the usual line', async () => {
+    const t = setup({ uses: ['people'] });
+    t.cast.arm();
+    assert.deepEqual(t.o.reader.strengths, [1], 'outlined thinly as a lock');
+    assert.equal(t.o.printer.strengths.length, 0);
+    t.tap(t.o.printer);
+    assert.deepEqual(t.s.lines, ['person:onlyPeople']);
+    t.tap(t.o.reader);
+    await flush();
+    assert.deepEqual(t.s.hints.map(h => h.id), ['reader']);
+    assert.deepEqual(t.s.reached, []);
+    assert.deepEqual(t.s.lines, ['person:onlyPeople']);
+    // A sign-in PC is a machine, never a lock hint
+    t.cast.arm();
+    t.tap(t.o.pc);
+    assert.deepEqual(t.s.lines, ['person:onlyPeople', 'person:onlyPeople']);
+});
+
+test('a people-only role without hints: the networked lock says onlyPeople as before', () => {
+    const t = setup({ uses: ['people'], hints: false });
+    t.cast.arm();
+    t.tap(t.o.reader);
+    assert.deepEqual(t.s.lines, ['person:onlyPeople']);
+});

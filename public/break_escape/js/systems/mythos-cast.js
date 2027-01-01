@@ -6,6 +6,9 @@
  * people is off, so every path below is today's), mythosPersonGlance, mythosPersonLine,
  * mythosPersonReach, mythosPersonAsk and mythosPersonOpen. Every line about a person comes from the
  * api (minigames/network-view/mythos.js MYTHOS_LINES), so nothing here says who might fall for an email.
+ * Where the api has mythosHint (systems/mythos-hints.js through mythos-run.js), a cast at a locked door
+ * or object that is not a machine asks for a hint instead of the "nothing there" line, and the locks of
+ * the room get a thin outline while armed. Without it every path is as before.
  * Nothing here touches a network.
  */
 import { showCry, playSignal, BUBBLE_MS, SOUND } from './mythos-cast-fx.js';
@@ -53,12 +56,28 @@ export function isCastable(obj) {
 }
 export const hostIdOf = (obj) => obj.scenarioData.networkHost || obj.scenarioData.id;
 
+/** A locked thing in the room Mythos can give a hint on: shown, clickable, still locked, not opted out. Pure. */
+export function isHintLock(obj) {
+    if (isGone(obj) || obj.interactable !== true || obj._isNPC) return false;
+    const d = obj.scenarioData;
+    return !!d && typeof d.id === 'string' && d.id !== '' && d.locked === true && d.hidden !== true
+        && d.mythosHint !== false && d.lockType !== 'login';
+}
+/** A locked door still shut, shown. Pure. */
+export function isHintDoor(door) {
+    const p = door?.doorProperties;
+    return !isGone(door) && !!p && p.locked === true && p.open !== true && typeof p.connectedRoom === 'string' && p.connectedRoom !== '';
+}
+/** The thin outline on locks (machines and people keep strength 3). */
+export const HINT_GLOW_STRENGTH = 1;
+
 export function installMythosCast({ api, scene = null, w = window, doc = document, onChange = () => {}, fx = {} }) {
     let armed = false;
     let pending = null;    // the device being walked to
     let casting = null;    // the cast now showing
     let armedTap = false;  // the last tap was made armed, so what it leads to is a cast
     let outlineTimer = null;
+    let hinting = false;   // a hint is under way: further presses do nothing
     const outlines = new Map();   // object -> its glow (null without WebGL)
     const cry = fx.showCry || showCry;
     const signal = fx.playSignal || playSignal;
@@ -103,6 +122,37 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     const allObjects = () => Object.values(w.rooms || {}).flatMap(r => Object.values(r?.objects || {}));
     const allPeople = () => Object.values(w.rooms || {}).flatMap(r => (Array.isArray(r?.npcSprites) ? r.npcSprites : []));
 
+    const canHint = () => typeof api.mythosHint === 'function';
+    /** A lock the hint covers: not a machine this role casts at (that keeps today's cast). */
+    const hintable = (o) => isHintLock(o) && !(isCastable(o) && canMachines());
+    /** The locks of the room the player is in: locked objects and shut locked doors, shown. */
+    function hintTargets() {
+        if (!canHint()) return [];
+        const room = w.rooms?.[w.currentPlayerRoom];
+        if (!room) return [];
+        return [...Object.values(room.objects || {}).filter(hintable), ...(Array.isArray(room.doorSprites) ? room.doorSprites : []).filter(isHintDoor)];
+    }
+    /** Ask for a hint at a lock or door. True: Mythos took the press. */
+    function hint(target) {
+        if (!canHint()) return false;
+        if (hinting) return true;
+        const door = isHintDoor(target) && !target.scenarioData;
+        const d = door ? null : target.scenarioData;
+        const label = door ? 'this door' : (typeof d?.name === 'string' && d.name.trim() ? `the ${d.name.trim()}` : 'this lock');
+        const startRoom = w.currentPlayerRoom;
+        hinting = true;
+        Promise.resolve()
+            .then(() => api.mythosHint({
+                kind: door ? 'door' : 'object',
+                id: door ? target.doorProperties.connectedRoom : d.id,
+                thing: label,
+                here: () => w.currentPlayerRoom === startRoom && !ko()
+            }))
+            .catch((e) => console.warn('[mythos] hint failed', e))
+            .finally(() => { hinting = false; if (armed) handle.disarm(); });
+        return true;
+    }
+
     function unoutline(obj) {
         const glow = outlines.get(obj);
         if (glow) { try { obj.postFX.remove(glow); } catch (e) { /* the object has gone */ } }
@@ -123,11 +173,14 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         const glows = (obj) => !api.mythosGlance || ['reach', 'maybe'].includes(api.mythosGlance(hostIdOf(obj)));
         const want = new Set(armed && canMachines() ? allObjects().filter(o => isCastable(o) && glows(o)) : []);
         if (armed && canPeople()) for (const n of allPeople()) if (personGlance(n)) want.add(n);
+        // Locks of the room the player is in, thinly: machines keep their own glow
+        const thin = new Set(armed ? hintTargets().filter(o => !want.has(o)) : []);
+        for (const o of thin) want.add(o);
         for (const obj of [...outlines.keys()]) if (!want.has(obj)) unoutline(obj);
         for (const obj of want) {
             if (outlines.has(obj)) continue;
             let glow = null;
-            try { glow = obj.postFX?.addGlow?.(GLOW_COLOUR, 3, 0, false, 0.1, 8) || null; } catch (e) { /* canvas renderer */ }
+            try { glow = obj.postFX?.addGlow?.(GLOW_COLOUR, thin.has(obj) ? HINT_GLOW_STRENGTH : 3, 0, false, 0.1, 8) || null; } catch (e) { /* canvas renderer */ }
             outlines.set(obj, glow);
         }
     }
@@ -376,14 +429,16 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
          * @param {object} tap - { objects (clickable ones under the tap, topmost first), onPixels(o),
          *   people (a calm person is under the tap), walk(o), inReach(o) }
          */
-        handleTap({ objects = [], onPixels = () => true, people = false, persons = [], walk, inReach, walkToPerson, personInReach }) {
+        handleTap({ objects = [], onPixels = () => true, people = false, persons = [], doors = [], walk, inReach, walkToPerson, personInReach }) {
             if (!armed) return false;
+            if (hinting) return true;
             const solid = objects.find(onPixels);
             // What is drawn under the finger wins; a miss on its see-through part falls to a device's box
             const obj = (solid && isCastable(solid)) ? solid : (solid ? null : objects.find(isCastable));
             if (obj) {
-                // A role that works on people only: the machine is the player's own to hack, nothing spent
-                if (!canMachines()) { if (!casting) sayPerson('onlyPeople'); return true; }
+                // A role that works on people only: the machine is the player's own to hack, nothing spent.
+                // A networked lock is still a lock: that role gets the hint
+                if (!canMachines()) { if (!casting && !(isHintLock(obj) && hint(obj))) sayPerson('onlyPeople'); return true; }
                 if (held(obj)) { say('already'); handle.disarm(); return false; }
                 aim(obj, { walk, inReach });
                 return true;
@@ -396,6 +451,13 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
                 if (!personGlance(person)) { sayPerson('notPerson', { npcId: person.npcId }); return true; }
                 aimPerson(person, { walkToPerson, personInReach });
                 return true;
+            }
+            // A lock that is not a machine: the hint, where the mission has it
+            const lock = solid ? (hintable(solid) ? solid : null) : objects.find(hintable);
+            if (lock && hint(lock)) return true;
+            if (!objects.length && !people) {
+                const door = doors.find(isHintDoor);
+                if (door && hint(door)) return true;
             }
             if (objects.length || people) {
                 say(solid?.scenarioData?.rogueDevice === true ? 'unplugged' : 'notDevice');
@@ -410,8 +472,13 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         tapAt({ objects = [], npcs = [], isSeat = () => false, onNpc = () => true, ...tap }) {
             if (!armed) return false;
             const persons = npcs.filter(n => onNpc(n) && calm(n));
+            // Locked doors of the player's room under the tap, on their own pixels (only where hints are on)
+            const room = w.rooms?.[w.currentPlayerRoom];
+            const doors = canHint() && typeof tap.onPixels === 'function' && Array.isArray(room?.doorSprites)
+                ? room.doorSprites.filter(d => isHintDoor(d) && tap.onPixels(d)) : [];
             return handle.handleTap({
                 ...tap,
+                doors,
                 objects: objects.filter(o => o.interactable && !o.isSwivelChair && !isSeat(o)),
                 people: persons.length > 0,
                 persons
@@ -420,7 +487,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         /** The interact key while armed. `best` is what E would act on (interaction-reach.js). */
         interact(best, { inReach, personInReach }) {
             if (!armed) return false;
-            if (casting) return true;
+            if (casting || hinting) return true;
             // E on a calm person, where the mission casts at people: the same choices as a tap on them
             if (uses() && best?.kind === 'npc' && isPerson(best.target) && calm(best.target)) {
                 const person = best.target;
@@ -433,13 +500,18 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             const near = allObjects().filter(o => isCastable(o) && inReach(o) && canMachines())
                 .sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y));
             const obj = near.includes(best?.target) ? best.target : near[0];
-            if (!obj && !canMachines() && best?.target && isCastable(best.target)) { sayPerson('onlyPeople'); return true; }
+            if (!obj && !canMachines() && best?.target && isCastable(best.target)) {
+                if (!(isHintLock(best.target) && hint(best.target))) sayPerson('onlyPeople');
+                return true;
+            }
             if (obj) {
                 if (held(obj)) { say('already'); handle.disarm(); return false; }
                 castHere(obj);
                 return true;
             }
-            if (!best || best.kind === 'door') return false;
+            if (best?.kind === 'door') return isHintDoor(best.target) ? hint(best.target) : false;
+            if (!best) return false;
+            if (hintable(best.target) && hint(best.target)) return true;
             say(best.target?.scenarioData?.rogueDevice === true ? 'unplugged' : 'notDevice');
             return true;
         },
@@ -453,7 +525,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         /** An armed tap reached the ordinary use of a device (a lost arrival, a menu pick): cast instead. */
         takeUse(obj) {
             if (!armed || !armedTap || !isCastable(obj)) return false;
-            if (!canMachines()) { if (!casting) sayPerson('onlyPeople'); return true; }
+            if (!canMachines()) { if (!casting && !(isHintLock(obj) && hint(obj))) sayPerson('onlyPeople'); return true; }
             if (held(obj)) { say('already'); handle.disarm(); return false; }
             castHere(obj);
             return true;
