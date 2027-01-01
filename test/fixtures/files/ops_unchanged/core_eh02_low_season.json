@@ -341,13 +341,9 @@
       "pq_wrong_kos": 0,
       "v_handler_first_wrong": false,
       "lap_grace_laptop_warned": false,
-      "lap_grace_laptop_shut": false,
       "lap_samira_mail_warned": false,
-      "lap_samira_mail_shut": false,
       "lap_rhys_camera_warned": false,
-      "lap_rhys_camera_shut": false,
       "lap_colin_finder_warned": false,
-      "lap_colin_finder_shut": false,
       "se_osint_state": {},
       "v_on_promenade": false,
       "v_down_colin": false,
@@ -2115,7 +2111,7 @@
               "handed_cultist": "Rhys Morgan took his keepsake down to the harbour the same night.",
               "helped_innocent": "Rhys Morgan's photos of the hotel's fire doors reached the papers. It did not open next season.",
               "standing": "Rhys Morgan held the fire door open at two in the morning.",
-              "untouched": "Rhys Morgan checked out at seven and was not seen on this coast again.",
+              "untouched": "Rhys Morgan checked out at seven and went home.",
               "errand_open": "Rhys Morgan checked out still asking after his keepsake."
             },
             "v_grace": {
@@ -2196,6 +2192,7 @@
             ]
           }
         },
+        "chatBackground": "assets/backgrounds/rooms/eh02_low_season_lobby.png",
         "connections": {
           "north": "back_office",
           "east": "landing_1",
@@ -2531,12 +2528,9 @@
                 "eventPattern": "network_technique_refused:grace_laptop.screen.screen_open",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_grace_laptop_warned === true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_grace_laptop_shut": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit either. The lounge laptop's remote screen now asks for a password. You can still sign in at its keyboard.",
+                  "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                   "overMinigame": true,
                   "urgent": true
                 }
@@ -2545,26 +2539,23 @@
                 "eventPattern": "network_technique_refused:grace_laptop.screen.screen_open",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_grace_laptop_warned !== true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_grace_laptop_warned": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit. The lounge laptop has logged a failed attempt. One more and it will close this way in.",
+                  "message": "That technique doesn't fit. The lounge laptop has logged a failed attempt.",
                   "overMinigame": true,
                   "urgent": true
+                },
+                "setGlobal": {
+                  "lap_grace_laptop_warned": true
                 }
               },
               {
                 "eventPattern": "network_technique_refused:samira_mail.remote_support.support_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_samira_mail_warned === true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_samira_mail_shut": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit either. The guest PC now refuses the account it shipped with. You can still sign in at its keyboard.",
+                  "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                   "overMinigame": true,
                   "urgent": true
                 }
@@ -2573,26 +2564,23 @@
                 "eventPattern": "network_technique_refused:samira_mail.remote_support.support_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_samira_mail_warned !== true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_samira_mail_warned": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit. The guest PC has logged a failed attempt. One more and it will close this way in.",
+                  "message": "That technique doesn't fit. The guest PC has logged a failed attempt.",
                   "overMinigame": true,
                   "urgent": true
+                },
+                "setGlobal": {
+                  "lap_samira_mail_warned": true
                 }
               },
               {
                 "eventPattern": "network_technique_refused:rhys_camera.camera_web.cam_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_rhys_camera_warned === true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_rhys_camera_shut": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit either. Rhys's camera now refuses the account it shipped with.",
+                  "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                   "overMinigame": true,
                   "urgent": true
                 }
@@ -2601,26 +2589,23 @@
                 "eventPattern": "network_technique_refused:rhys_camera.camera_web.cam_login",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_rhys_camera_warned !== true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_rhys_camera_warned": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit. Rhys's camera has logged a failed attempt. One more and it will close this way in.",
+                  "message": "That technique doesn't fit. Rhys's camera has logged a failed attempt.",
                   "overMinigame": true,
                   "urgent": true
+                },
+                "setGlobal": {
+                  "lap_rhys_camera_warned": true
                 }
               },
               {
                 "eventPattern": "network_technique_refused:colin_finder.screen.finder_screen",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_colin_finder_warned === true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_colin_finder_shut": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit either. Colin's fish-finder now asks for a password on its remote screen.",
+                  "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                   "overMinigame": true,
                   "urgent": true
                 }
@@ -2629,14 +2614,14 @@
                 "eventPattern": "network_technique_refused:colin_finder.screen.finder_screen",
                 "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_colin_finder_warned !== true",
                 "onceOnly": true,
-                "setGlobal": {
-                  "lap_colin_finder_warned": true
-                },
                 "sendTimedMessage": {
                   "delay": 500,
-                  "message": "That technique doesn't fit. Colin's fish-finder has logged a failed attempt. One more and it will close this way in.",
+                  "message": "That technique doesn't fit. Colin's fish-finder has logged a failed attempt.",
                   "overMinigame": true,
                   "urgent": true
+                },
+                "setGlobal": {
+                  "lap_colin_finder_warned": true
                 }
               },
               {
@@ -2963,7 +2948,7 @@
             "locked": true,
             "observations": "The office PC. The door lock software is on it, behind a password.",
             "lockType": "password",
-            "requires": "limpet27",
+            "requires": "halyard81",
             "codeFoundIn": [
               "camera_manual"
             ],
@@ -3017,7 +3002,7 @@
             "locked": true,
             "observations": "It records the camera by the back way out. It wants a password.",
             "lockType": "password",
-            "requires": "trawler50",
+            "requires": "mussel10",
             "codeFoundIn": [
               "recorder_sticky"
             ],
@@ -3054,7 +3039,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "Someone never changed the password it came with.",
-                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet27. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
+                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is halyard81. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
               }
             ],
             "position": {
@@ -3079,7 +3064,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "Stuck inside the drawer.",
-                "text": "Camera recorder: trawler50"
+                "text": "Camera recorder: mussel10"
               }
             ],
             "position": {
@@ -3233,6 +3218,22 @@
             ]
           }
         },
+        "chatBackground": [
+          {
+            "x": [
+              0,
+              0.5
+            ],
+            "image": "assets/backgrounds/rooms/eh02_low_season_lounge_left.png"
+          },
+          {
+            "x": [
+              0.5,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/eh02_low_season_lounge_right.png"
+          }
+        ],
         "connections": {
           "east": "lobby",
           "west": "kitchen"
@@ -3253,7 +3254,7 @@
             },
             "creds": {
               "username": "samira",
-              "password": "winch98"
+              "password": "ballast13"
             },
             "staff": false,
             "itemsHeld": [
@@ -3360,7 +3361,7 @@
             },
             "creds": {
               "username": "rhys",
-              "password": "mussel27"
+              "password": "bollard37"
             },
             "staff": false,
             "itemsHeld": [
@@ -3429,7 +3430,7 @@
             },
             "creds": {
               "username": "grace",
-              "password": "lantern77"
+              "password": "anchor45"
             },
             "staff": false,
             "itemsHeld": [
@@ -3672,8 +3673,7 @@
                         "account": "v_samira",
                         "access": "user"
                       }
-                    },
-                    "fixedIf": "lap_samira_mail_shut"
+                    }
                   }
                 ]
               },
@@ -3849,7 +3849,7 @@
                       "readable": true,
                       "noticeStyle": "paper",
                       "observations": "What your keylogger caught on the guest PC.",
-                      "text": "Typed on the guest PC.\nUser name: samira\nPassword: winch98"
+                      "text": "Typed on the guest PC.\nUser name: samira\nPassword: ballast13"
                     }
                   ]
                 }
@@ -3902,8 +3902,7 @@
                         "account": "v_grace",
                         "access": "user"
                       }
-                    },
-                    "fixedIf": "lap_grace_laptop_shut"
+                    }
                   }
                 ],
                 "decoys": [
@@ -4042,8 +4041,7 @@
                         "account": "v_rhys",
                         "access": "user"
                       }
-                    },
-                    "fixedIf": "lap_rhys_camera_shut"
+                    }
                   }
                 ],
                 "decoys": [
@@ -4089,7 +4087,7 @@
             "id": "tackle_box",
             "name": "Tackle box",
             "takeable": false,
-            "sprite": "suitcase4",
+            "sprite": "aes_toolbox1",
             "locked": true,
             "observations": "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
             "lockType": "key",
@@ -4160,6 +4158,7 @@
             }
           ]
         },
+        "chatBackground": "assets/backgrounds/rooms/eh02_low_season_kitchen.png",
         "connections": {
           "east": "lounge",
           "west": "laundry"
@@ -4434,8 +4433,7 @@
                         "account": "v_colin",
                         "access": "user"
                       }
-                    },
-                    "fixedIf": "lap_colin_finder_shut"
+                    }
                   }
                 ],
                 "decoys": [
@@ -4699,6 +4697,22 @@
             }
           ]
         },
+        "chatBackground": [
+          {
+            "x": [
+              0,
+              0.5
+            ],
+            "image": "assets/backgrounds/rooms/eh02_low_season_landing_2_left.png"
+          },
+          {
+            "x": [
+              0.5,
+              1
+            ],
+            "image": "assets/backgrounds/rooms/eh02_low_season_landing_2.png"
+          }
+        ],
         "connections": {
           "west": "landing_1",
           "east": "landing_3",
@@ -5020,7 +5034,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch98",
+            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: ballast13",
             "observations": "A spare luggage tag with Samira's name on it.",
             "position": {
               "x": 6.6,
@@ -5246,7 +5260,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): lantern77",
+            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): anchor45",
             "observations": "A sticky label on an empty sample case.",
             "position": {
               "x": 6.6,
@@ -5445,6 +5459,7 @@
             }
           ]
         },
+        "chatBackground": "assets/backgrounds/rooms/eh02_low_season_promenade.png",
         "outdoor": {
           "openSides": [
             "east",
@@ -5650,7 +5665,11 @@
               },
               {
                 "text": "You didn't stop a single cultist.",
-                "condition": "globalVars.v_none_stopped === true && globalVars.village_grade !== 'fed'"
+                "condition": "globalVars.v_none_stopped === true && globalVars.v_wronged_n === 0 && globalVars.village_grade !== 'fed'"
+              },
+              {
+                "text": "You didn't stop a single cultist, and you left someone innocent badly hurt.",
+                "condition": "globalVars.v_none_stopped === true && globalVars.v_wronged_n >= 1 && globalVars.village_grade !== 'fed'"
               },
               {
                 "text": "You caught every cultist and hurt nobody else.",
@@ -6418,7 +6437,7 @@
       "params": {
         "pc_id": "samira_mail",
         "username": "samira",
-        "password": "winch98",
+        "password": "ballast13",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -6437,7 +6456,7 @@
       "params": {
         "pc_id": "grace_laptop",
         "username": "grace",
-        "password": "lantern77",
+        "password": "anchor45",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -6456,7 +6475,7 @@
       "params": {
         "pc_id": "rhys_camera",
         "username": "rhys",
-        "password": "mussel27",
+        "password": "bollard37",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -6658,7 +6677,11 @@
                     },
                     {
                       "text": "You didn't stop a single cultist.",
-                      "condition": "globalVars.v_none_stopped === true && globalVars.village_grade !== 'fed'"
+                      "condition": "globalVars.v_none_stopped === true && globalVars.v_wronged_n === 0 && globalVars.village_grade !== 'fed'"
+                    },
+                    {
+                      "text": "You didn't stop a single cultist, and you left someone innocent badly hurt.",
+                      "condition": "globalVars.v_none_stopped === true && globalVars.v_wronged_n >= 1 && globalVars.village_grade !== 'fed'"
                     },
                     {
                       "text": "You caught every cultist and hurt nobody else.",
@@ -6810,6 +6833,7 @@
                 "north": "back_office"
               },
               "door_sign": "Guest House",
+              "chatBackground": "assets/backgrounds/rooms/eh02_low_season_lobby.png",
               "lighting": {
                 "glow": [
                   {
@@ -6863,6 +6887,22 @@
                 "west": "kitchen"
               },
               "door_sign": "Guest Lounge",
+              "chatBackground": [
+                {
+                  "x": [
+                    0,
+                    0.5
+                  ],
+                  "image": "assets/backgrounds/rooms/eh02_low_season_lounge_left.png"
+                },
+                {
+                  "x": [
+                    0.5,
+                    1
+                  ],
+                  "image": "assets/backgrounds/rooms/eh02_low_season_lounge_right.png"
+                }
+              ],
               "lighting": {
                 "glow": [
                   {
@@ -6916,6 +6956,7 @@
                 "west": "laundry"
               },
               "door_sign": "Kitchen",
+              "chatBackground": "assets/backgrounds/rooms/eh02_low_season_kitchen.png",
               "lighting": {
                 "glow": [
                   {
@@ -7158,6 +7199,22 @@
                 "south": "room_17"
               },
               "door_sign": "Landing",
+              "chatBackground": [
+                {
+                  "x": [
+                    0,
+                    0.5
+                  ],
+                  "image": "assets/backgrounds/rooms/eh02_low_season_landing_2_left.png"
+                },
+                {
+                  "x": [
+                    0.5,
+                    1
+                  ],
+                  "image": "assets/backgrounds/rooms/eh02_low_season_landing_2.png"
+                }
+              ],
               "lighting": {
                 "glow": [
                   {
@@ -7240,6 +7297,7 @@
               "lockType": "story",
               "door_sign": "Promenade",
               "lockedHint": "No key, card or code opens this door. Go to bed in room 12 and choose GO BELOW, then it opens.",
+              "chatBackground": "assets/backgrounds/rooms/eh02_low_season_promenade.png",
               "lighting": {
                 "mode": "on",
                 "lights": [
@@ -8364,15 +8422,11 @@
             "v_lobby_squall_said": false,
             "v_lorna_squall_said": false,
             "doom_threshold_bells": false,
-            "lap_rhys_camera_shut": false,
-            "lap_samira_mail_shut": false,
             "pq_v_samira_revealed": false,
             "se_intel_v_mark_rhys": false,
             "v_lounge_squall_said": false,
             "v_samira_mail_bugged": false,
             "doom_threshold_squall": false,
-            "lap_colin_finder_shut": false,
-            "lap_grace_laptop_shut": false,
             "se_intel_v_mark_colin": false,
             "se_intel_v_mark_grace": false,
             "se_intel_v_mark_lorna": false,
@@ -8919,14 +8973,11 @@
                   {
                     "onceOnly": true,
                     "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_grace_laptop_warned === true",
-                    "setGlobal": {
-                      "lap_grace_laptop_shut": true
-                    },
                     "eventPattern": "network_technique_refused:grace_laptop.screen.screen_open",
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit either. The lounge laptop's remote screen now asks for a password. You can still sign in at its keyboard.",
+                      "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                       "overMinigame": true
                     }
                   },
@@ -8940,21 +8991,18 @@
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit. The lounge laptop has logged a failed attempt. One more and it will close this way in.",
+                      "message": "That technique doesn't fit. The lounge laptop has logged a failed attempt.",
                       "overMinigame": true
                     }
                   },
                   {
                     "onceOnly": true,
                     "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_samira_mail_warned === true",
-                    "setGlobal": {
-                      "lap_samira_mail_shut": true
-                    },
                     "eventPattern": "network_technique_refused:samira_mail.remote_support.support_login",
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit either. The guest PC now refuses the account it shipped with. You can still sign in at its keyboard.",
+                      "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                       "overMinigame": true
                     }
                   },
@@ -8968,21 +9016,18 @@
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit. The guest PC has logged a failed attempt. One more and it will close this way in.",
+                      "message": "That technique doesn't fit. The guest PC has logged a failed attempt.",
                       "overMinigame": true
                     }
                   },
                   {
                     "onceOnly": true,
                     "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_rhys_camera_warned === true",
-                    "setGlobal": {
-                      "lap_rhys_camera_shut": true
-                    },
                     "eventPattern": "network_technique_refused:rhys_camera.camera_web.cam_login",
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit either. Rhys's camera now refuses the account it shipped with.",
+                      "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                       "overMinigame": true
                     }
                   },
@@ -8996,21 +9041,18 @@
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit. Rhys's camera has logged a failed attempt. One more and it will close this way in.",
+                      "message": "That technique doesn't fit. Rhys's camera has logged a failed attempt.",
                       "overMinigame": true
                     }
                   },
                   {
                     "onceOnly": true,
                     "condition": "data.reason && data.reason.includes('wrong_') && globalVars.lap_colin_finder_warned === true",
-                    "setGlobal": {
-                      "lap_colin_finder_shut": true
-                    },
                     "eventPattern": "network_technique_refused:colin_finder.screen.finder_screen",
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit either. Colin's fish-finder now asks for a password on its remote screen.",
+                      "message": "That technique doesn't fit either. Check the scan report against what each one needs.",
                       "overMinigame": true
                     }
                   },
@@ -9024,7 +9066,7 @@
                     "sendTimedMessage": {
                       "delay": 500,
                       "urgent": true,
-                      "message": "That technique doesn't fit. Colin's fish-finder has logged a failed attempt. One more and it will close this way in.",
+                      "message": "That technique doesn't fit. Colin's fish-finder has logged a failed attempt.",
                       "overMinigame": true
                     }
                   },
@@ -9377,7 +9419,8 @@
               "east": "landing_1",
               "west": "lounge",
               "north": "back_office"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh02_low_season_lobby.png"
           }
         }
       },
@@ -9444,7 +9487,7 @@
                   {
                     "id": "camera_manual",
                     "name": "Door system manual",
-                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet27. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
+                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is halyard81. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -9470,7 +9513,7 @@
                   {
                     "id": "recorder_sticky",
                     "name": "Sticky note",
-                    "text": "Camera recorder: trawler50",
+                    "text": "Camera recorder: mussel10",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -10231,7 +10274,7 @@
                 "name": "Tackle box",
                 "type": "safe",
                 "locked": true,
-                "sprite": "suitcase4",
+                "sprite": "aes_toolbox1",
                 "keyPins": [
                   44,
                   53,
@@ -10296,7 +10339,23 @@
             "connections": {
               "east": "lobby",
               "west": "kitchen"
-            }
+            },
+            "chatBackground": [
+              {
+                "x": [
+                  0,
+                  0.5
+                ],
+                "image": "assets/backgrounds/rooms/eh02_low_season_lounge_left.png"
+              },
+              {
+                "x": [
+                  0.5,
+                  1
+                ],
+                "image": "assets/backgrounds/rooms/eh02_low_season_lounge_right.png"
+              }
+            ]
           }
         }
       },
@@ -10476,7 +10535,8 @@
             "connections": {
               "east": "lounge",
               "west": "laundry"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh02_low_season_kitchen.png"
           }
         }
       },
@@ -10981,7 +11041,23 @@
               "west": "landing_1",
               "north": "room_16",
               "south": "room_17"
-            }
+            },
+            "chatBackground": [
+              {
+                "x": [
+                  0,
+                  0.5
+                ],
+                "image": "assets/backgrounds/rooms/eh02_low_season_landing_2_left.png"
+              },
+              {
+                "x": [
+                  0.5,
+                  1
+                ],
+                "image": "assets/backgrounds/rooms/eh02_low_season_landing_2.png"
+              }
+            ]
           }
         }
       },
@@ -11182,7 +11258,7 @@
               {
                 "id": "luggage_tag",
                 "name": "Samira's spare luggage tag",
-                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch98",
+                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: ballast13",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -11423,7 +11499,7 @@
               {
                 "id": "case_label",
                 "name": "Label on a sample case",
-                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): lantern77",
+                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): anchor45",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -11765,7 +11841,8 @@
             "lockedHint": "No key, card or code opens this door. Go to bed in room 12 and choose GO BELOW, then it opens.",
             "connections": {
               "south": "landing_3"
-            }
+            },
+            "chatBackground": "assets/backgrounds/rooms/eh02_low_season_promenade.png"
           }
         }
       },
@@ -12429,7 +12506,11 @@
                     },
                     {
                       "text": "You didn't stop a single cultist.",
-                      "condition": "globalVars.v_none_stopped === true && globalVars.village_grade !== 'fed'"
+                      "condition": "globalVars.v_none_stopped === true && globalVars.v_wronged_n === 0 && globalVars.village_grade !== 'fed'"
+                    },
+                    {
+                      "text": "You didn't stop a single cultist, and you left someone innocent badly hurt.",
+                      "condition": "globalVars.v_none_stopped === true && globalVars.v_wronged_n >= 1 && globalVars.village_grade !== 'fed'"
                     },
                     {
                       "text": "You caught every cultist and hurt nobody else.",
@@ -12581,6 +12662,7 @@
                 "north": "back_office"
               },
               "door_sign": "Guest House",
+              "chatBackground": "assets/backgrounds/rooms/eh02_low_season_lobby.png",
               "lighting": {
                 "glow": [
                   {
@@ -12634,6 +12716,22 @@
                 "west": "kitchen"
               },
               "door_sign": "Guest Lounge",
+              "chatBackground": [
+                {
+                  "x": [
+                    0,
+                    0.5
+                  ],
+                  "image": "assets/backgrounds/rooms/eh02_low_season_lounge_left.png"
+                },
+                {
+                  "x": [
+                    0.5,
+                    1
+                  ],
+                  "image": "assets/backgrounds/rooms/eh02_low_season_lounge_right.png"
+                }
+              ],
               "lighting": {
                 "glow": [
                   {
@@ -12687,6 +12785,7 @@
                 "west": "laundry"
               },
               "door_sign": "Kitchen",
+              "chatBackground": "assets/backgrounds/rooms/eh02_low_season_kitchen.png",
               "lighting": {
                 "glow": [
                   {
@@ -12929,6 +13028,22 @@
                 "south": "room_17"
               },
               "door_sign": "Landing",
+              "chatBackground": [
+                {
+                  "x": [
+                    0,
+                    0.5
+                  ],
+                  "image": "assets/backgrounds/rooms/eh02_low_season_landing_2_left.png"
+                },
+                {
+                  "x": [
+                    0.5,
+                    1
+                  ],
+                  "image": "assets/backgrounds/rooms/eh02_low_season_landing_2.png"
+                }
+              ],
               "lighting": {
                 "glow": [
                   {
@@ -13011,6 +13126,7 @@
               "lockType": "story",
               "door_sign": "Promenade",
               "lockedHint": "No key, card or code opens this door. Go to bed in room 12 and choose GO BELOW, then it opens.",
+              "chatBackground": "assets/backgrounds/rooms/eh02_low_season_promenade.png",
               "lighting": {
                 "mode": "on",
                 "lights": [
@@ -14135,15 +14251,11 @@
             "v_lobby_squall_said": false,
             "v_lorna_squall_said": false,
             "doom_threshold_bells": false,
-            "lap_rhys_camera_shut": false,
-            "lap_samira_mail_shut": false,
             "pq_v_samira_revealed": false,
             "se_intel_v_mark_rhys": false,
             "v_lounge_squall_said": false,
             "v_samira_mail_bugged": false,
             "doom_threshold_squall": false,
-            "lap_colin_finder_shut": false,
-            "lap_grace_laptop_shut": false,
             "se_intel_v_mark_colin": false,
             "se_intel_v_mark_grace": false,
             "se_intel_v_mark_lorna": false,

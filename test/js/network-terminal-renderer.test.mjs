@@ -647,3 +647,39 @@ test('run -j sends the same offer as run; with an inline target it sends nothing
     assert.ok(flagged.log.includes('Ignored in this simulation: -j'));
     for (const line of ['run -j RHOSTS=10.20.0.13', 'exploit -j RHOSTS=10.20.0.13', 'run -z 10.20.0.13']) assert.deepEqual(sent(line).offers, [], line);
 });
+
+test('an upright phone has Commands as a fourth key; elsewhere it stays over its list', () => {
+    const real = window.matchMedia;
+    const seen = [];
+    let change = null;
+    const query = { matches: true, addEventListener: (_, fn) => { change = fn; }, removeEventListener: () => { change = null; } };
+    window.matchMedia = (q) => { seen.push(q); return q.includes('max-width: 600px') ? query : { matches: false }; };
+    try {
+        const t = setup(viewOf('swept_hosts'));
+        assert.ok(seen.includes('(max-width: 600px) and (min-height: 500.02px) and (pointer: coarse)'));
+        const toggle = () => t.root.querySelector('.network-term-fold');
+        const list = t.root.querySelector('.network-term-list');
+        const keys = () => [...t.root.querySelectorAll('.network-term-keys button')].map(b => b.textContent);
+        assert.deepEqual(keys(), ['Tab', 'Up', 'Enter', 'Commands']);
+        assert.equal(toggle().classList.contains('network-term-key'), true);
+        assert.equal(toggle().getAttribute('aria-controls'), list.id);
+        // The list opens right under its button, not over the log
+        assert.equal(list.parentElement.previousElementSibling.className, 'network-term-keys');
+        assert.equal(toggle().getAttribute('aria-expanded'), 'false');
+        toggle().click();
+        assert.equal(list.hidden, false);
+        assert.equal(toggle().getAttribute('aria-expanded'), 'true');
+        // Turned on its side: the button goes back above the list, with its colon
+        query.matches = false;
+        change();
+        assert.deepEqual(keys(), ['Tab', 'Up', 'Enter']);
+        assert.equal(toggle().parentElement.className, 'network-term-strip');
+        assert.equal(toggle().nextElementSibling, list);
+        assert.equal(list.parentElement.nextElementSibling.classList.contains('network-term-log'), true);
+        assert.equal(toggle().textContent, FMT.STRIP_LABEL);
+        assert.equal(toggle().classList.contains('minigame-button'), true);
+        assert.equal(toggle().getAttribute('aria-expanded'), 'true');
+        t.r.unmount();
+        assert.equal(change, null, 'the watch goes with the console');
+    } finally { window.matchMedia = real; }
+});
