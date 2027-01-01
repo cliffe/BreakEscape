@@ -305,7 +305,7 @@ module BreakEscape
     def make_room_for_helpdesk_try!(tries, desk_id, now)
       keep = lifetime_helpdesk_ids.map { |id| "#{id}|" }
       stops = HelpdeskModel.desks(scenario_data).transform_values { |d| d['stopSeconds'] }
-      stop_of = ->(k) { stops.fetch(k.split('|', 2).first, HelpdeskModel::DESK_STOP_SECONDS) }
+      stop_of = ->(k) { stops.find { |id, _| k.start_with?("#{id}|") }&.last || HelpdeskModel::DESK_STOP_SECONDS }
       tries.delete_if { |k, e| keep.none? { |p| k.start_with?(p) } && helpdesk_try_spent?(e, now, stop_of.call(k)) }
       prefix = "#{desk_id}|"
       mine = tries.select { |k, e| k.start_with?(prefix) && e.is_a?(Hash) }
