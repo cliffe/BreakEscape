@@ -19,6 +19,12 @@ module BreakEscape
       %w[eh03_dead_reckoning joan_laptop.files.old_share]
     ].freeze
 
+    # Staff PCs with a way up to the administrator. They pay a copied record (see the staff records tests), not a log or
+    # a code, so they have a case of their own below.
+    STAFF_TARGETS = [
+      %w[eh03_dead_reckoning scanner_pc.screen.scanner_screen]
+    ].freeze
+
     # What a way in to each PC pays: a clue log read there, a code read there and the lock it opens, or a break-in.
     PAYS = {
       'satlink_terminal' => { log: 'satlink_stills', topic: 'belongings' },
@@ -114,6 +120,10 @@ module BreakEscape
 
     def self.targets
       TARGETS.map { |folder, finding| Target.new(folder, finding, data(folder)) }
+    end
+
+    def self.staff_targets
+      STAFF_TARGETS.map { |folder, finding| Target.new(folder, finding, data(folder)) }
     end
 
     setup do
@@ -321,7 +331,8 @@ module BreakEscape
             Array(s['weaknesses']).map { |w| NetworkModel.finding_id(h[:id], s['name'], w['id']) }
           end
         end
-        assert_equal targets.map(&:finding).sort, hackable.sort, "#{folder}: hackable PCs and targets differ"
+        listed = (targets + self.class.staff_targets.select { |t| t.folder == folder }).map(&:finding)
+        assert_equal listed.sort, hackable.sort, "#{folder}: hackable PCs and targets differ"
       end
       self.class.targets.each do |target|
         assert target.owner&.dig('creds', 'password').present?, "#{target.finding}: owner creds"
@@ -541,6 +552,37 @@ module BreakEscape
         assert_response :success
         assert_equal true, use_card(game, foothold, target.finding, fitting_card(target))['success'],
                      "#{target.finding}: after reload"
+      end
+    end
+
+    test '10 staff PC: the card and the keyboard both open it, two wrong cards do not close it, no password is served' do
+      self.class.staff_targets.each do |target|
+        game = new_game(target)
+        open_pc(target, game, nil)
+        assert_not_equal 200, response.status, "#{target.finding}: opened with no session"
+
+        foothold = reach_findings!(target, game)
+        confirm!(game, foothold, target.finding)
+        two_wrong_cards!(target, game, foothold)
+        assert_equal true, use_card(game, foothold, target.finding, fitting_card(target))['success'], target.finding
+        open_pc(target, game, foothold)
+        assert_equal 200, response.status, "#{target.finding}: the PC would not open with a session"
+
+        game = new_game(target)
+        keyboard_sign_in!(target, game)
+        open_pc(target, game, nil)
+        assert_equal 200, response.status, "#{target.finding}: the PC would not open at the keyboard"
+
+        game = new_game(target)
+        secrets = target.host[:object].dig('access', 'people').map do |id|
+          Game.scenario_room_npcs(target.data).find { |n| n['id'] == id }.dig('creds', 'password')
+        end
+        walk_to_pc!(target, game)
+        [scenario_game_url(game), capture_secrets_game_url(game), login_accounts_game_url(game, pc_id: target.pc_id)].each do |url|
+          get url
+          assert_response :success
+          secrets.each { |s| assert_not response.body.include?(s.to_json[1..-2]), "#{target.finding}: a password is served" }
+        end
       end
     end
 

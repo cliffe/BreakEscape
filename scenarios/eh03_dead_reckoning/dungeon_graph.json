@@ -70,7 +70,7 @@
     },
     {
       "id": "lock_scanner_pc",
-      "label": "Scanner PC<br/>Password lock",
+      "label": "Scanner PC<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -201,6 +201,18 @@
       "optional": false
     },
     {
+      "id": "signin_radio_watch",
+      "label": "Radio watch sign-in<br/>(radiowatch)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_scanner_admin",
+      "label": "Scanner PC administrator sign-in<br/>(scanadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
       "id": "signin_luis",
       "label": "Luis Ferreira sign-in<br/>(galley)",
       "kind": "key",
@@ -245,6 +257,18 @@
     {
       "id": "weak_satlink_terminal_signin_crew_login",
       "label": "Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_scanner_pc_screen_scanner_screen",
+      "label": "Scanner PC<br/>Remote screen :5900<br/>misconfig / medium",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "label": "Scanner PC<br/>this_machine<br/>misconfig / high",
       "kind": "lock",
       "optional": false
     },
@@ -414,6 +438,24 @@
       "id": "cred_src_card_borrowed_authority",
       "label": "Technique: Authority impersonation (The Con Artist only)",
       "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_local_misconfig",
+      "label": "Local misconfiguration",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_local_misconfig",
+      "label": "Technique: Local misconfiguration",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@scanner_pc",
+      "label": "Scanner PC<br/>Administrator session",
+      "kind": "key",
       "optional": false
     }
   ],
@@ -669,6 +711,26 @@
       "soft": false
     },
     {
+      "from": "radio_room",
+      "to": "signin_radio_watch",
+      "soft": false
+    },
+    {
+      "from": "signin_radio_watch",
+      "to": "lock_scanner_pc",
+      "soft": false
+    },
+    {
+      "from": "radio_room",
+      "to": "signin_scanner_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_scanner_admin",
+      "to": "lock_scanner_pc",
+      "soft": false
+    },
+    {
       "from": "mess",
       "to": "signin_luis",
       "soft": false
@@ -730,6 +792,12 @@
     },
     {
       "from": "net_crew_wifi",
+      "to": "lock_scanner_pc",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_crew_wifi",
       "to": "weak_autopilot_pc_maintenance_maker_login",
       "soft": false,
       "label": "maintenance"
@@ -751,6 +819,18 @@
       "to": "weak_satlink_terminal_signin_crew_login",
       "soft": false,
       "label": "signin"
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "weak_scanner_pc_screen_scanner_screen",
+      "soft": false,
+      "label": "screen"
+    },
+    {
+      "from": "net_crew_wifi",
+      "to": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "soft": false,
+      "label": "this_machine"
     },
     {
       "from": "radio_room",
@@ -856,6 +936,11 @@
       "soft": false
     },
     {
+      "from": "tech_no_password",
+      "to": "weak_scanner_pc_screen_scanner_screen",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_default_logins",
       "to": "tech_default_logins",
       "soft": false
@@ -901,6 +986,16 @@
       "soft": false
     },
     {
+      "from": "cred_src_card_local_misconfig",
+      "to": "tech_local_misconfig",
+      "soft": false
+    },
+    {
+      "from": "tech_local_misconfig",
+      "to": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "soft": false
+    },
+    {
       "from": "weak_autopilot_pc_maintenance_maker_login",
       "to": "lock_autopilot_pc",
       "soft": false,
@@ -923,6 +1018,35 @@
       "to": "lock_satlink_terminal",
       "soft": false,
       "label": "grants session"
+    },
+    {
+      "from": "weak_scanner_pc_screen_scanner_screen",
+      "to": "lock_scanner_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "to": "lock_scanner_pc",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "signin_scanner_admin",
+      "to": "admin@scanner_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "to": "admin@scanner_pc",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "lock_scanner_pc",
+      "to": "weak_scanner_pc_this_machine_scanwatch_folder",
+      "soft": false
     }
   ]
 }

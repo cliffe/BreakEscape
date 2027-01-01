@@ -179,7 +179,7 @@ module BreakEscape
       assert_equal 1, @source.scan(/^\s*"mythos_tokens":/).size, 'declared once'
 
       extra = @data['playerRoles'].filter_map { |r| [r['id'], r['startGlobals']['mythos_tokens']] if r['startGlobals'].key?('mythos_tokens') }
-      assert_equal [['technician', 6000]], extra
+      assert_equal [['technician', 6400], ['con_artist', 6400]], extra
 
       tokens = gift('luis', 'gift_mythos_luis')
       assert_equal({ 'mythos_tokens' => 1400 }, tokens.dig('onPickup', 'addGlobal'))
