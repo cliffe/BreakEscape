@@ -60,14 +60,13 @@ test('a cast opens the console at the machine: every line from the template list
     await step(h, WRONG);
     await step(h, WIN);
     assert.equal(uses(h).length, 2);
+    // One line per attack (a wrong one is said with the next), each naming the service the scan showed;
+    // the ending and the cost together
     assert.deepEqual(said(h), [
-        '1 vulnerability. 3 of your attacks fit. Starting with the closest match.',
-        'Up to 1200 tokens.',
-        'Next up: Attack 1.',
-        'No luck with that one. Next.',
-        'Watch this: Attack 2.',
-        "I'm in. Session open on Web gateway.",
-        'Spent 1000 tokens. 11000 left.'
+        '1 vulnerability. 3 tries. Up to 1,200 tokens, closest match first.',
+        'Next up: Attack 1 on Brackley PrintPanel 2.0.',
+        'No luck with Attack 1. Next: Attack 2 on Brackley PrintPanel 2.0.',
+        "I'm in. Session open on Web gateway. Spent 1,000 tokens. 11,000 left."
     ]);
     assert.equal(left(settingsOf(h)), 12000 - 1000);
     // The reason is the console's, said once; the assistant's line only moves on
@@ -123,7 +122,7 @@ test('Stop: the attack already out gets its answer, nothing after it', async () 
     await step(h, WRONG);
     await step(h, WRONG);
     assert.equal(uses(h).length, 2);
-    assert.equal(said(h).at(-2), 'Stopped. Tried 2.');
+    assert.match(said(h).at(-1), /^Stopped\. Tried 2\. Spent [\d,]+ tokens\./);
     assert.equal(left(settingsOf(h)), 12000 - 1000);
     h.end();
 });
@@ -146,7 +145,7 @@ test('a refused run stops it, and is paid for (it reached the server)', async ()
     await step(h, { success: false, reason: 'not_responding' });
     await step(h, WRONG);
     assert.equal(uses(h).length, 1);
-    assert.equal(said(h).at(-2), MYTHOS_LINES.refused);
+    assert.ok(said(h).at(-1).startsWith(`${MYTHOS_LINES.refused} Spent `), said(h).at(-1));
     assert.equal(left(settingsOf(h)), 12000 - 800);
     h.end();
 });
@@ -179,7 +178,7 @@ test('an unswept network: it sweeps and scans first through the player\'s own re
     await step(h, WRONG);
     await step(h, WRONG);
     assert.deepEqual(said(h).slice(0, 2), ["Lab network first. I'll have it mapped in a moment.", "Scanning Web gateway. It won't keep secrets from me."]);
-    assert.equal(said(h).at(-2), 'Nothing got in. Tried 2.');
+    assert.match(said(h).at(-1), /^Nothing got in\. Tried 2\. Spent [\d,]+ tokens\./);
     assert.equal(left(settingsOf(h)), 12000 - 400 - 1000);
     h.end();
 });
