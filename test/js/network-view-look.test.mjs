@@ -258,10 +258,62 @@ test('the console is handed no local finding and no offer on one, and commandFor
     assert.equal(h.scene.pressSkin('cli'), true);
     await settle();
     assert.equal(h.scene.mounted, 'cli');
-    assert.equal(JSON.stringify(h.scene.renderer.view.hosts).includes(FID), false);
+    // `localFindings` stays on the row: a console branch reads it there itself
+    assert.equal(h.scene.renderer.view.hosts.flatMap(r => r.findings || []).some(f => f.id === FID), false);
     assert.equal(h.scene.renderer.offers.some(o => o.ids?.findingId === FID), false);
     h.scene.redraw();
     h.scene.resyncTerminal();
     assert.equal(h.row().findings.length, 1);
     process.stdout.write(`# log ${log.slice(0, 600)}\n`);
+});
+
+// Both halves together: the Panels button and rows, this file's fake server behind them
+test('both halves: press the button, lines and find appear, Run takes admin, and a reload keeps them', async () => {
+    const h = await open({ look: LOOK });
+    const look = fakeLook(h, { findings: [FINDING] });
+    const li = () => h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+    const lines = () => [...li().querySelectorAll('[data-look-line]')].map(p => p.textContent);
+    assert.equal(lines().length, 0);
+    li().querySelector('[data-action="look-round"]').click();
+    await settle(12);
+    assert.deepEqual(look.calls, [[PC, ALL]]);
+    assert.equal(lines().length, 4);
+    assert.ok(lines()[0].includes(LOOK[0].rule), lines()[0]);
+    assert.ok(li().querySelector('[data-finding="f3"]'));
+    const calls = [];
+    const confirmed = { ...FINDING, status: 'confirmed', kindHidden: undefined };
+    const admin = { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin', look: LOOK, looked: ALL };
+    window.ApiClient.networkConfirm = async (foothold, p) => {
+        calls.push('confirm');
+        h.body.footholds[0].hosts[0].localFindings = [clone(confirmed)];
+        return { success: true, finding: clone(confirmed) };
+    };
+    window.ApiClient.networkTechnique = async () => {
+        calls.push('technique');
+        h.body.footholds[0].hosts[0].session = { username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
+        return { success: true, grant: 'session', session: admin };
+    };
+    await h.scene.dispatch(h.scene.currentOffers().find(o => o.action === 'use' && o.ids.findingId === FID));
+    await settle(12);
+    assert.deepEqual(calls, ['confirm', 'technique']);
+    assert.equal(h.sessions.get(PC).username, 'root');
+    assert.equal(h.sessions.get(PC).access, 'admin');
+    assert.equal(h.sessions.list().length, 1);
+
+    // Reload: a new page and view, with the session and the row as the server now holds them
+    const again = await open({ body: clone(h.body), look: LOOK, looked: ALL });
+    const row = again.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+    assert.equal(row.querySelectorAll('[data-look-line]').length, 4);
+    assert.ok(row.querySelector('[data-look-line]').textContent.includes(LOOK[0].rule));
+    assert.ok(row.querySelector('[data-finding="f3"]'));
+});
+
+test('a find from a single look shows at once, without the four lines', async () => {
+    const body = serverBody();
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, look: LOOK, looked: ['sudo'] });
+    const li = h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+    assert.ok(li.querySelector('[data-finding="f3"]'));
+    assert.equal(li.querySelectorAll('[data-look-line]').length, 0);
+    assert.ok(li.querySelector('[data-action="look-round"]'));
 });

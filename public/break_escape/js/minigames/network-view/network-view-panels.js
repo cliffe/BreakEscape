@@ -597,11 +597,14 @@ export class PanelsRenderer {
         const look = lookOf(this.view, row.id);
         if (!look || hostAction(row) !== 'open' || downState(row).down) return '';
         const busy = look.busy === true;
-        let block = '';
+        // A find is drawn as soon as it is held (the console can make one with a single look); the
+        // four lines wait until every look is done
+        const found = rowFindings(row).filter(f => f.local === true);
+        const list = found.length ? `<ul class="network-findings">${found.map(f => this.findingHtml(row, f)).join('')}</ul>` : '';
+        let block = list;
         if (look.done === true) {
             const lines = LOOK_LINES.map(l => `<p class="network-local-line" data-look-line="${l.via}"></p>`).join('');
-            const found = rowFindings(row).filter(f => f.local === true);
-            block = `<div class="network-local-block"><p class="network-local-head">${LOOK_HEADING}</p>${lines}${found.length ? `<ul class="network-findings">${found.map(f => this.findingHtml(row, f)).join('')}</ul>` : ''}</div>`;
+            block = `<div class="network-local-block"><p class="network-local-head">${LOOK_HEADING}</p>${lines}${list}</div>`;
         }
         return `<div class="network-local"><button type="button" class="minigame-button network-row-action network-look" data-action="look-round"${busy ? ' disabled' : ''}>${busy ? LOOKING_TEXT : LOOK_BUTTON_TEXT}</button>${block}</div>`;
     }
