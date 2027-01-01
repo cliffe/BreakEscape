@@ -69,6 +69,9 @@ test('the Panels renderer emits no game event', () => {
     assert.doesNotMatch(src, /eventDispatcher|\._emit\(|\.emit\(/);
 });
 
+// Sent to the scene, which handles it itself: no CONTROLS entry, as there is no verb or console command
+const SCENE_ACTIONS = ['look-round'];
+
 test('every data-action the Panels renderer draws is a control or a local pick, and none is both', async () => {
     const { CONTROLS, LOCAL_ACTIONS } = await load('view-controls.js');
     const controls = Object.keys(CONTROLS);
@@ -76,7 +79,7 @@ test('every data-action the Panels renderer draws is a control or a local pick, 
     const literals = [...read('network-view-panels.js').matchAll(/data-action="([^"]+)"/g)].map(m => m[1]);
     assert.ok(literals.length > 0, 'the renderer draws controls');
     for (const lit of new Set(literals)) {
-        assert.ok(controls.includes(lit) || LOCAL_ACTIONS.includes(lit), `data-action="${lit}" is in neither list`);
+        assert.ok(controls.includes(lit) || LOCAL_ACTIONS.includes(lit) || SCENE_ACTIONS.includes(lit), `data-action="${lit}" is in neither list`);
     }
 });
 
