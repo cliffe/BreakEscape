@@ -350,7 +350,27 @@
                 "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 3200. Looking over a machine costs 400, a run's first attack 800 and each one after it 200." },
                 "topUps": { "type": "boolean", "description": "True when the mission has more tokens to find or earn (an item's or a task's addGlobal on tokensGlobal). The help and the not-enough-tokens messages then say so; they never say where. Default: false." },
                 "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." },
-                "people": { "type": "boolean", "description": "True lets the assistant be cast at a calm person: it reads their public feed (social.osint profile with `npc`) and works on an email to them (their mail contact's targetId). It also turns on playerRoles[].assistantUses. Each post read and each message tried costs 100 tokens (up to 8 and 10), sending is free. Default: false, and the assistant works on machines only, for every role." }
+                "people": { "type": "boolean", "description": "True lets the assistant be cast at a calm person: it reads their public feed (social.osint profile with `npc`) and works on an email to them (their mail contact's targetId). It also turns on playerRoles[].assistantUses. Each post read and each message tried costs 100 tokens (up to 8 and 10), sending is free. Default: false, and the assistant works on machines only, for every role." },
+                "hintGivers": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "description": "Mythos hints on locked doors and objects: the people who hand over a tool in a conversation or for a favour, or whose offer depends on the role. The hint names a giver only through this list in a mission with playerRoles (an NPC's itemsHeld lists every role's version there). Optional; without it the hints read carried items only.",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["giver", "item"],
+                    "properties": {
+                      "giver": { "type": "string", "minLength": 1, "description": "The NPC id of the person who gives the tool." },
+                      "item": { "type": "string", "minLength": 1, "description": "The tool's item type, such as lockpick, key, keycard or rfid_cloner." },
+                      "how": { "type": "string", "enum": ["favour", "ask", "copy"], "description": "favour: given for a favour; ask: lent or given when asked; copy: a card copied while talking. Default: ask." },
+                      "roles": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "The playerRoles ids offered this tool. Default: every role." },
+                      "closedBy": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }], "description": "A global, or a list, that ends the offer once any is true (fought, knocked out, fell out)." },
+                      "openedBy": { "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }], "description": "A global, or a list, that must all be true before the offer can be taken. Until then the hint says only that someone may help later." },
+                      "favour": { "type": "string", "minLength": 1, "description": "A social.deduction.favours key: the offer needs that favour offered and ends once it is done." },
+                      "opens": { "type": "array", "items": { "type": "string", "minLength": 1 }, "description": "For a key or card: the lock refs it opens (key_id, opens_lock or card_id)." }
+                    }
+                  }
+                }
               }
             }
           ]

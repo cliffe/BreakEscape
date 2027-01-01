@@ -1,0 +1,551 @@
+# frozen_string_literal: true
+
+module BreakEscape
+  # Mythos hints on locked things (tmp/handover/hack1/MYTHOS_HINTS.md): POST /games/:id/mythos/hint
+  # { kind: 'door'|'object', id, buy }. The assistant gives one line about a locked door or object that is
+  # not a hackable machine: what the lock is and one way to open it, written from mission data on every
+  # ask. Only in a mission with networkView.assistant; the controller answers 404 elsewhere.
+  #
+  # Answers:
+  #   quote  -> { success, cost: 0|100, bought }, plus `line` (and `more`) only when the cost is 0
+  #   buy    -> { success, line, charged, more }; `charged` is true the first time only
+  # Anything refused, hidden, unknown, already open or marked `mythosHint: false` gets the same free
+  # NOTHING line, which says nothing about why.
+  #
+  # What a line may say: the lock as the page already shows it (pin count, pad length, whether tries are
+  # limited), the player's own bag, and what a person offers anyone who talks to them, with the room they
+  # are in. Never a code, key pattern or password, and never which object or room holds a written code.
+  # Nothing here reads the case's truth, a suspect's guilt, a quest (whose payout depends on guilt) or
+  # onBackfire, so the line is the same whoever is guilty.
+  #
+  # `mythosHints` in player_state (the ids bought) is written only by mythos_hint!; sync_state merges
+  # only its named sections, so a page can neither add nor clear it.
+  #
+  # Author setting for tools that reach the player in a conversation or by a favour, and for givers
+  # whose offer depends on the role (networkView.assistant.hintGivers):
+  #   "hintGivers": [
+  #     { "giver": "maggie", "item": "lockpick", "how": "favour", "roles": ["scholar"],
+  #       "closedBy": "maggie_fought", "openedBy": "maggie_asked", "favour": "maggie", "opens": ["archive_key"] }
+  #   ]
+  # giver: an NPC id. item: the tool's item type (lockpick, key, keycard, rfid_cloner...). how: favour,
+  # ask (lent or given when asked) or copy (a card copied while talking); default ask. roles: the role ids
+  # offered this tool (absent: every role). closedBy: a global (or list) that, once true, ends the offer.
+  # openedBy: a global (or list) that must be true before the offer can be taken. favour: a
+  # social.deduction.favours key whose offered and done state also applies. opens: for a key or card,
+  # the lock refs (key_id, opens_lock or card_id) it opens. A mission without hintGivers validates and
+  # plays as before. In a mission with player roles, an NPC's itemsHeld is never read as a giver (it lists
+  # every role's version); only hintGivers, or what a knocked-out NPC dropped, name a person there.
+  module MythosHints
+    extend ActiveSupport::Concern
+
+    HINT_COST = 100
+    STATE_KEY = 'mythosHints'
+    MAX_BOUGHT = 500
+    MAX_GIVERS = 100
+    KINDS = %w[door object].freeze
+    HOW = %w[favour ask copy].freeze
+    NOTHING = 'Nothing useful to add about this one.'
+    MORE = "There's more than one way in."
+    NUMBER_WORDS = %w[zero one two three four five six seven eight nine ten].freeze
+    KEY_TYPES = %w[key].freeze
+    CARD_TYPES = %w[keycard].freeze
+    # The kind of thing a written code is on, by the source object's type (never its name or room)
+    SOURCE_KINDS = {
+      'notes' => 'notes and letters', 'note' => 'notes and letters', 'letter' => 'notes and letters',
+      'book' => 'books and diaries', 'diary' => 'books and diaries', 'journal' => 'books and diaries',
+      'phone' => 'phones', 'smartphone' => 'phones', 'pc' => 'computers', 'laptop' => 'computers',
+      'workstation' => 'computers', 'tablet' => 'computers', 'postit' => 'sticky notes',
+      'sticky_note' => 'sticky notes', 'whiteboard' => 'whiteboards'
+    }.freeze
+    OTHER_SOURCE_KIND = 'papers lying about'
+
+    def mythos_hints_enabled?
+      mythos_assistant_config.is_a?(Hash)
+    end
+
+    # The controller has checked mythos_hints_enabled? and the run, under the game lock.
+    def mythos_hint!(params)
+      kind = params['kind'].to_s
+      id = params['id']
+      buy = [true, 'true', 1, '1'].include?(params['buy'])
+      hint = KINDS.include?(kind) && id.is_a?(String) && !id.empty? && id.length <= 200 ? mythos_resolve_hint(kind, id) : nil
+      hint ||= { line: NOTHING, free: true, more: false }
+      key = "#{kind}:#{id}"
+      bought = hint[:free] ? false : mythos_hints_bought.include?(key)
+
+      unless buy
+        body = { success: true, cost: hint[:free] || bought ? 0 : HINT_COST, bought: bought }
+        body.merge!(line: hint[:line], more: hint[:more]) if body[:cost].zero?
+        return { status: :ok, body: body }
+      end
+
+      charged = false
+      if !hint[:free] && !bought
+        list = mythos_hints_bought
+        if list.length < MAX_BOUGHT
+          player_state[STATE_KEY] = list + [key]
+          charged = true
+          save!
+        end
+      end
+      { status: :ok, body: { success: true, line: hint[:line], charged: charged, more: hint[:more] } }
+    end
+
+    def mythos_hints_bought
+      list = player_state.is_a?(Hash) ? player_state[STATE_KEY] : nil
+      list.is_a?(Array) ? list.grep(String) : []
+    end
+
+    # The validated hintGivers entries, or [] (networkView.assistant.hintGivers).
+    def mythos_hint_givers
+      list = mythos_assistant_config.is_a?(Hash) ? mythos_assistant_config['hintGivers'] : nil
+      return [] unless list.is_a?(Array)
+
+      list.first(MAX_GIVERS).select { |g| self.class.mythos_hint_giver_errors(g).empty? }
+    end
+
+    class_methods do
+      # Problems with one hintGivers entry, as sentences (the validator prints them). [] when valid.
+      def mythos_hint_giver_errors(entry)
+        return ['must be an object'] unless entry.is_a?(Hash)
+
+        errors = []
+        errors << 'giver must be an NPC id' unless entry['giver'].is_a?(String) && !entry['giver'].empty?
+        errors << 'item must be an item type' unless entry['item'].is_a?(String) && !entry['item'].empty?
+        errors << "how must be one of #{HOW.join(', ')}" if entry.key?('how') && !HOW.include?(entry['how'])
+        %w[roles opens].each do |k|
+          next unless entry.key?(k)
+
+          ok = entry[k].is_a?(Array) && entry[k].all? { |v| v.is_a?(String) && !v.empty? }
+          errors << "#{k} must be a list of ids"  unless ok
+        end
+        %w[closedBy openedBy].each do |k|
+          next unless entry.key?(k)
+
+          v = entry[k]
+          ok = (v.is_a?(String) && !v.empty?) || (v.is_a?(Array) && v.any? && v.all? { |g| g.is_a?(String) && !g.empty? })
+          errors << "#{k} must be a global name or a list of them" unless ok
+        end
+        errors << 'favour must be a favour id' if entry.key?('favour') && !(entry['favour'].is_a?(String) && !entry['favour'].empty?)
+        unknown = entry.keys - %w[giver item how roles closedBy openedBy favour opens]
+        errors << "unknown keys: #{unknown.join(', ')}" if unknown.any?
+        errors
+      end
+    end
+
+    private
+
+    def mythos_assistant_config
+      view = scenario_data.is_a?(Hash) ? scenario_data['networkView'] : nil
+      view.is_a?(Hash) ? view['assistant'] : nil
+    end
+
+    # { line:, free:, more: } or nil for the NOTHING answer.
+    def mythos_resolve_hint(kind, id)
+      target = kind == 'door' ? mythos_door_target(id) : mythos_object_target(id)
+      return nil unless target
+      return nil if target[:lock]['mythosHint'] == false
+
+      case mythos_lock_kind(target[:lock])
+      when :key then mythos_key_hint(target)
+      when :rfid then mythos_rfid_hint(target)
+      when :code then mythos_code_hint(target, kind, id)
+      end
+    end
+
+    def mythos_lock_kind(lock)
+      type = lock['lockType']
+      return :key if type.blank? || type == 'key'
+      return :rfid if type == 'rfid'
+
+      :code if %w[pin password].include?(type)
+    end
+
+    # ---------------------------------------------------------------- targets the player has been shown
+
+    # A locked room the player has not opened, next to a room they have reached.
+    def mythos_door_target(room_id)
+      room = room_data(room_id)
+      return nil unless room.is_a?(Hash) && room['locked'] == true
+      return nil if room_unlocked?(room_id)
+
+      rooms = scenario_data['rooms']
+      beside = rooms.any? do |rid, other|
+        next false if rid == room_id || !other.is_a?(Hash)
+
+        mythos_exits(other).include?(room_id) && player_reached_room?(rid)
+      end
+      beside ||= mythos_exits(room).any? { |rid| player_reached_room?(rid) }
+      beside ? { lock: room, room_id: room_id } : nil
+    end
+
+    # A locked object in a room the player has reached, not inside a container still shut.
+    def mythos_object_target(object_id)
+      (scenario_data['rooms'] || {}).each do |room_id, room|
+        next unless room.is_a?(Hash)
+
+        found = mythos_find_shown(Array(room['objects']), object_id)
+        next if found.nil?
+        return nil if found == false || !player_reached_room?(room_id)
+        return nil unless found['locked'] == true && !object_unlocked?(object_id)
+
+        return { lock: found, room_id: room_id }
+      end
+      nil
+    end
+
+    # The object hash, false when it sits inside a shut container (or is hidden), nil when absent.
+    def mythos_find_shown(list, object_id, shut: false)
+      list.each do |obj|
+        next unless obj.is_a?(Hash)
+
+        hidden = shut || obj['hidden'] == true || obj['visible'] == false
+        return(hidden ? false : obj) if obj['id'] == object_id
+
+        inner_shut = hidden || (obj['locked'] == true && !object_unlocked?(obj['id']))
+        found = mythos_find_shown(Array(obj['contents']), object_id, shut: inner_shut)
+        return found unless found.nil?
+      end
+      nil
+    end
+
+    def mythos_exits(room)
+      room.is_a?(Hash) && room['connections'].is_a?(Hash) ? room['connections'].values.flat_map { |v| Array(v) }.map(&:to_s) : []
+    end
+
+    # ---------------------------------------------------------------- key locks
+
+    def mythos_key_hint(target)
+      lock = target[:lock]
+      key_ref = lock['requires'].is_a?(String) && !lock['requires'].empty? ? lock['requires'] : nil
+      pickable = lock['pickable'] != false
+      if key_ref && has_key_in_inventory?(key_ref)
+        return mythos_free("Looked up this lock. The key you're carrying opens it. Nothing spent.")
+      end
+      if pickable && mythos_holds_type?('lockpick')
+        return mythos_free("Looked up this lock. The pick set you're carrying opens it. Nothing spent.")
+      end
+
+      routes = []
+      routes.concat(mythos_routes(type: 'lockpick', tool: 'A lock pick set')) if pickable
+      routes.concat(mythos_routes(type: 'key', refs: [key_ref], tool: 'Its key')) if key_ref
+      mythos_paid(mythos_key_opener(lock), routes)
+    end
+
+    def mythos_key_opener(lock)
+      return 'Looked up this lock: warded, too fine to pick.' if lock['pickable'] == false
+
+      pins = lock['keyPins'].is_a?(Array) ? lock['keyPins'].length : nil
+      word = pins && NUMBER_WORDS[pins]
+      word ? "Looked up this lock: #{word} pins, no frills." : 'Looked up this lock: a plain pin tumbler.'
+    end
+
+    # ---------------------------------------------------------------- badge readers
+
+    def mythos_rfid_hint(target)
+      lock = target[:lock]
+      if rfid_requires_held?(lock)
+        return mythos_free("Looked up this reader. The badge you're carrying opens it. Nothing spent.")
+      end
+
+      refs = Array(lock['requires']).select { |r| r.is_a?(String) && !r.empty? }
+      routes = mythos_routes(type: 'keycard', refs: refs, tool: 'A badge on its list', clone: mythos_holds_type?('rfid_cloner'))
+      mythos_paid('Badge reader.', routes)
+    end
+
+    # ---------------------------------------------------------------- PIN pads and passwords
+
+    def mythos_code_hint(target, kind, id)
+      lock = target[:lock]
+      sources = mythos_code_sources(lock)
+      return nil if sources.empty?
+
+      opener = mythos_code_opener(lock)
+      line = if mythos_code_found?(lock, kind, id)
+               "#{opener} You've already picked up something with this on it. Go back over your notes."
+             else
+               kinds = sources.map { |src| SOURCE_KINDS[src] || OTHER_SOURCE_KIND }.uniq.sort.first(2)
+               "#{opener} People write these down: check #{kinds.join(' and ')}."
+             end
+      { line: line, free: false, more: false }
+    end
+
+    def mythos_code_opener(lock)
+      open = mythos_no_lockout?(lock) ? ', no lockout' : ''
+      if lock['lockType'] == 'pin'
+        n = lock['pinLength'].is_a?(Integer) ? NUMBER_WORDS[lock['pinLength']] : nil
+        n ? "#{n.capitalize}-digit pad#{open}." : "PIN pad#{open}."
+      else
+        "Password prompt#{open}."
+      end
+    end
+
+    # From the lock's own settings, read as the pad does: maxAttempts 0 is no limit; none set follows
+    # the mission's unlimitedTries. A lockout pause counts as a limit.
+    def mythos_no_lockout?(lock)
+      return false if lock['lockoutSeconds'].is_a?(Numeric) && lock['lockoutSeconds'].positive?
+
+      max = lock['maxAttempts']
+      return max.zero? if max.is_a?(Integer)
+
+      scenario_data['unlimitedTries'] == true
+    end
+
+    # The types of the lock's codeFoundIn sources (only types: never an id, name or room).
+    def mythos_code_sources(lock)
+      ids = Array(lock[FoundCodes::CODE_FOUND_IN_KEY]).grep(String)
+      return [] if ids.empty?
+
+      types = []
+      mythos_each_item { |item, _where| types << item['type'].to_s if ids.include?(item['id']) }
+      types
+    end
+
+    # The player has found a named source of this lock's code (the Captured passwords rule).
+    def mythos_code_found?(lock, kind, id)
+      code = lock['requires']
+      code = code.to_s if code.is_a?(Integer)
+      return false unless code.is_a?(String) && !code.empty?
+
+      target_type = kind == 'door' ? 'door' : 'object'
+      return false unless code_found_in_locks.any? { |l| l[:target_type] == target_type && l[:target_id] == id }
+
+      found_codes_for_client.any? { |row| row[:value] == code }
+    end
+
+    # ---------------------------------------------------------------- routes
+
+    def mythos_free(line)
+      { line: line, free: true, more: false }
+    end
+
+    def mythos_paid(opener, routes)
+      return nil if routes.empty?
+
+      best = routes.min_by.with_index { |r, i| [r[:kit] ? 0 : 1, r[:rank], r[:distance], i] }
+      more = routes.length > 1
+      { line: [opener, best[:tool_line], best[:text], more ? MORE : nil].compact.join(' '), free: false, more: more }
+    end
+
+    # Every live route to one tool: hintGivers entries, items held by NPCs (see the module note on roles)
+    # and items kept in rooms. Each route: { text:, tool_line:, kit:, rank:, distance: }.
+    def mythos_routes(type:, tool:, refs: nil, clone: false)
+      refs = refs&.compact
+      routes = []
+      mythos_hint_givers.each do |giver|
+        next unless giver['item'] == type && mythos_refs_match?(giver['opens'], refs)
+
+        route = mythos_giver_route(giver, tool)
+        routes << route if route
+      end
+      roles_mission = player_roles?
+      mythos_each_item do |item, where|
+        next unless mythos_item_is?(item, type, refs)
+
+        route = if where[:npc]
+                  mythos_holder_route(where[:npc], tool, roles_mission: roles_mission, clone: clone && CARD_TYPES.include?(type))
+                elsif where[:room]
+                  mythos_kept_route(where[:room], tool)
+                end
+        routes << route if route
+      end
+      routes.uniq { |r| r[:text] }
+    end
+
+    def mythos_refs_match?(opens, refs)
+      return true if refs.nil? || opens.nil?
+
+      (Array(opens) & refs).any?
+    end
+
+    def mythos_item_is?(item, type, refs)
+      item_type = item['type'] || item.dig('scenarioData', 'type')
+      return false unless item_type == type
+      return true if refs.nil?
+
+      own = [ItemIdentity.lock_ref(item), item['card_id'], item['id']].compact
+      (own & refs).any?
+    end
+
+    def mythos_giver_route(giver, tool)
+      npc_id = giver['giver']
+      roles = giver['roles']
+      return nil if roles.is_a?(Array) && !roles.include?(player_role_id)
+      return nil if mythos_any_global?(giver['closedBy'])
+
+      room = mythos_npc_room(npc_id)
+      return nil if room.nil? # knocked out, departed or hidden: the offer is gone
+
+      how = giver['how'] || 'ask'
+      favour = giver['favour']
+      if favour && deduction_case?
+        done = deduction_record.is_a?(Hash) && Array(deduction_record['favours']).include?(favour)
+        return nil if done
+
+        config = deduction_config.dig('favours', favour)
+        offered = config.is_a?(Hash) && deduction_favour_offered?(favour, config)
+      else
+        offered = true
+      end
+      opened = giver['openedBy'].nil? || mythos_all_globals?(giver['openedBy'])
+      npc = mythos_npc(npc_id)
+      name = npc && mythos_npc_name(npc)
+      place = mythos_room_words(room)
+      text = if name && npc_encountered?(npc_id) && offered && opened
+               case how
+               when 'favour' then "#{name} offers one to anyone who does them a favour, and #{mythos_where(room)}."
+               when 'copy' then "#{name} lets people copy theirs while they talk, and #{mythos_where(room)}."
+               else "#{name} lends one if asked, and #{mythos_where(room)}."
+               end
+             elsif offered && opened
+               case how
+               when 'favour' then "Someone #{place} would swap one for a favour."
+               when 'copy' then "Someone #{place} carries one and lets people copy it."
+               else "Someone #{place} might lend one."
+               end
+             else
+               "Someone #{place} may help with that later."
+             end
+      { text: text, tool_line: "#{tool} opens it.", kit: false, rank: offered && opened ? 1 : 3, distance: mythos_distance(room) }
+    end
+
+    def mythos_holder_route(npc, tool, roles_mission:, clone:)
+      npc_id = npc['id']
+      return nil unless npc_id.is_a?(String)
+
+      ko_room = npc_defeated?(npc_id) ? mythos_ko_room(npc_id) : nil
+      if ko_room
+        name = mythos_npc_name(npc) || 'Someone'
+        return { text: "#{name} had one. They're out cold #{mythos_room_words(ko_room)}, and what they carried is on the floor.",
+                 tool_line: "#{tool} opens it.", kit: false, rank: 1, distance: mythos_distance(ko_room) }
+      end
+
+      room = mythos_npc_room(npc_id)
+      return nil if room.nil?
+
+      met = npc_encountered?(npc_id)
+      name = met ? mythos_npc_name(npc) : nil
+      if clone
+        text = name ? "Your cloner can copy #{name}'s badge, and #{mythos_where(room)}." : "Your cloner can copy a badge someone #{mythos_room_words(room)} carries."
+        return { text: text, tool_line: nil, kit: true, rank: 0, distance: mythos_distance(room) }
+      end
+      return nil if roles_mission # itemsHeld lists every role's version: only hintGivers speak for a giver
+
+      text = name ? "#{name} carries one, and #{mythos_where(room)}." : "Someone #{mythos_room_words(room)} carries one."
+      { text: text, tool_line: "#{tool} opens it.", kit: false, rank: 2, distance: mythos_distance(room) }
+    end
+
+    def mythos_kept_route(room_id, tool)
+      text = if room_reached_durably?(room_id)
+               "One is kept #{mythos_room_words(room_id)}."
+             else
+               "One is kept in a room you haven't been into yet."
+             end
+      { text: text, tool_line: "#{tool} opens it.", kit: false, rank: 1, distance: mythos_distance(room_id) }
+    end
+
+    # Yield every item with where it is: { npc: record } for NPC itemsHeld, { room: id } for room objects
+    # and container contents at any depth. Start items and grants are left out (held or server-made).
+    def mythos_each_item(&block)
+      scenario_npc_records.each do |npc|
+        next unless npc.is_a?(Hash) && !AccessIdentities.account_only?(npc)
+
+        mythos_walk_items(Array(npc['itemsHeld']), { npc: npc }, &block)
+      end
+      (scenario_data['rooms'] || {}).each do |room_id, room|
+        next unless room.is_a?(Hash)
+
+        mythos_walk_items(Array(room['objects']), { room: room_id }, &block)
+      end
+    end
+
+    def mythos_walk_items(list, where, &block)
+      list.each do |item|
+        next unless item.is_a?(Hash)
+
+        block.call(item, where)
+        mythos_walk_items(Array(item['contents']), where, &block)
+        mythos_walk_items(Array(item['itemsHeld']), where, &block)
+      end
+    end
+
+    def mythos_holds_type?(type)
+      Array(player_state['inventory']).any? do |item|
+        item.is_a?(Hash) && (item['type'] || item.dig('scenarioData', 'type')) == type
+      end
+    end
+
+    # ---------------------------------------------------------------- people and places
+
+    def mythos_npc(npc_id)
+      scenario_npc_records.find { |n| n.is_a?(Hash) && n['id'] == npc_id }
+    end
+
+    def mythos_npc_name(npc)
+      name = npc['displayName']
+      name.is_a?(String) && !name.strip.empty? ? name.strip[0, 60] : nil
+    end
+
+    # Where the server places a person now, or nil once knocked out, departed, caught or hidden.
+    def mythos_npc_room(npc_id)
+      return nil if npc_defeated?(npc_id) || deduction_accusations.key?(npc_id)
+
+      deduction_npc_server_room(npc_id)
+    end
+
+    def mythos_ko_room(npc_id)
+      states = player_state['room_states'].is_a?(Hash) ? player_state['room_states'] : {}
+      states.each { |rid, st| return rid if st.is_a?(Hash) && st.dig('npc_states', npc_id, 'isKO') == true }
+      DeductionRoutes.npc_room(scenario_data, npc_id)
+    end
+
+    def mythos_where(room_id)
+      if mythos_room_wifi?(room_id)
+        "their phone's on the WiFi #{mythos_room_words(room_id)}"
+      else
+        "they were last seen #{mythos_room_words(room_id)}"
+      end
+    end
+
+    def mythos_room_wifi?(room_id)
+      room = room_data(room_id)
+      room.is_a?(Hash) && Array(room['objects']).any? { |o| o.is_a?(Hash) && o['wifiAp'] == true }
+    end
+
+    def mythos_room_words(room_id)
+      name = room_display_name(room_id).to_s
+      name.match?(/\A(the|a|an)\s/i) || name.include?("'s") ? "in #{name}" : "in the #{name}"
+    end
+
+    # Rooms between the player and this room through the rooms' connections (a large number if none).
+    def mythos_distance(room_id)
+      start = player_state['currentRoom'].is_a?(String) ? player_state['currentRoom'] : scenario_data['startRoom']
+      return 0 if start == room_id
+
+      seen = { start => 0 }
+      queue = [start]
+      until queue.empty?
+        here = queue.shift
+        mythos_exits(room_data(here)).each do |nxt|
+          next if seen.key?(nxt)
+
+          seen[nxt] = seen[here] + 1
+          return seen[nxt] if nxt == room_id
+
+          queue << nxt
+        end
+      end
+      999
+    end
+
+    def mythos_any_global?(names)
+      return false if names.nil?
+
+      Array(names).any? { |g| global_variable_value(g) == true }
+    end
+
+    def mythos_all_globals?(names)
+      Array(names).all? { |g| global_variable_value(g) == true }
+    end
+  end
+end

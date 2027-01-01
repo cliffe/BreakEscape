@@ -30,6 +30,7 @@ module BreakEscape
     include DeductionDeal # personal quests slice 3: a roleSets case is dealt once at creation (no-op without roleSets)
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include TideEvents # T5: tide events dealt per game and released by the tide (a no-op without a tideEvents block)
+    include MythosHints # POST mythos/hint: the assistant's line on a locked door or object (no-op without networkView.assistant)
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
