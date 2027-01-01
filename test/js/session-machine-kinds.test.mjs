@@ -952,6 +952,23 @@ for (const [kind, o] of Object.entries(OWN)) {
     });
 }
 
+test('a till whose name or hostname ends in a number is that lane in every file and in ps', () => {
+    const laneIn = (over) => {
+        const fs = FS.fsFor(kindRow('till', 2, over), null, VARIANTS[Object.keys(VARIANTS)[0]]);
+        const said = new Set();
+        for (const { path, node } of files(fs.root)) {
+            if (!path.join('/').includes('tallowgate')) continue;
+            for (const l of node.lines || []) for (const m of l.matchAll(/(?:\blane |^number = |--lane )(\d+)/gi)) said.add(m[1]);
+        }
+        for (const p of fs.facts.processes) for (const m of String(p.command ?? p.cmd ?? '').matchAll(/--lane (\d+)/g)) said.add(m[1]);
+        return [...said];
+    };
+    assert.deepEqual(laneIn({ name: 'Front till 2', host: 'till-07' }), ['2'], 'the name wins');
+    assert.deepEqual(laneIn({ name: 'Front till', host: 'till-07' }), ['7'], 'else the hostname');
+    const drawn = laneIn({ name: 'Front till', host: 'till' });
+    assert.ok(drawn.length === 1 && +drawn[0] >= 1 && +drawn[0] <= 4, 'else a made-up one');
+});
+
 const nasRow = (services, over = {}) => ({ id: 'nas_r', kind: 'device', name: 'Office NAS', host: 'nas-01', scanned: true, services,
     session: { username: 'sam', via: 'technique' }, ...over });
 
