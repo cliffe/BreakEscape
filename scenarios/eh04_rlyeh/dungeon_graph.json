@@ -824,12 +824,6 @@
       "label": "grants session"
     },
     {
-      "from": "weak_bridge_pc_remote_shared_login",
-      "to": "lock_bridge_pc",
-      "soft": false,
-      "label": "grants session"
-    },
-    {
       "from": "weak_camera_recorder_admin_maker_login",
       "to": "lock_camera_recorder",
       "soft": false,
