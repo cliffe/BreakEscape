@@ -1110,8 +1110,8 @@ const ADVICE = 'Always check what an AI tells you.';
 const mythosBook = async (clue, held, source = 'mythos', topic = false) => {
     const f = bookFx();
     if (topic) f.deduction.topicClues = {};
-    f.intelFacts.mythos_want = { label: 'Wants', text: 'Okafor is after something.', hearsay: { suspect: `${A}okafor`, clue, slot: 'want', source } };
-    const { social, globals } = pub([...held, 'mythos_want'], null, f);
+    f.intelFacts.mythos_a_okafor_want = { label: 'Wants', text: 'Okafor is after something.', hearsay: { suspect: `${A}okafor`, clue, slot: 'want', source } };
+    const { social, globals } = pub([...held, 'mythos_a_okafor_want'], null, f);
     const { scene } = await open({ social, globals });
     return { scene, page: scene.container.querySelector('.ded-book-person') };
 };
@@ -1156,4 +1156,36 @@ test('a topic case folds the backed clue into the certain card: the line goes wi
     assert.deepEqual(checkedOf(page), [RIGHT]);
     hover(wantBoxes(scene)[0]);
     assert.equal(tipText(scene).split(RIGHT).length, 2);
+});
+
+// Two of Okafor's carry cells share a clue (carry_2 and carry_3, both the notebook): Mythos reads the third one.
+const THIRD = 'mythos_a_okafor_carry_3';
+async function sharedBook(clue, held) {
+    const f = bookFx();
+    f.intelFacts[THIRD] = { label: 'Carries', text: 'Okafor carries something.', hearsay: { suspect: `${A}okafor`, clue, slot: 'carry', source: 'mythos' } };
+    const { social, globals } = pub([...held, THIRD], null, f);
+    const { scene } = await open({ social, globals });
+    const parts = () => [scene.container.querySelector('.ded-book-person'), ...boxes(scene, 'okafor')].filter(Boolean);
+    const text = () => parts().map((e) => e.textContent).join(' | ');
+    const classes = () => [...scene.container.querySelectorAll('*')].map((e) => e.getAttribute('class') || '').join(' ');
+    return { scene, text, classes };
+}
+const EARLY = ['a_okafor_carry_1', 'a_okafor_carry_2'];
+
+test('a Mythos note stays pencil until its own cell is held, even when another cell already has the clue', async () => {
+    const right = await sharedBook('notebook', EARLY);
+    const rightText = right.text();
+    assert.doesNotMatch(rightText, /checked this|Confirmed|Mythos was/);
+    assert.doesNotMatch(right.classes(), /\b(is-)?(inked|struck)\b/);
+    const wrong = await sharedBook('umbrella', EARLY);
+    assert.doesNotMatch(wrong.text(), /checked this|Confirmed|Mythos was/);
+    assert.doesNotMatch(wrong.classes(), /\b(is-)?(inked|struck)\b/);
+});
+
+test('earning the source cell settles a Mythos note, right or wrong', async () => {
+    const held = [...EARLY, 'a_okafor_carry_3'];
+    const right = await sharedBook('notebook', held);
+    assert.ok(right.text().includes(RIGHT), right.text());
+    const wrong = await sharedBook('umbrella', held);
+    assert.ok(wrong.text().includes(ADVICE), wrong.text());
 });

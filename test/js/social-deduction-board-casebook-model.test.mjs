@@ -378,3 +378,24 @@ test('a hearsay source that is no person reads "Mythos", on the casebook and in 
     });
     assert.deepEqual(d.lies.filter((l) => l.fact === 'mythos_x').map((l) => l.sourceName), ['Mythos']);
 });
+
+// Review F1: a Mythos note on a clue another of the suspect's cells already gave must not ink before its own cell is held
+test('a Mythos note is pencil until its own cell is held, right or wrong alike; then it settles', () => {
+    const S = { hearsayHeard: 'Heard from <source>', mythosName: 'Mythos', hearsayPencil: 'Unconfirmed', hearsayInked: 'Confirmed', hearsayStruck: 'Wrong' };
+    const ded = { suspects: ['s'], slots: [{ id: 'carry' }], clues: { book: { slot: 'carry' }, brolly: { slot: 'carry' } },
+        skeleton: { c2: { suspect: 's', slot: 'carry' }, c3: { suspect: 's', slot: 'carry' } } };
+    const view = (clue, held) => {
+        const intel = { c2: { deduction: { suspect: 's', clue: 'book' } }, c3: { deduction: { suspect: 's', clue: 'book' } },
+            mythos_c3: { text: 'Note.', hearsay: { suspect: 's', clue, slot: 'carry', source: 'mythos' } } };
+        const set = new Set([...held, 'mythos_c3']);
+        return M.hearsayView(ded, intel, S, {}, set, D.buildContext(set, ded, intel)).s[0];
+    };
+    const strip = ({ clue, label, ...rest }) => rest;
+    const right = view('book', ['c2']);
+    assert.equal(right.state, 'pencil');
+    assert.deepEqual(strip(right), strip(view('brolly', ['c2'])));
+    assert.equal(view('book', ['c2', 'c3']).state, 'inked');
+    assert.equal(view('brolly', ['c2', 'c3']).state, 'struck');
+    assert.equal(D.mythosUnchecked({ source: 'mythos', fact: 'mythos_c3' }, new Set(['c2'])), true);
+    assert.equal(D.mythosUnchecked({ source: 'someone', fact: 'x' }, new Set()), false);
+});
