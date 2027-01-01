@@ -48,6 +48,7 @@ import { installSaveNotice } from './systems/save-notice.js';
 import './ui/popup-keys.js';              // window.displayPopupKeys (the read-only popup's Tab and Enter)
 import './ui/success-screen.js';
 import './ui/case-outcome.js';
+import './ui/end-choices.js';
 // The warning before an ending that leaves optional objectives open: sets window.endingCheck
 import './systems/ending-check.js';
 

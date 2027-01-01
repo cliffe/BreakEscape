@@ -109,6 +109,12 @@ function remove() {
     timer = null;
 }
 
+/** The player has punched: the hint has nothing left to teach, so it goes and is not raised again. */
+export function notePlayerPunched() {
+    window.playerHasPunched = true;
+    remove();
+}
+
 /** Show the hint for `ms` milliseconds, replacing one already up. */
 export function showCombatHint(text, ms = 3500) {
     remove();
@@ -135,4 +141,7 @@ export function showCombatHint(text, ms = 3500) {
     el.style.top = `${Math.round(pos.top / zoom)}px`;
 }
 
-if (typeof window !== 'undefined') window.showCombatHint = showCombatHint;
+if (typeof window !== 'undefined') {
+    window.showCombatHint = showCombatHint;
+    window.notePlayerPunched = notePlayerPunched;
+}
