@@ -33,9 +33,9 @@ import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched } from './attack-order.js';
-import { hailMaryRuns, everyAttack } from './hail-mary.js';
-import { MYTHOS_LINES, fillLine, largestCost, canStart, outKey } from './mythos.js';
-import { owesLooking, seenMachine } from './hail-runner.js';
+import { everyAttack } from './hail-mary.js';
+import { MYTHOS_LINES, fillLine, largestCost, canStart, outKey, tokensText } from './mythos.js';
+import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -155,8 +155,37 @@ export function badgeOf(row, block, workedBy = null, view = null) {
 }
 
 /**
+ * Whether the assistant is offered on a machine, as `{ offer, left }`, from the one rule
+ * (hail-runner.js whatLeft): not offered when a session is held there or nothing is left (all known,
+ * every service looked at by anyone, nothing open with an attack held), whoever won what. This gives
+ * the glow, the panel's button and the tap's reply. A Compromised machine that is offered says what
+ * is left: `{ open: n }` confirmed vulnerabilities still open with an attack held, else `{ unknown }`
+ * ('scan', 'service' or 'untested'). `seen` is seenMachine's masked `{ view, row }`, so only what the
+ * player's screen shows is counted.
+ */
+export function mythosOffer(settings, view, row, seen, { workedBy = null, kindShown = null } = {}) {
+    if (!settings || !row) return { offer: true, left: null };
+    if (row.session) return { offer: false, left: null };
+    const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
+    if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
+    // Waiting on a need: as nothing left, with the need for the tap's reply
+    if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
+    if (badgeOf(row, null, workedBy, view) !== 'in') return { offer: true, left: null };
+    return { offer: true, left: now.open ? { open: now.open } : { unknown: now.unknown || 'untested' } };
+}
+
+const LEFT_KEYS = Object.freeze({ scan: 'leftScan', service: 'leftService', untested: 'leftUntested' });
+
+/** The line for what is left on a Compromised machine (mythosOffer's `left`), or ''. */
+export function offerLeftLine(left) {
+    if (!left) return '';
+    if (left.unknown) return LEFT_KEYS[left.unknown] ? fillLine(LEFT_KEYS[left.unknown], {}) : '';
+    return fillLine(left.open === 1 ? 'leftOne' : 'leftMany', { count: left.open });
+}
+
+/**
  * The next step for the chosen machine, in plain words. Never names an attack or a finding's kind.
- * `checked(service)` says whether that service has been looked at this visit.
+ * `checked(service)` says whether that service has been looked at.
  */
 export function nextStep(view, row, block, { checked = () => false, workedBy = null } = {}) {
     if (!row) return MAP_TEXT.chooseHint;
@@ -561,18 +590,21 @@ export class MapRenderer extends PanelsRenderer {
         const running = h?.running === true;
         // The assistant counts only what the player's screen shows: the masked view, and its row
         const seen = offered ? seenMachine(this.ctx?.maskedView?.() || this.view, row.id, this.scene.kindShown) : null;
-        const runs = seen?.row ? hailMaryRuns(seen.view, seen.row, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }).length : 0;
-        const owes = owesLooking(a, row.id, row);
+        // A machine already taken is not offered; one Compromised with something left says what
+        const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        if (offer && !offer.offer) offered = false;
+        const owes = owesLooking(a, row.id, seen?.row || row);
         const paid = canStart(a.tokens, { looking: owes });
-        // A figure only when the run cannot turn up more to attack than is counted here
-        const counted = !owes || (row.scanned === true && rowServices(row).every(s => rowFindings(row, s.name).length));
+        // The figure is the question's own (runPrice), shown only when it is below the balance
+        const price = offered && !running && seen ? runPrice(a, seen.view, seen.row, row.id, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
+        const most = price && price.most < price.left ? price.most : '';
         // The assistant does the looking itself, so any live machine can be handed to it
         const ready = running || (offered && paid);
-        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine(outKey(a.tokens), { name: a.name, left: a.tokens, need: largestCost(1, { started: !owes }) }) : '');
+        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine(outKey(a.tokens), { name: a.name, left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : ''));
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
-            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${counted && runs > 0 && !running ? largestCost(runs, { started: !owes }) : ''}"></span>`
+            + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${most}"></span>`
                 + '<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false">?</button>'
                 + '<span class="nv-hail-about" data-assistant-about hidden></span>' : '');
         if (!offered && !running) return { button: '', lines };
@@ -589,8 +621,9 @@ export class MapRenderer extends PanelsRenderer {
         const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
         this.game.querySelectorAll('[data-assistant-name]').forEach(el => set(el, a.name));
         this.game.querySelectorAll('[data-assistant-meter]').forEach(el => {
-            const most = el.getAttribute('data-assistant-meter');
-            set(el, fillLine('meter', { left: a.tokens }) + (most ? ` ${fillLine('largest', { tokens: most })}` : ''));
+            const most = Number(el.getAttribute('data-assistant-meter') || NaN);
+            const left = tokensText(a.tokens);
+            set(el, most < a.tokens ? fillLine('meterMost', { left, most: tokensText(most) }) : fillLine('meter', { left }));
         });
         const open = this._assistantHelpOpen === true;
         this.game.querySelectorAll('[data-assistant-help]').forEach(el => {
@@ -982,7 +1015,8 @@ export class MapRenderer extends PanelsRenderer {
         const chosen = row.id === this.chosen;
         const name = row.kind === 'pc' ? (row.host || row.id) : (row.name || row.id);
         const next = nextStep(this.view, row, block, {
-            checked: (svc) => !!this.checked?.has(`${row.id}\n${svc}`),
+            // Looked at this visit, or saved as looked at (a reload, or the assistant's own check)
+            checked: (svc) => !!this.checked?.has(`${row.id}\n${svc}`) || lookedAt(this.scene?.assistant, row.id, svc),
             workedBy: this.scene?.workedBy
         });
         const runbar = this.runbarHtml(row);

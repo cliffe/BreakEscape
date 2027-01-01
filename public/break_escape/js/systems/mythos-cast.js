@@ -1,8 +1,8 @@
 /**
  * Mythos, cast in the room (tmp/handover/release-0401 ASSISTANT_DESIGN.md): the armed mode, the
  * outlines on what it can be cast at, and the cast itself. The run, the tokens and the setting are
- * systems/mythos-run.js, handed in as `api` ({ mythosConfig, mythosReach, mythosOpen }). Nothing
- * here touches a network.
+ * systems/mythos-run.js, handed in as `api` ({ mythosConfig, mythosReach, mythosGlance, mythosAsk, mythosOpen }).
+ * Nothing here touches a network.
  */
 import { showCry, playSignal, BUBBLE_MS, SOUND } from './mythos-cast-fx.js';
 
@@ -17,12 +17,16 @@ const STOOD_TICKS = 3;
 /** Every fixed line this module puts on screen. {name} is the setting's name; the cry is the setting's. */
 export const MYTHOS_ROOM_LINES = Object.freeze({
     noRoute: "I can't reach it. Get onto its network first.",
+    noRouteNamed: "I can't reach it. No route to {network} from your links: get onto it first.",
     cantReach: "I can't get to it from here.",
     noTokens: 'Out of {name} tokens: {left} left, {need} needed. You can still attack it yourself.',
     fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still attack it yourself.',
     notDevice: 'Nothing there for {name} to talk to.',
     notNow: 'Not now: {name} cannot be cast in the middle of this.',
     already: 'Already in. Nothing spent.',
+    taken: 'Nothing left for me to try on {machine}. Nothing spent.',
+    notYet: 'Not yet: {need} Nothing spent.',
+    notYetBare: 'Not yet. Nothing spent.',
     attacked: 'Not now: someone is attacking you. Deal with them, then cast {name}.',
     noAnswer: 'No answer from the network yet. Try again.',
     unplugged: "I can't talk to it: it isn't on the network yet."
@@ -77,7 +81,10 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             handle.disarm();
             return;
         }
-        const want = armed ? new Set(allObjects().filter(isCastable)) : new Set();
+        // Only what Mythos could work on glows: not a machine no held link reaches, nor one already taken.
+        // Read from the views already fetched (mythosGlance), so no request goes out per tick
+        const glows = (obj) => !api.mythosGlance || ['reach', 'maybe'].includes(api.mythosGlance(hostIdOf(obj)));
+        const want = armed ? new Set(allObjects().filter(o => isCastable(o) && glows(o))) : new Set();
         for (const obj of [...outlines.keys()]) if (!want.has(obj)) unoutline(obj);
         for (const obj of want) {
             if (outlines.has(obj)) continue;
@@ -184,10 +191,20 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             takeDown();
             armed = false;   // one cast, then back to the hand (not disarm(): this cast goes on)
             changed();
-            if (!reach?.ok) { if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.(); say({ no_tokens: api.mythosConfig()?.tokens > 0 ? 'fewTokens' : 'noTokens', slow: 'noAnswer' }[reach?.reason] ?? 'noRoute', { left: reach?.left, need: reach?.need }); return; }
+            if (!reach?.ok) { if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.(); say({ no_tokens: api.mythosConfig()?.tokens > 0 ? 'fewTokens' : 'noTokens', slow: 'noAnswer' }[reach?.reason] ?? (reach?.network ? 'noRouteNamed' : 'noRoute'), { left: reach?.left, need: reach?.need, network: reach?.network }); return; }
             // Already broken into: the device opens as it usually would
             if (reach.session && w.handleObjectInteraction) { say('already'); w.handleObjectInteraction(obj); return; }
-            try { await api.mythosOpen({ hostId, footholdId: reach.footholdId, ...(reach.others ? { others: reach.others } : {}) }); }
+            // Taken, with nothing more to gain: the notice alone, and no console
+            if (reach.taken) {
+                if (typeof reach.waits === 'string') say(reach.waits ? 'notYet' : 'notYetBare', { need: reach.waits });
+                else say('taken', { machine: obj.scenarioData?.name || 'that machine' });
+                return;
+            }
+            // A run that costs tokens asks once, with its most and the balance; a no leaves Mythos
+            // mode (it was put away above, as after any cast) with nothing sent or spent
+            if (reach.price && api.mythosAsk && !(await api.mythosAsk({ machine: obj.scenarioData.name, price: reach.price, ...(reach.unseen ? { unseen: true } : {}) }))) return;
+            if (interrupted()) { dropped(); return; }
+            try { await api.mythosOpen({ hostId, footholdId: reach.footholdId, ...(reach.others ? { others: reach.others } : {}), ...(reach.price ? { cap: reach.price.most } : {}) }); }
             catch (e) { console.warn('[mythos] open failed', e); }
         } finally {
             if (casting === mine) casting = null;
@@ -220,6 +237,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             armed = true;
             w.playerGun?.holster?.();
             changed();
+            // The glow reads only fetched views: get any still missing, once
+            Promise.resolve(api.mythosFetch?.()).then(() => { if (armed) syncOutlines(); }).catch(() => {});
         },
         disarm() {
             if (!armed) return;
