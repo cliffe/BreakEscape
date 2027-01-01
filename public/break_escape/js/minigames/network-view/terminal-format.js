@@ -19,7 +19,7 @@ import {
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
-    COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText, glanceText
+    COMPROMISED_TEXT, TECHNIQUES_HEADING, sessionKeptText, sessionGrantText, glanceText, WORKED_TAG_TEXT
 } from './view-texts.js';
 import { hostAction, resourceAction, downState, displayOrder } from './view-controls.js';
 import { commandFor, helpFor, advisoryOf, findingText, GRAMMAR_TEXT, numberedSessions, tagBeside } from './terminal-grammar.js';
@@ -528,7 +528,7 @@ export function findingDetail(f, indent = '      ', worked = false, advisory = n
 }
 
 /** The findings list of one service: a line per finding (alias, class unless hidden, severity, status), then its detail. */
-export function findingList(row, serviceName, indent = '    ', keep = () => true, view = null, shown = null, workedBy = null) {
+export function findingList(row, serviceName, indent = '    ', keep = () => true, view = null, shown = null, workedBy = null, tagWorked = false) {
     const out = [];
     for (const f of rowFindings(row, serviceName).filter(x => keep(x))) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
@@ -536,7 +536,8 @@ export function findingList(row, serviceName, indent = '    ', keep = () => true
         out.push([span(indent), ...joinSpans([
             span(str(f.alias ?? ''), 'head'), classText ? span(classText) : null, f.severity ? span(severityWord(f.severity)) : null,
             span(statusWord(status), status === 'confirmed' ? 'ok' : (status === 'false' ? 'bad' : undefined)),
-            isFixed(f) ? span(FIXED_TEXT, 'note') : null
+            isFixed(f) ? span(FIXED_TEXT, 'note') : null,
+            tagWorked && workedOn(view, f, workedBy) ? span(WORKED_TAG_TEXT, 'ok') : null
         ])]);
         out.push(...findingDetail(f, `${indent}  `, !!workedOn(view, f, workedBy), view ? advisoryOf(view) : null));
     }
@@ -547,12 +548,12 @@ export function findingList(row, serviceName, indent = '    ', keep = () => true
 const unnamed = (view, row) => hostWord(addressBook(view || {}), view || {}, row);
 
 /** The service table of a scanned host, with each service's findings (those `keep` takes) under the table. */
-function serviceLines(row, keep = () => true, view = null, shown = null, workedBy = null) {
+function serviceLines(row, keep = () => true, view = null, shown = null, workedBy = null, tagWorked = false) {
     const services = rowServices(row);
     if (!services.length) return [];
     const out = [[span(`  ${str(row.host || row.name || unnamed(view, row))}`, 'head')]];
     out.push(...tableLines(SERVICE_HEAD, services.map(s => [clipField(s.label), str(s.port ?? ''), clipField(s.product), clipField(s.version)]), '    '));
-    for (const s of services) out.push(...findingList(row, s.name, '    ', keep, view, shown, workedBy));
+    for (const s of services) out.push(...findingList(row, s.name, '    ', keep, view, shown, workedBy, tagWorked));
     return out;
 }
 
@@ -711,13 +712,14 @@ export function markShell(key, number) {
 /**
  * A console that has said nothing yet gets what the player already knows: the scanned hosts and their confirmed
  * findings, under a line marking it as earlier. Does nothing once the log holds anything but the opening line.
+ * A finding that worked (this window's `workedBy`, else the view's) carries the panel's WORKED tag.
  * The open sessions are counted unless the console reopens straight into the shell of the only one.
  */
-export function recordEarlier(log, view) {
+export function recordEarlier(log, view, workedBy = null) {
     if (!alive(log) || log.lines.length !== 1) return;
     const v = isObj(view) ? view : {};
     const rows = [...plainRows(v.hosts), ...furtherBlocks(v).flatMap(b => plainRows(b.hosts))];
-    const lines = rows.flatMap(row => serviceLines(row, f => f.status === 'confirmed', v));
+    const lines = rows.flatMap(row => serviceLines(row, f => f.status === 'confirmed', v, null, workedBy, true));
     if (lines.length) appendLines(log, [note(EARLIER_TEXT), ...lines]);
     let sessions = [];
     try { sessions = numberedSessions(v); } catch (e) { sessions = []; }

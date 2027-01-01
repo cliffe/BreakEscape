@@ -74,3 +74,43 @@ test('numbers outside the engine ranges warn, and the ranges are the engine caps
     one({ [k]: hi + 1 }, new RegExp(`WARNING.*'${k}'.*engine clamps`));
   }
 });
+
+// CL1: seenGlobal / missedGlobal on the action, and cameraLook's side, arrival and glimpse
+test('the seen/missed pair: clean when both differ and are declared; the same name is an error', { skip }, () => {
+  const withGlobals = (actions) => ruby('check_action_keys(input)', {
+    globalVariables: { seen: false, missed: false },
+    rooms: { quay: { npcs: [{ id: 'deep', npcType: 'person', spriteSheet: 'deep_one', eventMappings: [{ eventPattern: 'x', actions }] }] } }
+  });
+  assert.deepEqual(withGlobals([good({ seenGlobal: 'seen', missedGlobal: 'missed' })]), []);
+  const same = withGlobals([good({ seenGlobal: 'seen', missedGlobal: 'seen' })]);
+  assert.ok(same.some((s) => /ERROR.*seenGlobal and missedGlobal are both 'seen'/.test(s)), same.join('\n'));
+  const half = withGlobals([good({ seenGlobal: 'seen' })]);
+  assert.ok(half.some((s) => /seenGlobal without missedGlobal/.test(s)), half.join('\n'));
+  const undeclared = withGlobals([good({ seenGlobal: 'seen', missedGlobal: 'gone' })]);
+  assert.ok(undeclared.some((s) => /WARNING.*'gone', which is not a declared global/.test(s)), undeclared.join('\n'));
+});
+
+const lookIssues = (look) => ruby('camera_look_extra_issues("rail", input["rooms"]["rail"]["cameraLook"], input)', {
+  globalVariables: { rail_watch: 0, seen: false, missed: false },
+  rooms: { rail: { cameraLook: look, npcs: [{ id: 'deep', npcType: 'person', spriteSheet: 'deep_one' }] } }
+});
+const southLook = (o = {}) => ({
+  y: 11, side: 'south', arrival: false, global: 'rail_watch', steps: [1], ms: 3000,
+  glimpse: { texture: 'deep_one', edgeY: 11.5, seenGlobal: 'seen', missedGlobal: 'missed' }, ...o
+});
+
+test('cameraLook: a south look with a glimpse is clean; old settings are untouched', { skip }, () => {
+  assert.deepEqual(lookIssues(southLook()), []);
+  assert.deepEqual(lookIssues({ y: 0.5, global: 'rail_watch', steps: [35] }), []);
+});
+
+test('cameraLook: unknown side, arrival false without a global, seen = missed are errors', { skip }, () => {
+  const has = (look, re) => { const out = lookIssues(look); assert.ok(out.some((s) => re.test(s)), out.join('\n')); };
+  has(southLook({ side: 'west' }), /ERROR.*side 'west' is not 'north' or 'south'/);
+  has(southLook({ global: undefined }), /ERROR.*arrival: false but no global/);
+  has(southLook({ glimpse: { texture: 'deep_one', edgeY: 11.5, seenGlobal: 'seen', missedGlobal: 'seen' } }), /ERROR.*both 'seen'/);
+  has(southLook({ arrival: 'no' }), /ERROR.*arrival must be true or false/);
+  has(southLook({ glimpse: { texture: 'deep_one' } }), /ERROR.*missing required key 'edgeY'/);
+  has(southLook({ glimpse: { texture: 'deep_one', edgeY: 11.5, room: 'deck' } }), /ERROR.*room 'deck' is not this room/);
+  has(southLook({ glimpse: { texture: 'deep_one', edgeY: 11.5, depth: 2 } }), /ERROR.*unknown key\(s\): depth/);
+});

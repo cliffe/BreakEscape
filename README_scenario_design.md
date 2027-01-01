@@ -542,6 +542,18 @@ An NPC can also have its own `chatBackground` (same path style), which wins over
 
 **Camera look (`cameraLook`).** `"cameraLook": { "y": 0.5, "global": "doom_level", "steps": [35, 55, 80, 100] }` pans the view north until tile row `y` (from the room's top) is in sight, holds, and pans back, about 1.8 s in all (`ms`, 800 to 4000; `marginPx`, default 40, is the gap above the row). It plays on the first arrival in the room each page load, and again when `global` reaches a higher step while the player is there (a step reached elsewhere shows on the next arrival). It waits out a chase, fight, conversation, open panel, knock-out or the ending, and any tap or key ends it. Reduced motion cuts instead of panning. eh04's Door steps use it (`systems/camera-look.js`).
 
+**Looking south, and a glimpse inside the look.** `"side": "south"` brings row `y` into view `marginPx` above the top of the bottom bar instead of below the top edge, so a look can dip to water below a deck. The bar is measured on screen and converted to world pixels, so it holds at any window size or zoom. `"arrival": false` stops the look playing on arrival: it plays only when `global` reaches a higher step while the player is in the room. A step reached elsewhere, or already reached when the page loads, is recorded and never played, so a reload never replays it. Add `glimpse` (the glimpse action's keys, without `room`) to run a glimpse inside the look. It starts once the view has settled, and the look holds until the shape has sunk. A tap, leaving the room or anything that ends the look takes the shape with it. `seenGlobal` / `missedGlobal`, a pair of declared booleans, let the mission react. Exactly one is set true, once: `seenGlobal` only if the shape was really on screen, `missedGlobal` in every other case (tapped away first, left the room, never on screen, a step that will not play). The Cthulhu fight and the ending still take the camera over it. The pair also works on a plain `glimpse` action.
+
+```json
+"cameraLook": {
+  "y": 11, "side": "south", "arrival": false, "global": "rail_watch", "steps": [1], "ms": 3000, "panMs": 500,
+  "glimpse": { "texture": "deep_one", "frame": "walk_south_frame_000", "edgeY": 11.5, "xFromPlayer": 2, "showPx": 30,
+               "seenGlobal": "rail_deep_one_seen", "missedGlobal": "rail_deep_one_missed" }
+}
+```
+
+A timer or mapping sets `rail_watch` to 1 while the player keeps watch. Write the line that follows from the pair (for example, an NPC asks "Did you see that?" only when `rail_deep_one_seen` is true). The validator rejects an unknown `side`, `arrival: false` without a `global`, and the same name for both globals.
+
 **Atmosphere lighting (opt-in, `lighting` block).** Four optional keys give a room mood without touching its puzzles; a room without them looks exactly as before, and each can sit in a lighting `variants` entry (`null`, or `[]` for `glow`, turns it off; a global such as `atmosphere_off` can switch the lot). Rects and points are in tiles from the room's top-left, and the top two rows are the back wall. Details and limits (`systems/lighting.js` header):
 
 - `playerLantern`: `true` or `{ color, radius 16..200 px, intensity 0..1.5, flicker }`. A warm pool that follows the player.

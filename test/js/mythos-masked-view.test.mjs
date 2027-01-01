@@ -63,7 +63,7 @@ test('the button, a run and the reach from the room all pass the masked view', a
 
     // The button's count and cost
     h.view().redraw();
-    assert.match(h.view().container.querySelector('[data-panel-host="web"] .nv-hail-meter').textContent, /Up to \d+ tokens/);
+    assert.match(h.view().container.querySelector('[data-panel-host="web"] .nv-hail-meter').textContent, /A run here costs up to [\d,]+\./);
     assert.deepEqual(reads, [], 'button');
 
     // A run that takes a saved sign-in, so the reach has something to weigh

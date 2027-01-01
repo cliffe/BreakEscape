@@ -1110,11 +1110,19 @@ export function applyActions(actions, options = {}) {
             // ring opens (systems/glimpse.js, installed by core/game.js as window.glimpse; no import here, so the
             // apply-actions test harnesses need nothing new). Cosmetic: no state, nothing synced. It waits for covers
             // to close and the spot to be on screen (15 s at most); the player leaving `room` ends it.
+            // seenGlobal / missedGlobal (optional pair): glimpse.js sets exactly one true when it ends. With no glimpse
+            // player installed, or if it throws, nothing can be seen, so missedGlobal is set here (never neither).
             case 'glimpse': {
+                let played = false;
                 try {
-                    window.glimpse?.play?.(action);
+                    if (typeof window.glimpse?.play === 'function') { window.glimpse.play(action); played = true; }
                 } catch (e) {
                     console.warn('[applyActions] glimpse failed:', e);
+                }
+                const seenG = action.seenGlobal, missedG = action.missedGlobal;
+                if (!played && typeof seenG === 'string' && typeof missedG === 'string' && seenG && missedG && seenG !== missedG) {
+                    const g = window.gameState?.globalVariables;
+                    if (g && g[seenG] !== true && g[missedG] !== true) writeGlobal(missedG, true);
                 }
                 break;
             }
