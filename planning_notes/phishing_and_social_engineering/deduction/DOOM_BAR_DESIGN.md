@@ -571,6 +571,11 @@ means, and nothing nags.
   the current level with no animation, `doom_shown` fires, and the held rises are folded into one "The tide
   rises" line with the summed amount, then the held mark toasts show once, in `at` order. A held toast is not
   saved: a reload before `showWhen` loses it, and the passed marker still shows. DB-D2 tests it.
+- **`hideWhen`.** The name of a declared global, as for `showWhen`. While it is true the bar, its tooltip and its
+  card are hidden and the toasts' lanes take back the space, whatever `showWhen` says; an open tooltip or card
+  closes, focus leaves the bar, and the bar's live region says nothing (what it would have said is dropped).
+  When it turns false the bar comes back. It only hides: level, drift, marks, effects, events and the runtime's
+  toasts carry on as before, and nothing extra is saved. It must not name the `showWhen` global.
 
 ### 1.4 Accessibility (m1)
 
@@ -612,6 +617,7 @@ falls): nine rows. A key that is not one of them is ignored by the runtime and r
   "max": 100,                            // positive integer, at most 1000; the level is an integer 0..max
   "start": 10,                           // integer, 0 <= start < max (default 0)
   "showWhen": "eh_briefing_done",        // optional (Q12): the bar draws once this global is true; default shown
+  "hideWhen": "eh_case_closed",          // optional: the bar is hidden while this global is true (section 1.3)
   "hideLabelsUntilNear": false,          // optional boolean (Q10, n7): unpassed marker labels read "?" until near
   "display": { "format": "unit", "unit": "ft", "scale": 0.05, "decimals": 0 },   // the readout is value, one space, unit: author "ft", not " ft"
                                          // percent (default) | value | unit | band (+ "bands": [{ "from": 0, "label": "..." }])

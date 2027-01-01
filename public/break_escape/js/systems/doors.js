@@ -2071,6 +2071,8 @@ async function handleDoorInteraction(doorSprite) {
                     }
                 }
             }
+            // An own room opened by his card is his from now on
+            window.doorGates?.markEarned?.(connectedRoom);
             // Open the gate for the player and hold it; the gate shuts and relocks later.
             // The door release sounds from playerOpen (door-gates.js), once, for an RFID door
             if (window.doorGates?.playerOpen?.(connectedRoom)) {
@@ -2082,6 +2084,30 @@ async function handleDoorInteraction(doorSprite) {
                     window.walkThroughOpenedGate?.(doorSprite, walkToken);
                 }
             }
+            return;
+        }
+        // An own room (gate.ownRoom): a guest going in never lets him through. Once he has
+        // opened its lock himself it is his to use; until then the click is an ordinary
+        // locked door (key, pick, password, PIN), which earns it in unlockDoor below.
+        if (gateGroup?.cfg?.ownRoom || props.gate?.ownRoom) {
+            if (outcome === 'pass') {
+                window.walkThroughOpenedGate?.(doorSprite, walkToken);
+                return;
+            }
+            const room = props.connectedRoom;
+            // Open for a guest: no lock screen into the open doorway. A tap once it has shut gets it
+            if (gateGroup?.open && !window.doorGates?.isEarned?.(room)) {
+                refuseAtGate(props, gateGroup);
+                return;
+            }
+            if (window.doorGates?.isEarned?.(room)) {
+                if (!window.rooms?.[room]) await loadRoomBehindDoor(doorSprite, room);
+                if (window.rooms?.[room]) window.doorGates?.playerOpen?.(room);
+                return;
+            }
+            // gate.knock (BRIEF_CALLOUT): the lock screen or refusal toast this tap raises offers Knock
+            if (gateGroup?.cfg?.knock) window.npcOwnRooms?.armKnock?.(gateGroup);
+            handleUnlock(doorSprite, 'door');
             return;
         }
         // The gate is open and the player may pass (staff holding it, hi-vis on): the
@@ -2208,6 +2234,8 @@ function gateHintSource(props, gateGroup) {
     } };
 }
 
+const OWN_ROOM_PRIVATE_LINE = "That's a private room. You'll need your own way in.";
+
 /**
  * A gate's refusal, for a refused click and for the bump: door_gate_denied, then the toast.
  * The event goes first: when a person NPC in view answers it with a bark that has text now (the
@@ -2226,8 +2254,11 @@ function refuseAtGate(props, gateGroup) {
     // The gate's own line (gate.deniedText) in place of the staff-only default; the lockedHint
     // still follows either one
     const own = gateGroup?.cfg?.deniedText ?? props?.gate?.deniedText;
+    const ownRoom = !!(gateGroup?.cfg?.ownRoom || props?.gate?.ownRoom);
+    // An own room (gate.ownRoom): shut it refuses as a plain locked door; open for a guest, it says so
     const denied = typeof own === 'string' && own.trim()
         ? own.trim()
+        : ownRoom ? (gateGroup?.open ? (window.npcOwnRooms?.heldDoorLine?.(gateGroup) || OWN_ROOM_PRIVATE_LINE) : 'Locked.')
         : 'Access denied: this door only opens for authorised staff.';
     const data = { roomId: props.roomId, connectedRoom: props.connectedRoom, direction: props.direction };
     const hint = hintSource.doorProperties.lockedHint;
@@ -2253,6 +2284,9 @@ export function handleGateBump(doorSprite, now = Date.now()) {
     const gates = window.doorGates;
     const g = props?.gateKey ? gates?.groups?.get?.(props.gateKey) : null;
     if (!g || !g.open || g.bodyOff) return false;
+    // Walking up to talk to whoever stands in their own door: that is the person, not the door
+    const to = window.walkingToTalkTo?.();
+    if (to && g.cfg?.ownRoom && to.npcId === gates.holderOf?.(g)) return false;
     window.cancelClickToMove?.();
     // A player carrying a credential this gate accepts is about to present it: no refusal.
     if (g.requires && playerHoldsRfidCredentialFor(g.requires)) return false;
@@ -2281,11 +2315,37 @@ function unlockDoor(doorSprite, roomData, opts = {}) {
 
     // TODO: Implement unlock animation/effect
 
+    // An own room (gate.ownRoom) the player unlocked himself: it is his now. A gate never
+    // opens through openDoor, so load the room and open the gate for him instead
+    const ownGate = window.doorGates?.groupAtPosition?.(props.worldX ?? doorSprite.x, props.worldY ?? doorSprite.y, props.direction);
+    const byPlayer = !opts?.byNpc && !opts?.byWorkaround;
+    // Earned through any door, a second ungated one too, is earned at every own gate of the room
+    if (byPlayer && (props.gate?.ownRoom || window.doorGates?.isOwnRoom?.(props.connectedRoom))) {
+        window.doorGates?.markEarned?.(props.connectedRoom);
+    }
+    if (byPlayer && (ownGate?.cfg?.ownRoom || props.gate?.ownRoom)) {
+        const room = props.connectedRoom;
+        const open = () => { if (window.rooms?.[room]) window.doorGates?.playerOpen?.(room); };
+        if (!window.rooms?.[room] && typeof window.loadRoom === 'function') {
+            Promise.resolve().then(() => window.loadRoom(room)).then(open, (err) => console.error(`Failed to load room ${room}:`, err));
+        } else open();
+        return;
+    }
+
     // Open the door, unless it is already open (an NPC opened it first: openProppedDoor
     // unlocks every sprite into a room, one of them already gone). Strict tests only.
     if (props.open === true || doorSprite.active === false) return;
     openDoor(doorSprite, opts);
 }
+
+// For unlock-system.js: run fn once the room behind this door has loaded
+window.whenDoorRoomShown = (doorSprite, fn) => {
+    const far = doorSprite?.doorProperties?.connectedRoom;
+    const room = () => window.rooms?.[far];
+    if (!far || room()?.doorSprites !== undefined) return fn();
+    // No load promise: poll, so a room that never arrives (a failed load) says nothing
+    return waitForRoomReady(room, null).then(({ ready }) => { if (ready) fn(); });
+};
 
 // Make unlockDoor globally available for NPC unlock handlers
 window.unlockDoor = unlockDoor;

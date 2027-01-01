@@ -56,6 +56,10 @@ app/models/break_escape/cached_credentials.rb#note_borrow_cached!:
   why: looks one NPC up by an id the server holds (session, owner, authored workaround)
     or one the client named, which answers as an invented id for an account-only NPC
     (R1 probe P8)
+app/models/break_escape/capture_proofs.rb#remember_taken_back!:
+  action: keep
+  why: reads authored capture proofs for the server's own quest evidence; an account's
+    planted proof latches the same, and no account is sent to the player
 app/models/break_escape/captured_passwords.rb#captured_passwords_text_possible?:
   action: keep
   why: reads accounts or an authored record; an account-only account is an account

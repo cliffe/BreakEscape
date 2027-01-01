@@ -2337,8 +2337,8 @@ def room_hospital_storage_1x1gu():
         ("supply_boxes1", 96.0, 124.0),
         # oxygen cylinders chained in their rack beside the safe, the crash
         # cart parked in the south-east corner
-        ("cylinder_rack1", 65.0, 180.0),
-        ("crash_cart2", 108.0, 178.0),
+        ("cylinder_rack1", 65.0, 172.0),
+        ("crash_cart2", 108.0, 176.0),
     ]:
         items.append(make_obj("objects", sprite, x, y, oid))
         oid += 1

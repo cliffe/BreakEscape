@@ -1113,3 +1113,19 @@ test('found Wi-Fi passwords have their own heading; the sign-in banner shows onl
         closeDevice();
     }
 });
+
+test('showCapture opens the device with that capture row outlined; no device, no opening', async () => {
+    reset({ globals: { se_captures: structuredClone(CAPTURES) } });
+    assert.equal(window.captureLog.canShow(), false);
+    assert.equal(log.showCapture('nothing'), false);
+    await add({ type: 'capture_log', id: 'capture_log', name: 'Capture log', takeable: true, holds: { captures: true } });
+    const target = Object.values(CAPTURES)[0].targetId;
+    assert.equal(window.captureLog.show(target), true);
+    await settle();
+    const marked = [...device().root.querySelectorAll('.capture-log-target')];
+    assert.equal(marked.length, 1);
+    assert.ok(marked[0].dataset.key);
+    device().redraw();
+    assert.equal(device().root.querySelectorAll('.capture-log-target').length, 1);
+    MF.endMinigame(false, null); // its token timer would keep node alive
+});

@@ -81,6 +81,12 @@ test('a top-level trigger on doom_threshold:<id> raises no doom issue and no tri
   assert.deepEqual(issues.filter((s) => s.startsWith('❌') && /doom_threshold:steps|on_steps/.test(s)), []);
 });
 
+test('a declared hideWhen raises no doom issue', { skip }, () => {
+  const j = clone();
+  j.doom.hideWhen = 'vault_open';
+  assert.deepEqual(lint(j).filter((s) => /DOOM:/.test(s)), []);
+});
+
 // Lint every case of a list in one Ruby process, once. Returns a getter so a Ruby crash (or a mutate that throws)
 // fails each case with the reason, instead of failing the whole file at load.
 function batchCases(cases) {
@@ -101,6 +107,10 @@ const errCases = [
   [1, 'max over 1000', (j) => { j.doom.max = 1001; }, 'max must be a positive integer'],
   [1, 'start not below max', (j) => { j.doom.start = 100; j.globalVariables.doom_level = 100; }, 'start must be an integer'],
   [1, 'label too long', (j) => { j.doom.label = 'x'.repeat(25); }, 'label must be 1 to 24'],
+  [1, 'hideWhen undeclared', (j) => { j.doom.hideWhen = 'nope'; }, "hideWhen 'nope' is not a declared global"],
+  [1, 'hideWhen not a string', (j) => { j.doom.hideWhen = { global: 'vault_open' }; }, 'doom.hideWhen'],
+  [1, 'hideWhen empty', (j) => { j.doom.hideWhen = ''; }, 'doom.hideWhen'],
+  [1, 'hideWhen is the showWhen global', (j) => { j.doom.hideWhen = 'briefed'; }, 'could never show'],
   [1, 'bad style', (j) => { j.doom.style = 'fire'; }, "style 'fire'"],
   [1, 'bad display format', (j) => { j.doom.display.format = 'bar'; }, "display.format 'bar'"],
   [1, 'showWhen undeclared', (j) => { j.doom.showWhen = 'nope'; }, 'showWhen'],
