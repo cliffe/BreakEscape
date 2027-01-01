@@ -1721,6 +1721,8 @@ end
         <%# hand-in barring it undoes the favour; after, it puts it right. Barring also ticks the housekeeper's door check. %>
         { "type": "notes", "id": "fire_door_bar", "name": "Fire door bar", "takeable": false, "sprite": "wall_rail1",
           "position": { "x": 4.2, "y": 1.0 }, "wallMounted": true,
+          <%# Wedged (IL7): the propped-open fire door picture shows where the bar was. It follows the global, so a reload keeps it. %>
+          "spriteVariants": [ { "condition": "globalVars.v_sq_rhys_open === true", "value": "lw_fire_door_propped1" } ],
           "observations": "A steel bar across the back-stairs fire door. Stencilled on it: KEEP BARRED IN BAD WEATHER.",
           "observationVariants": [
             { "condition": "globalVars.v_sq_rhys_fixed === true", "value": "Barred again. Somebody has laid a towel along the bottom of the door to stop the draught." },
