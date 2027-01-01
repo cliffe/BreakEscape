@@ -1227,6 +1227,17 @@ const nmapError = (kind, args = {}) => ({ kind: 'local', name: 'nmap.error', arg
 const isOneAddress = (w) => /^\d{1,3}(\.\d{1,3}){3}$/.test(w) && w.split('.').every(n => Number(n) <= 255);
 const looksLikeAddress = (w) => /^[\d.]+(\/\d+)?$/.test(w) || /^[\d.]*\d+-\d+[\d.]*$/.test(w);
 
+/**
+ * A target as nmap reads it: each part of a dotted address is a decimal number, leading zeros and all
+ * (`010` is ten, not octal), and `/32` is the one machine.
+ */
+function nmapTarget(word) {
+    const bare = word.replace(/\/32$/, '') || word;
+    const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)(\/\d+)?$/.exec(bare);
+    if (!m || m.slice(1, 5).some(n => Number(n) > 255)) return bare;
+    return `${m.slice(1, 5).map(Number).join('.')}${m[5] ?? ''}`;
+}
+
 /** `nmap` typed at the framework prompt runs the system's nmap: msfconsole says so first. */
 function execLine(args, r) {
     const exec = { kind: 'local', name: 'nmap.exec', args: { line: ['nmap', ...args].join(' ') } };
@@ -1271,6 +1282,7 @@ function doNmap(st, args) {
         targets.push(tok);
     }
     if (targets.length > 1) return withNotes(leftover(st, targets, 1), notes);
+    if (targets.length) targets[0] = nmapTarget(targets[0]);
     if (!targets.length) return args.length ? nmapError('noTarget') : doHelp(st, ['nmap']);
     if (portValue !== null && !portsOk(portValue)) return nmapError('ports', { value: safeWords(portValue) });
 

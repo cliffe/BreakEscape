@@ -1224,3 +1224,16 @@ test('H1: the box at $ has whoami, pwd, ps and ip, agreeing with the address and
     assert.match(out('ps aux')[0], /^USER +PID %CPU/);
     for (const word of ['whoami', 'pwd', 'ps', 'ip']) assert.ok(G.complete(word.slice(0, -1), [], view, SHELL).matches.concat(G.complete(word.slice(0, -1), [], view, SHELL).completed.trim()).includes(word), word);
 });
+
+test('H1: nmap reads 010 as ten and /32 as the one machine, as the real tool does', () => {
+    const view = build([hostRow('h1', { address: '10.20.30.40', scanned: false, services: [] })], { block: { range: '10.20.30.0/24' } });
+    const offers = offersFor(view);
+    const plain = p('nmap 10.20.30.40', view, offers);
+    assert.equal(plain.kind, 'offer', JSON.stringify(plain));
+    for (const word of ['010.020.030.040', '10.20.30.40/32', '010.20.30.40/32']) {
+        assert.deepEqual(p(`nmap ${word}`, view, offers).offer, plain.offer, word);
+    }
+    assert.deepEqual(p('nmap -sn 010.20.30.0/24', view, offers), p('nmap -sn 10.20.30.0/24', view, offers));
+    // an address with nobody on it is still nobody
+    assert.equal(p('nmap 010.20.30.99/32', view, offers).args.kind, 'nohost');
+});
