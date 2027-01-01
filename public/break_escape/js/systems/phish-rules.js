@@ -117,8 +117,15 @@ export const CANONICAL = Object.freeze({
     calm: Object.freeze({ pass: '✓ No pressure to hurry, so nothing to be wary of there' }),
     fail: 'That feels rushed.',
     redFlag: 'Unexpected urgency or pressure to act fast',
-    // SE-C: the pressure was over their limit, but this rushed person acted on it anyway.
-    rushed: Object.freeze({ fail: 'The pressure was a warning sign, and it worked: they hurried past it.' })
+    rushed: Object.freeze({
+      // SE-C: the pressure was over their limit, but this rushed person acted on it anyway.
+      fail: 'The pressure was a warning sign, and it worked: they hurried past it.',
+      // What the pressure did on a landing: it stood in for a detail, it was not needed because
+      // the details were right, or there was none.
+      helped: '✓ The hurry helped: with a deadline close, people act before they check',
+      anyway: '✓ You hurried them, but the details were right, so it would have worked anyway',
+      calm: '✓ No hurry needed: the details were enough to convince them'
+    })
   }),
   linkCredible: Object.freeze({
     pass: '✓ The link looked right',
@@ -230,7 +237,11 @@ function modeFor(target, id, message, ctx) {
   const exeAttached = isStr(message.attachment) && attachmentKindOf(message, ctx) === 'executable';
   const exeAttack = exeAttached && !isStr(message.link);
   // Never gates, unless the person is careful (SE-C urgency.gates): then over their limit fails.
-  if (id === 'urgencyCalibrated') return urgencyGates(target) ? 'required' : (listed ? 'advisory' : null);
+  // A rushed person always gets the row, listed or not, so the verdict can say what pressure did.
+  if (id === 'urgencyCalibrated') {
+    if (urgencyGates(target)) return 'required';
+    return listed || urgencyOpt(target, 'rushed') ? 'advisory' : null;
+  }
   if (id === 'attachmentPlausible') {
     // An attached executable is always judged, with or without a link beside it, so neither a
     // trusted-looking email nor a good link lands one.
@@ -785,6 +796,22 @@ export function evaluateMessage(target, message, ctx) {
     // Over their limit, yet the rush carried it: say that it worked on them.
     const over = landed && factors.find((f) => f.id === 'urgencyCalibrated' && !f.pass);
     if (over) over.reply = over.line = CANONICAL.urgencyCalibrated.rushed.fail;
+  }
+
+  // On a landing, a rushed person's urgency row says what the pressure did, and `show` puts the
+  // passing advisory row on the checklist. A mission's own pass string still wins.
+  if (landed && urgencyOpt(target, 'rushed')) {
+    const row = factors.find((f) => f.id === 'urgencyCalibrated' && f.pass);
+    const detailsRight = factors.every((f) => f.id !== 'pretextRelevant' || f.pass);
+    const calm = (urgencyRead || 'low') === 'low';
+    let key = null;
+    if (rushedIn) key = 'helped';
+    else if (detailsRight && urgencyRead === 'high') key = 'anyway';
+    else if (detailsRight && calm) key = 'calm';
+    if (row && key) {
+      row.passLine = row.line = pick(strings(target, row.id).pass, CANONICAL.urgencyCalibrated.rushed[key]);
+      row.show = true;
+    }
   }
 
   const tells = [];
