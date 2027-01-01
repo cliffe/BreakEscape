@@ -35,7 +35,7 @@ const BRIDGE_PEOPLE = ['solheim', 'ito']; // the only ones with reload rows: the
 // decayPerMin, urgentAt, jitterPct per need (OLB4b_REPORT "Need rates"); fresh_air is faster for brooks and kit.
 const rate = (id, need) => ({
     tea: [4, 40, 0], fresh_air: [['brooks', 'kit'].includes(id) ? 6 : 4, 40, 12], rest: [3, 35, 12],
-    warmth: [6, 40, 12], log: [6, 40, 12], survey: [6, 40, 12]
+    warmth: [6, 40, 12], log: [6, 40, 12], survey: [5, 40, 12]
 }[need]);
 // home: room, x, y of the feet; the NPC's own position (spawn) is one tile above. levels: starting levels.
 const PEOPLE = {
