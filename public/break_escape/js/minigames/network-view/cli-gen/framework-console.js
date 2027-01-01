@@ -118,7 +118,7 @@ const RHOSTS_DOWN_TEXT = 'The link to <host> is not responding, so RHOSTS is unc
 // Our own notes where `-R` matched rows kept from an earlier scan, which are never set
 const RHOSTS_LEFT_TEXT = 'Left out, not reachable right now: <list>';
 const RHOSTS_KEPT_ONLY_TEXT = 'RHOSTS is unchanged.';
-const WEAKNESS_TEXT = 'Possible weakness';
+const WEAKNESS_TEXT = 'Possible vulnerability';
 /** A held password is never printed: every one shows as the same mask, whatever its length. */
 export const MASKED_SECRET = '********';
 const PURPOSES = Object.freeze({ pc: 'client', device: 'device' });
