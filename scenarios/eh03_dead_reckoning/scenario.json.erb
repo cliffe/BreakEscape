@@ -2,8 +2,8 @@
 # Rough eh03 (ROUGH_EH03.md). Every code here is dealt per game and drawn without reading roles (VILLAGE_PLAN V2).
 # Lambdas only (no def), v_ prefix, rendered with to_json, never in a spoken line.
 require 'securerandom'
-# Favours (FB3): true once the setting that pays Mythos tokens is in main. False: Luis gives a sponge cake instead.
-v_favour_mythos = false
+# Favours (FB3): true, so Luis pays Mythos tokens. False: he gives a sponge cake instead.
+v_favour_mythos = true
 v_rng =Random.new(SecureRandom.random_number(2**62))
 v_words = %w[bosun hawser davit scupper bilge fender mooring sounding compass gunwale ballast windlass].shuffle(random: v_rng)
 v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
@@ -225,6 +225,8 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
+<%# The Mythos assistant: its token count lives in the mythos_tokens global. %>
+  "networkView": { "assistant": { "tokensGlobal": "mythos_tokens" } },
 <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
     casebook or cards. Each kit gives at most one shortcut, and every tool can also be found aboard. %>
 <%
@@ -301,6 +303,7 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "s_role_#{id}" => true }
     start['s_has_copier'] = true if id == 'con_artist'
+    start['mythos_tokens'] = 6000 if id == 'technician'
     { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
@@ -337,6 +340,7 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_role_private_eye": false,
     "s_has_copier": false,
     "s_favour_mythos": <%= v_favour_mythos ? 'true' : 'false' %>,
+    "mythos_tokens": 3200,
     "kit_card_copied": false,
     "s_rounds": 6,
     "s_gun_warned": false,

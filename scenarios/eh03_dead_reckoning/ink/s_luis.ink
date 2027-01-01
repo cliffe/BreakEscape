@@ -305,7 +305,7 @@ Luis Ferreira: You found it? #quest:luis
 // The reward, once: taken is set on the line after the give, never before. Tokens or cake by s_favour_mythos.
 === luis_gift ===
 { s_favour_mythos:
-    Luis Ferreira: There you go, as promised. You've earned it. #give_item:notes:gift_mythos_luis
+    Luis Ferreira: There you go, 1,400 Mythos tokens, as promised. You've earned it. #give_item:notes:gift_mythos_luis
 - else:
     Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis
 }
