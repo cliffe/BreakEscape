@@ -1298,7 +1298,7 @@ export class MailComposer {
         }
         if (this.contact && !this.target) {
             this.root.appendChild(el('p', 'mail-compose-note',
-                'This recipient is not a phishing target: the message is kept in Sent but is not judged and delivers nothing.'));
+                "They won't reply. Your message is kept in Sent."));
         }
         if (this.target) {
             this._renderFrom();
