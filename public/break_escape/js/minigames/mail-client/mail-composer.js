@@ -50,17 +50,18 @@ function aboutMatches(entryAbout, slotAbout) {
     return (entryAbout ?? null) === (slotAbout ?? null);
 }
 
-/** Hearsay (something told, or noted by Mythos) is not checked intel: it never goes into an email. */
-const isHearsay = (fact) => isObject(fact) && isObject(fact.hearsay);
+/** A note Mythos made itself (hearsay with source 'mythos') is not checked intel: it never goes into an email.
+ *  What a person told the player is used as any other fact. */
+const isFromMythos = (fact) => isObject(fact) && isObject(fact.hearsay) && fact.hearsay.source === 'mythos';
 
 /**
  * The bare ids of the facts the player holds: the `social.intelFacts` ids whose
  * `se_intel_<id>` global is true (00 §5; docs write bare ids, the engine the
- * prefixed name). Hearsay is left out.
+ * prefixed name). Mythos's own notes are left out.
  */
 export function heldFactIds(intelFacts, globals = {}) {
     const facts = isObject(intelFacts) ? intelFacts : {};
-    return Object.keys(facts).filter((id) => globals[`${SE_INTEL_PREFIX}${id}`] === true && !isHearsay(facts[id]));
+    return Object.keys(facts).filter((id) => globals[`${SE_INTEL_PREFIX}${id}`] === true && !isFromMythos(facts[id]));
 }
 
 /** Every `provides` entry of the held facts, flattened (each tagged with its factId). */
@@ -68,7 +69,7 @@ export function heldProvides(factIds, intelFacts) {
     const facts = isObject(intelFacts) ? intelFacts : {};
     const out = [];
     for (const id of arr(factIds)) {
-        if (isHearsay(facts[id])) continue;
+        if (isFromMythos(facts[id])) continue;
         for (const p of arr(facts[id] && facts[id].provides)) {
             if (isObject(p) && isStr(p.type)) out.push({ ...p, factId: id });
         }

@@ -423,7 +423,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (window.gameScenario?.networkView?.assistant?.people !== true) return null;
         const cell = cellOfBlock(block, this.social);
         if (!cell || isHeld(this.globals, cell) || UNFOLDED.has(unfoldKey(block.id))) return null;
-        if (isHeld(this.globals, MYTHOS_FACT_PREFIX + cell)) return 'note';
+        // Mythos never reads a live feed post, so one is never shown as read by it
+        if (!block.fromFeed && isHeld(this.globals, MYTHOS_FACT_PREFIX + cell)) return 'note';
         return this._mythosReading && this._mythosReading === this.place.pageId ? 'reading' : null;
     }
 

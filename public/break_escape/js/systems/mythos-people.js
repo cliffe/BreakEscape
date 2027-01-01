@@ -31,7 +31,8 @@ import { listSites, visiblePages, isHeld, feedFactOf, feedFactRead, feedFactWith
 export const PEOPLE_PACE = {
     postMs: 1000, dwellMs: 2000, loadMs: 6000, sliceMs: 100, notedMs: 1800,
     partMs: 400, resultMs: 1200, charMs: 25, resultMaxMs: 3500, quickFrom: 2, quickTryMs: 1200, tryMs: 0,
-    replyWaitMs: 45000, teachMs: 6000
+    replyWaitMs: 45000, teachMs: 6000,
+    answerMs: 6000 // the longest wait for a hearsay note, as long as for a post's text
 };
 
 /** Said once a game, after the first hearsay note Mythos files. */
@@ -312,18 +313,22 @@ async function readFeed(run, state) {
     // A post with a case-board clue is never read through the browser: Mythos asks the server for a hearsay note
     const cellOf = (b) => cellOfBlock(b, win.gameScenario?.social);
     // Worth reading: a fact not held, not withdrawn. A clue post also needs no note from Mythos yet; a claimOnOpen
-    // one is left to the browser, which claims it as the page opens.
+    // one is left to the browser, which claims it as the page opens, and one from a live NPC feed is passed over:
+    // the server only answers for the posts the mission wrote on a profile.
     const worth = (b) => {
         if (!b?.fact || NOT_SELECTABLE.has(b.kind) || feedFactWithdrawn(globalsNow(), feedFactOf(b))) return false;
         const cell = cellOf(b);
         if (!cell) return !isHeld(globalsNow(), b.fact);
-        return b.claimOnOpen !== true && !isHeld(globalsNow(), cell) && !isHeld(globalsNow(), MYTHOS_FACT_PREFIX + cell);
+        return b.claimOnOpen !== true && b.fromFeed !== true && !isHeld(globalsNow(), cell) && !isHeld(globalsNow(), MYTHOS_FACT_PREFIX + cell);
     };
 
     const ids = mg.drawnBlocks().filter(worth).map((b) => b.id);
     if (!ids.length) {
         state.ended = mg.drawnBlocks().some((b) => !NOT_SELECTABLE.has(b.kind)) ? 'all-read' : 'no-feed';
-        show(state.ended === 'all-read' ? `Nothing new to note on ${name}'s feed: every post is read. Nothing spent.${noMail}` : `${name} has no public feed.`);
+        // A live clue post passed over is still unread, so don't say every post is read
+        const left = mg.drawnBlocks().some((b) => b.fromFeed === true && cellOf(b) && !isHeld(globalsNow(), cellOf(b)));
+        const none = left ? `Nothing for Mythos to note on ${name}'s feed.` : `Nothing new to note on ${name}'s feed: every post is read.`;
+        show(state.ended === 'all-read' ? `${none} Nothing spent.${noMail}` : `${name} has no public feed.`);
         strip.done();
         return;
     }
@@ -419,19 +424,28 @@ async function readFeed(run, state) {
 
 /**
  * Asks for the hearsay note on one clue post and files it: the note's text, or '' when none was given (refused,
- * failed, or an answer that doesn't fit). One request, never retried.
+ * failed, too slow, or an answer that doesn't fit). One request, never retried here. The server keeps its note, so
+ * a lost answer is asked again on the next cast, and only a note that is filed is charged.
  */
 async function fileHearsay(win, person, postId, launcher) {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    let timer = null;
     try {
-        const res = await (win.ApiClient || win.APIClient).mythosClue(person, postId, launcher);
+        const late = new Promise((resolve) => {
+            timer = setTimeout(() => { controller?.abort(); resolve(null); }, PEOPLE_PACE.answerMs);
+        });
+        const ask = (win.ApiClient || win.APIClient).mythosClue(person, postId, launcher, { signal: controller?.signal });
+        const res = await Promise.race([ask, late]);
         if (res?.granted !== true || !isObj(res.facts) || typeof win.applyActions !== 'function') return '';
         const entries = Object.entries(res.facts);
         if (!entries.length || !entries.every(([, e]) => isObj(e) && typeof e.text === 'string' && e.text)) return '';
-        win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
+        await win.applyActions(entries.map(([fact, entry]) => ({ type: 'grant_fact', fact, entry, heard: true })), { source: 'mythos' });
         return entries.map(([, e]) => e.text).join(' ');
     } catch (e) {
         console.warn('Mythos: no note for that post', e);
         return '';
+    } finally {
+        clearTimeout(timer);
     }
 }
 

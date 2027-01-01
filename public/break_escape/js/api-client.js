@@ -351,8 +351,9 @@ export class ApiClient {
   }
 
   // The hearsay note for a case-board post Mythos has read. One press, one request, no retry.
-  static async mythosClue(person, post, launcher = null) {
-    return this.post('/mythos/clue', launcher ? { person, post, launcher } : { person, post });
+  // `options.signal` bounds the wait; asking again for the same post gets the same note.
+  static async mythosClue(person, post, launcher = null, options = {}) {
+    return this.post('/mythos/clue', launcher ? { person, post, launcher } : { person, post }, options);
   }
 
   // End the session at a sign-in PC. Answers { success: true }.

@@ -462,8 +462,7 @@ test('clue posts: never earned by the run; one request, one note and one charge 
 });
 
 test('clue posts: selectBlock and markFeedRead never run for one, a feed post included', async () => {
-    const feed = [{ id: 'p_open', text: 'Off to Leeds.', fact: 'se_intel_ruth_feed' }];
-    clueSetup({ feedPosts: feed });
+    clueSetup({ posts: [{ id: 'p_open', kind: 'post', text: 'Off to Leeds.', fact: 'se_intel_ruth_feed' }] });
     const touched = [];
     const { selectBlock, markFeedRead } = OsintBrowserMinigame.prototype;
     OsintBrowserMinigame.prototype.selectBlock = function (b) { touched.push(b.id); return selectBlock.call(this, b); };
@@ -471,7 +470,7 @@ test('clue posts: selectBlock and markFeedRead never run for one, a feed post in
     try {
         await runOnPerson(runFor('ruth', 'Ruth'));
         assert.deepEqual(touched, ['p_boss']);
-        assert.equal(calls[0][1], 'p_open');
+        assert.ok(calls.some((c) => c[1] === 'p_open'));
         assert.equal(g().se_feed_read_ruth_feed, undefined);
     } finally { Object.assign(OsintBrowserMinigame.prototype, { selectBlock, markFeedRead }); close(); }
 });
@@ -539,8 +538,7 @@ test('folding: during the run no clue post text is on the page; after it only th
 });
 
 test('folding: folded again after a reload; opening keeps focus; then the player\'s own tap earns the clue', async () => {
-    const feed = [{ id: 'p_open', text: 'Off to Leeds on Friday!', fact: 'se_intel_ruth_feed' }];
-    clueSetup({ feedPosts: feed });
+    clueSetup({ posts: [{ id: 'p_open', kind: 'post', author: 'ruth', text: 'Off to Leeds on Friday!', fact: 'se_intel_ruth_feed' }] });
     await runOnPerson(runFor('ruth', 'Ruth'));
     close();
     forgetPeopleMemory();
@@ -616,6 +614,58 @@ test('a note holding HTML shows as plain text', async () => {
     assert.equal(document.querySelector('img[src="x"]'), null);
     assert.ok(!window.__pwned);
     close();
+});
+
+test('live feed clue posts: passed over free, never asked for or earned, and folded only while the run is on', async () => {
+    const feedPosts = [{ id: 'p_live', text: 'Off to Leeds.', fact: 'se_intel_ruth_feed' }];
+    const seen = [];
+    clueSetup({ feedPosts, answer: (post) => { seen.push(item('p_live').textContent); return noteFor(CELL_OF[post]); } });
+    const out = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.deepEqual(calls.map((c) => c[1]), ['p_10k', 'p_dog']);
+    assert.ok(seen[0].includes(FOLD_READING));
+    assert.equal(out.posts, 3);
+    assert.equal(g()[TOKENS], 6100);
+    assert.match(strip().textContent, /Done: read 3 posts/);
+    assert.ok(!strip().textContent.includes('nothing spent'));
+    assert.ok(!held('ruth_feed') && !held('mythos_ruth_feed'));
+    assert.equal(g().se_feed_read_ruth_feed, undefined);
+    assert.ok(item('p_live').textContent.includes('Off to Leeds'), 'the ordinary post again');
+    close();
+    const again = await runOnPerson(runFor('ruth', 'Ruth'));
+    assert.equal(again.ended, 'all-read');
+    assert.match(strip().textContent, /Nothing for Mythos to note on Ruth's feed\. Nothing spent\./);
+    assert.equal(g()[TOKENS], 6100);
+    close();
+});
+
+test('live feed clue posts: never shown as read by Mythos, even when another post noted the same clue', () => {
+    clueSetup({ feedPosts: [{ id: 'p_live', text: 'Off to Leeds.', fact: 'se_intel_ruth_feed' }], held: ['ruth_held', 'mythos_ruth_feed'] });
+    openProfile();
+    assert.ok(item('p_live').textContent.includes('Off to Leeds'));
+    close();
+});
+
+test('a lost answer: given up on, nothing charged, asked again on the next cast and charged once', async () => {
+    let lost = true;
+    let signal = null;
+    clueSetup({ answer: (post) => (lost ? new Promise(() => {}) : noteFor(CELL_OF[post])) });
+    const ask = window.ApiClient.mythosClue;
+    window.ApiClient.mythosClue = (person, post, launcher, options) => { signal = options?.signal; return ask(person, post, launcher); };
+    const was = PEOPLE_PACE.answerMs;
+    PEOPLE_PACE.answerMs = 20;
+    try {
+        await runOnPerson(runFor('ruth', 'Ruth'));
+        assert.equal(g()[TOKENS], 6300, 'only the plain post');
+        assert.equal(signal.aborted, true);
+        assert.match(strip().textContent, /Mythos got nothing from 2 posts/);
+        close();
+        lost = false;
+        PEOPLE_PACE.answerMs = was;
+        await runOnPerson(runFor('ruth', 'Ruth'));
+        assert.equal(g()[TOKENS], 6100);
+        assert.equal(calls.length, 4);
+        close();
+    } finally { PEOPLE_PACE.answerMs = was; }
 });
 
 test('CSS: the folded post has a 2 px border, no radius, 16 px text and the 44 px button', () => {
