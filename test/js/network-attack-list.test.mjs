@@ -23,7 +23,7 @@ function body(n, { mode = null } = {}) {
     return b;
 }
 
-for (const [n, shown, more] of [[0, 0, null], [1, 1, null], [3, 3, null], [5, 3, 'Show 2 more']]) {
+for (const [n, shown, more] of [[0, 0, null], [1, 1, null], [3, 3, null], [4, 4, null], [5, 3, 'Show 2 more']]) {
     test(`${n} matching attacks: ${shown} shown, button ${more}`, async () => {
         const h = await mount(body(n));
         assert.equal(listed(h).length, shown);
@@ -36,16 +36,57 @@ for (const [n, shown, more] of [[0, 0, null], [1, 1, null], [3, 3, null], [5, 3,
 }
 
 test('Show more opens the rest in place, and stays open while the machine is', async () => {
-    const h = await mount(body(5));
+    const h = await mount(body(6));
     await click(h, `${F1} [data-more]`);
-    assert.deepEqual(listed(h), ['a1', 'a2', 'a3', 'a4', 'a5']);
+    assert.deepEqual(listed(h), ['a1', 'a2', 'a3', 'a4', 'a5', 'a6']);
     assert.equal(moreText(h), null);
     assert.equal(document.activeElement.closest('[data-technique]').dataset.technique, 'a4');
     await click(h, `${F1} [data-technique="a5"] [data-action="select-technique"]`);
-    assert.equal(listed(h).length, 5);
+    assert.equal(listed(h).length, 6);
     await click(h, '[data-choose="web01"]');
     await click(h, '[data-choose="web"]');
     assert.deepEqual(listed(h), ['a1', 'a2', 'a3', 'a5'], 'closed again, the picked one still shown');
+    assert.equal(moreText(h), 'Show 2 more');
+    h.end();
+});
+
+test('a picked attack that leaves one behind the button brings that one out too, in the list\'s order', async () => {
+    const h = await mount(body(5));
+    await click(h, `${F1} [data-more]`);
+    await click(h, `${F1} [data-technique="a5"] [data-action="select-technique"]`);
+    await click(h, '[data-choose="web01"]');
+    await click(h, '[data-choose="web"]');
+    assert.deepEqual(listed(h), ['a1', 'a2', 'a3', 'a4', 'a5']);
+    assert.equal(moreText(h), null);
+    h.end();
+});
+
+test('four attacks: same list and order whichever one a hint marks', async () => {
+    for (const fit of ['a1', 'a4']) {
+        const h = await mount(body(4, { mode: 'ask' }));
+        h.view().hintFits = async () => [fit];
+        const before = listed(h);
+        await click(h, `${F1} [data-hint]`);
+        assert.deepEqual(before, ['a1', 'a2', 'a3', 'a4']);
+        assert.deepEqual(listed(h), before);
+        h.end();
+    }
+});
+
+test('the kind on screen: one attack of that kind is let in, one of another kind waits behind the button', async () => {
+    const withKinds = (kinds) => {
+        const b = body(0);
+        kinds.forEach((cls, i) => { b.techniques[`k${i + 1}`] = { name: `Kind ${i + 1}`, summary: '', itemId: `k_${i + 1}`, worksOn: { class: cls } }; });
+        return b;
+    };
+    const kind = body(0).footholds[0].hosts.flatMap(x => x.findings || []).find(x => x.alias === 'f1').class;
+    const other = ['misconfig', 'unpatched', 'default_credential'].find(c => c !== kind);
+    let h = await mount(withKinds([kind, kind, kind, kind]));
+    assert.equal(listed(h).length, 4);
+    assert.equal(moreText(h), null);
+    h.end();
+    h = await mount(withKinds([kind, other]));
+    assert.deepEqual(listed(h), ['k1']);
     assert.equal(moreText(h), 'Show 1 more');
     h.end();
 });
