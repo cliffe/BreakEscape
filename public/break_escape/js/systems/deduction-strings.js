@@ -868,6 +868,17 @@ export function questActCounts(ded, g) {
 }
 
 /**
+ * Is there nobody left to get wrong? True when the player has settled every suspect and been told how it went: knocked
+ * out (right or wrong), or given their item and shown for a cultist. Read only from results the player has already seen:
+ * somebody given their item who has shown nothing yet can still be accused, so they keep it false.
+ */
+export function everyoneJudged(ded, g) {
+    const suspects = Array.isArray(ded && ded.suspects) ? ded.suspects : [];
+    return suspects.length > 0 && suspects.every((s) => g[`pq_${s}_beaten`] === true || g[`pq_${s}_wronged`] === true
+        || (g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true));
+}
+
+/**
  * Ids and types of the items in the player's inventory (the server matches a quest item by either). The one held check
  * for the quest hand-in: the runtime's ready flag and the casebook's Quests page both read it, so they cannot drift.
  * @param {Array} [items] the caller's window.inventory.items (this module stays free of the DOM)

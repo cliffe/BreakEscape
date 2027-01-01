@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { riteTriggerNow, riteTideFull, RITE_AUTO_ORDER, deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName, QUEST_AWAY_STRINGS } from './deduction-strings.js';
+import { riteTriggerNow, riteTideFull, RITE_AUTO_ORDER, deductionStrings, fillString, belowNowView, questActCounts, everyoneJudged, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName, QUEST_AWAY_STRINGS } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -2962,9 +2962,9 @@ export function installDeductionRuntime({
             }
             trigger = strongest();
             const g = {};
-            for (const s of Object.keys(deduction.quests)) for (const k of ['wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
+            for (const s of new Set([...Object.keys(deduction.quests), ...suspects])) for (const k of ['beaten', 'wronged', 'handed', 'revealed']) g[`pq_${s}_${k}`] = readG(`pq_${s}_${k}`);
             const atRite = Object.keys(deduction.quests).filter((s) => g[`pq_${s}_handed`] === true && g[`pq_${s}_revealed`] === true).map(nameOf);
-            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display ?? scenario?.doom?.display, atRite, everyone: readG('pq_all_revealed') === true, goNote: deduction.strings?.goBelowNote, ends: deductionStrings(deduction.strings).lastMistakeEnds, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
+            const view = riteView({ trigger, data: answer && answer.ok === true ? answer : {}, unavailable: !(answer && answer.ok === true), tiers: deduction.tiers, display: window.doomBar?.config?.display ?? scenario?.doom?.display, atRite, everyone: readG('pq_all_revealed') === true, allJudged: everyoneJudged(deduction, g), goNote: deduction.strings?.goBelowNote, ends: deductionStrings(deduction.strings).lastMistakeEnds, lost: kase.lostFights, strings: scenario?.doom?.riteStrings, ...questActCounts(deduction, g) });
             // An accused still hostile counts as a fight left running even when none is reported (a capped or distant chaser)
             if (tideWanted() && fightCeilingOut() && (inLiveFight() || [...openAccusations.keys()].some((s) => hostileNow(s) && !koNow(s)))) calmFight();
             riteDrawn = true;
