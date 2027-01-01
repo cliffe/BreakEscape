@@ -194,6 +194,7 @@ export const ROOM_MAPS = [
     tilemapTiledJSON('room_uni_special', 'rooms/room_uni_special.json'), // Special Collections: bookcases, reading table on a rug, archive safe slot (2x2 GU)
     tilemapTiledJSON('room_uni_seminar', 'rooms/room_uni_seminar.json'), // Seminar room: whiteboard between blinds, long table, flip chart (2x2 GU)
     tilemapTiledJSON('room_uni_staff', 'rooms/room_uni_staff.json'), // Open-plan staff office: three desk pods, kitchenette, pigeonholes, photocopier (4x2 GU)
+    tilemapTiledJSON('room_eh02_lounge', 'rooms/room_eh02_lounge.json'), // eh02's Guest Lounge: room_uni_staff's shell with sofas, club chairs and lounge tables (4x2 GU)
     tilemapTiledJSON('room_uni_foyer_night', 'rooms/room_uni_foyer_night.json'), // Foyer in the evening, fair taken down: crest, display, waiting seats (2x2 GU; crypto4)
     tilemapTiledJSON('room_uni_common_dropin', 'rooms/room_uni_common_dropin.json'), // Common room round a drop-in table, wall screen and sofa (2x2 GU; crypto4)
     tilemapTiledJSON('room_uni_lab3', 'rooms/room_uni_lab3.json'), // Lab 3: two PC benches, shared PC by the S door with notice and sign-in sheet (2x2 GU; crypto4)
@@ -1192,6 +1193,7 @@ export function preload() {
     this.load.image('chart', 'objects/chart.png');
     this.load.image('chart2', 'objects/chart2.png');
     this.load.image('bed_empty', 'objects/bed_empty.png');
+    this.load.image('hotel_bed1', 'objects/hotel_bed1.png'); // eh02 room 12: a wooden hotel bed (static, no rotation frames)
 
     // SIS02 Energy scenario assets
     this.load.image('emergency-button',    'objects/emergency-button.png');
@@ -3613,6 +3615,7 @@ export function update(time, delta) {
     // Behind-the-wall fade: after every writer of room-object alpha, before lighting reads its factors.
     // this.time.delta does not exist (Clock has no delta), so pass only this.time.now.
     window.behindWallFade?.update(this.time.now);
+    window.updateWallTopBand?.();
     // "through" side walls: the cap and cut over a sloped doorway go see-through while someone crosses (doors.js)
     window.updateSideWallThrough?.(this.time.now, allNpcSprites);
 

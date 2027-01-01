@@ -48,7 +48,7 @@ for (const rel of ['systems/forced-minigame-guard.js', 'systems/consumables.js',
     'utils/sync-before-fetch.js', 'utils/note-markdown.js', 'systems/notice-style.js', 'utils/test-state-text.js', 'utils/note-read-on-open.js',
     'utils/overlay-open.js', 'minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
     'minigames/framework/minigame-manager.js', 'minigames/container/container-minigame.js',
-    'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'systems/pc-sessions.js',
+    'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'systems/pc-sessions.js',
     'systems/mfa-client.js', 'systems/helpdesk-client.js', 'minigames/notes/notes-minigame.js',
     'minigames/text-file/text-file-minigame.js']) copy(rel);
 

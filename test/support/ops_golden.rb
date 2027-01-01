@@ -49,6 +49,23 @@ module OpsGolden
 
   module_function
 
+  # The attack cards' display text was reworded on purpose after main's capture, so these three
+  # fields under `techniques` are left out of a comparison, on both sides. Nothing else is.
+  REWORDED_CARD_FIELDS = %w[name summary defence].freeze
+
+  def without_card_text(node)
+    case node
+    when Array then node.map { |v| without_card_text(v) }
+    when Hash
+      node.to_h do |key, value|
+        next [key, without_card_text(value)] unless key == 'techniques' && value.is_a?(Hash)
+
+        [key, value.transform_values { |card| card.is_a?(Hash) ? card.except(*REWORDED_CARD_FIELDS) : card }]
+      end
+    else node
+    end
+  end
+
   def fixture_paths
     Dir[File.join(DIR, '*.json')].sort
   end

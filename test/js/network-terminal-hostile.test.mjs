@@ -401,7 +401,9 @@ test('every served cli field is held as literal text in the log, with its contro
     const spans = log.lines.flat();
     for (const sp of spans) assert.doesNotMatch(sp.text, CONTROL, `control character in ${JSON.stringify(sp.text)}`);
     const text = spans.map(sp => sp.text).join('\n');
-    const want = ['cliTitle_f1', 'cliModule_f1', 'cliScript_f1', 'cliAdvisoryA_f1', 'cliAdvisoryB_f1', 'cliOutputA_f1', 'cliOutputB_f1', 'cliBanner_web', 'cliService_web', 'cliProtocol_web', 'addressB', 'cliRange'];
+    // A mission's own cli.module is not shown (the module is the held attack's), so it must be absent
+    assert.ok(!text.includes('cliModule_f1'));
+    const want = ['cliTitle_f1', 'cliScript_f1', 'cliAdvisoryA_f1', 'cliAdvisoryB_f1', 'cliOutputA_f1', 'cliOutputB_f1', 'cliBanner_web', 'cliService_web', 'cliProtocol_web', 'addressB', 'cliRange'];
     const missing = want.filter(name => !text.includes(`${SAFE}${name}`));
     assert.deepEqual(missing, [], `fields never shown as literal text: ${missing.join(', ')}`);
     FMT.dropLog('hostile-cli');
@@ -428,13 +430,13 @@ test('R1-C6: the prompt (Tab completion, a picked technique) and the framework m
         const input = root.querySelector('.network-term-input');
         const mark = () => root.querySelector('.network-term-mark').textContent;
         await submit(h, 'msfconsole');
-        await submit(h, 'use f1');
+        await submit(h, 'use 1');
         assert.ok(mark().length > 'msf >'.length, `the mark names the module: ${JSON.stringify(mark())}`);
         assert.ok(!CONTROL.test(mark()), `control character in the mark: ${JSON.stringify(mark())}`);
-        // Tab on a prefix of the hostile module path
-        input.value = 'use <img';
+        // Tab on a prefix of a module path built from the hostile product and attack id
+        input.value = 'use exp';
         input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-        assert.ok(input.value.startsWith('use <img'), JSON.stringify(input.value));
+        assert.ok(input.value.startsWith('use exp') && input.value.length > 'use exp'.length, JSON.stringify(input.value));
         assert.ok(!CONTROL.test(input.value), `control character in the prompt after Tab: ${JSON.stringify(input.value)}`);
         // A picked technique
         const pick = [...root.querySelectorAll('[data-action="select-technique"]')].find(b => b.closest('[data-technique]')?.getAttribute('data-technique') === HOSTILE);

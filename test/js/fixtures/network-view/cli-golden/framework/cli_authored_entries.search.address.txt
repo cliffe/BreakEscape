@@ -1,2 +1,2 @@
-[head|# ][head|Name ][head|Alias ][head|Description]
-4 training/viewline/stock_account f4 Stream account left at its default
+[head|# ][head|Name ][head|Disclosure Date ][head|Rank ][head|Check ][head|Description]
+7 exploit/multi/rtsp/tarnwick_viewline_settings_review  normal Yes Settings review (f4)
