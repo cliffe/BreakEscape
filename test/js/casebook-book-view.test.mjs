@@ -1117,13 +1117,15 @@ const mythosBook = async (clue, held, source = 'mythos', topic = false) => {
 };
 const checkedOf = (page) => [...page.querySelectorAll('.ded-book-checked')].map((p) => p.textContent);
 
-test('Mythos clue backed by a find: the entry says Mythos was right, once, on the card and the ledger box', async () => {
+test('Mythos clue backed by a find: the entry says so in one sentence, on the card and the ledger box', async () => {
     const { scene, page } = await mythosBook('wants_codex', ['a_okafor_want']);
-    assert.deepEqual(checkedOf(page), [RIGHT]);
+    assert.deepEqual(checkedOf(page), []);
+    assert.equal(page.textContent.split('Mythos up.').length, 2);
     assert.match(page.textContent, /Heard from Mythos/);
     assert.doesNotMatch(page.textContent, /\bmythos\b/);
     hover(wantBoxes(scene)[0]);
     assert.equal(tipText(scene).split(RIGHT).length, 2);
+    assert.doesNotMatch(tipText(scene), /Mythos up\./);
 });
 
 test('Mythos clue contradicted by a find: the entry says Mythos was wrong once, then the advice', async () => {
@@ -1144,7 +1146,7 @@ const toldBook = async (clue, source) => {
 
 test('asking a person settles a Mythos clue, right or wrong, and the entry says so once', async () => {
     const right = await toldBook('wants_codex', 'mythos');
-    assert.deepEqual(checkedOf(right), [RIGHT]);
+    assert.deepEqual(checkedOf(right), []);
     assert.match(right.textContent, /backs Mythos up\./);
     const wrong = await toldBook('wants_promotion', 'mythos');
     assert.deepEqual(checkedOf(wrong), [ADVICE]);
@@ -1157,6 +1159,12 @@ test('one person\'s word still does not settle another person\'s', async () => {
         const page = await toldBook(clue, `${A}hale`);
         assert.doesNotMatch(page.textContent, /up\.|was wrong/);
     }
+});
+
+test('Mythos clue not settled: its card stands in for the "not yet known" card of its topic; a person\'s hearsay leaves it', async () => {
+    const empties = (page) => [...page.querySelectorAll('.ded-book-clue.is-empty')].filter((li) => li.dataset.slot === 'want').length;
+    assert.equal(empties((await mythosBook('wants_codex', [])).page), 0);
+    assert.equal(empties((await mythosBook('wants_codex', [], `${A}hale`)).page), 1);
 });
 
 test('Mythos clue not settled: no extra line', async () => {
@@ -1211,7 +1219,7 @@ test('a Mythos note stays pencil until its own cell is held, even when another c
 test('earning the source cell settles a Mythos note, right or wrong', async () => {
     const held = [...EARLY, 'a_okafor_carry_3'];
     const right = await sharedBook('notebook', held);
-    assert.ok(right.text().includes(RIGHT), right.text());
+    assert.match(right.text(), /backs? Mythos up\./);
     const wrong = await sharedBook('umbrella', held);
     assert.ok(wrong.text().includes(ADVICE), wrong.text());
 });

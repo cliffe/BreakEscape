@@ -7281,6 +7281,18 @@
     "tomasz_wrona"
    ]
   },
+  "test_hack_people": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "adeyemi",
+    "byrne",
+    "delgado",
+    "lund",
+    "petrov",
+    "shah"
+   ]
+  },
   "test_handed_notes": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8083,6 +8095,14 @@
     "mh_jun",
     "mh_kwame",
     "mh_noor"
+   ]
+  },
+  "test_mythos_hints": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "aroha",
+    "mateusz"
    ]
   },
   "test_needs_attack": {
@@ -11019,26 +11039,6 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
-  },
-  "test_hack_people": {
-   "fightDifficulty": "story",
-   "hostile": {},
-   "defaultNpcs": [
-    "adeyemi",
-    "byrne",
-    "delgado",
-    "lund",
-    "petrov",
-    "shah"
-   ]
-  },
-  "test_mythos_hints": {
-   "fightDifficulty": "story",
-   "hostile": {},
-   "defaultNpcs": [
-    "aroha",
-    "mateusz"
-   ]
   }
  }
 }

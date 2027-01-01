@@ -296,12 +296,13 @@ export function clueText(item, S, topic = false) {
     return parts.join(' ');
 }
 
-/** How the check of a Mythos clue came out. Beside a proof line that already says Mythos was wrong, only the advice is added. */
+/** How the check of a Mythos clue came out, said once: a proof line that backs it is enough, and one that says it was wrong leaves only the advice. */
 export function checkedText(item, S) {
     const e = item && item.entry;
     if (!e || !e.checked) return '';
-    const saidWrong = item.state === 'struck' && !e.certain && Array.isArray(item.by) && item.by.length > 0;
-    return saidWrong ? S.mythosCheckIt : e.checked;
+    const proved = !e.certain && Array.isArray(item.by) && item.by.length > 0;
+    if (proved && item.state === 'inked') return '';
+    return proved && item.state === 'struck' ? S.mythosCheckIt : e.checked;
 }
 
 /** "A", "A and B", "A, B and C". */
