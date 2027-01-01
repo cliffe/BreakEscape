@@ -10,7 +10,7 @@ import { hostAddress } from '../terminal-grammar.js';
 import { nowMs } from '../terminal-clock.js';
 import { startedNow, scannedEmpty, scanEmpty, scanListed } from '../terminal-format.js';
 import { rangeSize } from './defaults.js';
-import { ownRangeLine } from './scanner-output.js';
+import { ownRangeLine, SERVICE_DETECTION } from './scanner-output.js';
 
 const NOTHING_SWEPT = 'No host is listed on <range> yet. Run nmap -sn <range> first.';
 const STILL_OUT = 'The earlier scan of <address> has not answered yet, so it is not in this report.';
@@ -81,5 +81,6 @@ const textOf = (line) => line.map(s => s.text).join('');
 export function rangeDone(done, lines) {
     const up = lines.filter(l => textOf(l).startsWith('Nmap scan report for ')).length;
     const seconds = Math.max(0.2, (nowMs() - done.at) / 1000) || 0.2;
-    return [[{ text: `Nmap done: ${done.size} IP address${done.size === 1 ? '' : 'es'} (${up} host${up === 1 ? '' : 's'} up) scanned in ${seconds.toFixed(2)} seconds` }]];
+    const closing = up ? [[{ text: SERVICE_DETECTION, cls: 'note' }]] : [];
+    return [...closing, [{ text: `Nmap done: ${done.size} IP address${done.size === 1 ? '' : 'es'} (${up} host${up === 1 ? '' : 's'} up) scanned in ${seconds.toFixed(2)} seconds` }]];
 }

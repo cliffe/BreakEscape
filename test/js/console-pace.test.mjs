@@ -399,3 +399,13 @@ test('a swept range where no listed host answers reports 0 hosts up', () => {
     assert.equal(t.lines().at(-1), 'Nmap done: 256 IP addresses (0 hosts up) scanned in 0.20 seconds');
     assert.ok(!has(t.lines(), /Run nmap -sn|Service detection/));
 });
+
+test('a range report says Service detection once, before Nmap done', async () => {
+    const t = ranging();
+    t.enter(`nmap -sV ${RANGE}`);
+    await t.answer(0);
+    await t.answer(1);
+    const lines = t.lines();
+    assert.equal(count(lines, /^Service detection performed\./), 1, lines.join('\n'));
+    assert.match(lines[lines.findIndex(l => /^Nmap done/.test(l)) - 1], /^Service detection performed\./);
+});
