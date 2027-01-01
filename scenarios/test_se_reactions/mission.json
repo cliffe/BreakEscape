@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: SE reactions",
+  "description": "Test of how people react to an odd email they open but do not fall for: one ignores it, one asks a colleague, one rings to check, one replies with a question, one reports it to IT. Colleagues mention it afterwards. Everything is invented.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 10,
+  "test_type": "se_reactions",
+  "test_objective": "Prove each person's miss habit gives the right reply (or none), sets their miss global on delivery and after a reload, and that colleagues' ink can mention it"
+}

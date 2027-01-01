@@ -61,7 +61,8 @@ for (const [name, stop] of Object.entries(STOPS)) {
         assert.equal(h.view().hail.stopped, true);
         await ended(h);
         assert.equal(h.view().hail.message, 'Stopped. Tried 1 attack.');
-        assert.ok(lines(h).includes(`${NAME}: Stopped. Tried 1.`), lines(h).join('\n'));
+        // The ending carries what the run cost, in the same line
+        assert.ok(lines(h).some(l => l.startsWith(`${NAME}: Stopped. Tried 1. `)), lines(h).join('\n'));
         h.end();
     });
 
@@ -137,6 +138,6 @@ test('a slow server is no answer yet, not out of reach', async () => {
         assert.deepEqual(await mythosReach('web'), { ok: false, reason: 'slow' });
         const open = { ok: true, view: { hosts: [], networks: [{ route: 'up', swept: false, hosts: [] }] } };
         window.networkLinks = fake({ list: () => [{ id: 'one' }, { id: 'two' }], view: (id) => (id === 'one' ? never() : Promise.resolve(open)) });
-        assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'two', unseen: true, others: ['one'], price: { most: 12000, left: 12000, looking: true } });
+        assert.deepEqual(await mythosReach('web'), { ok: true, footholdId: 'two', unseen: true, others: ['one'], price: { most: 12000, left: 12000, looking: true, held: 0 } });
     } finally { window.networkLinks = real; }
 });

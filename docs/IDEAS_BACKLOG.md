@@ -893,3 +893,7 @@ From reading every line against the routes that reach it, ink and information pa
 - **Social Engineering lab, Tomasz's debrief (EH2's R3 play):** he says nobody sends anything else, then the "before the mission ends" pop-up offers "Keep going" on a send task. Make the line and the pop-up agree.
 - **Social Engineering lab, repeated text (EH2's R3 play):** Ruth's two texts about the Recon key repeat each other, and so do two of the call-back bullets.
 - **Social Engineering lab, triage marks on the player's own emails (EH2's R3 play):** "Sender address" is marked as missed on two spoofed emails whose From address matches the display name. Check whether that sign can be seen; if only the header check shows it, either sign should earn the mark. The scoring is shared with Cyber Aware.
+
+## Hacking in the Eldritch Hacker missions (1 Jan)
+
+- **"What they saw"** (hacking console stream; M; owner: "Add it to the ideas backlog, not to be done now"). After an attack, a view from the defender's side of the traces it left: the sign-ins, log lines and alerts that someone watching the network would have seen, and which of them a careful attacker would have avoided.

@@ -224,3 +224,64 @@ test('a lock that opens with no lock screen leaves no minigame_ended listener be
   assert.equal(d.count('minigame_ended'), 0, 'dropped as unlockTarget runs the tap');
   assert.equal(globalThis.__applied.length, 1, 'and the grant still follows');
 });
+
+const screen = (extra = {}) => ({ objectId: 's', scenarioData: { id: 's', type: 'pc', name: 'Screen', takeable: false,
+  locked: true, lockType: 'password', lockFirst: true, triggerOnInteract: [{ type: 'set_global', key: 'x', value: true }], ...extra } });
+const opens = (sp, type) => unlockTarget(sp, type, null, {}, { method: 'password' });
+
+test('lockFirst: nothing fires before the unlock, and the opening tap goes on to the actions exactly once', async () => {
+  setup();
+  globalThis.window.eventDispatcher = dispatcher();
+  globalThis.window.MinigameFramework.currentMinigame = { password: true };
+  globalThis.__onUnlock = opens;
+  const s = screen();
+  handleObjectInteraction(s);
+  assert.deepEqual(globalThis.__applied, [], 'nothing before it opened');
+  globalThis.window.MinigameFramework.currentMinigame = null;
+  await wait(250);
+  assert.equal(globalThis.__applied.length, 1);
+  handleObjectInteraction(s); // later taps, and a reload (served locked: false), go straight there
+  assert.equal(globalThis.__unlocked.length, 1);
+  assert.equal(globalThis.__applied.length, 2);
+});
+
+test('lockFirst: a cancelled prompt fires nothing, then or after a later unlock from elsewhere', async () => {
+  setup();
+  const d = dispatcher();
+  globalThis.window.eventDispatcher = d;
+  const s = screen();
+  handleObjectInteraction(s);
+  d.emit('minigame_ended', { success: false, closedByPlayer: true });
+  await wait(30);
+  assert.deepEqual(globalThis.__applied, []);
+  opens(s, 'item');
+  await wait(30);
+  assert.deepEqual(globalThis.__applied, []);
+});
+
+test('without lockFirst a locked password PC fires its actions on the tap, as on main', () => {
+  setup();
+  handleObjectInteraction(screen({ lockFirst: undefined }));
+  assert.deepEqual(globalThis.__unlocked, []);
+  assert.equal(globalThis.__applied.length, 1);
+});
+
+test('without lockFirst requiresItem gates the actions of a locked password PC, as on main', () => {
+  const kit = () => screen({ lockFirst: undefined, requiresItem: 'keylogger', requiresItemHint: 'Needs kit.' });
+  setup();
+  handleObjectInteraction(kit());
+  assert.deepEqual(globalThis.__unlocked, [], 'no lock screen');
+  assert.deepEqual(globalThis.__applied, [], 'no kit, no actions');
+  setup();
+  globalThis.window.inventory.items = [{ scenarioData: { id: 'k', type: 'keylogger' } }];
+  handleObjectInteraction(kit());
+  assert.deepEqual(globalThis.__unlocked, []);
+  assert.equal(globalThis.__applied.length, 1, 'clipped on while the PC is locked');
+});
+
+test('lockFirst on a lock that is not a password lock changes nothing', () => {
+  setup();
+  handleObjectInteraction(screen({ lockType: 'pin' }));
+  assert.deepEqual(globalThis.__unlocked, []);
+  assert.equal(globalThis.__applied.length, 1);
+});
