@@ -10079,7 +10079,43 @@ CREDITS
         { "taskId": "tide_caller_fixed", "requireServerGlobal": "tide_caller_due", "title": "Fix caller", "type": "manual", "status": "locked", "scored": false, "silent": true },
         { "taskId": "tide_sleeper_fixed", "requireServerGlobal": "tide_sleeper_due", "title": "Sleepwalker home", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ]
-    }
+    },
+    <%# Favours (side quests): one optional, unscored aim per favour, opened by the player's yes and completed by the trigger that
+        fires when the thank-you is really given (t_lodge_fav_*_paid, last in the triggers). A guest's task closes as no longer needed
+        if they are knocked out, leave (revealed), or are fought and beaten. Gwen cannot be knocked out. %>
+    { "aimId": "lodge_fav_menon_aim", "title": "Ravi Menon's keepsake", "description": "Ravi Menon wants something back.", "status": "locked", "order": 6, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_menon_yes" },
+      "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
+        "reward": "Card copier or blank cards", "lostWhenKO": "ded_l_menon",
+        "lostWhenGlobal": { "pq_ded_l_menon_revealed": "No longer needed", "pq_ded_l_menon_beaten": "No longer needed", "pq_ded_l_menon_wronged": "No longer needed" } } ] },
+    { "aimId": "lodge_fav_quayle_aim", "title": "Prof. Quayle's keepsake", "description": "Prof. Quayle wants something back.", "status": "locked", "order": 7, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_quayle_yes" },
+      "tasks": [ { "taskId": "lodge_fav_quayle_task", "title": "Prof. Quayle wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
+        "reward": "Raffle cards", "lostWhenKO": "ded_l_quayle",
+        "lostWhenGlobal": { "pq_ded_l_quayle_revealed": "No longer needed", "pq_ded_l_quayle_beaten": "No longer needed", "pq_ded_l_quayle_wronged": "No longer needed" } } ] },
+    { "aimId": "lodge_fav_wrona_aim", "title": "Tomasz Wrona's keepsake", "description": "Tomasz Wrona wants something back.", "status": "locked", "order": 8, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_wrona_yes" },
+      "tasks": [ { "taskId": "lodge_fav_wrona_task", "title": "Tomasz Wrona wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
+        "reward": "Lock picks, or a hip flask", "lostWhenKO": "ded_l_wrona",
+        "lostWhenGlobal": { "pq_ded_l_wrona_revealed": "No longer needed", "pq_ded_l_wrona_beaten": "No longer needed", "pq_ded_l_wrona_wronged": "No longer needed" } } ] },
+    { "aimId": "lodge_fav_hargreaves_aim", "title": "Mei Lin Hargreaves's keepsake", "description": "Mei Lin Hargreaves wants something back.", "status": "locked", "order": 9, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_hargreaves_yes" },
+      "tasks": [ { "taskId": "lodge_fav_hargreaves_task", "title": "Mei Lin Hargreaves wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
+        "reward": "PIN cracker, or a flask of brandy", "lostWhenKO": "ded_l_hargreaves",
+        "lostWhenGlobal": { "pq_ded_l_hargreaves_revealed": "No longer needed", "pq_ded_l_hargreaves_beaten": "No longer needed", "pq_ded_l_hargreaves_wronged": "No longer needed" } } ] },
+    { "aimId": "lodge_fav_oduya_aim", "title": "Delphine Oduya's keepsake", "description": "Delphine Oduya wants something back.", "status": "locked", "order": 10, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "lodge_fav_oduya_yes" },
+      "tasks": [ { "taskId": "lodge_fav_oduya_task", "title": "Delphine Oduya wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
+        "reward": "Fingerprint kit, or a first-aid tin", "lostWhenKO": "ded_l_oduya",
+        "lostWhenGlobal": { "pq_ded_l_oduya_revealed": "No longer needed", "pq_ded_l_oduya_beaten": "No longer needed", "pq_ded_l_oduya_wronged": "No longer needed" } } ] },
+    { "aimId": "lodge_fav_gwen_aim", "title": "The hatch card mail", "description": "Check the mail Gwen Pryce was sent about the cloakroom card system.", "status": "locked", "order": 11, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "pq_ded_l_steward_taken" },
+      "tasks": [ { "taskId": "lodge_fav_gwen_task", "title": "Check the mail Gwen Pryce was sent", "type": "manual", "status": "active", "optional": true, "scored": false,
+        "reward": "Fingerprint kit, or a first-aid tin" } ] },
+    { "aimId": "lodge_fav_kwame_aim", "title": "Kwame's till", "description": "Get Kwame back into the till's admin screen.", "status": "locked", "order": 12, "optional": true, "scored": false,
+      "unlockCondition": { "globalVariable": "pq_ded_l_barman_taken" },
+      "tasks": [ { "taskId": "lodge_fav_kwame_task", "title": "Get Kwame back into the till's admin screen", "type": "manual", "status": "active", "optional": true, "scored": false,
+        "reward": "Keylogger, or a network box", "lostWhenKO": "ded_l_barman" } ] }
   ],
   "triggers": [
     <%# T5 tide event "lights fail" (S11): the cost, the town's fix, and the fix before the blackout. The saved path sets tide_lights_saved,
@@ -11678,7 +11714,15 @@ CREDITS
     {"id": "t_lodge_eddie_on_terrace", "_why": "Terrace Eddie shows from state (hiddenIf), whatever order his room registers in.", "on": "global_variable_changed:lodge_eddie_out", "where": {"value": true}, "once": true, "condition": "!globalVars.lodge_eddie_gone", "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": true}]},
     {"id": "t_lodge_eddie_off_terrace", "on": "global_variable_changed:lodge_eddie_gone", "where": {"value": true}, "once": true, "actions": [{"type": "set_global", "key": "lodge_eddie_on_terrace", "value": false}]}<% end %>,
     {"id": "t_lodge_vestry_log_opened", "_why": "A1: the vestry reader is unlocked, so a tap opens the door log. lodge_vestry_log_done and lodge_door_log_done keep meaning the log has been opened.", "on": "object_interacted", "where": {"objectId": "lodge_vestry_reader"}, "once": true, "actions": [{"type": "set_global", "key": "lodge_vestry_log_done", "value": true}, {"type": "set_global", "key": "lodge_door_log_done", "value": true}]},
-    {"id": "t_lodge_office_log_opened", "_why": "A1: the office panel opens on the badge it reads, so its unlock is the open. The door controller copy (lodge_doorctl_log) has no open event: see S4_REPORT engine obstacles.", "on": "item_unlocked", "where": {"itemId": "lodge_door_log"}, "once": true, "actions": [{"type": "set_global", "key": "lodge_door_log_done", "value": true}]}
+    {"id": "t_lodge_office_log_opened", "_why": "A1: the office panel opens on the badge it reads, so its unlock is the open. The door controller copy (lodge_doorctl_log) has no open event: see S4_REPORT engine obstacles.", "on": "item_unlocked", "where": {"itemId": "lodge_door_log"}, "once": true, "actions": [{"type": "set_global", "key": "lodge_door_log_done", "value": true}]},
+    <%# Favours: the thank-you really given completes the favour's task (lodge_fav_*_aim). Kwame's is the quest reward's own global. %>
+    {"id": "t_lodge_fav_menon_paid", "on": "global_variable_changed:lodge_fav_menon_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_menon_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_menon_task"}]},
+    {"id": "t_lodge_fav_quayle_paid", "on": "global_variable_changed:lodge_fav_quayle_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_quayle_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_quayle_task"}]},
+    {"id": "t_lodge_fav_wrona_paid", "on": "global_variable_changed:lodge_fav_wrona_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_wrona_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_wrona_task"}]},
+    {"id": "t_lodge_fav_hargreaves_paid", "on": "global_variable_changed:lodge_fav_hargreaves_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_hargreaves_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_hargreaves_task"}]},
+    {"id": "t_lodge_fav_oduya_paid", "on": "global_variable_changed:lodge_fav_oduya_tool", "where": {"value": true}, "once": true, "condition": "globalVars.lodge_fav_oduya_yes === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_oduya_task"}]},
+    {"id": "t_lodge_fav_gwen_paid", "on": "global_variable_changed:lodge_fav_gwen_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_steward_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_gwen_task"}]},
+    {"id": "t_lodge_fav_kwame_paid", "on": "global_variable_changed:pq_ded_l_barman_tool", "where": {"value": true}, "once": true, "condition": "globalVars.pq_ded_l_barman_taken === true", "actions": [{"type": "complete_task", "taskId": "lodge_fav_kwame_task"}]}
   ],
   <%# PQ S8 L1: Siobhan's desk line. A refusal sets lodge_desk_wary and the ink counts the refusals from the lodge_desk_wary_1 to _3 globals, each setting the next so that
       one of these one-shot timers (they cannot re-arm) clears the wary flag 45 s later; a later refusal cancels the earlier timer (cancelOnGlobal) so every wait is a full 45 s; a fourth refusal sets lodge_desk_wary_4 and waits for a room change (t_lodge_desk_wary_clear).
