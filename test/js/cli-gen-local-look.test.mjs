@@ -275,6 +275,51 @@ const tabsOf = (system, id, paths) => {
         : ['ls /opt/', 'ls /etc/', '/opt/', '/etc/', 'ls /etc/cron.d/', ...folders.map(f => `ls ${f}/`)];
 };
 
+test('windows: a job script and a service program on one PC each show their own rights', () => {
+    const looks = ['root_job', 'service_perms'].map(k => PLANTED.windows[k]);
+    for (const set of [looks, [...looks].reverse()]) {
+        const pc = pcOf('windows', 'desk-1', missionOf('windows'), set, ['perms']);
+        assert.match(textOf(runOn(pc, 'icacls C:\\Rota\\sync.cmd')), /BUILTIN\\Users:\(M\)/);
+        assert.match(textOf(runOn(pc, 'icacls C:\\Deskbook\\Sync\\sync.exe')), /BUILTIN\\Users:\(OI\)\(CI\)\(M\)/);
+    }
+});
+
+test('a path no other PC could have a copy of is not planted, so no listing gives the PC away', () => {
+    const odd = {
+        linux: [{ ...PLANTED.linux.root_job, script: 'opt/acme/run.sh' }, { ...PLANTED.linux.root_job, script: 'C:\\Acme\\run.cmd' },
+            { ...PLANTED.linux.settings, file: 'C:\\Acme\\acme.ini' }, { ...PLANTED.linux.settings, file: 'opt/acme.conf' }],
+        windows: [{ ...PLANTED.windows.service_perms, path: 'C:/Acme/acme.exe' }, { ...PLANTED.windows.root_job, script: '/opt/acme/run.sh' },
+            { ...PLANTED.windows.root_job, script: 'C:/Acme/run.cmd' }, { ...PLANTED.windows.settings, file: 'Acme\\acme.ini' }]
+    };
+    const lines = { linux: ['ls -R /', 'ls /etc/cron.d', 'ls /opt'], windows: ['dir C:\\', 'dir /s C:\\', 'tree C:\\ /f', 'schtasks'] };
+    for (const system of SYSTEMS) {
+        for (const look of odd[system]) {
+            const looked = ['cron', 'perms', 'config'];
+            const clean = pcOf(system, 'desk-1', {}, [], looked);
+            const faulty = pcOf(system, 'desk-1', {}, [look], looked);
+            for (const line of lines[system]) assert.equal(textOf(runOn(faulty, line)), textOf(runOn(clean, line)), `${look.shape} ${look.script || look.path || look.file}: ${line}`);
+        }
+    }
+});
+
+test('linux: names differing only by capitals are two files, and each PC has both', () => {
+    const conf = (file) => ({ ...PLANTED.linux.settings, file });
+    const both = [conf('/etc/acme/App.conf'), conf('/etc/acme/app.conf')];
+    const paths = lookPathsOf('linux', both);
+    for (const look of both) {
+        assert.equal(textOf(runOn(pcOf('linux', 'desk-1', paths, [look]), 'ls /etc/acme')),
+            textOf(runOn(pcOf('linux', 'desk-1', paths, []), 'ls /etc/acme')));
+    }
+});
+
+test('more than eight planted paths of a kind all have copies', () => {
+    const many = Array.from({ length: 12 }, (_, n) => ({ ...PLANTED.linux.settings, file: `/etc/acme/part-${n}.conf` }));
+    const paths = lookPathsOf('linux', many);
+    const listing = (looks) => textOf(runOn(pcOf('linux', 'desk-1', paths, looks), 'ls /etc/acme'));
+    assert.match(listing([]), /part-11\.conf/);
+    assert.equal(listing([many[11]]), listing([]));
+});
+
 for (const system of SYSTEMS) {
     test(`${system}: a PC with any mistake, or two, prints what a clean one prints until a look, on every seed`, () => {
         const differences = new Set();

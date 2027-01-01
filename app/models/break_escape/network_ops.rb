@@ -1144,10 +1144,11 @@ module BreakEscape
     end
 
     # A live session (user or admin) at this sign-in PC: ops_need_session's test, so a look, a confirm
-    # and a use at a local finding all mean the same by it.
+    # and a use at a local finding all mean the same by it. Not while the PC is off: nobody can sit at it.
     def ops_local_session_live?(pc_id)
       info = pc_id.is_a?(String) ? find_login_pc(pc_id) : nil
       return false unless info && info[:object]['id'].to_s == pc_id
+      return false if host_service_off?(info[:object])
 
       ops_need_session(pc_id, 'user')['met'] == true
     end

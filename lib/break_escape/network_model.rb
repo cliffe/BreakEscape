@@ -471,6 +471,8 @@ module BreakEscape
 
     # H7b L1 looks: the vias a look is made by, and which vias find each card family.
     LOOK_VIAS = %w[sudo cron perms config].freeze
+    # The most planted paths of one kind and system a mission sends (`look_paths`); local-look.js reads as many.
+    LOOK_PATHS_MAX = 24
     LOOK_FOUND_BY = { 'sudo_rule' => %w[sudo], 'root_job' => %w[cron perms], 'service_perms' => %w[perms] }.freeze
 
     # The shape of a local weakness (its family, or `settings` for a settings-file mistake), or nil when
@@ -505,8 +507,8 @@ module BreakEscape
     # clean one. Paths and service names only: no rule, rights, password, file contents or PC. nil with no
     # planted look. { system => { 'tools' => [path], 'jobs' => [{ 'script', 'file'? }],
     #   'services' => [{ 'path', 'service'? }], 'settings' => [path] } }, each group sorted, empty groups and
-    # systems left out.
-    def look_paths(data)
+    # systems left out. `limit` nil gives them all, for the validator's count.
+    def look_paths(data, limit: LOOK_PATHS_MAX)
       out = Hash.new { |h, k| h[k] = Hash.new { |g, n| g[n] = [] } }
       local_hosts(data).each do |host|
         local_findings_of(host[:id], host).each do |found|
@@ -538,7 +540,8 @@ module BreakEscape
       out.keys.sort.to_h do |system|
         groups = out[system].keys.sort.to_h do |group|
           order = group == 'services' ? ->(item) { [item['path'], item['service'].to_s] } : :to_s.to_proc
-          [group, out[system][group].uniq.sort_by(&order)]
+          list = out[system][group].uniq.sort_by(&order)
+          [group, limit ? list.first(limit) : list]
         end
         [system, groups]
       end

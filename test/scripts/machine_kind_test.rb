@@ -242,6 +242,20 @@ class MachineKindTest < Minitest::Test
     assert_equal JSON.generate(one.first['lookPaths']), JSON.generate(two.first['lookPaths'])
   end
 
+  def test_look_paths_take_full_paths_only_and_stop_at_the_most_a_console_reads
+    model = BreakEscape::NetworkModel
+    [ 'C:/Acme/run.cmd', 'opt/acme/run.sh', 'Acme\\run.cmd', '', nil, 7, '/' + ('x' * 200) ].each do |path|
+      assert_nil model.look_path_system(path), path.inspect
+    end
+    many = (1..30).map { |n| [ 'config', nil, { 'file' => format('/etc/acme/part-%02d.conf', n) } ] }
+    data = mission(*many.each_slice(4).with_index.map { |set, n| local_pc("pc#{n}", 'linux', set) })
+    sent = rows_of(data).first['lookPaths']['linux']['settings']
+    assert_equal model::LOOK_PATHS_MAX, sent.size
+    assert_equal 30, model.look_paths(data, limit: nil)['linux']['settings'].size
+    js = File.read(File.expand_path('../../public/break_escape/js/minigames/network-view/cli-gen/local-look.js', __dir__))
+    assert_includes js, "const MAX_PATHS = #{model::LOOK_PATHS_MAX};"
+  end
+
   def test_a_mission_with_no_planted_look_has_no_look_paths
     plain = pc('id' => 'a', 'system' => 'linux')
     before = Rows.new.pc(plain)

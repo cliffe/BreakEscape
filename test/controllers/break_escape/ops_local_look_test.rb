@@ -56,6 +56,8 @@ module BreakEscape
         object(rooms, 'bay_pc')['services'] = [local_service([card_weaknesses.first.merge('id' => 'bay_rule')])]
         object(rooms, 'hot_desk')['services'] = [local_service([card_weaknesses.first.merge('id' => 'hot_rule')])]
       end
+      object(rooms, 'desk_a')['offWhen'] = { 'desk_a_off' => true } if @can_go_off
+      data['globalVariables'] = (data['globalVariables'] || {}).merge('desk_a_off' => false) if @can_go_off
       if @fixed
         card = object(rooms, 'desk_a')['services'].first['weaknesses'].first
         card['fixedIf'] = { 'desk_rule_fixed' => true }
@@ -312,6 +314,29 @@ module BreakEscape
       assert_not_found_like_unknown('desk_a', 'locked')
       b_logout('desk_a')
       assert_not_found_like_unknown('desk_a', 'signed out')
+    end
+
+    test 'a PC that is off answers as unknown to a look, a confirm and a use, and works again when it is on' do
+      @can_go_off = true
+      build
+      olu_in('desk_a')
+      take_card
+      assert_equal [SUDO, PERMS, CRON].sort, ids(look('desk_a'))
+      power = lambda do |off|
+        state = @game.reload.player_state.deep_dup
+        state['globalVariables'] = (state['globalVariables'] || {}).merge('desk_a_off' => off)
+        @game.update!(player_state: state)
+      end
+      power.call(true)
+      assert_not_found_like_unknown('desk_a', 'off')
+      before = ops_part
+      confirm(SUDO, pc: 'desk_a')
+      refute response.successful?, response.body
+      use(SUDO, pc: 'desk_a')
+      refute response.successful?, response.body
+      assert_equal before, ops_part
+      power.call(false)
+      assert_equal [SUDO, PERMS, CRON].sort, ids(look('desk_a'))
     end
 
     test 'a relay session is not enough to look' do
