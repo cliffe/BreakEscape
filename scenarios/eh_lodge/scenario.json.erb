@@ -347,18 +347,19 @@
       "summary": "Laptop: extra hacking tools.",
       "icon": "role_hacker",
       "items": [
-        { "type": "entropy_drive_case1", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
+        { "type": "usb", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
           "observations": "Clips between a keyboard and its computer and catches what's typed. You can take it back later." },
-        { "type": "entropy_drive_case1", "id": "lodge_keylogger_b", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
+        { "type": "usb", "id": "lodge_keylogger_b", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
           "observations": "Clips between a keyboard and its computer and catches what's typed. You can take it back later." },
-        { "type": "pc", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
+        { "type": "drop_box", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
           "observations": "Plug it into a network socket and it lets your laptop in." },
         { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
         { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
         { "type": "rogue_ap", "id": "lodge_rogue_ap", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false, "onePerType": true,
           "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant in the bar, the library or the hall, then set it up from its console.",
           "hideable": { "rooms": ["lodge_bar", "lodge_library", "lodge_hall"], "spots": "plants", "device": "planted_rogue_ap",
-            "overlay": { "sprite": "rogue_ap_tucked" }, "confirm": "Hide the pocket access point in this plant?", "retrievable": true, "roomGlobal": "ap_room" } }
+            "overlay": { "sprite": "rogue_ap_tucked" }, "confirm": "Hide the pocket access point in this plant?", "retrievable": true, "roomGlobal": "ap_room",
+            "onHidden": [ { "type": "hint", "title": "", "message": "Access point hidden. Watch for who joins it.", "condition": "globalVars.pq_last_bell !== true" } ] } }
       ]
     },
     {
@@ -3050,7 +3051,7 @@
               "giveRequires": { "anyOf": [ { "serverGlobal": "pq_ded_l_barman_handed" }, { "serverGlobal": "tech_cover_story_held" } ] },
               "observations": "The little plug Saltgate's engineer left on Kwame's till. Clips between a keyboard and its computer and catches what's typed. You can take it back later."
             },
-            { "type": "pc", "id": "lodge_kwame_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
+            { "type": "drop_box", "id": "lodge_kwame_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
               "_why": "Kwame's errand reward for every role but The Hacker, who starts with kit_dropbox (ded_l_barman.ink kwame_hand_over checks player_role).",
               "giveRequires": { "serverGlobal": "pq_ded_l_barman_handed" },
               "observations": "Plug it into a network socket and it lets your laptop in." },
@@ -3571,7 +3572,7 @@
               "type": "hint",
               "condition": "globalVars.pq_last_bell !== true",
               "title": "Keylogger fitted",
-              "message": "It will record each sign-in on this PC. Tap the lead to take it back."
+              "message": "Anything it catches will be in Catches on your laptop."
             },
             {
               "type": "hint",
@@ -3589,6 +3590,7 @@
           "takeable": false,
           "position": { "x": 4.53, "y": 3.1875, "elevation": 20 },
           "observations": "An old PC at the end of the counter, the guests' feed page still open on it.",
+          "sprite": "pc3",
           "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
           "minigameData": {}
         },
@@ -4869,7 +4871,7 @@
               "type": "hint",
               "condition": "globalVars.pq_last_bell !== true",
               "title": "Keylogger fitted",
-              "message": "It will record each sign-in on this PC. Tap the lead to take it back."
+              "message": "Anything it catches will be in Catches on your laptop."
             },
             {
               "type": "hint",
@@ -5762,7 +5764,8 @@
             { "type": "rogue_ap", "id": "lodge_rogue_ap", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false, "onePerType": true,
               "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant in the bar, the library or the hall, then set it up from its console.",
               "hideable": { "rooms": ["lodge_bar", "lodge_library", "lodge_hall"], "spots": "plants", "device": "planted_rogue_ap",
-                "overlay": { "sprite": "rogue_ap_tucked" }, "confirm": "Hide the pocket access point in this plant?", "retrievable": true, "roomGlobal": "ap_room" } },
+                "overlay": { "sprite": "rogue_ap_tucked" }, "confirm": "Hide the pocket access point in this plant?", "retrievable": true, "roomGlobal": "ap_room",
+                "onHidden": [ { "type": "hint", "title": "", "message": "Access point hidden. Watch for who joins it.", "condition": "globalVars.pq_last_bell !== true" } ] } },
             {
               "type": "relic_bottle_ship",
               "id": "relic_bottle_ship",
