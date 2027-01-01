@@ -1218,7 +1218,7 @@ v_objs = {
                  'lockedHint' => 'A four-digit PIN. People write their codes down near where they sleep. Rhys is in 16.' })
       .merge('position' => { 'x' => 14.75, 'y' => 2.3, 'elevation' => 16 }),
     # Kits: the technician's use. Clip a keylogger on the guest PC's keyboard lead; once Samira signs in for you (her
-    # ink), the keylogger shows what she typed.
+    # ink), her sign-in goes into the capture log (her captureProof and catch row, with the lounge NPCs).
     v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_bug', 'name' => 'Guest PC keyboard lead', 'sprite' => 'cable', 'takeable' => false,
                 'observations' => "The guest PC's keyboard lead, running down behind the desk. A keylogger plugged in here would record what's typed on this PC.",
                 'observationVariants' => [{ 'condition' => 'globalVars.v_samira_mail_bugged === true',
@@ -1233,30 +1233,6 @@ v_objs = {
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'v_samira_mail_bugged', 'value' => true },
                                         { 'type' => 'hint', 'title' => 'Keylogger', 'message' => 'It will catch the next password typed on this PC.' }] }, 5.2, 3.4),
-    # What it caught is given as an item with the note in its contents, never written on this object: the server sends
-    # an object's text, variants and unlocked contents with the room, but a given item's contents only once it is held.
-    v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_capture', 'name' => 'Your keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
-                'revealOnGlobal' => 'v_samira_mail_captured',
-                'observations' => 'Your keylogger, on the guest PC lead. It has caught a sign-in.',
-                # After a take-back what it caught stays readable here.
-                'observationVariants' => [{ 'condition' => 'globalVars.v_samira_mail_bugged !== true',
-                                            'value' => 'Where your keylogger was. What it caught is still yours to read.' },
-                                          { 'condition' => 'globalVars.v_samira_mail_log_taken === true',
-                                            'value' => 'Your keylogger, still on the lead. You have a copy of what it caught.' }],
-                'triggerOnInteract' => [
-                  { 'type' => 'give_item', 'condition' => '!globalVars.v_samira_mail_log_taken',
-                    'item' => { 'type' => 'safe', 'id' => 'samira_mail_log', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
-                                'takeable' => true, 'locked' => false, 'hasContents' => true,
-                                # Marked as taken only once it is in the bag, so a refused or failed give can be tried again.
-                                'onPickup' => { 'setVariable' => { 'v_samira_mail_log_taken' => true } },
-                                'observations' => 'A copy of what your keylogger caught on the guest PC.',
-                                'contents' => [{ 'type' => 'notes', 'id' => 'samira_mail_catch', 'name' => 'Caught by your keylogger',
-                                                 'takeable' => false, 'readable' => true, 'noticeStyle' => 'paper',
-                                                 'observations' => 'What your keylogger caught on the guest PC.',
-                                                 'text' => "Typed on the guest PC.\nUser name: samira\nPassword: #{v_samira_mail}" }] } },
-                  { 'type' => 'hint', 'condition' => 'globalVars.v_samira_mail_log_taken === true', 'title' => 'Keylogger',
-                    'message' => 'You already have a copy of what it caught.' }
-                ] }, 6.4, 3.6),
     v_box.call('pc', 'grace_laptop', 'Lounge laptop', 'laptop1', 13.6, 3.1, "Grace's laptop, left on, password locked. Your own laptop could try it over the hotel Wi-Fi. No keyboard lead to clip onto. Her sample chest may say more.",
                [v_mark_note.call('grace', "Grace's lab account")],
                v_target.call('grace', 'lounge-laptop-2', [
@@ -1584,7 +1560,17 @@ end
       "chatBackground": [ { "x": [0, 0.5], "image": "assets/backgrounds/rooms/eh02_low_season_lounge_left.png" }, { "x": [0.5, 1], "image": "assets/backgrounds/rooms/eh02_low_season_lounge_right.png" } ],
       "connections": { "east": "lobby", "west": "kitchen" },
       "npcs": [
-        <%= v_guest.call('samira', 'Samira Haddad', 'samira_haddad', 4, 4, v_rewards['samira']) %>,
+        <%# Keylogger: her sign-in on the guest PC (her ink, only while one is on the lead) is a real capture. Any keylogger %>
+        <%# the player can hold proves it; the server takes the password from her creds. A take-back keeps it (the latch). %>
+        <%= v_guest.call('samira', 'Samira Haddad', 'samira_haddad', 4, 4, v_rewards['samira'],
+                         fields: { 'captureProof' => %w[v_role_logger_a v_role_logger_b v_hk_logger].map { |k| { 'planted' => k, 'on' => 'samira_mail_bug' } } },
+                         rows: [{ 'eventPattern' => 'global_variable_changed:v_samira_mail_captured', 'condition' => 'value === true',
+                                  'onceOnly' => true, 'cooldown' => 0,
+                                  'addCapture' => { 'targetId' => 'samira_mail', 'kind' => 'credential', 'address' => 'samira',
+                                                    'host' => 'Guest PC, Guest Lounge',
+                                                    'note' => 'Typed on the guest PC while your keylogger was on the lead.' },
+                                  'actions' => [{ 'type' => 'hint', 'openCapture' => 'samira_mail', 'title' => 'Keylogger: login caught',
+                                                  'message' => "Samira's sign-in is in your capture log." }] }]) %>,
         <%# Rogue AP: Rhys goes online on his tablet; the caught sign-in is the one he reuses on his camera (the server takes it from his creds). %>
         <%= v_guest.call('rhys', 'Rhys Morgan', 'rhys_morgan', 8, 6, v_rewards['rhys'], fields: v_online.call('lounge', 56),
                          rows: v_online_stop.call('lounge') + [v_ap_catch.call('rhys_tablet', 'lounge', 'v_rhys_caught',
