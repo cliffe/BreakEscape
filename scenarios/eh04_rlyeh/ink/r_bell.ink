@@ -198,7 +198,7 @@ If Marcus is one of them, I'll have held it up to the Door for him. Alone, on th
 === doing_yes ===
 #set_global:bell_doing_yes:true
 ~ bell_doing_yes = true
-Dr Marcus Bell: Wonderful. Take your time on the steps. They're slippery.
+Dr Marcus Bell: Wonderful. Take your time on the steps. They're slippery. #unlock_task:r_favour_bell
 -> hub.topics
 
 === change_mind ===
@@ -289,9 +289,9 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
 // The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
 === bell_gift ===
 { r_role_examiner or r_role_private_eye:
-    Dr Marcus Bell: You've a kit. Have my flask. It's good brandy. #give_item:drink_can_flask:drink_can_flask
+    Dr Marcus Bell: You've a kit. Have my flask. It's good brandy. #give_item:drink_can_flask:drink_can_flask #complete_task:r_favour_bell
 - else:
-    Dr Marcus Bell: The brush and powder. Take it, please. #give_item:fingerprint_kit:bell_prints
+    Dr Marcus Bell: The brush and powder. Take it, please. #give_item:fingerprint_kit:bell_prints #complete_task:r_favour_bell
 }
 ~ bell_gift_taken = true
 ->->

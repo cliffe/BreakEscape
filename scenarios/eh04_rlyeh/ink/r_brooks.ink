@@ -171,7 +171,7 @@ If Aaliyah's one of them, that goes on the engine and the ship loses its power t
 === doing_yes ===
 #set_global:brooks_doing_yes:true
 ~ brooks_doing_yes = true
-Aaliyah Brooks: Ta. It's the box with the green light. Can't miss it.
+Aaliyah Brooks: Ta. It's the box with the green light. Can't miss it. #unlock_task:r_favour_brooks
 -> hub.topics
 
 === change_mind ===
@@ -260,9 +260,9 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
 // The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
 === brooks_gift ===
 { r_role_examiner:
-    Aaliyah Brooks: You've got one. Have the first-aid kit instead. #give_item:first_aid_kit:brooks_first_aid
+    Aaliyah Brooks: You've got one. Have the first-aid kit instead. #give_item:first_aid_kit:brooks_first_aid #complete_task:r_favour_brooks
 - else:
-    Aaliyah Brooks: Here, my PIN cracker. Keep it. #give_item:pin-cracker:brooks_pin_cracker
+    Aaliyah Brooks: Here, my PIN cracker. Keep it. #give_item:pin-cracker:brooks_pin_cracker #complete_task:r_favour_brooks
 }
 ~ brooks_gift_taken = true
 ->->

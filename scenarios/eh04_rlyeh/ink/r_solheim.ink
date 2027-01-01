@@ -199,7 +199,7 @@ If Ingrid's one of them, that goes on the wheel and the Orme can't leave the bas
 === doing_yes ===
 #set_global:solheim_doing_yes:true
 ~ solheim_doing_yes = true
-Ingrid Solheim: Good. She won't listen if it comes from me.
+Ingrid Solheim: Good. She won't listen if it comes from me. #unlock_task:r_favour_solheim
 -> hub.topics
 
 === change_mind ===
@@ -290,13 +290,13 @@ Ingrid Solheim: Let me see. #quest:solheim
 // The "given" marks come after each give line, so a chat closed mid-speech can still be given the rest.
 === solheim_gift ===
 { r_role_technician:
-    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos
+    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos #complete_task:r_favour_solheim
 - else:
     { not solheim_box_given:
         Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
         ~ solheim_box_given = true
     }
-    Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:capture_log
+    Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:capture_log #complete_task:r_favour_solheim
 }
 ~ solheim_gift_taken = true
 ->->

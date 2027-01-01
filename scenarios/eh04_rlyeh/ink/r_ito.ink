@@ -154,7 +154,7 @@ If Jun's one of them, that goes on the foghorn and calls them out of the water. 
 === doing_yes ===
 #set_global:ito_doing_yes:true
 ~ ito_doing_yes = true
-Jun Ito: Thank you. The set's on the bridge. They call every few minutes.
+Jun Ito: Thank you. The set's on the bridge. They call every few minutes. #unlock_task:r_favour_ito
 -> hub.topics
 
 === change_mind ===
@@ -268,7 +268,7 @@ Jun Ito: Oh, can I see? #quest:ito
 // FB4 gift, every role: the last of the ship's cake.
 // The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
 === ito_gift ===
-Jun Ito: Here's the last of the cake. Eat it if you get hurt. #give_item:cake1:ito_cake
+Jun Ito: Here's the last of the cake. Eat it if you get hurt. #give_item:cake1:ito_cake #complete_task:r_favour_ito
 ~ ito_gift_taken = true
 ->->
 

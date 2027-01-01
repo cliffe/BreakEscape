@@ -170,7 +170,7 @@ If Hamid's one of them, that hangs on the rail and shows them where to climb abo
 === doing_yes ===
 #set_global:karimi_doing_yes:true
 ~ karimi_doing_yes = true
-Hamid Karimi: Watch the basin. Shout if anything comes up.
+Hamid Karimi: Watch the basin. Shout if anything comes up. #unlock_task:r_favour_karimi
 -> hub.topics
 
 === change_mind ===
@@ -288,9 +288,9 @@ Hamid Karimi: Show me. #quest:karimi
 === karimi_gift ===
 // One give tag for both pays: the item's type and id are karimi_pay either way.
 { r_favour_mythos:
-    Hamid Karimi: There you go. 1,400 Mythos tokens, all yours. #give_item:karimi_pay:karimi_pay
+    Hamid Karimi: There you go. 1,400 Mythos tokens, all yours. #give_item:karimi_pay:karimi_pay #complete_task:r_favour_karimi
 - else:
-    Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay
+    Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay #complete_task:r_favour_karimi
 }
 ~ karimi_gift_taken = true
 ->->
