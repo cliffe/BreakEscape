@@ -71,7 +71,7 @@ function rng(seed) {
  * One fight. policy: 'mash' | 'average' | 'good'; style: 'brawler' | 'guarded' | 'slugger'.
  * dial: 'story' | 'standard' | 'hard'. Returns { timeMs, lost, ko, guardsRaised, counters, guardBreaks, swingsLanded }.
  */
-export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 90000, npcHP = 100, npcDamage = 10, scenarioCombat = {} }) {
+export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 90000, npcHP = 100, npcDamage = 10, scenarioCombat = {}, trace = null, attackCooldown = 2000 }) {
   const npcId = `foe${seed}`;
   const scene = makeScene();
   const combat = new NPCCombat(scene);
@@ -80,7 +80,7 @@ export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 9000
   const preset = COMBAT_CONFIG.fightDifficulty[dial];
   let hp = npcHP;
   let lost = 0;
-  const state = { isHostile: true, isKO: false, attackRange: 40, attackCooldown: 2000, attackDamage: Math.round(npcDamage * preset.damage),
+  const state = { isHostile: true, isKO: false, attackRange: 40, attackCooldown, attackDamage: Math.round(npcDamage * preset.damage),
     bystander: false, poiseScale: preset.poise, reactivityScale: preset.guardReactivity, glanceScales: preset.glanceScales,
     dialOpenAfterSwingMs: preset.openAfterSwingMs, cleaveShare: preset.cleaveShare };
   const hostileCfg = { fightStyle: style };
@@ -105,7 +105,8 @@ export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 9000
 
   const coin = rng(seed * 7919 + 13);
   let step = -1;              // last combo step thrown
-  let readyAt = 0;            // next press allowed (the last punch's recovery)
+  // A person does not press like a metronome: the first press comes 0 to 1.5 s in, and each later one 0 to 150 ms late
+  let readyAt = Math.floor(coin() * 30) * STEP_MS;
   let lastThrowAt = -Infinity;
   let carryOpen = false;      // the combo began on an open foe: its later punches are open too
   let dodging = false;
@@ -120,8 +121,10 @@ export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 9000
     if (next === 0) carryOpen = openNow;
     const open = openNow || carryOpen;
     step = next; lastThrowAt = now;
-    readyAt = now + COMBAT_CONFIG.interactionModes[kind].cooldown;
+    readyAt = now + COMBAT_CONFIG.interactionModes[kind].cooldown + Math.floor(coin() * 4) * STEP_MS;
+    const hpBefore = hp;
     if (sprite.x === 100) pc.applyDamage({ id: npcId, sprite }, COMBAT_CONFIG.interactionModes[kind].damage, kind, { open });
+    trace?.push(`${now} ${kind}${sprite.x === 100 ? '' : ' (out of reach)'} open=${open} rec=${combat.attacks.get(npcId)?.phase ?? '-'} dmg=${hpBefore - hp} guard=${combat.isGuarding(npcId)}`);
     return kind;
   };
   const nextKind = (now) => COMBO[(step < 0 || step >= 2 || now - (lastThrowAt + 500) > 700) ? 0 : step + 1];
@@ -149,7 +152,8 @@ export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 9000
         if (open) throwPunch(now);
       }
     }
-    combat.attemptAttack(npcId, sprite);
+    const lostBefore = lost;
+    if (combat.attemptAttack(npcId, sprite)) trace?.push(`${now} NPC starts ${combat.attacks.get(npcId)?.kind}`);
     // The swing animation finishes SWING_ANIM_MS after it starts
     const r = combat.attacks.get(npcId);
     if (r?.phase === 'swing' && r.swingStartedAt != null && now - r.swingStartedAt >= SWING_ANIM_MS) {
@@ -157,6 +161,7 @@ export function fight({ policy, style, seed = 1, dial = 'standard', maxMs = 9000
       sprite.complete(key);
     }
     scene.tick(STEP_MS);
+    if (lost > lostBefore) trace?.push(`${scene.time.now} player hit for ${lost - lostBefore}`);
   }
   if (combat.outcomesFor) swingsLanded = combat.outcomesFor(npcId).landed - before;
   const ev = combat.eventsFor(npcId);
