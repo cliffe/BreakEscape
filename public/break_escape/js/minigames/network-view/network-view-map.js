@@ -36,7 +36,7 @@ import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
 import { ofKind } from './attack-fit.js';
-import { everyAttack } from './hail-mary.js';
+import { allHeldTried } from './hail-mary.js';
 import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
@@ -505,12 +505,7 @@ export class MapRenderer extends PanelsRenderer {
 
     /** Whether every held attack listed for this finding has been tried on it without fitting. */
     allTried(row, f) {
-        const failed = this.scene?.failed?.get(f.id);
-        if (!failed) return false;
-        const held = techniqueList(this.view);
-        const ids = everyAttack(this.view, row, f, this.scene?.kindShown)
-            .filter(id => held.find(t => t.id === id)?.itemId);
-        return ids.length > 0 && ids.every(id => failed.has(id));
+        return allHeldTried(this.view, row, f, this.scene?.failed, this.scene?.kindShown);
     }
 
     /** The status a screen reader hears: outside the redrawn markup, so it is always on the page. */
