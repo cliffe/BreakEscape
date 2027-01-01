@@ -478,3 +478,74 @@ test('a found account whose unlockedBy the client can set draws a best-effort ga
   assert.match(w[0], /^⚠️.*accounts\[jed_pc\].*the client can set 'acct_jed_pc'/);
   assert.equal(issues.filter((s) => s.startsWith('❌')).length, 0);
 });
+
+// SE-A: replies.onMiss (ValidateSocial::Mail.target_on_miss)
+test('replies.onMiss: a good one passes; each bad shape is named', { skip }, () => {
+  const good = { habit: 'ask', line: 'Who is this?', setGlobal: 'sr_missed' };
+  const om = (over) => ({ replies: { onMiss: { ...good, ...over } } });
+  const landed = { outcome: { setGlobal: { sr_landed: true } } };
+  const cases = [
+    ['good', om({}), null],
+    ['unknown habit', om({ habit: 'shrug' }), /habit "shrug" is not one of/],
+    ['missing line', { replies: { onMiss: { habit: 'ask' } } }, /has habit ask but no line/],
+    ['empty line in a list', om({ line: ['Hello?', '  '] }), /line\[1\] is empty/],
+    ['line with ignore', om({ habit: 'ignore' }), /habit ignore sends no reply; remove the line/],
+    ['undeclared setGlobal', om({ setGlobal: 'sr_nowhere' }), /'sr_nowhere'.*is not declared in globalVariables/],
+    ['landed global', om({ setGlobal: 'sr_landed' }), /'sr_landed' is also a landed global/],
+    ['server-owned', om({ setGlobal: 'se_captures' }), /'se_captures' is server-owned/],
+    ['unknown key', om({ delay: 3 }), /unknown key 'delay'/],
+    ['with character', { ...om({}), character: 'x' }, /set on a target with a character/],
+    ['with serverJudge', { ...om({}), serverJudge: true }, /set on a serverJudge target/],
+  ];
+  const targets = cases.map(([, t]) => ({ ...t }));
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
+    require 'json'
+    targets = JSON.parse(${JSON.stringify(JSON.stringify(targets))})
+    landed = JSON.parse(${JSON.stringify(JSON.stringify(landed))})
+    json = { 'globalVariables' => { 'sr_missed' => false, 'sr_landed' => false, 'se_captures' => [] }, 'social' => {} }
+    ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'])
+    puts JSON.generate(targets.map { |t| ValidateSocial::Mail.target_on_miss(ctx, t, [t, landed], 't') })`;
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout.trim().split('\n').pop());
+  cases.forEach(([name, , expected], i) => {
+    if (!expected) return assert.deepEqual(out[i], [], name);
+    assert.equal(out[i].length, 1, `${name}: ${out[i].join('\n')}`);
+    assert.match(out[i][0], /^❌/, name);
+    assert.match(out[i][0], expected, name);
+  });
+});
+
+// SE-B: nearThreshold and replies.missWeakPage (ValidateSocial::Mail.target_near_threshold)
+test('nearThreshold: a good band passes; each bad shape is named', { skip }, () => {
+  const pages = [{ id: 'p1', targets: { t: { linkThreshold: 60 } } }, { id: 'p2', targets: { t: { linkThreshold: 70 } } }];
+  const cases = [
+    ['good', { nearThreshold: 45, requiredFactors: ['linkCredible'], replies: { missWeakPage: 'Nearly.' } }, pages, null],
+    ['no band, no reply', {}, pages, null],
+    ['not a number', { nearThreshold: '45', requiredFactors: ['linkCredible'] }, pages, /nearThreshold must be a number/],
+    ['at linkThreshold', { nearThreshold: 60, requiredFactors: ['linkCredible'] }, pages, /60 is not under landingPages\[p1\]\.targets\.t\.linkThreshold 60/],
+    ['nothing to compare', { nearThreshold: 45, requiredFactors: ['linkCredible'] }, [{ id: 'p3', targets: { other: { linkThreshold: 60 } } }], /no linkThreshold to compare with/],
+    ['with character', { nearThreshold: 45, requiredFactors: ['linkCredible'], character: 'x' }, pages, /set on a target with a character/],
+    ['with serverJudge', { nearThreshold: 45, requiredFactors: ['linkCredible'], serverJudge: true }, pages, /set on a serverJudge target/],
+    ['link not required', { nearThreshold: 45, requiredFactors: ['senderTrust'] }, pages, /needs linkCredible in requiredFactors/],
+    ['reply without band', { replies: { missWeakPage: 'Nearly.' } }, pages, /missWeakPage is set but the target has no nearThreshold/],
+  ];
+  const input = cases.map(([, t, p]) => [{ id: 't', ...t }, p]);
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
+    require 'json'
+    input = JSON.parse(${JSON.stringify(JSON.stringify(input))})
+    puts JSON.generate(input.map { |t, pages|
+      json = { 'globalVariables' => {}, 'social' => { 'landingPages' => pages } }
+      ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'])
+      ValidateSocial::Mail.target_near_threshold(ctx, t, 't')
+    })`;
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout.trim().split('\n').pop());
+  cases.forEach(([name, , , expected], i) => {
+    if (!expected) return assert.deepEqual(out[i], [], name);
+    assert.equal(out[i].length, 1, `${name}: ${out[i].join('\n')}`);
+    assert.match(out[i][0], /^❌/, name);
+    assert.match(out[i][0], expected, name);
+  });
+});

@@ -7980,6 +7980,17 @@
     "victoria_sterling"
    ]
   },
+  "test_mail_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "dana",
+    "eli",
+    "fay",
+    "gus",
+    "hana"
+   ]
+  },
   "test_missing_knot": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -9874,6 +9885,14 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_se_reactions": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "priya",
+    "tom"
    ]
   },
   "test_seat_laptop": {
