@@ -1301,10 +1301,8 @@ export function handleObjectInteraction(sprite) {
         if (account && !held()) {
             const data = sprite.scenarioData;
             Promise.resolve(window.keyring?.refresh?.()).then(() => {
-                if (held()) {
-                    applyActions(data.triggerOnInteract, { source: 'object_interact', objectId: data.id || null, objectData: data });
-                    return;
-                }
+                // Held after all: take the tap again from the top, so the lock and item checks below still apply.
+                if (held()) return handleObjectInteraction(sprite);
                 const line = data.requiresAccountPasswordHint || "You don't have the password for this.";
                 window.gameAlert?.(line, 'info', '', hintToastMs(line), { whole: true });
             });
