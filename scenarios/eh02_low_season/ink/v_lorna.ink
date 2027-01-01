@@ -121,56 +121,70 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
     Lorna Petrie: Shout if you need anything.
     -> hub
 
+// A reopened chat lands here (the game reopens at the knot of the waiting choices) and opens with one line that is
+// true now. Returns inside a talk come in by hub.checks(false), with no line of their own.
 === hub ===
+-> checks(true)
+
+= checks(reopened)
 { pq_v_lorna_beaten and not lorna_beaten_seen: -> after_beaten }
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
 { pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen: -> after_found_out }
+// A weather line said now is the one line for this return.
+~ temp rain_before = v_lorna_rain_said
+~ temp squall_before = v_lorna_squall_said
 -> weather ->
+~ temp weather_said = rain_before != v_lorna_rain_said or squall_before != v_lorna_squall_said
 { pq_v_lorna_handed and not lorna_done() and not lorna_cleared_seen: -> after_cleared }
 { pq_v_lorna_handed and not lorna_done() and v_sq_lorna_yes and not lorna_reward_got and not lorna_reward_told: -> reward_again }
-{ pq_v_lorna_lost and not lorna_lost_seen and not lorna_done(): -> after_lost -> }
+{ pq_v_lorna_lost and not lorna_lost_seen and not lorna_done():
+    -> after_lost ->
+    -> topics
+}
 { not v_lorna_saw_ko and others_down() and not lorna_done(): -> saw_ko }
-// Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once she has been
-// fought or accused, or has beaten the player.
+// Return line after a goodbye or a reopen (after the event jumps above, which set back = 0).
 {
-- back == 2:
-    ~ back = 0
-    { lorna_done():
-        Lorna Petrie: What now?
-    - else:
-        {
-        - pq_v_lorna_lost:
-            Lorna Petrie: Stay that side of the desk. What is it?
-        - v_sq_grace_fixed and not lorna_list_fixed_said:
-            ~ lorna_list_fixed_said = true
-            ~ lorna_list_said = true
-            Lorna Petrie: Grace says no more bottles in the rooms till her results are back. I've stopped them.
-        - v_sq_grace_done and not v_sq_grace_fixed and not lorna_list_said:
-            ~ lorna_list_said = true
-            Lorna Petrie: Did that water list get to Grace? She said she needed it tonight.
-        - pq_v_lorna_handed:
-            Lorna Petrie: It's locked in the back, thanks to you.
-        - pq_v_lorna_wants != "":
-            Lorna Petrie: Has it turned up yet?
-        - else:
-            Lorna Petrie: {&You're back. Need something?|Need anything from the desk?|Yes?}
-        }
-    }
 - back == 1:
     ~ back = 2
-- else:
-    { lorna_done():
-        Lorna Petrie: What now?
-    }
+- weather_said:
+    ~ back = 0
+- back == 2 or reopened:
+    ~ back = 0
+    -> status ->
 }
 -> topics
+
+// One line that is true now. Nothing friendly once she has been fought or accused, or has beaten the player.
+= status
+{
+- lorna_done():
+    Lorna Petrie: What now?
+- pq_v_lorna_lost:
+    Lorna Petrie: Stay that side of the desk. What is it?
+- v_sq_grace_fixed and not lorna_list_fixed_said:
+    ~ lorna_list_fixed_said = true
+    ~ lorna_list_said = true
+    Lorna Petrie: Grace says no more bottles in the rooms till her results are back. I've stopped them.
+- v_sq_grace_done and not v_sq_grace_fixed and not lorna_list_said:
+    ~ lorna_list_said = true
+    Lorna Petrie: Did that water list get to Grace? She said she needed it tonight.
+- pq_v_lorna_handed:
+    Lorna Petrie: {&You're back. Need something?|Need anything from the desk?|Yes?}
+- pq_v_lorna_ready:
+    Lorna Petrie: Is that my {relic_name()} you've got there?
+- pq_v_lorna_wants != "":
+    Lorna Petrie: Has it turned up yet?
+- else:
+    Lorna Petrie: {&You're back. Need something?|Need anything from the desk?|Yes?}
+}
+->->
 
 = topics
 * {pq_v_lorna_beaten and not lorna_beaten_seen} [It's over, Lorna. #kind:accuse] -> after_beaten
 * {pq_v_lorna_wronged and not lorna_wronged_seen} [I got it wrong. I'm sorry. #kind:say] -> after_wronged
 * {pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen} [I know what you are now. #kind:accuse] -> after_found_out
 // Ask about, the relic slot, the story mark, her one guest choice, the exit.
-+ {not lorna_done()} [Ask about... #kind:ask #ask_about] -> hub
++ {not lorna_done()} [Ask about... #kind:ask #ask_about] -> hub.checks(false)
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
 + {pq_v_lorna_handed and not lorna_done() and v_sq_lorna_yes and not lorna_reward_got} [You said you owed me something? #kind:ask]
     -> lorna_gift ->

@@ -142,8 +142,7 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
     Colin Thwaite: Come back for another go?
 - pq_v_colin_handed:
     Colin Thwaite: {&Still about, then?|Oh, it's you.|Go on, what is it?}
-- pq_v_colin_ready and v_sq_colin_yes and not favour_done():
-    Colin Thwaite: Zadok's still in the kitchen. Tell him first, then I'll have it.
+// Keepsake held and Zadok still in: the hand-in choice says the nudge, so the status does not.
 - pq_v_colin_ready:
     Colin Thwaite: Is that my {relic_name()} you've got there?
 - v_sq_colin_yes and not favour_done():

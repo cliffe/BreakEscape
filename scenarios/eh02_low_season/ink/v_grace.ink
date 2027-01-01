@@ -96,58 +96,60 @@ VAR pq_v_lorna_wronged = false
 {pq_v_grace_revealed: -> found_out}
 {pq_v_grace_lost and not grace_lost_seen: -> hub}
 {not grace_met: -> first_meeting}
-// After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
-{back == 0:
-    {
-    - pq_v_grace_lost:
-        Grace Adeyemi: Stay where you are. What do you want?
-    - pq_v_grace_handed:
-        Grace Adeyemi: Hello; it's safely packed, thank you.
-    - pq_v_grace_wants != "":
-        Grace Adeyemi: Any luck?
-    - else:
-        Grace Adeyemi: Can I help?
-    }
-}
+// The hub says the opening line (a reload starts here).
 -> hub
 
 === first_meeting ===
 ~ grace_met = true
 Grace Adeyemi: That chair's free. This one isn't, and nor is the laptop. #delivery: dry, not unfriendly
 Grace Adeyemi: Grace. I'm working, but I can spare a minute.
--> hub
+-> hub.checks(false)
 
 // A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
+// A reopen opens with one line that is true now; returns inside a talk come in by hub.checks(false), with no line.
 === hub ===
+-> checks(true)
+
+= checks(reopened)
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {speech_owed(): -> handed_over}
 {pq_v_grace_revealed: -> found_out}
 {pq_v_grace_lost and not grace_lost_seen: -> after_lost}
 {pq_v_grace_handed and grace_earned() and not grace_reward_got and not grace_reward_told: -> reward_again}
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
-// Return line after a goodbye. Plain once she has beaten the player.
+// Return line after a goodbye or a reopen.
 {
-- back == 2:
-    ~ back = 0
-    {pq_v_grace_lost:
-        Grace Adeyemi: Stay where you are. What do you want?
-    - else:
-        {pq_v_grace_wants != "" and not pq_v_grace_handed:
-            Grace Adeyemi: Have you found it?
-        - else:
-            Grace Adeyemi: {&Oh, hello again.|Did you need me?|Go ahead.}
-        }
-    }
 - back == 1:
     ~ back = 2
+- back == 2 or reopened:
+    ~ back = 0
+    -> status ->
 }
 -> topics
+
+// One line that is true now. Plain once she has beaten the player.
+= status
+{
+- pq_v_grace_lost:
+    Grace Adeyemi: Stay where you are. What do you want?
+- pq_v_grace_handed:
+    Grace Adeyemi: {&Oh, hello again.|Did you need me?|Go ahead.}
+- pq_v_grace_ready:
+    Grace Adeyemi: Is that my {relic_name()} you've got there?
+- v_sq_grace_yes and not grace_earned():
+    Grace Adeyemi: Have you asked Lorna for the water list yet?
+- pq_v_grace_wants != "":
+    Grace Adeyemi: Have you found it?
+- else:
+    Grace Adeyemi: {&Oh, hello again.|Did you need me?|Go ahead.}
+}
+->->
 
 // Ask about first, then the relic slot (ask, then hand-in once held, then gone), the story mark,
 // her once-only choice, the exit.
 = topics
 + [Ask about... #kind:ask #ask_about]
-    -> hub
+    -> hub.checks(false)
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
 + {pq_v_grace_handed and grace_earned() and not grace_reward_got} [You said you had something for me? #kind:ask]
     -> grace_gift ->
@@ -166,7 +168,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
     ~ v_sq_grace_yes = true
     ~ v_sq_grace_no = false
     Grace Adeyemi: Thank you. She's at the desk most of the night. #unlock_task:v_favour_grace
-    -> hub
+    -> hub.checks(false)
 + {pq_v_grace_wants != "" and not pq_v_grace_handed and pq_v_grace_ready and not pq_v_grace_lost} [I found your {relic_name()}. #kind:show]
     -> hand_in
 * [{tc_mark_v_grace: About your notes on the water|About something you found} #kind:show #needs:tc_mark_v_grace]
@@ -186,17 +188,17 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 ~ grace_met = true
 ~ grace_lost_seen = true
 Grace Adeyemi: I'd rather you didn't try that again.
--> hub
+-> hub.checks(false)
 
 // Review C2: the hotel's bottled water and the crates only.
 === job ===
 Grace Adeyemi: The hotel's bottled water; I test what's in the crates. #delivery: precise
--> hub
+-> hub.checks(false)
 
 // The story mark (data minimisation). True whatever her role.
 === mark_talk ===
 Grace Adeyemi: I need to know which rooms drink the bottled water, or the study's useless.
--> hub
+-> hub.checks(false)
 
 // The relic request: one line per clue id she can be dealt. #quest_ask:v_grace waits for the server.
 === relic_ask ===
@@ -213,7 +215,7 @@ Grace Adeyemi: There is one thing. #quest_ask:v_grace
 - else: Grace Adeyemi: Not just now; ask me later.
 }
 -> relic_where ->
--> hub
+-> hub.checks(false)
 
 // Her favour: the ask once, then the player's own thought of the risk, then yes or no. A return after a cut
 // ask skips straight to the risk. The same words whoever is dealt.
@@ -231,7 +233,7 @@ If Grace is one of them, Lorna's list tells her every room that drank the water,
 + [No. That list stays with Lorna. #kind:say]
     ~ v_sq_grace_no = true
     Grace Adeyemi: As you like. I'd still like what I lost back, if you find it.
-- -> hub
+- -> hub.checks(false)
 
 // The hand-in choice: her favour first if it was never answered, a nudge if the list isn't got yet, else the
 // hand-in. With Lorna gone before she wrote it, the list can't be had, so the hand-in goes ahead without it.
@@ -241,14 +243,16 @@ If Grace is one of them, Lorna's list tells her every room that drank the water,
     -> keep_it
 - not v_sq_grace_yes and not v_sq_grace_no:
     -> favour_ask
-- v_sq_grace_yes and not v_sq_grace_done and not lorna_gone():
-    Grace Adeyemi: Did Lorna give you the list? I need both.
+- v_sq_grace_yes and not grace_earned():
     -> not_done
 }
 -> quest_give
 
-// No list: she takes the thing without it, and then there is nothing for the player.
+// No list: she takes the thing without it, and then there is nothing for the player. A chat reopened here says the
+// nudge again while it is true, and goes back to the hub once the list is got (or Lorna is gone).
 === not_done ===
+{grace_earned(): -> hub}
+Grace Adeyemi: Did Lorna give you the list? I need both.
 + [I can't get you that list. Take it anyway. #kind:say]
     // A chat closed on this choice can reopen after the deed, which must not become a no.
     {not grace_earned():
@@ -257,7 +261,7 @@ If Grace is one of them, Lorna's list tells her every room that drank the water,
     }
     -> quest_give
 + [Not yet. #kind:say]
-    -> hub
+    -> hub.checks(false)
 
 // Her gift follows the doing: the list got, or promised and Lorna gone before it could be had.
 === function grace_earned() ===
@@ -276,7 +280,7 @@ Grace Adeyemi: Really? Show me. #quest:v_grace
 - else:
     -> quest_refused
 }
--> hub
+-> hub.checks(false)
 
 // After the hand-in, and again on the next talk if the chat was cut: the gift first, then what it was for.
 === handed_over ===
@@ -298,17 +302,17 @@ Grace Adeyemi: Really? Show me. #quest:v_grace
     ~ grace_told = true
     Grace Adeyemi: This stays locked in my case tonight. Nobody else gets near it.
 }
--> hub
+-> hub.checks(false)
 
 // "accused": a fight was started with her, so the server takes nothing more. Anything else can be tried again.
 === quest_refused ===
 {pq_v_grace_refused == "accused": -> keep_it}
 Narrator: That didn't go through. Try again in a moment.
--> hub
+-> hub.checks(false)
 
 === keep_it ===
 Grace Adeyemi: Not after that. Keep it.
--> hub
+-> hub.checks(false)
 
 === quest_thanks ===
 {
@@ -396,7 +400,7 @@ Grace Adeyemi: Leave me alone. #exit_conversation
 ~ back = 0
 Grace Adeyemi: You knocked someone out tonight, and now you want a chat. Be quick, please.
 ~ v_grace_saw_ko = true
--> hub
+-> hub.checks(false)
 
 // ROUGH_EH02 11.5: her speech once she is put down as a cultist (lore plan 6.3).
 === caught_speech ===

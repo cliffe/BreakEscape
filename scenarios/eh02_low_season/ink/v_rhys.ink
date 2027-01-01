@@ -126,8 +126,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
     Rhys Morgan: Keep back, mind. What's up?
 - pq_v_rhys_handed:
     Rhys Morgan: {&Hiya again.|Alright? Grab a seat.|Go on, what's up?}
-- pq_v_rhys_ready and v_sq_rhys_yes and not v_sq_rhys_done:
-    Rhys Morgan: That door's still barred, mind. Wedge it first, then I'll get the shot.
+// Keepsake held and the door still barred: the hand-in choice says the nudge, so the status does not.
 - pq_v_rhys_ready:
     Rhys Morgan: Is that my {relic_name()} you've got there?
 - v_sq_rhys_yes and not v_sq_rhys_done:

@@ -138,8 +138,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
     Samira Haddad: That's close enough. What do you want?
 - pq_v_samira_handed:
     Samira Haddad: {&Hello again.|Any news?|What can I do for you?}
-- pq_v_samira_ready and v_sq_samira_yes and not favour_done():
-    Samira Haddad: Have you had a word with the housekeeper yet, love? Do that, then I'll take it.
+// Keepsake held and the round still on: the hand-in choice says the nudge, so the status does not.
 - pq_v_samira_ready:
     Samira Haddad: Is that my {relic_name()} you've got there, love?
 - v_sq_samira_yes and not favour_done():

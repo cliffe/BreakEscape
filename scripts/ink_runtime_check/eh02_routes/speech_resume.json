@@ -50,7 +50,8 @@
   {"set":{"pq_v_grace_handed":false,"v_sq_grace_fixed":false}},
   {"talk":"grace","reload":"wipe"},
   {"talk":"grace","picks":["I found your"]},
-  {"lines":{"*":5}},
+  {"lines":{"*":6}},
+  {"said":["you've got there"]},
   {"expect":{"grace_told":true}},
   {"tags":{"give_item:fingerprint_kit:v_reward_prints":2,"complete_task:v_favour_grace":2}},
 
