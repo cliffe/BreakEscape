@@ -1,0 +1,872 @@
+{
+  "scenario_brief": "TEST: Mythos feeds\n\nThe raffle money has gone from Saltmarsh FM. Four people were in the building, and one of them took it. Taker: Was in the store cupboard at nine, and took a toolbox out. Find the clues: read the feeds at the OSINT workstation (or cast Mythos at Kwame or Halina), ask Noor in the kitchen, and look round. Then make your final call in the casebook. Anyone you name will be asked about it; anyone you don't is cleared. Everyone here is invented.",
+  "show_scenario_brief": "once",
+  "endGoal": "Test only: make the final call in the casebook.",
+  "startRoom": "mh_office",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "player": {
+    "id": "player",
+    "displayName": "Agent",
+    "spriteSheet": "female_hacker_hood_v2"
+  },
+  "disableAttacks": true,
+  "globalVariables": {
+    "se_osint_state": {},
+    "se_intel_mh_kwame_where": false,
+    "se_intel_mh_kwame_carry": false,
+    "se_intel_mh_kwame_home": false,
+    "se_intel_mh_halina_where": false,
+    "se_intel_mh_halina_carry": false,
+    "se_intel_mh_halina_home": false,
+    "se_intel_mh_desmond_where": false,
+    "se_intel_mh_desmond_carry": false,
+    "se_intel_mh_desmond_home": false,
+    "se_intel_mh_jun_where": false,
+    "se_intel_mh_jun_carry": false,
+    "se_intel_mh_jun_home": false,
+    "se_intel_mh_kwame_band": false,
+    "mh_tokens": 6400,
+    "player_role": "",
+    "deduction_closed": false,
+    "deduction_wrong_calls": 0,
+    "deduction_verdict_mh_kwame": "",
+    "deduction_outcome_mh_kwame": "",
+    "deduction_decidable_mh_kwame": false,
+    "deduction_verdict_mh_halina": "",
+    "deduction_outcome_mh_halina": "",
+    "deduction_decidable_mh_halina": false,
+    "deduction_verdict_mh_desmond": "",
+    "deduction_outcome_mh_desmond": "",
+    "deduction_decidable_mh_desmond": false,
+    "deduction_verdict_mh_jun": "",
+    "deduction_outcome_mh_jun": "",
+    "deduction_decidable_mh_jun": false
+  },
+  "networkView": {
+    "assistant": {
+      "name": "Mythos",
+      "tokens": 6400,
+      "tokensGlobal": "mh_tokens",
+      "people": true
+    }
+  },
+  "objectives": [
+    {
+      "aimId": "mh_raffle",
+      "title": "The raffle money",
+      "description": "Test only. Gather clues, then make your call in the casebook.",
+      "status": "active",
+      "order": 0,
+      "missionConclusion": true,
+      "concludeRequires": {},
+      "conclusionScreen": {
+        "type": "success",
+        "title": "Case closed",
+        "body": "Your call is in. The debrief has the details."
+      },
+      "tasks": [
+        {
+          "taskId": "mh_solved",
+          "title": "Get every call right",
+          "type": "manual",
+          "status": "active"
+        },
+        {
+          "taskId": "mh_closed",
+          "title": "Make your call in the casebook",
+          "type": "manual",
+          "status": "active"
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_mh_signout",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "mh_signout"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "mh_halina_home",
+            "mh_desmond_home",
+            "mh_jun_home"
+          ],
+          "place": "the sign-out book in the kitchen"
+        }
+      ]
+    },
+    {
+      "id": "t_mh_camera",
+      "on": "item_picked_up:notes",
+      "where": {
+        "itemId": "mh_camera"
+      },
+      "actions": [
+        {
+          "type": "grant_facts",
+          "facts": [
+            "mh_desmond_where",
+            "mh_jun_where"
+          ],
+          "place": "the door camera notes in the studio"
+        }
+      ]
+    }
+  ],
+  "social": {
+    "people": [
+      {
+        "id": "mh_kwame",
+        "name": "Kwame Asante",
+        "role": "Presenter, 24",
+        "forms": {
+          "first": "Kwame",
+          "full": "Kwame Asante"
+        }
+      },
+      {
+        "id": "mh_halina",
+        "name": "Halina Nowak",
+        "role": "Treasurer, 58",
+        "forms": {
+          "first": "Halina",
+          "full": "Halina Nowak"
+        }
+      },
+      {
+        "id": "mh_desmond",
+        "name": "Desmond Clarke",
+        "role": "Record librarian, 67",
+        "forms": {
+          "first": "Desmond",
+          "full": "Desmond Clarke"
+        }
+      },
+      {
+        "id": "mh_jun",
+        "name": "Jun Mori",
+        "role": "Volunteer engineer, 19",
+        "forms": {
+          "first": "Jun",
+          "full": "Jun Mori"
+        }
+      },
+      {
+        "id": "mh_noor",
+        "name": "Noor Siddiqui",
+        "role": "Caretaker, 41",
+        "forms": {
+          "first": "Noor",
+          "full": "Noor Siddiqui"
+        }
+      }
+    ],
+    "intelFacts": {
+      "mh_kwame_where": {
+        "text": "Kwame was in the studio at nine.",
+        "label": "Kwame: in the studio",
+        "subject": "mh_kwame",
+        "source": "mh_post_kwame_where",
+        "deduction": {
+          "suspect": "mh_kwame",
+          "clue": "in_studio",
+          "routes": [
+            {
+              "via": "osint"
+            },
+            {
+              "via": "npc",
+              "id": "mh_noor"
+            }
+          ]
+        }
+      },
+      "mh_kwame_carry": {
+        "text": "Kwame left with a guitar case.",
+        "label": "Kwame: a guitar case",
+        "subject": "mh_kwame",
+        "source": "mh_post_kwame_carry",
+        "deduction": {
+          "suspect": "mh_kwame",
+          "clue": "guitar_case",
+          "routes": [
+            {
+              "via": "osint"
+            }
+          ]
+        }
+      },
+      "mh_kwame_home": {
+        "text": "Kwame cycled home.",
+        "label": "Kwame: cycled home",
+        "subject": "mh_kwame",
+        "source": "mh_post_kwame_home",
+        "deduction": {
+          "suspect": "mh_kwame",
+          "clue": "by_bike",
+          "routes": [
+            {
+              "via": "osint"
+            }
+          ]
+        }
+      },
+      "mh_halina_where": {
+        "text": "Halina was in the kitchen at nine.",
+        "label": "Halina: in the kitchen",
+        "subject": "mh_halina",
+        "source": "mh_post_halina_where",
+        "deduction": {
+          "suspect": "mh_halina",
+          "clue": "in_kitchen",
+          "routes": [
+            {
+              "via": "osint"
+            }
+          ]
+        }
+      },
+      "mh_halina_carry": {
+        "text": "Halina left with a cool bag.",
+        "label": "Halina: a cool bag",
+        "subject": "mh_halina",
+        "source": "mh_post_halina_carry",
+        "deduction": {
+          "suspect": "mh_halina",
+          "clue": "cool_bag",
+          "routes": [
+            {
+              "via": "osint"
+            },
+            {
+              "via": "npc",
+              "id": "mh_noor"
+            }
+          ]
+        }
+      },
+      "mh_halina_home": {
+        "text": "The sign-out book has Halina walking home.",
+        "label": "Halina: walked home",
+        "subject": "mh_halina",
+        "source": "mh_signout",
+        "deduction": {
+          "suspect": "mh_halina",
+          "clue": "on_foot",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_mh_signout",
+              "place": "the sign-out book in the kitchen"
+            }
+          ]
+        }
+      },
+      "mh_desmond_where": {
+        "text": "The door camera has Desmond at the front door at nine.",
+        "label": "Desmond: at the front door",
+        "subject": "mh_desmond",
+        "source": "mh_camera",
+        "deduction": {
+          "suspect": "mh_desmond",
+          "clue": "at_front_door",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_mh_camera",
+              "place": "the door camera notes in the studio"
+            }
+          ]
+        }
+      },
+      "mh_desmond_carry": {
+        "text": "Desmond left with a record bag.",
+        "label": "Desmond: a record bag",
+        "subject": "mh_desmond",
+        "source": "mh_noor",
+        "deduction": {
+          "suspect": "mh_desmond",
+          "clue": "record_bag",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "mh_noor"
+            }
+          ]
+        }
+      },
+      "mh_desmond_home": {
+        "text": "The sign-out book has Desmond catching the bus.",
+        "label": "Desmond: took the bus",
+        "subject": "mh_desmond",
+        "source": "mh_signout",
+        "deduction": {
+          "suspect": "mh_desmond",
+          "clue": "by_bus",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_mh_signout",
+              "place": "the sign-out book in the kitchen"
+            }
+          ]
+        }
+      },
+      "mh_jun_where": {
+        "text": "The camera notes have Jun going into the store cupboard at nine.",
+        "label": "Jun: in the store cupboard",
+        "subject": "mh_jun",
+        "source": "mh_camera",
+        "deduction": {
+          "suspect": "mh_jun",
+          "clue": "in_store",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_mh_camera",
+              "place": "the door camera notes in the studio"
+            }
+          ]
+        }
+      },
+      "mh_jun_carry": {
+        "text": "Jun carried a toolbox out.",
+        "label": "Jun: a toolbox",
+        "subject": "mh_jun",
+        "source": "mh_noor",
+        "deduction": {
+          "suspect": "mh_jun",
+          "clue": "toolbox",
+          "routes": [
+            {
+              "via": "npc",
+              "id": "mh_noor"
+            }
+          ]
+        }
+      },
+      "mh_jun_home": {
+        "text": "The sign-out book has Jun getting a lift.",
+        "label": "Jun: got a lift",
+        "subject": "mh_jun",
+        "source": "mh_signout",
+        "deduction": {
+          "suspect": "mh_jun",
+          "clue": "by_car",
+          "routes": [
+            {
+              "via": "trigger",
+              "id": "t_mh_signout",
+              "place": "the sign-out book in the kitchen"
+            }
+          ]
+        }
+      },
+      "mh_kwame_band": {
+        "text": "Kwame's band plays at the Anchor on Fridays.",
+        "label": "Kwame: plays Fridays",
+        "subject": "mh_kwame",
+        "source": "mh_post_kwame_band"
+      }
+    },
+    "osint": {
+      "title": "Browser",
+      "sites": [
+        {
+          "id": "saltbook",
+          "url": "saltbook.example",
+          "type": "social",
+          "name": "Saltbook",
+          "profiles": [
+            {
+              "person": "mh_kwame",
+              "npc": "mh_kwame",
+              "handle": "@kwame_on_air",
+              "posts": [
+                {
+                  "id": "mh_post_kwame_where",
+                  "text": "Nine o'clock and I'm still in the studio, doing the late links to an audience of about four.",
+                  "fact": "mh_kwame_where"
+                },
+                {
+                  "id": "mh_post_kwame_carry",
+                  "text": "Lugged the guitar case out with me tonight. New strings go on at the weekend.",
+                  "fact": "mh_kwame_carry"
+                },
+                {
+                  "id": "mh_post_kwame_home",
+                  "text": "Cycled home in the drizzle. Lights worked, which is a first.",
+                  "fact": "mh_kwame_home"
+                },
+                {
+                  "id": "mh_post_kwame_band",
+                  "text": "Reminder: my band plays at the Anchor on Fridays. Bring a friend, bring two.",
+                  "fact": "mh_kwame_band"
+                },
+                {
+                  "id": "mh_post_kwame_biscuits",
+                  "text": "Who finished the ginger biscuits? Asking for everyone."
+                }
+              ]
+            },
+            {
+              "person": "mh_halina",
+              "npc": "mh_halina",
+              "handle": "@halina_keeps_count",
+              "posts": [
+                {
+                  "id": "mh_post_halina_where",
+                  "text": "Did the washing up in the station kitchen while the nine o'clock news went out. Glamorous.",
+                  "fact": "mh_halina_where"
+                },
+                {
+                  "id": "mh_post_halina_carry",
+                  "text": "Took my cool bag home empty. The soup went down well.",
+                  "fact": "mh_halina_carry"
+                },
+                {
+                  "id": "mh_post_halina_marrow",
+                  "text": "My marrow is now longer than my forearm. Photos on request."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "deduction": {
+      "title": "The raffle money",
+      "boardView": "icons",
+      "casebook": "book",
+      "verdictNoun": {
+        "guilty": "Taker",
+        "clear": "Not the taker"
+      },
+      "suspects": [
+        "mh_kwame",
+        "mh_halina",
+        "mh_desmond",
+        "mh_jun"
+      ],
+      "slots": [
+        {
+          "id": "where",
+          "label": "Where they were at nine",
+          "icon": "slot-where",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "carry",
+          "label": "What they took out",
+          "icon": "slot-carry",
+          "perSuspect": "exactlyOne"
+        },
+        {
+          "id": "home",
+          "label": "How they got home",
+          "icon": "slot-when",
+          "perSuspect": "exactlyOne"
+        }
+      ],
+      "clues": {
+        "in_studio": {
+          "slot": "where",
+          "label": "in the studio",
+          "icon": "lightbulb",
+          "count": 1
+        },
+        "in_kitchen": {
+          "slot": "where",
+          "label": "in the kitchen",
+          "icon": "flask",
+          "count": 1
+        },
+        "at_front_door": {
+          "slot": "where",
+          "label": "at the front door",
+          "icon": "door-closed",
+          "count": 1
+        },
+        "in_store": {
+          "slot": "where",
+          "label": "in the store cupboard",
+          "icon": "shelf",
+          "count": 1
+        },
+        "guitar_case": {
+          "slot": "carry",
+          "label": "a guitar case",
+          "icon": "concertina",
+          "count": 1
+        },
+        "cool_bag": {
+          "slot": "carry",
+          "label": "a cool bag",
+          "icon": "amphora",
+          "count": 1
+        },
+        "record_bag": {
+          "slot": "carry",
+          "label": "a record bag",
+          "icon": "briefcase",
+          "count": 1
+        },
+        "toolbox": {
+          "slot": "carry",
+          "label": "a toolbox",
+          "icon": "key-hook",
+          "count": 1
+        },
+        "by_bike": {
+          "slot": "home",
+          "label": "cycled home",
+          "icon": "compass",
+          "count": 1
+        },
+        "on_foot": {
+          "slot": "home",
+          "label": "walked home",
+          "icon": "leaf",
+          "count": 1
+        },
+        "by_bus": {
+          "slot": "home",
+          "label": "took the bus home",
+          "icon": "station",
+          "count": 1
+        },
+        "by_car": {
+          "slot": "home",
+          "label": "got a lift home",
+          "icon": "key",
+          "count": 1
+        }
+      },
+      "profiles": [
+        {
+          "id": "taker",
+          "label": "Taker",
+          "text": "Was in the store cupboard at nine, and took a toolbox out.",
+          "rule": {
+            "all": [
+              {
+                "has": "in_store"
+              },
+              {
+                "has": "toolbox"
+              }
+            ]
+          }
+        }
+      ],
+      "solution": {
+        "mh_kwame": null,
+        "mh_halina": null,
+        "mh_desmond": null,
+        "mh_jun": "taker"
+      },
+      "guiltyCount": 1,
+      "allowEarly": [
+        "mh_kwame",
+        "mh_halina",
+        "mh_desmond",
+        "mh_jun"
+      ],
+      "earlyCollapse": {
+        "maxGuilty": 1
+      },
+      "_why": "Test mission: every clue is open from the start, so a tester can check any note at once.",
+      "brief": {
+        "source": "scenario_brief"
+      },
+      "verdicts": {
+        "allowed": [
+          "final"
+        ],
+        "when": "final",
+        "reveal": "end",
+        "finalCall": {
+          "requiresAll": true
+        }
+      },
+      "stakes": {
+        "rigidity": "light",
+        "disclosure": "brief",
+        "briefText": "Anyone you name will be asked about it; anyone you don't is cleared.",
+        "onRightGuilty": [],
+        "onWrongGuilty": [],
+        "onMissedGuilty": [],
+        "onRightClear": [],
+        "solvedTask": "mh_solved",
+        "onClose": [
+          {
+            "type": "complete_task",
+            "taskId": "mh_closed"
+          }
+        ]
+      },
+      "closeRoute": "How this case closes: make the final call in the casebook in the front office.",
+      "nudge": true,
+      "debrief": {
+        "closingLine": "One person fitted both halves of the profile. The rest had ordinary evenings."
+      }
+    }
+  },
+  "rooms": {
+    "mh_office": {
+      "type": "room_office",
+      "door_sign": "Front office",
+      "connections": {
+        "north": "mh_kitchen"
+      },
+      "npcs": [
+        {
+          "id": "mh_kwame",
+          "displayName": "Kwame Asante",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "spriteSheet": "chidi_okeke",
+          "spriteTalk": "assets/characters/chidi_okeke_talk.png",
+          "spriteVisemes": "assets/characters/chidi_okeke_visemes.png",
+          "storyPath": "scenarios/test_mythos_hearsay/ink/suspect.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        },
+        {
+          "id": "mh_halina",
+          "displayName": "Halina Nowak",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "agnieszka_duda",
+          "spriteTalk": "assets/characters/agnieszka_duda_talk.png",
+          "spriteVisemes": "assets/characters/agnieszka_duda_visemes.png",
+          "storyPath": "scenarios/test_mythos_hearsay/ink/suspect.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "osint-workstation",
+          "id": "mh_osint",
+          "name": "OSINT workstation",
+          "takeable": false,
+          "position": {
+            "x": 2,
+            "y": 7
+          },
+          "observations": "The OSINT workstation. The Saltbook feeds are on it.",
+          "minigameData": {
+            "siteIds": [
+              "saltbook"
+            ]
+          }
+        },
+        {
+          "type": "case-file",
+          "id": "mh_casebook",
+          "name": "Casebook",
+          "takeable": false,
+          "position": {
+            "x": 8,
+            "y": 7
+          },
+          "observations": "The casebook. Clues, and your final call.",
+          "allowSubmit": true,
+          "minigameData": {
+            "mode": "deduction"
+          }
+        }
+      ]
+    },
+    "mh_kitchen": {
+      "type": "room_break",
+      "door_sign": "Kitchen",
+      "connections": {
+        "south": "mh_office",
+        "north": "mh_studio"
+      },
+      "npcs": [
+        {
+          "id": "mh_noor",
+          "displayName": "Noor Siddiqui",
+          "npcType": "person",
+          "position": {
+            "x": 4,
+            "y": 4
+          },
+          "spriteSheet": "noor_haddad",
+          "spriteTalk": "assets/characters/noor_haddad_talk.png",
+          "spriteVisemes": "assets/characters/noor_haddad_visemes.png",
+          "storyPath": "scenarios/test_mythos_hearsay/ink/noor.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "mh_signout",
+          "name": "Sign-out book",
+          "takeable": true,
+          "readable": true,
+          "position": {
+            "x": 7,
+            "y": 5
+          },
+          "text": "Tonight. H. Nowak: walking. D. Clarke: 21:40 bus. J. Mori: lift from a friend.",
+          "observations": "The sign-out book."
+        }
+      ]
+    },
+    "mh_studio": {
+      "type": "room_servers",
+      "door_sign": "Studio",
+      "connections": {
+        "south": "mh_kitchen"
+      },
+      "npcs": [
+        {
+          "id": "mh_desmond",
+          "displayName": "Desmond Clarke",
+          "npcType": "person",
+          "position": {
+            "x": 3,
+            "y": 4
+          },
+          "spriteSheet": "graham_whitfield",
+          "spriteTalk": "assets/characters/graham_whitfield_talk.png",
+          "spriteVisemes": "assets/characters/graham_whitfield_visemes.png",
+          "storyPath": "scenarios/test_mythos_hearsay/ink/suspect.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        },
+        {
+          "id": "mh_jun",
+          "displayName": "Jun Mori",
+          "npcType": "person",
+          "position": {
+            "x": 7,
+            "y": 4
+          },
+          "spriteSheet": "jun_watanabe",
+          "spriteTalk": "assets/characters/jun_watanabe_talk.png",
+          "spriteVisemes": "assets/characters/jun_watanabe_visemes.png",
+          "storyPath": "scenarios/test_mythos_hearsay/ink/suspect.json",
+          "currentKnot": "start",
+          "behavior": {
+            "facePlayer": true,
+            "immovable": true
+          }
+        }
+      ],
+      "objects": [
+        {
+          "type": "notes",
+          "id": "mh_camera",
+          "name": "Door camera notes",
+          "takeable": true,
+          "readable": true,
+          "position": {
+            "x": 5,
+            "y": 6
+          },
+          "text": "21:00. D. Clarke at the front door. J. Mori goes into the store cupboard.",
+          "observations": "Notes from the door camera."
+        }
+      ]
+    }
+  },
+  "playerRoles": [
+    {
+      "id": "generalist",
+      "name": "Generalist",
+      "summary": "Plenty of Mythos tokens.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "mh_card_general",
+          "name": "Role card: Generalist",
+          "takeable": true,
+          "readable": true,
+          "text": "Plenty of tokens. Cast at Kwame or Halina when you like."
+        }
+      ],
+      "startGlobals": {
+        "mh_tokens": 6400
+      },
+      "assistantUses": [
+        "machines",
+        "people"
+      ]
+    },
+    {
+      "id": "short_of_tokens",
+      "name": "Short of tokens",
+      "summary": "Enough for one post.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "mh_card_short",
+          "name": "Role card: Short of tokens",
+          "takeable": true,
+          "readable": true,
+          "text": "150 tokens: one post, no more."
+        }
+      ],
+      "startGlobals": {
+        "mh_tokens": 150
+      },
+      "assistantUses": [
+        "machines",
+        "people"
+      ]
+    },
+    {
+      "id": "machines_only",
+      "name": "Machines only",
+      "summary": "Your Mythos does not work on people.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "mh_card_machines",
+          "name": "Role card: Machines only",
+          "takeable": true,
+          "readable": true,
+          "text": "Read the feeds yourself, and ask round."
+        }
+      ],
+      "startGlobals": {
+        "mh_tokens": 6400
+      },
+      "assistantUses": [
+        "machines"
+      ]
+    }
+  ]
+}

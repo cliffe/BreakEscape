@@ -823,7 +823,7 @@ HALL_PROPS = [
     {"key": "eh_lodge_pew", "x": 40, "y_top": 130, "layer": "items", "base": 24, "inset": 3, "replaces": 13},
     {"key": "eh_lodge_caged_lantern", "x": 71, "y_top": 21, "layer": "items", "base": 0},
     {"key": "eh_lodge_caged_lantern", "x": 231, "y_top": 21, "layer": "items", "base": 0},
-    {"key": "eh_lodge_portrait", "x": 193, "y_top": 20, "layer": "items", "base": 0},
+    # No picture between the sea window and the E lantern: the scenario's flood alarm panel hangs there (x 184-217).
     # B2: the sigil banner hangs over the lectern (x 106-126, bottom y 58: clear of the wall-top strip, its fringe behind the lectern slot at y 51.2), east
     # of the N door corner (x 32-64); a second past master (lodge_portrait2) between the E lantern and the NE door corner.
     {"key": "lodge_sigil_banner1", "x": 106, "y_top": 20, "layer": "items", "base": 0},

@@ -31,6 +31,7 @@ module BreakEscape
     include Doom # doom bar: the server-owned meter, its record and routes (a no-op without a doom block)
     include TideEvents # T5: tide events dealt per game and released by the tide (a no-op without a tideEvents block)
     include MythosHints # POST mythos/hint: the assistant's line on a locked door or object (no-op without networkView.assistant)
+    include MythosClues # POST mythos/clue: a people-run read of a case post, as hearsay (HEARSAY_CONTRACT.md)
     include OpsCracking
     include CachedCredentials # S5b
     include CredentialLogin
@@ -4001,6 +4002,8 @@ module BreakEscape
       # P10-S1 (deduction plan §4.1): social.deduction ships only as its public view, unearned cells
       # and every tie to one are withheld. Returns at once without a case.
       apply_deduction_public_view!(filtered)
+      # Mythos clues: the hearsay entries the people run has noted so far (after the public view, which would drop them)
+      inject_mythos_clue_entries!(filtered)
       # Topic cases: the casebook's portraits don't wait for a room to load
       add_met_faces!(filtered)
       # Doom bar (design section 3.7): `doom` ships as its public view only. Nothing without the block.
@@ -4017,6 +4020,8 @@ module BreakEscape
       # was made (see capture_secrets_for_client). The capture's address, host, note and the
       # revealSecret flag are not secret and stay.
       strip_capture_secrets!(filtered)
+      # Attachment foothold: which person's computer a landed attachment takes stays on the server.
+      withhold_phish_foothold_hosts!(filtered)
 
       # S8c R1: a headless record (social.characters.*.emailRecord, a mail contact's emailRecord)
       # keeps only the shipped habits, as a room NPC does: approvesPrompts and promptPatience

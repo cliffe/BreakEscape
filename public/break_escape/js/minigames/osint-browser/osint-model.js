@@ -174,6 +174,40 @@ export function feedFactOf(block) {
     return block.fact.startsWith(INTEL_PREFIX) ? block.fact.slice(INTEL_PREFIX.length) || null : block.fact;
 }
 
+/** Mythos's hearsay note about a cell is filed under this prefix and the cell's id. */
+export const MYTHOS_FACT_PREFIX = 'mythos_';
+
+// Which posts Mythos has read, shared by the run that reads them (systems/mythos-people.js) and the page that folds
+// them: in memory and, in a real game, in this browser's storage. The key starts like hail-runner.js paidKey,
+// `mythos-looked:<gameId>:`, so a Restart forgets these too.
+export const MYTHOS_READ = new Set();
+const gameId = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || '';
+const readKey = (name, person, blockId) => `mythos-looked:${gameId()}:${name}:person:${person}:read:${blockId}`;
+
+/** The assistant's name as the key carries it (network-view/mythos.js assistantSettings). */
+export function assistantName(raw) {
+    return typeof raw?.name === 'string' && raw.name.trim() ? raw.name.trim().slice(0, 40) : 'Mythos';
+}
+
+export function postMarkedRead(name, person, blockId) {
+    const k = readKey(name, person, blockId);
+    try { return MYTHOS_READ.has(k) || (!!gameId() && window.localStorage.getItem(k) === '1'); } catch (e) { return MYTHOS_READ.has(k); }
+}
+
+export function markPostRead(name, person, blockId) {
+    const k = readKey(name, person, blockId);
+    MYTHOS_READ.add(k);
+    try { if (gameId()) window.localStorage.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
+}
+
+/** The case-board cell a block carries (its fact, less the intel prefix, when `social.deduction.skeleton` has it), or null. */
+export function cellOfBlock(block, social) {
+    const skeleton = social?.deduction?.skeleton;
+    if (!skeleton || typeof skeleton !== 'object' || !isStr(block?.fact) || !block.fact) return null;
+    const cell = block.fact.startsWith(INTEL_PREFIX) ? block.fact.slice(INTEL_PREFIX.length) : block.fact;
+    return Object.prototype.hasOwnProperty.call(skeleton, cell) ? cell : null;
+}
+
 /** Has the player already got credit for this fact (a tap, or an earlier shown read)? */
 export function feedFactRead(globals, factId) {
     const g = globals || {};

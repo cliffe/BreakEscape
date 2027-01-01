@@ -533,6 +533,9 @@
 }
 @media (max-width: 480px) { .ob-route-info { margin: 8px 8px 0; } }
 
+/* A clue post folded for Mythos hearsay: the author line, then a line or a button and none of the post's text. */
+.ob-folded-item .ob-folded-wait { margin: 0; padding: 8px 12px; border: 2px dashed #b9b19e; font-size: 16px; color: #4a4f5c; }
+.ob-block.ob-folded { justify-content: center; font-size: 16px; }
 /* Mythos at a person (systems/mythos-people.js): the strip at the foot of the browser. A flex item under
    .ob-main, so it takes its own height and the posts scroll above it, never under it. */
 .ob-mythos {

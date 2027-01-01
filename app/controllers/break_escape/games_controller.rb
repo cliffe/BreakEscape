@@ -48,6 +48,7 @@ module BreakEscape
                                         :deduction_shot, # EH1: the revolver's shot (T4 4.4)
                                         :doom_add, # doom bar (doom_tick takes the narrow row, below)
                                         :mythos_hint, # Mythos hints on locked doors and objects (MythosHints)
+                                        :mythos_clue, # Mythos people run: case posts as hearsay (MythosClues)
                                         :role_page, :choose_role, # EH1: choose a role
                                         :difficulty_page, :choose_difficulty, # EH start screens
                                         :writable_cards, :make_writable_card, # EH1: blank cards
@@ -2749,6 +2750,24 @@ module BreakEscape
       return head :not_found if result[:status] == :not_found
       return render_other_run if result[:status] == :conflict
 
+      render json: result[:body], status: result[:status]
+    end
+
+    # POST /games/:id/mythos/clue { person, post, launcher? } (MythosClues, tmp/handover/hack1/HEARSAY_CONTRACT.md): the
+    # people run's read of a post that carries an unearned case cell, as a hearsay item. 404 with a body unless the
+    # mission has people on and a case; that depends on the mission alone. Never cached: a replay must come from here.
+    def mythos_clue
+      authorize @game, :show? if defined?(Pundit)
+
+      result = with_game_lock do
+        next { status: :not_found, body: { error: 'not found' } } unless @game.mythos_people_enabled?
+        next { status: :conflict } if @game.other_run?(request_run_id, named: request_names_run?)
+
+        @game.mythos_clue!(request.request_parameters.slice('person', 'post', 'launcher'))
+      end
+      return render_other_run if result[:status] == :conflict
+
+      response.headers['Cache-Control'] = 'no-store'
       render json: result[:body], status: result[:status]
     end
 
