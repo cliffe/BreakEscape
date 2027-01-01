@@ -123,6 +123,26 @@ class AssistantValidatorTest < Minitest::Test
     assert_match(/WARNING.*does nothing without/, out.first)
   end
 
+  # A mail device with no accountIds: the page shows every account, Mythos reads none.
+  def mail_devices
+    listed = { 'id' => 'ok', 'type' => 'mail_terminal', 'minigameData' => { 'accountIds' => ['cal'] } }
+    bare = { 'id' => 'bare', 'type' => 'mail_terminal' }
+    empty_app = { 'id' => 'app', 'laptopApp' => { 'kind' => 'mail' }, 'minigameData' => { 'accountIds' => [] } }
+    inner = { 'id' => 'inner', 'type' => 'mail_terminal', 'minigameData' => {} }
+    [listed, bare, empty_app, { 'id' => 'pc', 'lockType' => 'login', 'contents' => [inner] }]
+  end
+
+  def test_a_mail_device_without_account_ids_is_a_warning_with_people_on
+    out = check_assistant(reads_json(mail_devices))
+    assert_equal 3, out.size
+    out.each { |line| assert_match(/WARNING.*mail device with no minigameData.accountIds/, line) }
+    %w[objects[1] objects[2] objects[3]/contents[0]].each { |at| assert(out.any? { |l| l.include?(at) }, at) }
+  end
+
+  def test_a_mail_device_without_account_ids_is_not_looked_at_with_people_off
+    assert_empty check_assistant(reads_json(mail_devices, people: false))
+  end
+
   # The cast reads it from the room payload, so the server must not strip it
   def test_network_host_is_not_withheld_from_the_browser
     refute_includes BreakEscape::NetworkAccess::WITHHELD_OBJECT_FIELDS, 'networkHost'
