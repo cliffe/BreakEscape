@@ -6,6 +6,7 @@
 VAR ded_l_quayle_cold = false // Synced scenario global: the Cold band
 VAR pq_ded_l_quayle_beaten = false // Synced scenario global: fought (read only together with _wronged)
 VAR pq_ded_l_quayle_wronged = false // Synced scenario global: fought (read only together with _beaten)
+VAR pq_ded_l_quayle_lost = false // Synced scenario global: the player lost a fight with them
 VAR quayle_call_said_office = false // Local to this call: reset on every dial
 VAR quayle_call_said_speaker = false // Local to this call: reset on every dial
 VAR quayle_call_said_library = false // Local to this call: reset on every dial
@@ -20,7 +21,9 @@ VAR quayle_call_noted = false // Contact-local, never reset: the call's note was
 ~ quayle_call_said_office = false
 ~ quayle_call_said_speaker = false
 ~ quayle_call_said_library = false
-{ pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged:
+// Refusal after a fight: the player lost it (_lost), or wronged them. After _beaten the contact's `when` gives
+// "No answer" before this knot runs; _beaten stays here as a backstop.
+{ pq_ded_l_quayle_beaten or pq_ded_l_quayle_wronged or pq_ded_l_quayle_lost:
     I have nothing to say to you, on the telephone or off it.
     #exit_conversation
     -> DONE

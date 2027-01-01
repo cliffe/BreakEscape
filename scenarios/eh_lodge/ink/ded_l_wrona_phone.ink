@@ -6,6 +6,7 @@
 VAR ded_l_wrona_cold = false // Synced scenario global: the Cold band
 VAR pq_ded_l_wrona_beaten = false // Synced scenario global: fought (read only together with _wronged)
 VAR pq_ded_l_wrona_wronged = false // Synced scenario global: fought (read only together with _beaten)
+VAR pq_ded_l_wrona_lost = false // Synced scenario global: the player lost a fight with them
 VAR wrona_call_said_office = false // Local to this call: reset on every dial
 VAR wrona_call_said_guest = false // Local to this call: reset on every dial
 VAR wrona_call_noted = false // Contact-local, never reset: the call's note was added once
@@ -18,7 +19,9 @@ VAR wrona_call_noted = false // Contact-local, never reset: the call's note was 
 // lint: call-knot
 ~ wrona_call_said_office = false
 ~ wrona_call_said_guest = false
-{ pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged:
+// Refusal after a fight: the player lost it (_lost), or wronged them. After _beaten the contact's `when` gives
+// "No answer" before this knot runs; _beaten stays here as a backstop.
+{ pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged or pq_ded_l_wrona_lost:
     No. This line is for ships. Not for you.
     #exit_conversation
     -> DONE

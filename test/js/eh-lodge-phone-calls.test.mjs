@@ -32,7 +32,7 @@ function allowed(p, name) {
         'lodge_hargreaves_going_private'];
     if (shared.includes(name)) return true;
     if (p === 'barman') return new RegExp(`^${p}_call_(said_\\w+|noted)$`).test(name);
-    return new RegExp(`^(ded_l_${p}_cold|pq_ded_l_${p}_(beaten|wronged)|${p}_call_(said_\\w+|noted))$`).test(name);
+    return new RegExp(`^(ded_l_${p}_cold|pq_ded_l_${p}_(beaten|wronged|lost)|${p}_call_(said_\\w+|noted))$`).test(name);
 }
 
 const source = (p) => readFileSync(join(inkDir, `ded_l_${p}_phone.ink`), 'utf8');
@@ -90,7 +90,7 @@ test('(i) declared variables are on the allowlist, none about guilt, role, deal 
     for (const p of Object.keys(PEOPLE)) {
         for (const v of declared(p)) {
             assert.ok(allowed(p, v), `ded_l_${p}_phone declares ${v}, which is not on the allowlist`);
-            if (!/^pq_ded_l_\w+_(beaten|wronged)$/.test(v)) assert.doesNotMatch(v, FORBIDDEN_VAR, `${p}: ${v}`);
+            if (!/^pq_ded_l_\w+_(beaten|wronged|lost)$/.test(v)) assert.doesNotMatch(v, FORBIDDEN_VAR, `${p}: ${v}`);
         }
         assert.doesNotMatch(source(p), /EXTERNAL|INCLUDE/, `${p} pulls in code that could read more`);
     }
@@ -110,6 +110,9 @@ test('(ii) paths read the same whatever the ink cannot see; beaten alone reads a
         const beaten = flat(paths(withGlobals(p, { [`pq_ded_l_${p}_beaten`]: true }), knot));
         const wronged = flat(paths(withGlobals(p, { [`pq_ded_l_${p}_wronged`]: true }), knot));
         assert.equal(beaten, wronged, `${p}: beaten and wronged read differently`);
+        assert.ok(declared(p).includes(`pq_ded_l_${p}_lost`), `${p} does not read the lost fight`);
+        const lost = flat(paths(withGlobals(p, { [`pq_ded_l_${p}_lost`]: true }), knot));
+        assert.equal(lost, wronged, `${p}: a lost fight does not get the refusal`);
     }
 });
 

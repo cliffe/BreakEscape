@@ -273,6 +273,7 @@ Three: any three of the quay steps, drowned bells, drowned towns and a wave tatt
     Up here, not much. Below, everything.
 - Help the members if you like, but an errand for the cult helps the rite. Beat one of them and the water drops.
 Fight an honest member and the tide comes in fast. #delivery: slow, dry
+The members are in your phone. Ring one if you like, but not from where they can see you.
 -> gun_lines ->
 -> last_bell_line ->
 -> lesson_offer ->
