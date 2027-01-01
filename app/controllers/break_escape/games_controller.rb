@@ -1867,6 +1867,13 @@ module BreakEscape
                          status: :unprocessable_entity
           end
 
+          # Handed in for a favour or quest: a stale page cannot take it again (a copy still held is left alone)
+          if @collectible_item.is_a?(Hash) && @game.handed_in_item_ids.include?(@collectible_item['id']) &&
+             !@game.inventory_includes?(@collectible_item)
+            return render json: { success: false, message: "Item not found in scenario: #{echo_cut(item['type'])}" },
+                          status: :unprocessable_entity
+          end
+
           Rails.logger.info "[BreakEscape] Adding item to inventory: #{log_safe(item['type'])} / #{log_safe(item['name'])}"
           # Store the server's copy, never the client's fields (M6): the key and
           # lockpick checks read opens_lock, scenarioData and type from it.
@@ -4895,7 +4902,10 @@ module BreakEscape
 
       # A file copied from a sign-in desktop stays listed while held (access model 5.1)
       copied = @game.copied_item_ids
+      handed_in = @game.handed_in_item_ids
       filtered_contents = contents.reject do |item|
+        # Handed in for a favour or quest: gone for good, a desktop file too
+        next true if handed_in.include?(item['id'])
         # A device planted in a jack is not in its crate (slice 9.3a, 4.1)
         next true if @game.planted_device?(item)
         next false if item['id'].present? && copied.include?(item['id'].to_s)
