@@ -1527,8 +1527,10 @@ v_objs = {
                v_password.call(v_desk_pc).merge('codeFoundIn' => ['camera_manual'])),
     # SP2: the bookings laptop, on the hotel Wi-Fi. Relief staff sign in as frontdesk (the card in the filing cabinet
     # drawer); its remote screen is open too. A backup job it runs as administrator reads a script anyone may change.
-    v_box.call('pc', 'booking_pc', 'Bookings laptop', 'laptop6', 2.95, 2.6,
-               "The hotel bookings laptop. Relief staff share one sign-in, kept on file in this office. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15. There's a page from a security course on the desk beside it.",
+    # On the desk's front left, clear of the map's cup and lamp (a tap on it opens it alone). Elevation 22 draws it
+    # over the desk (desk depth 122.5, laptop 123.6), as a table drop would: desk bottom minus laptop bottom, plus a little.
+    v_box.call('pc', 'booking_pc', 'Bookings laptop', 'laptop6', 2.19, 2.78,
+               "The hotel bookings laptop. Relief staff share one sign-in, kept on file here.",
                # Points a player who came in over the Wi-Fi to the card on the desk here.
                [{ 'type' => 'notes', 'id' => 'relief_note', 'name' => 'Note for relief staff', 'takeable' => false, 'readable' => true,
                   'observations' => 'A note left on the desktop. Now you are signed in, your laptop can look round the rest of this machine over the hotel Wi-Fi.',
@@ -1551,12 +1553,14 @@ v_objs = {
                                         'summary' => 'Every ten minutes the machine runs a backup script as administrator, and any account may change that script. Fix: only administrators may change the script.',
                                         'needs' => { 'session' => 'user' },
                                         'grants' => { 'session' => { 'account' => 'v_booking_admin', 'access' => 'admin' } } }] }
-                 ] }),
-    # In the open beside the laptop: three test games missed it in the desk drawer. Elevation draws it over the desk.
+                 ] })
+      .merge('position' => { 'x' => 2.19, 'y' => 2.78, 'elevation' => 22 }),
+    # In the open beside the laptop: three test games missed it in the desk drawer. Propped at the desk's back left, its
+    # foot on the desk's back edge and a tile from the laptop; elevation 39 draws it over the desk (depth 123.6).
     { 'type' => 'technique_card', 'id' => 'card_local_misconfig', 'name' => 'Technique: Local misconfiguration',
       'technique_card' => 'local_misconfig', 'sprite' => 'technique_icon_password', 'takeable' => true,
       'observations' => 'A page from a security course, left on the desk.',
-      'position' => { 'x' => 2.15, 'y' => 2.35, 'elevation' => 24 } },
+      'position' => { 'x' => 1.98, 'y' => 1.75, 'elevation' => 39 } },
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' } }],
