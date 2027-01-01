@@ -169,7 +169,7 @@ export const RULES = Object.freeze([
         '[+]: a success line, printed when a step works, so look for these first in a long answer.',
         ['[+] <host>:<port> - <alias> is real.'], 'mark'),
     rule('mark-bad', /^\[-\] /,
-        '[-]: an error line, and the words after it say what went wrong, which helps you choose what to try next.',
+        '[-]: that did not work, and nothing is lost. Read the words after it, change what they name, such as the target or an option, then try again.',
         ['[-] No results from search', '[-] <host>:<port> - <alias> is not real. <reason>', '[-] <target> - <message>', '[-] Unknown target',
             '[-] <host>:<port> - Connection timed out', '[-] Target not verified. Run check first.', '[-] This finding gives nothing to use. Try another finding.',
             '[-] Exploit failed: target does not have this weakness.', '[-] Exploit failed: wrong variant.', '[-] Exploit aborted: target is <product>.',
