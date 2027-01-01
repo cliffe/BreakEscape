@@ -18,7 +18,7 @@ window.submitSECapture = (c) => { captured.push(c); };
 
 const { evaluateMessage, dataOnlyReply, CANONICAL } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/systems/phish-rules.js')));
-const { performSend, dataOnlyText } = await import(
+const { performSend, dataOnlyText, applyFactorBias } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/minigames/mail-client/mail-bridge.js')));
 const { linkInfoFor } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/minigames/landing-page-builder/landing-page-model.js')));
@@ -184,6 +184,51 @@ for (const timing of ['onSend', 'withReply']) {
     });
 }
 
+// A rushed send that did not land never says the rush worked.
+const jpressed = () => ({
+    ...JO(), urgency: { ...JO().urgency, advisoryMax: 'medium' }, advisoryFactors: ['urgencyCalibrated']
+});
+for (const [limit, target] of [['without advisoryMax', JO], ['with advisoryMax', jpressed]]) {
+    for (const [subject, opened] of [['s_parking', true], ['s_quick', false]]) {
+        test(`rushed miss on the sender, ${opened ? 'opened' : 'unopened'}, ${limit}`, () => {
+            const m = () => mail('high', 1, { sender: 'couriers', subject });
+            const r = evaluateMessage(target(), m(), ctx());
+            assert.equal(r.open.opened, opened);
+            assert.equal(r.landed, false);
+            const pre = factor(r, 'pretextRelevant');
+            assert.equal(pre.detail, 'rushed');
+            assert.equal(pre.line, '✓ The deadline made up for one missing detail');
+            assert.equal(pre.passLine, pre.line);
+            assert.equal('urgencyEffect' in r, false);
+            const u = factor(r, 'urgencyCalibrated');
+            if (target === JO) return assert.equal(u, undefined);
+            const plain = factor(evaluateMessage(without(target(), 'rushed'), m(), ctx()), 'urgencyCalibrated');
+            assert.equal(u.pass, false);
+            assert.equal(u.line, plain.line);
+            assert.equal(u.reply, plain.reply);
+        });
+    }
+}
+
+test('rushed landing under an advisoryMax: the urgency row says it worked', () => {
+    const r = evaluateMessage(jpressed(), mail('high', 1), ctx());
+    assert.equal(r.landed, true);
+    assert.equal(r.urgencyEffect, 'rushed');
+    assert.equal(factor(r, 'urgencyCalibrated').line, CANONICAL.urgencyCalibrated.rushed.fail);
+});
+
+test('rushed: a pretext that no longer gates (boostIfGlobal) is judged as if there were no rush', () => {
+    const boosted = { ...jpressed(), boostIfGlobal: { g: 'pretextRelevant' } };
+    const t = applyFactorBias(boosted, { g: true });
+    assert.notEqual(t, boosted);
+    for (const details of [0, 1, 2]) {
+        const r = evaluateMessage(t, mail('high', details), ctx());
+        assert.equal(factor(r, 'pretextRelevant').mode, 'advisory');
+        assert.equal('urgencyEffect' in r, false);
+        assert.deepEqual(r, evaluateMessage(without(t, 'rushed'), mail('high', details), ctx()));
+    }
+});
+
 // ------------------------------------------------------------------- gates
 
 const OWN = () => KAMAL().factorStrings.urgencyCalibrated.fail;
@@ -224,6 +269,30 @@ test("gates: Kamal as authored replies with his onMiss line, ahead of the urgenc
     assert.equal(factor(r, 'urgencyCalibrated').line, OWN());
     assert.equal(dataOnlyReply(KAMAL(), r).text, KAMAL().replies.onMiss.line);
     assert.equal(dataOnlyText(KAMAL(), r, social, 'pretext_doc'), KAMAL().replies.onMiss.line);
+});
+
+test('gates: an unopened email was not gated', () => {
+    const r = evaluateMessage(KAMAL(), kamalMail('high', 1, { sender: 'couriers', subject: 's_quick' }), ctx());
+    assert.equal(r.open.opened, false);
+    assert.equal(r.firstFail, 'senderTrust');
+    assert.equal('urgencyEffect' in r, false);
+});
+
+// Pressure speaks first: a careful person complains about it before the page, and both are listed.
+test('gates on a link target: the pressure is the first failure, ahead of a near page', () => {
+    const t = {
+        ...IVY(), urgency: { gates: true, advisoryMax: 'medium' },
+        factorStrings: { ...IVY().factorStrings, urgencyCalibrated: { fail: 'Too pushy.' } },
+        replies: { ...IVY().replies, missWeakPage: 'The page put me off.' }
+    };
+    const m = { ...linkMail(), linkInfo: linkInfoFor(record(t.nearThreshold), pageDef, 'kit_ivy_page', 'ivy_mail') };
+    const r = evaluateMessage(t, m, ctx());
+    assert.equal(r.linkCause, 'weakPage');
+    assert.equal(r.firstFail, 'urgencyCalibrated');
+    assert.deepEqual(r.factors.filter((f) => f.mode === 'required' && !f.pass).map((f) => f.id),
+        ['urgencyCalibrated', 'linkCredible']);
+    assert.equal(dataOnlyReply(quiet(t), r).text, 'Too pushy.');
+    assert.notEqual(dataOnlyReply(t, r).text, 'The page put me off.');
 });
 
 // When something else fails too, the reply speaks for that earlier factor (senderTrust or

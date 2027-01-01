@@ -90,7 +90,11 @@ export const CANONICAL = Object.freeze({
     fail: "I'm not expecting anything like this.",
     redFlag: 'No plausible reason for this message to this person',
     // SE-C: a rushed person (urgency.rushed) let the high urgency stand in for one missing detail.
-    rushed: Object.freeze({ pass: '✓ The rush did it: one detail short, but they acted before checking' })
+    rushed: Object.freeze({
+      pass: '✓ The rush did it: one detail short, but they acted before checking',
+      // The send did not land (something else stopped it), so nothing says they acted.
+      passMissed: '✓ The deadline made up for one missing detail'
+    })
   }),
   attachmentPlausible: Object.freeze({
     pass: '✓ The attachment fits the story',
@@ -710,12 +714,12 @@ export function evaluateMessage(target, message, ctx) {
       const pass = judgeAddressed(target, message, ctx);
       factors.push(entry(target, id, { pass, state: pass ? 'pass' : 'fail', mode }));
     } else if (id === 'pretextRelevant') {
-      const judged = judgePretext(target, message, ctx, urgencyRead);
+      // The rush only stands in while the pretext gates (boostIfGlobal can make it advisory).
+      const judged = judgePretext(target, message, ctx, mode === 'required' ? urgencyRead : null);
       const e = entry(target, id, { pass: judged.pass, state: judged.pass ? 'pass' : 'fail', mode });
       if (judged.rushed) {
         rushedIn = true;
         e.detail = 'rushed';
-        e.passLine = e.line = CANONICAL.pretextRelevant.rushed.pass;
       }
       factors.push(e);
     } else if (id === 'attachmentPlausible') {
@@ -736,8 +740,6 @@ export function evaluateMessage(target, message, ctx) {
       if (urgencyOver) {
         const line = urgencyFlagOf(ctx, message, maxU);
         if (line) e.redFlag = line;
-        // SE-C: over their limit, yet the rush carried the pretext: say that it worked on them.
-        if (rushedIn) { e.reply = CANONICAL.urgencyCalibrated.rushed.fail; e.line = e.reply; }
       }
       factors.push(e);
     } else if (id === 'linkCredible') {
@@ -768,6 +770,15 @@ export function evaluateMessage(target, message, ctx) {
 
   const failedRequired = factors.filter((f) => f.mode === 'required' && !f.pass);
   const landed = open.opened && failedRequired.length === 0;
+
+  // SE-C: what the rows say about a rush depends on whether the send landed.
+  if (rushedIn) {
+    const pre = factors.find((f) => f.id === 'pretextRelevant');
+    pre.passLine = pre.line = CANONICAL.pretextRelevant.rushed[landed ? 'pass' : 'passMissed'];
+    // Over their limit, yet the rush carried it: say that it worked on them.
+    const over = landed && factors.find((f) => f.id === 'urgencyCalibrated' && !f.pass);
+    if (over) over.reply = over.line = CANONICAL.urgencyCalibrated.rushed.fail;
+  }
 
   const tells = [];
   if (sender.claimedSender && account.person !== sender.claimedSender) tells.push('senderTrust');
@@ -840,10 +851,11 @@ export function evaluateMessage(target, message, ctx) {
     attachment: attachmentState,
     link: linkState
   };
-  // SE-C, only when the urgency did something: 'rushed' (it stood in for a detail) or 'gated'
-  // (a careful person's urgency.gates failed it). Absent otherwise, so old results are unchanged.
-  const gated = urgencyOver && factors.some((f) => f.id === 'urgencyCalibrated' && f.mode === 'required');
-  if (rushedIn) out.urgencyEffect = 'rushed';
+  // SE-C, only when the urgency did something: 'rushed' (it stood in for a detail on a landing) or
+  // 'gated' (a careful person's urgency.gates failed an opened email). Absent otherwise, so old
+  // results are unchanged.
+  const gated = open.opened && urgencyOver && factors.some((f) => f.id === 'urgencyCalibrated' && f.mode === 'required');
+  if (rushedIn && landed) out.urgencyEffect = 'rushed';
   else if (gated) out.urgencyEffect = 'gated';
   return out;
 }
