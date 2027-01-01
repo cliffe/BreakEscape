@@ -278,6 +278,7 @@ test('answering a gameConfirm arms the world press guard, so a second press does
     await answer;
     const closedAt = globalThis.__minigameClosedAt;
     assert.equal(swallowWorldPressAfterClose(closedAt + 60), true, `${button}: a press 60 ms later is dropped`);
-    assert.equal(swallowWorldPressAfterClose(closedAt + GUARD_MS), false, 'a later tap works');
+    // 1 ms past the guard: (closedAt + 350) - closedAt can round to just under 350
+    assert.equal(swallowWorldPressAfterClose(closedAt + GUARD_MS + 1), false, 'a later tap works');
   }
 });
