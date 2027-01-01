@@ -207,7 +207,7 @@ module BreakEscape
     end
 
     test 'Mythos tokens: the assistant reads them, and only the Hacker starts with more' do
-      assert_equal({ 'assistant' => { 'tokensGlobal' => 'mythos_tokens' } }, @data['networkView'])
+      assert_equal({ 'assistant' => { 'tokensGlobal' => 'mythos_tokens', 'name' => 'Mythos' } }, @data['networkView'])
       assert_equal 3200, @data.dig('globalVariables', 'mythos_tokens')
       assert_equal 3, @raw.scan(/"mythos_tokens"\s*:/).size, 'declared once, the Hacker start, and the gift'
       ROLES.each do |role|
