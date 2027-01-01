@@ -275,6 +275,11 @@ export function handles(words) {
 function splitRedirect(args) {
     const rest = [];
     let out = null;
+    // bash needs no space before a redirect: word>file is a word and then >file
+    args = args.flatMap((a) => {
+        const at = a.indexOf('>');
+        return at > 0 ? [a.slice(0, at), a.slice(at)] : [a];
+    });
     for (let i = 0; i < args.length; i++) {
         const m = /^(>>?)(.*)$/.exec(args[i]);
         if (!m) { rest.push(args[i]); continue; }

@@ -472,7 +472,7 @@ export class TerminalRenderer {
 
     /** A tappable Stop above the prompt, there only while a run goes. */
     _drawStop() {
-        if (!this._running()) { this.stopBtn?.remove(); this.stopBtn = null; return; }
+        if (!this._running() && !this._cracking()) { this.stopBtn?.remove(); this.stopBtn = null; return; }
         if (!this.stopBtn) {
             // A run's lines need the room on a phone: an open list folds as it starts
             this._foldIfSmall();
@@ -483,11 +483,11 @@ export class TerminalRenderer {
             // The prompt keeps the focus, as with the key row
             btn.addEventListener('pointerdown', (e) => e.preventDefault());
             btn.addEventListener('mousedown', (e) => e.preventDefault());
-            btn.addEventListener('click', (e) => { e.preventDefault(); this.ctx?.stopRun(); this.focusPrompt(); });
+            btn.addEventListener('click', (e) => { e.preventDefault(); if (this._cracking()) { this.crack.abort(); this._drawStop(); } else this.ctx?.stopRun(); this.focusPrompt(); });
             this.wrap.insertBefore(btn, this.form);
             this.stopBtn = btn;
         }
-        this.stopBtn.disabled = this.scene.hail.stopped === true;
+        this.stopBtn.disabled = this._cracking() ? false : this.scene.hail.stopped === true;
     }
 
     /** Ctrl+C stops the run. With text selected it is still the browser's copy. */
@@ -539,9 +539,10 @@ export class TerminalRenderer {
                 if (log) for (const l of lines) appendLine(log, l);
                 this._syncLog();
             },
-            done: () => { this._release(); this._drawSuggest(); this._syncLog(); }
+            done: () => { this._drawStop(); this._release(); this._drawSuggest(); this._syncLog(); }
         });
         this.crack.run(words);
+        this._drawStop();
     }
 
     /** A quick command tapped during a run: the note a typed line gets, and nothing else. Unplug still goes. */
@@ -790,6 +791,7 @@ export class TerminalRenderer {
     /** A key of the touch row, as the keyboard's own key. */
     _key(key) {
         if (!this.input) return;
+        if (this._cracking() && key !== 'ctrlc') { this.crack.key(''); this.focusPrompt(); return; }
         if (key === 'tab') this._onKey({ key: 'Tab', shiftKey: false, preventDefault() {} });
         else if (key === 'up') this._walk(-1);
         else if (key === 'ctrlc') this._interrupt();

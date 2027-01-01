@@ -73,6 +73,24 @@ function setup({ rows = [FAST, SALTED], facts = ['f_dog', 'f_year'], answers = [
     const view = clone({ ...data.footholds[0], techniques: data.techniques || loadFixture('techniques').techniques });
     const options = { crack: { gameId: `g${games}`, now: clock.now, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout, keyring, api, intelFacts: INTEL } };
     const t = { clock, posts, log, root, refreshed: () => refreshed };
+    /** A second console of the same game, on another foothold. */
+    t.second = () => {
+        const other = document.createElement('div');
+        document.body.appendChild(other);
+        const r = new TerminalRenderer(options);
+        r.mount(other, { perform: () => undefined, requestClose: () => {}, requestSkin: () => false });
+        r.render(view, [], { footholdId: `${footholdId}_b` });
+        const input = other.querySelector('input');
+        return {
+            r, root: other,
+            enter: async (text) => {
+                input.value = text;
+                input.form.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+                await tick();
+            },
+            key: (key, extra = {}) => input.dispatchEvent(new window.KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...extra }))
+        };
+    };
     t.open = () => {
         t.r = new TerminalRenderer(options);
         t.r.mount(root, { perform: () => undefined, requestClose: () => {}, requestSkin: () => false });
@@ -287,4 +305,40 @@ test('two cracker words on one line both run on first use', async () => {
     await tick();
     assert.ok(t.screen().includes('Biscuit'));
     assert.ok(t.screen().includes('dchen.hash  intel.txt  rmorgan.hash'));
+});
+
+const WAIT = { success: true, status: 'running', readyInSeconds: 60 };
+
+test('the console that typed john owns the run', async () => {
+    const t = setup({ answers: [WAIT] });
+    await t.enter('john dchen.hash');
+    const b = t.second();
+    await b.enter('ls ~/loot');
+    assert.ok(b.root.textContent.includes('rmorgan.hash'), 'B is not held');
+    b.key('c', { ctrlKey: true });
+    assert.equal(t.r._cracking(), true, 'Ctrl+C in B leaves the run');
+    await b.enter('john dchen.hash');
+    assert.equal(b.r._cracking(), true);
+    assert.equal(t.r._cracking(), false);
+    t.r.unmount();
+    assert.equal(b.r._cracking(), true, 'closing A leaves B\'s run');
+});
+
+test('a Stop button shows while john runs and gives the prompt back', async () => {
+    const t = setup({ answers: [WAIT] });
+    await t.enter('john dchen.hash');
+    const stop = t.root.querySelector('.network-term-stop');
+    assert.ok(stop && !stop.disabled);
+    stop.click();
+    assert.equal(t.r._cracking(), false);
+    assert.equal(t.root.querySelector('.network-term-stop'), null);
+});
+
+test('the key row\'s Up asks for status while john runs', async () => {
+    const t = setup({ answers: [WAIT] });
+    await t.enter('john dchen.hash');
+    const before = t.count('ETA');
+    t.r._key('up');
+    assert.equal(t.input.value, '');
+    assert.equal(t.count('ETA'), before + 1);
 });

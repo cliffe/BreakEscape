@@ -44,6 +44,8 @@ export function createCrackRun(deps = {}) {
     const game = GAMES.get(gameId);
     const timers = new Map(); // hash id -> timer
     let closed = false;
+    const mine = {}; // this console: the one that typed john owns the run
+    const owns = () => game.owner === mine;
     let loading = null; // the words waiting for the keyring's first answer
     const queued = []; // words typed on the same line while it was waited for
     let asked = false;
@@ -99,19 +101,28 @@ export function createCrackRun(deps = {}) {
         }
         // the server ran the post even if the console has closed: ask for the new keyring either way
         const refreshed = refresh();
+        const inFront = game.state.fg?.hashId === hashId;
         const r = CC.answer(game.state, hashId, seq, answer, now());
         game.state = r.state;
         if (aborted.delete(hashId) && (r.wait > 0 || game.state.finishedAway.includes(hashId))) game.state = { ...game.state, restorable: hashId };
-        print(r.lines);
+        const handedOn = inFront && !owns(); // another console took this run over
+        (handedOn ? game.print : print)(r.lines);
         if (!closed && r.lines.length) game.state = CC.seenAway(game.state, hashId);
         if (r.wait !== null) (closed ? game.live?.arm : arm)?.(hashId);
         done();
+        if (handedOn) game.release?.();
         await refreshed;
     }
 
     function command(words) {
         const r = CC.command(game.state, words, now());
+        const took = r.state.fg && r.state.fg !== game.state.fg && !owns();
         game.state = r.state;
+        if (took) {
+            const release = game.release;
+            Object.assign(game, { owner: mine, print, release: done });
+            release?.(); // the console that had it gets its prompt back
+        }
         print(r.lines);
         if (r.post) send(r.post);
         else if (r.wait !== null && game.state.fg) arm(game.state.fg.hashId);
@@ -132,18 +143,18 @@ export function createCrackRun(deps = {}) {
             if (closed || !held) return;
             if (adopt()) {
                 command(held);
-                while (queued.length && !closed && !game.state.fg) command(queued.shift());
+                while (queued.length && !holding()) command(queued.shift());
             } else { queued.length = 0; print([[{ text: KEYRING_FAILED_TEXT, cls: 'note' }]]); done(); }
         });
     }
 
-    const holding = () => !closed && (loading !== null || game.state.fg !== null);
+    const holding = () => !closed && (loading !== null || (game.state.fg !== null && owns()));
 
     /** Ctrl+C or q: the prompt back at once. A wait goes on, and its one post still goes. */
     function abort() {
         if (loading) { loading = null; queued.length = 0; done(); return; }
         const fg = game.state.fg;
-        if (!fg) return;
+        if (!fg || !owns()) return;
         const out = Object.hasOwn(game.state.runs, fg.hashId) ? game.state.runs[fg.hashId] : undefined;
         if (out && out.seq > out.accepted) aborted.add(fg.hashId);
         const r = CC.abort(game.state, now());
@@ -154,6 +165,7 @@ export function createCrackRun(deps = {}) {
 
     /** A key (or a typed line) while john has the prompt. */
     function key(text = '') {
+        if (!owns()) return;
         if (String(text).trim().toLowerCase() === 'q') abort();
         else print(CC.statusLines(game.state, now()));
     }
@@ -164,7 +176,7 @@ export function createCrackRun(deps = {}) {
     dispatcher?.on?.('npc_posted:*', onFacts);
 
     function dispose() {
-        if (game.state.fg) game.state = CC.abort(game.state, now()).state;
+        if (game.state.fg && owns()) game.state = CC.abort(game.state, now()).state;
         closed = true;
         loading = null;
         for (const t of timers.values()) cancel(t);

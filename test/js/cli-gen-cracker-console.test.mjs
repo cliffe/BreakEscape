@@ -349,3 +349,9 @@ test('outcome notes say what to try next; an empty intel.txt has its own advice'
     assert.ok(end('john -w=intel.txt rmorgan.hash', { success: true, status: 'nomatch' }).includes(C.TEXT.N_NEXT_LIST));
     assert.ok(!end('john rmorgan.hash', { success: true, status: 'nomatch' }).includes(C.TEXT.N_NEXT_LIST));
 });
+
+test('a redirect needs no space before the >', () => {
+    const r = run(mk(), 'head -n 2 intel.txt>s.txt');
+    assert.deepEqual(r.lines, run(mk(), 'head -n 2 intel.txt > s.txt').lines);
+    assert.equal(text(run(r.state, 'cat s.txt').lines), 'Biscuit\n1998');
+});
