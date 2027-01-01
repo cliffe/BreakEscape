@@ -96,8 +96,8 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Does**: each person reacts to a miss in their own fixed way (ignores it, asks, rings to check, questions it, reports it), and a sign-in page built for one person doesn't work on somebody else.
 - **Use / skip**: every mission with phishing. A reported email is the defence the lesson is about.
 - **Rules**: a miss never closes phishing on that person (31 Dec). Anybody who is rushed or careful has at least one clue to it that the player can find before sending, such as a board post; without one, failing is the only way to learn it (1 Jan).
-- **Set**: page for one person: #1433. Miss habits: `replies.onMiss` (`habit`, `line`, `setGlobal`) on a phish target (#1449). Busy or careful people: `urgency.rushed` or `urgency.gates`, never both on one person, with `urgency.clue`, a writer's note of where the player can find it out (the validator warns without one) (#1452). Example `test_se_reactions`.
-- **Status**: miss habits on main (#1449); busy and careful people landing (#1452), not on main yet.
+- **Set**: page for one person: #1433. Miss habits: `replies.onMiss` (`habit`, `line`, `setGlobal`) on a phish target (#1449). Busy or careful people: `urgency.rushed` or `urgency.gates`, never both on one person, with `urgency.clue`, a writer's note of where the player can find it out (the validator warns without one; #1468) (#1452). Example `test_se_reactions`.
+- **Status**: miss habits on main (#1449); busy and careful people (#1452) and the note on where to find it out (#1468) landing, not on main yet.
 
 ### S3 A page that nearly works
 - **Does**: a fake sign-in page that is close but not good enough: the person gets as far as the password box and backs out, with a reply that says so.
