@@ -332,12 +332,17 @@ module BreakEscape
       ids = Array(lock[FoundCodes::CODE_FOUND_IN_KEY]).grep(String)
       return [] if ids.empty?
 
-      held = Array(player_state['inventory']).filter_map { |i| i['id'] || i.dig('scenarioData', 'id') if i.is_a?(Hash) }
+      held = Array(player_state['inventory']).grep(Hash).filter_map do |i|
+        i['id'] || (i['scenarioData']['id'] if i['scenarioData'].is_a?(Hash))
+      end
       sources = []
       mythos_each_item do |item, where|
-        next if !ids.include?(item['id']) || mythos_behind?(where, behind)
+        next unless ids.include?(item['id'])
 
-        place = held.include?(item['id']) ? :held : mythos_source_place(where)
+        in_hand = held.include?(item['id'])
+        next if !in_hand && (mythos_behind?(where, behind) || mythos_carrier_behind?(where, behind))
+
+        place = in_hand ? :held : mythos_source_place(where)
         next if place == :unsure && !SOURCE_KINDS.key?(item['type'].to_s) # nothing worth the tokens
 
         sources << { type: item['type'].to_s, place: place }
@@ -406,6 +411,15 @@ module BreakEscape
       return true if mythos_room_behind?(where[:room], behind)
 
       behind[:object] ? Array(where[:chain]).include?(behind[:object]) : false
+    end
+
+    # True when an item is on a person, standing or knocked out, in a room behind the door.
+    def mythos_carrier_behind?(where, behind)
+      npc_id = where[:npc] && where[:npc]['id']
+      return false unless npc_id.is_a?(String)
+
+      room = (npc_defeated?(npc_id) ? mythos_ko_room(npc_id) : nil) || mythos_npc_room(npc_id)
+      !room.nil? && mythos_room_behind?(room, behind)
     end
 
     # Every live route to one tool: hintGivers entries, items held by NPCs (see the module note on roles)

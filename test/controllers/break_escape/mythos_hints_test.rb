@@ -573,6 +573,27 @@ module BreakEscape
       assert_equal 0, ask(game_for(data), 'object', 'safe')['cost']
     end
 
+    test "a door's code carried by someone behind it is not pointed at; one further off, or in hand, is" do
+      data = scenario(roles: false)
+      data['rooms']['archive'].merge!('lockType' => 'pin', 'requires' => CODE, 'pinLength' => 4, 'codeFoundIn' => %w[slip])
+      data['rooms']['canteen']['npcs'].first['itemsHeld'] << { 'id' => 'slip', 'type' => 'notes', 'name' => 'Slip' }
+      assert_includes line(game_for(data), 'door', 'archive'), 'The code is on a note that someone carries'
+
+      move_npc(data, 'maggie', 'archive')
+      assert_equal 0, ask(game_for(data), 'door', 'archive')['cost']
+      ko = { 'room_states' => { 'archive' => { 'npc_states' => { 'maggie' => { 'isKO' => true } } } } }
+      assert_equal 0, ask(game_for(data, state: ko), 'door', 'archive')['cost']
+
+      data['rooms']['archive']['codeFoundIn'] = %w[slip far]
+      data['rooms']['canteen']['connections']['north'] = 'annex'
+      data['rooms']['annex'] = { 'type' => 'room_office', 'name' => 'Annex', 'connections' => { 'south' => 'canteen' },
+                                 'objects' => [{ 'id' => 'far', 'type' => 'book', 'name' => 'Ledger' }] }
+      assert_includes line(game_for(data), 'door', 'archive'), "The code is on a book in a room you haven't been into yet"
+
+      held = { 'inventory' => [{ 'id' => 'slip', 'type' => 'notes', 'name' => 'Slip' }] }
+      assert_includes line(game_for(data, state: held), 'door', 'archive'), "You've already picked up something with it on"
+    end
+
     test 'a password prompt names the kind of thing, never the password or which one' do
       game = game_for(scenario)
       assert_equal 100, ask(game, 'object', 'terminal')['cost']
