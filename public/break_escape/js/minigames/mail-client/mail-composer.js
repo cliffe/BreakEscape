@@ -559,6 +559,18 @@ export class MailComposer {
         return (mode === 'ink' || mode === 'both') && !this.judgedChosen;
     }
 
+    /**
+     * Show the blanks form for a contact who also offers suggested replies, as "Write your own"
+     * does. False when the contact only takes suggested replies.
+     */
+    useJudgedForm() {
+        if (this._inkMode() === 'both' && !this.judgedChosen) {
+            this.judgedChosen = true;
+            this.render();
+        }
+        return !this._inkActive();
+    }
+
     _inkLabels() {
         return (this.opts.ink && this.opts.ink.labels) || {};
     }
