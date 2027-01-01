@@ -524,11 +524,12 @@ export class NPCCombat {
   isColdHit(npcId, now, opts = {}) {
     const carry = this.openCarryUntil.get(npcId) ?? -Infinity;
     if (now < carry) return false;
-    if (opts.open === true || this.isOpenNow(npcId)) {
+    // Only a foe that is really open starts a carry: the player's own open call (its combo carry) must not keep re-arming it
+    if (this.isOpenNow(npcId)) {
       this.openCarryUntil.set(npcId, now + COMBAT_CONFIG.npcGuard.openCarryMs);
       return false;
     }
-    return true;
+    return opts.open !== true;
   }
 
   /** Is another fighter covered up now? Only one in a group covers up at a time. */
@@ -577,11 +578,15 @@ export class NPCCombat {
     return true;
   }
 
-  /** The swing cycle a cover-up now would belong to: ordinary swings started, plus one if it has waited cycleMaxMs since its last cover-up. */
+  /**
+   * The swing cycle a cover-up now would belong to: ordinary swings started. A fighter held back by the attack tokens (it
+   * waits its turn in a group) starts a new one cycleMaxMs after its last cover-up.
+   */
   coverCycleNow(npcId, now, row) {
     const cycle = this.swingCycle.get(npcId) || 0;
     const last = this.coverCycle.get(npcId);
-    if (last && last.cycle === cycle && now - last.at >= row.cycleMaxMs) return { cycle, fresh: true };
+    const waiting = this.needsToken(npcId) && !this.tokenFree(npcId);
+    if (last && last.cycle === cycle && waiting && now - last.at >= row.cycleMaxMs) return { cycle, fresh: true };
     return { cycle, fresh: !last || last.cycle !== cycle };
   }
 
@@ -628,6 +633,20 @@ export class NPCCombat {
     this.coverChecked.set(npcId, endedAt);
     if ((this.hitsSinceSwing.get(npcId) || 0) < row.afterHits) return;
     this.raiseCoverUp(npcId, now, row, 0);
+  }
+
+  /**
+   * Its open window is over but a combo begun in it is still landing, and the cover-up will follow: the next ordinary swing
+   * waits for it, so the rest running out mid-combo does not skip the cover-up.
+   */
+  coverUpPending(npcId) {
+    const endedAt = this.punishEnd.get(npcId);
+    if (endedAt === undefined || this.coverChecked.get(npcId) === endedAt) return false;
+    const row = this.guardRowFor(npcId);
+    if (!row || (this.hitsSinceSwing.get(npcId) || 0) < row.afterHits) return false;
+    const win = this.punishWindowFor(npcId);
+    const now = this.sceneNow();
+    return !!win && now >= win.until && now < (this.openCarryUntil.get(npcId) ?? -Infinity);
   }
 
   /** The guard breaks: anything pending is cancelled, the NPC staggers and its next punch does double damage. */
@@ -1110,6 +1129,8 @@ export class NPCCombat {
     if (!opts.counter && now < (this.restUntil.get(npcId) || 0)) return false;
     // A raised reactive guard holds the NPC's ordinary swing back until it drops, so a guard ends in its counter-jab and not in a swing that cancels it
     if (!opts.counter && this.reactiveGuardActive(npcId)) return false;
+    // ... and a cover-up still due after a combo begun in its open window
+    if (!opts.counter && this.coverUpPending(npcId)) return false;
     // A boss phase change holds every swing for its beat, a counter-jab included
     if (this.inPhaseBeat(npcId)) return false;
     // Reveal grace (hostile.revealGraceMs): no swing, a counter-jab included, until that long after the NPC turned

@@ -156,8 +156,10 @@ export const COMBAT_CONFIG = {
     //   counterWindupMs: its wind-up (a cross landing in it breaks the guard); counterDamageScale: times attackDamage
     // breakAtReactive, breakAtGuarded: guard strain (jab 10, cross 40) that breaks the covered-up guard, or a guarded
     //   style's own. Strain clears when a covered-up guard drops. 70 means one jab, jab, cross (60) never breaks a fresh guard.
+    // standard tuned on test/js/helpers/npc-guard-sim.mjs (one default brawler, 24 seeds): masher 12.1 s / 48 HP lost / 2.2
+    // cover-ups, average 7.9 s, good 7.2 s / 6.6 HP / 1 cover-up. hard keeps its earlier numbers (not yet tuned).
     light:    { afterHits: 3, skipEvery: 2, cycleMaxMs: 5000, cooldownMs: 0, holdMs: 700, extendMs: 0,   holdMaxMs: 700,  guardDamageScale: 0.25, counter: false, counterWindupMs: 400, counterDamageScale: 1,   breakAtReactive: 30, breakAtGuarded: 50 },
-    standard: { afterHits: 2, skipEvery: 3, cycleMaxMs: 3000, cooldownMs: 0, holdMs: 700, extendMs: 250, holdMaxMs: 1500, guardDamageScale: 0.25, counter: true,  counterWindupMs: 400, counterDamageScale: 2.0, breakAtReactive: 70, breakAtGuarded: 70 },
+    standard: { afterHits: 2, skipEvery: 3, cycleMaxMs: 3000, cooldownMs: 0, holdMs: 700, extendMs: 400, holdMaxMs: 2200, guardDamageScale: 0.15, counter: true,  counterWindupMs: 400, counterDamageScale: 1.5, breakAtReactive: 70, breakAtGuarded: 70 },
     hard:     { afterHits: 2, skipEvery: 0, cycleMaxMs: 2500, cooldownMs: 0, holdMs: 700, extendMs: 300, holdMaxMs: 1800, guardDamageScale: 0.25, counter: true,  counterWindupMs: 350, counterDamageScale: 2.0, breakAtReactive: 80, breakAtGuarded: 80 }
   },
   // Hit-stop: the sprite's animation holds still for this long on a landed punch (never body velocity)
