@@ -143,6 +143,31 @@ class AssistantValidatorTest < Minitest::Test
     assert_empty check_assistant(reads_json(mail_devices, people: false))
   end
 
+  # Held laptops: start items and npcs[].itemsHeld, where the server looks too
+  def held_mail_laptop(ids = nil)
+    app = { 'id' => 'app', 'laptopApp' => { 'kind' => 'mail' } }
+    app['minigameData'] = { 'accountIds' => ids } if ids
+    { 'id' => 'lap', 'laptopDesktop' => true, 'contents' => [app] }
+  end
+
+  def held_json(ids = nil, people: true)
+    reads_json([], people: people).merge('startItemsInInventory' => [held_mail_laptop(ids)],
+                                         'npcs' => [{ 'id' => 'n', 'itemsHeld' => [held_mail_laptop(ids)] }])
+  end
+
+  def test_a_held_mail_app_without_account_ids_is_a_warning
+    out = check_assistant(held_json)
+    assert_equal 2, out.size
+    %w[startItemsInInventory[0]/contents[0] npcs[0]/itemsHeld[0]/contents[0]].each do |at|
+      assert(out.any? { |l| l.include?(at) && l.include?('no minigameData.accountIds') }, at)
+    end
+  end
+
+  def test_a_held_mail_app_with_account_ids_or_people_off_is_quiet
+    assert_empty check_assistant(held_json(['cal']))
+    assert_empty check_assistant(held_json(people: false))
+  end
+
   # The cast reads it from the room payload, so the server must not strip it
   def test_network_host_is_not_withheld_from_the_browser
     refute_includes BreakEscape::NetworkAccess::WITHHELD_OBJECT_FIELDS, 'networkHost'

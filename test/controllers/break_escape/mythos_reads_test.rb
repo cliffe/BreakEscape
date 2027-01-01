@@ -517,20 +517,40 @@ module BreakEscape
       end
     end
 
+    # A made account with no person, named from the entry chosen: the name as stored, or the id without one.
+    def created_label(entry)
+      data = S.scenario
+      data['social']['mailClient']['accounts'] << { 'id' => 'newa', 'kind' => 'created', 'mailbox' => 'newbox',
+                                                    'createMenu' => [{ 'id' => 'c1', 'address' => 'n@x.example' }.merge(entry)] }
+      data['social']['mailClient']['seededMessages'] << S.message('m_new', 'newbox', [MAIL2])
+      lobby_pc(data)['contents'] = [S.terminal('bea_mail', %w[newa])]
+      globals = data['globalVariables'].merge('acct_newa' => true, 'acct_newa_choice' => 'c1')
+      MythosClues.rng = C::RIGHT
+      label(answer(game(scenario: data, state: { 'globalVariables' => globals }), 'm_new'), MAIL2)
+    end
+
+    test 'a created account with no person is named by the chosen displayName, else its id, as plain data' do
+      assert_equal "Mythos read Nat New's mail, about Bea Lane: had means 9", created_label('displayName' => 'Nat New')
+      assert_equal "Mythos read newa's mail, about Bea Lane: had means 9", created_label({})
+      assert_equal "Mythos read <b>Nat</b> & co's mail, about Bea Lane: had means 9",
+                   created_label('displayName' => '<b>Nat</b> & co')
+    end
+
     # --------------------------------------------------------------- a topic case (M1's relic fixture, seed 14)
     TOPIC_SEED = 14
     TOPIC_SUSPECT = 's2'
 
-    # A topic-case game where a found account of s2's holds one message granting s2's feed cell by mail too.
-    def topic_mail_game
+    # A topic-case game where a found account of `suspect`'s holds one message granting `cell` by mail (by default s2's
+    # feed cell, which is in sight).
+    def topic_mail_game(suspect: TOPIC_SUSPECT, cell: C.topic_cell(suspect), seed: TOPIC_SEED, no_post: nil)
       Thread.current[:mythos_clues_topic_render] = C.topic_scenario(TopicCluesTest.new('relic').relic_data, people: true)
-      g = DeductionDeal.stub(:new_seed, TOPIC_SEED) { Game.create!(mission: break_escape_missions(:ceo_exfil), player: @player) }
+      g = DeductionDeal.stub(:new_seed, seed) { Game.create!(mission: break_escape_missions(:ceo_exfil), player: @player) }
       data = g.scenario_data
-      cell = C.topic_cell(TOPIC_SUSPECT)
       data['social']['intelFacts'][cell]['deduction']['routes'] << { 'via' => 'mail' }
+      data['social']['deduction']['topicClues']['postTexts'].delete(no_post) if no_post
       data['social']['mailClient'] = {
         'accounts' => [{ 'id' => 'xf', 'kind' => 'found', 'unlockedBy' => 'acct_xf', 'mailbox' => 'xb',
-                         'address' => 'x@x.example', 'person' => TOPIC_SUSPECT }],
+                         'address' => 'x@x.example', 'person' => suspect }],
         'seededMessages' => [S.message('m_x', 'xb', [cell])]
       }
       data['rooms']['lobby']['objects'] << S.terminal('xt', ['xf'])
@@ -541,16 +561,16 @@ module BreakEscape
       g
     end
 
-    # The first clue from s1's feed (right), then the mail read of s2's cell drawn by `rng`: [body, stored pick].
-    def topic_mail_read(rng)
-      g = topic_mail_game
+    # The first clue from s1's feed (right), then the mail read of the cell drawn by `rng`: [body, stored pick, game].
+    def topic_mail_read(rng, suspect: TOPIC_SUSPECT, cell: C.topic_cell(suspect), seed: TOPIC_SEED, no_post: nil)
+      g = topic_mail_game(suspect: suspect, cell: cell, seed: seed, no_post: no_post)
       MythosClues.rng = C::RIGHT
       post mythos_clue_game_url(g), params: { person: 's1', post: C.topic_post('s1') }, as: :json
       assert_response :ok
       MythosClues.rng = rng
       read(g, 'm_x', account: 'xf')
       assert_response :ok
-      [response.body, g.reload.player_state.dig('mythosClues', 'picks', C.topic_cell(TOPIC_SUSPECT)), g]
+      [response.body, g.reload.player_state.dig('mythosClues', 'picks', cell), g]
     ensure
       Thread.current[:mythos_clues_topic_render] = nil
     end
@@ -574,6 +594,38 @@ module BreakEscape
         pick['clue']
       end
       assert_equal expected, named.uniq.sort
+    end
+
+    # The clues wrong mail notes name over every draw, and the game.
+    def topic_wrong_names(suspect:, cell:, seed:, no_post: nil)
+      game = nil
+      names = (0..14).map do |i|
+        _, pick, game = topic_mail_read(C::FixedRng.new(0.99, i), suspect: suspect, cell: cell, seed: seed, no_post: no_post)
+        assert_equal false, pick['right']
+        pick['clue']
+      end
+      [names.uniq, game]
+    end
+
+    # Seed 1 deals the pendant to s5's belongings_1, out of sight. It is the right clue there, so s5's wrong notes never
+    # name it; a wrong note on another suspect's out-of-sight cell may, so a note naming it is not always true. Every other
+    # belongings cell here is a reader's or a post's, so s4's post block is taken away to put its cell out of sight.
+    test 'topic case: a wrong mail note for a cell out of sight may name the hidden clue' do
+      _, right, = topic_mail_read(C::RIGHT, suspect: 's5', cell: 'tc_s5_belongings_1', seed: 1)
+      assert_equal 'pendant', right['clue'], 'seed 1 no longer deals the hidden clue to this cell'
+      own, = topic_wrong_names(suspect: 's5', cell: 'tc_s5_belongings_1', seed: 1)
+      assert_not_includes own, 'pendant'
+      names, g = topic_wrong_names(suspect: 's4', cell: 'tc_s4_belongings_1', seed: 1, no_post: C.topic_post('s4'))
+      assert_not TopicClues.in_sight?(TopicClues.model(g.scenario_data), 's4', 'belongings', 1)
+      assert_includes names, 'pendant'
+    end
+
+    test 'topic case: a wrong mail note for a cell a reader lists never names the hidden clue' do
+      names, g = topic_wrong_names(suspect: 's4', cell: 'tc_s4_belongings_0', seed: 1)
+      assert TopicClues.in_sight?(TopicClues.model(g.scenario_data), 's4', 'belongings', 0)
+      assert_not_includes TopicClues.dealt(g.scenario_data)['tiles']['s4']['belongings'], 'pendant'
+      assert_not_empty names
+      assert_not_includes names, 'pendant'
     end
   end
 end

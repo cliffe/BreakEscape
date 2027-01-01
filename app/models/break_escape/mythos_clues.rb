@@ -222,7 +222,7 @@ module BreakEscape
 
       count = rec['count'].is_a?(Integer) ? rec['count'] : 0
       roll = MythosClues.rng.rand
-      others = mythos_wrong_clues(target, post, mail: extra.is_a?(Hash) && extra['via'] == 'mail')
+      others = mythos_wrong_clues(target, post, mail_cell: extra.is_a?(Hash) && extra['via'] == 'mail' ? cell : nil)
       index = MythosClues.rng.rand([others.length, 1].max)
       right = count.zero? || roll < RIGHT_CHANCE || others.empty?
       clue = right ? target[:clue] : others[index]
@@ -236,9 +236,9 @@ module BreakEscape
     # The slot's clues the suspect does not hold, less any whose every copy the player already holds elsewhere (a
     # wrong name the board would strike before any real check). In a topic case, also only clues the post's block could
     # show (its postTexts entry) and never a hidden one, the same rules the dealer keeps for post cells; a block with no
-    # entry gives none. A mail read (MythosReads) has no post: in a topic case it draws from the slot's pool less hidden
-    # clues. Sorted, so one draw gives one answer.
-    def mythos_wrong_clues(target, post = nil, mail: false)
+    # entry gives none. A mail read (MythosReads, `mail_cell`) has no post: in a topic case it draws from the slot's pool,
+    # less hidden clues when the cell is in sight. Sorted, so one draw gives one answer.
+    def mythos_wrong_clues(target, post = nil, mail_cell: nil)
       facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
       cells = deduction_cell_ids.filter_map { |id| facts.dig(id, 'deduction')&.merge('id' => id) }
       held_here = cells.select { |d| d['suspect'] == target[:suspect] }.map { |d| d['clue'] }
@@ -250,17 +250,25 @@ module BreakEscape
         copies = c['count'].is_a?(Integer) ? c['count'] : nil
         copies.nil? || seen.fetch(id, 0) < copies
       end.keys.sort
-      mail ? mythos_topic_mail_clues(pool) : mythos_topic_post_clues(post, pool)
+      mail_cell ? mythos_topic_mail_clues(mail_cell, target, pool) : mythos_topic_post_clues(post, pool)
     end
 
-    # `pool` less the topic case's hidden clues (server-only, so a wrong mail note never names one); outside a topic
-    # case, `pool` as it is.
-    def mythos_topic_mail_clues(pool)
+    # In a topic case, for a cell in sight (where the dealer never puts a hidden clue), `pool` less the hidden clues. A
+    # cell out of sight may hold one, so a wrong note there may name it too. Otherwise `pool` as it is.
+    def mythos_topic_mail_clues(cell, target, pool)
       tc = BreakEscape::TopicClues.config(scenario_data)
-      return pool unless tc
+      return pool unless tc && mythos_cell_in_sight?(cell, target)
 
       hidden = BreakEscape::TopicClues.hidden_clues(tc)
       pool.reject { |id| hidden.include?(id) }
+    end
+
+    # The dealer's own test (TopicClues.in_sight?), with the cell's place in the deal found from its id.
+    def mythos_cell_in_sight?(cell, target)
+      model = BreakEscape::TopicClues.model(scenario_data)
+      suspect, topic = target.values_at(:suspect, :slot)
+      index = (0...model.tiles[topic].to_i).find { |i| BreakEscape::TopicClues.cell_id(suspect, topic, i) == cell }
+      !index.nil? && BreakEscape::TopicClues.in_sight?(model, suspect, topic, index)
     end
 
     # `pool` as it is outside a topic case; in one, only the clues `post` could show, less hidden ones.
@@ -307,7 +315,8 @@ module BreakEscape
     end
 
     # A mail read's frame (MythosReads): whose mail, and who the clue is about when that is someone else. The owner is
-    # the account's person, else its displayName, else its id. Never depends on whether the pick is right.
+    # the account's person, else its displayName (for a created account, that of the createMenu entry the player chose),
+    # else its id. Never depends on whether the pick is right.
     def mythos_mail_line(pick, suspect, label)
       person = pick['person']
       name = person.is_a?(String) ? mythos_person_name(person) : mythos_mail_owner_name(pick['account'])
@@ -318,7 +327,8 @@ module BreakEscape
 
     def mythos_mail_owner_name(account)
       acct = Array(scenario_data.dig('social', 'mailClient', 'accounts')).find { |a| a.is_a?(Hash) && a['id'] == account }
-      name = acct && acct['displayName']
+      shown = acct && acct['kind'] == 'created' ? mythos_read_choice(acct) : acct
+      name = shown && shown['displayName']
       name.is_a?(String) && !name.empty? ? name : account.to_s
     end
 

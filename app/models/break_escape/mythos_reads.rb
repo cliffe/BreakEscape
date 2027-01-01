@@ -204,9 +204,14 @@ module BreakEscape
       return acct['address'] unless acct['kind'] == 'created'
       return nil unless global_variable_value("acct_#{acct['id']}") == true
 
-      choice = global_variable_value("acct_#{acct['id']}_choice")
-      entry = Array(acct['createMenu']).find { |m| m.is_a?(Hash) && m['id'] == choice && !choice.nil? }
+      entry = mythos_read_choice(acct)
       entry && entry['address']
+    end
+
+    # The createMenu entry named by a created account's acct_<id>_choice global, or nil.
+    def mythos_read_choice(acct)
+      choice = global_variable_value("acct_#{acct['id']}_choice")
+      Array(acct['createMenu']).find { |m| m.is_a?(Hash) && m['id'] == choice && !choice.nil? }
     end
 
     def mythos_read_box(acct)
