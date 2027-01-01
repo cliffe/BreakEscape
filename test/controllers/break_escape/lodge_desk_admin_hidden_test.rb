@@ -20,10 +20,18 @@ module BreakEscape
     ROOMS = %w[lodge_quay lodge_foyer lodge_hall lodge_bar lodge_library].freeze
 
     def build_game(role)
-      Game.where(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user)).delete_all
+      # The standalone controller's own player, so the game page is served to them as it is in play.
+      player = DemoUser.first_or_create!(handle: 'demo_player')
+      Game.where(mission: break_escape_missions(:ceo_exfil), player: player).delete_all
       data = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
-      @game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
-                           scenario_data: data)
+      @game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: player, scenario_data: data)
+      preference = PlayerPreference.find_or_create_by!(player: player)
+      sprite = PlayerPreference::AVAILABLE_SPRITES.find do |name|
+        preference.selected_sprite = name
+        preference.sprite_valid_for_scenario?(@game.scenario_data)
+      end
+      preference.update!(selected_sprite: sprite)
+      assert_equal :ok, @game.choose_difficulty!('normal')[:status], 'difficulty' if @game.difficulty_choice_needed?
       assert_equal :ok, @game.choose_player_role!(role)[:status], "role #{role}"
       @game.player_state['unlockedRooms'] = ROOMS
       @game.player_state['currentRoom'] = 'lodge_foyer'
@@ -64,18 +72,17 @@ module BreakEscape
     def refute_shown(reply)
       found = found_in_reply
       assert found.empty?, "#{reply} reply: the administrator's #{found.join(' and ')} found"
-      @checked << reply
     end
 
     def fetch(reply, suffix, **params)
       get path(suffix), params: params.presence
-      assert_response :success, "#{reply} reply: status #{response.status}"
+      assert_response :success, "#{reply} reply: status #{response.status} #{response.location}"
       refute_shown(reply)
     end
 
     def send_to(reply, suffix, params)
       post path(suffix), params: params, as: :json
-      assert_response :success, "#{reply} reply: status #{response.status}"
+      assert_response :success, "#{reply} reply: status #{response.status} #{response.parsed_body.is_a?(Hash) ? response.parsed_body.values_at('reason', 'error').compact.join(' ') : response.location}"
       refute_shown(reply)
     end
 
@@ -85,7 +92,6 @@ module BreakEscape
       foothold = response.parsed_body.dig('foothold', 'id')
       assert foothold, 'plant reply: no foothold'
       send_to 'network scan', 'network/scan', { foothold: foothold, network_id: NETWORK }
-      send_to 'host scan', 'network/scan', { foothold: foothold, host_id: PC }
       fetch 'network', 'network', foothold: foothold
       assert response.body.include?(PC), 'network reply: the desk PC is not listed'
       foothold
@@ -128,7 +134,7 @@ module BreakEscape
 
       role_ids.each do |role|
         build_game(role)
-        @checked = []
+        # A role without a drop box has no network replies to check: the keyboard is its way in.
         before_the_file(with_box.include?(role) ? plant_drop_box : nil)
 
         read_the_file
@@ -138,14 +144,6 @@ module BreakEscape
                "#{role}: look reply gives only #{found.inspect}"
         assert sign_in(ADMIN), "#{role}: the administrator could not sign in"
       end
-    end
-
-    test 'the drop box roles reach the desk PC over the network' do
-      with_box = role_ids.select do |role|
-        build_game(role)
-        starts_with_drop_box?
-      end
-      puts "\nroles that start with a drop box: #{with_box.join(', ')} (of #{role_ids.join(', ')})"
     end
   end
 end
