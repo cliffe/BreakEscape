@@ -366,7 +366,7 @@ v_roles = [
     { 'type' => 'pin-cracker', 'id' => 'v_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
       'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' }]],
   ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
-   [v_logger.merge('id' => 'v_role_logger_a'), v_logger.merge('id' => 'v_role_logger_b'),
+   [v_logger.merge('id' => 'v_role_logger_a'), v_logger.merge('id' => 'v_role_logger_b', 'name' => 'Spare keylogger'),
     { 'type' => 'technique_card', 'id' => 'card_default_logins', 'name' => 'Technique: Default account sign-in', 'technique_card' => 'default_logins',
       'sprite' => 'technique_icon_password', 'takeable' => true, 'observations' => 'An account the maker set up and nobody changed.' },
     v_capture_log,
@@ -1527,8 +1527,12 @@ v_objs = {
                v_password.call(v_desk_pc).merge('codeFoundIn' => ['camera_manual'])),
     # SP2: the bookings laptop, on the hotel Wi-Fi. Relief staff sign in as frontdesk (the card in the filing cabinet
     # drawer); its remote screen is open too. A backup job it runs as administrator reads a script anyone may change.
-    v_box.call('pc', 'booking_pc', 'Bookings laptop', 'laptop6', 2.6, 2.6,
-               'The hotel bookings laptop. Relief staff share one sign-in, kept on file in this office. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.', [],
+    v_box.call('pc', 'booking_pc', 'Bookings laptop', 'laptop6', 2.95, 2.6,
+               "The hotel bookings laptop. Relief staff share one sign-in, kept on file in this office. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15. There's a page from a security course on the desk beside it.",
+               # Points a player who came in over the Wi-Fi to the card on the desk here.
+               [{ 'type' => 'notes', 'id' => 'relief_note', 'name' => 'Note for relief staff', 'takeable' => false, 'readable' => true,
+                  'observations' => 'A note left on the desktop. Now you are signed in, your laptop can look round the rest of this machine over the hotel Wi-Fi.',
+                  'text' => "RELIEF STAFF\nI've left my page from the security course on the desk in the Back Office, next to this laptop. Please read it before you change any settings on here." }],
                { 'lockType' => 'login', 'loginPicker' => 'accounts', 'sharedTile' => 'v_frontdesk', 'access' => { 'people' => ['v_frontdesk', 'v_booking_admin'] },
                  'policy' => 'laptop_target', 'network' => 'hotel_wifi', 'host' => 'office-bookings-01', 'system' => 'linux',
                  'codeFoundIn' => ['relief_login'],
@@ -1547,8 +1551,12 @@ v_objs = {
                                         'summary' => 'Every ten minutes the machine runs a backup script as administrator, and any account may change that script. Fix: only administrators may change the script.',
                                         'needs' => { 'session' => 'user' },
                                         'grants' => { 'session' => { 'account' => 'v_booking_admin', 'access' => 'admin' } } }] }
-                 ] })
-      .merge('emptyText' => "Bookings for the spring, and a folder of invoices. Now you're signed in, your laptop can look round this machine over the hotel Wi-Fi."),
+                 ] }),
+    # In the open beside the laptop: three test games missed it in the desk drawer. Elevation draws it over the desk.
+    { 'type' => 'technique_card', 'id' => 'card_local_misconfig', 'name' => 'Technique: Local misconfiguration',
+      'technique_card' => 'local_misconfig', 'sprite' => 'technique_icon_password', 'takeable' => true,
+      'observations' => 'A page from a security course, left on the desk.',
+      'position' => { 'x' => 2.15, 'y' => 2.35, 'elevation' => 24 } },
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' } }],
@@ -1557,10 +1565,7 @@ v_objs = {
     v_box.call('safe', 'desk_drawer', 'Desk drawer', 'exec_desk_drawer1', 8.0, 3.2, 'A drawer beside the office PC. It is not locked.',
                [{ 'type' => 'notes', 'id' => 'camera_manual', 'name' => 'Door system manual', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Someone never changed the password it came with.',
-                  'text' => "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is #{v_desk_pc}. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account." },
-                { 'type' => 'technique_card', 'id' => 'card_local_misconfig', 'name' => 'Technique: Local misconfiguration',
-                  'technique_card' => 'local_misconfig', 'sprite' => 'technique_icon_password', 'takeable' => true,
-                  'observations' => 'A page from a security course, folded into the manual.' }]),
+                  'text' => "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is #{v_desk_pc}. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account." }]),
     v_box.call('safe', 'cabinet_drawer', 'Filing cabinet drawer', 'filing_cabinet', 4.4, 0.4, 'An unlocked filing cabinet drawer.',
                [{ 'type' => 'notes', 'id' => 'recorder_sticky', 'name' => 'Sticky note', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'observations' => 'Stuck inside the drawer.', 'text' => "Camera recorder: #{v_stills_pc}" },
