@@ -47,6 +47,8 @@ VAR beatrix_reward_told = false
 VAR beatrix_gift_taken = false
 // The after-gift part reached its last line.
 VAR beatrix_told = false
+// She has said she noticed the job was done.
+VAR beatrix_noticed = false
 
 // Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the post
 // went up from her tablet; fixed = at an innocent hand-in she takes the post down.
@@ -118,6 +120,10 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 // Cold after the lost line: one cold line each visit, never a friendly one.
 - beatrix_cold():
     Beatrix Lund: Well?
+// Photo posted, keepsake still to come: said once, and on each return, so no old "go and do it" line is left last.
+- s_fav_beatrix_done and beatrix_wants_known() and beatrix_relic_open() and (returning or not beatrix_noticed):
+    ~ beatrix_noticed = true
+    Beatrix Lund: I saw my photo has gone up, thank you, dear. I'd still love what I asked for.
 - returning and s_down_luis:
     Beatrix Lund: Yes, dear? Quickly, please.
 - returning:
