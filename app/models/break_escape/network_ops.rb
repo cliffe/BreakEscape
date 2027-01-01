@@ -390,7 +390,7 @@ module BreakEscape
     def ops_fitting_cards(found)
       service = ops_finding_service(found)
       registry = NetworkModel.techniques(scenario_data)
-      ops_held_techniques.keys.select { |tid| NetworkModel.technique_matches?(registry[tid], service, found[:entry]) }
+      ops_held_techniques.keys.select { |tid| ops_card_fits?(registry[tid], service, found[:entry]) }
     end
 
     # "show" mode, on an unconfirmed finding: the weakness's kind is not known yet, so the cards are
@@ -417,9 +417,7 @@ module BreakEscape
     # or where.
     def ops_fit_missing?(found)
       service = ops_finding_service(found)
-      NetworkModel.techniques(scenario_data).values.any? do |technique|
-        NetworkModel.technique_matches?(technique, service, found[:entry])
-      end
+      NetworkModel.techniques(scenario_data).values.any? { |technique| ops_card_fits?(technique, service, found[:entry]) }
     end
 
     def ops_finding_service(found)
@@ -442,7 +440,7 @@ module BreakEscape
       registry = NetworkModel.techniques(scenario_data)
       worked = ops_knack_record.select do |tid, hosts|
         hosts.include?(found[:host_id]) && registry.key?(tid) &&
-          NetworkModel.technique_matches?(registry[tid], service, found[:entry])
+          ops_card_fits?(registry[tid], service, found[:entry])
       end.keys
       worked.length == 1 ? worked.first : nil
     end
@@ -797,7 +795,7 @@ module BreakEscape
 
     # POST /network/technique: a held technique card used on a held finding. Returns { status:, body: }.
     # Checks in order (5.4): the finding held and its host listed (404); the card (404); the host
-    # responding (403); the repeat; confirmed; has a grant; not fixed; the match; the needs.
+    # responding (403); the repeat (of a card that fits); confirmed; has a grant; not fixed; the match; the needs.
     def use_technique!(foothold_id, finding_id, item_id, pc: nil)
       found, record = ops_finding_reach(foothold_id, finding_id, pc: pc)
       return ops_not_found unless found
@@ -815,7 +813,10 @@ module BreakEscape
       grant = ops_grant_of(entry, record, local: found[:local])
       # H7b L1: a session granted at a local finding keeps the route of the session held there
       route = ops_grant_route(found, foothold_id)
-      repeat = ops_technique_repeat(grant, route, finding_id, record[:id])
+      service = found[:local] ? found[:service] : record[:services].find { |svc| svc['name'] == found[:service_name] }
+      mismatch = ops_technique_mismatch(NetworkModel.techniques(scenario_data)[technique_id], service, entry)
+      # Only a card that fits repeats: one that does not is refused below, used finding or not
+      repeat = ops_technique_repeat(grant, route, finding_id, record[:id]) unless mismatch
       return ops_technique_repeat_answer(grant, repeat, route, record, number, technique_id) if repeat
 
       return refuse.call(:unprocessable_entity, 'not_confirmed') if letter == 'u'
@@ -823,8 +824,6 @@ module BreakEscape
       return refuse.call(:unprocessable_entity, 'no_grant') unless grant
       return refuse.call(:unprocessable_entity, 'fixed') if ops_fixed?(entry)
 
-      service = found[:local] ? found[:service] : record[:services].find { |svc| svc['name'] == found[:service_name] }
-      mismatch = ops_technique_mismatch(NetworkModel.techniques(scenario_data)[technique_id], service, entry)
       if mismatch
         # "ask" mode: the first wrong technique is told nothing about the finding's kind; a second,
         # different one is told it.
@@ -894,11 +893,17 @@ module BreakEscape
         Array(npc['creds']['localTo']).include?(record[:id])
     end
 
+    # Whether a card fits a finding. A password in a settings file is read, not attacked: no card does.
+    def ops_card_fits?(technique, service, entry)
+      entry['foundBy'] != 'config' && NetworkModel.technique_matches?(technique, service, entry)
+    end
+
     # Why a card does not fit a finding's service: wrong_class, wrong_family, wrong_product,
     # wrong_version, or nil.
-    # technique_matches? decides; the code names the first part that differs.
+    # ops_card_fits? decides; the code names the first part that differs.
     def ops_technique_mismatch(technique, service, entry)
-      return nil if NetworkModel.technique_matches?(technique, service, entry)
+      return nil if ops_card_fits?(technique, service, entry)
+      return 'wrong_class' if entry['foundBy'] == 'config'
 
       works = technique.is_a?(Hash) ? technique['worksOn'] : nil
       return 'wrong_class' unless works.is_a?(Hash) && service.is_a?(Hash) && works['class'] == entry['class']
@@ -920,7 +925,7 @@ module BreakEscape
       end
       session = access_sessions[host_id]
       return nil unless session.is_a?(Hash) && session['via'] == 'technique' && session['technique'] == finding_id &&
-                        session['foothold'] == route[:foothold] && session['from'] == route[:from]
+                        session['foothold'] == route[:foothold]
 
       account_npcs.find { |n| n['id'].to_s == session['id'].to_s }
     end

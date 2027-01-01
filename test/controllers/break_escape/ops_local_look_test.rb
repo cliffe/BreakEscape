@@ -26,6 +26,8 @@ module BreakEscape
         'name' => 'Local misconfiguration',
         'worksOn' => { 'class' => 'misconfig', 'families' => %w[sudo_rule root_job service_perms] }
       }
+      # A card for the whole class, with no kinds of its own
+      data['techniques']['any_misconfig'] = { 'name' => 'Any misconfiguration', 'worksOn' => { 'class' => 'misconfig' } } if @class_card
       data['credentials']['lab_local'] = {
         'kind' => 'password', 'account' => 'labadmin', 'label' => 'Lab administrator password',
         'proof' => { 'technique_card' => CONF }
@@ -477,6 +479,26 @@ module BreakEscape
       assert_equal true, again['already'], again.to_s
       assert_equal 'admin', again.dig('session', 'access')
       assert_equal [SUDO], b_state['opsUsed']
+
+      misfit = use(SUDO, 'card_stale', pc: 'desk_a')
+      assert_equal [false, 'wrong_class'], misfit.values_at('success', 'reason'), 'the live session repeats only for the card that fits'
+      assert_equal 'deskadmin', b_state.dig('sessions', 'desk_a', 'id')
+    end
+
+    test 'a card for the whole class neither fits a settings file that was read nor is credited with it' do
+      @class_card = true
+      build
+      olu_in('lab_pc')
+      look('lab_pc', 'config')
+      game = Game.find(@game.id)
+      # It has worked on this PC before, through something else
+      game.player_state['opsKnack'] = { 'any_misconfig' => ['lab_pc'] }
+      game.define_singleton_method(:ops_held_techniques) { { 'any_misconfig' => 'some_card' } }
+      found = game.send(:ops_held_finding, CONF) || flunk('the settings file finding is held')
+      assert NetworkModel.technique_matches?(NetworkModel.techniques(game.scenario_data)['any_misconfig'], found[:service], found[:entry]),
+             'by class alone it would fit'
+      assert_empty game.send(:ops_fitting_cards, found)
+      assert_nil game.send(:ops_worked_with, found)
     end
 
     test 'the settings file mistake settles at once and the password then signs in' do
@@ -492,6 +514,15 @@ module BreakEscape
       again = look('lab_pc', 'config')
       refute again.key?('keyringChanged')
       assert_equal found['findings'], again['findings']
+
+      # Reading the file settled it with no card: no card may claim to have worked on it
+      take_card
+      b_take('technique_card', 'card_stale', 'Field note: records updates')
+      [CARD, 'card_stale'].each do |card|
+        tried = use(CONF, card, pc: 'lab_pc')
+        assert_equal false, tried['success'], "#{card}: #{tried}"
+        assert_equal 'wrong_class', tried['reason'], "#{card}: the same answer whatever the card's kind"
+      end
 
       get b_path('keyring'), as: :json
       entry = response.parsed_body['entries'].find { |e| e['id'] == 'lab_local' }

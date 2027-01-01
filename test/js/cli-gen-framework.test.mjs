@@ -294,12 +294,13 @@ test('framework run: the why line shows a finding\'s placeholder id and date as 
     }
 });
 
-test('framework run: a repeat prints the whole run again', () => {
+test('framework run: a repeat prints the whole run again and says it has worked here before', () => {
     for (const kind of Object.keys(kinds)) {
         const won = { success: true, grant: 'session', session: { displayName: 'Sam' } };
         const first = plain(F.result(runOffer(kind), won, held, msfOn(kind), ENV));
         const again = plain(F.result(runOffer(kind), { ...won, already: true }, held, msfOn(kind), ENV));
-        assert.deepEqual(again, first, kind);
+        assert.deepEqual(again.filter(l => l !== 'Already worked here.'), first, kind);
+        assert.equal(again.length, first.length + 1, kind);
         assert.ok(first.some(l => l.includes('Command shell session 1 opened')));
         const end = first.indexOf(AUX_END[1]);
         assert.equal(end >= 0, kind === 'auxiliary');
