@@ -190,7 +190,7 @@ test('a short screen with the prompt focused hides the bars and keeps the keys a
     const css = readFileSync(join(here, '../../public/break_escape/css/network-console.css'), 'utf8');
     assert.match(css, /\.network-term \.network-term-suggest \{[^}]*flex-wrap: wrap;[^}]*overflow: visible;/);
     assert.match(css, /\.network-term \.network-term-chip \{[^}]*min-height: 44px;/);
-    const short = css.slice(css.indexOf('@media (max-height: 460px)'), css.indexOf('@media (prefers-reduced-motion'));
+    const short = css.slice(css.indexOf('@media (max-height: 460px)'), css.indexOf('@media (max-height: 300px)'));
     assert.match(short, /:has\(\.network-term-input:focus\) :is\(\.network-term-suggest, \.network-term-practice, \.network-term-strip\) \{ display: none; \}/);
     assert.match(short, /\.network-term-log\) \{ min-height: 76px; \}/);
     assert.doesNotMatch(short, /network-term-keys/);

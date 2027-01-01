@@ -135,7 +135,7 @@ const TERMINAL_ALLOWED = Object.freeze({
         './cli-gen/session-desktop.js', './attack-order.js', '../../utils/desktop-answer.js', '../../utils/container-read.js',
         // The $ prompt's john and its file reading
         './cracker-run.js'],
-    'terminal-log-lines.js': [],
+    'terminal-log-lines.js': ['./cli-gen/explain.js', './explain-hint.js'],
     'terminal-log-panel.js': ['./terminal-format.js', './terminal-log-lines.js']
 });
 
