@@ -214,8 +214,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_handed and not lodge_fav_quayle_yes and not lodge_fav_quayle_no} [About reading at the lectern. #kind:help] -> quayle_fav_back
 + {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [I've found what you asked for. #kind:show] -> quayle_relic_give
-+ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [Where should I look for it? #kind:ask] -> quayle_where
-+ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_handed and lodge_fav_quayle_no and not lodge_fav_quayle_yes} [About that job: I'll do it after all. #kind:help] -> quayle_fav_yes
++ {not quayle_done() and not pq_finale and pq_ded_l_quayle_wants != "" and not pq_ded_l_quayle_ready and not pq_ded_l_quayle_handed and (lodge_fav_quayle_yes or lodge_fav_quayle_no)} [{lodge_fav_quayle_no and not lodge_fav_quayle_yes: About what you asked me for.|Where should I look for it?} #kind:ask] -> quayle_where
 + {not quayle_done() and pq_ded_l_quayle_handed and lodge_fav_quayle_done and not lodge_fav_quayle_tool and not lodge_fav_quayle_forfeit} [Did you have something for me? #kind:ask] -> quayle_fav_tool
 + {not quayle_done() and not quayle_mark_heard} [{tc_mark_ded_l_quayle: Someone had your password reset over the phone.|About something you found} #kind:show #needs:tc_mark_ded_l_quayle #needs_reason:needs_mark] -> quayle_mark
 + {not quayle_done() and not quayle_show_won and not tc_open_ded_l_quayle and not ded_l_quayle_cold and not quayle_went_cold and not ded_l_quayle_show_refused} [What's in your cuff pocket? #kind:ask] -> quayle_show
@@ -240,7 +239,13 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
     Prof. Harriet Quayle: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_quayle_wants)}
+{ lodge_fav_quayle_no and not lodge_fav_quayle_yes: -> quayle_after_all }
 -> hub.topics
+
+// Said no to the job earlier: the way back to it sits here, so the hub stays at six choices.
+=== quayle_after_all ===
++ [About that job: I'll do it after all. #kind:help] -> quayle_fav_yes
++ [Thanks. I'll keep looking. #kind:say] -> hub.topics
 
 // The settle lines (the hub's quayle_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
@@ -460,7 +465,7 @@ Prof. Harriet Quayle: Who did you have in mind?
 }
 // FIX7: said yes, words not read yet: say so plainly before anything is handed over. Sticky choices, so the same
 // two are there every time the player comes back without the reading. Same words in every deal.
-{ lodge_fav_quayle_yes and not lodge_fav_quayle_done:
+{ (lodge_fav_quayle_yes or lodge_fav_quayle_no) and not lodge_fav_quayle_done:
     -> quayle_fav_undone
 }
 -> quayle_relic_hand
@@ -472,6 +477,8 @@ Prof. Harriet Quayle: Who did you have in mind?
     Prof. Harriet Quayle: You haven't read the words at the lectern yet, dear. Do that and the cards are yours.
 }
 + [I'll do that first. #kind:say]
+    // After an earlier no, this is the yes.
+    { lodge_fav_quayle_no and not lodge_fav_quayle_yes: -> quayle_fav_yes }
     Prof. Harriet Quayle: Good. I'll be right here. #exit_conversation
     -> hub.topics
 + [Just take this. Keep the cards. #kind:show]

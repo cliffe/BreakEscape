@@ -211,8 +211,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_handed and not lodge_fav_oduya_yes and not lodge_fav_oduya_no} [About the flood alarm. #kind:help] -> oduya_fav_back
 + {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed and (lodge_fav_oduya_yes or lodge_fav_oduya_no)} [I've found what you asked for. #kind:show] -> oduya_relic_give
-+ {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed and (lodge_fav_oduya_yes or lodge_fav_oduya_no)} [Where should I look for it? #kind:ask] -> oduya_where
-+ {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_handed and lodge_fav_oduya_no and not lodge_fav_oduya_yes} [About that job: I'll do it after all. #kind:help] -> oduya_fav_yes
++ {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed and (lodge_fav_oduya_yes or lodge_fav_oduya_no)} [{lodge_fav_oduya_no and not lodge_fav_oduya_yes: About what you asked me for.|Where should I look for it?} #kind:ask] -> oduya_where
 + {not oduya_done() and pq_ded_l_oduya_handed and lodge_fav_oduya_done and not lodge_fav_oduya_tool and not lodge_fav_oduya_forfeit} [Did you have something for me? #kind:ask] -> oduya_fav_tool
 + {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya #needs_reason:needs_mark] -> oduya_mark
 // Her trick: the trade small talk is the only setup.
@@ -238,7 +237,13 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
     Delphine Oduya: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_oduya_wants)}
+{ lodge_fav_oduya_no and not lodge_fav_oduya_yes: -> oduya_after_all }
 -> hub.topics
+
+// Said no to the job earlier: the way back to it sits here, so the hub stays at six choices.
+=== oduya_after_all ===
++ [About that job: I'll do it after all. #kind:help] -> oduya_fav_yes
++ [Thanks. I'll keep looking. #kind:say] -> hub.topics
 
 // The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
@@ -472,7 +477,7 @@ Delphine Oduya: Who's caught your eye?
 }
 // FIX7: said yes, alarm not silenced yet: say so plainly before anything is handed over. Sticky choices, so the
 // same two are there every time the player comes back with the alarm still on. Same words in every deal.
-{ lodge_fav_oduya_yes and not lodge_fav_oduya_done:
+{ (lodge_fav_oduya_yes or lodge_fav_oduya_no) and not lodge_fav_oduya_done:
     -> oduya_fav_undone
 }
 -> oduya_relic_hand
@@ -484,6 +489,8 @@ Delphine Oduya: Who's caught your eye?
     Delphine Oduya: The flood alarm by the vestry door is still on. Silence it and the print kit is yours.
 }
 + [I'll do that first. #kind:say]
+    // After an earlier no, this is the yes.
+    { lodge_fav_oduya_no and not lodge_fav_oduya_yes: -> oduya_fav_yes }
     Delphine Oduya: Good. I'll be here. #exit_conversation
     -> hub.topics
 + {player_role == "examiner" or player_role == "private_eye" or player_role == "technician"} [Just take this. Keep the first-aid tin. #kind:show]
