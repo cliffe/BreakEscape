@@ -79,6 +79,18 @@ module BreakEscape
       assert_select '.role-card-tokens', '3,200 Mythos tokens, for machines or people.'
     end
 
+    test 'a role that starts on 0 tokens says 0; an invalid value says the default' do
+      data = people_data
+      data['playerRoles'][0]['startGlobals'] = { 'mythos_tokens' => 0 }
+      data['playerRoles'][1]['startGlobals'] = { 'mythos_tokens' => -5 }
+      data['playerRoles'][2]['startGlobals'] = { 'mythos_tokens' => 'many' }
+      game = new_game(scenario: data)
+      assert_equal ['0 Mythos tokens, for hacking machines only.',
+                    '900 Mythos tokens, for social engineering only.',
+                    '900 Mythos tokens, for machines or people.'],
+                   game.player_roles.map { |r| game.role_public_view(r)['assistantLine'] }
+    end
+
     test 'with people off the card is unchanged' do
       game = new_game(scenario: people_data(people: false))
       game.player_roles.each { |r| assert_not game.role_public_view(r).key?('assistantLine') }

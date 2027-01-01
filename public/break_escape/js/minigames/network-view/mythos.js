@@ -69,7 +69,7 @@ export function roleTokens(settings, scenario, roleId) {
     const name = settings?.tokensGlobal;
     const set = name ? role?.startGlobals?.[name] ?? scenario?.globalVariables?.[name] : null;
     return {
-        start: Number.isFinite(set) && set > 0 ? Math.floor(set) : settings?.tokens ?? ASSISTANT_DEFAULTS.tokens,
+        start: Number.isFinite(set) && set >= 0 ? Math.floor(set) : settings?.tokens ?? ASSISTANT_DEFAULTS.tokens,
         uses: assistantUses(settings, role)
     };
 }

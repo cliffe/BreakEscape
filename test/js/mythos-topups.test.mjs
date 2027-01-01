@@ -66,6 +66,14 @@ test('the role\'s start and uses: the role\'s value, else the global\'s, else to
     assert.deepEqual(roleTokens(s, {}, undefined), { start: 3200, uses: ['machines', 'people'] });
 });
 
+test('a role that starts on 0 tokens shows 0; an unset or invalid value shows the default', () => {
+    const s = assistantSettings(PEOPLE);
+    const withStart = (v) => ({ playerRoles: [{ id: 'r', startGlobals: { mythos_tokens: v } }] });
+    assert.equal(roleTokens(s, withStart(0), 'r').start, 0);
+    assert.equal(roleTokens(s, { playerRoles: [{ id: 'r' }], globalVariables: { mythos_tokens: 0 } }, 'r').start, 0);
+    for (const bad of [-5, 'x', NaN, Infinity, null, undefined]) assert.equal(roleTokens(s, withStart(bad), 'r').start, 3200, `invalid: ${bad}`);
+});
+
 for (const people of [true, false]) {
     test(`the help with people ${people}`, async () => {
         // mount() empties gameState, so no role here: the global's start reaches the help

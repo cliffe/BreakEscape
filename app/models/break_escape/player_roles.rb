@@ -196,7 +196,7 @@ module BreakEscape
         set = scenario_data['globalVariables'][global] if set.nil? && scenario_data['globalVariables'].is_a?(Hash)
       end
       own = assistant['tokens']
-      set = (own.is_a?(Numeric) && own >= 0 ? own : 3200) unless set.is_a?(Numeric) && set.positive?
+      set = (own.is_a?(Numeric) && own >= 0 ? own : 3200) unless set.is_a?(Numeric) && set.finite? && set >= 0
       set.floor.to_s.reverse.scan(/\d{1,3}/).join(',').reverse
     end
 
