@@ -10,6 +10,8 @@ VAR s_phone_luis_soup = false
 VAR pq_finale = false
 VAR s_luis_fought = false
 VAR pq_luis_lost = false
+// The player has seen him give himself away.
+VAR pq_luis_revealed = false
 // This phone story only: the pointer was given.
 VAR luis_phone_told = false
 // Said in this call (reset at each pick-up), so nothing he just said comes round again.
@@ -32,6 +34,10 @@ VAR c_night = false
     #exit_conversation
     Luis Ferreira: No. Not after that.
     -> DONE
+- pq_luis_revealed:
+    #exit_conversation
+    Luis Ferreira: Galley's shut. I'm waiting for my guests.
+    -> DONE
 - pq_finale:
     #exit_conversation
     Luis Ferreira: Not now, my friend. I can't talk.
@@ -41,7 +47,7 @@ VAR c_night = false
     Luis Ferreira: Still stirring, my friend. You know where the stores are now, so let me cook.
     -> DONE
 }
-Luis Ferreira: Mess, Luis speaking. Quick, my friend, I've a pot on.
+Luis Ferreira: Mess, Luis speaking. I've a pot on, my friend, so talk while I stir.
 -> open
 
 = open
@@ -67,7 +73,7 @@ Luis Ferreira: Dare? She clears her plate before I've sat down! So, what can I d
 
 = soup
 ~ c_soup = true
-Luis Ferreira: You can smell it from there? Then I've done it right! So, what do you need?
+Luis Ferreira: You can smell it from there? Then I've done it right! Now, what can I get you?
 -> warm
 
 // Warmed up. The ask, the other researched line if held and not said yet, small talk, goodbye.
@@ -80,7 +86,7 @@ Luis Ferreira: You can smell it from there? Then I've done it right! So, what do
     -> soup
 + {not c_night} [How's the night in the mess? #kind:ask]
     ~ c_night = true
-    Luis Ferreira: Everybody's eaten and nobody's sleeping. A normal night at sea, my friend.
+    Luis Ferreira: Everybody's eaten and nobody's sleeping. A normal night at sea.
     -> warm
 + [I'll let you get back to it. #kind:leave]
     -> bye

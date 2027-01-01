@@ -10,6 +10,8 @@ VAR s_phone_joan_dials = false
 VAR pq_finale = false
 VAR s_joan_fought = false
 VAR pq_joan_lost = false
+// The player has seen her give herself away.
+VAR pq_joan_revealed = false
 // Said in this call (reset at each pick-up).
 VAR c_years = false
 VAR c_dials = false
@@ -29,6 +31,10 @@ VAR c_running = false
 - s_joan_fought or pq_joan_lost:
     #exit_conversation
     Joan Kettering: I've nothing to say to you.
+    -> DONE
+- pq_joan_revealed:
+    #exit_conversation
+    Joan Kettering: I've nothing to do till we reach the spot. Don't ring again.
     -> DONE
 - pq_finale:
     #exit_conversation
@@ -56,7 +62,7 @@ Joan Kettering: Engine control. Who's this, and what do you want?
 
 = years
 ~ c_years = true
-Joan Kettering: Would you, now. Then come down and listen to her. She sounds like nothing at all down a phone.
+Joan Kettering: Would you, now. Most folk only hear noise. She sounds like nothing at all down a phone, mind.
 -> warm
 
 = dials
@@ -67,7 +73,7 @@ Joan Kettering: Good. Keep it that way and we'll get on fine.
 // Warmed up. The ask (always no, kindly, her own reason), the other researched line if held and not said yet,
 // small talk, goodbye.
 = warm
-+ [Could you help me with something, over the phone? #kind:ask]
++ [Could you talk me through the engine PC from there? #kind:ask]
     #exit_conversation
     Joan Kettering: No. I like to see who I'm dealing with, and I can't see you. Same for everyone. Come down to engine control and ask me.
     -> DONE

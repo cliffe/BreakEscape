@@ -47,7 +47,7 @@ Kit: Kit here. Make it quick, I'm meant to be working.
     -> open
 + {s_phone_kit_stern_light} [Luis says you've the stern light to sort tonight. #kind:say]
     -> light
-+ {not s_phone_kit_picks} [Ask after something he lost #kind:say #needs:s_phone_kit_picks #needs_reason:needs_phone_kit_picks]
++ {not s_phone_kit_picks} [Ask about his tools #kind:say #needs:s_phone_kit_picks #needs_reason:needs_phone_kit_picks]
     -> open
 + {s_phone_kit_picks} [Did your lock picks ever come back? #kind:say]
     -> picks
@@ -60,7 +60,7 @@ Kit: Kit here. Make it quick, I'm meant to be working.
 
 = light
 ~ c_light = true
-Kit: Don't remind me. Cold hands, a wet ladder and a bulb that hates me. What do you need?
+Kit: That light! Cold hands and a wet ladder, every single time. What's up?
 -> warm
 
 = picks
@@ -87,13 +87,13 @@ Kit: Never. Last thing I lend anyone, that was. Go on, what is it?
 = ask
 { s_phone_kit_stern_light and s_phone_kit_picks: -> told }
 #exit_conversation
-Kit: I hardly know you, mate. Come and have a chat in the mess, then ring me back.
+Kit: We've barely said two words, mate. Come and have a chat in the mess, then ring me back.
 -> DONE
 
 // Both researched lines held: the pointer (kept out of braces, where ink reads "|" as an alternative).
 = told
 ~ kit_phone_told = true
-Kit: Anything I find gets locked in the captain's key cabinet, in her cabin. #add_note:Cabin finds\|Kit locks anything odd from the cabins in the captain's key cabinet. #set_global:s_phone_captain_cabinet:true
+Kit: Anything I find gets locked in the captain's key cabinet, in her cabin. #add_note:Cabin finds\|Kit locks anything odd from the cabins in the captain's key cabinet. #set_global:s_phone_captain_cabinet:true #set_global:kit_asked_cabins:true
 #exit_conversation
 Kit: Right, back to work.
 -> DONE
