@@ -216,7 +216,7 @@
           },
           {
             "type": "keylogger",
-            "name": "Keylogger",
+            "name": "Spare keylogger",
             "sprite": "keylogger_flat",
             "takeable": true,
             "observations": "A small plug that sits between a keyboard and its computer and records what is typed.",
@@ -3464,7 +3464,7 @@
           ],
           "capture": {
             "address": "haddadtours@quaysidemail.example",
-            "secret": "ballast13",
+            "secret": "winch13",
             "note": "Samira typed her tour mail sign-in into your webmail page. It also opens her inbox on the Guest PC in the lounge."
           },
           "strings": {
@@ -3590,7 +3590,7 @@
           ],
           "capture": {
             "address": "g.adeyemi@estuaryscience.example",
-            "secret": "mussel21",
+            "secret": "capstan30",
             "note": "Grace typed her laptop sign-in into your copy of her group's portal."
           },
           "strings": {
@@ -3819,7 +3819,7 @@
                   "targetId": "lorna_wifi_copy",
                   "roleLabel": "Lorna Petrie",
                   "address": "lorna",
-                  "secret": "limpet39",
+                  "secret": "foghorn23",
                   "kind": "credential",
                   "host": "GuestHouse-Free, rogue access point",
                   "note": "Typed into the copied guest Wi-Fi sign-in page. It is also the office PC password.",
@@ -4766,7 +4766,7 @@
             "role": "reception",
             "creds": {
               "username": "frontdesk",
-              "password": "ballast20"
+              "password": "mussel31"
             }
           },
           {
@@ -4778,7 +4778,7 @@
             "role": "it",
             "creds": {
               "username": "bookadmin",
-              "password": "winch79-trawler43",
+              "password": "kipper84-anchor35",
               "admin": true,
               "accountKind": "local",
               "localTo": [
@@ -4797,7 +4797,7 @@
             "locked": true,
             "observations": "The office PC. The door lock software is on it, behind a password.",
             "lockType": "password",
-            "requires": "limpet39",
+            "requires": "foghorn23",
             "codeFoundIn": [
               "camera_manual"
             ],
@@ -4834,7 +4834,7 @@
             "takeable": false,
             "sprite": "laptop6",
             "locked": true,
-            "observations": "The hotel bookings laptop. It wants a sign-in. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.",
+            "observations": "The hotel bookings laptop. Relief staff share one sign-in, kept on file in this office. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15. There's a page from a security course on the desk beside it.",
             "lockType": "login",
             "loginPicker": "accounts",
             "sharedTile": "v_frontdesk",
@@ -4911,12 +4911,35 @@
                 ]
               }
             ],
-            "contents": [],
+            "contents": [
+              {
+                "type": "notes",
+                "id": "relief_note",
+                "name": "Note for relief staff",
+                "takeable": false,
+                "readable": true,
+                "observations": "A note left on the desktop. Now you are signed in, your laptop can look round the rest of this machine over the hotel Wi-Fi.",
+                "text": "RELIEF STAFF\nI've left my page from the security course on the desk in the Back Office, next to this laptop. Please read it before you change any settings on here."
+              }
+            ],
             "position": {
-              "x": 2.6,
+              "x": 2.95,
               "y": 2.6
-            },
-            "emptyText": "Bookings for the spring, and a folder of invoices. Now you're signed in, your laptop can look round this machine over the hotel Wi-Fi."
+            }
+          },
+          {
+            "type": "technique_card",
+            "id": "card_local_misconfig",
+            "name": "Technique: Local misconfiguration",
+            "technique_card": "local_misconfig",
+            "sprite": "technique_icon_password",
+            "takeable": true,
+            "observations": "A page from a security course, left on the desk.",
+            "position": {
+              "x": 2.15,
+              "y": 2.35,
+              "elevation": 24
+            }
           },
           {
             "type": "pc",
@@ -4964,16 +4987,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "Someone never changed the password it came with.",
-                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet39. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
-              },
-              {
-                "type": "technique_card",
-                "id": "card_local_misconfig",
-                "name": "Technique: Local misconfiguration",
-                "technique_card": "local_misconfig",
-                "sprite": "technique_icon_password",
-                "takeable": true,
-                "observations": "A page from a security course, folded into the manual."
+                "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is foghorn23. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account."
               }
             ],
             "position": {
@@ -5008,7 +5022,7 @@
                 "readable": true,
                 "noticeStyle": "paper",
                 "observations": "An index card in a plastic sleeve, filed at the front.",
-                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: ballast20\nOne at a time on the bookings, please."
+                "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: mussel31\nOne at a time on the bookings, please."
               }
             ],
             "position": {
@@ -5218,7 +5232,7 @@
             },
             "creds": {
               "username": "samira",
-              "password": "ballast13"
+              "password": "winch13"
             },
             "staff": false,
             "itemsHeld": [
@@ -5495,7 +5509,7 @@
             },
             "creds": {
               "username": "rhys",
-              "password": "capstan91"
+              "password": "limpet15"
             },
             "staff": false,
             "itemsHeld": [
@@ -5687,7 +5701,7 @@
             },
             "creds": {
               "username": "grace",
-              "password": "mussel21"
+              "password": "capstan30"
             },
             "staff": false,
             "itemsHeld": [
@@ -7821,7 +7835,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: ballast13",
+            "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch13",
             "observations": "A spare luggage tag with Samira's name on it.",
             "position": {
               "x": 6.6,
@@ -8061,7 +8075,7 @@
             "takeable": false,
             "readable": true,
             "noticeStyle": "paper",
-            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): mussel21",
+            "text": "G. ADEYEMI\nLaptop password (I keep forgetting): capstan30",
             "observations": "A sticky label on an empty sample case.",
             "position": {
               "x": 6.6,
@@ -9334,7 +9348,7 @@
       "params": {
         "pc_id": "booking_pc",
         "username": "frontdesk",
-        "password": "ballast20",
+        "password": "mussel31",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9353,7 +9367,7 @@
       "params": {
         "pc_id": "samira_mail",
         "username": "samira",
-        "password": "ballast13",
+        "password": "winch13",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9372,7 +9386,7 @@
       "params": {
         "pc_id": "grace_laptop",
         "username": "grace",
-        "password": "mussel21",
+        "password": "capstan30",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -9391,7 +9405,7 @@
       "params": {
         "pc_id": "rhys_camera",
         "username": "rhys",
-        "password": "capstan91",
+        "password": "limpet15",
         "foothold": "wifi_hotel_wifi"
       }
     },
@@ -14215,13 +14229,12 @@
                 "system": "linux",
                 "lockType": "login",
                 "position": {
-                  "x": 2.6,
+                  "x": 2.95,
                   "y": 2.6
                 },
                 "takeable": false,
-                "emptyText": "Bookings for the spring, and a folder of invoices. Now you're signed in, your laptop can look round this machine over the hotel Wi-Fi.",
                 "loginPicker": "accounts",
-                "observations": "The hotel bookings laptop. It wants a sign-in. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.",
+                "observations": "The hotel bookings laptop. Relief staff share one sign-in, kept on file in this office. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15. There's a page from a security course on the desk beside it.",
                 "hasContents": true,
                 "loginAccounts": [
                   {
@@ -14230,6 +14243,20 @@
                   }
                 ],
                 "referenced": true
+              },
+              {
+                "id": "card_local_misconfig",
+                "name": "Technique: Local misconfiguration",
+                "type": "technique_card",
+                "sprite": "technique_icon_password",
+                "position": {
+                  "x": 2.15,
+                  "y": 2.35,
+                  "elevation": 24
+                },
+                "takeable": true,
+                "observations": "A page from a security course, left on the desk.",
+                "technique_card": "local_misconfig"
               },
               {
                 "id": "stills_pc",
@@ -14256,22 +14283,13 @@
                   {
                     "id": "camera_manual",
                     "name": "Door system manual",
-                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is limpet39. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
+                    "text": "DOOR AND CAMERA SYSTEM\nSetting up the office PC: the password as supplied is foghorn23. Change it on first use.\nThe camera recorder is a Harbourwatch box, set up on Harbourwatch's own account.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
                     "noticeStyle": "paper",
                     "observations": "Someone never changed the password it came with.",
                     "referenced": true
-                  },
-                  {
-                    "id": "card_local_misconfig",
-                    "name": "Technique: Local misconfiguration",
-                    "type": "technique_card",
-                    "sprite": "technique_icon_password",
-                    "takeable": true,
-                    "observations": "A page from a security course, folded into the manual.",
-                    "technique_card": "local_misconfig"
                   }
                 ],
                 "position": {
@@ -14302,7 +14320,7 @@
                   {
                     "id": "relief_login",
                     "name": "Index card in a sleeve",
-                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: ballast20\nOne at a time on the bookings, please.",
+                    "text": "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: mussel31\nOne at a time on the bookings, please.",
                     "type": "notes",
                     "readable": true,
                     "takeable": false,
@@ -16870,7 +16888,7 @@
               {
                 "id": "luggage_tag",
                 "name": "Samira's spare luggage tag",
-                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: ballast13",
+                "text": "SAMIRA HADDAD\nTour inbox on the lounge guest PC.\nPassword: winch13",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -17126,7 +17144,7 @@
               {
                 "id": "case_label",
                 "name": "Label on a sample case",
-                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): mussel21",
+                "text": "G. ADEYEMI\nLaptop password (I keep forgetting): capstan30",
                 "type": "notes",
                 "position": {
                   "x": 6.6,
@@ -17778,7 +17796,17 @@
         "status": 200,
         "body": {
           "container_id": "booking_pc",
-          "contents": [],
+          "contents": [
+            {
+              "id": "relief_note",
+              "name": "Note for relief staff",
+              "text": "RELIEF STAFF\nI've left my page from the security course on the desk in the Back Office, next to this laptop. Please read it before you change any settings on here.",
+              "type": "notes",
+              "readable": true,
+              "takeable": false,
+              "observations": "A note left on the desktop. Now you are signed in, your laptop can look round the rest of this machine over the hotel Wi-Fi."
+            }
+          ],
           "session": {
             "npcId": "v_frontdesk",
             "username": "frontdesk",
