@@ -145,6 +145,7 @@ Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
     }
 }
 Gwen Pryce: The office emailed me about new hatch cards and I can't make head nor tail of it. Would you have a look for me, on my desk PC?
+Gwen Pryce: It wants signing in. The card's in my drawer, just there.
 -> gwen_mail_offer ->
 { ((ded_l_steward_cascade_heard and not gwen_cascade_noted) or (lodge_gwen_warned_harbour and not gwen_harbour_noted)) and not ded_l_steward_burned: -> hub }
 -> hub.topics
