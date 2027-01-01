@@ -130,16 +130,16 @@ flowchart TD
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
   tech_default_logins{"Default account sign-in"}
-  cred_src_card_default_logins{"Technique: Default logins"}
+  cred_src_card_default_logins{"Technique: Default account sign-in"}
   tech_shared_accounts{"Shared-account sign-in"}
-  cred_src_card_shared_accounts{"Technique: Shared accounts"}
+  cred_src_card_shared_accounts{"Technique: Shared-account sign-in"}
   tech_missing_updates{"Remote exploit"}
-  cred_src_card_missing_updates_found{"Technique: Missing updates"}
-  cred_src_card_missing_updates{"Technique: Missing updates (The Hacker only)"}
+  cred_src_card_missing_updates_found{"Technique: Remote exploit"}
+  cred_src_card_missing_updates{"Technique: Remote exploit (The Hacker only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
   tech_borrowed_authority{"Authority impersonation"}
-  cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
+  cred_src_card_borrowed_authority{"Technique: Authority impersonation (The Con Artist only)"}
 
   door_engine_room --> engine_room
   door_lab_hut --> lab_hut
@@ -349,16 +349,16 @@ flowchart TD
   tech_no_password{"No password set"}
   cred_src_card_no_password{"Technique: No password set"}
   tech_default_logins{"Default account sign-in"}
-  cred_src_card_default_logins{"Technique: Default logins"}
+  cred_src_card_default_logins{"Technique: Default account sign-in"}
   tech_shared_accounts{"Shared-account sign-in"}
-  cred_src_card_shared_accounts{"Technique: Shared accounts"}
+  cred_src_card_shared_accounts{"Technique: Shared-account sign-in"}
   tech_missing_updates{"Remote exploit"}
-  cred_src_card_missing_updates_found{"Technique: Missing updates"}
-  cred_src_card_missing_updates{"Technique: Missing updates (The Hacker only)"}
+  cred_src_card_missing_updates_found{"Technique: Remote exploit"}
+  cred_src_card_missing_updates{"Technique: Remote exploit (The Hacker only)"}
   tech_favour{"Favour for a favour"}
   cred_src_card_favour{"Technique: Favour for a favour"}
   tech_borrowed_authority{"Authority impersonation"}
-  cred_src_card_borrowed_authority{"Technique: Borrowed authority (The Con Artist only)"}
+  cred_src_card_borrowed_authority{"Technique: Authority impersonation (The Con Artist only)"}
   aim_r_night{{"The muster"}}
   aim_r_run{{"The run deck"}}
   aim_r_verdicts{{"Judge each of the five"}}
@@ -566,7 +566,7 @@ flowchart TD
   rc_chart_locker_15[["Chart-table locker"]]
   rc_relic_chart_16{"Old sea chart"}
   rc_skerry_card_17{"Skerry's papers"}
-  rc_card_missing_updates_found_18{"Technique: Missing updates"}
+  rc_card_missing_updates_found_18{"Technique: Remote exploit"}
   rc_spares_drawer_19[["Radio spares drawer"]]
   rc_solheim_recorder_20{"Voyage recorder"}
   rc_ito_handset_21{"Radio handset"}
