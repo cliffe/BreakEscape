@@ -91,7 +91,7 @@ const PC = { id: 'desk_pc', kind: 'pc', name: 'Desk PC', host: 'LAB-01', sprite:
 
 const heldCopies = new Set();
 let serverHints = '';
-let calls, answer, events, scanImpl, checkImpl, confirmImpl, techImpl, jacks, opened, noted, keyringCalls, hintImpl, hintFamily, hintSeverity;
+let calls, answer, events, scanImpl, checkImpl, confirmImpl, techImpl, jacks, opened, noted, keyringCalls, hintImpl, hintFamily, hintSeverity, hintMissing;
 const view = () => window.MinigameFramework.currentMinigame;
 const q = (sel) => document.querySelector(sel);
 const sweepBtn = () => q('[data-network-id] [data-action="sweep"]');
@@ -130,7 +130,7 @@ function framework() {
 function setup(entry = {}, { unplug = false } = {}) {
     const { techniques, ...entryFields } = entry;
     window.MinigameFramework?.endMinigame?.(false, null);
-    calls = []; events = []; scanImpl = null; checkImpl = null; confirmImpl = null; techImpl = null; opened = []; noted = []; keyringCalls = 0; hintImpl = null; hintFamily = null; hintSeverity = null;
+    calls = []; events = []; scanImpl = null; checkImpl = null; confirmImpl = null; techImpl = null; opened = []; noted = []; keyringCalls = 0; hintImpl = null; hintFamily = null; hintSeverity = null; hintMissing = false;
     // `techniqueHints` is the server's, beside `footholds` (hintsTest sets the mode)
     answer = { footholds: [{ ...foothold, hosts: [], networks: [], ...entryFields }], ...(techniques ? { techniques } : {}), ...(serverHints ? { techniqueHints: serverHints } : {}) };
     assert.equal('techniques' in answer.footholds[0], false, 'the fixture is the server body shape: no techniques on the entry');
@@ -147,7 +147,7 @@ function setup(entry = {}, { unplug = false } = {}) {
             // The server's "ask" answer: `fits` on the hinted row only
             if (hint) {
                 const fits = hintImpl ? await hintImpl(hint) : [];
-                for (const h of body.footholds[0].hosts) for (const f of h.findings || []) if (f.id === hint) { f.fits = fits; if (hintFamily) f.family = hintFamily; if (hintSeverity) f.severity = hintSeverity; }
+                for (const h of body.footholds[0].hosts) for (const f of h.findings || []) if (f.id === hint) { f.fits = fits; if (hintFamily) f.family = hintFamily; if (hintSeverity) f.severity = hintSeverity; if (hintMissing) f.missing = true; }
             }
             return body;
         },
@@ -1014,7 +1014,7 @@ hintsTest('ask: the hint asks the server about this finding and marks what it sa
     assert.match(askBox().textContent, /None of the techniques you hold fits/);
 });
 
-hintsTest('ask: where none fits, the list claims no match, and the mission\'s sentence follows on a confirmed finding only', 'ask', async () => {
+hintsTest('ask: where none fits, the list claims no match, and the none line never carries the mission\'s sentence', 'ask', async () => {
     const said = async (finding, learnHint) => {
         window.gameScenario = { networkView: { learnHint } };
         await mount(HINTED([mkFinding({ kindShown: true, ...finding })]));
@@ -1031,12 +1031,71 @@ hintsTest('ask: where none fits, the list claims no match, and the mission\'s se
         assert.equal(askBox().querySelector('.nv-attacks-head').textContent, 'Attacks that match', 'a hint found one');
         hintImpl = async () => [];
         assert.deepEqual(await said({}, undefined), ['Attacks for this service', NONE]);
-        assert.deepEqual(await said({}, 'Something here may teach you.'), ['Attacks for this service', `${NONE} Something here may teach you.`]);
+        assert.deepEqual(await said({}, 'Something here may teach you.'), ['Attacks for this service', NONE], 'confirmed');
         assert.deepEqual(await said({ status: 'unconfirmed', needs: undefined }, 'Something here may teach you.'), ['Attacks for this service', NONE]);
-        for (const bad of [7, {}, ['x'], '  ']) assert.equal((await said({}, bad))[1], NONE);
-        assert.equal((await said({}, '<img src=x onerror=alert(1)>'))[1], `${NONE} <img src=x onerror=alert(1)>`);
+        for (const bad of [7, {}, ['x'], '  ', '<img src=x onerror=alert(1)>']) assert.equal((await said({}, bad))[1], NONE);
         assert.equal(askBox().querySelector('img[src="x"]'), null);
     } finally { delete window.gameScenario; }
+});
+
+hintsTest('ask: a hint that says a card not held fits draws the missing line in place of the none line', 'ask', async () => {
+    const MISSING = 'There\u2019s a technique for this that you don\u2019t have yet.';
+    try {
+        window.gameScenario = { networkView: { learnHint: 'Something here may teach you.' } };
+        await mount(HINTED([mkFinding()]));
+        hintImpl = async () => [];
+        hintMissing = true;
+        await press('[data-finding="f1"] [data-hint]');
+        assert.equal(askBox().querySelector('.network-ask-missing').textContent, `${MISSING} Something here may teach you.`);
+        assert.equal(askBox().querySelector('.nv-attack-fit, .network-ask-none, [data-hint]'), null);
+        assert.equal('missing' in M.findFinding(view().view, F1.id).finding, false, 'the row keeps no missing key');
+        await mount(HINTED([mkFinding()]));
+        hintMissing = false;
+        await press('[data-finding="f1"] [data-hint]');
+        assert.equal(askBox().querySelector('.network-ask-missing'), null);
+        assert.match(askBox().querySelector('.network-ask-none').textContent, /None of the techniques you hold fits/);
+    } finally { delete window.gameScenario; }
+});
+
+hintsTest('ask: a none-fits hint asked before the confirm can be asked again after it, also over a reopened map', 'ask', async () => {
+    const MISSING = 'There\u2019s a technique for this that you don\u2019t have yet.';
+    const UNCONF = { status: 'unconfirmed', needs: undefined };
+    await mount(HINTED([mkFinding(UNCONF)]));
+    hintImpl = async () => [];
+    await press('[data-finding="f1"] [data-hint]');
+    assert.equal(q('[data-finding="f1"] [data-hint]'), null);
+    assert.equal(view().renderer.hintFitsBy.get(F1.id).status, 'unconfirmed');
+    confirmImpl = async () => {
+        answer.footholds[0].hosts.find(h => h.findings?.length).findings[0] = mkFinding();
+        return { success: true, finding: mkFinding() };
+    };
+    await press('[data-finding="f1"] [data-action="confirm"]');
+    assert.ok(q('[data-finding="f1"] [data-hint]'), 'the button is back');
+    assert.equal(askBox().querySelector('.network-ask-none'), null);
+    assert.equal(hintCalls().length, 1, 'not asked again by itself');
+    // The map's memory keeps the answer with its status: a reopened map offers the button too
+    const kept = view().renderer.hintFitsBy;
+    await mount(HINTED([mkFinding()]));
+    Object.assign(view().renderer, { hintFitsBy: kept });
+    view().redraw();
+    assert.ok(q('[data-finding="f1"] [data-hint]'), 'the button is back after a reopen');
+    hintMissing = true;
+    await press('[data-finding="f1"] [data-hint]');
+    assert.equal(askBox().querySelector('.network-ask-missing').textContent, MISSING);
+    assert.equal(askBox().querySelector('.network-ask-none, [data-hint]'), null);
+});
+
+hintsTest('ask: a hint that found a held card keeps its mark over the confirm', 'ask', async () => {
+    await mount(HINTED([mkFinding({ status: 'unconfirmed', needs: undefined })]));
+    hintImpl = async () => ['factory_defaults'];
+    await press('[data-finding="f1"] [data-hint]');
+    confirmImpl = async () => {
+        answer.footholds[0].hosts.find(h => h.findings?.length).findings[0] = mkFinding();
+        return { success: true, finding: mkFinding() };
+    };
+    await press('[data-finding="f1"] [data-action="confirm"]');
+    assert.ok(pickBtn('factory_defaults').parentNode.querySelector('.nv-attack-fit'));
+    assert.equal(q('[data-finding="f1"] [data-hint]'), null);
 });
 
 hintsTest('ask: after another attack is learnt, a hint that found none can be asked again', 'ask', async () => {
@@ -1088,7 +1147,7 @@ hintsTest('the card shows families, machines and progress, and one line once ear
     const card = { ...CARD_A, families: [{ id: 'shared', name: 'Shared accounts' }], knackAt: 2, knack: false, machines: [{ hostId: 'h', name: 'Desk PC' }] };
     const lines = () => [...document.querySelectorAll('[data-finding="f1"] [data-technique="factory_defaults"] .network-technique-mastery')].map(e => e.textContent);
     await mount(ENTRY({ techniques: { factory_defaults: card } }));
-    assert.deepEqual(lines(), ['Worked on 1 of 2 machines: Desk PC'], 'the map leaves out Families');
+    assert.deepEqual(lines(), ["Worked on: Desk PC. One more machine and you'll have the knack: a check then confirms what it fits."], 'the map leaves out Families');
     await mount(ENTRY({ techniques: { factory_defaults: { ...card, knack: true, machines: [{ name: 'Desk PC' }, { name: 'Printer' }] } } }));
     assert.deepEqual(lines(), ['Worked on: Desk PC, Printer', 'Knack: a check now settles what this fits.']);
 });
@@ -1299,7 +1358,7 @@ hintsTest('a hinted card does not repeat its own name, and the map says nothing 
 hintsTest('a talk technique shows no machines count', 'ask', async () => {
     const at = (cls) => M.masteryLines({ techniques: { t: { knackAt: 2, machines: [], worksOn: { class: cls } } } }, 't');
     assert.deepEqual(at('talk'), []);
-    assert.deepEqual(at('unpatched'), ['Worked on 0 of 2 machines']);
+    assert.deepEqual(at('unpatched'), ["Get it to work on 2 machines and you'll have the knack: a check then confirms what it fits."]);
 });
 
 test('the Terminal names the kind after a wrong pick in ask mode only', async () => {

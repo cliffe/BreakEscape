@@ -47,7 +47,7 @@ copy('minigames/helpers/chat-helpers.js', 'chat-helpers.mjs',
 copy('minigames/person-chat/person-chat-pending-reply.js', 'pending-reply.mjs');
 
 const url = (n) => pathToFileURL(join(dir, n)).href;
-const { processGameActionTags, isVerdictTag } = await import(url('chat-helpers.mjs'));
+const { processGameActionTags, isVerdictTag, questTagPending } = await import(url('chat-helpers.mjs'));
 const { splitReplyTags, partitionSlowTags, tagAction } = await import(url('pending-reply.mjs'));
 
 const SCENARIO = { social: { intelFacts: { x: { label: 'The x fact' } } } };
@@ -278,12 +278,13 @@ test('#quest:<s> is awaited and calls doQuest with that suspect; a bare #quest n
     const { calls } = setup();
     const results = await run(['quest:s3']);
     assert.deepEqual(calls.map(c => c[0]), ['doQuest:start', 'doQuest:end'], 'finished before run() resolved');
-    assert.deepEqual(calls[0], ['doQuest:start', 's3']);
+    assert.deepEqual(calls[0].slice(0, 2), ['doQuest:start', 's3']);
+    assert.deepEqual(calls[0][2], { signal: null }, 'no chat close signal given');
     assert.equal(results[0].success, true);
     assert.equal(window.gameState.globalVariables.pq_s3_refused, '', 'a landed hand-in clears any refusal');
     calls.length = 0;
     await run(['quest'], { npcId: 'npc_b' });
-    assert.deepEqual(calls[0], ['doQuest:start', 'npc_b']);
+    assert.deepEqual(calls[0].slice(0, 2), ['doQuest:start', 'npc_b']);
 });
 
 test('a refused #quest reports failure without throwing; without the runtime it warns and does nothing', async () => {
@@ -324,6 +325,35 @@ test('a second #quest while the hand-over is still running waits and reads the s
     await first;
     assert.notEqual((await second)[0].success, true);
     assert.equal(window.gameState.globalVariables.pq_s3_refused, 'steps');
+});
+
+test('handin-close: a #quest closed before the yes writes no refusal; the chat\'s close signal reaches doQuest', async () => {
+    const { calls } = setup();
+    window.gameState.globalVariables.pq_s3_refused = 'kept';
+    window.deductionRuntime.questAnswer = { ok: false, error: 'closed' };
+    const c = new AbortController();
+    const results = await run(['quest:s3'], { closedSignal: c.signal });
+    assert.equal(calls[0][2].signal, c.signal);
+    assert.notEqual(results[0].success, true);
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, 'kept', 'left as it was: no line the player did not choose');
+});
+
+test('handin-close: questTagPending holds the running tag (its write included) until it finishes', async () => {
+    setup();
+    window.gameState.globalVariables.pq_s3_refused = 'kept';
+    let settle;
+    window.deductionRuntime.doQuest = () => new Promise((resolve) => { settle = resolve; });
+    assert.equal(questTagPending('s3'), null);
+    const first = run(['quest:s3']);
+    await new Promise((resolve) => setImmediate(resolve));
+    const pending = questTagPending('s3');
+    assert.ok(pending && typeof pending.then === 'function', 'pending while the hand-in runs');
+    assert.equal(questTagPending('s4'), null);
+    settle({ ok: true });
+    await pending;
+    assert.equal(window.gameState.globalVariables.pq_s3_refused, '', 'the write is done when the pending promise resolves');
+    await first;
+    assert.equal(questTagPending('s3'), null, 'gone once the tag finished');
 });
 
 test('a #quest with no board to run it writes pq_<s>_refused = ignored, so the ink never plays the success line', async () => {

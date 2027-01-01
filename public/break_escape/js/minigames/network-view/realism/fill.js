@@ -10,7 +10,7 @@ export const FALLBACKS = Object.freeze({
     product_slug: 'service',
     version: '(unknown version)',
     advisory: '',
-    user: 'unknown user',
+    user: 'one of its accounts',
     session: '1',
     reason: '',
     need: 'something is still missing.',

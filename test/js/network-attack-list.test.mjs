@@ -52,7 +52,7 @@ test('Show more opens the rest in place, and stays open while the machine is', a
 
 test('a hint whose attack is behind the button opens the list and marks it', async () => {
     const h = await mount(body(5, { mode: 'ask' }));
-    h.view().hintFits = async () => ['a5'];
+    h.view().hintFits = async () => ({ fits: ['a5'], missing: false });
     assert.ok(!listed(h).includes('a5'));
     await click(h, `${F1} [data-hint]`);
     assert.equal(listed(h).length, 5);
@@ -63,7 +63,7 @@ test('a hint whose attack is behind the button opens the list and marks it', asy
 
 test('a hint whose attack is already shown leaves the rest behind the button', async () => {
     const h = await mount(body(5, { mode: 'ask' }));
-    h.view().hintFits = async () => ['a2'];
+    h.view().hintFits = async () => ({ fits: ['a2'], missing: false });
     await click(h, `${F1} [data-hint]`);
     assert.equal(listed(h).length, 3);
     assert.equal(moreText(h), 'Show 2 more');

@@ -58,7 +58,7 @@ test('major: a machine with no win, every service looked at and clean: nothing l
     fresh();
     const row = { id: 'd', kind: 'device', scanned: true, services: [{ name: 'a', port: 1 }, { name: 'b', port: 2 }], findings: [] };
     const view = { hosts: [row], techniques: tech };
-    assert.deepEqual(agree(view, row), { offer: true, price: { most: 6000, left: 6000 }, state: 'service' });
+    assert.deepEqual(agree(view, row), { offer: true, price: { most: 6000, left: 6000, looking: true }, state: 'service' });
     HR.markLooked(s, 'd', 'a');
     HR.markLooked(s, 'd', 'b');
     assert.deepEqual(agree(view, row), { offer: false, price: null, state: 'nothing' });
