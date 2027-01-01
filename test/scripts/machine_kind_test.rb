@@ -90,10 +90,10 @@ class MachineKindTest < Minitest::Test
     assert_equal [ 'till', false ], row.values_at('machineKind', 'responding')
   end
 
-  def check(objects: [], hosts: {})
+  def check(objects: [], hosts: {}, warnings: [])
     errors = []
     network_ops_check_machine_kinds({ 'hosts' => hosts, 'rooms' => { 'r' => { 'objects' => objects } } },
-                                    ->(msg) { errors << msg })
+                                    ->(msg) { errors << msg }, ->(msg) { warnings << msg })
     errors
   end
 
@@ -110,6 +110,25 @@ class MachineKindTest < Minitest::Test
       assert_equal 2, out.size, value.inspect
       out.each { |msg| assert_match(/`machineKind`.*is not one of printer, /, msg) }
     end
+  end
+
+  def test_the_validator_warns_of_a_linux_only_kind_on_a_windows_named_row
+    %w[name label type host].each do |field|
+      warnings = []
+      row = { field => 'Windows_till', 'machineKind' => 'till' }
+      assert_empty check(objects: [ pc(row) ], hosts: { 'cam1' => entry(row) }, warnings: warnings)
+      assert_equal 2, warnings.size, field
+      warnings.each do |msg|
+        assert_match(/`machineKind` 'till' is a Linux machine .*says Windows; the console will open it as Linux/, msg)
+      end
+    end
+  end
+
+  def test_the_validator_does_not_warn_of_office_pc_or_of_other_names
+    warnings = []
+    check(objects: [ pc('name' => 'Windows office PC', 'machineKind' => 'office_pc'),
+                     pc('machineKind' => 'till') ], warnings: warnings)
+    assert_empty warnings
   end
 
   def test_the_validator_refuses_the_field_anywhere_else

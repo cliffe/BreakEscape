@@ -16,6 +16,7 @@ const FIX = join(here, 'fixtures/network-view/machine-kinds');
 const FS = await import(pathToFileURL(join(NV, 'cli-gen/session-fs.js')));
 const SM = await import(pathToFileURL(join(NV, 'cli-gen/session-machine.js')));
 const SH = await import(pathToFileURL(join(NV, 'cli-gen/session-shell.js')));
+const FC = await import(pathToFileURL(join(NV, 'cli-gen/framework-console.js')));
 
 const NIGHT = { env: { when: '2026-12-31 22:02 GMT' } };
 const MORNING = { env: { when: '2027-01-01 10:30 GMT' }, from: '10.20.9.9', session: { opened: 'signin' } };
@@ -508,16 +509,65 @@ test('a session on a pc row with machineKind till is a till, and the mission\'s 
     assert.match(sh(row, 'ls Desktop', desk), /Cash/);
 });
 
-test('the Ruby list, both schema enums and KINDS name the same kinds', () => {
+test('the Ruby list, the schema definition and KINDS name the same kinds', () => {
     const root = join(here, '../..');
-    const ruby = /MACHINE_KINDS = %w\[([^\]]*)\]/.exec(readFileSync(join(root, 'lib/break_escape/network_model.rb'), 'utf8'))[1].trim().split(/\s+/);
-    const enums = [];
+    const rubyList = (name) => new RegExp(`${name} = %w\\[([^\\]]*)\\]`)
+        .exec(readFileSync(join(root, 'lib/break_escape/network_model.rb'), 'utf8'))[1].trim().split(/\s+/);
+    const schema = JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8'));
+    const uses = [];
     const walk = (node) => {
         if (node === null || typeof node !== 'object') return;
-        if (node.machineKind?.enum) enums.push(node.machineKind.enum);
+        if (node.machineKind && node !== schema.definitions) uses.push(node.machineKind);
         Object.values(node).forEach(walk);
     };
-    walk(JSON.parse(readFileSync(join(root, 'scripts/scenario-schema.json'), 'utf8')));
-    assert.equal(enums.length, 2);
-    for (const list of [ruby, ...enums]) assert.deepEqual([...list].sort(), [...SETTABLE].sort());
+    walk(schema);
+    assert.equal(uses.length, 2);
+    for (const use of uses) assert.equal(use.$ref, '#/definitions/machineKind');
+    for (const list of [rubyList('MACHINE_KINDS'), schema.definitions.machineKind.enum]) assert.deepEqual([...list].sort(), [...SETTABLE].sort());
+    // Which kinds are not Linux only: the Ruby constant and `systems` agree
+    for (const k of SM.KINDS) assert.ok(k.systems.join() === 'linux' || k.systems.join() === 'linux,windows', k.id);
+    assert.deepEqual(rubyList('MACHINE_KINDS_ANY_SYSTEM').sort(), SETTABLE.filter(id => SM.KINDS.find(k => k.id === id).systems.length > 1).sort());
+});
+
+// A set kind built for one system decides the system, scanned or not
+const LINUX_ONLY = SETTABLE.filter(id => SM.KINDS.find(k => k.id === id).systems.length === 1);
+const tillPc = (over = {}) => ({ id: 'till_pc', kind: 'pc', name: 'Front till 2', host: 'till-02', machineKind: 'till',
+    session: { username: 'tillop', displayName: 'Till operator', via: 'technique' }, ...over });
+
+test('an unscanned till pc with machineKind is Linux, with the till\'s home, files and processes', () => {
+    for (const row of [tillPc(), tillPc({ scanned: true, services: [{ name: 'pos', port: 8443 }] })]) {
+        assert.equal(FS.systemOf(row), 'linux');
+        const fs = FS.fsFor(row, null, NIGHT);
+        assert.equal(fs.system, 'linux');
+        assert.equal(`/${fs.home.join('/')}`, '/home/tillop');
+        assert.match(sh(row, 'ls /opt/tallowgate'), /VERSION/);
+        assert.ok(fs.facts.processes.some(p => /\bposd\b/.test(p.command)));
+    }
+});
+
+test('a scan never changes the system of a row with a set kind', () => {
+    const scans = [[], [{ name: 'ssh', port: 22 }], [{ name: 'msrpc', port: 135 }], [{ name: 'smb', port: 445 }],
+        [{ name: 'rdp', port: 3389 }], [{ name: 'pos', port: 8443 }]];
+    for (const kind of ['pc', 'device']) for (const machineKind of LINUX_ONLY) {
+        const row = { id: 'x', kind, name: 'Box', machineKind };
+        assert.equal(FS.systemOf(row), 'linux', `${kind} ${machineKind}`);
+        for (const services of scans) assert.equal(FS.systemOf({ ...row, scanned: true, services }), 'linux', `${kind} ${machineKind}`);
+    }
+});
+
+test('an office_pc set on a Windows-named row stays Windows; a Linux-only kind does not', () => {
+    const row = { id: 'x', kind: 'pc', name: 'Windows office PC', machineKind: 'office_pc' };
+    assert.equal(FS.systemOf(row), 'windows');
+    assert.equal(FS.systemOf({ ...row, machineKind: 'till' }), 'linux');
+});
+
+test('the sessions table gives an unscanned till the Linux type, as the shell does', () => {
+    const typeOf = (row) => JSON.stringify(FC.sessions({ networks: [{ id: 'lan', hosts: [row] }] }));
+    const row = tillPc({ responding: true });
+    const linux = typeOf(tillPc({ responding: true, machineKind: undefined, name: 'Linux box' }));
+    const windows = typeOf(tillPc({ responding: true, machineKind: undefined, name: 'Windows box' }));
+    const type = (out) => /shell [^"]*(linux|windows)/i.exec(out)?.[0];
+    assert.ok(type(linux) && type(windows) && type(linux) !== type(windows), `${linux}\n${windows}`);
+    assert.equal(type(typeOf(row)), type(linux));
+    assert.equal(FS.systemFor(row), FS.systemOf(row));
 });

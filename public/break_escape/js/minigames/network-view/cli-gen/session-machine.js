@@ -274,7 +274,7 @@ const HOME_ALL = ['Desktop', 'Documents', 'Downloads', 'Music', 'Pictures', 'Pub
 /**
  * The kinds, in the order they are tried. `words` is matched against the row's own words (purpose, role, name,
  * host name, sprite, product names); `nameWords` against the name and label only; `not` words rule the kind out;
- * a `machineOnly` kind is never guessed for a `pc` row (a row's `machineKind` can still name it); `lead` reads only the first three words of the name and of the label. `ports` against its scanned ports when no words match. `home` is the
+ * a `machineOnly` kind is never guessed for a `pc` row (a row's `machineKind` can still name it); `lead` reads only the first three words of the name and of the label. `systems` is which systems the kind's dressing is built for: a set `machineKind` with one of them decides the session's system (session-fs.js systemOf). `ports` against its scanned ports when no words match. `home` is the
  * folders an account's home may hold, `procs` extra system processes `[user, command]`, `groups` extra groups
  * the account is in, `disk` an extra mount, `settings` keys of T.confKind lines for a service's config, `files` extra paths.
  */
@@ -283,27 +283,27 @@ const WIN_BUILDS = Object.freeze([19045, 22621, 22631]);
 
 export const KINDS = Object.freeze([
     {
-        id: 'printer', words: /\bprint\w*|\b(mfp|copier|ipp)\b/i, ports: [631, 9100, 515],
+        id: 'printer', systems: ['linux'], words: /\bprint\w*|\b(mfp|copier|ipp)\b/i, ports: [631, 9100, 515],
         home: [], procs: [['lp', '/usr/sbin/queued --foreground']], settings: ['spool'],
         files: [{ path: ['var', 'spool'], dir: true }]
     },
     {
-        id: 'camera', words: /\b(camera|cameras|cam|cctv|nvr|dvr|webcam)\b/i, ports: [554, 8554],
+        id: 'camera', systems: ['linux'], words: /\b(camera|cameras|cam|cctv|nvr|dvr|webcam)\b/i, ports: [554, 8554],
         home: [], procs: [['root', '/usr/bin/streamd --config /etc/streamd.conf']], settings: ['stream_path']
     },
     {
-        id: 'router', words: /\b(router|gateway|firewall|switch|wifi|wi-fi|access point|ap)\b/i, ports: [53, 67, 1900],
+        id: 'router', systems: ['linux'], words: /\b(router|gateway|firewall|switch|wifi|wi-fi|access point|ap)\b/i, ports: [53, 67, 1900],
         home: [], procs: [['root', '/usr/sbin/routed -s']], settings: ['interfaces'],
         files: [{ path: ['etc', 'sysctl.conf'], lines: () => T.sysctl }]
     },
     {
-        id: 'database', words: /\b(database|databases|records|ledger)\b|sql|\bdb\d*\b/i, ports: [1433, 1521, 3306, 5432, 6379, 27017],
+        id: 'database', systems: ['linux'], words: /\b(database|databases|records|ledger)\b|sql|\bdb\d*\b/i, ports: [1433, 1521, 3306, 5432, 6379, 27017],
         home: ['Documents'], disk: 'data', settings: ['data_dir'],
         files: [{ path: ['var', 'lib'], dir: true }]
     },
     // A shop till (before web_server, whose words take "shop")
     {
-        id: 'till', machineOnly: true, lead: true, ports: [],
+        id: 'till', systems: ['linux'], machineOnly: true, lead: true, ports: [],
         // "checkout" needs a lane, a till, self- or a number; a bare "pos" counts in the name or label only
         words: /\b(till|tills|epos|point of sale|cash register)\b|\btill-?\d|\bself[- ]?checkouts?\b|\bcheckouts?[- ]?(\d|lane\b|till\b)|\b(lane|till)[- ]checkout\b/i,
         nameWords: /\bpos\b|\bpos-?\d/i,
@@ -311,22 +311,22 @@ export const KINDS = Object.freeze([
         home: []
     },
     {
-        id: 'web_server', words: /\b(web|www|site|website|portal|intranet|shop|blog|wiki)\b/i, ports: [80, 443, 8080, 8443],
+        id: 'web_server', systems: ['linux'], words: /\b(web|www|site|website|portal|intranet|shop|blog|wiki)\b/i, ports: [80, 443, 8080, 8443],
         home: ['Documents'], groups: [], settings: ['document_root'],
         files: [{ path: ['var', 'www', 'html'], dir: true }]
     },
     {
-        id: 'file_server', words: /\b(file|files|share|shares|storage|nas|samba|fileserver)\b|\bfs\d*\b/i, ports: [445, 139, 2049, 21],
+        id: 'file_server', systems: ['linux'], words: /\b(file|files|share|shares|storage|nas|samba|fileserver)\b|\bfs\d*\b/i, ports: [445, 139, 2049, 21],
         home: ['Documents'], disk: 'srv', settings: ['share_root'],
         files: [{ path: ['srv', 'share'], dir: true }]
     },
     {
-        id: 'office_pc', words: /\b(desk|desktop|workstation|laptop|pc|office|reception|ws)\b|\bws-?\d|\blab-?\d|\bpc-?\d/i, ports: [],
+        id: 'office_pc', systems: ['linux', 'windows'], words: /\b(desk|desktop|workstation|laptop|pc|office|reception|ws)\b|\bws-?\d|\blab-?\d|\bpc-?\d/i, ports: [],
         home: HOME_ALL, groups: ['cdrom', 'audio', 'video', 'plugdev', 'netdev'],
         procs: [['root', '/usr/sbin/NetworkManager --no-daemon'], ['root', '/usr/libexec/upowerd']],
         files: [{ path: ['tmp', '.X11-unix'], dir: true }, { path: ['tmp', '.ICE-unix'], dir: true }]
     },
-    { id: 'unknown', words: null, ports: [], home: ['Documents'] }
+    { id: 'unknown', systems: ['linux', 'windows'], words: null, ports: [], home: ['Documents'] }
 ]);
 
 const kindById = (id) => KINDS.find(k => k.id === id) || KINDS[KINDS.length - 1];
@@ -341,11 +341,14 @@ function rowWords(row, products = false) {
     return list.map(v => cleanText(str(v, 80))).filter(Boolean).join(' ').replace(/[_]/g, ' ');
 }
 
+/** The kind the mission set on the row: its KINDS entry when `machineKind` names one, else null. `unknown` or anything else is not a set kind. */
+export const setKindOf = (row) => KINDS.find(k => k.id === row?.machineKind && k.id !== 'unknown') ?? null;
+
 /** The machine's kind id: the row's `machineKind` when it names a kind, else guessed from the row's own words, then `pc` rows as office PCs, then scanned product names, then scanned ports. */
 export function kindFor(row) {
-    // Set by the mission: `unknown` or anything that is not a kind is ignored, and the guess stands
-    const set = row?.machineKind;
-    if (KINDS.some(k => k.id === set && k.id !== 'unknown')) return set;
+    // Set by the mission: anything that is not a kind is ignored, and the guess stands
+    const set = setKindOf(row);
+    if (set) return set.id;
     const words = rowWords(row);
     const named = rowWords({ name: row?.name, label: row?.label });
     const first = (v) => str(v, 80).replace(/_/g, ' ').trim().split(/\s+/).slice(0, 3).join(' ');

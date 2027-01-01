@@ -22,7 +22,8 @@ module BreakEscape
 
     # What a sign-in PC or a `hosts` entry may say it is (`machineKind`): every kind id the
     # console can dress a session as (cli-gen/session-machine.js KINDS) except `unknown`. One a
-    # line; scripts/scenario-schema.json holds the same list twice, and a JS test compares them.
+    # line; scripts/scenario-schema.json holds the same list in definitions.machineKind, and a JS
+    # test compares them.
     MACHINE_KINDS = %w[
       printer
       camera
@@ -33,6 +34,10 @@ module BreakEscape
       file_server
       office_pc
     ].freeze
+
+    # The kinds a session can find as Windows or Linux. Every other kind is Linux only
+    # (session-machine.js `systems`; the same JS test compares them).
+    MACHINE_KINDS_ANY_SYSTEM = %w[office_pc].freeze
 
     # The object's `machineKind` when it is one of MACHINE_KINDS, else nil.
     def machine_kind(object)
