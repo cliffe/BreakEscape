@@ -32,6 +32,8 @@ VAR pq_finale = false
 // A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
 VAR bell_reward_told = false
 VAR bell_gift_taken = false
+// Start screens: the Con Artist's borrowed-authority ask for the locker code (locker_code).
+VAR r_role_con_artist = false
 
 === function bell_done() ===
 ~ return pq_bell_beaten or pq_bell_wronged or pq_bell_revealed
@@ -44,7 +46,7 @@ VAR bell_gift_taken = false
 { bell_met or bell_done(): -> hub }
 ~ bell_met = true
 { pq_bell_lost: -> hub }
-Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so forgive me if I stop mid-sentence.
+Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I drift off mid-sentence.
 -> hub
 
 === hub ===
@@ -73,7 +75,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 - back == 2:
     ~ back = 0
     // Once a finding has been put to him, the warm first opener turns cool.
-    Dr Marcus Bell: {&{bell_mark_heard:Oh. It's you.|Ah, yes. How can I help?}|Between soundings, if you're quick.|Oh, hello. What can I do?}
+    Dr Marcus Bell: {&{bell_mark_heard:Oh. It's you.|Ah, yes. How can I help?}|I've a moment, if you're quick.|Oh, hello. What can I do?}
 - back == 1:
     ~ back = 2
 }
@@ -82,6 +84,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 // Six at most, in order: Ask about, the relic slot (the ask, or the hand-over for the one relic wanted), the story
 // mark (greyed until found), the laptop and the job (once each), the exit.
 // The laptop request is once-only (*): the password note goes into the inventory and the ask cannot fail.
+// The Con Artist's locker ask shows only once the laptop or the job has been asked, so it takes that one's place.
 = topics
 + {not bell_done()} [Ask about... #kind:ask #ask_about] -> hub
 + {bell_reward_told and not bell_gift_taken and not pq_bell_beaten and not pq_bell_wronged} [What was I meant to take? #kind:help]
@@ -99,6 +102,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 + {not bell_done()} [{tc_mark_bell: About your survey plot|About something you found} #kind:show #needs:tc_mark_bell] -> mark_talk
 * {not bell_pw_given} [Could I get into your laptop? #kind:ask] -> password
 * {not bell_done() and not bell_job_heard} [What are you surveying? #kind:ask] -> job
+* {r_role_con_artist and (bell_pw_given or bell_job_heard) and not bell_done() and not pq_bell_lost and not pq_finale} [The captain wants the chart-table locker checked. What's the code? #kind:trick] -> locker_code
 + [I'll leave you to it. #kind:leave]
     {
     - bell_done():
@@ -109,7 +113,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
         -> hub.topics
     - else:
         ~ back = 2
-        Dr Marcus Bell: Thank you. Mind the cables. #exit_conversation
+        Dr Marcus Bell: Thank you. Do take care. #exit_conversation
         -> hub
     }
 
@@ -122,6 +126,13 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 - else:
     Dr Marcus Bell: Fair enough. I've written the password down.
 }
+-> hub.topics
+
+// Start screens: the Con Artist borrows the captain's authority. He writes the code out and keeps to the lock.
+=== locker_code ===
+#give_item:notes:bell_locker_note
+Dr Marcus Bell: Oh. Well, if the captain asks, of course. I've written it out for you.
+Dr Marcus Bell: Do lock it again afterwards, please.
 -> hub.topics
 
 === job ===

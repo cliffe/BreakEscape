@@ -43,7 +43,7 @@ VAR pq_karimi_wants = ""
 { karimi_met or karimi_done(): -> hub }
 ~ karimi_met = true
 { pq_karimi_lost: -> hub }
-Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block the rail.
+Hamid Karimi: Hamid. I'm the lookout. Stay if you like, but don't crowd me.
 -> hub
 
 === hub ===
@@ -71,7 +71,7 @@ Hamid Karimi: Hamid. I'm on lookout. Stand there if you like, but don't block th
     Hamid Karimi: What.
 - back == 2:
     ~ back = 0
-    Hamid Karimi: {&Yes? I'm listening.|Mm. What is it?|Still at the bow, ask away.}
+    Hamid Karimi: {&Yes? I'm listening.|Mm. What is it?|Go on, ask away.}
 - back == 1:
     ~ back = 2
 }

@@ -16,7 +16,7 @@
  */
 
 import * as D from './social-deduction.js';
-import { riteTriggerNow, riteTideFull, RITE_AUTO_ORDER, deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName } from './deduction-strings.js';
+import { riteTriggerNow, riteTideFull, RITE_AUTO_ORDER, deductionStrings, fillString, belowNowView, questActCounts, firstPunchNotice, grantNotice, kindWord, nudgeHowLine, builtBoardView, outcomeToast, heldItemIds, questConfirmPrompt, heldItemName, QUEST_AWAY_STRINGS } from './deduction-strings.js';
 import { writeGlobal } from './global-writer.js';
 import { playerBusy } from './player-idle.js';
 import { grantFact as grantIntelFact, intelGlobal } from './social-intel.js';
@@ -2363,7 +2363,7 @@ export function installDeductionRuntime({
      * server checks the steps, earns the cells and, for the guilty only, answers with the reveal effects.
      * Resolves { ok, error? }; an `error` string is the server's refusal ('steps', 'item not held', 'cap', ...).
      */
-    const questRunning = new Map(); // suspect -> the running hand-over's promise
+    const questRunning = new Map(); // suspect -> { run, owner (the newest chat's close signal), yes (request sent) }
     /**
      * True when the browser knows the server will refuse the hand-over: already handed, the item not held, or a step
      * open. A cached tick that is not yet met is asked again, since a stale one would skip the warning on a hand-over
@@ -2403,21 +2403,39 @@ export function installDeductionRuntime({
         return prompt && typeof window.gameConfirm === 'function' ? { q, prompt } : null;
     }
     /** The popup itself: true when the player chose to hand it over. */
-    async function askHandOver(prompt) {
+    async function askHandOver(prompt, signal = null) {
         if (!installed) return false;
-        return (await window.gameConfirm(prompt.message, prompt.confirm, prompt.cancel, { safeFirst: true, dismissable: true, armMs: 500 })) === true;
+        const a = await window.gameConfirm(prompt.message, prompt.confirm, prompt.cancel, { safeFirst: true, dismissable: true, armMs: 500, ...(signal ? { signal } : {}) });
+        // null: the chat closed under the popup, which is no answer at all (not "keep it")
+        return a === null ? null : a === true;
     }
     /** A refusal's code from a failed request: the server's own word, else 'request' (with the reach warning). */
-    function refusalCode(error) {
+    function refusalCode(error, { quiet = false } = {}) {
         const code = error && isObj(error.body) && typeof error.body.error === 'string' ? error.body.error : 'request';
+        if (quiet) return code;
         if (code === 'request') warn(S.reachFailed);
         if (code === 'not_dealt') warn(S.caseNotReady);
         return code;
     }
-    function doQuest(s) {
+    /**
+     * options.signal: the asking chat's close signal. The newest caller owns the run (a reopened chat takes over the
+     * same run), so closed() reads the latest chat's signal. Closed before the yes: the popup shuts (or never opens),
+     * nothing is sent and the run resolves { ok: false, error: 'closed' }; the quest tag then writes no refusal and
+     * the chat goes back to the rest before the hand-in choice. After the yes (entry.yes) the request always goes on;
+     * an answer that lands with no chat open for this suspect says so in one toast (the thanks come at the next talk).
+     */
+    function doQuest(s, { signal = null } = {}) {
         if (!installed || !s) return Promise.resolve({ ok: false, error: 'busy' });
         // a second tag while the first (its popup included) is still running gets the first one's result
-        if (questRunning.has(s)) return questRunning.get(s);
+        const running = questRunning.get(s);
+        if (running) {
+            if (signal) running.owner = signal;
+            return running.run;
+        }
+        const entry = { run: null, owner: signal, yes: false };
+        const closed = () => entry.owner?.aborted === true;
+        const CLOSED = { ok: false, error: 'closed' };
+        const away = () => closed() && window.currentConversationNPCId !== s;
         const run = (async () => {
             try {
                 const fresh = readG(`pq_${s}_handed`) !== true;
@@ -2430,25 +2448,46 @@ export function installDeductionRuntime({
                     // comes back before the popup. The errand's clue comes with the hand-in, never with the show
                     // (LIVEFIX8 G): "Keep it for now" gives and costs nothing, so any facts a show sends are ignored.
                     const shown = await queued('quest', { suspect: s, show: true });
+                    const replay = !shown.error && !!shown.answer && shown.answer.shown !== true; // already handed
+                    if (closed() && !replay) return CLOSED; // a failed show after the close says nothing either
                     if (shown.error || !shown.answer) return { ok: false, error: refusalCode(shown.error) };
                     if (shown.answer.shown !== true) return await finishQuest(s, shown.answer); // already handed: the replay
-                    if (!(await askHandOver(ask.prompt))) return { ok: false, error: 'kept' };
+                    if (closed()) return CLOSED;
+                    const yes = await askHandOver(ask.prompt, entry.owner);
+                    if (yes === null || closed()) return CLOSED;
+                    if (!yes) return { ok: false, error: 'kept' };
                 } else if (ask && !(await knownRefusal(s, ask.q))) {
                     // no warning before a known refusal: send, and the refusal path answers
-                    if (!(await askHandOver(ask.prompt))) return { ok: false, error: 'kept' };
+                    if (closed()) return CLOSED;
+                    const yes = await askHandOver(ask.prompt, entry.owner);
+                    if (yes === null || closed()) return CLOSED;
+                    if (!yes) return { ok: false, error: 'kept' };
                 }
                 if (!installed) return { ok: false, error: 'busy' };
+                if (closed()) return CLOSED; // no popup on this path, and the chat went before the send
+                entry.yes = true;
                 const { answer, error } = await queued('quest', { suspect: s });
-                if (error || !answer) return { ok: false, error: refusalCode(error) };
-                return await finishQuest(s, answer, fresh);
+                if (error || !answer) {
+                    const quiet = away();
+                    const code = refusalCode(error, { quiet });
+                    if (quiet) warn(fillString(QUEST_AWAY_STRINGS.failed, { name: nameOf(s) }));
+                    return { ok: false, error: code };
+                }
+                const out = await finishQuest(s, answer, fresh);
+                // the gift's own toast names the item; this says only that it landed and where the thanks are
+                if (away()) toast(fillString(QUEST_AWAY_STRINGS.landed, { name: nameOf(s) }));
+                return out;
             } finally {
                 questRunning.delete(s);
             }
         })();
         // every path through run awaits first, so its finally cannot run before this set
-        questRunning.set(s, run);
+        entry.run = run;
+        questRunning.set(s, entry);
         return run;
     }
+    /** True once this suspect's hand-in request has gone (the yes given, or no popup): its answer may still be on the way. */
+    const questHandInSent = (s) => questRunning.get(s)?.yes === true;
     /** A hand-in's answer: its facts granted, then its effects (reward or reveal) once the chat is free. */
     async function finishQuest(s, answer, fresh = false) {
         const granted = grantFavourFacts(s, answer.facts);
@@ -3008,6 +3047,7 @@ export function installDeductionRuntime({
             return tc;
         },
         doQuest,
+        questHandInSent,
         questAsk,
         grantReadFacts,
         doSettle,

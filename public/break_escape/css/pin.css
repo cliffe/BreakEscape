@@ -1100,3 +1100,9 @@
     .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-key { min-height: 36px; padding: 4px; }
     .pin-minigame-interface:has(.pin-minigame-toggle-container) .pin-minigame-attempts-log { height: 232px; max-height: 232px; }
 }
+
+/* Three whole rows in the Attempts Log wherever the plate has the room (the shorter-screen rules above cut it
+   to two at 1280x800, 1366x768, 390x844 and 844x390). The hinted, locked-hint and toggle layouts keep their own. */
+@media (min-height: 760px), (min-height: 390px) and (max-height: 520px) and (min-width: 700px) {
+    .pin-minigame-interface:not(.pin-minigame-hinted):not(:has(.pin-minigame-locked-hint)):not(:has(.pin-minigame-toggle-container)) .pin-minigame-attempts-log { height: 136px; max-height: 136px; }
+}

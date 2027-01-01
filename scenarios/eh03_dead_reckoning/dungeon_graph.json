@@ -33,8 +33,8 @@
       "optional": false
     },
     {
-      "id": "pick_set_forensic_examiner_only",
-      "label": "Pick set (Forensic examiner only)",
+      "id": "pick_set_the_forensic_examiner_only",
+      "label": "Pick set (The Forensic Examiner only)",
       "kind": "key",
       "optional": false
     },
@@ -352,7 +352,7 @@
     },
     {
       "id": "cred_src_card_default_logins",
-      "label": "Technique: Default logins",
+      "label": "Technique: Default account sign-in",
       "kind": "item",
       "optional": false
     },
@@ -364,7 +364,7 @@
     },
     {
       "id": "cred_src_card_shared_accounts",
-      "label": "Technique: Shared accounts",
+      "label": "Technique: Shared-account sign-in",
       "kind": "item",
       "optional": false
     },
@@ -375,8 +375,38 @@
       "optional": false
     },
     {
+      "id": "cred_src_card_missing_updates_found",
+      "label": "Technique: Remote exploit",
+      "kind": "item",
+      "optional": false
+    },
+    {
       "id": "cred_src_card_missing_updates",
-      "label": "Technique: Missing updates",
+      "label": "Technique: Remote exploit (The Hacker only)",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_favour",
+      "label": "Favour for a favour",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_favour",
+      "label": "Technique: Favour for a favour",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_borrowed_authority",
+      "label": "Authority impersonation",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_borrowed_authority",
+      "label": "Technique: Authority impersonation (The Con Artist only)",
       "kind": "item",
       "optional": false
     }
@@ -394,16 +424,16 @@
     },
     {
       "from": "bridge",
-      "to": "pick_set_forensic_examiner_only",
+      "to": "pick_set_the_forensic_examiner_only",
       "soft": false
     },
     {
-      "from": "pick_set_forensic_examiner_only",
+      "from": "pick_set_the_forensic_examiner_only",
       "to": "lock_conor_toolbox",
       "soft": false
     },
     {
-      "from": "pick_set_forensic_examiner_only",
+      "from": "pick_set_the_forensic_examiner_only",
       "to": "lock_display_case",
       "soft": false
     },
@@ -810,6 +840,11 @@
       "soft": false
     },
     {
+      "from": "cred_src_card_missing_updates_found",
+      "to": "tech_missing_updates",
+      "soft": false
+    },
+    {
       "from": "cred_src_card_missing_updates",
       "to": "tech_missing_updates",
       "soft": false
@@ -817,6 +852,16 @@
     {
       "from": "tech_missing_updates",
       "to": "weak_joan_laptop_files_old_share",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_favour",
+      "to": "tech_favour",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_borrowed_authority",
+      "to": "tech_borrowed_authority",
       "soft": false
     },
     {

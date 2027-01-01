@@ -10,6 +10,9 @@ VAR back = 0
 VAR cap_range_told = false
 VAR s_has_copier = false
 VAR kit_card_copied = false
+// Start screens: the Con Artist asks in the captain's name. No choice after the last bell.
+VAR s_role_con_artist = false
+VAR pq_finale = false
 
 === start ===
 { kit_met: -> hub }
@@ -31,6 +34,11 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
     Kit: Not without the captain's say-so. Have a word with her first. She's in her cabin.
     -> hub
 + {s_has_copier and not kit_card_copied} [Can I see your key card a second? #kind:tech] -> copy_card
+* {s_role_con_artist and not pq_finale} [Captain Owusu wants a count of the spares. What's the locker code? #kind:trick]
+    Kit: Fine by me. I'll write it down for you.
+    #give_item:notes:kit_spares_note
+    Kit: There you go. Don't leave it lying about.
+    -> hub
 * {not kit_picks_told} [Have you got any lock picks? #kind:ask]
     ~ kit_picks_told = true
     Kit: Not any more. I lent my set out last trip and never saw it again.

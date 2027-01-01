@@ -145,3 +145,23 @@ test('a long confirm scrolls its message; the buttons and the X stay outside the
     assert.match(rule('.game-confirm-scroll > .game-confirm-message'), /min-height: 0;[\s\S]*overflow-y: auto;/);
     assert.match(rule('.game-confirm-scroll > .game-confirm-buttons'), /flex-shrink: 0;/);
 });
+
+test('signal: an abort closes the popup with no answer (null); already aborted never opens; a later abort does nothing', async () => {
+    const c = new AbortController();
+    const p = ask({ safeFirst: true, dismissable: true, signal: c.signal });
+    assert.ok(q('.game-confirm-overlay'), 'open');
+    c.abort();
+    assert.equal(await p, null, 'neither yes nor no');
+    closed();
+    const gone = new AbortController();
+    gone.abort();
+    assert.equal(await ask({ safeFirst: true, dismissable: true, signal: gone.signal }), null);
+    assert.equal(q('.game-confirm-overlay'), null, 'never opened');
+    const later = new AbortController();
+    const answered = ask({ safeFirst: true, dismissable: true, signal: later.signal });
+    click(q('.game-confirm-overlay').querySelectorAll('button')[1] || q('.game-confirm-overlay button'));
+    const v = await answered;
+    assert.equal(typeof v, 'boolean', 'a real answer stands');
+    later.abort();
+    closed();
+});

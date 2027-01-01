@@ -46,7 +46,8 @@ const inventoryUrl = copy('systems/inventory.js', 'inventory.mjs', [
 const dom = new JSDOM('<!doctype html><div id="inventory-container"></div>');
 globalThis.window = dom.window;
 globalThis.document = dom.window.document;
-const { addToInventory, initializeInventory, registerTrayRule, showServerItem, syncInventoryFromServer,
+const { chatOpen } = await import(pathToFileURL(join(js, 'systems/notifications.js')).href);
+const { addToInventory, initializeInventory, processInitialInventoryItems, registerTrayRule, showServerItem, syncInventoryFromServer,
     TRAY_HIDDEN_CLASS } = await import(inventoryUrl);
 
 let requests, toasts, events, offs;
@@ -196,4 +197,50 @@ test('an add from a share opened in the view sends source_resource_id; one from 
     await addToInventory({ name: 'text_file', objectId: 'obj_note', scenarioData: { ...note }, sourcePcId: 'lena_pc' });
     assert.equal(requests[1].body.source_pc_id, 'lena_pc');
     assert.equal(requests[1].body.source_resource_id, undefined);
+});
+
+test('a Bluetooth scanner opens its screen when picked up, not when a reload or the server puts it back', async () => {
+    const scanner = { type: 'bluetooth_scanner', id: 'bt', name: 'Bluetooth scanner' };
+    const opened = [];
+    const wait = () => new Promise(r => setTimeout(r, 650)); // the screen opens 500 ms after the add
+    await reset();
+    window.startBluetoothScannerMinigame = (item) => opened.push(item.scenarioData.id);
+    window.gameScenario = { playerInventory: [{ ...scanner }] };
+    window.inventory._initialItemsProcessed = false;
+    processInitialInventoryItems();
+    await wait();
+    assert.ok(held('bt'), 'back in the bag');
+    assert.deepEqual(opened, [], 'not opened by a reload');
+
+    await reset();
+    showServerItem({ ...scanner });
+    await wait();
+    assert.ok(held('bt'));
+    assert.deepEqual(opened, [], 'not opened when the server puts it back');
+
+    await reset();
+    await addToInventory({ name: 'bluetooth_scanner', objectId: 'room_bt', scenarioData: { ...scanner } });
+    await wait();
+    assert.deepEqual(opened, ['bt'], 'opened once by a real pick-up');
+
+    window.chatOpen = () => chatOpen(window); // as notifications.js sets it
+    for (const chat of ['person-chat', 'phone-chat']) {
+        opened.length = 0;
+        await reset();
+        window.MinigameFramework = { currentMinigame: { _sceneType: chat } };
+        await addToInventory({ name: 'bluetooth_scanner', objectId: 'npc_gift_bt', scenarioData: { ...scanner } });
+        await wait();
+        assert.ok(held('bt'));
+        assert.deepEqual(opened, [], `handed over in a ${chat}: the chat is not ended`);
+    }
+
+    // Taken from a cupboard: the cupboard's screen is not a chat, so it opens as it always has
+    await reset();
+    window.MinigameFramework = { currentMinigame: { _sceneType: 'container' } };
+    await addToInventory({ name: 'bluetooth_scanner', objectId: 'cupboard_bt', scenarioData: { ...scanner } });
+    await wait();
+    assert.deepEqual(opened, ['bt']);
+    delete window.MinigameFramework;
+    delete window.chatOpen;
+    delete window.startBluetoothScannerMinigame;
 });
