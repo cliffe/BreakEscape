@@ -60,8 +60,8 @@ module ValidateSocial
     # The factors selectFactorHint can be asked about for this target: it is called only with the
     # first failed *required* factor (phish-rules.js evaluateMessage, failedRequired[0]).
     # listedMode: factors[] (mode 'required', else advisory), then requiredFactors, advisoryFactors.
-    # modeFor: urgencyCalibrated is never required; linkCredible with an expectedLink is required
-    # unless listed advisory.
+    # modeFor: urgencyCalibrated is never required, except on a careful person (SE-C urgency.gates
+    # with an advisoryMax); linkCredible with an expectedLink is required unless listed advisory.
     def self.required_factors(t)
       listed = {}
       if t['factors'].is_a?(Array)
@@ -75,6 +75,8 @@ module ValidateSocial
       Mail.list(t['advisoryFactors']).each { |id| listed[id] ||= 'advisory' if id.is_a?(String) }
       req = listed.select { |_, m| m == 'required' }.keys.to_set
       req.delete('urgencyCalibrated')
+      u = t['urgency'].is_a?(Hash) ? t['urgency'] : {}
+      req << 'urgencyCalibrated' if u['gates'] == true && %w[low medium high].include?(u['advisoryMax']) && t['serverJudge'] != true
       req << 'linkCredible' if t['expectedLink'] && !listed.key?('linkCredible')
       req
     end

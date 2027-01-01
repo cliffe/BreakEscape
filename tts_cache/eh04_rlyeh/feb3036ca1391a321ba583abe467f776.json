@@ -1,0 +1,13 @@
+{
+  "key": "feb3036ca1391a321ba583abe467f776",
+  "npc": "solheim",
+  "text": "There is a clay jar off the seabed I would like.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:14:36Z"
+}

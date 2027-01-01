@@ -1,0 +1,13 @@
+{
+  "key": "25fc2364b2bf23afd3f144ef14fe4cd2",
+  "npc": "pilar",
+  "text": "You're back.",
+  "voice": "Vindemiatrix",
+  "style": "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:14Z"
+}

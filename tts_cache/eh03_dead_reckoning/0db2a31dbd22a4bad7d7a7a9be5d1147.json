@@ -1,0 +1,13 @@
+{
+  "key": "0db2a31dbd22a4bad7d7a7a9be5d1147",
+  "npc": "conor",
+  "text": "Me, when I remember. It came out of the packet working, so I left it as it was.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:43:24Z"
+}

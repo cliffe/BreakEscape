@@ -1,0 +1,13 @@
+{
+  "key": "cd873bbed3a771ae5ad58b649ca647a8",
+  "npc": "joan",
+  "text": "The ship in a bottle, ta very much.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:56:41Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "1a095b409803be941ca2443e16ebd3ec",
+  "npc": "captain",
+  "text": "We're two degrees off my line. The autopilot says it's holding, and nobody can tell me why.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:41:53Z"
+}

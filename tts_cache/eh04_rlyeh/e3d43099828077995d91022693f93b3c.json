@@ -1,0 +1,13 @@
+{
+  "key": "e3d43099828077995d91022693f93b3c",
+  "npc": "captain_run",
+  "text": "He's still pulling us down. Cut that line, now.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:39:47Z"
+}

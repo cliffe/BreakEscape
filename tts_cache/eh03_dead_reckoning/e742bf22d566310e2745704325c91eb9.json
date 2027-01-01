@@ -1,0 +1,13 @@
+{
+  "key": "e742bf22d566310e2745704325c91eb9",
+  "npc": "dev",
+  "text": "There's a second thing. The captain's line takes us the long way round. I've pencilled a shorter course, two degrees to port, and she won't hear of it.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:37:40Z"
+}

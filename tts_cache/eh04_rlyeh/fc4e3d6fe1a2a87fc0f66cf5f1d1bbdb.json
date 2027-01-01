@@ -1,0 +1,13 @@
+{
+  "key": "fc4e3d6fe1a2a87fc0f66cf5f1d1bbdb",
+  "npc": "pilar",
+  "text": "Brig's still empty. What is it?",
+  "voice": "Vindemiatrix",
+  "style": "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:21Z"
+}

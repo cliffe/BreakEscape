@@ -1,0 +1,13 @@
+{
+  "key": "bfd50c0a53532025dc677d05f054262b",
+  "npc": "joan",
+  "text": "Good, that's the chapel bell, ta.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:56:23Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "9337d566defd448ad51399278d299c99",
+  "npc": "kit",
+  "text": "Here's my key to it. Look all you like, then lock it again.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:08Z"
+}

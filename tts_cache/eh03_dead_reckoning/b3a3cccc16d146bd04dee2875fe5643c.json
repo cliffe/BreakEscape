@@ -1,0 +1,13 @@
+{
+  "key": "b3a3cccc16d146bd04dee2875fe5643c",
+  "npc": "beatrix",
+  "text": "My photo with the little map is ready on my tablet. Would you post it for me? Do both, and my lock picks are yours.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:24Z"
+}

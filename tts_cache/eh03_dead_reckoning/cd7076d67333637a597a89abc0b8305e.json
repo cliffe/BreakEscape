@@ -1,0 +1,13 @@
+{
+  "key": "cd7076d67333637a597a89abc0b8305e",
+  "npc": "dev",
+  "text": "Set my course in the autopilot when you're next in it. Do both, and the bridge PIN cracker is yours.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:37:45Z"
+}

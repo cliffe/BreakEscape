@@ -1,0 +1,13 @@
+{
+  "key": "10b08732c8eadb34bfaf47c112a70045",
+  "npc": "captain",
+  "text": "I'll be here.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:23:03Z"
+}

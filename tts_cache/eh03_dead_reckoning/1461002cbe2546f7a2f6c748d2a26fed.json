@@ -1,0 +1,13 @@
+{
+  "key": "1461002cbe2546f7a2f6c748d2a26fed",
+  "npc": "kit",
+  "text": "Not any more. I lent my set out last trip and never saw it again.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:00Z"
+}

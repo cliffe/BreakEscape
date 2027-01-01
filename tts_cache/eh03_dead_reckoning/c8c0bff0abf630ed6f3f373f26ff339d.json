@@ -1,0 +1,13 @@
+{
+  "key": "c8c0bff0abf630ed6f3f373f26ff339d",
+  "npc": "dev",
+  "text": "Got one already? Then have my flask of brandy. It'll put you right if you're hurt.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:37:49Z"
+}
