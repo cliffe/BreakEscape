@@ -55,6 +55,7 @@ import { systemOf } from './cli-gen/session-fs.js';
 import { macOf } from './cli-gen/host-address.js';
 import { nowMs } from './terminal-clock.js';
 import { Reveal } from './cli-gen/reveal.js';
+import { planRange, rangeStep, rangeDone } from './cli-gen/range-scan.js';
 import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
 import { fetchDesktopAnswer, noteDesktopRefused } from '../../utils/desktop-answer.js';
 import { readInShell, warningUnanswered } from '../../utils/container-read.js';
@@ -692,6 +693,7 @@ export class TerminalRenderer {
                     this.input.value = item;
                     this._enter({ focus: false, echoed: true });
                 } else if (this._wait) this._wait.held.push(item);
+                else if (item.range) this._rangeStep(item.range);
                 else if (item.press) this._send(item.press, item.press.command ?? undefined);
                 else this._openDesktop(item.open);
             }
@@ -700,6 +702,42 @@ export class TerminalRenderer {
             this._releaseList = null;
         }
         if (this.input) this.input.value = draft;
+    }
+
+    /** `nmap -sV <range>`: its start line, then the hosts' scans as held items, so typed lines stay behind them. */
+    _startRange(result) {
+        const plan = planRange(this.view, result.args);
+        const log = this._log(true);
+        if (!log) return;
+        for (const text of [...(result.notes || []), ...(plan.note ? [plan.note] : [])]) appendLine(log, [span(text, 'note')]);
+        if (plan.note) return;
+        for (const l of plan.lines) appendLine(log, l);
+        const done = plan.steps[plan.steps.length - 1].done;
+        done.after = log.lines[log.lines.length - 1];
+        const items = plan.steps.map(step => ({ range: step }));
+        // Typed ahead and released now: the steps go before whatever was typed after it
+        if (this._releasing) this._releaseList.unshift(...items);
+        else {
+            this._waitNow().held.push(...items);
+            this._release();
+        }
+    }
+
+    /** One host of a range scan (a request, or its report from the view), or the closing line. */
+    _rangeStep(step) {
+        const log = this._log(true);
+        if (!log) return;
+        if (step.done) {
+            appendLine(log, rangeDone(step.done, log.lines.slice(log.lines.indexOf(step.done.after) + 1)));
+        } else {
+            const next = rangeStep(step, this.view, this.offers, log);
+            for (const l of next.lines || []) appendLine(log, l);
+            if (next.offer) {
+                if (this.ctx) withTyped(next.offer, { ...step.typed, range: true }, () => this._send(next.offer, ''));
+                return;
+            }
+        }
+        this._syncLog();
     }
 
     /** `ctx.perform`, and while the promise it returns is unsettled (a request out) typed lines wait. */
@@ -1571,6 +1609,9 @@ export class TerminalRenderer {
 
     _local(result, logLocal) {
         switch (result.name) {
+            case 'nmap.range':
+                this._startRange(result);
+                break;
             case 'show':
                 logLocal(result);
                 markListed(this._log(false), this.view);

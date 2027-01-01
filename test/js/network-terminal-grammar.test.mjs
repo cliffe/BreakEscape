@@ -341,9 +341,13 @@ test('scanner form: notes, value flags, known flags, and the answers', () => {
     sameOffer(p('nmap -oN print02 print02', view), scan);
     // network targets
     const disc = viewOf('discovery_unswept');
-    const sw = G.parse('nmap -sV lab_net', offersFor(disc), disc, SHELL);
+    const sw = G.parse('nmap -sS lab_net', offersFor(disc), disc, SHELL);
     sameOffer(sw, offersFor(disc)[0]);
     assert.deepEqual(sw.notes, ['Versions are listed per host: nmap -sV <host>.']);
+    // -sV on a network: the range version scan (cli-gen/range-scan.js), nothing sent by the grammar
+    const ranged = G.parse('nmap -sV lab_net', offersFor(disc), disc, SHELL);
+    assert.equal(ranged.name, 'nmap.range');
+    assert.equal(ranged.args.networkId, 'lab_net');
     assert.deepEqual(G.parse('nmap -sn lab_net', offersFor(disc), disc, SHELL).notes, []);
     // -p on a network: still the sweep, with one note that it scans no ports
     const ported = G.parse('nmap -p 80 lab_net', offersFor(disc), disc, SHELL);

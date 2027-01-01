@@ -254,3 +254,79 @@ test('reduced motion shows it all at once', async () => {
         assert.ok(has(t.screen(), /Nmap done/));
     } finally { delete window.matchMedia; }
 });
+
+// H8: `nmap -sV <range>` sends the existing scan for each swept host, and prints one report
+const RANGE = '10.0.0.0/24';
+
+/** One swept network (a machine already scanned, two not), and one not swept with a machine of its own. */
+function rangeView() {
+    const v = view();
+    const [scanned] = v.networks[0].hosts;
+    const bare = (id, last) => ({ id, kind: 'pc', name: id, scanned: false, address: `10.0.0.${last}`, services: [], findings: [] });
+    v.networks[0] = { ...v.networks[0], cli: { range: RANGE }, hosts: [bare('late', 40), scanned, bare('early', 3)] };
+    v.networks.push({ id: 'far', name: 'F', route: 'up', ops: true, swept: false, cli: { range: '10.9.0.0/24' }, hosts: [{ ...bare('hidden', 9), address: '10.9.0.9' }] });
+    return v;
+}
+
+/** `setup`, with the scan request recorded as the scene records it; `answer(i)` lands request `i`. */
+function ranging(v = rangeView()) {
+    _resetPace();
+    const t = setup(v);
+    const perform = t.ctx.perform;
+    t.ctx.perform = (offer, echo) => { FMT.recordSent(t.log, offer, echo, t.view); return perform(offer, echo); };
+    t.answer = async (i) => {
+        const { offer, settle } = t.out[i];
+        const row = t.view.networks[0].hosts.find(h => h.id === offer.ids.hostId);
+        const host = { ...row, scanned: true, services: [{ name: 'web', label: 'web', port: 80, product: 'Prod', version: '2' }] };
+        FMT.recordResult(t.log, offer, { success: true, host }, t.view);
+        row.scanned = true;
+        row.services = host.services;
+        t.draw();
+        settle.resolve({ sent: true });
+        await tick();
+        run(t);
+    };
+    return t;
+}
+const sent = (t) => t.calls.map(([o]) => `${o.action}:${o.ids.hostId}`);
+
+test('a range version scan asks for each swept host in address order, in one report', async () => {
+    const t = ranging();
+    t.enter(`nmap -sV ${RANGE}`);
+    assert.deepEqual(sent(t), ['scan:early'], t.lines().join('\n'));
+    await t.answer(0);
+    assert.deepEqual(sent(t), ['scan:early', 'scan:late']);
+    await t.answer(1);
+    const text = t.lines().join('\n');
+    assert.equal(count(t.lines(), /^Starting Nmap /), 1, text);
+    assert.equal(count(t.lines(), /^Nmap done: 256 IP addresses \(3 hosts up\) scanned in /), 1, text);
+    assert.equal(count(t.lines(), /^Nmap done: /), 1, text);
+    assert.deepEqual(t.lines().filter(l => /^Nmap scan report for /.test(l)).map(l => /10\.0\.0\.\d+/.exec(l)[0]), ['10.0.0.3', '10.0.0.5', '10.0.0.40']);
+    assert.ok(!/10\.9\./.test(text), text);
+});
+
+test('a range nothing is listed on says what to run first and sends nothing', () => {
+    const t = ranging();
+    t.enter('nmap -sV 10.9.0.0/24');
+    assert.equal(t.calls.length, 0);
+    assert.ok(has(t.lines(), /Run nmap -sn 10\.9\.0\.0\/24 first\./), t.lines().join('\n'));
+});
+
+test('db_nmap takes the same path; a typed line runs after the range, Ctrl+C drops the rest', async () => {
+    const t = ranging();
+    t.enter('msfconsole -q');
+    t.enter(`db_nmap -sV ${RANGE}`);
+    t.enter('help');
+    await t.answer(0);
+    await t.answer(1);
+    const lines = t.lines();
+    assert.ok(lines.findIndex(l => /^Nmap done/.test(l)) < lines.findIndex(l => /Core Commands/i.test(l)), lines.join('\n'));
+
+    const stop = ranging();
+    stop.enter(`nmap -sV ${RANGE}`);
+    stop.key('c', { ctrlKey: true });
+    await stop.answer(0);
+    assert.deepEqual(sent(stop), ['scan:early']);
+    assert.ok(!has(stop.lines(), /scan report|Nmap done/), stop.lines().join('\n'));
+    assert.equal(stop.lines().at(-1), '^C');
+});

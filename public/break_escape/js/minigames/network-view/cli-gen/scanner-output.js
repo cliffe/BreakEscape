@@ -374,6 +374,12 @@ function sweepResult(offer, answer, view, env) {
 
 const SERVICE_DETECTION = 'Service detection performed. Please report any incorrect results at https://nmap.org/submit/ .';
 
+/** A host report's lines inside a range scan (cli-gen/range-scan.js): it starts and closes once, round them all. */
+export const ownRangeLine = (l) => {
+    const text = l.map(s => s.text).join('');
+    return !/^(Starting Nmap |Nmap done: |Service detection performed)/.test(text);
+};
+
 /** The end of a host report, from below the port table. */
 function ending(hosts, hostId, services, env) {
     const versions = env?.versions !== false;

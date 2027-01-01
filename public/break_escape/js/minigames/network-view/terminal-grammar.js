@@ -1289,16 +1289,21 @@ function doNmap(st, args) {
     }
     // `-p` with a network: the sweep runs as it would, and one note says it looked at no ports
     const sweepNotes = () => (portValue === null ? notes : [...notes, T.NMAP_SWEEP_PORTS]);
+    // -sV or -A on a network: a version scan of each host the sweep listed (cli-gen/range-scan.js)
+    const range = !script && !flags.has('-sn') && typed.versions;
+    const rangeScan = (net) => ({ kind: 'local', name: 'nmap.range', notes: notes.slice(),
+        args: { networkId: net.id, range: net.range ?? st.book?.ranges?.[net.id] ?? null, ports: typed.ports } });
     const r = lookup(targets[0], [...nets, ...hosts], script ? 'check' : 'scan',
         unique([...nets.filter(e => e.offered).map(said), ...hosts.filter(e => e.offered).map(said)]));
     if (r.msg) {
         // A listed block with no sweep on offer answers with its hosts
         const hit = networkTarget(targets[0], [...nets, ...hosts]);
-        if (hit?.listed) return sweepListed(hit.listed, sweepNotes());
+        if (hit?.listed) return range ? rangeScan(hit.listed) : sweepListed(hit.listed, sweepNotes());
         return r.msg;
     }
     const ent = r.ent;
     if (!ent.isHost) {
+        if (range) return rangeScan(ent.net);
         if (['-sV', '-sS', '-sT', '-A'].some(f => flags.has(f))) notes.push(T.NMAP_VERSIONS);
         return offerResult(st, ent.offer, sweepNotes());
     }

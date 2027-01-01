@@ -60,6 +60,7 @@ copy('minigames/network-view/terminal-log-lines.js');
 copy('minigames/network-view/terminal-addresses.js');
 copy('minigames/network-view/terminal-clock.js');
 copy('minigames/network-view/cli-gen/reveal.js');
+copy('minigames/network-view/cli-gen/range-scan.js');
 copy('minigames/network-view/cli-gen/clean-text.js');
 copy('minigames/network-view/terminal-log-panel.js');
 copy('minigames/network-view/cli-gen/defaults.js');
