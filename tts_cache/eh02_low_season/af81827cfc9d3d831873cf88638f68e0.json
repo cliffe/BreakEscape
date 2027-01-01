@@ -1,0 +1,13 @@
+{
+  "key": "af81827cfc9d3d831873cf88638f68e0",
+  "npc": "v_rhys",
+  "text": "Try the lounge. That's where I last saw it.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:56:29Z"
+}

@@ -345,3 +345,16 @@ test('overlapping drains do not double-post', async () => {
     assert.equal(buildCalls, 1, 'the build posts once despite two overlapping drains');
     assert.equal(sendCalls, 1, 'the send posts once despite two overlapping drains');
 });
+
+test('a wrong-person send (page built for somebody else) is answered once, not re-posted or queued', async () => {
+    _resetPhishSendClient();
+    const { fetchFn, calls } = fakeFetch([{ landed: false, reason: 'page_below_threshold' }]);
+    const deps = { fetch: fetchFn, window: WINDOW, pendingBuildPost: () => Promise.resolve({}) };
+    const message = { ...MESSAGE, targetId: 'pierce', linkInfo: { state: 'built', meetsThreshold: false, wrongPerson: true } };
+    const res = await recordPhishSend(
+        { message, targetId: 'pierce', kitId: 'kit_payroll_page', pageId: 'payroll_login' }, deps);
+    assert.equal(calls.length, 1, 'posted once');
+    assert.equal(calls[0].body.linkInfo.wrongPerson, true, 'the bounded linkInfo rides as sent');
+    assert.equal(res.landed, false);
+    assert.equal(_phishSendQueueSize(), 0, 'an ordinary miss is not queued');
+});

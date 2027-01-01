@@ -1,0 +1,13 @@
+{
+  "key": "e189ab8d91ca9080afc72933dab7bd99",
+  "npc": "v_rhys",
+  "text": "So guests get knocked out here now. I'll keep my back to the wall, thanks.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:01Z"
+}

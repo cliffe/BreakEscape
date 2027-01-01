@@ -1,0 +1,13 @@
+{
+  "key": "78b47fbeaa18ce58cb7aad3fb7379635",
+  "npc": "v_rhys",
+  "text": "Do that for me and I'll give you 1,400 Mythos tokens for your trouble.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T13:21:03Z"
+}

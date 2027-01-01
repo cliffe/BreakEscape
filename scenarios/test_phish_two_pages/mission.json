@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Phish two pages",
+  "description": "Test of phishing with two landing pages: a carried laptop with a browser, mail and a page builder, two people who each sign in through their own page, and one who never bites. Everything is invented.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 15,
+  "test_type": "phish_two_pages",
+  "test_objective": "Prove the server serves each person's sign-in only after that person's own page is built well and a mail carrying its link lands on them, and that a keylogger capture stays on its own proof"
+}

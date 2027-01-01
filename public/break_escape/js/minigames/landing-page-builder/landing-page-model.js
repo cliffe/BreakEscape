@@ -27,7 +27,8 @@
  *                                                     -> closed record (section 5)
  *   applyScore(existing, fresh) -> closed record (merged; keeps victim and tellsFound)  (section 3)
  *   setBuilt(record, built = true) -> closed record (attach / un-attach; closed keys)
- *   linkInfoFor(record, pageDef, kitId) -> linkInfo | { kitId, state: 'missing' }  (section 4, N10)
+ *   linkInfoFor(record, pageDef, kitId, mailTargetId?) -> linkInfo | { kitId, state: 'missing' }  (section 4, N10)
+ *   pageBuiltForSomeoneElse(record, pageDef, mailTargetId) -> boolean (wrong-person send; server twin)
  *   describeVictimOutcome(record, target, landed) -> { visited, submitted, noticed }  (section 5, N10)
  *   betterVictim(existing, next) -> the higher-ranked victim record            (section 5, N10)
  *   captureGranted(before, after) -> boolean (first submitted only)            (N11)
@@ -677,15 +678,44 @@ export function setBuilt(record, built) {
 // --------------------------------------------------------- link info (N10)
 
 /**
+ * Whether a page mailed to `mailTargetId` was built for somebody else. True only when all three
+ * hold: the saved record names a targetId; that targetId is not the mail's target; and the page
+ * definition has a non-empty `targets` map that does not list the mail's target. So a page with no
+ * `targets`, a page whose `targets` lists the mailed person, and a record with no targetId are
+ * never a wrong-person send. The server keeps the same rule in
+ * CaptureProofs#phish_page_built_for_someone_else? (app/models/break_escape/capture_proofs.rb):
+ * change both together.
+ */
+export function pageBuiltForSomeoneElse(record, pageDef, mailTargetId) {
+  const builtFor = isObj(record) ? record.targetId : null;
+  if (typeof builtFor !== 'string' || builtFor === '') return false;
+  if (builtFor === String(mailTargetId)) return false;
+  const targets = isObj(pageDef) ? pageDef.targets : null;
+  if (!isObj(targets) || Object.keys(targets).length === 0) return false;
+  return !Object.prototype.hasOwnProperty.call(targets, String(mailTargetId));
+}
+
+/**
  * The linkInfo the mail client puts on a message (section 4; 00 section 11a). Returns the
  * missing state when there is no record or its built flag is false, so linkCredible fails
  * with "there's no page behind that link". domain and browserDomain are read from pageDef by
- * the record's domainId.
+ * the record's domainId. With `mailTargetId`, a page built for somebody else
+ * (pageBuiltForSomeoneElse) comes back with wrongPerson: true and meetsThreshold: false, so
+ * the link is not credible, as the server judges that send.
  */
-export function linkInfoFor(record, pageDef, kitId) {
+export function linkInfoFor(record, pageDef, kitId, mailTargetId) {
   if (!isObj(record) || record.built !== true) {
     return { kitId: kitId == null ? null : kitId, state: 'missing' };
   }
+  const info = linkInfoForBuilt(record, pageDef, kitId);
+  if (mailTargetId != null && pageBuiltForSomeoneElse(record, pageDef, mailTargetId)) {
+    info.meetsThreshold = false;
+    info.wrongPerson = true;
+  }
+  return info;
+}
+
+function linkInfoForBuilt(record, pageDef, kitId) {
   // Fake-check page (ENG-03b): no look-alike domain, so there is no domain option to resolve. The
   // page sits on the authored genuine site (check.host), and the chosen host-option id rides back
   // out. E10 sends a link-less lure, so the mail client never reads a link domain from this.

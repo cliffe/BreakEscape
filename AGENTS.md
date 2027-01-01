@@ -11,6 +11,7 @@ The orchestrator plans, tasks, reviews and decides. It does small mechanical edi
 - the shared brief every subagent reads (`docs/agents/PASSn_BRIEF.md`: rules, engine behaviour, user decisions);
 - a resume note (`docs/agents/RESUME.md`), updated after every significant step;
 - the pass's log: every decision and item needing the user, with file:line evidence;
+- `docs/APPROVED_WORK.md`, work the owner has already approved for later: look there first when there is room for more work, and add to it whenever the owner says yes to something for later;
 - `docs/IDEAS_BACKLOG.md`, where ideas beyond the task are filed for the user;
 - commits, made only when the user asks.
 
