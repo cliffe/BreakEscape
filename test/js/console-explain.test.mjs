@@ -234,6 +234,16 @@ const SKIP = {
 "PRETTY_NAME=\"Brackmoor Linux <version>\""
 `),
     help: lines(String.raw`
+"find PATH -perm -u=s"
+"list files with the setuid bit"
+"find PATH -writable"
+"list files you can write to"
+"icacls PATH"
+"show who can change a file or folder"
+"sc qc NAME"
+"show how a service is set up"
+"records"
+"open the staff records on this desk (admin)"
 "ConsoleLogging"
 "Log all console input and output"
 "LogLevel"

@@ -2086,9 +2086,10 @@ export class TerminalRenderer {
         else if (out.action === 'desktop') this._openDesktop(sh.n);
     }
 
-    /** The server offers the records desk to an admin session at a PC only: others need not ask. */
+    /** The server offers the records desk to an admin session at a PC only: others, and a machine with no screen, need not ask. */
     _mayHaveRecords(sh) {
-        return sh.row?.kind === 'pc' && isObj(sh.row.session) && sh.row.session.access === 'admin';
+        if (sh.row?.kind !== 'pc' || !isObj(sh.row.session) || sh.row.session.access !== 'admin') return false;
+        try { return !shell.isScreenless(sh.row, this.view, this._shellOpts(sh)); } catch (e) { return true; }
     }
 
     /** A line typed while the shell waits: echoed once now (masked, as the prompt shows any line) and held, in order. */
