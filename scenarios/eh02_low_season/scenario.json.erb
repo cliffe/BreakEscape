@@ -183,6 +183,27 @@ v_favour_rows = lambda do |g|
                'actions' => [{ 'type' => 'hint', 'title' => 'The back stairs',
                                'message' => 'The lamp on the back stairs goes out. The fire door bangs against its wedge.' }] }
   end
+  # Lorna's phone scene: her ink sets v_sq_lorna_call to "ring" as the desk phone starts, then to what the player said.
+  # At the squall, one line for how the call went (cases never overlap); an innocent Lorna who put it right answers.
+  if g == 'lorna'
+    hints << { 'eventPattern' => 'global_variable_changed:v_sq_lorna_call', 'onceOnly' => true, 'condition' => "value === 'ring'",
+               'actions' => [{ 'type' => 'play_sound', 'sound' => 'desk_phone_ring', 'times' => 3, 'gapMs' => 1500 }] }
+    squall = lambda do |when_, message|
+      { 'eventPattern' => 'global_variable_changed:doom_threshold_squall', 'onceOnly' => true,
+        'condition' => "value === true && #{when_}",
+        'actions' => [{ 'type' => 'hint', 'title' => 'The desk phone', 'message' => message }] }
+    end
+    call = 'globalVars.v_sq_lorna_call'
+    open = "globalVars.v_sq_lorna_fixed !== true && #{call}"
+    hints << squall.call("#{open} === 'hedge'", "The desk phone rings. That'll be the lifeboat, ringing back. Nobody answers it.")
+    hints << squall.call("#{open} === 'truth'", 'Across the harbour, the light over the lifeboat station is still burning.')
+    hints << squall.call("#{open} === 'lie'", 'The desk phone rings. Nobody answers it.')
+    hints << squall.call("#{open} === 'ring'", 'The desk phone rings. Nobody answers it.')
+    hints << squall.call('globalVars.v_sq_lorna_fixed === true', 'The desk phone rings. Lorna picks it up.')
+    hints << { 'eventPattern' => 'global_variable_changed:doom_threshold_squall', 'onceOnly' => true, 'delayMs' => 2500,
+               'condition' => 'value === true && globalVars.v_sq_lorna_fixed === true', 'barkInRoomOnly' => true,
+               'bark' => 'Still here, yes. Thanks for checking.' }
+  end
   rows + hints
 end
 # fields: extra NPC fields (the rogue AP's needs); rows: extra eventMappings, kept last (a catch row goes at the end).
@@ -354,9 +375,9 @@ v_rewards = {
                v_gate.call('samira', v_capture_log.merge('id' => 'v_reward_capture_log')),
                v_gate.call('samira', { 'type' => 'cake1', 'id' => 'v_reward_cake', 'name' => 'Half a birthday cake', 'sprite' => 'cake1',
                                        'takeable' => true, 'healAmount' => 20, 'observations' => 'Half a birthday cake.' })],
-  'lorna' => [v_gate.call('lorna', { 'type' => 'key', 'id' => 'v_reward_master_key', 'opens_lock' => 'master_key', 'name' => 'Copy of the master key',
-                                     'takeable' => true, 'keyPins' => v_master_pins, 'observations' => 'A copy of the master key for the guest rooms and the staff room.' }),
-              v_gate.call('lorna', { 'type' => 'pin-cracker', 'id' => 'v_reward_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
+  # Lorna: the PIN cracker, or the staff supper for the Examiner, who starts with one. No master key copy: the
+  # housekeeper lends the master to every role (and picks open the same doors).
+  'lorna' => [v_gate.call('lorna', { 'type' => 'pin-cracker', 'id' => 'v_reward_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
                                      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' }),
               v_gate.call('lorna', { 'type' => 'pizza_boxes1', 'id' => 'v_reward_supper', 'name' => 'The staff supper', 'takeable' => true,
                                      'healAmount' => 25, 'observations' => 'Supper set aside for the staff, still boxed.' })],
