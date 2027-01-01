@@ -1358,10 +1358,10 @@ v_objs = {
                 'takeable' => false, 'wifiAp' => true, 'network' => 'crew_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
                 'observations' => "The crew's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 3.8, 1.0),
     v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 7.6, 3.6)),
-    # SP3: the Local misconfiguration card, half a tile left of the sticker (a spare card is also half a tile to its right).
+    # SP3: the Local misconfiguration card, on the scanner PC's own desk to the right of its screen, clear of the sticker.
     v_on.call(v_at.call({ 'type' => 'technique_card', 'id' => 'card_local_misconfig', 'name' => 'Technique: Local misconfiguration',
                           'technique_card' => 'local_misconfig', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
-                          'observations' => "A page from a security course, left on the desk. Use it from your laptop's Networks app." }, 7.1, 3.6)),
+                          'observations' => "A page from a security course, left on the desk. Use it from your laptop's Networks app." }, 3.35, 1.7)),
     # Start screens: a spare Missing updates card for the roles that don't start with one, half a tile from the sticker.
     v_on.call(v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 8.1, 3.6)),
     # Relics: its code is on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login), and
