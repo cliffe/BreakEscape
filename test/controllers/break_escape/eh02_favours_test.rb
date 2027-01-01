@@ -271,6 +271,10 @@ module BreakEscape
       assert_no_match(/v_favour/, scores.to_json)
     end
 
+    test 'tries are unlimited across the mission' do
+      assert_equal true, @data['unlimitedTries']
+    end
+
     test 'all five suspects say where to look, in the same words' do
       answers = PEOPLE.to_h do |who|
         json = File.read(PATH.dirname.join("ink/#{who}.json"), encoding: 'bom|utf-8')
