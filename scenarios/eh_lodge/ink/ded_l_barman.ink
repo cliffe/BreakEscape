@@ -540,7 +540,7 @@ Kwame Mensah: Lost property's yours to go through.
 // The Hacker starts with a drop box (kit_dropbox), so only the other roles get this one.
 { player_role != "technician" and not kwame_dropbox_given:
     ~ kwame_dropbox_given = true
-    Kwame Mensah: The alarm engineer left this box in the cellar, too. Plug it into a network socket and your laptop's on the lodge network. #give_item:pc:lodge_kwame_dropbox
+    Kwame Mensah: The alarm engineer left this box in the cellar, too. Plug it into a network socket and your laptop's on the lodge network. #give_item:drop_box:lodge_kwame_dropbox
 }
 -> hub.topics
 
