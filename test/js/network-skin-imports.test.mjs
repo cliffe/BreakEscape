@@ -6,7 +6,7 @@
 // Run with: node test/js/network-skin-imports.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -21,7 +21,7 @@ const read = (name) => readFileSync(join(dir, name), 'utf8');
 const tmp = mkdtempSync(join(tmpdir(), 'network-skin-imports-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['utils/escape-html.js', 'utils/compromise-bolt.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js',
+for (const rel of ['utils/escape-html.js', 'utils/compromise-bolt.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'minigames/network-view/attack-order.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js',
     'minigames/network-view/network-view-panels.js']) {
     mkdirSync(dirname(join(tmp, rel)), { recursive: true });
@@ -100,20 +100,39 @@ test('the Panels renderer lists the drag events it listens for, in order', async
 // generators may import and name
 // ---------------------------------------------------------------------------------------------
 
-const GENERATORS = ['cli-gen/defaults.js', 'cli-gen/scanner-output.js', 'cli-gen/framework-console.js', 'cli-gen/registry.js'];
+const GENERATORS = ['cli-gen/defaults.js', 'cli-gen/scanner-output.js', 'cli-gen/scanner-errors.js', 'cli-gen/framework-console.js', 'cli-gen/registry.js', 'cli-gen/msf-table.js', 'cli-gen/msf-banner.js', 'cli-gen/help-pages.js', 'cli-gen/host-address.js',
+    'cli-gen/session-fs.js', 'cli-gen/session-machine.js', 'cli-gen/session-shell.js', 'cli-gen/session-tools.js', 'cli-gen/clean-text.js', 'cli-gen/pivot.js', 'cli-gen/msf-route.js',
+    'cli-gen/session-desktop.js'];
 const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/defaults.js': ['../ops-model.js', '../realism/advisory.js'],
-    'cli-gen/scanner-output.js': ['../ops-model.js', '../view-texts.js', './defaults.js'],
+    'cli-gen/scanner-output.js': ['../ops-model.js', '../view-texts.js', './defaults.js', './host-address.js', './scanner-errors.js'],
+    'cli-gen/scanner-errors.js': [],
     'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js', '../attack-fit.js', '../attack-words.js',
-        '../realism/index.js', '../realism/failures.js'],
+        '../realism/index.js', '../realism/failures.js', './msf-table.js', './msf-banner.js', './session-fs.js'],
     'cli-gen/registry.js': ['./scanner-output.js', './framework-console.js'],
+    'cli-gen/session-fs.js': ['./clean-text.js', './defaults.js', '../realism/fill.js', './host-address.js', './session-machine.js', './session-desktop.js', './pivot.js'],
+    'cli-gen/session-desktop.js': ['./clean-text.js'],
+    'cli-gen/session-machine.js': ['./clean-text.js', './defaults.js'],
+    'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js', './pivot.js', './session-desktop.js'],
+    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js'],
+    'cli-gen/pivot.js': ['./host-address.js'],
+    'cli-gen/msf-route.js': ['./host-address.js', '../terminal-grammar.js', './clean-text.js', './help-pages.js'],
+    'cli-gen/host-address.js': ['../ops-model.js', './defaults.js'],
+    'cli-gen/clean-text.js': [],
+    'cli-gen/msf-table.js': ['./clean-text.js'],
+    'cli-gen/msf-banner.js': [],
+    'cli-gen/help-pages.js': ['./msf-table.js'],
     'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js', './attack-order.js', './attack-words.js',
-        './realism/index.js'],
+        './realism/index.js', './terminal-addresses.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
-        './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js'],
+        './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js',
+        './cli-gen/clean-text.js', './cli-gen/help-pages.js', './cli-gen/msf-route.js', './terminal-addresses.js', './terminal-clock.js'],
     'terminal-suggest.js': ['./ops-model.js', './terminal-grammar.js'],
     'network-view-terminal.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
-        './terminal-format.js', './cli-gen/framework-console.js', './terminal-suggest.js', './terminal-log-lines.js'],
+        './terminal-format.js', './cli-gen/framework-console.js', './terminal-suggest.js', './terminal-log-lines.js',
+        './cli-gen/session-shell.js', './cli-gen/session-fs.js', './cli-gen/host-address.js', './terminal-clock.js',
+        // The desktop list and its read: the fetch lives in the util, the terminal itself names none
+        './cli-gen/session-desktop.js', '../../utils/desktop-answer.js', '../../utils/container-read.js'],
     'terminal-log-lines.js': [],
     'terminal-log-panel.js': ['./terminal-format.js', './terminal-log-lines.js']
 });
@@ -149,6 +168,24 @@ for (const name of Object.keys(TERMINAL_ALLOWED).concat(['network-view-terminal.
     });
 }
 
+// The one module that keeps the address record (memory and localStorage, per game): it reads only the book builder,
+// the pure advisory helpers and, for the game's start day, the clock module
+test('terminal-addresses.js imports only cli-gen/host-address.js, realism/advisory.js and terminal-clock.js and reaches no server', () => {
+    const found = importsOf(read('terminal-addresses.js'));
+    assert.deepEqual(found, ['./cli-gen/host-address.js', './realism/advisory.js', './terminal-clock.js']);
+    const src = code('terminal-addresses.js');
+    assert.doesNotMatch(src, /fetch\(|ApiClient|APIClient|networkLinks|window\.location/);
+    assert.doesNotMatch(src, /\bdocument\b|Math\.random|\bDate\b/);
+});
+
+// The one module that reads the clock (request start and length): nothing else, and it imports nothing
+test('terminal-clock.js imports nothing and reads only the clock', () => {
+    assert.deepEqual(importsOf(read('terminal-clock.js')), []);
+    const src = code('terminal-clock.js');
+    // It reads the page only for the game id (no game, no clock)
+    assert.doesNotMatch(src, /fetch\(|localStorage|\bdocument\b|window\.location|Math\.random/);
+});
+
 for (const name of GENERATORS) {
     test(`${name}: pure (no clock, no randomness, no storage, no DOM)`, () => {
         const src = code(name);
@@ -169,3 +206,19 @@ test('the scene imports the Terminal side and nothing new outside the folder', (
     for (const w of wanted) assert.ok(found.includes(w), `the scene imports ${w}`);
     for (const f of found) assert.ok(f.startsWith('./') || ['../framework/base-minigame.js', '../../utils/escape-html.js', '../../utils/more-below.js', '../../utils/scroll-cue.js'].includes(f), f);
 });
+
+// Slice D will have the registry import the session shell. A scratch copy of the folder with that one
+// line added (the real registry stays as it is), entered through each session module first: an import
+// cycle would throw on a constant read before it exists.
+for (const first of ['session-fs.js', 'session-shell.js']) {
+    test(`with the registry importing the shell, ${first} still loads first`, async () => {
+        const scratch = join(tmp, `cycle-${first}`);
+        cpSync(dir, scratch, { recursive: true });
+        const registry = join(scratch, 'cli-gen/registry.js');
+        writeFileSync(registry, `${readFileSync(registry, 'utf8')}\nimport * as shell from './session-shell.js';\nexport const SHELL_ID = shell.id;\n`);
+        await import(pathToFileURL(join(scratch, 'cli-gen', first)).href);
+        const reg = await import(pathToFileURL(join(scratch, 'cli-gen/registry.js')).href);
+        await import(pathToFileURL(join(scratch, 'terminal-format.js')).href);
+        assert.equal(reg.SHELL_ID, 'session-shell');
+    });
+}

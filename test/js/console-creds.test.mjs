@@ -21,6 +21,12 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+// The terminal's desktop helpers (and what they import) sit outside the folder
+for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/container-read.js', 'utils/read-action.js']) {
+    mkdirSync(dirname(join(tmp, f)), { recursive: true });
+    writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
+}
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const { TerminalRenderer, credsRows } = await load('network-view-terminal.js');
 const { offers: offersOf } = await load('view-controls.js');
@@ -34,7 +40,7 @@ const view = () => JSON.parse(JSON.stringify({ ...loadFixture('swept_hosts').foo
 let n = 0;
 const flush = () => new Promise(r => setTimeout(r, 0));
 
-function setup(readCreds) {
+function setup(readCreds, extra = {}) {
     document.body.innerHTML = '';
     const root = document.createElement('div');
     document.body.appendChild(root);
@@ -43,7 +49,7 @@ function setup(readCreds) {
     FMT.logFor(footholdId, { create: true });
     const t = { root, footholdId, calls: [] };
     const v = view();
-    t.r = new TerminalRenderer({ readCreds });
+    t.r = new TerminalRenderer({ readCreds, ...extra });
     t.r.mount(root, { perform: (o) => t.calls.push(o), requestClose() {}, requestSkin() { return false; } });
     t.r.render(v, offersOf(v, {}).map(o => ({ ...o, command: commandFor(o, v) })), { footholdId });
     t.input = root.querySelector('input');
@@ -136,7 +142,7 @@ test('the stylesheet draws the value from the attribute', () => {
 
 test('the scene reads creds through the existing Captured passwords request, screen signin, and hands it in', async () => {
     const scene = readFileSync(join(js, 'minigames/network-view/network-view-minigame.js'), 'utf8');
-    assert.match(scene, /new TerminalRenderer\(\{ readCreds: readCapturedPasswords \}\)/);
+    assert.match(scene, /new TerminalRenderer\(\{ readCreds: readCapturedPasswords, heldHashes: countHeldHashes \}\)/);
     assert.match(scene, /loadCapturedPasswords\(\{ screen: 'signin' \}\)/);
     assert.match(scene, /capturedPasswordsEnabled\('signin'\)/);
     // the request it makes: GET /captured_passwords?screen=signin, no new route
@@ -153,4 +159,35 @@ test('with no reader the renderer says the store could not be read', async () =>
     await t.enter('msfconsole');
     await t.enter('creds');
     assert.match(t.text(), /Type creds to try again/);
+});
+
+// LF2: the count of held, uncracked hashes comes through the renderer option heldHashes(); never a hash
+test('creds adds one note with the count of uncracked hashes the scene hands in, and none without it', async () => {
+    const plain = setup(async () => rows);
+    await plain.enter('msfconsole');
+    await plain.enter('creds');
+    assert.ok(!/password hash/.test(plain.text()));
+    const two = setup(async () => rows, { heldHashes: () => 2 });
+    await two.enter('msfconsole');
+    await two.enter('creds');
+    const lines = two.lines().map(e => e.textContent);
+    assert.equal(lines.filter(l => /password hash/.test(l)).length, 1);
+    assert.ok(lines.includes('You hold 2 captured password hashes that are not cracked yet. Your capture log opens the cracker.'), lines.join('\n'));
+    // The rows still carry their own values with the note below them
+    assert.deepEqual([...two.root.querySelectorAll('.network-term-secret')].map(c => c.dataset.value), [SECRET, 'pw2']);
+    const one = setup(async () => [], { heldHashes: () => 1 });
+    await one.enter('msfconsole');
+    await one.enter('creds');
+    assert.match(one.text(), /type creds again[\s\S]*You hold 1 captured password hash that is not cracked yet\./);
+    const failed = setup(async () => { throw new Error('offline'); }, { heldHashes: () => { throw new Error('no keyring'); } });
+    await failed.enter('msfconsole');
+    await failed.enter('creds');
+    assert.match(failed.text(), /Type creds to try again/);
+    assert.ok(!/password hash/.test(failed.text()));
+    for (const bad of [-1, 1.5, NaN, '3']) {
+        const b = setup(async () => [], { heldHashes: () => bad });
+        await b.enter('msfconsole');
+        await b.enter('creds');
+        assert.ok(!/password hash/.test(b.text()), String(bad));
+    }
 });

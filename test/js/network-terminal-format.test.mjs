@@ -11,11 +11,12 @@ const NV = join(here, '../../public/break_escape/js/minigames/network-view');
 const load = (f) => import(pathToFileURL(join(NV, f)));
 const FMT = await load('terminal-format.js');
 const REG = await load('cli-gen/registry.js');
+const GR = await load('terminal-grammar.js');
+const TC = await load('terminal-clock.js');
 const OM = await load('ops-model.js');
 const VT = await load('view-texts.js');
 const SC = await load('cli-gen/scanner-output.js');
 const FW = await load('cli-gen/framework-console.js');
-const GR = await load('terminal-grammar.js');
 const CODES = JSON.parse(readFileSync(join(here, '../fixtures/files/ops_refusal_codes.json'), 'utf8'));
 
 const fx = (name) => JSON.parse(readFileSync(join(here, 'fixtures/network-view', `${name}.json`), 'utf8'));
@@ -57,19 +58,29 @@ test('a new log holds the opening line, and logFor without create makes none', (
     assert.equal(FMT.logFor(`trip_${n}`, { create: true }), log, 'one log per foothold');
 });
 
-test('recordSent writes the echo, then started, before any answer', () => {
+test('recordSent writes the echo, then started, before any answer', (t0) => {
+    TC._setClock(() => Date.UTC(2026, 11, 31, 9, 5, 30));
+    t0.after(() => TC._setClock(null));
     const log = fresh();
     FMT.recordSent(log, sweepOffer, undefined, swept);
     const t = text(log.lines);
     assert.equal(t.length, 3);
-    assert.equal(t[1], '$ nmap -sn lab_net');
+    assert.match(t[1], /^\$ nmap -sn 10\.\d+\.\d+\.0\/24$/);
     assert.deepEqual(log.lines[1].map(s => s.cls), ['prompt', undefined]);
-    assert.deepEqual(log.lines.slice(2), SC.started(sweepOffer, swept));
+    assert.deepEqual(log.lines.slice(2), SC.started(sweepOffer, swept, null, { when: '2026-12-31 09:05 UTC' }));
+    assert.match(t[2], / at 2026-12-31 09:05 UTC$/, 'the start line carries the real request time, in UTC');
+    // One finding on the port: the module path names it
+    const alone = JSON.parse(JSON.stringify(states));
+    for (const r of [...alone.hosts, ...(alone.networks || []).flatMap(b => b.hosts || [])]) r.findings = (r.findings || []).slice(0, 1);
     const log2 = fresh();
-    FMT.recordSent(log2, confirmOffer('f1'), undefined, states);
+    FMT.recordSent(log2, confirmOffer('f1'), undefined, alone);
     assert.ok(text(log2.lines)[1].startsWith('msf > use '), 'the framework line carries its own mark');
     assert.equal(log2.lines[1][0].cls, 'prompt');
-    assert.deepEqual(log2.lines.slice(2), FW.started(confirmOffer('f1'), states));
+    assert.deepEqual(log2.lines.slice(2), FW.started(confirmOffer('f1'), alone));
+    // Findings sharing a module path on one port cannot be told apart by path: the game verb
+    const log3 = fresh();
+    FMT.recordSent(log3, confirmOffer('f1'), undefined, states);
+    assert.equal(text(log3.lines)[1], '$ confirm f1');
 });
 
 test('an echo is used as given', () => {
@@ -80,14 +91,59 @@ test('an echo is used as given', () => {
     assert.deepEqual(log.lines[3].slice(0, 1), [{ text: 'msf (training/x) > ', cls: 'prompt' }]);
 });
 
-test('recordResult writes the result once, directly after the sent lines', () => {
+test('recordResult writes the result once, directly after the sent lines', (t0) => {
+    let now = Date.UTC(2026, 11, 31, 9, 5, 30);
+    TC._setClock(() => now);
+    t0.after(() => TC._setClock(null));
     const log = fresh();
     const answer = { success: true, host: clone(row(swept, 'print01')) };
     FMT.recordSent(log, scanOffer, undefined, swept);
     const before = log.lines.length;
+    now += 1500;
     FMT.recordResult(log, scanOffer, answer, swept);
-    assert.deepEqual(log.lines.slice(before), SC.result(scanOffer, answer, swept));
-    assert.equal(log.lines.length, before + SC.result(scanOffer, answer, swept).length);
+    const want = SC.result(scanOffer, answer, swept, null, { seconds: 1.5, when: '2026-12-31 09:05 UTC', networkId: swept.network?.id ?? null });
+    assert.deepEqual(log.lines.slice(before), want);
+    assert.equal(log.lines.length, before + want.length);
+    assert.match(text(log.lines).at(-1), / in 1\.50 seconds$/, 'the done line carries the time the request took');
+    // A clock that cannot be read leaves the times out
+    TC._setClock(() => { throw new Error('no clock'); });
+    const log2 = fresh();
+    FMT.recordSent(log2, scanOffer, undefined, swept);
+    FMT.recordResult(log2, scanOffer, answer, swept);
+    assert.deepEqual(log2.lines.slice(before), SC.result(scanOffer, answer, swept));
+});
+
+test('a typed -p list reaches the scanner: the scan prints the ports it names', () => {
+    const answer = { success: true, host: clone(row(swept, 'print01')) };
+    const typedRun = (typed) => {
+        const log = fresh();
+        FMT.withTyped(scanOffer, typed, () => FMT.recordSent(log, scanOffer, 'nmap x', swept));
+        const before = log.lines.length;
+        FMT.recordResult(log, scanOffer, answer, swept);
+        return text(log.lines.slice(before));
+    };
+    const named = typedRun({ ports: '22,80', versions: true });
+    assert.ok(named.some(l => /^22\/tcp +closed +ssh/.test(l)), named.join('\n'));
+    assert.ok(named.some(l => /^80\/tcp +open +http/.test(l)));
+    assert.ok(!named.some(l => /^Not shown/.test(l)));
+    const plain = typedRun(null);
+    assert.ok(plain.some(l => /^Not shown: 999 closed tcp ports/.test(l)), plain.join('\n'));
+    // What was typed holds for that one request only: a later chip press prints the full scan
+    const log = fresh();
+    FMT.withTyped({ action: 'scan', target: 'print02' }, { ports: '22' }, () => {});
+    FMT.recordSent(log, scanOffer, undefined, swept);
+    FMT.recordResult(log, scanOffer, answer, swept);
+    assert.ok(text(log.lines).some(l => /^Not shown: 999/.test(l)));
+    // a typed offer for another target leaves this one alone
+    const log2 = fresh();
+    FMT.withTyped({ action: 'scan', target: 'print02' }, { ports: '22' }, () => FMT.recordSent(log2, scanOffer, undefined, swept));
+    FMT.recordResult(log2, scanOffer, answer, swept);
+    assert.ok(text(log2.lines).some(l => /^Not shown: 999/.test(l)));
+    assert.throws(() => FMT.withTyped(scanOffer, { ports: '1' }, () => { throw new Error('x'); }), /x/);
+    const log3 = fresh();
+    FMT.recordSent(log3, scanOffer, undefined, swept);
+    FMT.recordResult(log3, scanOffer, answer, swept);
+    assert.ok(text(log3.lines).some(l => /^Not shown: 999/.test(l)), 'a throw inside clears what was typed');
 });
 
 test('one layout per answer shape', () => {
@@ -111,6 +167,21 @@ test('one layout per answer shape', () => {
     }
 });
 
+test('a line nmap refuses: its own words, then our hint in the note class; the exec line at the msf prompt', () => {
+    const drawn = (name, args) => {
+        const log = fresh();
+        const before = log.lines.length;
+        for (const line of FMT.localLines({ kind: 'local', name, args }, states, 'shell')) FMT.appendLine(log, line);
+        return log.lines.slice(before);
+    };
+    const SEE = 'See the output of nmap -h for a summary of options.';
+    const cases = [
+        [{ kind: 'flag', flag: '-z' }, ["nmap: unrecognized option '-z'", SEE, 'Type help to see the commands this terminal takes.']],
+        [{ kind: 'missing', flag: '-p' }, ["nmap: option requires an argument -- 'p'", SEE, 'Put a value after that option, such as -p 80.']]
+    ];
+    for (const [args, want] of cases) assert.deepEqual(text(drawn('nmap.error', args)), want);
+});
+
 test('a refusal writes its words and no table', () => {
     for (const offer of [sweepOffer, scanOffer, checkOffer, confirmOffer('f1'), useOffer('f1')]) {
         for (const code of [...CODES, 'a_code_nobody_sent']) {
@@ -119,6 +190,16 @@ test('a refusal writes its words and no table', () => {
             const before = log.lines.length;
             FMT.recordResult(log, offer, { success: false, reason: code }, states);
             const added = text(log.lines.slice(before));
+            // A host scan answered not_responding is nmap's host-down report, then the shared words
+            if (offer.action === 'scan' && code === 'not_responding') {
+                assert.ok(added.length === 3 && /Host seems down/.test(added[0]) && added[2].startsWith(OM.refusalText(code)), added.join(' / '));
+                continue;
+            }
+            // A host scan answered not_needed is nmap's all-closed report and our note (network-terminal-renderer)
+            if (offer.action === 'scan' && code === 'not_needed') {
+                assert.ok(added.some(l => /are in ignored states\.$/.test(l)) && /nothing to attack/.test(added[added.length - 1]), added.join(' / '));
+                continue;
+            }
             // A check or an attack also gets the console's own line first; the line both views share is last
             const most = ['confirm', 'use'].includes(offer.action) ? 2 : 1;
             assert.ok(added.length >= 1 && added.length <= most, `${offer.action} ${code}: ${added.join(' / ')}`);
@@ -166,7 +247,9 @@ test('an action with no registry entry writes the echo only', () => {
         const log = fresh();
         FMT.recordSent(log, offer, undefined, swept);
         assert.equal(log.lines.length, 2);
-        assert.equal(text(log.lines)[1], `$ ${CommandVerb(offer)} desk_pc`);
+        // The echo names the machine by its address, never its row id
+        assert.equal(text(log.lines)[1], `$ ${CommandVerb(offer)} ${GR.hostAddress(swept, 'desk_pc')}`);
+        assert.ok(!text(log.lines).join('\n').includes('desk_pc'));
         FMT.recordResult(log, offer, undefined, swept);
         assert.equal(log.lines.length, 2, 'nothing more when there is no answer to print');
     }
@@ -180,7 +263,10 @@ test('Look prints the observations, or the plain sentence', () => {
     const offer = { action: 'observe', target: 'note_board', ids: { resourceId: 'note_board' } };
     FMT.recordSent(log, offer, undefined, v);
     FMT.recordResult(log, offer, undefined, v);
-    assert.deepEqual(text(log.lines).slice(1), ['$ look note_board', 'Notice board', 'A note about the rota.']);
+    // A printer is typed by its address, never its row id
+    const [echo, ...rest] = text(log.lines).slice(1);
+    assert.match(echo, /^\$ look \d+\.\d+\.\d+\.\d+$/);
+    assert.deepEqual(rest, ['Notice board', 'A note about the rota.']);
     assert.deepEqual(text(FMT.lookLines({ id: 'x', name: 'X' })), ['X', 'Nothing more to see from here.']);
     assert.deepEqual(text(FMT.lookLines({ id: 'x', name: 'X' }, 'A notice.')), ['X', 'A notice.']);
 });
@@ -279,6 +365,17 @@ test('show: hosts, services, findings, needs, techniques and shares are all list
     }
 });
 
+test('show: a technique card\'s summary and its Type line read as two sentences', () => {
+    const v = viewOf('techniques');
+    const cards = OM.techniqueList(v).filter(t => t.summary);
+    assert.ok(cards.length);
+    for (const line of FMT.formatListing(v)) {
+        const text = line.map(s => s.text).join('');
+        if (!/Type: use /.test(text)) continue;
+        assert.doesNotMatch(text, /\S(?=Type: use )/, text);
+    }
+});
+
 test('show: the headings, tables and marks', () => {
     const all = flat(FMT.formatListing(tech));
     for (const head of ['HOST', 'NAME', 'STATUS', 'SERVICE', 'PORT', 'PRODUCT', 'VERSION', 'TECHNIQUE', 'WORKS ON', 'Reachable', 'Techniques']) {
@@ -337,10 +434,10 @@ test('localLines: one answer per grammar local name', () => {
     assert.deepEqual(L('help', { verb: null }, shell), GR.helpFor(null, shell).map((t, i) => (i === 0 ? [{ text: t, cls: 'head' }] : [{ text: t }])));
     assert.deepEqual(text(L('help', { verb: 'sweep' }, shell)), GR.helpFor('sweep', shell));
     assert.deepEqual(L('show', {}, shell), FMT.formatListing(states));
-    assert.deepEqual(L('msfconsole', {}, msf), FW.banner());
+    assert.deepEqual(L('msfconsole', {}, msf), FW.banner(states));
     // A word with no match also says how to see them all
     const none = L('msf.search', { word: 'cosmetic' }, msf);
-    assert.deepEqual(none.slice(0, 1), FW.search(states, 'cosmetic'));
+    assert.deepEqual(none, FW.search(states, 'cosmetic'));
     assert.equal(none[1][0].text, 'Type search on its own to list them all.');
     assert.deepEqual(L('msf.info', { findingId: fid('f2'), alias: 'f2' }, msf), FW.info(states, { ...msf, module: fid('f2') }));
     assert.deepEqual(L('msf.options', { findingId: fid('f1'), alias: 'f1' }, msf), FW.showOptions(states, msf));
@@ -350,18 +447,46 @@ test('localLines: one answer per grammar local name', () => {
     for (const name of ['clear', 'exit', 'panels', 'back', 'msf.use', 'nothing_known']) assert.deepEqual(L(name, {}, msf), [], name);
 });
 
-test('sweep.listed is the scanner layout of the rows already known', () => {
+// A repeat prints what the first print did, apart from the start time and how long it took
+const untimed = (lines) => text(lines).map(l => l.replace(/ at \d{4}-\d\d-\d\d \d\d:\d\d UTC$/, '').replace(/ in \d+\.\d\d seconds$/, ''));
+const firstPrint = (offer, answer, view, echo) => {
+    const log = fresh();
+    FMT.recordSent(log, offer, echo, view);
+    const before = log.lines.length;
+    FMT.recordResult(log, offer, answer, view);
+    return [...log.lines.slice(1, 2).filter(l => l[0]?.cls !== 'prompt'), ...log.lines.slice(before - 1)];
+};
+
+test('sweep.listed: a network swept again prints the sweep report again, with no note of our own', (t0) => {
+    let now = Date.UTC(2026, 11, 31, 9, 5, 30);
+    TC._setClock(() => now);
+    t0.after(() => TC._setClock(null));
     const block = swept.networks[0];
     const lines = FMT.localLines({ name: 'sweep.listed', args: { networkId: block.id, block, rows: block.hosts } }, swept, { prompt: 'shell' });
     const offer = { action: 'sweep', target: block.id, ids: { networkId: block.id } };
-    // R1-C4: the scanner's layout, then one note line saying nothing new was found
-    const note = lines[lines.length - 1];
-    assert.equal(note.length, 1);
-    assert.equal(note[0].text, 'Every host here is already listed.');
-    assert.deepEqual(lines.slice(0, -1), [...SC.started(offer, swept), ...SC.result(offer, { success: true, network: { id: block.id, swept: true, hosts: block.hosts } }, swept)]);
-    assert.ok(flat(lines).includes('Nmap scan report for'));
-    assert.ok(FMT.TERMINAL_ONLY_TEXT.includes('Every host here is already listed.'));
+    const first = firstPrint(offer, { success: true, network: { id: block.id, swept: true, hosts: clone(block.hosts) } }, swept, undefined);
+    assert.deepEqual(untimed(lines), untimed(first));
+    assert.match(text(lines)[0], / at 2026-12-31 09:05 UTC$/);
+    assert.match(text(lines).at(-1), / in \d+\.\d\d seconds$/);
+    assert.ok(!lines.some(l => l.some(s => s.cls === 'note' && /listed/.test(s.text))));
     assert.doesNotThrow(() => FMT.sweepListed(null, null));
+});
+
+test('scan.listed: a repeat equals the first print apart from time, honouring -p', (t0) => {
+    let now = Date.UTC(2026, 11, 31, 9, 5, 30);
+    TC._setClock(() => now);
+    t0.after(() => TC._setClock(null));
+    const r = row(swept, 'print01');
+    const first = firstPrint(scanOffer, { success: true, host: clone(r) }, swept, 'scan print01');
+    now += 60000;
+    const again = FMT.localLines({ kind: 'local', name: 'scan.listed', args: { hostId: 'print01', word: 'print01', ports: null, versions: true } }, swept, { prompt: 'shell' });
+    assert.deepEqual(untimed(again), untimed(first));
+    assert.match(text(again)[0], /09:06 UTC$/, 'the repeat has its own start time');
+    const named = text(FMT.localLines({ kind: 'local', name: 'scan.listed', args: { hostId: 'print01', word: 'print01', ports: '22,80' } }, swept, {}));
+    assert.ok(named.some(l => /^22\/tcp +closed/.test(l)), named.join('\n'));
+    for (const bad of [null, {}, { hostId: 'nothere' }]) {
+        assert.doesNotThrow(() => FMT.scanListed(bad, states));
+    }
 });
 
 test('TERMINAL_ONLY_TEXT holds what Panels never shows, and not the shared words', () => {
@@ -370,8 +495,9 @@ test('TERMINAL_ONLY_TEXT holds what Panels never shows, and not the shared words
     for (const piece of [FMT.OPENING_TEXT, FMT.PRACTICE_TEXT, FMT.STRIP_LABEL, FMT.CHANGE_LINE_TEXT, '$', 'msf >', ...SC.TEMPLATES, ...FW.TEMPLATES, ...GR.GRAMMAR_TEXT,
         'HOST', 'NAME', 'STATUS', 'SERVICE', 'PORT', 'PRODUCT', 'VERSION', 'TECHNIQUE', 'WORKS ON']) assert.ok(T.includes(piece), piece);
     assert.equal(FMT.OPENING_TEXT, 'Type help, or pick a command below.');
-    assert.equal(FMT.STRIP_LABEL, 'Commands:');
-    assert.equal(FMT.CHANGE_LINE_TEXT, '-- network changed. show lists it again --');
+    assert.equal(FMT.STRIP_LABEL, 'Show commands');
+    assert.equal(FMT.CHANGE_LINE_TEXT, 'The network has changed. Type show to list it again.');
+    for (const piece of [FMT.CHANGE_LINE_MSF_TEXT, FMT.CHANGE_LINE_SESSION_TEXT]) assert.ok(T.includes(piece), piece);
     const shared = [VT.REQUEST_FAILED_TEXT, OM.FIXED_TEXT, OM.ACCESS_TAG_TEXT, ...Object.values(OM.STATUS_WORDS), ...Object.values(OM.CLASS_WORDS), ...Object.values(OM.REFUSAL_TEXT), OM.UNKNOWN_REFUSAL_TEXT];
     for (const s of shared) assert.ok(!T.includes(s), s);
 });
@@ -583,4 +709,105 @@ test('a silent console is given what the player already knows, once, marked as e
     const bare = F.logFor('earlier_bare', { create: true });
     F.recordEarlier(bare, { id: 'box', hosts: [] });
     assert.equal(bare.lines.length, 1);
+});
+
+// ---------------------------------------------------------------------------------------------
+// The generators' env: the network a typed address names, and a game whose storage is broken
+// ---------------------------------------------------------------------------------------------
+
+const TA = await load('terminal-addresses.js');
+const C = await load('view-controls.js');
+
+const twoNetView = () => {
+    const h = { id: 'dual01', kind: 'device', name: 'Dual', scanned: true, services: [{ name: 'web', label: 'web', port: 80, product: 'Prod', version: '1' }], findings: [] };
+    const own = { id: 'own01', kind: 'device', name: 'Own', scanned: true, services: [], findings: [] };
+    return {
+        id: 'jack_a', via: 'jack', network: { id: 'net_a', name: 'A' }, hosts: [own, h],
+        networks: [
+            { id: 'net_a', name: 'A', route: 'up', via: null, hosts: [own, h], swept: true, ops: true },
+            { id: 'net_b', name: 'B', route: 'up', via: null, hosts: [h], swept: true, ops: true }
+        ],
+        techniques: {}
+    };
+};
+
+test('a host on two networks: the scan prints the address the line typed', () => {
+    const view = twoNetView();
+    const book = TA.addressBook(view);
+    const a = book.byNetwork?.net_a?.dual01;
+    const b = book.byNetwork?.net_b?.dual01;
+    assert.ok(a && b && a !== b, JSON.stringify(book.byNetwork));
+    const offer = { action: 'scan', target: 'dual01', ids: { hostId: 'dual01' } };
+    const answer = { success: true, host: clone(view.hosts[1]) };
+    for (const [typed, other] of [[b, a], [a, b]]) {
+        const log = fresh();
+        FMT.recordSent(log, offer, `nmap -sV ${typed}`, view);
+        FMT.recordResult(log, offer, answer, view);
+        const out = flat(log.lines);
+        assert.ok(out.includes(`(${typed})`) || out.includes(`for ${typed}`), out);
+        assert.ok(!out.includes(other), `${other} is not printed when ${typed} was typed`);
+        assert.ok(!out.includes('dual01'), 'no row id');
+    }
+});
+
+test('a game whose storage throws: the record stays in memory and the console still works', (t0) => {
+    const saved = globalThis.window;
+    const boom = () => { throw new Error('storage off'); };
+    globalThis.window = {
+        breakEscapeConfig: { gameId: 'g_d1_test' },
+        localStorage: { getItem: boom, setItem: boom, removeItem: boom }
+    };
+    t0.after(() => { globalThis.window = saved; TA._resetAddressMemory(); });
+    TA._resetAddressMemory();
+    const view = twoNetView();
+    const first = TA.addressBook(view).addresses.own01;
+    assert.ok(first, 'an address with storage throwing');
+    // A new view object of the same game reads the record kept in memory: the address holds
+    assert.equal(TA.addressBook(twoNetView()).addresses.own01, first);
+    const offers = C.offers(view, {});
+    const r = GR.parse(`scan ${first}`, offers, view, { prompt: 'shell' });
+    assert.ok(r.kind === 'offer' || r.kind === 'message' || r.name === 'scan.listed', JSON.stringify(r));
+    if (r.name === 'scan.listed') assert.ok(flat(FMT.localLines(r, view, { prompt: 'shell' })).includes(first));
+    const log = fresh();
+    const offer = { action: 'scan', target: 'own01', ids: { hostId: 'own01' } };
+    FMT.recordSent(log, offer, undefined, view);
+    FMT.recordResult(log, offer, { success: true, host: clone(view.hosts[0]) }, view);
+    assert.ok(flat(log.lines).includes(first), flat(log.lines));
+});
+
+test('a scan names a machine in its own network\'s domain, as the sweep did', () => {
+    const nas = { id: 'nas01', kind: 'device', name: 'ops-nas', scanned: true, services: [{ name: 'files', label: 'files', port: 445, product: 'Prod', version: '1' }], findings: [] };
+    const view = { id: 'jack_a', via: 'jack', network: { id: 'office_net', name: 'Office network' }, hosts: [],
+        networks: [{ id: 'office_net', name: 'Office network', route: 'up', via: null, hosts: [], swept: true, ops: true },
+            { id: 'plant_net', name: 'Plant network', route: 'up', via: null, hosts: [nas], swept: true, ops: true }], techniques: {} };
+    const named = (offer) => {
+        const log = fresh();
+        FMT.recordSent(log, offer, 'x', view);
+        FMT.recordResult(log, offer, offer.action === 'sweep' ? { success: true, network: { id: 'plant_net', swept: true, hosts: [nas] } } : { success: true, host: nas }, view);
+        return text(log.lines).join('\n').match(/ops-nas[\w.-]*/g);
+    };
+    assert.deepEqual([...new Set(named({ action: 'sweep', target: 'plant_net', ids: { networkId: 'plant_net' } }))], ['ops-nas.plant.lan']);
+    assert.deepEqual([...new Set(named({ action: 'scan', target: 'nas01', ids: { hostId: 'nas01' } }))], ['ops-nas.plant.lan']);
+});
+
+test('help and -h draw the real pages: the framework list, usage pages and nmap\'s', () => {
+    const flat = (args, mode) => text(FMT.localLines({ name: 'help', args }, states, mode, {}));
+    const msf = { prompt: 'msf' }, shell = { prompt: 'shell' };
+    assert.ok(flat({ verb: null }, msf).includes('Core Commands'));
+    assert.ok(flat({ verb: 'sessions' }, msf)[0].startsWith('Usage: sessions'));
+    assert.match(flat({ verb: 'nmap' }, shell)[0], /^Nmap 7\.95/);
+    assert.match(flat({ verb: 'msfconsole' }, shell)[0], /^Usage: msfconsole/);
+    // no page: the grammar's sentence, and the shell's own list and `use`
+    assert.deepEqual(flat({ verb: 'back' }, msf), GR.helpFor('back', msf));
+    assert.deepEqual(flat({ verb: 'use' }, shell), GR.helpFor('use', shell));
+});
+
+test('the change note names a command the prompt has: show at the shell, hosts at msf, neither in a session', () => {
+    assert.equal(FMT.changeLineText({ prompt: 'shell' }), 'The network has changed. Type show to list it again.');
+    assert.equal(FMT.changeLineText(undefined), FMT.CHANGE_LINE_TEXT);
+    assert.equal(FMT.changeLineText({ prompt: 'msf' }), 'The network has changed. Type hosts to list it again.');
+    assert.equal(FMT.changeLineText({ prompt: 'msf', module: 'f1' }), FMT.CHANGE_LINE_MSF_TEXT);
+    const inside = FMT.changeLineText({ prompt: 'msf' }, true);
+    assert.equal(inside, 'The network has changed. It can be listed again from the framework prompt.');
+    assert.ok(!/\b(show|hosts)\b/.test(inside), 'no command the session shell lacks');
 });

@@ -6,7 +6,7 @@ export default Object.freeze({
     title: '{product} {version} account recovery bypass',
     rank: 'good',
     options: [
-        { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host' },
+        { name: 'RHOSTS', value: '{host}', required: 'yes', description: 'The target host(s), see https://docs.metasploit.com/docs/using-metasploit/basics/using-metasploit.html' },
         { name: 'RPORT', value: '{port}', required: 'yes', description: 'The target port' },
         { name: 'SSL', value: 'false', required: 'no', description: 'Use an encrypted connection' },
         { name: 'TARGETURI', value: '/forum/', required: 'yes', description: 'Path on the target' },
@@ -22,8 +22,7 @@ export default Object.freeze({
     ],
     success: {
         session: [
-            '[+] {host}:{port} - Signed in',
-            '[+] {host}:{port} - Command shell session {session} opened'
+            '[+] {host}:{port} - Signed in'
         ],
         credential: [
             '[+] {host}:{port} - New password set for {user}',
