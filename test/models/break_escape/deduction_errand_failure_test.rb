@@ -295,10 +295,24 @@ module BreakEscape
       when 'object' then reach_id?(walk, route['id'])
       when 'ops'
         walk.all.any? { |p| p[:chain].last.dig('minigameData', 'logSource') == route['id'] && walk.reach?(p) }
-      when 'osint' # a member's portal profile opens with their own name and password
-        reach_id?(walk, PORTAL_PC) && walk.password?(scenario.dig('social', 'intelFacts', cell, 'subject'))
+      when 'osint' # a member's profile opens with their own name and password, at any sign-in PC that admits them
+        subject = scenario.dig('social', 'intelFacts', cell, 'subject')
+        sign_in_pc_reached?(walk, subject) && walk.password?(subject)
       when 'favour' then member_there?(scenario, walk, route['id']) && unreachable_relics(scenario, walk).empty?
       else false # a new kind of route has to be taught here before it counts
+      end
+    end
+
+    # A sign-in PC (lockType login) that admits the person (named in access.people, or no list) can be stood
+    # at: everything around it opens. Its own lock is the person's password, which the caller checks. An
+    # account's profile follows it to every such PC, so the first one reached is enough.
+    def sign_in_pc_reached?(walk, person)
+      walk.all.any? do |p|
+        pc = p[:chain].last
+        next false unless pc['lockType'] == 'login'
+
+        people = Array(pc.dig('access', 'people'))
+        (people.empty? || people.include?(person)) && walk.reach?(p.merge(chain: p[:chain][0...-1]))
       end
     end
 
@@ -627,6 +641,7 @@ module BreakEscape
 
     ROLE_IDS = [nil, 'examiner', 'technician', 'con_artist', 'private_eye'].freeze
     KEYLOGGERS = %w[lodge_keylogger_a lodge_keylogger_b lodge_kwame_keylogger].freeze
+    SHARED_PC_LEADS = %w[lodge_portal_pc_lead lodge_bar_pc_lead lodge_catalogue_pc_lead].freeze
 
     # The lodge as a game of that role starts it (nil: no role picked).
     def as_role(role, scenario = lodge)
@@ -677,6 +692,20 @@ module BreakEscape
         assert found.empty?, found.join("\n")
       end
 
+      # Slice 3A: a keylogger fitted to a shared-PC lead stays there. Whichever lead each one goes on (the
+      # least useful included), it is gone from the kit and the lead opens nothing, so the case still settles.
+      test "#{label}: every guest can be settled with every keylogger left on a shared-PC lead" do
+        scenario = as_role(role)
+        placed = placements(scenario)
+        SHARED_PC_LEADS.each do |lead|
+          assert placed.any? { |p| p[:chain].last['id'] == lead }, "#{label}: #{lead} is not placed"
+          behind = placed.select { |p| p[:chain][0...-1].any? { |node| node['id'] == lead } }
+          assert behind.empty?, "#{label}: things sit behind #{lead}"
+        end
+        found = role_faults(label, remove_items(scenario, KEYLOGGERS))
+        assert found.empty?, found.join("\n")
+      end
+
       test "#{label}: a raffle card can be had, so the members' logins stay open" do
         walk = walk_after(as_role(role), nil)
         shut = CREDENTIALS.keys.reject { |person| walk.password?(person) }
@@ -687,6 +716,20 @@ module BreakEscape
     test 'no lock or login counts on a keylogger' do
       needs = (LOCK_SOURCES.values + CREDENTIALS.values).flatten.flat_map(&:needs)
       assert_empty needs & KEYLOGGERS
+      assert_empty needs & SHARED_PC_LEADS
+    end
+
+    test 'a profile opens at any sign-in PC that admits its owner, not only the portal' do
+      scenario = remove_items(lodge, [PORTAL_PC])
+      walk = walk_after(scenario, nil)
+      cell = ->(id) { scenario.dig('social', 'intelFacts').find { |_, f| f['subject'] == id && R.list(f.dig('deduction', 'routes')).any? { |r| r['via'] == 'osint' } } }
+      menon = cell.call('ded_l_menon')
+      quayle = cell.call('ded_l_quayle')
+      assert menon && quayle, 'no osint cells for the two members'
+      osint = ->(c) { R.list(c[1].dig('deduction', 'routes')).find { |r| r['via'] == 'osint' } }
+      # Menon can also sign in at the office forum PC; Quayle only at the portal.
+      assert route_open?(scenario, walk, menon[0], osint.call(menon)), 'the forum PC should serve the profile'
+      refute route_open?(scenario, walk, quayle[0], osint.call(quayle)), 'with the portal gone there is no PC for Quayle'
     end
 
     # What each role starts with: the two shared cards plus the kit's own.

@@ -5,8 +5,8 @@
 //   - from every door lane and from the start point, every other door lane, every object stand point (each
 //     scenario object, and every scenario slot of the map, since "as-type" objects land in a slot) and every NPC
 //     home must be reachable;
-//   - the quay net-mender's patrol segment (y 4.8 tiles, x 5 to 13) is swept: with the walker standing at each
-//     step along it, nothing may be cut off.
+//   - the quay net-mender has two places: home, and the net pile's use cell (8.3, 4.4 tiles). Nothing may be cut off
+//     with them standing at either.
 // It runs on the rendered lodge (both fb_sea_hold states, rendered in memory by tools/eh_art/lodge_fields.rb, which
 // prints layout fields only) and on scenarios/test_eh_lodge_art.
 //
@@ -193,6 +193,7 @@ function fieldsFromTest() {
 }
 
 const DIRS = ['north', 'south', 'east', 'west'];
+const NET_PILE_CELL = { x: 8.3 * TILE, y: 4.4 * TILE }; // lodge_quay_net_pile position plus its useFrom
 
 function checkScenario(fields, label, typeFor = (t) => [t]) {
     let checked = 0;
@@ -211,14 +212,10 @@ function checkScenario(fields, label, typeFor = (t) => [t]) {
             for (const s of room.slots) objs.push({ kind: 'object', id: s.id, x: s.x, y: s.y, w: s.w, h: s.h });
             const sources = Object.entries(lanes).map(([d, p]) => [`door ${d}`, p]);
             if (rid === fields.startRoom) sources.push(['start', [fields.startPosition.x * TILE, fields.startPosition.y * TILE - BODY_DY + 20]]);
-            // patrol: the quay walker stands at each step along y 4.8, x 5 to 13 tiles, and nothing may be cut off
+            // the Net-mender walks between home and the net pile's use cell: nothing may be cut off at either end
             const walker = rid.endsWith('lodge_quay') ? npcs.find((n) => /netmender/.test(n.id)) : null;
             const states = [{ label: 'homes', circles: npcs.map((n) => [n.x, n.y + BODY_DY]) }];
-            if (walker) {
-                for (let x = 5 * TILE; x <= 13 * TILE; x += STEP) {
-                    states.push({ label: `patrol x ${x}`, circles: npcs.map((n) => (n === walker ? [x, 4.8 * TILE + BODY_DY] : [n.x, n.y + BODY_DY])) });
-                }
-            }
+            if (walker) states.push({ label: 'at the net pile', circles: npcs.map((n) => (n === walker ? [NET_PILE_CELL.x, NET_PILE_CELL.y + BODY_DY] : [n.x, n.y + BODY_DY])) });
             for (const st of states) {
                 const g = freeGrid(room, conns, st.circles);
                 for (const [sname, spt] of sources) {
