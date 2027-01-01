@@ -1,0 +1,272 @@
+# frozen_string_literal: true
+
+module BreakEscape
+  # Mythos clues as hearsay (tmp/handover/hack1/MYTHOS_HEARSAY.md, contract HEARSAY_CONTRACT.md):
+  # POST /games/:id/mythos/clue { person, post, launcher? }. When the Mythos people run reads a post that carries an
+  # unearned case-board cell, the server hands back a hearsay item about that cell instead of the cell. The first
+  # Mythos clue of a game is right; each later one is right with chance RIGHT_CHANCE. A wrong one names another clue
+  # of the same slot that the suspect does not hold. Only in a mission with networkView.assistant.people true and a
+  # deduction case; the controller answers 404 elsewhere.
+  #
+  # The item is an intel fact with a `hearsay` block and no `deduction` block, so it is never a cell: no count,
+  # verdict, grade or early catch sees it, and the board settles it only against tiles the player earns another way.
+  # The route earns nothing and charges nothing. The pick is made once, under the row lock, and kept in
+  # player_state['mythosClues'], which is server-only: the bootstrap copies named keys only and sync_state merges
+  # named sections only, so a page can neither read, add nor clear it. A right and a wrong answer have the same keys,
+  # the same fact id and the same wording frame; whether it was wrong ships only in the reveal.
+  module MythosClues
+    extend ActiveSupport::Concern
+
+    STATE_KEY = 'mythosClues'
+    ID_PREFIX = 'mythos_'
+    SOURCE = 'mythos'
+    RIGHT_CHANCE = 0.8
+    MAX_PARAM = 200
+    MAX_PICKS = 500
+    REFUSED = { granted: false, facts: {} }.freeze
+    FRAME = "Mythos read %<name>s's feed: %<label>s"
+    REVEAL = "Mythos got %<name>s's %<slot>s wrong."
+
+    class << self
+      # The draw, replaceable in tests (rand -> Float in [0, 1), rand(n) -> Integer in [0, n)).
+      attr_writer :rng
+
+      def rng
+        @rng ||= Random.new
+      end
+    end
+
+    def mythos_people_enabled?
+      cfg = mythos_assistant_config
+      cfg.is_a?(Hash) && cfg['people'] == true && deduction_case?
+    end
+
+    # The controller has checked mythos_people_enabled? and the run, under the game lock.
+    # Returns { status:, body: }.
+    def mythos_clue!(params)
+      person, post, launcher = params.values_at('person', 'post', 'launcher')
+      return { status: :bad_request, body: { error: 'bad request' } } unless mythos_param?(person) && mythos_param?(post)
+      return { status: :bad_request, body: { error: 'bad request' } } unless launcher.nil? || mythos_param?(launcher)
+
+      found = mythos_clue_post(person, post)
+      return { status: :ok, body: REFUSED.deep_dup } unless found
+
+      cell = found[:cell]
+      pick = mythos_clue_picks[cell]
+      return { status: :ok, body: mythos_granted(cell, pick) } if pick.is_a?(Hash)
+      return { status: :ok, body: REFUSED.deep_dup } unless mythos_clue_open?(found, launcher)
+
+      pick = mythos_pick!(cell, person)
+      return { status: :ok, body: REFUSED.deep_dup } unless pick
+
+      save!
+      { status: :ok, body: mythos_granted(cell, pick) }
+    end
+
+    # { fact id => entry } for every pick so far, as the clue route answered it (bootstrap and replays).
+    def mythos_clue_entries_for_client
+      mythos_clue_picks.each_with_object({}) do |(cell, pick), out|
+        entry = mythos_clue_entry(cell, pick)
+        out["#{ID_PREFIX}#{cell}"] = entry if entry
+      end
+    end
+
+    # Adds the picks' entries to a bootstrap copy's social.intelFacts, so a reload shows what the run noted.
+    def inject_mythos_clue_entries!(filtered)
+      return filtered unless filtered.is_a?(Hash) && mythos_people_enabled?
+
+      entries = mythos_clue_entries_for_client
+      return filtered if entries.empty?
+
+      social = filtered['social']
+      return filtered unless social.is_a?(Hash)
+
+      social['intelFacts'] = {} unless social['intelFacts'].is_a?(Hash)
+      social['intelFacts'].merge!(entries)
+      filtered
+    end
+
+    # Reveal-only: { fact id => "Mythos got {name}'s {slot} wrong." } for each wrong pick.
+    def mythos_reveal_lines
+      return {} unless mythos_people_enabled?
+
+      mythos_clue_picks.each_with_object({}) do |(cell, pick), out|
+        next unless pick.is_a?(Hash) && pick['right'] == false
+
+        target = mythos_cell_target(cell)
+        next unless target
+
+        slot = hearsay_slot_label(scenario_data, target[:slot]) || target[:slot]
+        out["#{ID_PREFIX}#{cell}"] = format(REVEAL, name: mythos_person_name(pick['person']), slot: slot.to_s.downcase)
+      end
+    end
+
+    # Whether Mythos has read this cell's post and the player has not earned the cell since (GET /osint_texts folds it).
+    def mythos_clue_folded?(cell)
+      cell.is_a?(String) && mythos_clue_picks.key?(cell) && !deduction_earned_cells.include?(cell)
+    end
+
+    private
+
+    def mythos_param?(value)
+      value.is_a?(String) && !value.empty? && value.length <= MAX_PARAM
+    end
+
+    def mythos_clue_record
+      rec = player_state.is_a?(Hash) ? player_state[STATE_KEY] : nil
+      rec.is_a?(Hash) ? rec : {}
+    end
+
+    def mythos_clue_picks
+      picks = mythos_clue_record['picks']
+      picks.is_a?(Hash) ? picks : {}
+    end
+
+    # The post `post` on `person`'s profile on any osint site, when it carries a case cell:
+    # { cell:, site:, show_ifs: }, else nil. Read from the stored scenario, never the client.
+    def mythos_clue_post(person, post)
+      cells = deduction_cell_ids
+      Array(scenario_data.dig('social', 'osint', 'sites')).each do |site|
+        next unless site.is_a?(Hash) && site['id'].is_a?(String)
+
+        Array(site['profiles']).each do |pr|
+          next unless pr.is_a?(Hash) && pr['person'] == person
+
+          block = (Array(pr['posts']) + Array(pr['blocks'])).find { |b| b.is_a?(Hash) && b['id'] == post }
+          next unless block
+
+          cell = block['fact'].is_a?(String) ? block['fact'].delete_prefix(EarnedFacts::FEED_FACT_PREFIX) : nil
+          return nil unless cell && cells.include?(cell)
+
+          return { cell: cell, site: site['id'], site_type: site['type'],
+                   show_ifs: [pr['showIf'], block['showIf']].grep(String).reject(&:empty?) }
+        end
+      end
+      nil
+    end
+
+    # Unearned, not faded, claimable by reading (its osint route is open), the post shown now, and a reached launcher
+    # shows the site.
+    def mythos_clue_open?(found, launcher)
+      cell = found[:cell]
+      return false if deduction_earned_cells.include?(cell) || deduction_cell_faded?(cell)
+      return false unless deduction_claim_ok?(cell, 'osint', '')
+      return false unless found[:show_ifs].all? { |g| topic_post_truthy?(global_variable_value(g)) }
+      return false unless BreakEscape::TopicPostTexts.site_listed?(found[:site_type], topic_post_profile)
+
+      launchers = launcher ? [launcher] : mythos_osint_launcher_ids
+      launchers.any? { |id| mythos_launcher_shows?(id, found[:site]) }
+    end
+
+    def mythos_osint_launcher_ids
+      ids = []
+      BreakEscape::DeductionRoutes.rooms(scenario_data).each_value do |room|
+        BreakEscape::DeductionRoutes.each_room_object(room) { |obj| ids << obj['id'] if obj['type'] == 'osint-workstation' }
+      end
+      ids.grep(String)
+    end
+
+    # A reached osint workstation that lists the site (no siteIds: every site). A laptop app launcher is refused here;
+    # the people run opens at a workstation.
+    def mythos_launcher_shows?(launcher, site_id)
+      obj = BreakEscape::DeductionRoutes.find_object(scenario_data, launcher)
+      return false unless obj.is_a?(Hash) && obj['type'] == 'osint-workstation'
+
+      room = BreakEscape::DeductionRoutes.object_room(scenario_data, launcher)
+      return false unless room_earned?(room) && route_item_reachable?(launcher) && !route_container_closed?(obj)
+
+      ids = obj.dig('minigameData', 'siteIds')
+      !(ids.is_a?(Array) && ids.any?) || ids.include?(site_id)
+    end
+
+    # { suspect:, clue:, slot: } for a cell, or nil.
+    def mythos_cell_target(cell)
+      d = BreakEscape::DeductionRoutes.intel_facts(scenario_data).dig(cell, 'deduction')
+      return nil unless d.is_a?(Hash) && d['suspect'].is_a?(String) && d['clue'].is_a?(String)
+
+      slot = mythos_clues_config.dig(d['clue'], 'slot')
+      slot.is_a?(String) ? { suspect: d['suspect'], clue: d['clue'], slot: slot } : nil
+    end
+
+    def mythos_clues_config
+      c = deduction_config && deduction_config['clues']
+      c.is_a?(Hash) ? c : {}
+    end
+
+    # Picks once and stores it. The first pick of the game is right; later ones are right with RIGHT_CHANCE. A wrong
+    # pick names a clue of the same slot the suspect holds in no cell and the player has not already seen used up;
+    # with none, the pick is right. Returns the stored pick, or nil (cap reached, no target).
+    def mythos_pick!(cell, person)
+      target = mythos_cell_target(cell)
+      return nil unless target
+
+      rec = mythos_clue_record.deep_dup
+      picks = rec['picks'].is_a?(Hash) ? rec['picks'] : {}
+      return nil if picks.length >= MAX_PICKS
+
+      count = rec['count'].is_a?(Integer) ? rec['count'] : 0
+      right = count.zero? || MythosClues.rng.rand < RIGHT_CHANCE
+      clue = target[:clue]
+      unless right
+        others = mythos_wrong_clues(target)
+        if others.empty?
+          right = true
+        else
+          clue = others[MythosClues.rng.rand(others.length)]
+        end
+      end
+      pick = { 'right' => right, 'clue' => clue, 'person' => person }
+      picks[cell] = pick
+      player_state[STATE_KEY] = rec.merge('count' => count + 1, 'picks' => picks)
+      pick
+    end
+
+    # The slot's clues the suspect does not hold, less any whose every copy the player already holds elsewhere (a
+    # wrong name the board would strike before any real check). Sorted, so one draw gives one answer.
+    def mythos_wrong_clues(target)
+      facts = BreakEscape::DeductionRoutes.intel_facts(scenario_data)
+      cells = deduction_cell_ids.filter_map { |id| facts.dig(id, 'deduction')&.merge('id' => id) }
+      held_here = cells.select { |d| d['suspect'] == target[:suspect] }.map { |d| d['clue'] }
+      earned = deduction_earned_cells
+      seen = cells.select { |d| earned.include?(d['id']) }.map { |d| d['clue'] }.tally
+      mythos_clues_config.select do |id, c|
+        next false unless c.is_a?(Hash) && c['slot'] == target[:slot] && !held_here.include?(id)
+
+        copies = c['count'].is_a?(Integer) ? c['count'] : nil
+        copies.nil? || seen.fetch(id, 0) < copies
+      end.keys.sort
+    end
+
+    def mythos_granted(cell, pick)
+      entry = mythos_clue_entry(cell, pick)
+      return REFUSED.deep_dup unless entry
+
+      { granted: true, facts: { "#{ID_PREFIX}#{cell}" => entry } }
+    end
+
+    # The hearsay entry. The same keys, in the same order, for a right and a wrong pick; only the clue named differs.
+    def mythos_clue_entry(cell, pick)
+      target = mythos_cell_target(cell)
+      return nil unless target && pick.is_a?(Hash) && pick['clue'].is_a?(String)
+
+      label = mythos_clues_config.dig(pick['clue'], 'label')
+      label = pick['clue'] unless label.is_a?(String) && !label.empty?
+      line = format(FRAME, name: mythos_person_name(pick['person']), label: label)
+      {
+        'label' => line,
+        'text' => "#{line}.",
+        'subject' => target[:suspect],
+        'source' => SOURCE,
+        'hearsay' => { 'suspect' => target[:suspect], 'clue' => pick['clue'], 'slot' => target[:slot], 'source' => SOURCE }
+      }
+    end
+
+    # The person's name as the casebook shows it: social.people forms.full or name, else the id.
+    def mythos_person_name(person)
+      people = scenario_data.dig('social', 'people')
+      found = Array(people).find { |p| p.is_a?(Hash) && p['id'] == person }
+      name = found && (found.dig('forms', 'full') || found['name'])
+      name.is_a?(String) && !name.empty? ? name : person.to_s
+    end
+  end
+end
