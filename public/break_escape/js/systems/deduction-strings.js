@@ -287,6 +287,7 @@ const TABLE = {
     mythosName: 'Mythos',
     mythosWasRight: 'You checked this another way. Mythos was right.',
     mythosWasWrong: 'You checked this another way. Mythos was wrong. Always check what an AI tells you.',
+    mythosCheckIt: 'Always check what an AI tells you.', // after a line that has just said Mythos was wrong
     // the casebook as a book: a clue's text reads "<lead>: <text>. <source>." then the backed or proved-false clause.
     // <by> is one or more sources joined by "; " (today's cases: "<label> found").
     bookCertain: 'Certain',

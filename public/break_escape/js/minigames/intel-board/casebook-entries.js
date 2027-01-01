@@ -291,8 +291,17 @@ export function clueText(item, S, topic = false) {
     if (e.origin) parts.push(endStop(e.origin));
     const by = !e.certain && Array.isArray(item.by) ? item.by : [];
     if (by.length && (item.state === 'inked' || item.state === 'struck')) parts.push(proofLine(item.state, item.sourceName, by, topic ? S : null));
-    if (e.checked) parts.push(e.checked);
+    const checked = checkedText(item, S);
+    if (checked) parts.push(checked);
     return parts.join(' ');
+}
+
+/** How the check of a Mythos clue came out. Beside a proof line that already says Mythos was wrong, only the advice is added. */
+export function checkedText(item, S) {
+    const e = item && item.entry;
+    if (!e || !e.checked) return '';
+    const saidWrong = item.state === 'struck' && !e.certain && Array.isArray(item.by) && item.by.length > 0;
+    return saidWrong ? S.mythosCheckIt : e.checked;
 }
 
 /** "A", "A and B", "A, B and C". */

@@ -1106,7 +1106,7 @@ test('the clue card counts what the person\'s casebook page counts, something on
 
 // A clue Mythos gave: once the player's own find settles it, its casebook entry says how the check came out.
 const RIGHT = 'You checked this another way. Mythos was right.';
-const WRONG = 'You checked this another way. Mythos was wrong. Always check what an AI tells you.';
+const ADVICE = 'Always check what an AI tells you.';
 const mythosBook = async (clue, held, source = 'mythos', topic = false) => {
     const f = bookFx();
     if (topic) f.deduction.topicClues = {};
@@ -1126,10 +1126,11 @@ test('Mythos clue backed by a find: the entry says Mythos was right, once, on th
     assert.equal(tipText(scene).split(RIGHT).length, 2);
 });
 
-test('Mythos clue contradicted by a find: the entry says Mythos was wrong', async () => {
+test('Mythos clue contradicted by a find: the entry says Mythos was wrong once, then the advice', async () => {
     const { page } = await mythosBook('wants_promotion', ['a_okafor_want']);
-    assert.deepEqual(checkedOf(page), [WRONG]);
+    assert.deepEqual(checkedOf(page), [ADVICE]);
     assert.match(page.textContent, /Heard from Mythos/);
+    assert.equal(page.textContent.split(/Mythos was wrong/).length, 2);
 });
 
 test('Mythos clue not settled: no extra line', async () => {

@@ -21,7 +21,7 @@
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
 import { pic, glyph, okIcon, keyLineEl, leaveKeyMark, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
-import { bookRows, clueText, cluesText, joinNames, proofLine, boxesFilled, ledgerPlaces } from './casebook-entries.js';
+import { bookRows, checkedText, clueText, cluesText, joinNames, proofLine, boxesFilled, ledgerPlaces } from './casebook-entries.js';
 export { ledgerPlaces };
 
 const UI = '/break_escape/assets/ui/';
@@ -645,7 +645,7 @@ function personPage(book, ctx, msgs) {
             const words = h('div', { class: 'ded-book-cluewords' }, toKey ? h('p', { class: 'ded-book-cluename' }, toKey) : h('p', { class: 'ded-book-cluename', text: name }), how, ...(more || []).map(heardLine));
             if (kind === 'h' && (x.state === 'inked' || x.state === 'struck') && x.by.length) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-proof', text: proofLine(x.state, x.sourceName, x.by, topicCase ? S : null) }));
             if (kind === 't' && x.entry.certain && toldSame[x.clue]) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-toldsame', text: fillString(S.bookToldSame, { source: joinNames(toldSame[x.clue]) }) }));
-            const checked = kind === 'h' ? x.entry.checked : x.entry.certain && checkedSame[x.clue];
+            const checked = kind === 'h' ? checkedText(x, S) : x.entry.certain && checkedSame[x.clue];
             if (checked) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-checked', text: checked }));
             if (kind === 't' && x.entry.certain && askedSame[x.clue] && !errand?.outcomeLine) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-asked', text: askedSame[x.clue] }));
             const row = h('div', { class: 'ded-book-cluebtn', 'data-suspect': s },
