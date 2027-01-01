@@ -1518,8 +1518,30 @@ v_objs = {
                   'noticeStyle' => 'paper', 'observations' => 'A file of building jobs on the office PC.',
                   'text' => "MAINTENANCE\nBoiler serviced in March.\nStore cabinet keypad: #{v_store_code}\nRoof door hinge to oil." }],
                v_password.call(v_desk_pc).merge('codeFoundIn' => ['camera_manual'])),
-    v_box.call('pc', 'booking_pc', 'Booking computer', 'laptop6', 2.6, 2.6, 'The bookings laptop. Nobody has logged it out.', [])
-      .merge('emptyText' => 'Bookings for the spring. Nothing on here is any use to you.'),
+    # SP2: the bookings laptop, on the hotel Wi-Fi. Relief staff sign in as frontdesk (the card in the filing cabinet
+    # drawer); its remote screen is open too. A backup job it runs as administrator reads a script anyone may change.
+    v_box.call('pc', 'booking_pc', 'Bookings laptop', 'laptop6', 2.6, 2.6,
+               'The hotel bookings laptop. It wants a sign-in. Your laptop can reach it once you join the hotel Wi-Fi at the box on the Landing, by room 15.', [],
+               { 'lockType' => 'login', 'loginPicker' => 'accounts', 'sharedTile' => 'v_frontdesk', 'access' => { 'people' => ['v_frontdesk', 'v_booking_admin'] },
+                 'policy' => 'laptop_target', 'network' => 'hotel_wifi', 'host' => 'office-bookings-01', 'system' => 'linux',
+                 'codeFoundIn' => ['relief_login'],
+                 'services' => [
+                   { 'name' => 'screen', 'label' => 'Remote screen', 'port' => 5900, 'product' => 'Saltglass Screen', 'version' => '1.8',
+                     'weaknesses' => [{ 'id' => 'booking_screen', 'class' => 'misconfig', 'family' => 'open_screens', 'severity' => 'medium',
+                                        'summary' => 'The scan found the remote screen switched on with no password. It never asked who was calling.',
+                                        'grants' => { 'session' => { 'account' => 'v_frontdesk', 'access' => 'user' } } }] },
+                   { 'name' => 'bookings', 'label' => 'Bookings page', 'port' => 8443, 'product' => 'Tidemark Bookings', 'version' => '2.4' },
+                   { 'name' => 'this_machine', 'local' => true,
+                     'weaknesses' => [{ 'id' => 'backup_job', 'class' => 'misconfig', 'family' => 'root_job', 'severity' => 'high',
+                                        'foundBy' => 'cron',
+                                        'look' => { 'file' => '/etc/cron.d/tidemark-backup',
+                                                    'job' => '*/10 * * * * root /opt/tidemark/bin/nightly-backup.sh',
+                                                    'script' => '/opt/tidemark/bin/nightly-backup.sh', 'mode' => '-rwxrwxrwx' },
+                                        'summary' => 'Every ten minutes the machine runs a backup script as administrator, and any account may change that script. Fix: only administrators may change the script.',
+                                        'needs' => { 'session' => 'user' },
+                                        'grants' => { 'session' => { 'account' => 'v_booking_admin', 'access' => 'admin' } } }] }
+                 ] })
+      .merge('emptyText' => 'Bookings for the spring, and a folder of invoices.'),
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' } }],
@@ -1534,7 +1556,10 @@ v_objs = {
                   'observations' => 'A page from a security course, folded into the manual.' }]),
     v_box.call('safe', 'cabinet_drawer', 'Filing cabinet drawer', 'filing_cabinet', 4.4, 0.4, 'An unlocked filing cabinet drawer.',
                [{ 'type' => 'notes', 'id' => 'recorder_sticky', 'name' => 'Sticky note', 'takeable' => false, 'readable' => true,
-                  'noticeStyle' => 'paper', 'observations' => 'Stuck inside the drawer.', 'text' => "Camera recorder: #{v_stills_pc}" }]),
+                  'noticeStyle' => 'paper', 'observations' => 'Stuck inside the drawer.', 'text' => "Camera recorder: #{v_stills_pc}" },
+                { 'type' => 'notes', 'id' => 'relief_login', 'name' => 'Index card in a sleeve', 'takeable' => false, 'readable' => true,
+                  'noticeStyle' => 'paper', 'observations' => 'An index card in a plastic sleeve, filed at the front.',
+                  'text' => "RELIEF STAFF\nBookings laptop sign-in: frontdesk\nPassword: #{v_booking_pc}\nOne at a time on the bookings, please." }]),
     v_box.call('safe', 'filing_tray', 'Filing tray', 'm01_paper_tray1', 4.8, 3.2, 'Post waiting to be filed.', [])
       .merge('emptyText' => 'Bills and brochures. Nothing here is any use to you.'),
     # The spare for Lorna's locker, on the office key board (the no-tool way into her break-in).
@@ -1918,6 +1943,14 @@ end
     "back_office": {
       "type": "room_archive_1x2gu", "door_sign": "Back Office", "lighting": <%= v_lit.call %>,
       "connections": { "south": "lobby" },
+      "npcs": [
+        <%# SP2: the shared relief-staff login on the bookings laptop. Nobody's own account, no body in the room. %>
+        { "id": "v_frontdesk", "displayName": "Relief staff", "npcType": "person", "accountOnly": true, "staff": false, "role": "reception",
+          "creds": <%= { 'username' => 'frontdesk', 'password' => v_booking_pc }.to_json %> },
+        <%# SP2: the bookings laptop's own administrator. Opens that laptop only; the card grants it, nothing shows the word. %>
+        { "id": "v_booking_admin", "displayName": "Bookings laptop administrator", "npcType": "person", "accountOnly": true, "staff": false, "role": "it",
+          "creds": <%= { 'username' => 'bookadmin', 'password' => v_booking_admin, 'admin' => true, 'accountKind' => 'local', 'localTo' => ['booking_pc'] }.to_json %> }
+      ],
       "objects": <%= v_objs['back_office'].to_json %>
     },
     "lounge": {
