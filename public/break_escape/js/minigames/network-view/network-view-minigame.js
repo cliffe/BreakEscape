@@ -325,7 +325,8 @@ export class NetworkViewMinigame extends MinigameScene {
             hintFits: (findingId) => this.hintFits(findingId),
             showKind: (findingId) => this.showKind(findingId),
             hailPress: (rowId) => this.hailPress(rowId),
-            ...(this.mailbox ? { mailWaiting: (rowId) => this.mailWaitingOn(rowId), readMail: (rowId) => this.readMail(rowId) } : {}),
+            // Keyed on people, not the module: the renderer keeps this ctx, and the module loads after it mounts
+            ...(this.assistant?.people ? { mailWaiting: (rowId) => this.mailWaitingOn(rowId), readMail: (rowId) => this.readMail(rowId) } : {}),
             hailClear: () => this.hailClear(),
             // The console's Stop, `stop` and Ctrl+C: the button's own stop
             stopRun: () => { if (this.hail?.running) this.hail.fromConsole = true; this.stopHail(); },
@@ -1355,6 +1356,8 @@ export class NetworkViewMinigame extends MinigameScene {
      */
     hailPress(rowId) {
         if (!this.mayHailMachines()) return;
+        // A mail run is still going: say so, and start nothing. A hail run's own Stop stays live
+        if (!this.hail?.running && this.mailbox?.mythosBusy()) { this.mailbox.sayBusy(); return; }
         if (this.hail?.running || !this.assistant) { this.startHailPress(rowId); return; }
         if (this._askingPrice) return;
         const price = scenePrice(this, rowId);
@@ -1402,7 +1405,8 @@ export class NetworkViewMinigame extends MinigameScene {
             if (this._reported) return;
             this.mailbox = m;
             this._onMailRead = () => this.redraw();
-            window.addEventListener?.('mythos-mail-read', this._onMailRead);
+            // Through the scene's own list, so closing it removes the listener
+            this.addEventListener(window, 'mythos-mail-read', this._onMailRead);
             this.redraw();
         }).catch((e) => console.warn('[network-view] the mail reader did not load', e));
     }
