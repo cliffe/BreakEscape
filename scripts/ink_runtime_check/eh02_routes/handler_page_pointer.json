@@ -1,0 +1,18 @@
+{ "steps": [
+  {"note":"no guest's page opened: the pointer is not offered"},
+  {"talk":"handler","picks":["I'm stuck"]},
+  {"notOffered":["guest's page online"]},
+  {"offered":["Where do I start?"]},
+  {"note":"a page opened (the engine's row sets the global): offered, and the menu stays at six"},
+  {"set":{"v_hl_feed_seen":true}},
+  {"talk":"handler","picks":["I'm stuck"]},
+  {"offered":["guest's page online"]},
+  {"choiceCount":6},
+  {"talk":"handler","picks":["I'm stuck","guest's page online"]},
+  {"said":["when you talk to them."]},
+  {"tags":{"quest:v_samira":0,"quest:v_colin":0,"quest:v_grace":0,"quest:v_lorna":0}},
+  {"note":"heard once, then gone"},
+  {"talk":"handler","picks":["I'm stuck"]},
+  {"notOffered":["a guest's page"]},
+  {"offered":["Where do I start?"]}
+] }

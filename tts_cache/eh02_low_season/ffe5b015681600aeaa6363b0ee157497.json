@@ -1,0 +1,13 @@
+{
+  "key": "ffe5b015681600aeaa6363b0ee157497",
+  "npc": "v_lorna",
+  "text": "The concertina, good, that's one thing sorted.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:15Z"
+}

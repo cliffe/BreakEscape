@@ -1,0 +1,13 @@
+{
+  "key": "2066129137ccfbea16e82ef58ad5ab54",
+  "npc": "beatrix",
+  "text": "The crew let me on their Wi-Fi, so my phone stays here sending my photos home.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:53Z"
+}

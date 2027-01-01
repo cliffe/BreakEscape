@@ -1,0 +1,13 @@
+{
+  "key": "0e7b2d34f9daa7643b6f85a13a98387b",
+  "npc": "v_samira",
+  "text": "You can have my group's travel Wi-Fi box. If you've one already, there's half a birthday cake going, and it'll do you good if you're hurt.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:59Z"
+}

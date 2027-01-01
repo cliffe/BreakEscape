@@ -1,0 +1,14 @@
+{
+  "key": "1cb782ecab788218b219a21cb19df9df",
+  "npc": "v_grace",
+  "text": "Ruth emails; she doesn't send strangers. You've been reading my post, haven't you?",
+  "delivery": "cool",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:54:14Z"
+}
