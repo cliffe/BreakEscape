@@ -95,13 +95,15 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 // The Con Artist's locker ask shows only once the laptop or the job has been asked, so it takes that one's place.
 = topics
 + {not bell_done()} [Ask about... #kind:ask #ask_about] -> hub
-+ {bell_reward_told and bell_doing_done and not bell_gift_taken and not pq_bell_beaten and not pq_bell_wronged} [What was I meant to take? #kind:help]
++ {pq_bell_handed and bell_doing_done and not bell_gift_taken and not pq_bell_beaten and not pq_bell_wronged} [Didn't you have something for me? #kind:help]
     -> bell_gift ->
     -> topics
 + {relic_open() and pq_bell_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 // A chat closed before the favour was answered: the two answers wait here.
 + {relic_open() and pq_bell_wants != "" and not bell_doing_yes and not bell_doing_no and not bell_doing_done} [I'll hold it up at the top of the steps. #kind:help] -> doing_yes
 + {relic_open() and pq_bell_wants != "" and not bell_doing_yes and not bell_doing_no and not bell_doing_done} [I'm not climbing up to the Door with it. #kind:say] -> doing_no
+// After a no, until the hand-in: one way to change their mind.
++ {relic_open() and pq_bell_wants != "" and bell_doing_no and not bell_doing_done} [I'll hold it up at the top of the steps. #kind:help] -> change_mind
 + {pq_bell_ready and pq_bell_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_bell_ready and pq_bell_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
 + {pq_bell_ready and pq_bell_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
@@ -199,6 +201,23 @@ If Marcus is one of them, I'll have held it up to the Door for him. Alone, on th
 Dr Marcus Bell: Wonderful. Take your time on the steps. They're slippery.
 -> hub.topics
 
+=== change_mind ===
+#set_global:bell_doing_no:false
+~ bell_doing_no = false
+-> doing_yes
+
+// A yes they can't or won't carry out: take it back and hand over with no gift.
+=== doing_stuck ===
++ [I'll come back when it's done. #kind:say] -> hub.topics
++ [I won't climb those steps. Take it anyway. #kind:say] -> take_anyway
+
+=== take_anyway ===
+#set_global:bell_doing_yes:false
+#set_global:bell_doing_no:true
+~ bell_doing_yes = false
+~ bell_doing_no = true
+-> hand_in
+
 === doing_no ===
 #set_global:bell_doing_no:true
 ~ bell_doing_no = true
@@ -213,7 +232,7 @@ Dr Marcus Bell: No, of course. Do bring it anyway, if you find it.
     -> doing_choice
 - bell_doing_yes and not bell_doing_done:
     Dr Marcus Bell: Oh, not yet. Up the steps first, please. I need the reading.
-    -> hub.topics
+    -> doing_stuck
 }
 Dr Marcus Bell: Oh, let me have a look. #quest:bell
 {
@@ -238,8 +257,10 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
     - pq_bell_wants == "int_charts": Dr Marcus Bell: The old chart, what a treasure, thank you.
     }
     -> errand_done
-- else:
+- pq_bell_refused == "kept":
     Dr Marcus Bell: Do hang on to it for me, just for now.
+- else:
+    Narrator: The hand-over didn't go through. Try again in a moment.
 }
 -> hub.topics
 
@@ -259,19 +280,20 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
         Dr Marcus Bell: That reading frightened me. It's wrapped up and locked in my kit bag.
         Dr Marcus Bell: Nobody takes it up those steps again. I shouldn't have asked you.
     - else:
-        Dr Marcus Bell: Well, back to my soundings.
+        Dr Marcus Bell: It stays in my kit bag, then. Nowhere near those steps.
     }
 }
 -> hub.topics
 
 // FB4 gift: his brush and powder, or the hip flask for the Examiner and Private Eye, who already carry a prints kit.
+// The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
 === bell_gift ===
-~ bell_gift_taken = true
 { r_role_examiner or r_role_private_eye:
     Dr Marcus Bell: You've a kit. Have my flask. It's good brandy. #give_item:drink_can_flask:drink_can_flask
 - else:
     Dr Marcus Bell: The brush and powder. Take it, please. #give_item:fingerprint_kit:bell_prints
 }
+~ bell_gift_taken = true
 ->->
 
 === after_beaten ===
