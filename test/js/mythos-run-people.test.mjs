@@ -167,6 +167,8 @@ test('open loads mythos-people.js and hands the run over unchanged', async () =>
     world({});
     const r = await R.mythosPersonReach('ruth');
     const out = await R.mythosPersonOpen(r.run);
-    assert.equal(out.ended, 'not-built');
+    // The world has no feed and no mail program: the feed half ends 'no-feed', the mail half 'no-mail', nothing spent.
+    assert.equal(out.ended, 'no-mail');
+    assert.equal(out.spent, 0);
     assert.equal(await R.mythosPersonOpen(null), null);
 });
