@@ -28,7 +28,8 @@
     "hp_adeyemi_clicked": false,
     "se_intel_petrov_holiday": false,
     "phish_petrov_attempts": 0,
-    "hp_petrov_clicked": false
+    "hp_petrov_clicked": false,
+    "player_role": ""
   },
   "networkView": {
     "assistant": {
@@ -89,6 +90,23 @@
           }
         }
       ]
+    },
+    {
+      "type": "pc",
+      "id": "hp_dropbox",
+      "name": "Network drop box",
+      "sprite": "network_dropbox",
+      "takeable": true,
+      "rogueDevice": true,
+      "observations": "A palm-sized network drop box. Plug it into a live wall port to join that port's network."
+    },
+    {
+      "type": "technique_card",
+      "id": "hp_card_factory",
+      "name": "Technique card: factory accounts",
+      "technique_card": "factory_accounts",
+      "takeable": true,
+      "observations": "A folded note about devices and the accounts they ship with."
     }
   ],
   "social": {
@@ -1024,8 +1042,145 @@
               "fact": "lund_toner_order"
             }
           ]
+        },
+        {
+          "type": "pc",
+          "id": "hp_wall_jack",
+          "name": "Wall network port",
+          "sprite": "network_rack1",
+          "network": "office_lan",
+          "position": {
+            "x": 8,
+            "y": 2.4
+          },
+          "takeable": false,
+          "networkJack": true,
+          "affordance": false,
+          "linkName": "Drop box: office",
+          "jackConfirm": "Plug the drop box into the wall port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A live network port. You need the drop box in hand to plug it in.",
+          "observations": "A live network port by the printer."
         }
       ]
     }
-  }
+  },
+  "networks": {
+    "office_lan": {
+      "name": "Office network",
+      "discovery": "scan",
+      "cli": {
+        "range": "10.40.0.0/24",
+        "hosts": {
+          "hp_printer": {
+            "address": "10.40.0.20"
+          }
+        }
+      }
+    }
+  },
+  "hosts": {
+    "hp_printer": {
+      "name": "Office printer",
+      "network": "office_lan",
+      "sprite": "pnw_portable_printer1",
+      "services": [
+        {
+          "name": "admin_page",
+          "label": "Admin page",
+          "port": 80,
+          "product": "Inkvale WebPanel",
+          "version": "2.0",
+          "cli": {
+            "protocol": "tcp",
+            "service": "http",
+            "banner": "Inkvale WebPanel 2.0 admin page ready"
+          },
+          "weaknesses": [
+            {
+              "id": "factory_login",
+              "class": "default_creds",
+              "severity": "high",
+              "summary": "The admin page still accepts the account it shipped with."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "techniques": {
+    "factory_accounts": {
+      "name": "Factory accounts",
+      "summary": "Devices often ship with a published account that nobody changes.",
+      "worksOn": {
+        "class": "default_creds"
+      }
+    }
+  },
+  "playerRoles": [
+    {
+      "id": "hacker",
+      "name": "Hacker",
+      "summary": "Machines are your thing. 6,400 Mythos tokens, for hacking machines only.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "hp_role_hacker_card",
+          "name": "Default passwords crib sheet",
+          "takeable": true,
+          "readable": true,
+          "text": "Printers: admin / admin. Cameras: admin / 12345. Routers: check the sticker."
+        }
+      ],
+      "startGlobals": {
+        "hp_tokens": 6400
+      },
+      "assistantUses": [
+        "machines"
+      ]
+    },
+    {
+      "id": "con_artist",
+      "name": "Con Artist",
+      "summary": "People are your thing. 6,400 Mythos tokens, for social engineering only.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "hp_role_con_card",
+          "name": "Pretext notebook",
+          "takeable": true,
+          "readable": true,
+          "text": "People open what they expect, from someone they know, about something they're waiting for."
+        }
+      ],
+      "startGlobals": {
+        "hp_tokens": 6400
+      },
+      "assistantUses": [
+        "people"
+      ]
+    },
+    {
+      "id": "generalist",
+      "name": "Generalist",
+      "summary": "A bit of both. 3,200 Mythos tokens, for machines or people.",
+      "items": [
+        {
+          "type": "notes",
+          "id": "hp_role_general_card",
+          "name": "Field notes",
+          "takeable": true,
+          "readable": true,
+          "text": "Look before you leap: read the feeds, sweep the network."
+        }
+      ],
+      "startGlobals": {
+        "hp_tokens": 3200
+      },
+      "assistantUses": [
+        "machines",
+        "people"
+      ]
+    }
+  ]
 }
