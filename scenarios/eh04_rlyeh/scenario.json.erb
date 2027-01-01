@@ -1116,9 +1116,9 @@ v_objs = {
       .tap { |h| h['position']['elevation'] = 16 },
     v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,"Jun's radio spares drawer.",
                [v_items['solheim_recorder'], v_items['ito_handset'],
-                # Kits: a found keylogger, so any role can bug the bridge PC (onePerType: the technician keeps their own).
-                v_logger.merge('id' => 'r_found_logger', 'onePerType' => true,
-                               'observations' => 'A keylogger in a bag of radio spares. It records what is typed on a keyboard.'),
+                # FL6: the keylogger that was found here is now Jun's favour reward; a slice of cake takes its place.
+                { 'type' => 'cake1', 'id' => 'r_found_cake', 'name' => 'A slice of cake', 'takeable' => true, 'healAmount' => 20,
+                  'observations' => 'A slice of cake wrapped in paper, tucked in with the radio spares. Eat it if you get hurt.' },
                 v_ot_item.call('ot_loc_ito')],
                v_key_lock.call('spares_drawer_key', v_drawer_pins)),
     v_box.call('safe', 'distress_locker', 'Distress locker', 'hq_locker_a1', 7.9, 6.19,'The distress locker.',
@@ -1440,10 +1440,14 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
         <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
-               # FB4 favour, every role: the last of the ship's cake. The spares drawer's keylogger stays a find.
-               { 'type' => 'cake1', 'id' => 'ito_cake', 'name' => "The last of the ship's cake",
-                 'takeable' => true, 'healAmount' => 30, 'koDrop' => true,
-                 'observations' => "The last of the ship's cake, wrapped in paper. Eat it if you get hurt.",
+               # FB4 favour: his spare keylogger, or a first-aid kit for a role that already carries keyloggers (r_ito.ink).
+               # The spares drawer now holds a slice of cake instead of a keylogger.
+               v_logger.merge('type' => 'keylogger', 'id' => 'ito_keylogger', 'takeable' => true, 'koDrop' => true,
+                              'observations' => "Jun's spare keylogger. It records what is typed on a keyboard.",
+                              'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' }),
+               { 'type' => 'first_aid_kit1', 'id' => 'ito_first_aid', 'name' => 'First-aid kit',
+                 'takeable' => true, 'healAmount' => 40, 'koDrop' => true,
+                 'observations' => "Jun's first-aid kit. Use it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' } }])),
               'bridge', 7.4, 5.5, { 'tea' => 72, 'fresh_air' => 84, 'rest' => 80 }) %>,
 <%# CR3C: the camera recorder's maker account. Account-only: no person, no tile, never in an answer about people. %>
