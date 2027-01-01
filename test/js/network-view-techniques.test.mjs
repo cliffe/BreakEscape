@@ -1412,7 +1412,8 @@ for (const mode of DIFFICULTIES) {
     test(`${label}: with no usual fit the console lists all and says so`, () => {
         const { defaults, ...others } = FIT_CARDS;
         const got = consoleLists(mode, others);
-        assert.deepEqual(got.attacks, ['module', 'phish', 'sniff']);
+        // The same cards the map lists: the one for people ('talk') is not an attack on a machine
+        assert.deepEqual(got.attacks, ['module', 'sniff']);
         assert.deepEqual(got.completion, got.paths);
         assert.ok(got.info.includes(NONE), got.info);
     });

@@ -107,7 +107,7 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js', '../attack-fit.js', '../attack-words.js',
         '../realism/index.js', '../realism/failures.js'],
     'cli-gen/registry.js': ['./scanner-output.js', './framework-console.js'],
-    'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js', './attack-words.js',
+    'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js', './attack-order.js', './attack-words.js',
         './realism/index.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js'],

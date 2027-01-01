@@ -43,7 +43,7 @@ const hostRow = (id, extra = {}) => ({ id, kind: 'device', name: id, scanned: tr
 test('the module imports only the permitted modules and names no unsafe drawing', () => {
     const text = readFileSync(file, 'utf8');
     const imports = [...text.matchAll(/from\s+'([^']+)'/g)].map(m => m[1]).sort();
-    assert.deepEqual(imports, ['./attack-fit.js', './cli-gen/defaults.js', './ops-model.js', './realism/index.js', './view-controls.js', './view-texts.js']);
+    assert.deepEqual(imports, ['./attack-fit.js', './attack-order.js', './cli-gen/defaults.js', './ops-model.js', './realism/index.js', './view-controls.js', './view-texts.js']);
     assert.doesNotMatch(text, /\b(document|window|localStorage|fetch)\b|innerHTML|outerHTML|insertAdjacentHTML|\beval\b|new Function/);
 });
 
