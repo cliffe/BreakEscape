@@ -127,7 +127,7 @@ test('another mistake and a clean machine: the look is posted, no note', async (
     for (const mistake of [LOOKS.config, null]) {
         const t = setup({ mistake });
         await t.shell();
-        for (const command of ['sudo -l', 'crontab -l', 'find /tmp -writable']) assert.ok(!noted(await t.run(command)));
+        for (const command of ['sudo -l', 'crontab -l', 'find / -writable']) assert.ok(!noted(await t.run(command)));
         assert.deepEqual(t.posts.map(p => p[1]), [['sudo'], ['cron'], ['perms']]);
         assert.ok(!t.text().includes('dbctl'));
     }
