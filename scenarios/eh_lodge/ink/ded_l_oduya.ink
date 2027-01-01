@@ -569,7 +569,7 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === oduya_fav_offer ===
 ~ oduya_fav_heard = true
-Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}. One more thing: I have a call to take, and the flood alarm by the vestry door keeps going off.
+Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}. One more thing: I have a call to take, and the flood alarm in the Great Hall keeps going off.
 Delphine Oduya: Silence it while I'm on the phone. Kwame's in and out of the cellar, mind. He listens for it.
 { player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
     Delphine Oduya: Do that, and when you bring me the piece, the first-aid tin from my bag is yours. You may need it tonight.
@@ -600,12 +600,12 @@ Narrator: If Oduya's one of them, nobody will hear the water coming.
 ~ lodge_fav_oduya_yes = true
 ~ lodge_fav_oduya_no = false
 -> fav_row_oduya(pq_ded_l_oduya_wants) ->
-Delphine Oduya: Thank you. It's the panel by the vestry door. #set_global:lodge_fav_oduya_yes:true #set_global:lodge_fav_oduya_no:false
+Delphine Oduya: Thank you. It's the panel by the window in the Great Hall. #set_global:lodge_fav_oduya_yes:true #set_global:lodge_fav_oduya_no:false
 -> hub.topics
 
 === oduya_fav_back ===
 { not oduya_fav_heard: -> oduya_fav_offer }
-Delphine Oduya: Well? The alarm by the vestry door, while I take my call.
+Delphine Oduya: Well? The alarm in the Great Hall, while I take my call.
 -> oduya_fav_choices
 
 // The tool line (A: print kit, B: first-aid tin for the Examiner, Private Eye and The Hacker). Only if the alarm
@@ -645,7 +645,7 @@ Delphine Oduya: Well? The alarm by the vestry door, while I take my call.
 -> oduya_fav_tool_line ->
 { lodge_fav_oduya_done and lodge_fav_alarm_off:
     ~ lodge_fav_alarm_off = false
-    Narrator: She goes to the panel by the vestry door and switches the alarm back on. #set_global:lodge_fav_alarm_off:false
+    Narrator: She goes to the panel by the hall window and switches the alarm back on. #set_global:lodge_fav_alarm_off:false
     Delphine Oduya: Leave that on. If it goes, we all go upstairs.
 }
 Delphine Oduya: This stays in my hand until the water's gone down. They'll have to manage without it.

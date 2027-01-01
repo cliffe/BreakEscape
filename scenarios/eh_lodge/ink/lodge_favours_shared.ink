@@ -35,7 +35,7 @@
 - "int_songs": ~ return "The vestry door reads fingerprints, so you'll want a print kit, and there's a number lock too."
 - "int_finds": ~ return "The vestry door reads fingerprints, so you'll want a print kit, and there's a number lock too."
 - "int_bottles": ~ return "The cloakroom door has a key lock, so you'll want a key or picks."
-- "int_lighthouses": ~ return "The office door needs a staff card; there's a spare in the key safe."
+- "int_lighthouses": ~ return "The office door needs a staff card; there's a spare in the key safe, which wants a PIN."
 - else: ~ return ""
 }
 

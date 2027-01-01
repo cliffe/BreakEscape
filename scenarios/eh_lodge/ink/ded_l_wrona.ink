@@ -411,7 +411,6 @@ Tomasz Wrona: My duffel? A pilot's business. Not for show.
     #give_item:lamp:lodge_harbour_lamp
     Tomasz Wrona: So. You brought it.
     Tomasz Wrona: Take my old harbour lamp. It has never gone out on me.
-    Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
 - else:
     -> wrona_catch_up ->
     { not lodge_fav_wrona_done:
@@ -562,10 +561,13 @@ Narrator: You go to hand it over. #quest:ded_l_wrona
     Tomasz Wrona: Thank you. That is the one.
 }
 // His gift and the sea steps line: the same words at the same moment in every deal, before the reveal branch
-// (where Quayle's tip sits). The door itself opens only through pq_ded_l_wrona_tool at go-below.
+// (where Quayle's tip sits). The door itself opens only through pq_ded_l_wrona_tool at go-below, so the promise
+// about the door is only made when the bar was freed.
 { pq_ded_l_wrona_handed:
     Tomasz Wrona: Take my old harbour lamp. It has never gone out on me.
-    Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
+    { lodge_fav_wrona_done and not lodge_fav_wrona_forfeit:
+        Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
+    }
 }
 { pq_ded_l_wrona_revealed:
     -> wrona_reveal
@@ -639,7 +641,9 @@ Tomasz Wrona: So. The bar on the sea door. Same as before.
     #give_item:lamp:lodge_harbour_lamp
     -> wrona_fav_tool_line ->
     Tomasz Wrona: Take my old harbour lamp. It has never gone out on me.
-    Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
+    { lodge_fav_wrona_done and not lodge_fav_wrona_forfeit:
+        Tomasz Wrona: I leave by the sea steps off the terrace. When I go tonight, I will leave that door unlocked behind me.
+    }
 - else:
     -> wrona_fav_tool_line ->
 }
