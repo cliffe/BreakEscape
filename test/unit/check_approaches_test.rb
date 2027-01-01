@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-# Tests for check_approaches.rb. Plain Ruby, no Rails: ruby scripts/check_approaches_test.rb
+# Tests for check_approaches.rb. Plain Ruby, no Rails: ruby test/unit/check_approaches_test.rb
 # Each test starts from references/example.yml, changes one thing, and runs the checker on a copy.
 require 'minitest/autorun'
 require 'open3'
@@ -8,8 +8,8 @@ require 'tmpdir'
 require 'yaml'
 
 class CheckApproachesTest < Minitest::Test
-  SCRIPT = File.expand_path('check_approaches.rb', __dir__)
-  EXAMPLE = File.expand_path('../references/example.yml', __dir__)
+  SCRIPT = File.expand_path('../../.claude/skills/mission-approach-variety/scripts/check_approaches.rb', __dir__)
+  EXAMPLE = File.expand_path('../../.claude/skills/mission-approach-variety/references/example.yml', __dir__)
 
   def example
     YAML.safe_load(File.read(EXAMPLE))
