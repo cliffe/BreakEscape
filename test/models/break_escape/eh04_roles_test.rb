@@ -108,7 +108,10 @@ module BreakEscape
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         expected = { "r_role_#{role['id']}" => true }
         expected['r_has_copier'] = true if role['id'] == 'con_artist'
-        assert_equal expected, role['startGlobals'], role['id']
+        # The Hacker also starts with a Mythos token balance (a number, not a flag).
+        tokens = role['startGlobals'].to_h.slice('mythos_tokens')
+        assert_equal(role['id'] == 'technician' ? [Integer] : [], tokens.values.map(&:class), role['id'])
+        assert_equal expected, role['startGlobals'].except('mythos_tokens'), role['id']
         expected.each_key { |g| assert_equal false, data['globalVariables'][g], g }
       end
     end
@@ -165,7 +168,10 @@ module BreakEscape
         assert_equal role == 'con_artist', met, role
       end
       assert_ink(/^\* \{r_role_con_artist and [^}]*not pq_finale\} \[[^\]]+#kind:trick\] -> con_login$/, ink('r_solheim'))
-      assert_ink(/=== con_login ===\n~ solheim_gift_taken = true\n[^\n]*#give_item:notes:solheim_watch_login\n/, ink('r_solheim'))
+      # FB4: the login is no longer her thank-you, so the con leaves the favour's gift in place.
+      con = ink('r_solheim')[/=== con_login ===\n.*?\n(?====)/m].to_s
+      assert_ink(/\A=== con_login ===\n[^\n]*#give_item:notes:solheim_watch_login\n/, con)
+      assert_not con.include?('solheim_gift_taken'), 'the con takes the favour gift'
     end
 
     test 'choosing a role adds exactly its kit to the shared items' do
@@ -208,14 +214,18 @@ module BreakEscape
       assert_equal true, object('chart_locker')['dustable']
     end
 
+    # FL6: the keylogger is no longer a find; Jun gives it as his thank-you, and the spares drawer holds a slice of cake.
+    # The prints kit is no longer a find either: Marcus gives his as a thank-you.
     test 'each tool a role brings can also be found, one per type, and a suspect holds one only as a thank-you' do
-      finds = { 'r_found_prints' => %w[fingerprint_kit incident_locker], 'r_found_copier' => %w[rfid_cloner captain_safe],
-                'r_found_revolver' => %w[revolver distress_locker], 'r_found_logger' => %w[keylogger spares_drawer] }
+      finds = { 'r_found_copier' => %w[rfid_cloner captain_safe], 'r_found_revolver' => %w[revolver distress_locker] }
       found = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
-      finds.each do |id, at|
-        assert_equal at, found[id], id
-        assert_equal true, object(id)['onePerType'], id
-      end
+      actual = placed.select { |item, _| item['id'].to_s.start_with?('r_found_') && TOOLS.include?(item['type']) }
+                     .to_h { |item, where| [item['id'], [item['type'], where]] }
+      assert_equal finds, actual
+      finds.each_key { |id| assert_equal true, object(id)['onePerType'], id }
+      assert_equal %w[cake1 spares_drawer], found['r_found_cake']
+      assert_equal [%w[ito_keylogger ito]],
+                   placed.select { |item, _| item['type'] == 'keylogger' }.map { |item, where| [item['id'], where] }
       assert_equal [%w[r_found_revolver distress_locker]],
                    placed.select { |item, _| item['type'] == 'revolver' }.map { |item, where| [item['id'], where] }
       assert_equal({ 'r_has_copier' => true }, object('r_found_copier').dig('onPickup', 'setVariable'))
@@ -451,8 +461,12 @@ module BreakEscape
                  global_variable_changed:pq_finale global_variable_changed:r_ap_room] +
               %w[global_variable_changed:r_ap_room global_variable_changed:r_ap_clone_crew
                  global_variable_changed:r_ap_portal_signin game_loaded].flat_map { |p| [p, p] }
+      # Then one row per keepsake, on its pick-up, appended last (these may be onceOnly: nothing follows them).
+      relics = %w[bell village helmet concertina amphora bottle_ship lighthouse chart].map { |r| "item_picked_up:relic_#{r}" }
+      later += relics
       assert_equal meter + later, handler_maps.last(meter.size + later.size).map { |m| m['eventPattern'] }
-      assert handler_maps.last(later.size).none? { |m| m['onceOnly'] }, 'a later row is onceOnly'
+      assert handler_maps.last(later.size).first(later.size - relics.size).none? { |m| m['onceOnly'] },
+             'a later row is onceOnly'
       older = handler_maps[0...-(meter.size + later.size)]
       cr3c = %w[network_technique_refused:camera_recorder.admin.maker_login] +
              %w[network_technique_refused:camera_recorder.admin.watch_login] * 2 +

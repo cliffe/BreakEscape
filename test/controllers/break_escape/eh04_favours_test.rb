@@ -144,6 +144,38 @@ module BreakEscape
       assert_equal 1, held('kit_rogue_ap')
     end
 
+    test "Jun's reward is his keylogger or a first-aid kit, refused before the hand-in" do
+      build('examiner')
+      offered = gifts('ito')
+      assert_empty %w[ito_first_aid ito_keylogger] - offered.map { |i| i['id'] }, offered.map { |i| i['id'] }.inspect
+      assert_not_includes offered.map { |i| i['type'] }, 'cake1', 'the cake is a find in the spares drawer now'
+      logger = offered.find { |i| i['id'] == 'ito_keylogger' }
+      assert_equal 'keylogger', logger['type']
+      assert_equal true, logger['koDrop']
+      kit = offered.find { |i| i['id'] == 'ito_first_aid' }
+      assert_equal ['first_aid_kit1', 40, true], kit.values_at('type', 'healAmount', 'koDrop')
+
+      assert_not take('ito', logger), 'refused before the favour'
+      assert_equal 0, held('ito_keylogger')
+      favour('ito')
+      assert take('ito', logger), response.body
+      assert_equal 1, held('ito_keylogger')
+    end
+
+    # "Where should I look for it?": every one of the five offers it, and all five give the same answer for each
+    # keepsake (the answer names the room only, so it gives nothing away about who asked).
+    test 'where to look: all five have the choice and the same eight sentences' do
+      answers = PEOPLE.to_h do |s|
+        compiled = File.read(PATH.dirname.join('ink', "r_#{s}.json"))
+        assert_includes compiled, 'Where should I look for it?', "#{s}: the choice is in the compiled ink"
+        [s, compiled.scan(/Try [^"\\]+?\. That's where I last saw it\./).sort]
+      end
+      # One sentence per keepsake: eight, two of them in the captain's cabin, so seven different sentences.
+      assert_equal 8, answers['solheim'].size, answers['solheim'].inspect
+      assert_equal 7, answers['solheim'].uniq.size, answers['solheim'].inspect
+      PEOPLE.each { |s| assert_equal answers['solheim'], answers[s], "#{s}: the same sentence for each keepsake" }
+    end
+
     def favours_aim
       @data['objectives'].find { |a| a['aimId'] == 'r_favours' }
     end
