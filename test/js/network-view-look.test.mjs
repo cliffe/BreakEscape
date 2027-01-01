@@ -1,0 +1,531 @@
+// "Look round" in the network view: only a view with `localLook`; what the renderer is handed before and
+// after a look; the request, its refusals and its result; Test and Run on a finding made there.
+// The server is a fake ApiClient shaped like the contract. Panels draw the button elsewhere.
+// Run with: node test/js/network-view-look.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import { mount, settle, imp } from './support/network-view-harness.mjs';
+
+const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_escape/js');
+const dataUrl = (src) => 'data:text/javascript;base64,' + Buffer.from(src).toString('base64');
+const read = (rel) => readFileSync(join(js, rel), 'utf8');
+let pcSource = read('systems/pc-sessions.js');
+for (const [from, file] of [["'../utils/sync-before-fetch.js'", 'utils/sync-before-fetch.js'], ["'./mfa-client.js'", 'systems/mfa-client.js'], ["'./helpdesk-client.js'", 'systems/helpdesk-client.js']]) {
+    pcSource = pcSource.split(from).join(`'${dataUrl(read(file))}'`);
+}
+const { PcSessions } = await import(dataUrl(pcSource));
+const { commandFor } = await imp('minigames/network-view/terminal-grammar.js');
+
+const PC = 'fd-desk-01';
+const FID = `${PC}.this_machine.dbctl_rule`;
+const ALL = ['sudo', 'cron', 'perms', 'config'];
+const LOOK = [{ via: 'sudo', shape: 'sudo_rule', rule: '(root) NOPASSWD: /opt/deskbook/bin/dbctl *' }];
+const FINDING = {
+    id: FID, alias: 'f3', hostId: PC, service: 'this_machine', local: true,
+    summary: 'Something here looks out of place. Test it to see what.', status: 'unconfirmed', kindHidden: true
+};
+const SESSION = { username: 'desk', displayName: 'Front Desk', via: 'password' };
+const clone = (v) => JSON.parse(JSON.stringify(v));
+
+function serverBody({ flag = true, rows = null, hints = null } = {}) {
+    return {
+        ...(flag ? { localLook: true } : {}),
+        ...(hints ? { techniqueHints: hints } : {}),
+        techniques: { local_misconfig: { itemId: 'card_local_misconfig', name: 'Local misconfiguration' } },
+        footholds: [{
+            id: 'fh1', via: 'network', name: 'Office LAN', itemId: 'implant', sourceId: 'port_a',
+            network: { id: 'lan', name: 'Office LAN' },
+            hosts: rows || [{ id: PC, kind: 'pc', host: 'FD-DESK-01', session: { ...SESSION } }]
+        }]
+    };
+}
+
+/** A mounted view with a real session mirror. `look` is what the session at the PC came with. */
+async function open({ body = serverBody(), look = null, looked = null, params = {} } = {}) {
+    const h = await mount(body, { params });
+    const sessions = new PcSessions();
+    window.eventDispatcher = { emit: (n, d) => h.events.push([n, d]) };
+    window.ApiClient.logout = async () => ({});
+    sessions.load({ [PC]: { npcId: 'desk', ...SESSION, ...(look ? { look } : {}), ...(looked ? { looked } : {}) } }, [PC]);
+    window.pcSessions = sessions;
+    h.refreshes = 0;
+    window.keyring = { refresh: async () => { h.refreshes++; } };
+    h.scene = h.view();
+    h.scene.redraw();
+    h.sessions = sessions;
+    h.body = body;
+    h.row = () => h.scene.view.hosts.find(r => r.id === PC);
+    h.handed = () => ({ view: h.scene.renderer.view, offers: h.scene.renderer.offers });
+    return h;
+}
+
+/** The fake POST /network/look: answers, and the next GET /network holds what it found. */
+function fakeLook(h, { findings = [], keyringChanged = false, status = null, hold = false } = {}) {
+    const out = { calls: [], release: null };
+    window.ApiClient.networkLook = async (pc, via, opts) => {
+        out.calls.push([pc, via, ...(opts ? [opts] : [])]);
+        if (hold) await new Promise(r => { out.release = r; });
+        if (status) throw Object.assign(new Error('no'), { status, body: { success: false, reason: status === 404 ? 'not_found' : 'x' } });
+        if (findings.length) h.body.footholds[0].hosts[0].localFindings = clone(findings);
+        return { success: true, looked: ALL, findings: clone(findings), ...(keyringChanged ? { keyringChanged: true } : {}) };
+    };
+    return out;
+}
+
+const press = (h) => h.scene.dispatch({ action: 'look-round', target: PC });
+// The last view's refetch timer would keep node running
+test.after(() => window.MinigameFramework?.endMinigame?.(false, null));
+
+test('without localLook nothing is added to the view, the offers or the requests', async () => {
+    const body = serverBody({ flag: false });
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, look: LOOK, looked: ALL });
+    const { view, offers } = h.handed();
+    assert.equal('looks' in view, false);
+    assert.equal('localLook' in view, false);
+    assert.equal('findings' in view.hosts[0], false);
+    assert.equal(offers.some(o => o.target === FID), false);
+    const look = fakeLook(h);
+    assert.deepEqual(await press(h), { sent: false });
+    assert.equal(look.calls.length, 0);
+});
+
+test('before a look the renderer is handed the same thing for a PC with a mistake and one without', async () => {
+    const seen = async (opts) => {
+        const h = await open(opts);
+        return JSON.stringify([h.handed(), h.scene.sceneState().notice, h.scene.getTestState().rows]);
+    };
+    const clean = await seen({});
+    assert.equal(await seen({ look: LOOK }), clean);
+    assert.equal(await seen({ look: LOOK, looked: ['sudo', 'cron'] }), await seen({ looked: ['sudo', 'cron'] }));
+    const h = await open({ look: LOOK });
+    assert.deepEqual(h.handed().view.looks, { [PC]: { done: false, busy: false, entries: [], unread: [] } });
+});
+
+test('only a live PC session has a looks key: a clean one does; signed out, locked, claimed and down do not', async () => {
+    const row = (id, extra) => ({ id, kind: 'pc', host: id, session: { ...SESSION }, ...extra });
+    const h = await open({ body: serverBody({ rows: [
+        row(PC), row('out', { session: undefined }), row('locked', { session: { ...SESSION, locked: true } }),
+        row('claim', { session: { ...SESSION, via: 'claim' } }), row('off', { responding: false, localFindings: [FINDING] })
+    ] }) });
+    assert.deepEqual(Object.keys(h.handed().view.looks), [PC]);
+    assert.equal(h.handed().view.hosts.find(r => r.id === 'off').findings, undefined);
+});
+
+test('a look sends all four, is busy while out, ignores a second press, then shows what it found', async () => {
+    const h = await open({ look: LOOK });
+    const look = fakeLook(h, { findings: [FINDING], hold: true });
+    const first = press(h);
+    await settle();
+    assert.deepEqual(h.handed().view.looks[PC], { done: false, busy: true, entries: [], unread: [] });
+    assert.deepEqual(await press(h), { sent: false });
+    look.release();
+    await first;
+    assert.deepEqual(look.calls, [[PC, ALL]]);
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [] });
+    assert.deepEqual(h.row().findings, [FINDING]);
+    assert.deepEqual(h.sessions.localOf(PC).looked, ALL);
+    assert.deepEqual(h.handed().offers.filter(o => o.action === 'confirm').map(o => o.target), [FID]);
+    assert.equal(h.calls.filter(c => c[0] === 'network').length, 1);
+    assert.equal(h.refreshes, 0);
+    // All four done: a further press sends nothing
+    assert.deepEqual(await press(h), { sent: false });
+    assert.equal(look.calls.length, 1);
+});
+
+test('a look-round button inside the row reaches the request through the Panels click handler', async () => {
+    const h = await open();
+    const look = fakeLook(h);
+    const li = h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+    let button = li.querySelector('[data-action="look-round"]');
+    if (!button) { button = document.createElement('button'); button.dataset.action = 'look-round'; li.appendChild(button); }
+    button.click();
+    await settle(12);
+    assert.deepEqual(look.calls, [[PC, ALL]]);
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [], unread: [] });
+});
+
+test('keyringChanged refreshes the keyring once', async () => {
+    const h = await open({ look: LOOK });
+    fakeLook(h, { findings: [{ ...FINDING, status: 'confirmed', lines: ['password = x'] }], keyringChanged: true });
+    await press(h);
+    h.scene.redraw();
+    await h.scene.refetch({ sync: false });
+    assert.equal(h.refreshes, 1);
+    assert.equal(h.handed().offers.some(o => o.action === 'confirm'), false);
+});
+
+test('a 404 says the player is signed out there; another failure says the general words', async () => {
+    for (const [status, words] of [[404, 'You are no longer signed in there.'], [500, 'No reply came back. Nothing finished.']]) {
+        const h = await open();
+        fakeLook(h, { status });
+        await press(h);
+        assert.equal(h.scene.notice, words);
+        if (status === 404) {
+            // The session is over: no button and nothing to read
+            assert.equal(h.handed().view.looks[PC], undefined);
+            assert.equal(h.sessions.localOf(PC), null);
+        } else {
+            assert.equal(h.handed().view.looks[PC].busy, false);
+            assert.equal(h.handed().view.looks[PC].done, false);
+            assert.equal(h.sessions.localOf(PC).looked, undefined);
+        }
+    }
+});
+
+test('after a reload the looks and finds come back from the saved session data', async () => {
+    const body = serverBody();
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, look: LOOK, looked: ALL });
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [] });
+    assert.deepEqual(h.row().findings, [FINDING]);
+});
+
+test('Run on a local finding tests then runs it with `pc` and no foothold, and notes the session', async () => {
+    const body = serverBody();
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, look: LOOK, looked: ALL });
+    const confirmed = { ...FINDING, status: 'confirmed', kindHidden: undefined };
+    const calls = [];
+    window.ApiClient.networkConfirm = async (foothold, params) => {
+        calls.push(['confirm', foothold, params]);
+        h.body.footholds[0].hosts[0].localFindings = [clone(confirmed)];
+        return { success: true, finding: clone(confirmed) };
+    };
+    window.ApiClient.networkTechnique = async (foothold, params) => {
+        calls.push(['technique', foothold, params]);
+        return { success: true, grant: 'session', session: { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin', look: LOOK, looked: ALL } };
+    };
+    const use = h.scene.currentOffers().find(o => o.action === 'use' && o.ids.findingId === FID);
+    assert.ok(use);
+    await h.scene.dispatch(use);
+    await settle(12);
+    assert.deepEqual(calls, [
+        ['confirm', null, { findingId: FID, pc: PC }],
+        ['technique', null, { findingId: FID, itemId: 'card_local_misconfig', pc: PC }]
+    ]);
+    assert.equal(h.row().findings[0].status, 'confirmed');
+    assert.equal(h.sessions.get(PC).access, 'admin');
+    assert.deepEqual(h.sessions.localOf(PC), { look: LOOK, looked: ALL });
+});
+
+test('a confirm answer is drawn at once and survives a redraw before the refetch', async () => {
+    const body = serverBody();
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body });
+    window.ApiClient.networkConfirm = async () => ({ success: true, finding: { ...FINDING, status: 'confirmed' } });
+    window.ApiClient.network = async () => { throw new Error('down'); };
+    window.networkLinks.view = async () => ({ ok: false, reason: 'error' });
+    await h.scene.perform(h.scene.currentOffers().find(o => o.action === 'confirm'));
+    h.scene.redraw();
+    assert.equal(h.row().findings[0].status, 'confirmed');
+    assert.equal(h.row().localFindings[0].status, 'confirmed');
+});
+
+test('a hint on a local finding asks the look route, repeating only looks already done', async () => {
+    const body = serverBody({ hints: 'ask' });
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, looked: ['sudo'] });
+    const calls = [];
+    window.ApiClient.networkLook = async (pc, via, opts) => {
+        calls.push([pc, via, opts]);
+        return { success: true, looked: ['sudo'], findings: [{ ...FINDING, family: 'sudo_rule', fits: ['local_misconfig'], missing: false }] };
+    };
+    assert.deepEqual(await h.scene.hintFits(FID), { fits: ['local_misconfig'], missing: false });
+    assert.deepEqual(calls, [[PC, ['sudo'], { hint: FID }]]);
+    assert.equal(h.row().findings[0].family, 'sudo_rule');
+});
+
+test('the scene hands the console no local finding and no offer on one, and commandFor copes without it', async () => {
+    const body = serverBody();
+    body.footholds[0].network = { id: 'lan', name: 'Office LAN' };
+    body.footholds[0].networks = [{ id: 'lan', name: 'Office LAN', route: 'up', swept: true, ops: true }];
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, look: LOOK, looked: ALL, params: { skin: 'gui' } });
+    const seen = h.scene.terminalView();
+    for (const o of h.scene.currentOffers().filter(x => x.ids?.findingId === FID)) {
+        assert.doesNotThrow(() => commandFor(o, seen), o.action);
+    }
+    // A Run in the friendly view writes the log with that view, and must not throw
+    window.ApiClient.networkConfirm = async () => ({ success: true, finding: { ...FINDING, status: 'confirmed' } });
+    window.ApiClient.networkTechnique = async () => ({ success: false, reason: 'wrong_family' });
+    const warned = [];
+    console.warn = (...a) => warned.push(a.join(' '));
+    const out = await h.scene.dispatch(h.scene.currentOffers().find(o => o.action === 'use'));
+    console.warn = () => {};
+    assert.equal(out.sent, true);
+    assert.deepEqual(warned, []);
+    const log = JSON.stringify(h.scene.opsLog(false));
+    assert.equal(log.includes('No reply came back'), false, log);
+    assert.ok(log.includes('check'), log);
+    // What the scene hands over: the console adds the PC's finds itself (local-console.js)
+    const given = [];
+    const proto = (await imp('minigames/network-view/network-view-terminal.js')).TerminalRenderer.prototype;
+    const draw = proto.render;
+    proto.render = function (view, offers, scene) { given.push({ view, offers }); return draw.call(this, view, offers, scene); };
+    assert.equal(h.scene.pressSkin('cli'), true);
+    await settle();
+    assert.equal(h.scene.mounted, 'cli');
+    // `localFindings` stays on the row: a console branch reads it there itself
+    h.scene.redraw();
+    h.scene.resyncTerminal();
+    proto.render = draw;
+    assert.ok(given.length);
+    for (const g of given) {
+        assert.equal(g.view.hosts.flatMap(r => r.findings || []).some(f => f.id === FID), false);
+        assert.equal(g.offers.some(o => o.ids?.findingId === FID), false);
+    }
+    assert.equal(h.row().findings.length, 1);
+    process.stdout.write(`# log ${log.slice(0, 600)}\n`);
+});
+
+// Both halves together: the Panels button and rows, this file's fake server behind them
+test('both halves: press the button, lines and find appear, Run takes admin, and a reload keeps them', async () => {
+    const h = await open({ look: LOOK });
+    const look = fakeLook(h, { findings: [FINDING] });
+    const li = () => h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+    const lines = () => [...li().querySelectorAll('[data-look-line]')].map(p => p.textContent);
+    assert.equal(lines().length, 0);
+    li().querySelector('[data-action="look-round"]').click();
+    await settle(12);
+    assert.deepEqual(look.calls, [[PC, ALL]]);
+    assert.equal(lines().length, 4);
+    assert.ok(lines()[0].includes(LOOK[0].rule), lines()[0]);
+    assert.ok(li().querySelector('[data-finding="f3"]'));
+    const calls = [];
+    const confirmed = { ...FINDING, status: 'confirmed', kindHidden: undefined };
+    const admin = { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin', look: LOOK, looked: ALL };
+    window.ApiClient.networkConfirm = async (foothold, p) => {
+        calls.push('confirm');
+        h.body.footholds[0].hosts[0].localFindings = [clone(confirmed)];
+        return { success: true, finding: clone(confirmed) };
+    };
+    window.ApiClient.networkTechnique = async () => {
+        calls.push('technique');
+        h.body.footholds[0].hosts[0].session = { username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
+        return { success: true, grant: 'session', session: admin };
+    };
+    await h.scene.dispatch(h.scene.currentOffers().find(o => o.action === 'use' && o.ids.findingId === FID));
+    await settle(12);
+    assert.deepEqual(calls, ['confirm', 'technique']);
+    assert.equal(h.sessions.get(PC).username, 'root');
+    assert.equal(h.sessions.get(PC).access, 'admin');
+    assert.equal(h.sessions.list().length, 1);
+
+    // Reload: a new page and view, with the session and the row as the server now holds them
+    const again = await open({ body: clone(h.body), look: LOOK, looked: ALL });
+    const row = again.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+    assert.equal(row.querySelectorAll('[data-look-line]').length, 4);
+    assert.ok(row.querySelector('[data-look-line]').textContent.includes(LOOK[0].rule));
+    assert.ok(row.querySelector('[data-finding="f3"]'));
+});
+
+test('a find from a single look shows at once, without the four lines', async () => {
+    const body = serverBody();
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, look: LOOK, looked: ['sudo'] });
+    const li = h.scene.container.querySelector(`li[data-host-id="${PC}"]`);
+    assert.ok(li.querySelector('[data-finding="f3"]'));
+    assert.equal(li.querySelectorAll('[data-look-line]').length, 0);
+    assert.ok(li.querySelector('[data-action="look-round"]'));
+});
+
+// The two views read the same answers through the same pcSessions: a find, its offers and its use must match
+test('one local find: the Friendly view and the Console agree, before use, after it and after a reload', async () => {
+    const TAKEN = { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
+    const REAL = { ...FINDING, status: 'confirmed', kindHidden: false, class: 'misconfig' };
+    const shown = (view, offers) => {
+        const row = view.hosts.find(r => r.id === PC);
+        return {
+            finds: (row.findings || []).filter(f => f.local).map(f => [f.id, f.status]),
+            offers: offers.filter(o => (o.ids?.findingId ?? String(o.target)).includes(FID) && (o.action === 'confirm' || o.action === 'use'))
+                .map(o => `${o.action}|${o.target}`).sort(),
+            who: [row.session?.username, row.session?.access ?? null]
+        };
+    };
+    const play = async (skin) => {
+        const body = serverBody();
+        body.footholds[0].techniques = body.techniques;
+        body.footholds[0].networks = [{ id: 'lan', name: 'Office LAN', route: 'up', swept: true, ops: true }];
+        const h = await open({ body, look: LOOK, params: { skin: 'gui' } });
+        window.ApiClient.networkLook = async () => {
+            body.footholds[0].hosts[0].localFindings = [clone(FINDING)];
+            return { success: true, looked: ALL, findings: [clone(FINDING)] };
+        };
+        window.ApiClient.networkConfirm = async () => {
+            body.footholds[0].hosts[0].localFindings = [clone(REAL)];
+            return { success: true, finding: clone(REAL) };
+        };
+        window.ApiClient.networkTechnique = async () => {
+            body.footholds[0].hosts[0].localFindings = [{ ...REAL, status: 'used' }];
+            body.footholds[0].hosts[0].session = { username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' };
+            return { success: true, grant: 'session', session: clone(TAKEN) };
+        };
+        const read = () => (h.scene.mounted === 'cli'
+            ? shown(h.scene.renderer.view, h.scene.renderer.offers)
+            : shown(h.scene.view, h.scene.currentOffers()));
+        await press(h);
+        if (skin === 'cli') { if (h.scene.mounted !== 'cli') assert.equal(h.scene.pressSkin('cli'), true, `mounted ${h.scene.mounted} ${h.scene.status}`); await settle(); }
+        const found = read();
+        const offers = skin === 'cli' ? h.scene.renderer.offers : h.scene.currentOffers();
+        const use = offers.find(o => o.action === 'use' && o.ids?.findingId === FID);
+        assert.ok(use, `${skin}: ${JSON.stringify(found)}`);
+        if (skin === 'cli') await h.scene.renderer._send(use, 'run'); else await h.scene.dispatch(use);
+        for (let i = 0; i < 6; i++) await settle();
+        const used = read();
+        // A reload: a new page, with only what the server now sends
+        const again = await open({ body, look: LOOK, looked: ALL, params: { skin } });
+        again.sessions.noteTechniqueSession(PC, { ...TAKEN, look: LOOK, looked: ALL });
+        again.scene.redraw();
+        await settle();
+        const reloaded = again.scene.mounted === 'cli'
+            ? shown(again.scene.renderer.view, again.scene.renderer.offers)
+            : shown(again.scene.view, again.scene.currentOffers());
+        return { found, used, reloaded };
+    };
+    const gui = await play('gui');
+    const cli = await play('cli');
+    assert.deepEqual(gui.found.finds, [[FID, 'unconfirmed']]);
+    assert.deepEqual(gui.used.who, ['root', 'admin']);
+    assert.deepEqual(cli, gui);
+});
+
+test('a hint on a local finding sends nothing while no look has been done', async () => {
+    const body = serverBody({ hints: 'ask' });
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, look: LOOK });
+    const look = fakeLook(h);
+    assert.equal(await h.scene.hintFits(FID), null);
+    assert.deepEqual(look.calls, []);
+});
+
+test('Look round is offered and works on a claimed session, whose row carries none', async () => {
+    const h = await open({ body: serverBody({ rows: [{ id: PC, kind: 'pc', host: 'FD-DESK-01' }] }) });
+    window.ApiClient.login = async () => ({ success: true, npcId: 'desk', username: 'desk', displayName: 'Front Desk' });
+    assert.equal((await h.sessions.claim(PC)).ok, true);
+    assert.equal(h.sessions.get(PC).via, 'claim');
+    h.scene.redraw();
+    assert.deepEqual(Object.keys(h.handed().view.looks), [PC]);
+    const look = fakeLook(h, { findings: [FINDING] });
+    await press(h);
+    assert.deepEqual(look.calls, [[PC, ALL]]);
+    assert.deepEqual(h.row().findings, [FINDING]);
+});
+
+// A PC with a find on it, as the open view holds it: on the list, with a Test and a Run
+const withFind = async () => {
+    const body = serverBody();
+    body.footholds[0].hosts[0].localFindings = [clone(FINDING)];
+    const h = await open({ body, look: LOOK, looked: ALL });
+    h.finds = () => (h.row().findings || []).filter(f => f.local).map(f => f.id);
+    h.findOffers = () => h.scene.currentOffers().filter(o => o.ids?.findingId === FID || o.target === FID).map(o => o.action);
+    assert.deepEqual(h.finds(), [FID]);
+    assert.ok(h.findOffers().includes('use'));
+    return h;
+};
+
+test('a locked or signed-out PC row loses its local finds and their offers', async () => {
+    for (const end of [(s) => { s.sessions.get(PC).locked = true; }, (s) => s.signOut(PC)]) {
+        const h = await withFind();
+        await end(h.sessions);
+        h.scene.redraw();
+        assert.deepEqual(h.finds(), []);
+        assert.deepEqual(h.findOffers(), []);
+        assert.equal('looks' in h.handed().view && PC in h.handed().view.looks, false);
+    }
+});
+
+test('a claim found on load is over: the PC is gone and its finds are not listed', async () => {
+    const h = await withFind();
+    h.sessions.load({ [PC]: { npcId: 'desk', username: 'desk', via: 'claim', look: LOOK, looked: ALL } }, []);
+    assert.equal(h.sessions.isGone(PC), true);
+    assert.equal(h.sessions.localOf(PC), null);
+    // The row may still carry a session from before the server heard of the sign-out
+    h.scene.redraw();
+    assert.deepEqual(h.finds(), []);
+    assert.deepEqual(h.findOffers(), []);
+});
+
+test('a 404 from confirm or use on a local finding: signed out there, said, and the map asked again', async () => {
+    const gone = () => { throw Object.assign(new Error('no'), { status: 404, body: { success: false, reason: 'not_found' } }); };
+    for (const at of ['networkConfirm', 'networkTechnique']) {
+        const h = await withFind();
+        window.ApiClient.networkConfirm = async () => ({ success: true, finding: { ...FINDING, status: 'confirmed' } });
+        window.ApiClient[at] = async () => gone();
+        let loads = 0;
+        const view = window.networkLinks.view;
+        window.networkLinks.view = (...a) => { loads++; return view(...a); };
+        await h.scene.dispatch(h.scene.currentOffers().find(o => o.action === 'use' && o.ids.findingId === FID));
+        await settle(12);
+        assert.equal(h.sessions.isGone(PC), true, at);
+        assert.equal(h.scene.sceneState().notice, 'You are no longer signed in there.', at);
+        assert.ok(loads > 0, at);
+        assert.deepEqual(h.finds(), [], at);
+    }
+});
+
+const FILE = '/etc/desk/desk.conf';
+const PATHS = { linux: { settings: [FILE] }, windows: { settings: [] } };
+const SETTINGS = { via: 'config', shape: 'settings', file: FILE };
+const pathsBody = (over = {}) => serverBody({ rows: [{ id: PC, kind: 'pc', host: 'FD-DESK-01', system: 'linux',
+    session: { ...SESSION }, lookPaths: PATHS, ...over }] });
+
+/** A look route that keeps what has been looked at, as the server does. */
+function countingLook(h, { findings = [] } = {}) {
+    const out = { calls: [], looked: new Set(), release: null, hold: false };
+    window.ApiClient.networkLook = async (pc, via) => {
+        out.calls.push(via);
+        if (out.hold) await new Promise(r => { out.release = r; });
+        via.forEach(v => out.looked.add(v));
+        const found = out.looked.has('config') ? findings : [];
+        if (found.length) h.body.footholds[0].hosts[0].localFindings = clone(found);
+        return { success: true, looked: [...out.looked], findings: clone(found) };
+    };
+    return out;
+}
+const act = (h, action) => h.scene.dispatch({ action, target: PC });
+
+test('with a planted settings path, Look round leaves the file; Read the file posts config alone', async () => {
+    const found = { ...FINDING, status: 'confirmed', lines: ['password = tulip'] };
+    const h = await open({ body: pathsBody(), look: [...LOOK, SETTINGS] });
+    const look = countingLook(h, { findings: [found] });
+    assert.deepEqual(await act(h, 'read-settings'), { sent: false });
+    await act(h, 'look-round');
+    assert.deepEqual(look.calls, [['sudo', 'cron', 'perms']]);
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: LOOK, unread: [FILE] });
+    assert.deepEqual(h.row().findings ?? [], []);
+    look.hold = true;
+    const out = act(h, 'read-settings');
+    await settle();
+    assert.equal(h.handed().view.looks[PC].reading, true);
+    assert.equal(h.handed().view.looks[PC].busy, false);
+    assert.deepEqual(await act(h, 'read-settings'), { sent: false });
+    look.release();
+    await out;
+    assert.deepEqual(look.calls[1], ['config']);
+    assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [...LOOK, SETTINGS], unread: [] });
+    assert.deepEqual(h.row().findings, [found]);
+});
+
+test('an unread settings file draws the same on a PC with a mistake and a clean one', async () => {
+    const seen = async (look) => {
+        const h = await open({ body: pathsBody(), look, looked: ['sudo', 'cron', 'perms'] });
+        h.scene.redraw();
+        return [h.scene.renderer.game.innerHTML.replace(/nv-panel-title-\d+/g, 'nv-panel-title'),
+            JSON.stringify(h.handed().view.looks)];
+    };
+    const clean = await seen(null);
+    assert.deepEqual(await seen([SETTINGS]), clean);
+    assert.match(clean[0], /read-settings/);
+});
+
+test('with no planted settings path for the system, Look round still posts all four', async () => {
+    const h = await open({ body: pathsBody({ system: 'windows' }) });
+    const look = countingLook(h);
+    await act(h, 'look-round');
+    assert.deepEqual(look.calls, [ALL]);
+    assert.deepEqual(h.handed().view.looks[PC].unread, []);
+});

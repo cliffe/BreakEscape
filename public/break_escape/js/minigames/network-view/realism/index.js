@@ -13,11 +13,13 @@ import fakePage from './fake-page.js';
 import urgency from './urgency.js';
 import coverStory from './cover-story.js';
 import borrowedAuthority from './borrowed-authority.js';
+import localMisconfig from './local-misconfig.js';
 
 export { fill, slug, FALLBACKS } from './fill.js';
 
 const ENTRIES = new Map([
-    defaultLogins, missingUpdates, sharedAccounts, leftoverAccounts, readInClear, forumModule, fakePage, urgency, coverStory, borrowedAuthority
+    defaultLogins, missingUpdates, sharedAccounts, leftoverAccounts, readInClear, forumModule, fakePage, urgency, coverStory, borrowedAuthority,
+    localMisconfig
 ].map(entry => [entry.id, Object.freeze({ ...entry, failures: Object.freeze({ ...FAILURES, ...entry.failures }) })]));
 
 /** The entry for a technique id, or null for an id with no text. */

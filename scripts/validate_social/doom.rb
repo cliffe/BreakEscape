@@ -309,6 +309,12 @@ module ValidateSocial
           id = topic[key].is_a?(Hash) ? topic[key]['doomSource'] : nil
           out << { source: id, ded: true, where: "social.deduction.topicClues.#{key}.doomSource" } if id.is_a?(String)
         end
+        # H7b R1: a staff desk's records pick cost, server-only like the break-in cost
+        Array(topic['staffRecords']).each_with_index do |e, i|
+          next unless e.is_a?(Hash) && e['doomSource'].is_a?(String)
+
+          out << { source: e['doomSource'], ded: true, where: "social.deduction.topicClues.staffRecords[#{i}].doomSource" }
+        end
         f.ink.each do |file, text|
           text.scan(/#\s*doom_add\s*:\s*([\w-]*)/).flatten.each do |s|
             out << { source: s, ded: false, ink: true, where: "ink tag in #{File.basename(file)}" }

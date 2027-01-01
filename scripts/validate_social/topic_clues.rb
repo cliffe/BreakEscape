@@ -3,6 +3,7 @@
 require 'set'
 require_relative '../../lib/break_escape/topic_clues' unless defined?(BreakEscape::TopicClues)
 require_relative '../../lib/break_escape/ops_log_events' unless defined?(BreakEscape::OpsLogEvents)
+require_relative '../validate_admin_reach'
 
 # Topic-clue cases (clue engine, ENGINE_PLAN_A.md 6.1; README_scenario_design.md "Topic clues"): rules TC1 to TC27.
 # Called from ValidateSocial::Deduction.check after DL61. Silent without `social.deduction.topicClues`.
@@ -23,7 +24,7 @@ require_relative '../../lib/break_escape/ops_log_events' unless defined?(BreakEs
 # TC21 a pick reader has words for every clue         TC22 nothing waits on a cell only the pick earns
 # TC23 no authored row in a pick reader's log         TC24 a clue that settles alone is in one profile only
 # TC25 score (five verdicts, two aims) and earlyCatch  TC26 a tag that waits for the server ends a spoken line
-# TC27 (warn) no open-book casebook
+# TC27 (warn) no open-book casebook                 TC28 staffRecords: shape, staff desks, no suspect there
 #
 # A "pick reader" is a reader whose topic is location: the player opens one person's row on it, once.
 module ValidateSocial
@@ -32,7 +33,7 @@ module ValidateSocial
     TOPICS = TC::TOPICS
     KNOWN_KEYS = %w[tiles clues readers opening openers storyMarks breakIns contacts places askCost askCap breakInCost
                     chat rules cultists objectTexts postTexts dealt relics relicIndex
-                    questConfirm score earlyCatch].freeze
+                    questConfirm score earlyCatch staffRecords].freeze
     TEXT_MAX = 60
     X_MAX = 40
     WORDS_MAX = 40
@@ -95,7 +96,7 @@ module ValidateSocial
       issues = tc1(c) + tc2(c) + tc3(c)
       return issues if issues.any? { |i| ValidateSocial.error?(i) && i.include?('TC3') }
 
-      %i[tc4 tc5 tc6 tc7 tc8 tc9 tc11 tc12 tc13 tc14 tc15 tc16 tc17 tc18 tc19 tc20 tc21 tc22 tc23 tc24 tc25 tc27].each { |r| issues.concat(send(r, c)) }
+      %i[tc4 tc5 tc6 tc7 tc8 tc9 tc11 tc12 tc13 tc14 tc15 tc16 tc17 tc18 tc19 tc20 tc21 tc22 tc23 tc24 tc25 tc27 tc28].each { |r| issues.concat(send(r, c)) }
       issues.concat(tc10(c)) if issues.none? { |i| ValidateSocial.error?(i) }
       issues
     end
@@ -537,6 +538,97 @@ module ValidateSocial
         issues << err("TC12: topicClues.readers '#{id}' place must be non-empty, at most 60 characters") unless text?(r['place'], TEXT_MAX)
       end
       issues
+    end
+
+    STAFF_RECORDS_MAX = 2
+    STAFF_RECORDS_KEYS = %w[pc name topics doomSource lines].freeze
+    STAFF_LINE_KEYS = %w[done again empty].freeze
+    STAFF_LINE_MAX = 160
+    # The records_pick route refuses a longer pc id (TopicRecordsPick::RECORDS_PARAM_MAX).
+    STAFF_PC_ID_MAX = 64
+
+    # TC28 (H7b R1, CONTRACT_PICK.md): topicClues.staffRecords, the staff desks where an admin session copies one guest
+    # record. A list of at most two { pc, name, topics?, doomSource?, lines? }; pc a sign-in PC in a room, once; name
+    # reads after "You saw it in". No suspect may own a staff desk, be cached on it, sign in to it or be granted a
+    # session there (ValidateAdminReach.staff_errors).
+    def self.tc28(c)
+      return [] unless c.tc.key?('staffRecords')
+
+      list = c.tc['staffRecords']
+      return [err('TC28: topicClues.staffRecords must be a list of { pc, name }')] unless list.is_a?(Array) && !list.empty?
+
+      issues = []
+      issues << err("TC28: topicClues.staffRecords lists #{list.size} desks; at most #{STAFF_RECORDS_MAX}") if list.size > STAFF_RECORDS_MAX
+      pcs = staff_login_pcs(c.d.json)
+      seen = Set.new
+      desks = []
+      list.each_with_index do |e, i|
+        where = "TC28: topicClues.staffRecords #{i + 1}"
+        next issues << err("#{where} must be { pc, name }") unless e.is_a?(Hash)
+
+        (e.keys - STAFF_RECORDS_KEYS).each { |k| issues << err("#{where} has an unknown key '#{k}'") }
+        pc = pcs[e['pc']]
+        if pc.nil?
+          issues << err("#{where} pc #{e['pc'].inspect} is not a sign-in PC (lockType login) in any room")
+        elsif seen.include?(e['pc'])
+          issues << err("#{where} pc '#{e['pc']}' is listed twice")
+        end
+        seen << e['pc']
+        desks << e['pc'] if pc
+        if e['pc'].is_a?(String) && e['pc'].length > STAFF_PC_ID_MAX
+          issues << err("#{where} pc id is longer than #{STAFF_PC_ID_MAX} characters")
+        end
+        issues << err("#{where} name must be non-empty plain text, at most 60 characters (it reads after \"You saw it in\")") unless text?(e['name'], TEXT_MAX) && plain?(e['name'])
+        if e.key?('topics')
+          t = e['topics']
+          ok = t.is_a?(Array) && !t.empty? && t.all? { |x| TOPICS.include?(x) } && t.uniq.size == t.size
+          issues << err("#{where} topics must be a non-empty list of #{TOPICS.join(', ')}, each once") unless ok
+        end
+        if e.key?('lines')
+          lines = e['lines']
+          if lines.is_a?(Hash)
+            (lines.keys - STAFF_LINE_KEYS).each { |k| issues << err("#{where} lines has an unknown key '#{k}'") }
+            (lines.keys & STAFF_LINE_KEYS).each do |k|
+              ok = text?(lines[k], STAFF_LINE_MAX) && plain?(lines[k])
+              issues << err("#{where} lines.#{k} must be plain text (no < > or line breaks), at most #{STAFF_LINE_MAX} characters") unless ok
+            end
+          else
+            issues << err("#{where} lines must be { done?, again?, empty? }")
+          end
+        end
+        issues.concat(staff_doom_issues(c, where, e['doomSource'])) if e.key?('doomSource')
+      end
+      issues + staff_reach_issues(c, desks.uniq)
+    end
+
+    # Admin at a staff desk must open no suspect's files: owner, cached accounts, who may sign in, session grants.
+    def self.staff_reach_issues(c, pc_ids)
+      ValidateAdminReach.staff_errors(c.d.json, pc_ids).map { |line| err("TC28: #{line.split('admin reach: ', 2).last}") }
+    end
+
+    # Sign-in PCs in the rooms, nested ones too: id => object.
+    def self.staff_login_pcs(json)
+      out = {}
+      walk = lambda do |node|
+        case node
+        when Hash
+          out[node['id']] ||= node if node['lockType'] == 'login' && node['id'].is_a?(String)
+          node.each_value { |v| walk.call(v) }
+        when Array then node.each { |v| walk.call(v) }
+        end
+      end
+      walk.call(json['rooms'])
+      out
+    end
+
+    def self.staff_doom_issues(c, where, src)
+      return [err("#{where} doomSource must be a doom.sources id")] unless src.is_a?(String) && !src.empty?
+
+      sources = c.d.json.dig('doom', 'sources')
+      return [err("#{where} doomSource needs the mission's doom block with sources")] unless sources.is_a?(Hash)
+      return [err("#{where} doomSource '#{src}' is not in doom.sources")] unless sources.key?(src)
+
+      []
     end
 
     def self.all_object_ids(json)

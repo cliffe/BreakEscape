@@ -12,18 +12,19 @@
  * attack's last "running" line prints only once it has worked.
  */
 import {
-    findFinding, rowServices, severityWord, falseReason, findingNeeds, needLine,
+    findFinding, findingSummary, rowServices, severityWord, falseReason, findingNeeds, needLine,
     isFixed, FIXED_TEXT, statusWord, sessionWho, useResultText, refusalLine, refusalText,
     rowFindings, findingClassWord, isHostRow, techniqueList, workedOn
 } from '../ops-model.js';
 import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL, POWERED_DOWN_TAG, REMOTE_OFF_TEXT, DOWN_TAG, NO_ROUTE_TEXT, sessionKeptText, linkOffText } from '../view-texts.js';
 import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, sessionForNeed } from '../terminal-grammar.js';
-import { sessionShown, findingCli, findingText, serviceCli, wordsBeside } from './defaults.js';
+import { LOCAL_WHERE, sessionShown, findingCli, findingText, serviceCli, wordsBeside } from './defaults.js';
 import { serviceKind } from '../attack-fit.js';
-import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText } from '../attack-words.js';
+import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NONE_FIT_TEXT } from '../attack-words.js';
 import { realismFor, fill as fillRealism } from '../realism/index.js';
 import FAILURES, { RUN_FAILURES, UNKNOWN_RUN_FAILURE } from '../realism/failures.js';
 import { table as msfTable } from './msf-table.js';
+import { entersByItself } from './run-lands.js';
 import { banner as msfBanner, TEMPLATES as BANNER_TEMPLATES } from './msf-banner.js';
 import { systemFor } from './session-fs.js';
 
@@ -117,7 +118,7 @@ const RHOSTS_DOWN_TEXT = 'The link to <host> is not responding, so RHOSTS is unc
 // Our own notes where `-R` matched rows kept from an earlier scan, which are never set
 const RHOSTS_LEFT_TEXT = 'Left out, not reachable right now: <list>';
 const RHOSTS_KEPT_ONLY_TEXT = 'RHOSTS is unchanged.';
-const WEAKNESS_TEXT = 'Possible weakness';
+const WEAKNESS_TEXT = 'Possible vulnerability';
 /** A held password is never printed: every one shows as the same mask, whatever its length. */
 export const MASKED_SECRET = '********';
 const PURPOSES = Object.freeze({ pc: 'client', device: 'device' });
@@ -408,7 +409,8 @@ function listing(key, head, rows, under = []) {
     // blank, title, rule, blank, head, dashes | rows | blank
     const top = lines.slice(0, 6);
     const body = lines.slice(6, -1);
-    return [...top, ...body.flatMap((l, i) => (under[i] ? [l, under[i]] : [l])), ...lines.slice(-1)];
+    // `under[i]`: the lines that go under row i
+    return [...top, ...body.flatMap((l, i) => [l, ...(under[i] || [])]), ...lines.slice(-1)];
 }
 
 const empty = (key, text) => msfTable(LIST_TITLES[key], [], [], { empty: text });
@@ -627,15 +629,20 @@ export function vulns(view) {
         for (const f of rowFindings(r)) {
             const service = list.find(s => s && s.name === f.service) || { name: f.service };
             const port = service.port ?? '';
-            const what = `${findingClassWord(view, f) || WEAKNESS_TEXT} on ${str(clipField(service.label) || service.name)}`;
+            const what = `${findingClassWord(view, f) || WEAKNESS_TEXT} on ${f.local === true ? LOCAL_WHERE : str(clipField(service.label) || service.name)}`;
             const ref = findingCli(f, service, advisory).advisories[0];
-            rows.push({ cells: [addressed(view, r, port), str(f.alias ?? f.id), statusWord(f.status || 'unconfirmed')], what, ref });
+            // A finding on the machine itself is on no service: Panels' sentence says what it is
+            const said = f.local === true ? str(findingSummary(f)) : '';
+            rows.push({ cells: [addressed(view, r, port), str(f.alias ?? f.id), statusWord(f.status || 'unconfirmed')], what, ref, said });
         }
     }
     if (!rows.length) return empty('vulns', VULNS_EMPTY_TEXT);
     // Under each row, in our note class: what it is and its reference id, in line with the row's cells. The id's span
     // is also ID_CLASS, so a narrow log moves it down whole rather than break it at a hyphen
-    const under = rows.map(x => [span(`     ${x.what}`, 'note'), ...(x.ref ? [span(`  ${str(x.ref)}`, `note ${ID_CLASS}`)] : [])]);
+    const under = rows.map(x => [
+        [span(`     ${x.what}`, 'note'), ...(x.ref ? [span(`  ${str(x.ref)}`, `note ${ID_CLASS}`)] : [])],
+        ...(x.said ? [[span(`     ${x.said}`, 'note')]] : [])
+    ]);
     return listing('vulns', VULNS_HEAD, rows.map(x => x.cells), under);
 }
 
@@ -685,6 +692,11 @@ const localHost = (view, env = null) => str(env?.book?.player || playerWord(view
 const slots = (template, values) => template.replace(/<(\w+)>/g, (all, key) => str(values[key]));
 /** The aim of a run that reads like the real tool: a module with console text. Else it keeps the plain lines. */
 const isFramework = (aim) => Boolean(aim?.m?.module && aim.entry);
+/**
+ * An attack for a network service aimed at a PC's own mistake (no service, port or product to name): none of that
+ * attack's console lines are printed, only what was typed and the refusal.
+ */
+const strayOnLocal = (offer, aim) => offer?.action === 'use' && aim?.finding?.local === true && !aim.entry?.local;
 const isAuxiliary = (module) => str(module).startsWith('auxiliary/');
 const auxEnd = (module) => (isAuxiliary(module) ? AUX_END.map(l => bracketed(l)) : []);
 
@@ -710,6 +722,7 @@ export function started(offer, view, mode = null, env = null) {
         return [lineOf(span('[*]', 'note'), span(` ${target(aim)} - Checking whether ${str(aim.finding.alias)} is real`))];
     }
     if (offer.action === 'use') {
+        if (strayOnLocal(offer, aim)) return [];
         // An attack with no realism entry still says it is running
         if (!aim.entry) return [bracketed(`[*] ${target(aim)} - Running ${aim.m?.module || 'the attack'}`)];
         const lines = runningLines(aim).slice(0, -1);
@@ -773,7 +786,7 @@ function useSuccess(offer, answer, view, mode, env) {
     // Only a session takes a number: any other win leaves the count alone
     const number = aim && answer.grant === 'session' ? String(sessionNumber(view, aim.row)) : '';
     // The next step names the session's number, so a win stays at the prompt with the command that opens it
-    const openNote = answer.grant === 'session' && aim ? [note(openLine(hostAddress(view, aim.row), number, mode))] : [];
+    const openNote = answer.grant === 'session' && aim && !entersByItself(mode) ? [note(openLine(hostAddress(view, aim.row), number, mode))] : [];
     const framework = isFramework(aim);
     // A framework run prints in full every time; a plain repeat reads the same sentence
     if (!aim || (answer.already === true && !framework)) return [last, ...openNote];
@@ -798,7 +811,7 @@ function useSuccess(offer, answer, view, mode, env) {
 }
 
 /** The line after a session opens: `sessions -i <n>` in the framework console, `open <host>` at the shell prompt. */
-function openLine(host, number, mode) {
+export function openLine(host, number, mode) {
     return mode?.prompt === 'msf'
         ? `Type sessions -i ${number} to use it.`
         : `Type open ${host} to use it.`;
@@ -874,8 +887,9 @@ function sharedRefusal(offer, answer, view, ...findings) {
 /** A refusal: the attack's console line for the code (realism failures), then the line both views share, unless it says the same. */
 function refusal(offer, answer, view, mode) {
     const aim = aimOf(offer, view, mode);
-    if (offer?.action === 'use' && isFramework(aim)) return runFailure(aim, offer, answer, view);
+    if (offer?.action === 'use' && isFramework(aim) && !strayOnLocal(offer, aim)) return runFailure(aim, offer, answer, view);
     const shared = findingText(aim?.finding, sharedRefusal(offer, answer, view, answer.finding, aim?.finding), advisoryOf(view));
+    if (strayOnLocal(offer, aim)) return [lineOf(span('[-]', 'bad'), span(` ${shared}`))];
     const reason = typeof answer.reason === 'string' ? answer.reason : 'no_answer';
     const table = aim?.entry?.failures || FAILURES;
     const template = Object.prototype.hasOwnProperty.call(table, reason) ? table[reason] : '';
@@ -893,10 +907,19 @@ function refusal(offer, answer, view, mode) {
     return lines;
 }
 
+/** The refusal's lines with its try-next words replaced by the line both views say once nothing held fits. */
+function sayNoneFit(lines, next) {
+    return lines.map(line => line.map(s => (next && s.text.endsWith(next)
+        ? { ...s, text: s.text.slice(0, -next.length) + NONE_FIT_TEXT } : s)));
+}
+
 export function result(offer, answer, view, mode = null, env = null) {
     if (answer === null || answer === undefined || typeof answer !== 'object') return [note(REQUEST_FAILED_TEXT)];
     if (answer.success === false) {
-        if (offer?.action === 'use' || offer?.action === 'confirm') return refusal(offer, answer, view, mode);
+        if (offer?.action === 'use' || offer?.action === 'confirm') {
+            const lines = refusal(offer, answer, view, mode);
+            return env?.noneFit ? sayNoneFit(lines, tryNextText(answer.reason)) : lines;
+        }
         return [lineOf(span('[-]', 'bad'), span(` ${refusalLine(answer, view, offer?.target)}`))];
     }
     if (offer?.action === 'confirm') return confirmResult(offer, answer, view, mode, env);

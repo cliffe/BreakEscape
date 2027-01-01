@@ -47,6 +47,16 @@ module BreakEscape
       kind if kind.is_a?(String) && MACHINE_KINDS.include?(kind)
     end
 
+    # What a sign-in PC may say it runs (`system`). Left out, the console opens it as Windows
+    # unless its name or a scan says Linux. scripts/scenario-schema.json holds the same list.
+    SYSTEMS = %w[linux windows].freeze
+
+    # The object's `system` when it is one of SYSTEMS, else nil.
+    def system_of(object)
+      system = object.is_a?(Hash) ? object['system'] : nil
+      system if system.is_a?(String) && SYSTEMS.include?(system)
+    end
+
     # { networkId => { 'name' => ... } }, only the entries that are hashes.
     def networks(data)
       nets = data.is_a?(Hash) ? data['networks'] : nil
@@ -408,12 +418,133 @@ module BreakEscape
     # The services a host declares, at most SERVICES_PER_HOST, malformed entries (not a hash)
     # skipped, never raised on. Takes a host record from hosts_on, a room object or a
     # `hosts` entry.
+    #
+    # H7b L1 (CONTRACT_LOOK.md): a `local: true` service is what the machine holds inside, found by
+    # looking round from a session there. It is never listed, scanned or counted, so it is left out here
+    # and every listing drops it with no change at its own site. local_services_of reads it.
     def services_of(host)
+      declared_services(host).reject { |svc| local_service?(svc) }.first(SERVICES_PER_HOST)
+    end
+
+    # The local service of a sign-in host, as a list of at most one (the first declared). A host
+    # that is not a sign-in object has none.
+    def local_services_of(host)
+      host = host[:object] if host.is_a?(Hash) && host.key?(:object)
+      return [] unless sign_in_object?(host)
+
+      declared_services(host).select { |svc| local_service?(svc) && present_string?(svc['name']) }.first(1)
+    end
+
+    def local_service?(svc)
+      svc.is_a?(Hash) && svc['local'] == true
+    end
+
+    def declared_services(host)
       host = host[:object] if host.is_a?(Hash) && host.key?(:object)
       list = host.is_a?(Hash) ? host['services'] : nil
       return [] unless list.is_a?(Array)
 
-      list.select { |svc| svc.is_a?(Hash) }.first(SERVICES_PER_HOST)
+      list.select { |svc| svc.is_a?(Hash) }
+    end
+
+    # H7b L1: every sign-in room object with a local service, whatever its network (it need not be on
+    # one), as host records { id:, kind: 'pc', object:, network:, services: }, sorted by id. Only
+    # sign-in objects find_login_pc can name (not inside a container).
+    def local_hosts(data)
+      found = room_objects(data).select do |entry|
+        entry[:container].nil? && sign_in_object?(entry[:object]) && present_string?(entry[:object]['id']) &&
+          local_services_of(entry[:object]).any?
+      end
+      sort_by_id(found) { |entry| entry[:object]['id'] }.map do |entry|
+        obj = entry[:object]
+        { id: obj['id'], kind: 'pc', object: obj, network: entry[:network], services: services_of(obj) }
+      end
+    end
+
+    # H7b L1: the weaknesses of a host's local service (findings_of shape). Decoys are never read on a
+    # local service (the validator refuses them).
+    def local_findings_of(host_id, host)
+      local_services_of(host).flat_map do |svc|
+        findings_in(host_id, svc, 'weaknesses', 'weakness').map { |found| found.merge(local: true) }
+      end
+    end
+
+    # H7b L1 looks: the vias a look is made by, and which vias find each card family.
+    LOOK_VIAS = %w[sudo cron perms config].freeze
+    # The most planted paths of one kind and system a mission sends (`look_paths`); local-look.js reads as many.
+    LOOK_PATHS_MAX = 24
+    LOOK_FOUND_BY = { 'sudo_rule' => %w[sudo], 'root_job' => %w[cron perms], 'service_perms' => %w[perms] }.freeze
+
+    # The shape of a local weakness (its family, or `settings` for a settings-file mistake), or nil when
+    # its family and foundBy do not go together: such a weakness is never shown or found.
+    def look_shape(entry)
+      return nil unless entry.is_a?(Hash) && LOOK_VIAS.include?(entry['foundBy'])
+      return (entry['foundBy'] == 'config' ? 'settings' : nil) unless entry.key?('family')
+
+      allowed = LOOK_FOUND_BY[entry['family']]
+      allowed&.include?(entry['foundBy']) ? entry['family'] : nil
+    end
+
+    # The system a planted path belongs to, by how it is written: nil when it is neither.
+    def look_path_system(path)
+      return nil unless path.is_a?(String) && !path.empty? && path.length <= 200
+      return 'linux' if path.start_with?('/')
+
+      'windows' if path.match?(/\A[A-Za-z]:\\/)
+    end
+
+    # A planted service as `look_paths` sends it: its path, and its own name (what is typed after `sc qc`,
+    # without a note such as "(runs as ...)") when that is a usable string.
+    def look_service(path, name)
+      name = name.sub(/\s+\(.*\z/m, '') if name.is_a?(String) && name.length <= 200
+      usable = name.is_a?(String) && !name.empty? && name.length <= 200
+      usable ? { 'path' => path, 'service' => name } : { 'path' => path }
+    end
+
+    # Every sign-in row of a mission with a planted look carries this (`lookPaths`), the same on each:
+    # the paths of all planted files in the mission, by system and by what they are, so that the console
+    # puts a harmless copy at each on every PC of that system and only a look tells a faulty PC from a
+    # clean one. Paths and service names only: no rule, rights, password, file contents or PC. nil with no
+    # planted look. { system => { 'tools' => [path], 'jobs' => [{ 'script', 'file'? }],
+    #   'services' => [{ 'path', 'service'? }], 'settings' => [path] } }, each group sorted, empty groups and
+    # systems left out. `limit` nil gives them all, for the validator's count.
+    def look_paths(data, limit: LOOK_PATHS_MAX)
+      out = Hash.new { |h, k| h[k] = Hash.new { |g, n| g[n] = [] } }
+      local_hosts(data).each do |host|
+        local_findings_of(host[:id], host).each do |found|
+          entry = found[:entry]
+          shape = look_shape(entry)
+          look = entry['look'].is_a?(Hash) ? entry['look'] : {}
+          case shape
+          when 'sudo_rule'
+            tool = look['rule'].is_a?(String) ? look['rule'][%r{(?:\A|[\s:,])(/[^\s,]+)}, 1] : nil
+            out['linux']['tools'] << tool if look_path_system(tool) == 'linux'
+          when 'root_job'
+            system = look_path_system(look['script'])
+            next unless system
+
+            job = { 'script' => look['script'] }
+            job['file'] = look['file'] if system == 'linux' && look_path_system(look['file']) == 'linux'
+            out[system]['jobs'] << job
+          when 'service_perms'
+            system = look_path_system(look['path'])
+            out[system]['services'] << look_service(look['path'], look['service']) if system
+          when 'settings'
+            system = look_path_system(look['file'])
+            out[system]['settings'] << look['file'] if system
+          end
+        end
+      end
+      return nil if out.empty?
+
+      out.keys.sort.to_h do |system|
+        groups = out[system].keys.sort.to_h do |group|
+          order = group == 'services' ? ->(item) { [item['path'], item['service'].to_s] } : :to_s.to_proc
+          list = out[system][group].uniq.sort_by(&order)
+          [group, limit ? list.first(limit) : list]
+        end
+        [system, groups]
+      end
     end
 
     # Ops core S2 (OPS_CORE_PLAN.md 5.1). Weaknesses and decoys of services, at most
@@ -442,12 +573,25 @@ module BreakEscape
       networks(data).keys.flat_map { |net_id| hosts_on(net_id, data) }
     end
 
+    # H7b L1: a local service's weaknesses are walked too (validators and server_evidence read them),
+    # once each, whatever the host's network. A scenario with no local service reads as before.
     def service_findings(data, key, kind)
       out = []
       networks(data).each_key do |net_id|
         hosts_on(net_id, data).each do |rec|
           rec[:services].each do |svc|
             findings_in(rec[:id], svc, key, kind).each { |found| out << found.merge(host: rec) }
+          end
+        end
+      end
+      if key == 'weaknesses'
+        seen = out.map { |rec| rec[:finding_id] }
+        local_hosts(data).each do |rec|
+          local_findings_of(rec[:id], rec).each do |found|
+            next if seen.include?(found[:finding_id])
+
+            seen << found[:finding_id]
+            out << found.merge(host: rec)
           end
         end
       end
@@ -534,7 +678,7 @@ module BreakEscape
     # in the top-level `techniqueFamilies` map { familyId => plain name } (withheld from the bootstrap).
     # Their names and about-lines (finishing "It's for ...") are findings, so they are named as states,
     # and come from the attack catalog (config/break_escape/attack_names.json).
-    BUILTIN_FAMILIES = %w[shared leftover pairing service_mode common_password].freeze
+    BUILTIN_FAMILIES = %w[shared leftover pairing service_mode common_password sudo_rule root_job service_perms].freeze
     FAMILY_NAMES = AttackNames.family_names.slice(*BUILTIN_FAMILIES).freeze
     # What a technique of each built-in family is for, finishing "It's for ...". Sent only on a held card.
     FAMILY_ABOUTS = AttackNames.family_abouts.slice(*BUILTIN_FAMILIES).freeze

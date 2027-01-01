@@ -388,6 +388,8 @@ export class Keyring {
         if (entry.source === 'helpdesk') return true;
         // A cracked password (S7) is the player's own work: shown at once, never waiting on a file
         if (entry.source === 'cracked') return true;
+        // A password in a machine's settings file (H7b): reading that file is what earned it, and it is no item to open
+        if (entry.read === true) return true;
         if (this.firstAnswerIds?.has(entry.id)) return true;
         return typeof entry.foundIn === 'string' && this.opened.has(entry.foundIn);
     }
