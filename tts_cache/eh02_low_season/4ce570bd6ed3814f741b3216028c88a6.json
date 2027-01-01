@@ -1,0 +1,13 @@
+{
+  "key": "4ce570bd6ed3814f741b3216028c88a6",
+  "npc": "v_lorna",
+  "text": "Hear that? Rain's come in.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:41:59Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "6043bc26e8976f899664df6b0e580161",
+  "npc": "v_grace",
+  "text": "My spare fingerprint kit is yours for it. If you've one already, have my first-aid kit.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:59:09Z"
+}

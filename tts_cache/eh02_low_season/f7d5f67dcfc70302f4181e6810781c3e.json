@@ -1,0 +1,13 @@
+{
+  "key": "f7d5f67dcfc70302f4181e6810781c3e",
+  "npc": "v_lorna",
+  "text": "There's a ship in a bottle in this hotel I want, if you find it.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:42:31Z"
+}

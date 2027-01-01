@@ -19,10 +19,12 @@
  * players are escaped text.
  *
  * A weak spot lists the attacks that match it (attack-order.js, from what the page shows): three, then
- * "Show N more", which stays open while that machine is open.
+ * "Show N more", which stays open while that machine is open. The button never stands for a single attack: it
+ * takes as much room as the attack it would hide, so that one is listed instead.
  */
 
 import { escapeHtml } from '../../utils/escape-html.js';
+import { mapBlocks, rowCompromised } from './compromised-host.js';
 import { PanelsRenderer, PENDING_LABELS, sessionHeld } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
@@ -32,7 +34,8 @@ import {
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
-import { orderedAttacks, kindMatched } from './attack-order.js';
+import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
+import { ofKind } from './attack-fit.js';
 import { everyAttack } from './hail-mary.js';
 import { MYTHOS_LINES, fillLine, largestCost, canStart, outLine, withTopUps, tokensText } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
@@ -140,13 +143,11 @@ function stillOpen(view, row, f, workedBy) {
 export function badgeOf(row, block, workedBy = null, view = null) {
     if (!row) return null;
     if (downState(row).down) return 'off';
-    if (isTechniqueSession(row.session)) return 'in';
+    // Compromised: the one rule the room's marks use too (compromised-host.js)
+    if (rowCompromised(row, view, workedBy)) return 'in';
     const findings = rowFindings(row);
-    if (row.kind === 'pc' && hostAction(row) === 'open') return 'in';
-    // A saved sign-in on its own is not yet a way in
-    // A session win counts only while held (a record read is kept for good)
     const wins = findings.map(f => workedOn(view, f, workedBy)).filter(Boolean);
-    if (findings.some(f => { const w = workedOn(view, f, workedBy); return w?.grant === 'record' || (w?.grant === 'session' && sessionHeld(row, f, w)); })) return 'in';
+    // A saved sign-in on its own is not yet a way in
     if (wins.some(w => w.grant === 'credential')) return 'signin';
     if (findings.some(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy))) return 'weak';
     if (rowServices(row).length || wins.length || nothingListening(row)) return 'scanned';
@@ -220,22 +221,7 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
 
 const plain = (list) => (Array.isArray(list) ? list : []).filter(r => r && typeof r === 'object' && r.id);
 
-/** The networks of a view, in drawing order: the own one first, then each further one. */
-export function mapBlocks(view) {
-    const own = view?.network?.id ?? null;
-    const nets = (Array.isArray(view?.networks) ? view.networks : []).filter(b => b && typeof b === 'object' && b.id);
-    const ownBlock = nets.find(b => b.id === own && b.route !== 'down') || null;
-    const down = view?.responding === false;
-    // The own network down with a session kept there: its greyed block says it, not "Nothing answers" as well
-    const hosts = plain(view?.hosts);
-    const ownDown = !down && !hosts.length && nets.some(b => b.id === own && b.route === 'down');
-    const out = ownDown ? [] : [{ block: ownBlock, own: true, rows: hosts, down }];
-    for (const b of nets) {
-        if (b.id === own && b.route !== 'down') continue;
-        out.push({ block: b, own: false, rows: plain(b.hosts), down: b.route === 'down' });
-    }
-    return out;
-}
+export { mapBlocks }; // the networks of a view, in drawing order (compromised-host.js)
 
 function readDetailsOpen() {
     try { return window.localStorage?.getItem(DETAILS_KEY) === 'open'; } catch (e) { return false; }
@@ -652,8 +638,15 @@ export class MapRenderer extends PanelsRenderer {
         const hinted = this.askedFits(f.id);
         if (this.moreOpen.has(f.id) || hinted?.some(id => more.includes(id))) return { shown: [...shown, ...more], more: [] };
         const picked = this.selectedFinding === f.id ? this.selectedTechnique : null;
-        if (picked && more.includes(picked)) return { shown: [...shown, picked], more: more.filter(id => id !== picked) };
-        return { shown, more };
+        const out = picked && more.includes(picked) ? { shown: [...shown, picked], more: more.filter(id => id !== picked) } : { shown, more };
+        // One left over is listed: the count decides, never which attack fits. Only where the page already shows the
+        // finding's kind does one of another kind stay behind the button, out from under "Attacks that match"
+        const cls = kindListed(this.view, row, f, this.scene?.kindShown);
+        const lone = out.more.length === 1 && (!cls || ofKind(this.view, out.more[0], cls));
+        if (!lone) return out;
+        // In the list's own order, so the place of the one let in says nothing about it
+        const all = orderedAttacks(this.view, row, f, { limit: Infinity, kindShown: this.scene?.kindShown });
+        return { shown: [...all.shown, ...all.more], more: [] };
     }
 
     /**
