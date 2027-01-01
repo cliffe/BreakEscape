@@ -23,7 +23,7 @@ process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
 for (const rel of ['utils/escape-html.js', 'utils/compromise-bolt.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'minigames/network-view/attack-order.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js',
-    'minigames/network-view/network-view-panels.js']) {
+    'minigames/network-view/network-view-panels.js', 'minigames/network-view/cli-gen/local-look.js']) {
     mkdirSync(dirname(join(tmp, rel)), { recursive: true });
     writeFileSync(join(tmp, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -39,7 +39,8 @@ const ALLOWED = Object.freeze({
     'view-controls.js': ['./ops-model.js', './view-texts.js'],
     'network-view-panels.js': [
         '../../utils/escape-html.js', '../../utils/compromise-bolt.js',
-        './ops-model.js', './view-texts.js', './view-controls.js', './attack-fit.js', './attack-words.js'
+        './ops-model.js', './view-texts.js', './view-controls.js', './attack-fit.js', './attack-words.js',
+        './cli-gen/local-look.js'
     ]
 });
 
@@ -105,19 +106,19 @@ test('the Panels renderer lists the drag events it listens for, in order', async
 
 const GENERATORS = ['cli-gen/defaults.js', 'cli-gen/scanner-output.js', 'cli-gen/scanner-errors.js', 'cli-gen/framework-console.js', 'cli-gen/registry.js', 'cli-gen/msf-table.js', 'cli-gen/msf-banner.js', 'cli-gen/help-pages.js', 'cli-gen/host-address.js',
     'cli-gen/session-fs.js', 'cli-gen/session-machine.js', 'cli-gen/session-shell.js', 'cli-gen/session-tools.js', 'cli-gen/clean-text.js', 'cli-gen/pivot.js', 'cli-gen/msf-route.js',
-    'cli-gen/session-desktop.js', 'cli-gen/local-look.js'];
+    'cli-gen/session-desktop.js', 'cli-gen/local-look.js', 'cli-gen/run-lands.js'];
 const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/defaults.js': ['../ops-model.js', '../realism/advisory.js'],
     'cli-gen/scanner-output.js': ['../ops-model.js', '../view-texts.js', './defaults.js', './host-address.js', './scanner-errors.js'],
     'cli-gen/scanner-errors.js': [],
     'cli-gen/framework-console.js': ['../ops-model.js', '../view-texts.js', './defaults.js', '../terminal-grammar.js', '../attack-fit.js', '../attack-words.js',
-        '../realism/index.js', '../realism/failures.js', './msf-table.js', './msf-banner.js', './session-fs.js'],
+        '../realism/index.js', '../realism/failures.js', './msf-table.js', './msf-banner.js', './session-fs.js', './run-lands.js'],
     'cli-gen/registry.js': ['./scanner-output.js', './framework-console.js'],
     'cli-gen/session-fs.js': ['./clean-text.js', './defaults.js', '../realism/fill.js', './host-address.js', './session-machine.js', './session-desktop.js', './pivot.js', './local-look.js'],
     'cli-gen/session-desktop.js': ['./clean-text.js'],
     'cli-gen/session-machine.js': ['./clean-text.js', './defaults.js'],
     'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js', './pivot.js', './session-desktop.js', './local-look.js'],
-    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js', './local-look.js'],
+    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js', './session-desktop.js', './local-look.js'],
     'cli-gen/local-look.js': [],
     'cli-gen/pivot.js': ['./host-address.js'],
     'cli-gen/msf-route.js': ['./host-address.js', '../terminal-grammar.js', './clean-text.js', './help-pages.js'],
@@ -126,20 +127,21 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/msf-table.js': ['./clean-text.js'],
     'cli-gen/msf-banner.js': [],
     'cli-gen/help-pages.js': ['./msf-table.js'],
+    'cli-gen/run-lands.js': [],
     'terminal-grammar.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './cli-gen/defaults.js', './attack-fit.js', './attack-order.js', './attack-words.js',
-        './realism/index.js', './terminal-addresses.js'],
+        './realism/index.js', './terminal-addresses.js', './cli-gen/session-tools.js'],
     'terminal-format.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './cli-gen/registry.js', './cli-gen/scanner-output.js', './cli-gen/framework-console.js',
-        './cli-gen/clean-text.js', './cli-gen/help-pages.js', './cli-gen/msf-route.js', './terminal-addresses.js', './terminal-clock.js'],
+        './cli-gen/clean-text.js', './cli-gen/help-pages.js', './cli-gen/msf-route.js', './terminal-addresses.js', './terminal-clock.js', './cli-gen/reveal.js'],
     'terminal-suggest.js': ['./ops-model.js', './terminal-grammar.js'],
     'network-view-terminal.js': ['./ops-model.js', './view-texts.js', './view-controls.js', './terminal-grammar.js',
         './terminal-format.js', './cli-gen/framework-console.js', './terminal-suggest.js', './terminal-log-lines.js',
-        './cli-gen/session-shell.js', './cli-gen/session-fs.js', './cli-gen/host-address.js', './terminal-clock.js',
+        './cli-gen/session-shell.js', './cli-gen/session-fs.js', './cli-gen/host-address.js', './terminal-clock.js', './cli-gen/reveal.js', './cli-gen/range-scan.js', './cli-gen/run-lands.js',
         // The desktop list and its read: the fetch lives in the util, the terminal itself names none
         './cli-gen/session-desktop.js', './attack-order.js', '../../utils/desktop-answer.js', '../../utils/container-read.js',
         // Looking round: the local findings' moves, and the note a look prints
         './local-console.js', './cli-gen/local-look.js'],
-    'terminal-log-lines.js': [],
+    'terminal-log-lines.js': ['./cli-gen/explain.js', './explain-hint.js'],
     'terminal-log-panel.js': ['./terminal-format.js', './terminal-log-lines.js']
 });
 

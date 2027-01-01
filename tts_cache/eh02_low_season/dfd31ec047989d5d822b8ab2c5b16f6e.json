@@ -1,0 +1,13 @@
+{
+  "key": "dfd31ec047989d5d822b8ab2c5b16f6e",
+  "npc": "v_samira",
+  "text": "Oh, is that the one I asked for, love?",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:21:32Z"
+}

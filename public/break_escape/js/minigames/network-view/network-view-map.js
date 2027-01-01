@@ -24,6 +24,7 @@
  */
 
 import { escapeHtml } from '../../utils/escape-html.js';
+import { mapBlocks, rowCompromised } from './compromised-host.js';
 import { PanelsRenderer, PENDING_LABELS, sessionHeld } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
@@ -144,13 +145,11 @@ function stillOpen(view, row, f, workedBy) {
 export function badgeOf(row, block, workedBy = null, view = null) {
     if (!row) return null;
     if (downState(row).down) return 'off';
-    if (isTechniqueSession(row.session)) return 'in';
+    // Compromised: the one rule the room's marks use too (compromised-host.js)
+    if (rowCompromised(row, view, workedBy)) return 'in';
     const findings = rowFindings(row);
-    if (row.kind === 'pc' && hostAction(row) === 'open') return 'in';
-    // A saved sign-in on its own is not yet a way in
-    // A session win counts only while held (a record read is kept for good)
     const wins = findings.map(f => workedOn(view, f, workedBy)).filter(Boolean);
-    if (findings.some(f => { const w = workedOn(view, f, workedBy); return w?.grant === 'record' || (w?.grant === 'session' && sessionHeld(row, f, w)); })) return 'in';
+    // A saved sign-in on its own is not yet a way in
     if (wins.some(w => w.grant === 'credential')) return 'signin';
     if (findings.some(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy))) return 'weak';
     if (rowServices(row).length || wins.length || nothingListening(row)) return 'scanned';
@@ -226,22 +225,7 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
 
 const plain = (list) => (Array.isArray(list) ? list : []).filter(r => r && typeof r === 'object' && r.id);
 
-/** The networks of a view, in drawing order: the own one first, then each further one. */
-export function mapBlocks(view) {
-    const own = view?.network?.id ?? null;
-    const nets = (Array.isArray(view?.networks) ? view.networks : []).filter(b => b && typeof b === 'object' && b.id);
-    const ownBlock = nets.find(b => b.id === own && b.route !== 'down') || null;
-    const down = view?.responding === false;
-    // The own network down with a session kept there: its greyed block says it, not "Nothing answers" as well
-    const hosts = plain(view?.hosts);
-    const ownDown = !down && !hosts.length && nets.some(b => b.id === own && b.route === 'down');
-    const out = ownDown ? [] : [{ block: ownBlock, own: true, rows: hosts, down }];
-    for (const b of nets) {
-        if (b.id === own && b.route !== 'down') continue;
-        out.push({ block: b, own: false, rows: plain(b.hosts), down: b.route === 'down' });
-    }
-    return out;
-}
+export { mapBlocks }; // the networks of a view, in drawing order (compromised-host.js)
 
 function readDetailsOpen() {
     try { return window.localStorage?.getItem(DETAILS_KEY) === 'open'; } catch (e) { return false; }

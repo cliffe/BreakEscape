@@ -1,0 +1,13 @@
+{
+  "key": "daf04892cb469d412e92fb892efe6c5c",
+  "npc": "v_grace",
+  "text": "Try the back office. That's where I last saw it.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:00:39Z"
+}

@@ -59,7 +59,7 @@ module BreakEscape
 
     HIDDEN_SUMMARY = 'Something here looks out of place. Test it to see what.'.freeze
     # "ask" mode, confirmed, with no authored summary: the class lines above would name the kind.
-    HIDDEN_CONFIRMED_SUMMARY = 'The weakness is real. Work out which kind it is.'.freeze
+    HIDDEN_CONFIRMED_SUMMARY = 'The vulnerability is real. Work out which kind it is.'.freeze
 
     # The most hosts the knack record keeps for one technique (the hosts with services are at most 64).
     KNACK_HOSTS_MAX = 64
@@ -1075,7 +1075,7 @@ module BreakEscape
     # --- H7b L1: looking round a machine from inside (CONTRACT_LOOK.md) ------------------------
 
     # The four looks, in the order `looked` lists them.
-    LOOK_VIAS = %w[sudo cron perms config].freeze
+    LOOK_VIAS = NetworkModel::LOOK_VIAS
     # The `look` keys each shape copies to the session answer. A `settings` entry carries `file` only;
     # its `lines` arrive on the finding row once found.
     LOOK_SHAPE_KEYS = {
@@ -1084,7 +1084,7 @@ module BreakEscape
       'service_perms' => %w[service path acl],
       'settings' => %w[file]
     }.freeze
-    LOOK_FOUND_BY = { 'sudo_rule' => %w[sudo], 'root_job' => %w[cron perms], 'service_perms' => %w[perms] }.freeze
+    LOOK_FOUND_BY = NetworkModel::LOOK_FOUND_BY
     LOOK_LIST_MAX = 8
     LOOK_STRING_MAX = 200
 
@@ -1112,7 +1112,7 @@ module BreakEscape
         globals = frustration_globals
         NetworkModel.local_findings_of(pc_id, record).each do |found|
           entry = found[:entry]
-          next unless vias.include?(entry['foundBy']) && ops_look_shape(entry)
+          next unless ops_look_finds?(entry, vias)
           next if ops_finding_value(found[:finding_id]) || ops_fixed?(entry, globals)
 
           if entry['foundBy'] == 'config'
@@ -1144,10 +1144,11 @@ module BreakEscape
     end
 
     # A live session (user or admin) at this sign-in PC: ops_need_session's test, so a look, a confirm
-    # and a use at a local finding all mean the same by it.
+    # and a use at a local finding all mean the same by it. Not while the PC is off: nobody can sit at it.
     def ops_local_session_live?(pc_id)
       info = pc_id.is_a?(String) ? find_login_pc(pc_id) : nil
       return false unless info && info[:object]['id'].to_s == pc_id
+      return false if host_service_off?(info[:object])
 
       ops_need_session(pc_id, 'user')['met'] == true
     end
@@ -1166,11 +1167,14 @@ module BreakEscape
     # The shape of a local weakness (its family, or `settings` for a settings-file mistake), or nil when
     # its family and foundBy do not go together: such a weakness is never shown or found.
     def ops_look_shape(entry)
-      return nil unless entry.is_a?(Hash) && LOOK_VIAS.include?(entry['foundBy'])
-      return (entry['foundBy'] == 'config' ? 'settings' : nil) unless entry.key?('family')
+      NetworkModel.look_shape(entry)
+    end
 
-      allowed = LOOK_FOUND_BY[entry['family']]
-      allowed&.include?(entry['foundBy']) ? entry['family'] : nil
+    # Whether any of these looks finds a local weakness. A root_job is found by the job list and by the
+    # rights on its script, whichever `foundBy` names: both show it, so neither may pass over it.
+    def ops_look_finds?(entry, vias)
+      shape = ops_look_shape(entry)
+      shape ? (vias & (LOOK_FOUND_BY[shape] || [entry['foundBy']])).any? : false
     end
 
     # The looks done at a PC so far, in LOOK_VIAS order.

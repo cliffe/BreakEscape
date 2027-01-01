@@ -55,6 +55,7 @@ module BreakEscape
       'lodge_key_safe' => [from('lodge_phone')], # the desk line
       'lodge_av_laptop' => [from('lodge_booking_sheet'), from('lodge_item_19')],
       'lodge_till' => [from('lodge_cashup_slip')],
+      'lodge_till_screen' => [from('lodge_till_slip', 'lodge_attack_laptop')], # Kwame's password, as the bar PC
       'wrona_tablet' => [from('lodge_item_58')],
       'lodge_oduya_phone' => [from('lodge_catalogue_pc')], # her date post
       'lodge_hargreaves_phone' => [from('lodge_catalogue_pc')], # her date post
@@ -71,8 +72,16 @@ module BreakEscape
       'ded_l_oduya' => [raffle('oduya')],
       'ded_l_wrona' => [raffle('wrona')],
       'ded_l_hargreaves' => [raffle('hargreaves')],
-      'ded_l_secretary' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note')]
+      'ded_l_secretary' => [from('lodge_siobhan_postit'), from('lodge_siobhan_note')],
+      # The bar PC: the till printout's stored hash, cracked on the laptop.
+      'ded_l_barman' => [from('lodge_till_slip', 'lodge_attack_laptop')],
+      # The door engineer's login, written on the visit sheet saved on the bar PC.
+      'lodge_saltgate_maint' => [from('lodge_saltgate_visit_sheet')]
     }.freeze
+
+    # Accounts with no password to learn anywhere: a session comes only from a finding (the door
+    # controller's editable job). Never a lock's only way in, and never counted as opening it.
+    SESSION_ONLY = %w[lodge_doorctl_admin].freeze
 
     def self.key_lock?(item)
       item['lockType'].to_s.empty? || item['lockType'] == 'key'
@@ -250,9 +259,9 @@ module BreakEscape
         next LOCK_SOURCES.key?(node['id']) ? [] : [node['id']] unless node['lockType'] == 'login'
 
         people = Array(node.dig('access', 'people'))
-        next [node['id']] if people.empty?
+        next [node['id']] if (people - SESSION_ONLY).empty?
 
-        (people - CREDENTIALS.keys).map { |person| "#{node['id']} (#{person})" }
+        (people - CREDENTIALS.keys - SESSION_ONLY).map { |person| "#{node['id']} (#{person})" }
       end.uniq
     end
 
@@ -760,7 +769,9 @@ module BreakEscape
     end
 
     test 'the raffle card check fails with no blank and no technique that fits the printer' do
-      scenario = lodge
+      # The favour blanks go too: any role can earn those, so they would hide what this checks.
+      favour_blanks = %w[quayle_a quayle_b quayle_c quayle_d menon_a menon_b].map { |id| "lodge_blank_#{id}" }
+      scenario = remove_items(lodge, favour_blanks)
       scenario['techniques'].each_value { |t| t['worksOn']['families'] = [] if t.dig('worksOn', 'families') }
       refute walk_after(scenario, nil).raffle_card?
       assert walk_after(as_role('con_artist', scenario), nil).raffle_card?

@@ -56,6 +56,8 @@ module BreakEscape
         object(rooms, 'bay_pc')['services'] = [local_service([card_weaknesses.first.merge('id' => 'bay_rule')])]
         object(rooms, 'hot_desk')['services'] = [local_service([card_weaknesses.first.merge('id' => 'hot_rule')])]
       end
+      object(rooms, 'desk_a')['offWhen'] = { 'desk_a_off' => true } if @can_go_off
+      data['globalVariables'] = (data['globalVariables'] || {}).merge('desk_a_off' => false) if @can_go_off
       if @fixed
         card = object(rooms, 'desk_a')['services'].first['weaknesses'].first
         card['fixedIf'] = { 'desk_rule_fixed' => true }
@@ -178,6 +180,14 @@ module BreakEscape
       found
     end
 
+    def without_look_paths(body)
+      case body
+      when Hash then body.except('lookPaths').transform_values { |v| without_look_paths(v) }
+      when Array then body.map { |v| without_look_paths(v) }
+      else body
+      end
+    end
+
     # --- before a look ------------------------------------------------------------------------
 
     test 'before a look nothing mentions the local service, and localLook only says the mission has one' do
@@ -191,9 +201,16 @@ module BreakEscape
 
       assert_equal true, net['localLook']
       refute base_net.key?('localLook')
-      assert_equal base_net, net.except('localLook')
-      assert_equal base_scan, scan
-      text = JSON.generate([scan, net])
+      # `lookPaths` is the one thing added to a row: the mission's planted paths and service names, the same on
+      # every sign-in PC (so that the console lists the same on each), with no PC, finding, rule or password
+      paths = rows_of([scan, net]).map { |r| r['lookPaths'] }.uniq
+      assert_equal 1, paths.size
+      sent = JSON.generate(paths)
+      [ 'this_machine', 'desk_a', 'lab_pc', 'NOPASSWD', 'password', 'Users:' ].each { |word| refute_includes sent, word }
+      rest = without_look_paths(net)
+      assert_equal base_net, rest.except('localLook')
+      assert_equal base_scan, without_look_paths(scan)
+      text = JSON.generate([without_look_paths(scan), rest])
       SECRET_WORDS.each { |word| refute_includes text, word }
 
       rows = rows_of(net).index_by { |r| r['id'] }
@@ -244,9 +261,9 @@ module BreakEscape
 
     # --- looks --------------------------------------------------------------------------------
 
-    { 'sudo' => ['desk_a', [SUDO]], 'cron' => ['desk_a', [CRON]], 'perms' => ['desk_a', [PERMS]],
+    { 'sudo' => ['desk_a', [SUDO]], 'cron' => ['desk_a', [CRON]], 'perms' => ['desk_a', [CRON, PERMS]],
       'config' => ['lab_pc', [CONF]] }.each do |via, (pc, expected)|
-      test "the #{via} look alone finds its own mistake; a wrong look and a clean PC answer alike" do
+      test "the #{via} look alone finds what it shows (a job by its list or its script's rights); a wrong look and a clean PC answer alike" do
         build
         olu_in('desk_b')
         olu_in(pc)
@@ -297,6 +314,29 @@ module BreakEscape
       assert_not_found_like_unknown('desk_a', 'locked')
       b_logout('desk_a')
       assert_not_found_like_unknown('desk_a', 'signed out')
+    end
+
+    test 'a PC that is off answers as unknown to a look, a confirm and a use, and works again when it is on' do
+      @can_go_off = true
+      build
+      olu_in('desk_a')
+      take_card
+      assert_equal [SUDO, PERMS, CRON].sort, ids(look('desk_a'))
+      power = lambda do |off|
+        state = @game.reload.player_state.deep_dup
+        state['globalVariables'] = (state['globalVariables'] || {}).merge('desk_a_off' => off)
+        @game.update!(player_state: state)
+      end
+      power.call(true)
+      assert_not_found_like_unknown('desk_a', 'off')
+      before = ops_part
+      confirm(SUDO, pc: 'desk_a')
+      refute response.successful?, response.body
+      use(SUDO, pc: 'desk_a')
+      refute response.successful?, response.body
+      assert_equal before, ops_part
+      power.call(false)
+      assert_equal [SUDO, PERMS, CRON].sort, ids(look('desk_a'))
     end
 
     test 'a relay session is not enough to look' do

@@ -173,17 +173,63 @@ class ValidateLocalServicesTest < ActiveSupport::TestCase
   test 'the root_job and service_perms shapes pass' do
     {
       'root_job' => ['cron', { 'file' => '/etc/cron.d/x', 'job' => '* * * * * root /opt/x', 'script' => '/opt/x', 'mode' => '-rwxrwxrwx' }],
-      'service_perms' => ['perms', { 'service' => 'deskbook', 'path' => '/opt/x', 'acl' => 'Everyone: full' }]
+      'service_perms' => ['perms', { 'service' => 'deskbook', 'path' => 'C:\\Acme\\x.exe', 'acl' => 'Everyone: full' }]
     }.each do |family, (found_by, look)|
       s = data
       rule(s).merge!('family' => family, 'foundBy' => found_by, 'look' => look)
+      if family == 'service_perms'
+        pc(s)['system'] = 'windows'
+        settings(s)['look']['file'] = 'C:\\Acme\\acme.ini'
+      end
       assert_equal [], check_network_ops(s).grep(/ERROR|WARNING/), family
+    end
+  end
+
+  test 'a planted path must be a full one for its own system' do
+    job = { 'file' => '/etc/cron.d/x', 'job' => '* * * * * root /opt/x', 'script' => '/opt/x', 'mode' => '-rwxrwxrwx' }
+    ['C:/Acme/x.cmd', 'opt/x'].each do |script|
+      assert_issue('`look.script` must be a full path') do |s|
+        rule(s).merge!('family' => 'root_job', 'foundBy' => 'cron', 'look' => job.merge('script' => script))
+      end
+    end
+    assert_issue('`look.file` must be a full path') do |s|
+      rule(s).merge!('family' => 'root_job', 'foundBy' => 'cron', 'look' => job.merge('file' => 'etc/cron.d/x'))
+    end
+    assert_issue('`look.file` must be a full path') { |s| settings(s)['look']['file'] = 'C:/Acme/acme.ini' }
+  end
+
+  test 'a Windows job has no job file, so what its file says is not checked' do
+    s = data
+    rule(s).merge!('family' => 'root_job', 'foundBy' => 'cron',
+                   'look' => { 'file' => 'unused', 'job' => 'Daily 02:00', 'script' => 'C:\\Acme\\x.cmd', 'mode' => '-rwxrwxrwx' })
+    pc(s)['system'] = 'windows'
+    service(s)['weaknesses'] = service(s)['weaknesses'].first(1)
+    assert_equal([], check_network_ops(s).select { |line| line.include?('`look.') })
+  end
+
+  test 'tabs, line breaks and hidden characters in a look are refused' do
+    ["a\tb", "a\nb", "a\u00a0b", "a\u200bb"].each do |text|
+      assert_issue('`look.rule` has a tab, a line break or a hidden character') { |s| rule(s)['look']['rule'] = text }
+      assert_issue('`look.lines` has a tab, a line break or a hidden character') { |s| settings(s)['look']['lines'] = [text] }
+    end
+  end
+
+  test 'more planted paths of a kind than a console copies is an error' do
+    assert_issue('at most 24') do |s|
+      one = settings(s)
+      (1..7).each do |n|
+        copy = JSON.parse(JSON.generate(pc(s))).merge('id' => "spare_#{n}", 'host' => "SPARE-#{n}")
+        copy['services'].first['weaknesses'] = (1..4).map do |w|
+          one.merge('id' => "conf_#{w}", 'look' => one['look'].merge('file' => "/etc/acme/p#{n}#{w}.conf"))
+        end
+        s['rooms']['front_office']['objects'] << copy
+      end
     end
   end
 
   test 'a third PC with a way up is a warning, two are not' do
     s = data
-    add_way_up(s, 'fd_desk_03')
+    # The fixture has two already (the front desk and the back office)
     assert_equal [], check_network_ops(s).grep(/ERROR|WARNING/)
     add_way_up(s, 'fd_desk_04')
     assert(check_network_ops(s).any? { |line| line.include?('WARNING') && line.include?('3 PCs have a local way up') })

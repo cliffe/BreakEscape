@@ -327,6 +327,9 @@ export class MailComposer {
         if (isObject(opts.carryDraft)) {
             this.carriedFrom = isStr(opts.carriedFrom) ? opts.carriedFrom : null;
             this._carryOver(opts.carryDraft);
+            // The recipient may have changed: drop a page link this one is not offered. The same
+            // test as _pruneStaleDraft, which does not run here (a carry is not a restored draft).
+            if (this.link && !this.linkKitsForTarget().some((k) => k.id === this.link)) this.link = null;
         }
         this.render();
         this._startInk();

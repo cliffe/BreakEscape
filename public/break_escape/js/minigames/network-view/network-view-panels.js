@@ -57,6 +57,7 @@ import {
 import {
    
 } from './attack-words.js';
+import { SHAPES } from './cli-gen/local-look.js';
 
 /** The tag on a machine a landed email attachment took. */
 const PHISH_OPENED_TEXT = 'Opened from your email';
@@ -94,16 +95,16 @@ const DEVICE_ICON = '/break_escape/assets/objects/network_rack1.png';
 const SPRITE_NAME = /^[A-Za-z0-9_-]{1,60}$/;
 
 // "Look round" on a signed-in PC: the button, then four lines, always these four in this order.
-// Each is filled from the session's look entries with that `via` (textContent, never markup).
+// Each is filled from the session's look entries of that line's shapes, so one job can show on two (textContent, never markup).
 const LOOK_BUTTON_TEXT = 'Look round';
 const LOOKING_TEXT = 'Looking round...';
 const LOOK_HEADING = 'This machine';
 const said = (v) => (typeof v === 'string' ? v : '');
 const LOOK_LINES = Object.freeze([
-    { via: 'sudo', label: 'Admin rules for this account', none: 'none', value: (e) => said(e.rule) },
-    { via: 'cron', label: 'Timed jobs run as admin', none: 'none', value: (e) => said(e.job) },
-    { via: 'perms', label: 'Programs run as admin', none: 'none', value: (e) => [said(e.script) || said(e.path), said(e.mode) || said(e.acl)].filter(Boolean).join(' ') },
-    { via: 'config', label: 'Settings files', none: 'nothing to note', value: (e) => said(e.file) }
+    { via: 'sudo', label: 'Admin rules for this account', none: 'none, which is how it should be', value: (e) => said(e.rule) },
+    { via: 'cron', label: 'Timed jobs run as admin', none: 'set up properly, only admin can change the scripts they run', value: (e) => said(e.job) },
+    { via: 'perms', label: 'Programs run as admin', none: 'set up properly, only admin can change them', value: (e) => [said(e.script) || said(e.path), said(e.mode) || said(e.acl)].filter(Boolean).join(' ') },
+    { via: 'config', label: 'Settings files', none: 'set up properly, no password in them', value: (e) => said(e.file) }
 ]);
 
 /** The view's `looks` entry for a row: present only for a live PC session in a mission with the feature. */
@@ -620,7 +621,7 @@ export class PanelsRenderer {
             const entries = Array.isArray(look?.entries) ? look.entries : [];
             for (const p of li.querySelectorAll('[data-look-line]')) {
                 const line = LOOK_LINES.find(l => l.via === p.dataset.lookLine);
-                const values = entries.filter(e => e?.via === line.via).map(e => line.value(e)).filter(Boolean);
+                const values = entries.filter(e => SHAPES[line.via].includes(e?.shape)).map(e => line.value(e)).filter(Boolean);
                 p.textContent = `${line.label}: ${values.join('; ') || line.none}`;
             }
             for (const box of li.querySelectorAll('.network-finding-file')) {

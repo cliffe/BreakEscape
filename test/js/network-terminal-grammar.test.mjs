@@ -47,7 +47,7 @@ const hostRow = (id, extra = {}) => ({ id, kind: 'device', name: id, scanned: tr
 test('the module imports only the permitted modules and names no unsafe drawing', () => {
     const text = readFileSync(file, 'utf8');
     const imports = [...text.matchAll(/from\s+'([^']+)'/g)].map(m => m[1]).sort();
-    assert.deepEqual(imports, ['./attack-fit.js', './attack-order.js', './cli-gen/defaults.js', './ops-model.js', './realism/index.js', './terminal-addresses.js', './view-controls.js', './view-texts.js']);
+    assert.deepEqual(imports, ['./attack-fit.js', './attack-order.js', './cli-gen/defaults.js', './cli-gen/session-tools.js', './ops-model.js', './realism/index.js', './terminal-addresses.js', './view-controls.js', './view-texts.js']);
     assert.doesNotMatch(text, /\b(document|window|localStorage|fetch)\b|innerHTML|outerHTML|insertAdjacentHTML|\beval\b|new Function/);
 });
 
@@ -160,12 +160,14 @@ test('check and run give the same offers as confirm and use', () => {
     }
 });
 
-test('case and extra spaces are ignored; prefixes work when unique; exact beats a prefix', () => {
+test('case and extra spaces are ignored; a short verb is refused with a suggestion; a target prefix works when unique', () => {
     const view = viewOf('techniques');
     // web beside web01
     const offers = offersFor(view);
     sameOffer(p('  CHECK   WEB   ', view), offers.find(o => o.action === 'check' && o.ids.hostId === 'web'));
-    sameOffer(p('chec web01', view), offers.find(o => o.action === 'check' && o.ids.hostId === 'web01'));
+    // bash runs no short form of a command: our note names the one meant
+    assert.equal(msg(p('chec web01', view)), 'bash: chec: command not found');
+    assert.deepEqual(p('chec web01', view).after, ['Did you mean check? Game commands: help game']);
     sameOffer(p('check web01 w', view), offers.find(o => o.action === 'check' && o.ids.hostId === 'web01'));
     // f1 beside f10: exact first
     const f = viewOf('alias_out_of_order');
@@ -173,11 +175,12 @@ test('case and extra spaces are ignored; prefixes work when unique; exact beats 
     const aliasOf = (id) => G.modulesOf(f).find(m => m.findingId === id).alias;
     const c1 = fo.find(o => o.action === 'confirm' && aliasOf(o.ids.findingId) === 'f1');
     sameOffer(p('confirm f1', f), c1);
-    sameOffer(p('conf f1', f), c1);
+    assert.equal(msg(p('conf f1', f)), 'bash: conf: command not found');
     // f2 is the only unconfirmed beside f1; f is ambiguous
     assert.match(msg(p('confirm f', f)), /Could be: f1, f2|Could be: f2, f1/);
-    // ambiguous verb
-    assert.match(msg(p('s', f)), /^Could be: /);
+    // a short verb that fits several: all are named, none is run
+    assert.equal(msg(p('s', f)), 'bash: s: command not found');
+    assert.deepEqual(p('s', f).after, ['Did you mean sweep, scan, signin or show? Game commands: help game']);
 });
 
 test('the server\'s alias resolves even when findings arrive out of alias order, and the built id is never accepted', () => {
@@ -341,9 +344,13 @@ test('scanner form: notes, value flags, known flags, and the answers', () => {
     sameOffer(p('nmap -oN print02 print02', view), scan);
     // network targets
     const disc = viewOf('discovery_unswept');
-    const sw = G.parse('nmap -sV lab_net', offersFor(disc), disc, SHELL);
+    const sw = G.parse('nmap -sS lab_net', offersFor(disc), disc, SHELL);
     sameOffer(sw, offersFor(disc)[0]);
     assert.deepEqual(sw.notes, ['Versions are listed per host: nmap -sV <host>.']);
+    // -sV on a network: the range version scan (cli-gen/range-scan.js), nothing sent by the grammar
+    const ranged = G.parse('nmap -sV lab_net', offersFor(disc), disc, SHELL);
+    assert.equal(ranged.name, 'nmap.range');
+    assert.equal(ranged.args.networkId, 'lab_net');
     assert.deepEqual(G.parse('nmap -sn lab_net', offersFor(disc), disc, SHELL).notes, []);
     // -p on a network: still the sweep, with one note that it scans no ports
     const ported = G.parse('nmap -p 80 lab_net', offersFor(disc), disc, SHELL);
@@ -686,11 +693,12 @@ test('a short form of a move that ends the trip is refused at both prompts; whol
     for (const mode of [SHELL, MSF]) {
         for (const [line, verb] of [['un', 'unplug'], ['unplu', 'unplug'], ['ex', 'exit'], ['q', 'exit'], ['qui', 'exit']]) {
             const r = p(line, view, offers, mode);
-            // In the msf prompt `un` also fits unset and `ex` also fits exploit: several verbs answer Could be as before.
-            if (mode === MSF && (line === 'ex' || line === 'un')) { assert.match(msg(r), /^Could be: /); continue; }
+            // In the msf prompt `un` also fits unset: the framework's own command is the one suggested
+            if (mode === MSF && line === 'un') { assert.equal(msg(r), '[-] Unknown command: un. Did you mean unset? Run the help command for more details.'); continue; }
             if (mode === SHELL) {
                 assert.equal(msg(r), `bash: ${line}: command not found`, line);
-                assert.deepEqual(r.after, [`Did you mean ${verb}? Type help for the commands here.`], line);
+                const where = verb === 'unplug' ? 'Game commands: help game' : 'Type help for the commands here.';
+                assert.deepEqual(r.after, [`Did you mean ${verb}? ${where}`], line);
             } else if (verb === 'exit') {
                 assert.equal(msg(r), `[-] Unknown command: ${line}. Did you mean exit? Run the help command for more details.`, line);
             } else {
@@ -1131,6 +1139,137 @@ test('signin with nothing to sign in to says so in words, not by the command nam
     if (r.kind === 'message' && /nothing|Nothing/.test(msg(r))) assert.equal(msg(r), 'Nothing to sign in to here.');
     assert.equal(msg(p('signin nothere', { ...v, hosts: [], networks: [] })), 'Nothing to sign in to here.');
     assert.equal(msg(p('look nothere', viewOf('swept_hosts'))), 'look has nothing to work on here.');
+});
+
+// H1 (honest prompts): neither prompt runs a short command; the game's verbs work typed whole and are listed apart
+test('H1: a short command runs nothing at either prompt; the whole verb still works', () => {
+    const view = viewOf('swept_hosts');
+    const offers = offersFor(view);
+    const scanOffer = offers.find(o => o.action === 'scan');
+    assert.ok(scanOffer, 'a scan offer is present');
+    const host = scanOffer.ids.hostId;
+    const r = p(`sc ${host}`, view, offers);
+    assert.equal(msg(r), 'bash: sc: command not found');
+    assert.deepEqual(r.after, ['Did you mean scan? Game commands: help game']);
+    sameOffer(p(`scan ${host}`, view, offers), scanOffer);
+    const m = p('hos', view, offers, MSF);
+    assert.equal(msg(m), '[-] Unknown command: hos. Did you mean hosts? Run the help command for more details.');
+    assert.equal(p('hosts', view, offers, MSF).name, 'msf.hosts');
+    // a game verb typed whole works inside msfconsole too
+    sameOffer(p(`scan ${host}`, view, offers, MSF), scanOffer);
+    // msfc is not msfconsole
+    assert.equal(msg(p('msfc', view, offers)), 'bash: msfc: command not found');
+    assert.deepEqual(p('msfc', view, offers).after, ['Did you mean msfconsole? Type help for the commands here.']);
+});
+
+test('H1: help takes a topic by its start, as bash does, when only one fits', () => {
+    const view = viewOf('techniques');
+    for (const mode of [SHELL, MSF]) {
+        for (const [line, verb] of [['help sc', 'scan'], ['help nm', 'nmap']]) {
+            const r = p(line, view, offersFor(view), mode);
+            assert.deepEqual([r.kind, r.name, r.args?.verb], ['local', 'help', verb], line);
+        }
+        assert.equal(p('help s', view, offersFor(view), mode).kind, 'message');
+    }
+});
+
+test('H1: help says vulnerability, not weakness', () => {
+    for (const mode of [SHELL, MSF]) {
+        const all = [null, 'check'].flatMap(v => G.helpFor(v, mode)).join('\n');
+        assert.doesNotMatch(all, /weakness/i);
+        assert.match(all, /vulnerabilit/);
+    }
+});
+
+test('H1: help lists the game verbs under Game Commands, and help game lists only them', () => {
+    const shell = G.helpFor(null, SHELL);
+    const at = shell.findIndex(l => l.startsWith('Game Commands'));
+    assert.ok(at > 0, 'the shell help has a Game Commands heading');
+    const before = shell.slice(1, at).map(l => l.split(/[ :]/)[0]);
+    assert.deepEqual(before, ['nmap', 'msfconsole', 'whoami', 'pwd', 'ps', 'ip', 'help', 'clear', 'exit']);
+    const after = shell.slice(at + 1).map(l => l.split(/[ :]/)[0]);
+    for (const v of ['sweep', 'scan', 'check', 'confirm', 'signin', 'open', 'look', 'unplug', 'use', 'show', 'panels']) assert.ok(after.includes(v), v);
+    assert.deepEqual(G.helpFor('game', SHELL), shell.slice(at));
+    const game = G.helpFor('game', MSF);
+    assert.equal(game[0], shell[at]);
+    assert.deepEqual(game.slice(1).map(l => l.split(/[ :]/)[0]), ['sweep', 'scan', 'confirm', 'signin', 'open', 'look', 'unplug', 'desktop', 'panels']);
+    const view = viewOf('techniques');
+    for (const mode of [SHELL, MSF]) {
+        const r = p('help game', view, offersFor(view), mode);
+        assert.equal(r.kind, 'local');
+        assert.deepEqual(r.args, { verb: 'game' });
+    }
+    assert.ok(G.complete('help ga', offersFor(view), view, SHELL).matches.includes('game'));
+});
+
+test('H1: exit at msf with a session open asks for exit -y; exit -y leaves with a note; no session, exit leaves', () => {
+    const held = viewOf('technique_session');
+    assert.equal(G.numberedSessions(held).length, 1);
+    const offers = offersFor(held);
+    for (const line of ['exit', 'quit']) {
+        const r = p(line, held, offers, MSF);
+        assert.equal(msg(r), '[-] You have active sessions open, to exit anyway type "exit -y"');
+        assert.equal(r.mode, undefined, 'the prompt stays msf');
+    }
+    for (const line of ['exit -y', 'quit -y']) {
+        const r = p(line, held, offers, MSF);
+        assert.equal(r.kind, 'local');
+        assert.equal(r.name, 'exit');
+        assert.equal(r.mode.prompt, 'shell');
+        assert.deepEqual(r.before.map(b => b.notes), [['(here your sessions stay open after exit -y: msfconsole lists them again)']]);
+    }
+    // nothing open: exit leaves at once, with no note
+    const none = viewOf('techniques');
+    const r = p('exit', none, offersFor(none), MSF);
+    assert.equal(r.name, 'exit');
+    assert.equal(r.notes, undefined);
+    assert.equal(r.before, undefined);
+    // at the shell prompt exit is bash's and needs no -y
+    assert.equal(p('exit', held, offers, SHELL).name, 'exit');
+});
+
+test('H1: the box at $ has whoami, pwd, ps and ip, agreeing with the address and ARP entry the game gives it', async () => {
+    const view = build([hostRow('h1', { address: '10.20.30.40' })], { block: { range: '10.20.30.0/24' } });
+    view.network.range = '10.20.30.0/24';
+    const own = G.playerWord(view);
+    assert.match(own, /^10\.20\.30\.\d+$/);
+    const out = (line) => { const r = p(line, view, []); assert.equal(r.kind, 'message', line); return r.lines; };
+    assert.deepEqual(out('whoami'), ['agent']);
+    assert.deepEqual(out('pwd'), ['/home/agent']);
+    assert.deepEqual(out('whoami extra'), ["whoami: extra operand 'extra'", "Try 'whoami --help' for more information."]);
+    const P = await import(pathToFileURL(join(dir, 'cli-gen/pivot.js')));
+    const mac = P.arpNeighbours(view.hosts[0], view, null, []).find(n => n.address === own).mac;
+    const a = out('ip a');
+    assert.equal(a[0], '1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN');
+    assert.ok(a.includes(`    link/ether ${mac} brd ff:ff:ff:ff:ff:ff`));
+    assert.ok(a.includes(`    inet ${own}/24 brd 10.20.30.255 scope global eth0`));
+    assert.deepEqual(out('ip route').map(l => l.trimEnd()), ['default via 10.20.30.1 dev eth0', `10.20.30.0/24 dev eth0 proto kernel scope link src ${own}`]);
+    assert.match(out('ps')[0], /^ +PID TTY +TIME CMD$/);
+    assert.ok(out('ps').some(l => / bash$/.test(l)));
+    assert.match(out('ps aux')[0], /^USER +PID %CPU/);
+    for (const word of ['whoami', 'pwd', 'ps', 'ip']) assert.ok(G.complete(word.slice(0, -1), [], view, SHELL).matches.concat(G.complete(word.slice(0, -1), [], view, SHELL).completed.trim()).includes(word), word);
+});
+
+test('H1: the box on a Wi-Fi view names its card wlan0, as the read-in-clear module does', () => {
+    const view = { ...build([hostRow('h1', { address: '10.20.30.40' })], { block: { range: '10.20.30.0/24' } }), via: 'wifi' };
+    view.network.range = '10.20.30.0/24';
+    const out = (line) => p(line, view, []).lines.join('\n');
+    assert.match(out('ip a'), /^2: wlan0:/m);
+    assert.match(out('ip route'), /dev wlan0/);
+    assert.doesNotMatch(out('ip a') + out('ip route'), /eth0/);
+});
+
+test('H1: nmap reads 010 as ten and /32 as the one machine, as the real tool does', () => {
+    const view = build([hostRow('h1', { address: '10.20.30.40', scanned: false, services: [] })], { block: { range: '10.20.30.0/24' } });
+    const offers = offersFor(view);
+    const plain = p('nmap 10.20.30.40', view, offers);
+    assert.equal(plain.kind, 'offer', JSON.stringify(plain));
+    for (const word of ['010.020.030.040', '10.20.30.40/32', '010.20.30.40/32']) {
+        assert.deepEqual(p(`nmap ${word}`, view, offers).offer, plain.offer, word);
+    }
+    assert.deepEqual(p('nmap -sn 010.20.30.0/24', view, offers), p('nmap -sn 10.20.30.0/24', view, offers));
+    // an address with nobody on it is still nobody
+    assert.equal(p('nmap 010.20.30.99/32', view, offers).args.kind, 'nohost');
 });
 
 test('check with an address before anything is scanned says to scan it first', () => {

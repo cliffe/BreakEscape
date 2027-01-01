@@ -77,11 +77,13 @@ test('after a look: four lines in the spec order, filled by via, all styled alik
     assert.equal(button().disabled, false);
 });
 
-test('after a look on a clean PC: none, none, none, nothing to note, and no other message', () => {
+test('after a look on a clean PC: each line says why it is fine, and no other message', () => {
     draw(viewWith({ looks: done() }));
     assert.deepEqual(lines().map(p => p.textContent), [
-        'Admin rules for this account: none', 'Timed jobs run as admin: none',
-        'Programs run as admin: none', 'Settings files: nothing to note'
+        'Admin rules for this account: none, which is how it should be',
+        'Timed jobs run as admin: set up properly, only admin can change the scripts they run',
+        'Programs run as admin: set up properly, only admin can change them',
+        'Settings files: set up properly, no password in them'
     ]);
     assert.equal(li().querySelector('.network-findings'), null);
     assert.ok(!/nothing found/i.test(li().textContent));
@@ -115,9 +117,19 @@ test('a settings-file find shows its lines and has no Test or Run', () => {
     assert.equal(li().closest('.nv-panel').querySelector('[data-action="use"]'), null);
 });
 
+test('a job mistake shows its job on the timed jobs line and its script and rights on the programs line', () => {
+    const job = { shape: 'root_job', job: '* * * * * root /opt/desk/tidy.sh', script: '/opt/desk/tidy.sh', mode: '-rwxrwxrwx root root' };
+    for (const via of ['cron', 'perms']) {
+        draw(viewWith({ looks: done([{ via, ...job }]) }));
+        assert.equal(lines()[1].textContent, `Timed jobs run as admin: ${job.job}`, via);
+        assert.equal(lines()[2].textContent, `Programs run as admin: ${job.script} ${job.mode}`, via);
+        assert.equal(lines()[0].textContent, 'Admin rules for this account: none, which is how it should be', via);
+    }
+});
+
 test('hostile text in every field stays text', () => {
-    const entries = ['sudo', 'cron', 'perms', 'config'].map(via => ({ via, shape: HOSTILE, rule: HOSTILE, job: HOSTILE,
-        script: HOSTILE, path: HOSTILE, mode: HOSTILE, acl: HOSTILE, file: HOSTILE }));
+    const entries = [['sudo', 'sudo_rule'], ['cron', 'root_job'], ['config', 'settings']].map(([via, shape]) => ({ via, shape,
+        rule: HOSTILE, job: HOSTILE, script: HOSTILE, path: HOSTILE, mode: HOSTILE, acl: HOSTILE, file: HOSTILE }));
     const bad = finding({ alias: HOSTILE, id: HOSTILE, summary: HOSTILE, service: HOSTILE, class: HOSTILE, severity: HOSTILE,
         needs: [{ kind: 'session', label: HOSTILE, met: false }] });
     const file = finding({ alias: 'f8', id: 'f8', status: 'confirmed', lines: [HOSTILE, HOSTILE] });

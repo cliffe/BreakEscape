@@ -31,7 +31,8 @@ test('run NAME=value: known and unknown options are as they were afterwards', ()
         assert.deepEqual(state(t), was);
         assert.equal(t.calls[0][2]?.opts?.USERNAME, 'bob', 'the send carries the option');
         t.enter(verb);
-        assert.equal(t.calls[1].length, 2, 'a plain run carries no one-off options');
+        // (the third argument is the console's own mode, with `enters` for the session it will land in)
+        assert.equal(t.calls[1][2]?.opts?.USERNAME, undefined, 'a plain run carries no one-off options');
     }
 });
 

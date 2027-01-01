@@ -1,0 +1,13 @@
+{
+  "key": "a829a98dbd2f2ec7a0cc9146e55a4582",
+  "npc": "v_grace",
+  "text": "You just shot him. You actually shot him.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:10:58Z"
+}

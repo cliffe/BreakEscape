@@ -534,6 +534,8 @@ export function preload() {
     window.queueDoorStyleLoads?.(this);
 
     // Load hand frames for HUD interaction mode toggle (15 frames: open hand → fist → punch → back)
+    // The map's lightning sheet, drawn over a compromised machine in the room (compromise-marks.js)
+    this.load.spritesheet('compromise_bolts', 'icons/compromise-bolts.png', { frameWidth: 32, frameHeight: 32 });
     this.load.spritesheet('hand_frames', 'icons/hand_frames.png', {
         frameWidth: 32,
         frameHeight: 32
@@ -758,6 +760,10 @@ export function preload() {
     this.load.image('lw_chair_w1', 'objects/lw_chair_w1.png');
     this.load.image('lw_chair_e1', 'objects/lw_chair_e1.png');
     this.load.image('lw_fire_door_propped1', 'objects/lw_fire_door_propped1.png');
+    // Innsmouth's back-stairs fire door: barred, wedged open, barred with a towel along the bottom
+    this.load.image('eh_fire_door_shut1', 'objects/eh_fire_door_shut1.png');
+    this.load.image('eh_fire_door_ajar1', 'objects/eh_fire_door_ajar1.png');
+    this.load.image('eh_fire_door_towel1', 'objects/eh_fire_door_towel1.png');
     this.load.image('lw_delivery_hatch1', 'objects/lw_delivery_hatch1.png');
     this.load.image('usb_badusb_flat', 'objects/usb_badusb_flat.png');
     this.load.image('usb_storage_swivel', 'objects/usb_storage_swivel.png');
@@ -1377,6 +1383,10 @@ export function preload() {
     this.load.image('lecture_ledge1', 'objects/lecture_ledge1.png');
     this.load.image('lecture_ledge2', 'objects/lecture_ledge2.png');
     this.load.image('alarm_panel2', 'objects/alarm_panel2.png');
+    this.load.image('alarm_panel2_off', 'objects/alarm_panel2_off.png');
+    // Lodge favours (Wrona): the sea steps door's storm bar, in its brackets and leaning on the wall
+    this.load.image('lodge_storm_bar_shut', 'objects/lodge_storm_bar_shut.png');
+    this.load.image('lodge_storm_bar_open', 'objects/lodge_storm_bar_open.png');
     this.load.image('pegboard_tools1', 'objects/pegboard_tools1.png');
     this.load.image('lectern1', 'objects/lectern1.png');
     this.load.image('book_trolley1', 'objects/book_trolley1.png');

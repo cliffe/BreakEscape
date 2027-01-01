@@ -4,7 +4,7 @@
  * Everything here is off unless the view carries `localLook: true`.
  */
 import { offers as viewOffers, runAttack, sessionLive } from './view-controls.js';
-import { findFinding, parseUseTarget, isWrongPick, hintMode } from './ops-model.js';
+import { findFinding, parseUseTarget, isWrongPick, hintMode, pendingKey } from './ops-model.js';
 import { allHeldTried } from './hail-mary.js';
 import { recordSent, recordResult, appendLine } from './terminal-format.js';
 import { VIAS } from './cli-gen/local-look.js';
@@ -127,7 +127,8 @@ export const isLocalOffer = (view, offer) => (offer?.action === 'confirm' || off
 /** The scene's offers, with a Check and an attack for each local finding (`view` is already `withLocal`). */
 export function addLocalOffers(view, offers) {
     if (!lookOn(view)) return offers;
-    const key = (o) => `${o.action}|${o.target}`;
+    // A use target is { card, finding }: pendingKey reads it, so each card on each finding keeps its own offer
+    const key = (o) => pendingKey(o.action, o.target);
     const map = new Map(list(offers).map(o => [key(o), o]));
     const mine = [];
     let made = [];
@@ -229,7 +230,7 @@ export function performLocal(offer, echo, ctx) {
 }
 
 /**
- * Post a look: `{ ok, added, keyringChanged? }`, `added` when it put a finding on the list that was not there,
+ * Post a look: `{ ok, added, before?, keyringChanged? }`, `before` the vias already looked at when it answered, `added` when it put a finding on the list that was not there,
  * `gone` on a 404. Any other failed post changes nothing, so the next look sends it again.
  */
 export async function postLook(row, via) {
@@ -245,10 +246,11 @@ export async function postLook(row, via) {
     const known = new Set(localFindingsOf(row).map(f => f.id));
     const added = list(body.findings).some(f => typeof f?.id === 'string' && !known.has(f.id));
     const looked = list(body.looked).length ? body.looked : via;
+    const before = lookedOf(row);
     learn(row.id, { findings: body.findings, looked });
     // The map reads the looks done from pcSessions
     window.pcSessions?.noteLooked?.(row.id, looked);
     const keyringChanged = body.keyringChanged === true;
     if (keyringChanged) refreshKeyring();
-    return { ok: true, added, keyringChanged };
+    return { ok: true, added, before, keyringChanged };
 }
