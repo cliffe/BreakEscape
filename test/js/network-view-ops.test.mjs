@@ -706,7 +706,7 @@ test('S2: confirm settles a real finding with its needs, and a decoy with its re
     assert.deepEqual(calls.filter(c => c[0] === 'confirm'), [['confirm', 'jack_a', { findingId: 'print01.web.factory_login' }]]);
     assert.equal(confirmBtn('f1'), null, 'no Confirm once settled');
     const needs = [...document.querySelectorAll('[data-finding="f1"] .network-need')];
-    assert.deepEqual(needs.map(n => [n.dataset.met, n.textContent.replace(/^\S+\s/, '')]), [['false', 'You need the printer manual first.'], ['true', 'Admin login: yes']]);
+    assert.deepEqual(needs.map(n => [n.dataset.met, n.textContent.replace(/^\S+\s/, '')]), [['false', 'You need the printer manual first.'], ['true', 'You have the admin login.']]);
     assert.match(needs[0].textContent, /\u2717/); assert.match(needs[1].textContent, /\u2713/);
     assert.match(q('[data-finding="f1"]').textContent, /Fixed/);
     assert.deepEqual(named('network_finding_confirmed'), [{ findingId: 'print01.web.factory_login', status: 'confirmed' }]);

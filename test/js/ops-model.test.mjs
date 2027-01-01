@@ -140,7 +140,15 @@ test('findings: needs, Fixed, false reason and the offers', () => {
     assert.match(M.refusalLine({ success: false, reason: 'need_unmet', need: { kind: 'session', label: 'DC-01' } }),
         /^You need a session on DC-01 first\./);
     assert.equal(M.needLine({ kind: 'global', label: '', met: false }), 'You need something else first.');
-    assert.equal(M.needLine({ label: 'A manual', met: true }), 'A manual: yes');
+    // a met need is a sentence too, for each kind the server sends
+    assert.equal(M.needLine({ label: 'A manual', met: true }), 'You have a manual.');
+    assert.equal(M.needLine({ kind: 'session', label: 'FRONTDESK-PC', met: true }), 'You have a session on FRONTDESK-PC.');
+    assert.equal(M.needLine({ kind: 'session', label: 'DC-01', met: true, level: 'admin' }), 'You have an administrator session on DC-01.');
+    assert.equal(M.needLine({ kind: 'item', label: 'Printer manual', met: true }), 'You have the printer manual.');
+    assert.equal(M.needLine({ kind: 'itemType', label: 'VPN key', met: true }), 'You have the VPN key.');
+    assert.equal(M.needLine({ kind: 'credential', label: "Sam's password", met: true }), "You have Sam's password.");
+    assert.equal(M.needLine({ kind: 'global', label: 'A lab pass', met: true }), 'You have a lab pass.');
+    assert.equal(M.needLine({ kind: 'session', label: '', met: true }), '');
     assert.deepEqual(M.findingNeeds({ status: 'unconfirmed', needs: [{ label: 'x', met: true }] }), []);
     assert.deepEqual(M.findingNeeds({ status: 'confirmed', needs: [{ kind: 'item', label: 'x', met: true }] }), [{ kind: 'item', label: 'x', met: true }]);
     assert.equal(M.isFixed({ status: 'confirmed', fixed: true }), true);

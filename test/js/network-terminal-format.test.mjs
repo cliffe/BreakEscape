@@ -295,9 +295,6 @@ test('show: a settled finding shows its needs, the fixed mark and its reason', (
     const t = flat(all);
     assert.ok(t.includes('Fixed'));
     assert.ok(t.includes(OM.falseReason(OM.findFinding(states, 'f3').finding)));
-    // a need's yes or no is its own span
-    const needLines = all.filter(l => l.some(s => s.text === 'yes' || s.text === 'no'));
-    for (const l of needLines) assert.ok(l.some(s => s.text === 'yes' || s.text === 'no'));
     assert.ok(all.some(l => l.some(s => s.text === 'Fixed')), 'Fixed is its own span');
     assert.ok(all.some(l => l.some(s => s.text === OM.statusWord('confirmed'))), 'a status word is its own span');
     assert.ok(all.some(l => l.some(s => s.text === OM.falseReason(OM.findFinding(states, 'f3').finding))), 'the reason is its own span');

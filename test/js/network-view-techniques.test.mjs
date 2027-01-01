@@ -501,6 +501,10 @@ test('a finding that gave a session names the machine and the Open button that u
     await open();
     assert.ok(q('[data-host-id="print01"] [data-action="open"]'));
     assert.equal(line(), "Factory defaults page worked. You're now signed in to Desk PC as Sam. Press Open (Sam) on its row.");
+    // once it has worked, a need that held is not left under it as a line of its own
+    setup(ENTRY({}, { ...pc, session, findings: [{ ...worked, needs: [{ kind: 'session', label: 'Desk PC', met: true }] }] }));
+    await open();
+    assert.equal(document.querySelectorAll('[data-finding="f1"] .network-need').length, 0);
     // a session the player signed in to with a password is not put down to the technique
     setup(ENTRY({}, { ...pc, session: { npcId: 'sam', displayName: 'Sam' } }));
     await open();

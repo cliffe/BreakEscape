@@ -342,7 +342,7 @@ function confirmResult(offer, answer, view) {
         return lines;
     }
     const lines = [lineOf(span('[+]', 'ok'), span(` ${target(aim)} - ${alias} is real.`)), note(CHECK_NOTE_TEXT)];
-    for (const need of findingNeeds(f)) lines.push([span(`  ${needLine(need)}`, need.met ? 'ok' : 'bad')]);
+    for (const need of findingNeeds(f)) if (needLine(need)) lines.push([span(`  ${needLine(need)}`, need.met ? 'ok' : 'bad')]);
     if (isFixed(f)) lines.push([span(`  ${FIXED_TEXT}`, 'note')]);
     return lines;
 }

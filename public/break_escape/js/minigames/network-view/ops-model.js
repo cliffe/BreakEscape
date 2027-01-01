@@ -247,14 +247,27 @@ function unmetSentence(need) {
     if (need?.kind === 'session') {
         return `You need ${need.level === 'admin' ? 'an administrator' : 'a'} session on ${label} first.`;
     }
-    if (/^\S+['\u2019]s\s/.test(label)) return `You need ${label} first.`;
-    const name = /^[A-Z](?![A-Z0-9])/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
-    return `You need ${/^(a|an|the)\s/.test(name) ? '' : 'the '}${name} first.`;
+    return `You need ${theThing(label)} first.`;
 }
 
-/** A need's line text: "<label>: yes" when met, else a sentence saying it is needed. */
+/** A need's label as it reads inside a sentence: "the printer manual", "a lab pass", "Sam's notebook". */
+function theThing(label) {
+    if (/^\S+['\u2019]s\s/.test(label)) return label;
+    const name = /^[A-Z](?![A-Z0-9])/.test(label) ? label[0].toLowerCase() + label.slice(1) : label;
+    return `${/^(a|an|the)\s/.test(name) ? '' : 'the '}${name}`;
+}
+
+/** The sentence for a need that already holds; '' with nothing to name. */
+function metSentence(need) {
+    const label = String(need?.label ?? '').trim();
+    if (!label) return '';
+    if (need.kind === 'session') return `You have ${need.level === 'admin' ? 'an administrator' : 'a'} session on ${label}.`;
+    return `You have ${theThing(label)}.`;
+}
+
+/** A need's line: a sentence saying it is held, or that it is needed. */
 export function needLine(need) {
-    return need?.met === true ? `${String(need?.label ?? '')}: yes` : unmetSentence(need);
+    return need?.met === true ? metSentence(need) : unmetSentence(need);
 }
 
 /** The needs of a confirmed finding, each `{ kind, label, met }` (`level: 'admin'` kept); none for any other status. */

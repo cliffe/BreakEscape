@@ -14,7 +14,7 @@
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, accessTag, isTechniqueSession,
-    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines
+    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines, workedOn
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
@@ -289,29 +289,24 @@ function tableLines(head, rows, indent = '') {
 // Finding and service layouts
 // ---------------------------------------------------------------------------------------------
 
-/** One need as spans: a met one is its mark, label and a yes of its own; an unmet one its mark and sentence. */
+/** One need as spans: its mark, then the sentence Panels show for it. */
 function needSpans(need) {
-    if (!need.met) return [span(needMark(need), 'bad'), span(' '), span(needLine(need))];
-    const tail = needLine(need).slice(String(need.label).length);
-    return [
-        span(needMark(need), 'ok'), span(' '),
-        span(String(need.label)), span(tail.slice(0, -'yes'.length)), span('yes', 'ok')
-    ];
+    return [span(needMark(need), need.met ? 'ok' : 'bad'), span(' '), span(needLine(need), need.met ? 'ok' : undefined)];
 }
 
 /** The detail of a settled finding: the summary, its needs and the reason it is false. */
-export function findingDetail(f, indent = '      ') {
+export function findingDetail(f, indent = '      ', worked = false) {
     const out = [];
     const summary = findingSummary(f);
     if (summary) out.push([span(indent), span(summary)]);
-    for (const need of findingNeeds(f)) out.push([span(indent), ...needSpans(need)]);
+    for (const need of findingNeeds(f)) if (needLine(need) && !(need.met && worked)) out.push([span(indent), ...needSpans(need)]);
     const why = falseReason(f);
     if (why) out.push([span(indent), span(why, 'note')]);
     return out;
 }
 
 /** The findings list of one service: a line per finding (alias, class unless hidden, severity, status), then its detail. */
-export function findingList(row, serviceName, indent = '    ', keep = () => true, view = null, shown = null) {
+export function findingList(row, serviceName, indent = '    ', keep = () => true, view = null, shown = null, workedBy = null) {
     const out = [];
     for (const f of rowFindings(row, serviceName).filter(x => keep(x))) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
@@ -321,18 +316,18 @@ export function findingList(row, serviceName, indent = '    ', keep = () => true
             span(statusWord(status), status === 'confirmed' ? 'ok' : (status === 'false' ? 'bad' : undefined)),
             isFixed(f) ? span(FIXED_TEXT, 'note') : null
         ])]);
-        out.push(...findingDetail(f, `${indent}  `));
+        out.push(...findingDetail(f, `${indent}  `, !!workedOn(view, f, workedBy)));
     }
     return out;
 }
 
 /** The service table of a scanned host, with each service's findings (those `keep` takes) under the table. */
-function serviceLines(row, keep = () => true, view = null, shown = null) {
+function serviceLines(row, keep = () => true, view = null, shown = null, workedBy = null) {
     const services = rowServices(row);
     if (!services.length) return [];
     const out = [[span(`  ${str(row.host || row.name || row.id)}`, 'head')]];
     out.push(...tableLines(SERVICE_HEAD, services.map(s => [s.label, str(s.port ?? ''), s.product, s.version]), '    '));
-    for (const s of services) out.push(...findingList(row, s.name, '    ', keep, view, shown));
+    for (const s of services) out.push(...findingList(row, s.name, '    ', keep, view, shown, workedBy));
     return out;
 }
 
@@ -392,7 +387,7 @@ function rowLines(rows, down, kinds) {
         if (down || isHostRow(run[0])) {
             const withAddress = !down && run.some(r => str(r.address ?? '') !== '');
             out.push(...tableLines(withAddress ? HOST_ADDR_HEAD : HOST_HEAD, run.map(r => hostCells(r, down, withAddress)), '  '));
-            for (const r of run) if (!down) out.push(...serviceLines(r, undefined, kinds.view, kinds.shown));
+            for (const r of run) if (!down) out.push(...serviceLines(r, undefined, kinds.view, kinds.shown, kinds.workedBy));
         } else {
             out.push(...tableLines(RESOURCE_HEAD, run.map(r => resourceCells(r, kinds.labels)), '  '));
         }
@@ -450,7 +445,7 @@ function techniqueLines(view, scene) {
 export function formatListing(view, scene = {}) {
     const v = isObj(view) ? view : {};
     const s = isObj(scene) ? scene : {};
-    const kinds = { groups: s.groups || KIND_GROUPS, labels: s.labels || KIND_LABELS, view: v, shown: s.kindShown };
+    const kinds = { groups: s.groups || KIND_GROUPS, labels: s.labels || KIND_LABELS, view: v, shown: s.kindShown, workedBy: s.workedBy };
     const out = [];
     if (s.status) out.push(note(s.status));
     if (s.message) out.push(note(s.message));

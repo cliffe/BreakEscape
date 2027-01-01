@@ -576,7 +576,8 @@ export class PanelsRenderer {
             const { busy, text } = this.controlText('confirm', f.id);
             body += `<button type="button" class="minigame-button network-row-action network-confirm" data-action="confirm"${busy ? ' disabled' : ''}>${text}</button>`;
         }
-        const needs = findingNeeds(f);
+        // Once it has worked, a need that held is history: the worked line says what was gained
+        const needs = findingNeeds(f).filter(n => needLine(n) && !(n.met && workedOn(this.view, f, this.scene?.workedBy)));
         if (needs.length) {
             body += `<ul class="network-finding-needs" aria-label="${NEEDS_HEADING}">${needs.map(n => `<li class="network-need network-need-${n.met ? 'met' : 'unmet'}" data-met="${n.met ? 'true' : 'false'}"><span class="network-need-mark" aria-hidden="true">${needMark(n)}</span> <span class="network-need-text">${escapeHtml(needLine(n))}</span></li>`).join('')}</ul>`;
         }
