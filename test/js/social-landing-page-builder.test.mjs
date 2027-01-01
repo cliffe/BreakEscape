@@ -160,6 +160,20 @@ test('the preview row opens and folds the preview', () => {
     assert.equal(s.container.querySelector('.lpb-preview-open'), null);
 });
 
+test('Score and Attach fold an open preview, so the choices they report into are on screen', () => {
+    setGlobals();
+    const s = open();
+    buildAttempt(s, ATTEMPT2);
+    const t = s.container.querySelector('.lpb-preview-toggle');
+    for (const focus of ['score', 'attach']) {
+        click(t);
+        assert.equal(t.textContent, 'Hide preview');
+        pickChip(s, focus);
+        assert.deepEqual([t.textContent, t.getAttribute('aria-expanded')], ['Show preview', 'false'], focus);
+        assert.equal(s.container.querySelector('.lpb-preview-open'), null, focus);
+    }
+});
+
 test('backstop: a target outside the page map refuses and still closes', () => {
     setGlobals();
     const s = open({ targetId: 'pierce' });
