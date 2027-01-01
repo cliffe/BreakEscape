@@ -152,7 +152,7 @@ end
   "lighting": { "enabled": true, "defaultMode": "on" },
   "colorGrade": {"saturation": -0.25, "contrast": 0.06},
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
-<%# Laptop slice (LAPTOP_PATTERN.md): the same four cards as eh02 and eh03. Bell's laptop can also be opened over the ship's Wi-Fi. The camp and the city have none. %>
+<%# Laptop slice (LAPTOP_PATTERN.md): the same four cards as eh02 and eh03. Bell's laptop can also be opened over the ship's Wi-Fi. The camp has its own open Wi-Fi in the square; the city has none. %>
   "techniqueHints": "ask",
   "unlimitedTries": true,
   "techniqueFamilies": {
@@ -184,7 +184,20 @@ end
       "sentence": "Uses the name of someone in charge, so people do what you ask without checking." }
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
-  "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
+  "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } },
+                "camp_wifi": { "name": "Island Camp", "discovery": "scan", "wifi": { "ssid": "Island Camp" } } },
+<%# The island station's open share: its last three logs (atmosphere) and the survey plot Marcus's laptop synced, a second way to r_bell_mark. Never needed to finish; says nothing about guilt. %>
+  "resources": { "station_share": { "kind": "file_share", "name": "STATION", "host": "camp-station", "network": "camp_wifi", "contents": [
+    { "type": "text_file", "id": "station_log_1", "name": "log_0311.txt", "takeable": false, "readable": true, "observations": "The station's log, first of the last three.",
+      "text": "Third night of the hum. It comes up through the floor at the same hour each night. The instruments read nothing. The sea stays flat, flat as poured oil. No birds since Monday. Supply ship due Thursday. I've stopped sleeping in the hut." },
+    { "type": "text_file", "id": "station_log_2", "name": "log_0312.txt", "takeable": false, "readable": true, "observations": "The second of the last three.",
+      "text": "The water went down tonight, all of it, all at once. Stone came up out of the basin: steps, and walls at angles I can't draw. Nothing on the chart. The first step is as high as my waist. I don't believe people cut them." },
+    { "type": "text_file", "id": "station_log_3", "name": "log_0313.txt", "takeable": false, "readable": true, "observations": "The last one.",
+      "text": "There's a door at the top of the steps. It's taller than the mast. Tonight I heard it move, a long slow grinding. I'm taking the boat at first light. If you read this, don't go up the steps." },
+    { "type": "text_file", "id": "station_survey_plot", "name": "survey_plot_MBELL.txt", "takeable": true, "readable": true, "observations": "A survey plot the Skerry's laptop synced to the camp.",
+      "revealsFacts": ["r_bell_mark"],
+      "text": "Survey plot, M. Bell. Received from the survey laptop's sync, 02:14. Sent by the laptop, not by hand." }
+  ] } },
   "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "Something in the camp may teach you." },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
@@ -230,7 +243,7 @@ v_ap_console = {
       'knownClients' => [{ 'npcId' => 'bell', 'label' => 'Laptop (M. Bell)' }, { 'npcId' => 'brooks', 'label' => 'Phone (A. Brooks)' },
                          { 'npcId' => 'solheim', 'label' => 'Phone (I. Solheim)' }, { 'npcId' => 'ito', 'label' => 'Handset (J. Ito)' }] },
     { 'ssid' => 'Island Camp', 'security' => 'open', 'signal' => 1, 'clients' => 1, 'inScope' => false,
-      'refusal' => "Out of scope. That is the island camp's network, not the Orme's. Leave it alone." }
+      'refusal' => "Out of scope for this box. That is the island camp's own network, and it's open: join it from the square." }
   ],
   'apPortal' => { 'templates' => [
     { 'id' => 'crew_signin', 'label' => 'Crew sign-in page', 'setGlobals' => { 'r_ap_portal_signin' => true },
@@ -1059,6 +1072,29 @@ v_ito_tablet_lock = {
       ] }
   ]
 }
+# The camp's mast logger, on the camp's open Wi-Fi: no screen, so the network is the only way in. Account-only, like
+# the tablet; the logger is extra, never needed to finish, and no link leads on from it.
+v_mast_logger_password = SecureRandom.hex(8)
+v_mast_logger_lock = {
+  'lockType' => 'login', 'access' => { 'roles' => ['mast_logger'] }, 'policy' => 'laptop_target', 'network' => 'camp_wifi',
+  'host' => 'camp-mast-logger',
+  'services' => [
+    { 'name' => 'admin', 'label' => 'Logger admin page', 'port' => 80, 'product' => 'Saltmarsh MastLog', 'version' => '2.0',
+      'weaknesses' => [
+        { 'id' => 'maker_login', 'class' => 'default_creds', 'family' => 'maker_account', 'severity' => 'high',
+          'summary' => 'The admin page still takes the sign-in the logger came with from its maker.',
+          'grants' => { 'session' => { 'account' => 'mast_logger_svc', 'access' => 'user' } } },
+        { 'id' => 'old_admin', 'class' => 'unpatched', 'severity' => 'medium',
+          'summary' => "The scan found admin page version 2.0 here. The maker's notes for 2.1 list a hole that let callers skip the sign-in.",
+          'grants' => { 'session' => { 'account' => 'mast_logger_svc', 'access' => 'user' } } }
+      ],
+      'decoys' => [
+        { 'id' => 'plain_admin', 'class' => 'cleartext', 'severity' => 'medium',
+          'summary' => 'A password typed into the admin page may cross the network unprotected.',
+          'falseBecause' => 'The admin page only answers over an encrypted connection, so nothing typed into it can be read off the wire.' }
+      ] }
+  ]
+}
 v_key = lambda do |id, name, pins, obs, opens = id|
   { 'type' => 'key', 'id' => id, 'opens_lock' => opens, 'name' => name, 'takeable' => true, 'keyPins' => pins, 'observations' => obs }
 end
@@ -1399,11 +1435,24 @@ v_objs = {
     # No item supplies comms_box_key: Kit's lockpick is the only way in, on purpose.
     v_box.call('safe', 'comms_box','Comms box', 'aes_junction_box1', 10.23, 4.44, "The camp's comms box. The router is inside. It has a small padlock.",
                [], v_key_lock.call('comms_box_key', v_comms_box_pins)),
+    v_at.call({ 'type' => 'pc', 'id' => 'camp_ap', 'name' => 'Camp Wi-Fi box', 'sprite' => 'lw_guest_ap', 'takeable' => false, 'wifiAp' => true,
+                'network' => 'camp_wifi', 'ssid' => 'Island Camp', 'wifiOpen' => true, 'wifiSignal' => 2,
+                'observations' => "The camp's Wi-Fi box, strapped to the mast foot. Its light still blinks. No password." }, 9.2, 4.44),
+    # The mast logger: its client list is a second way to r_ito_mark, its relayed radio traffic a second way into the hut.
+    v_box.call('pc', 'mast_logger', 'Mast logger', 'pi_cluster1', 11.3, 4.44,
+               'The mast logger, in a weatherproof case at the foot of the mast. No screen or keyboard.',
+               [v_mark_note.call('logger_clients', 'Client list',
+                                 "Island Camp, clients last night.\n01:52 Handset (J. Ito) joined by itself. Nothing typed.\n02:14 Survey laptop (M. Bell) synced one file.",
+                                 "The logger's list of what joined the camp Wi-Fi.", 'r_ito_mark'),
+                v_paper.call('logger_relay', 'Relayed radio traffic',
+                             "Relayed from the supply ship's radio room, for the camp:\nHut key box code changed. New code: #{v_hut_box_code}",
+                             'Radio traffic the mast passed on to the camp.')],
+               v_mast_logger_lock.merge('headless' => true)),
     # DF2c: ART1's key box (24 x 26) hangs on the wall panel east of the hut's crate, west of the hut doorway (px 458, 38,
     # foot on the wall's base), so it covers neither the hut nor the doorway. wallMounted: reached from the floor below.
     v_box.call('safe', 'hut_key_box', 'Key box', 'eh04_key_box', 14.3125, 1.1875, "A small key box by the hut door, with a four-digit code lock. A tag on it: 'Code held by the supply ship's radio room.'",
                [v_key.call('hut_key', 'Hut key', v_hut_pins, 'A key on a tag: LAB HUT.')],
-               v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'", 'codeFoundIn' => %w[hut_box_code_note]))
+               v_pin.call(v_hut_box_code).merge('lockedHint' => "A tag on it: 'Code held by the supply ship's radio room.'", 'codeFoundIn' => %w[hut_box_code_note logger_relay]))
       .merge('wallMounted' => true)
   ],
   'lab_hut' => [
@@ -1529,6 +1578,9 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
 <%# CR6A: Jun's radio tablet account. Account-only, like the recorder's; its password is shown nowhere. %>
         { "id": "ito_tablet_svc", "displayName": "Screen service", "npcType": "person", "accountOnly": true,
           "role": "radio_tablet", "staff": false, "creds": { "username": "svc_screenshare", "password": <%= v_ito_tablet_password.to_json %> } },
+<%# The camp's mast logger account. Account-only; its password is shown nowhere. %>
+        { "id": "mast_logger_svc", "displayName": "Logger service", "npcType": "person", "accountOnly": true,
+          "role": "mast_logger", "staff": false, "creds": { "username": "svc_mastlog", "password": <%= v_mast_logger_password.to_json %> } },
         { "id": "handler", "displayName": "Handler", "npcType": "phone", "avatar": "assets/characters/pieter_vos_headshot.png",
           "voice": { "name": "Charon", "language": "en-US", "style": "The handler, recounting it later as a dark-humoured horror storyteller. A deep but clear, warm, resonant, full-bodied American voice with a smirk in it: deadpan and wry, a faint lift on the punchlines and a drop into dread on the ominous words. Clean, open tone with no vocal fry and no creaky voice; every phrase ending is supported and finished, never trailing off into a creak. Varied intonation, never flat or sing-song. A natural, moving conversational pace, never lingering. Speak with a consistent American accent throughout; do not shift to any other accent." },
           "phoneId": "player_phone", "storyPath": <%= v_ink.call('handler').to_json %>, "currentKnot": "start",
