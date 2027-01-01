@@ -75,9 +75,9 @@ test('balance: 3200 tokens pay for 2 whole jobs, 6000 for 3 to 5', () => {
 test('every line is a fixed template, filled from what the page shows', () => {
     assert.equal(m.fillLine('won', { machine: 'web01' }), "I'm in. Session open on web01.");
     assert.equal(m.consoleLine('Kestrel', 'out', { left: 0, need: 800 }), 'Kestrel: Out of Kestrel tokens: 0 left, 800 needed. Your attacks still work: pick one and press Run.');
-    assert.equal(`${m.vulnsWord(3)}. ${m.fitsWord(5)}.`, '3 vulnerabilities. 5 of your attacks fit.');
-    assert.equal(m.fillLine('plan', { vulns: m.vulnsWord(1), fits: m.fitsWord(1) }),
-        '1 vulnerability. 1 of your attacks fits. Starting with the closest match.');
+    assert.equal(`${m.vulnsWord(3)}. ${m.fitsWord(5)}.`, '3 vulnerabilities. 5 tries.');
+    assert.equal(m.fillLine('plan', { vulns: m.vulnsWord(1), fits: m.fitsWord(1), tokens: 800 }),
+        '1 vulnerability. 1 try. Up to 800 tokens, closest match first.');
     assert.equal(m.fillLine('nope'), '');
     assert.ok(Object.isFrozen(m.MYTHOS_LINES));
     for (const t of Object.values(m.MYTHOS_LINES)) assert.doesNotMatch(t, /weak spot/i);
