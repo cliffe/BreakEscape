@@ -504,3 +504,12 @@ Tomasz Wrona: But whoever opens the case has the tablet too. The card stays at h
 === function wrona_done() ===
 // A public act has happened: the quest hand-in revealed him, or he was accused (beaten/wronged).
 ~ return pq_ded_l_wrona_revealed or pq_ded_l_wrona_beaten or pq_ded_l_wrona_wronged
+
+// Office life exchange (scenario "exchanges" on ded_l_wrona, with ded_l_oduya): played once at a chatter spot, heard_wrona_oduya_rain marks it.
+// Unprefixed lines are Wrona's; the partner's lines carry the partner's id. Written to be true indoors or out: the rain never stops tonight.
+=== wrona_oduya_rain ===
+ded_l_oduya: Is this rain ever going to stop?
+Not till morning. I saw the forecast.
+ded_l_oduya: Then I'm here till the bar shuts.
+There are worse places to be stuck.
+-> END

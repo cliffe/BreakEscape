@@ -260,6 +260,7 @@ export class CryptexMinigame extends MinigameScene {
         this.scopeRefusal = null;
         this.networkError = false;
         const success = await this._validateWithServer();
+        if (this.lateYes) return;
 
         if (success) {
             this._handleSuccess();
@@ -314,6 +315,10 @@ export class CryptexMinigame extends MinigameScene {
             // Through the shared object-unlock retry so a correct answer on a route-room object is
             // not refused during the pre-promotion window (§3.6).
             const response = await unlockWithRouteRoomRetry(targetType, targetId, answerStr, 'cryptex');
+            // Closed while the server was answering: the yes still counts (unlock-system.js)
+            if (window.MinigameFramework && window.MinigameFramework.currentMinigame !== this) {
+                window.applyLatePadUnlock?.(lockable, targetType, response, 'cryptex');
+            }
 
             if (response.success && response.hasContents && response.contents && lockable.scenarioData) {
                 lockable.scenarioData.contents = response.contents;
@@ -354,6 +359,14 @@ export class CryptexMinigame extends MinigameScene {
         this._setStatus(this.scopeRefusalLine || LOCK_SCOPE_REFUSAL_TEXT[reason], '');
         this.gameResult = { success: false, cancelled: true, refused: reason, attempts: this.attemptCount };
         setTimeout(() => this.complete(false), 2000);
+    }
+
+    /** An earlier pad's yes for this lock arrived while this one is open: succeed as normal. */
+    acceptLateYes(response) {
+        if (this.lateYes || this.gameResult?.success) return;
+        this.lateYes = true;
+        this.serverResponse = response;
+        this._handleSuccess();
     }
 
     _handleSuccess() {
