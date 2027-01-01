@@ -560,6 +560,15 @@
     cursor: pointer;
 }
 .ob-mythos-buttons button[hidden] { display: none; }
+/* The mail half: the parts of the email on their own row under the line, the one just set marked. */
+.ob-mythos-parts { flex: 1 1 100%; min-width: 0; margin: 0; }
+.ob-mythos-parts[hidden] { display: none; }
+.ob-mythos-parts-title { margin: 0; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; color: var(--ui-text-dim, #a8b2c8); }
+.ob-mythos-parts-list { list-style: none; margin: 0; padding: 0; }
+.ob-mythos-part { margin: 0; padding: 0 6px; font-family: 'GNF', monospace; font-size: 16px; line-height: 20px; overflow-wrap: anywhere; border-left: 2px solid transparent; }
+.ob-mythos-part-label { color: var(--ui-text-dim, #a8b2c8); }
+.ob-mythos-part--now { border-left-color: var(--ui-accent, #ffcc44); color: var(--ui-accent, #ffcc44); }
+.ob-mythos-part--now .ob-mythos-part-label { color: inherit; }
 @media (max-height: 500px) {
     .ob-mythos { padding: 4px 10px; gap: 4px 10px; }
     .ob-mythos-line { flex-basis: 180px; }

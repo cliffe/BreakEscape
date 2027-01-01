@@ -90,7 +90,7 @@ function reducedMotion() {
 }
 
 /** The strip at the foot of the browser: every line goes in by textContent. */
-function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now' }) {
+function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the rest now', withParts = false }) {
     const el = (tag, cls, text) => {
         const n = doc.createElement(tag);
         if (cls) n.className = cls;
@@ -129,9 +129,34 @@ function buildStrip(doc, settings, { onStop, onSkip, skipLabel = 'Skip, read the
     stop.addEventListener('click', (e) => { e.preventDefault?.(); onStop(); });
     buttons.append(skip, stop);
     root.append(who, line, tokens, buttons);
+    // The mail half: the parts of the email, one row each, so the wording judged is on screen with the result
+    let partsBox = null;
+    let partsTitle = null;
+    let partsList = null;
+    if (withParts) {
+        partsBox = el('div', 'ob-mythos-parts');
+        partsBox.hidden = true;
+        partsTitle = el('p', 'ob-mythos-parts-title', '');
+        partsList = el('ul', 'ob-mythos-parts-list');
+        partsBox.append(partsTitle, partsList);
+        root.append(partsBox);
+    }
     return {
         root,
         say(text) { line.textContent = text; },
+        /** rows: [{ label, text, now }] ("From", "Tom Reid, named in ..."); the row just set is marked. */
+        parts(title, rows) {
+            if (!partsBox) return;
+            partsTitle.textContent = title;
+            partsList.replaceChildren();
+            for (const r of rows) {
+                const li = el('li', `ob-mythos-part${r.now ? ' ob-mythos-part--now' : ''}`);
+                if (r.now) li.setAttribute('aria-current', 'true');
+                li.append(el('span', 'ob-mythos-part-label', `${r.label}: `), el('span', 'ob-mythos-part-text', r.text));
+                partsList.append(li);
+            }
+            partsBox.hidden = false;
+        },
         money(spent, left) { tokens.textContent = `Spent ${tokensText(spent)}. ${tokensText(left)} left.`; },
         done() {
             skip.hidden = true;
@@ -156,10 +181,38 @@ export async function runOnPerson(run) {
     const state = { posts: 0, drafts: 0, spent: 0, ended: '', line: '', sent: false, skipped: false };
     const settings = run?.settings;
     if (!settings) { state.ended = 'no-assistant'; return state; }
+    // An email to them has already worked: no feed, no try, no send, nothing spent
+    if (mailLanded(run)) {
+        state.ended = 'already-sent';
+        state.line = alreadyLine(run);
+        if (typeof window !== 'undefined') window.gameAlert?.(state.line, 'info', settings.name, 4000);
+        return state;
+    }
     await readFeed(run, state);
     if (['done', 'cap', 'all-read', 'no-feed'].includes(state.ended)) await workOnMail(run, state);
     return state;
 }
+
+/**
+ * Has an email to this person already landed in this game, by Mythos or by hand? Mythos's own send mark, the
+ * mail program's count of landed sends, or the target's landing global.
+ */
+export function mailLanded(run) {
+    const targetId = typeof run?.targetId === 'string' ? run.targetId : '';
+    if (!targetId || !run.settings) return false;
+    if (typeof run.person === 'string' && readMarks(run.settings, run.person)._sent === true) return true;
+    const w = typeof window !== 'undefined' ? window : null;
+    const metrics = w?.mailScheduler?.state?.metrics || w?.mailState?.metrics;
+    if ((metrics?.[targetId]?.landed || 0) > 0) return true;
+    const target = arr(w?.gameScenario?.social?.phishTargets).find((t) => t && t.id === targetId);
+    const want = target?.outcome?.setGlobal;
+    const g = globalsNow();
+    if (typeof want === 'string' && want) return g[want] === true;
+    const keys = isObj(want) ? Object.keys(want) : [];
+    return keys.length > 0 && keys.every((k) => g[k] === want[k]);
+}
+
+const alreadyLine = (run) => `Your email has already worked on ${cleanName(run?.name)}. Nothing sent, nothing spent.`;
 
 /** The feed half. Fills `state` ({ posts, spent, ended, line }); never throws. */
 async function readFeed(run, state) {
@@ -289,6 +342,7 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v : []);
 const NUMBER_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'];
 const numberWord = (n) => NUMBER_WORDS[n] || String(n);
+const PART_LABEL = { sender: 'From', greeting: 'Greeting', pretext: 'Reason', ask: 'Request' };
 const STEP_WORD = { sender: 'sender', greeting: 'greeting', pretext: 'reason', ask: 'request' };
 const STEP_PLURAL = { sender: 'senders', greeting: 'greetings', pretext: 'reasons', ask: 'requests' };
 const OWNER = { senderTrust: 'sender', senderAuth: 'sender', addressedTo: 'greeting', pretextRelevant: 'pretext',
@@ -344,6 +398,62 @@ export function postSourceOf(factId) {
         }
     }
     return null;
+}
+
+/** Every object the scenario places or hands out, contents included: [{ id, name }]. */
+function scenarioObjects(scenario) {
+    const out = [];
+    const walk = (list) => {
+        for (const o of arr(list)) {
+            if (!isObj(o)) continue;
+            if (typeof o.id === 'string' && typeof o.name === 'string') out.push(o);
+            walk(o.contents);
+            walk(o.items);
+        }
+    };
+    for (const room of Object.values(isObj(scenario?.rooms) ? scenario.rooms : {})) walk(room?.objects);
+    walk(scenario?.startItemsInInventory);
+    for (const role of arr(scenario?.playerRoles)) walk(role?.items);
+    return out;
+}
+
+/** "Note taped to the printer" -> "the note taped to the printer"; "Priya's letter" and "The rota" kept as they read. */
+function itemPhrase(name, people) {
+    const nm = name.trim().slice(0, 60);
+    const first = nm.split(/\s+/)[0] || '';
+    if (/^(the|a|an|your)$/i.test(first)) return nm[0].toLowerCase() + nm.slice(1);
+    const bare = first.replace(/'s?$/i, '');
+    const isName = /'s?$/.test(first) || arr(people).some((p) => Object.values(isObj(p?.forms) ? p.forms : {})
+        .some((f) => typeof f === 'string' && f.split(/\s+/).includes(bare)));
+    if (isName) return nm;
+    return /^[A-Z][a-z]*$/.test(first) ? `the ${nm[0].toLowerCase()}${nm.slice(1)}` : `the ${nm}`;
+}
+
+/**
+ * Where a held clue came from, for the strip: the post that carries it (postSourceOf), else the item it was
+ * noted from (the fact's authored `source`, when that names an object in the scenario), else the Notebook
+ * entry it made (its title, as the Notebook shows it). Null when none of these: then nothing is said.
+ */
+export function clueSourceOf(factId) {
+    const post = postSourceOf(factId);
+    if (post) return post;
+    if (typeof factId !== 'string' || !factId) return null;
+    const w = typeof window !== 'undefined' ? window : null;
+    const scenario = w?.gameScenario || {};
+    const social = scenario.social || {};
+    const bare = factId.startsWith('se_intel_') ? factId.slice(9) : factId;
+    const fact = isObj(social.intelFacts) ? social.intelFacts[bare] : null;
+    if (!isObj(fact)) return null;
+    if (typeof fact.source === 'string' && fact.source) {
+        const item = scenarioObjects(scenario).find((o) => o.id === fact.source && o.name.trim());
+        if (item) return itemPhrase(item.name, social.people);
+    }
+    // No item kept: the Notebook entry grantFact wrote for it, named as the Notebook shows it. Only one the
+    // player holds: a clue set by a conversation writes no entry, and then nothing is said.
+    const body = typeof fact.noteText === 'string' ? fact.noteText : fact.text;
+    if (typeof body !== 'string' || !body) return null;
+    const note = arr(w?.gameState?.notes).find((n) => isObj(n) && n.text === body && typeof n.title === 'string' && n.title.trim());
+    return note ? `your note "${note.title.trim().slice(0, 60)}"` : null;
 }
 
 /** Plain lines for one person, taken in turn where there are two wordings. */
@@ -413,7 +523,7 @@ async function mailRun(run, state) {
     const say = (ended, line) => { state.ended = ended; state.line = line; win.gameAlert?.(line, 'info', settings.name, 4000); };
     if (!target || !run.mail || typeof win.startMailClientMinigame !== 'function') { say('no-mail', `You need a computer with ${pronounsOf(arr(social.people).find((p) => p && p.id === person)).their} feed and your mail.`); return; }
     const marks = readMarks(settings, person);
-    if (marks._sent === true) { say('already-sent', `Mythos has already sent ${name} a message in this game. Nothing spent.`); return; }
+    if (marks._sent === true || mailLanded(run)) { say('already-sent', alreadyLine(run)); return; }
 
     const fw = win.MinigameFramework;
     win.startMailClientMinigame(run.mail);
@@ -431,7 +541,8 @@ async function mailRun(run, state) {
     const strip = buildStrip(client.root?.ownerDocument || document, settings, {
         onStop: () => { stopped = true; },
         onSkip: () => { skipping = true; state.skipped = true; },
-        skipLabel: 'Skip, show the finished email'
+        skipLabel: 'Skip, show the finished email',
+        withParts: true
     });
     client.mountFoot?.(strip.root);
     const show = (text) => { state.line = text; strip.say(text); strip.money(state.spent, wallet.left()); };
@@ -488,10 +599,16 @@ async function mailRun(run, state) {
         if (!hadOwn && (keepTry || settled.length) && client.composeOpen && client.composer) client._onDraftChange(client.composer.draft());
         else restoreOwn();
     };
+    // Each part a try has shown passing, by step (the ending's list). Only what the tries already showed.
+    const good = {};
+    let listed = false; // the list shows once Mythos has worked out what it could try
     const end = (ended, line) => {
         state.ended = ended;
         settleDrafts();
         if (line) show(line);
+        if (listed) {
+            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : 'nothing yet' })));
+        }
         strip.done();
         // Nothing sent by Mythos: once the player sends one by hand, its last line ("Stopped after ...") goes
         if (!sent && client.params) {
@@ -550,6 +667,10 @@ async function mailRun(run, state) {
         composer.setAttachment(parts.ask?.attachment || null);
         return true;
     };
+    // The parts in the draft now, with the one just set marked (item 18: the wording judged stays in view)
+    const showDraft = (parts, now) => strip.parts('In the draft:', STEPS.map((st) => ({
+        label: PART_LABEL[st], text: parts?.[st] ? partText(st, parts[st]) : '...', now: st === now
+    })));
     const keysOf = (parts) => Object.fromEntries(STEPS.map((s) => [s, parts[s]?.key]).filter(([, k]) => typeof k === 'string'));
 
     // A person whose mail needs a page or the server's own check (MYTHOS_PEOPLE.md section 7): one paid try, then stop
@@ -557,11 +678,13 @@ async function mailRun(run, state) {
     if (needsMore) {
         const line7 = `An email to ${name} needs more than words: a page or a check Mythos can't do. You can still do it yourself. Nothing sent.`;
         plan = createMailPlan(options, { maxTries: 1 });
+        listed = true;
         const step = plan.next();
         const paid = marks._s7 === true;
         if (step.kind !== 'try') { end('needs-more', line7); return; }
         if (!paid && wallet.left() < cost) { end('tokens', `Out of tokens. Nothing sent.`); return; }
         if (!apply(step.parts)) { end('needs-more', line7); return; }
+        showDraft(step.parts, null);
         if (!paid) {
             writeMarks(settings, person, { ...readMarks(settings, person), _s7: true });
             wallet.charge(cost);
@@ -584,6 +707,16 @@ async function mailRun(run, state) {
     const known = Object.entries(marks).filter(([k, v]) => k.startsWith('[') && isObj(v) && isObj(v.keys))
         .map(([, v]) => ({ keys: v.keys, verdict: v.verdict, tried: true }));
     plan = createMailPlan(options, { known, maxTries: PEOPLE_COSTS.maxDrafts });
+    listed = true;
+    // What earlier casts' tries showed passing counts too
+    const optOf = (st, key) => arr(options[st]).find((o) => o && o.key === key) || null;
+    for (const k of known) {
+        const v = isObj(k.verdict) ? k.verdict : {};
+        for (const st of STEPS) {
+            const o = optOf(st, k.keys[st]);
+            if (o && (v.landed || (st === 'sender' && v.sender === 'strong'))) good[st] = o;
+        }
+    }
     const bad = { sender: new Set(), greeting: new Set(), pretext: new Set() };
     const announced = new Set();
     const lastFail = {}; // by step: the last failing factor a try met, for the ending
@@ -648,6 +781,7 @@ async function mailRun(run, state) {
         state.spent += cost;
         state.drafts += 1;
         plan.record(step.parts, v);
+        if (v.landed) for (const st of STEPS) good[st] = step.parts[st];
         for (const f of arr(result.factors)) if (f && f.mode === 'required' && !f.pass && OWNER[f.id]) lastFail[OWNER[f.id]] = f;
         show(tryLine(step.parts, result, v));
         prev = step.parts;
@@ -659,14 +793,19 @@ async function mailRun(run, state) {
     // False when the sender can't write to this person. The caller applies the whole draft after.
     async function putTogether(parts, quick) {
         const changed = STEPS.filter((st) => !prev || prev[st]?.key !== parts[st]?.key);
-        if (quick || !changed.length) return apply(parts);
+        if (quick || !changed.length) {
+            const ok = apply(parts);
+            if (ok) showDraft(parts, changed[0] || null);
+            return ok;
+        }
         const inNow = new Set();
         for (const st of changed) {
             inNow.add(st);
             const part = {};
             for (const t of STEPS) part[t] = (inNow.has(t) || !changed.includes(t)) ? parts[t] : prev?.[t];
             if (!apply(part)) return false;
-            if (skipping) return true;
+            if (skipping) { showDraft(parts, null); return true; }
+            showDraft(part, st);
             show(partLine(st, parts[st]));
             await wait(PEOPLE_PACE.partMs);
             if (over()) return true;
@@ -676,24 +815,26 @@ async function mailRun(run, state) {
 
     // "From: Tom Reid, named in Priya's post of 3 May"; "Reason: the new rota, from Priya's post of 3 May".
     // A source is named only for a clue the player holds that came from a post.
-    function partLine(st, opt) {
+    function partLine(st, opt) { return `${PART_LABEL[st]}: ${partText(st, opt)}`; }
+
+    function partText(st, opt) {
         const values = Object.values(isObj(opt?.slots) ? opt.slots : {});
         const entryOf = (val) => arr(composer?.entries).find((e) => e && e.value === val) || null;
         let src = null;
-        for (const val of values) { const e = entryOf(val); src = e ? postSourceOf(e.factId) : null; if (src) break; }
+        for (const val of values) { const e = entryOf(val); src = e ? clueSourceOf(e.factId) : null; if (src) break; }
         const text = typeof opt?.label === 'string' ? opt.label : '';
-        if (st === 'sender') return `From: ${text || 'this account'}${src ? `, named in ${src}` : ''}.`;
+        if (st === 'sender') return `${text || 'this account'}${src ? `, named in ${src}` : ''}.`;
         const from = src ? `, from ${src}` : '';
         if (st === 'pretext') {
             const named = values.map((val) => entryOf(val)?.label).filter((x) => typeof x === 'string' && x);
             const subj = arr(target.subjects).find((x) => x && x.id === opt?.subject)?.text;
             const what = named.length ? andList(named) : `"${text}"`;
             const subjLine = typeof subj === 'string' && subj ? ` Subject: "${subj}"` : '';
-            return `Reason: ${what}${from}${named.length || from ? '.' : ''}${subjLine}`;
+            return `${what}${from}${named.length || from ? '.' : ''}${subjLine}`;
         }
-        if (st === 'greeting') return `Greeting: "${text}"${from}`;
+        if (st === 'greeting') return `"${text}"${from}`;
         const file = opt?.attachment ? arr(client.config?.payloadKit).find((k) => k && k.id === opt.attachment)?.label : null;
-        return `Request: "${text}"${typeof file === 'string' && file ? `, with ${file} attached` : ''}${from}`;
+        return `"${text}"${typeof file === 'string' && file ? `, with ${file} attached` : ''}${from}`;
     }
 
     function tryLine(parts, result, v) {
@@ -716,6 +857,7 @@ async function mailRun(run, state) {
         else if (own) text = `${labelOf(focus, parts[focus])}: ${L.fail(own)}.${quote(own)}`;
         else {
             text = `${labelOf(focus, parts[focus])}: ${L.pass(focus, v)}.`;
+            if (focus !== 'sender' || v.sender === 'strong') good[focus] = parts[focus];
             if (v.landed) text += ` That would convince ${name}.`;
             else {
                 const other = fails[0] || (!v.opened ? null : undefined);
@@ -731,7 +873,9 @@ async function mailRun(run, state) {
         const result = client.judgeDraft(message);
         const gate = composer.evaluateGate();
         const ok = typeof client.canSend === 'function' ? client.canSend(message) : { ok: true };
+        showDraft(parts, null);
         if (!gate.ok || !result || result.landed !== true) { end('changed', `Something changed: the draft no longer convinces ${name}. Nothing sent.`); return; }
+        for (const st of STEPS) good[st] = parts[st];
         if (!ok.ok) { end('refused', `${ok.why || 'No mail can be sent from here.'} Nothing sent.`); return; }
         const m = readMarks(settings, person);
         if (m._sent === true || sentCount() !== sentAtStart) { end('already-sent', `A message to ${name} has already gone. Nothing more sent.`); return; }

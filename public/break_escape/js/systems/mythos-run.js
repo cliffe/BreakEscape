@@ -248,7 +248,8 @@ export async function mythosOpen({ hostId, footholdId, others = [], cap = null }
 /** Lines of the run at a person that MYTHOS_LINES has no entry for. */
 export const PERSON_RUN_LINES = Object.freeze({
     fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still work on {them} yourself.',
-    lockedOut: '{person} will not read your mail right now.'
+    lockedOut: '{person} will not read your mail right now.',
+    alreadyLanded: 'Your email has already worked on {person}. Nothing sent, nothing spent.'
 });
 
 const globals = () => win().gameState?.globalVariables || {};
@@ -344,6 +345,17 @@ function computersFor(siteId, contact) {
     return { feed, mail };
 }
 
+/** Has a send to this target landed in this game? The mail program's count, or the target's landing global. */
+function landedOn(target) {
+    const metrics = win().mailScheduler?.state?.metrics || win().mailState?.metrics;
+    if ((metrics?.[target.id]?.landed || 0) > 0) return true;
+    const want = target.outcome?.setGlobal;
+    const g = globals();
+    if (typeof want === 'string' && want) return g[want] === true;
+    const keys = want && typeof want === 'object' && !Array.isArray(want) ? Object.keys(want) : [];
+    return keys.length > 0 && keys.every(k => g[k] === want[k]);
+}
+
 export async function mythosPersonReach(npcId) {
     const s = settings();
     const found = typeof npcId === 'string' ? profileOf(npcId) : null;
@@ -354,6 +366,8 @@ export async function mythosPersonReach(npcId) {
     const targetId = typeof contact?.targetId === 'string' && contact.targetId ? contact.targetId : null;
     const target = targetId ? listOf(social().phishTargets).find(t => t.id === targetId) || null : null;
     const character = target?.character || contact?.character;
+    // An email to them has already landed (by hand or by Mythos): one line, no question, nothing spent
+    if (target && landedOn(target)) return say('already_landed', 'alreadyLanded');
     const influence = win().socialInfluence;
     if (contact && typeof character === 'string' && character && typeof influence?.isLockedOut === 'function' && influence.isLockedOut(character, 'email')) {
         return say('locked_out', 'lockedOut');
