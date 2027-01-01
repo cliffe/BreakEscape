@@ -210,6 +210,7 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_handed and not lodge_fav_oduya_yes and not lodge_fav_oduya_no} [About the flood alarm. #kind:help] -> oduya_fav_back
 + {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed and (lodge_fav_oduya_yes or lodge_fav_oduya_no)} [I've found what you asked for. #kind:show] -> oduya_relic_give
++ {not oduya_done() and not pq_finale and pq_ded_l_oduya_wants != "" and not pq_ded_l_oduya_ready and not pq_ded_l_oduya_handed} [Where should I look for it? #kind:ask] -> oduya_where
 + {not oduya_done() and pq_ded_l_oduya_handed and lodge_fav_oduya_done and not lodge_fav_oduya_tool} [Did you have something for me? #kind:ask] -> oduya_fav_tool
 + {not oduya_done() and not oduya_mark_heard} [{tc_mark_ded_l_oduya: Someone has been sending sale notices in your name.|About something you found} #kind:show #needs:tc_mark_ded_l_oduya #needs_reason:needs_mark] -> oduya_mark
 // Her trick: the trade small talk is the only setup.
@@ -217,6 +218,24 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 + [I'll leave you to your drink. #kind:leave]
     Delphine Oduya: Enjoy the evening. Don't lean on the bar. It's older than the Athenaeum. #exit_conversation
     -> hub.topics
+
+// Where the wanted piece sits (fixed places, not dealt). The same words in every guest's chat.
+=== oduya_where ===
+{
+- pq_ded_l_oduya_wants == "key_bells":
+    Delphine Oduya: Last I heard, it was in the display case in the Great Hall.
+- pq_ded_l_oduya_wants == "key_towns" or pq_ded_l_oduya_wants == "int_diving":
+    Delphine Oduya: Last I heard, it was in the collection store, in the foyer.
+- pq_ded_l_oduya_wants == "int_charts":
+    Delphine Oduya: Last I heard, Gwen had it in her desk, in the foyer.
+- pq_ded_l_oduya_wants == "int_songs" or pq_ded_l_oduya_wants == "int_finds":
+    Delphine Oduya: Last I heard, it was in the chest in the vestry, with the robes.
+- pq_ded_l_oduya_wants == "int_bottles":
+    Delphine Oduya: Last I heard, it was with the unclaimed things in the cloakroom.
+- pq_ded_l_oduya_wants == "int_lighthouses":
+    Delphine Oduya: Last I heard, Siobhan had it in her desk, in the office.
+}
+-> hub.topics
 
 // The settle lines (the hub's oduya_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
