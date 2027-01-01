@@ -720,6 +720,8 @@ module BreakEscape
         result[:body][:techniques] = held if held.any?
         mode = technique_hints_mode
         result[:body][:techniqueHints] = mode if mode
+        # H7b L1: the mission has looking round at all (some PC has a local service); never which PC
+        result[:body][:localLook] = true if NetworkModel.local_hosts(scenario_data).any?
       end
       result
     ensure
