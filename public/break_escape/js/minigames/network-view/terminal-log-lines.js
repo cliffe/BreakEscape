@@ -13,6 +13,9 @@
  *   drawn()             the lines on screen (their span lists).
  *   destroy()           stops listening to the box.
  *
+ * A change in the box's size is not a scroll: while following it goes to the newest line, and a player who has
+ * scrolled up stays where they are.
+ *
  * `decorate(part, span, line)` may draw one span itself; it returns true when it has.
  * `explain(line)` gives a line's note (cli-gen/explain.js by default; null turns notes off) and `weigh(line)` says
  * which is most worth one: of the lines since the last typed one that are in view, the heaviest (the first, on a
@@ -91,11 +94,20 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
     const doc = box.ownerDocument;
     const win = doc.defaultView;
 
-    const noteScroll = () => { following = !(box.scrollHeight - box.scrollTop - box.clientHeight > FOLLOW_SLACK); };
+    // The box's height at the last scroll or draw: a change (the Stop button, a keyboard) is not the player's scroll
+    let height = box.clientHeight;
+    const noteScroll = () => {
+        if (box.clientHeight !== height) { toNewest(); return; }
+        following = !(box.scrollHeight - box.scrollTop - box.clientHeight > FOLLOW_SLACK);
+    };
     box.addEventListener('scroll', noteScroll);
+    // A change of size with no new line and no scroll. Scrolled up, the player's place is left alone
+    const sizes = win?.ResizeObserver ? new win.ResizeObserver(() => toNewest()) : null;
+    sizes?.observe(box);
 
     /** To the end, while following; the "?" is then chosen again from what is in view. Scrolled up, nothing moves. */
     function toNewest() {
+        height = box.clientHeight;
         if (!following) return;
         box.scrollTop = box.scrollHeight;
         if (notes) markLine();
@@ -272,7 +284,7 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         if (added && notes) placeHint();
         // New lines start at the left edge: a table swiped sideways must not leave the next answer out of sight
         if (added && following) box.scrollLeft = 0;
-        if (added) toNewest();
+        if (added || box.clientHeight !== height) toNewest();
         return added;
     }
 
@@ -434,6 +446,7 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
             close();
             removeHint();
             box.removeEventListener('scroll', noteScroll);
+            sizes?.disconnect();
             if (notes) {
                 box.removeEventListener('pointerdown', onPointerDown);
                 box.removeEventListener('touchstart', onTouchStart);

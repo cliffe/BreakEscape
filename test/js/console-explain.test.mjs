@@ -1156,16 +1156,103 @@ test('drawer: toNewest chooses again in a shorter log, never while the player ha
         s.view.toNewest();
         assert.equal(MARKED(s), 0);
         g.size.h = 40;
+        s.view.toNewest(); // the new size is seen first, as the ResizeObserver sees it
+        assert.equal(MARKED(s), 2);
         s.box.scrollTop = 0;
         s.box.dispatchEvent(new window.Event('scroll'));
         s.view.toNewest();
         assert.equal(s.box.scrollTop, 0);
-        assert.equal(MARKED(s), 0, 'scrolled up: left alone');
+        assert.equal(MARKED(s), 2, 'scrolled up: left alone');
         s.view.draw([...lines, UP()]);
-        assert.equal(MARKED(s), 0, 'nor by new lines');
+        assert.equal(MARKED(s), 2, 'nor by new lines');
     } finally { g.restore(); }
     s.view.destroy();
 });
+
+/** Runs `fn` with a stub ResizeObserver on the window; `resize()` calls every live one. */
+function withSizes(fn) {
+    const live = new Set();
+    window.ResizeObserver = class {
+        constructor(cb) { this.cb = cb; }
+        observe() { live.add(this); }
+        disconnect() { live.delete(this); }
+    };
+    try { fn({ live, resize: () => live.forEach(o => o.cb([])) }); } finally { delete window.ResizeObserver; }
+}
+const LONG = () => [OPEN(), ...Array.from({ length: 19 }, NONE)];
+const scrolled = (box) => box.dispatchEvent(new window.Event('scroll'));
+const atEnd = (box) => box.scrollTop === box.scrollHeight - box.clientHeight;
+/** A log 168 high with twenty lines of 20, at its newest. */
+function tall(fn) {
+    const s = setup([]);
+    const g = laid(s.box, 168);
+    const lines = LONG();
+    s.view.draw(lines);
+    try { assert.ok(atEnd(s.box) && s.box.scrollTop > 0); fn(s, g.size, lines); } finally { g.restore(); s.view.destroy(); }
+}
+
+test('drawer: a box made shorter keeps following, whether a line or a scroll comes first', () => {
+    // shrunk by the Stop button, then a scroll event, then the next line
+    tall((s, size, lines) => {
+        size.h = 100;
+        scrolled(s.box);
+        assert.ok(atEnd(s.box), 'the shrink is not the player scrolling up');
+        s.view.draw([...lines, NONE()]);
+        assert.ok(atEnd(s.box));
+    });
+    // a draw that adds nothing sees the new height too, and remembers it
+    tall((s, size, lines) => {
+        size.h = 100;
+        s.view.draw(lines);
+        assert.ok(atEnd(s.box));
+        s.box.scrollTop = 0;
+        scrolled(s.box);
+        s.view.draw([...lines, NONE()]);
+        assert.equal(s.box.scrollTop, 0, 'the next scroll is the player\'s own');
+    });
+});
+
+test('drawer: a size change with no new line goes to the newest; the Stop button going is the same', () => withSizes(({ live, resize }) => {
+    tall((s, size, lines) => {
+        s.view.draw([...lines, NONE()]);
+        size.h = 100;
+        resize();
+        assert.ok(atEnd(s.box), 'shorter');
+        size.h = 168;
+        resize();
+        scrolled(s.box);
+        assert.ok(atEnd(s.box), 'and back');
+        s.view.draw([...lines, NONE(), NONE()]);
+        assert.ok(atEnd(s.box), 'still following');
+    });
+    assert.equal(live.size, 0, 'destroy disconnects');
+}));
+
+test('drawer: a player who has scrolled up keeps their place through a size change', () => withSizes(({ resize }) => {
+    tall((s, size, lines) => {
+        s.box.scrollTop = 0;
+        scrolled(s.box);
+        for (const h of [100, 168]) {
+            size.h = h;
+            resize();
+            scrolled(s.box);
+            s.view.draw(lines);
+            assert.equal(s.box.scrollTop, 0, `height ${h}`);
+        }
+        s.view.draw([...lines, NONE()]);
+        assert.equal(s.box.scrollTop, 0);
+    });
+}));
+
+test('drawer: the hint stays in view as the last line when the box shrinks', inGame('hint-shrink', () => withSizes(({ resize }) => {
+    tall((s, size) => {
+        assert.equal(s.box.lastElementChild.className, lineLog.HINT_CLASS);
+        size.h = 100;
+        resize();
+        assert.ok(atEnd(s.box));
+        assert.equal(s.box.lastElementChild.getBoundingClientRect().bottom, 100);
+    });
+})));
 
 test('drawer: the hint is the last thing in the log, beside the prompt', inGame('hint-end', () => {
     const lines = [OPEN(), UP(), NONE()];
