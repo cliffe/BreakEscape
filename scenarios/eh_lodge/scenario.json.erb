@@ -947,7 +947,7 @@
                 {"type": "screen_shake", "strength": 3, "durationMs": 500},
                 {"type": "lighting_dip"}
               ]},
-              {"_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Lock the screen file and her ink put it right. EH1: the PC now has a sign-in, so this counts the desktop opening (pc_desktop_opened, emitted per PC as pc_desktop_opened:<pcId>), never a tap on the sign-in screen, and not a remote open (the screen on her counter shows nothing then). Once only: the close file's onRead fires once, so a second open could not be closed again. Appended last.", "eventPattern": "pc_desktop_opened:front_desk_pc", "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed && data.remote !== true","onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_open": true}},
+              {"_why": "Favours v4 G3: opening Gwen's desk PC once she has asked, before the hand-in, leaves her office mail open; the PC's Close the mail file and her ink put it right. EH1: the PC now has a sign-in, so this counts the desktop opening (pc_desktop_opened, emitted per PC as pc_desktop_opened:<pcId>), never a tap on the sign-in screen, and not a remote open (the screen on her counter shows nothing then). Once only: the close file's onRead fires once, so a second open could not be closed again. Appended last.", "eventPattern": "pc_desktop_opened:front_desk_pc", "condition": "globalVars.pq_ded_l_steward_taken === true && !globalVars.pq_ded_l_steward_handed && data.remote !== true","onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_open": true}},
               {"_why": "Favours v4 G5: leaving the foyer with the mail still open (before the hand-in) is remembered; Gwen says so at her next menu and locks it. room_exited is emitted bare, hence the roomId test. Appended last.", "eventPattern": "room_exited", "condition": "data.roomId === 'lodge_foyer' && globalVars.lodge_fav_mail_open === true && !globalVars.pq_ded_l_steward_handed && !globalVars.lodge_fav_mail_left", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_mail_left": true}},
               {"_why": "Favours v4 (Oduya, O5): the world answers her speech. pq_ded_l_oduya_seen is set only on its last line. A rattle from the bar and the lights dip. No glass sound exists, so the plain interact sound. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_oduya_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
                 {"type": "play_sound", "sound": "item_interact_1"},
@@ -1863,7 +1863,7 @@
             "x": 3.53125,
             "y": 2.25, "elevation": 20
           },
-          "observations": "Gwen's desk PC on her counter. It asks for the front desk's sign-in.",
+          "observations": "Gwen's desk PC on her counter. It asks for the front desk's sign-in. Gwen keeps its card in her drawer.",
           "observationVariants": [
             { "condition": "globalVars.lodge_fav_mail_open === true", "value": "Gwen's desk PC, signed in to the office mail. Anyone could read it." }
           ],
@@ -1925,6 +1925,14 @@
                   "lodge_gwen_mail"
                 ]
               }
+            },
+            {
+              "type": "text_file",
+              "id": "lodge_desk_pc_notes",
+              "name": "Desk notes",
+              "takeable": false,
+              "readable": true,
+              "text": "Copying a guest's record needs an administrator sign-in on this PC. The desk sign-in won't do it. This PC was set up in a hurry, so say if anything on it looks wrong."
             }
           ]
         },
