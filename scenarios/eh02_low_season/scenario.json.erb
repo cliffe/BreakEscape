@@ -167,6 +167,10 @@ v_favour_rows = lambda do |g|
     cases << ["#{open} && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true", "#{asked} #{v_favour_left[g]}"]
     cases << ["#{open} && globalVars.doom_threshold_squall === true", back]
     cases << ["#{open} && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell === true", back]
+  elsif g == 'samira'
+    # Once the last bell has rung there is no round left to skip: after a yes, the doing counts as done.
+    cases << ["#{open} && globalVars.pq_last_bell !== true", "#{asked} #{v_favour_left[g]}"]
+    cases << ["#{open} && globalVars.pq_last_bell === true", back]
   elsif v_favour_left[g]
     cases << [open, "#{asked} #{v_favour_left[g]}"]
   end
