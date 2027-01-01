@@ -185,26 +185,26 @@ flowchart TD
   cred_till_hash{"Kwame Mensah hash<br/>(k.mensah)"}
   cred_src_lodge_till_slip{"Till admin printout"}
   crackpw_ded_l_barman{"Kwame Mensah password"}
-  tech_forum_module{"Forum reset module"}
+  tech_forum_module{"Password-reset bypass: Threadmill Forum"}
   cred_src_card_forum{"Field note: old forum builds"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default{"Technique: Default logins"}
-  tech_missing_updates{"Missing updates"}
+  tech_missing_updates{"Remote exploit"}
   cred_src_card_fixed{"Technique: Missing updates (The Hacker only)"}
   tech_guessable_passwords{"Guessable passwords"}
   cred_src_card_guessable{"Technique: Guessable passwords"}
-  tech_shared_accounts{"Shared accounts"}
-  tech_leftover_accounts{"Left-behind accounts"}
+  tech_shared_accounts{"Shared-account sign-in"}
+  tech_leftover_accounts{"Old-account sign-in"}
   cred_src_card_leftover{"Technique: Left-behind accounts (The Hacker only)"}
-  tech_read_in_clear{"Read in the clear"}
+  tech_read_in_clear{"Sniff sign-ins"}
   tech_editable_admin_jobs{"Jobs anyone can change"}
-  tech_urgency{"Urgency"}
+  tech_urgency{"Urgency pressure"}
   cred_src_card_urgency{"Technique: Urgency (The Con Artist only)"}
-  tech_cover_story{"Cover story"}
+  tech_cover_story{"Pretexting"}
   cred_src_card_cover_story{"Technique: Cover story (The Con Artist only)"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_authority{"Technique: Borrowed authority"}
-  tech_fake_page{"Fake sign-in page"}
+  tech_fake_page{"Phishing page"}
   cred_src_card_fake_page{"Technique: Fake sign-in page"}
   admin_at_lodge_doorctl_pc{"Door controller PC<br/>Administrator session"}
   desk_lodge_desk_ded_l_quayle_password{"Siobhan's desk line<br/>resets password"}
@@ -551,26 +551,26 @@ flowchart TD
   cred_till_hash{"Kwame Mensah hash<br/>(k.mensah)"}
   cred_src_lodge_till_slip{"Till admin printout"}
   crackpw_ded_l_barman{"Kwame Mensah password"}
-  tech_forum_module{"Forum reset module"}
+  tech_forum_module{"Password-reset bypass: Threadmill Forum"}
   cred_src_card_forum{"Field note: old forum builds"}
-  tech_default_logins{"Default logins"}
+  tech_default_logins{"Default account sign-in"}
   cred_src_card_default{"Technique: Default logins"}
-  tech_missing_updates{"Missing updates"}
+  tech_missing_updates{"Remote exploit"}
   cred_src_card_fixed{"Technique: Missing updates (The Hacker only)"}
   tech_guessable_passwords{"Guessable passwords"}
   cred_src_card_guessable{"Technique: Guessable passwords"}
-  tech_shared_accounts{"Shared accounts"}
-  tech_leftover_accounts{"Left-behind accounts"}
+  tech_shared_accounts{"Shared-account sign-in"}
+  tech_leftover_accounts{"Old-account sign-in"}
   cred_src_card_leftover{"Technique: Left-behind accounts (The Hacker only)"}
-  tech_read_in_clear{"Read in the clear"}
+  tech_read_in_clear{"Sniff sign-ins"}
   tech_editable_admin_jobs{"Jobs anyone can change"}
-  tech_urgency{"Urgency"}
+  tech_urgency{"Urgency pressure"}
   cred_src_card_urgency{"Technique: Urgency (The Con Artist only)"}
-  tech_cover_story{"Cover story"}
+  tech_cover_story{"Pretexting"}
   cred_src_card_cover_story{"Technique: Cover story (The Con Artist only)"}
-  tech_borrowed_authority{"Borrowed authority"}
+  tech_borrowed_authority{"Authority impersonation"}
   cred_src_card_authority{"Technique: Borrowed authority"}
-  tech_fake_page{"Fake sign-in page"}
+  tech_fake_page{"Phishing page"}
   cred_src_card_fake_page{"Technique: Fake sign-in page"}
   admin_at_lodge_doorctl_pc{"Door controller PC<br/>Administrator session"}
   desk_lodge_desk_ded_l_quayle_password{"Siobhan's desk line<br/>resets password"}
