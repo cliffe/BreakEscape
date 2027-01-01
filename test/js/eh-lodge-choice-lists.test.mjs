@@ -44,6 +44,9 @@ const REAL = [
     (set) => { for (const k of Object.keys(set)) if (/^pq_.*_early$/.test(k) && set[k.replace(/_early$/, '_ready')]) delete set[k]; },
     // ded_l_barman.ink VAR comment: pq_ded_l_barman_tool is set by the quest reward, which is paid at the hand-in.
     (set) => { if (set.pq_ded_l_barman_tool) set.pq_ded_l_barman_handed = true; },
+    // ded_l_barman.ink kwame_errand_go: the only write of lodge_fav_kwame_wet also sets lodge_fav_hargreaves_done, which
+    // nothing clears. So he is never soaked while the errand is still on the menu.
+    (set) => { if (set.lodge_fav_kwame_wet) set.lodge_fav_hargreaves_done = true; },
 ];
 
 // The hubs that make small talk wait count their other choices in ink (<npc>_core), a hand-kept copy of the menu's

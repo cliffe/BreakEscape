@@ -2,14 +2,17 @@
  "steps":[
  {"note":"oduya, topic mode: ask what she wants, find it, hand it in; innocent, thanks and the spare key, no reveal"},
  {"set":{"pq_ded_l_oduya_wants":"int_bottles"}},
- {"talk":"oduya","knot":"oduya_relic_ask","picks":[]},
+ {"note":"favours v4: the request ends on the favour; a yes answers it, the favour is done, and the hand-in pays the tool once"},
+ {"talk":"oduya","knot":"oduya_relic_ask","picks":["silence it for you"]},
  {"said":["ship in a green bottle"],"notSaid":["[choice] I've found what you asked for."]},
+ {"expect":{"lodge_fav_oduya_yes":true}},
+ {"set":{"lodge_fav_oduya_done":true}},
  {"set":{"pq_ded_l_oduya_ready":true}},
  {"answer":{"quest":{"pq_ded_l_oduya_handed":true}}},
  {"talk":"oduya","knot":"hub","picks":["found what you asked for"]},
- {"said":["You go to hand it over.","Not a scratch on the glass","my spare briefcase key"],"notSaid":["more use to us","Father Dagon"]},
- {"expect":{"pq_ded_l_oduya_handed":true,"pq_ded_l_oduya_seen":false}},
+ {"said":["You go to hand it over.","The print kit, as agreed","Not a scratch on the glass","my spare briefcase key"],"notSaid":["more use to us","Father Dagon"]},
+ {"expect":{"pq_ded_l_oduya_handed":true,"pq_ded_l_oduya_seen":false,"lodge_fav_oduya_tool":true}},
  {"talk":"oduya","knot":"hub","picks":[]},
- {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything","[choice] Did you have something for me?"]},
  {"maxRun":9}
 ]}
