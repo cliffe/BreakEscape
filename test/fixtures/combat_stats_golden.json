@@ -10374,6 +10374,28 @@
     "slice_host"
    ]
   },
+  "test_staff_desk": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "bea",
+    "deskadmin",
+    "frontoffice",
+    "ines"
+   ]
+  },
+  "test_staff_records": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "boateng",
+    "deskadmin",
+    "haddad",
+    "ines",
+    "officeadmin",
+    "pryce"
+   ]
+  },
   "test_start_screens": {
    "fightDifficulty": "standard",
    "hostile": {
