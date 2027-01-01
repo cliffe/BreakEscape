@@ -197,14 +197,14 @@ Ingrid Solheim: Let me think. #quest_ask:solheim
 === doing_ask ===
 Ingrid Solheim: One more thing. The captain's been up two nights. Tell her I'm fit to keep the watch alone, so she'll go and sleep.
 Ingrid Solheim: Bring me that as well and it'll live up here, by the wheel.
-Ingrid Solheim: You can have the bridge's spare Wi-Fi point and its capture log. Already carry a Wi-Fi point? Then take my thermos. It'll set you up if you're hurt.
+Ingrid Solheim: You can have the bridge's spare Wi-Fi point and its capture log. Got a Wi-Fi point already? Then take my thermos. It'll set you up if you're hurt.
 -> doing_choice
 
 === doing_choice ===
 If Ingrid's one of them, that goes on the wheel and the Orme can't leave the basin. And I'll have sent the captain to bed. #speaker:player
 -> answers
 = answers
-* {not pq_solheim_ready} [Where should I look for it? #kind:ask]
+* {not pq_solheim_ready and not where} [Where should I look for it? #kind:ask]
     -> where ->
     -> answers
 + [I'll tell the captain you can hold the watch. #kind:help] -> doing_yes
@@ -215,7 +215,7 @@ If Ingrid's one of them, that goes on the wheel and the Orme can't leave the bas
 {
 - pq_solheim_wants == "key_bells": Ingrid Solheim: Try the captain's cabin. That's where I last saw it.
 - pq_solheim_wants == "key_towns": Ingrid Solheim: Try the engine room. That's where I last saw it.
-- pq_solheim_wants == "int_diving": Ingrid Solheim: Look out on the open deck. That's where I last saw it.
+- pq_solheim_wants == "int_diving": Ingrid Solheim: Look on the open deck. That's where I last saw it.
 - pq_solheim_wants == "int_songs": Ingrid Solheim: Try the mess. That's where I last saw it.
 - pq_solheim_wants == "int_finds": Ingrid Solheim: Try down in the basin. That's where I last saw it.
 - pq_solheim_wants == "int_bottles": Ingrid Solheim: Try the captain's cabin. That's where I last saw it.
