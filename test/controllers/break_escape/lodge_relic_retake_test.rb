@@ -108,12 +108,20 @@ module BreakEscape
       game.reload.player_state.except('inventory')
     end
 
+    # Why go below was refused, for the failure message (it has failed now and then in full-suite runs only). Only the
+    # reason or exception and the two trigger flags: the rest of a body or a state can tell the deal.
+    def go_below_refusal(game, body)
+      why = body.is_a?(Hash) ? body.slice('reason', 'error', 'exception') : { 'body' => body.class.name }
+      flags = game.reload.player_state.fetch('globalVariables', {}).slice('pq_seal', 'pq_last_bell', 'pq_finale')
+      "go below refused: #{why.transform_values { |v| v.to_s[0, 300] }} stored flags #{flags}"
+    end
+
     def ending(game)
       game.reload
       game.player_state['globalVariables'].merge!('pq_seal' => true, 'pq_last_bell' => true)
       game.save!
-      status, = json_post(deduction_go_below_game_url(game), {})
-      assert_equal 200, status
+      status, body = json_post(deduction_go_below_game_url(game), {})
+      assert_equal 200, status, -> { go_below_refusal(game, body) }
       assert game.reload.player_state.dig('deduction', 'finale').is_a?(Hash)
       without_bag(game)
     end
