@@ -136,6 +136,11 @@ export function createFirstEntry({ win = globalThis.window, timeoutMs = HANDSHAK
             if (!roomId || !preload()?.enabled?.()) return false;
             const live = pending.get(roomId);
             if (live) return !live.soft;   // a 403-triggered re-run (soft) never blocks a room the player was let into
+            // An awake room the server has not opened, seen through a doorway (an outdoor gap that opened by
+            // itself, or an NPC's open): nothing in it is usable until the player steps in and the handshake runs
+            const far = win.rooms?.[roomId];
+            if (roomId !== win.currentPlayerRoom && !far?.routeRoom &&
+                (far?.unpromoted || preload()?.isUnpromoted?.(roomId))) return true;
             if (!failedRooms.has(roomId)) return false;
             failedRooms.delete(roomId);
             const rec = { cancelled: false };

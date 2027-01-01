@@ -108,7 +108,7 @@ function entryWorld({ send, routeRoom = false, unpromoted = true } = {}) {
     const win = {
         rooms: { x: { unpromoted, routeRoom, map: {} } },
         roomDormancy: { isDormant: () => false, wake() {} },
-        roomPreload: { enabled: () => true, isUnpromoted: () => unpromoted, clearUnpromoted: (id) => cleared.push(id), noteHandshake() {} }
+        roomPreload: { enabled: () => true, isUnpromoted: (id) => id === 'x' && unpromoted, clearUnpromoted: (id) => cleared.push(id), noteHandshake() {} }
     };
     const fe = createFirstEntry({ win, send, setT: m.setT, clearT: m.clearT, timeoutMs: 4000 });
     return { fe, m, win, cleared };
@@ -244,6 +244,7 @@ test('M1: a gate event from a dormant side wakes nothing, and with preload off n
 test('m1: interactions in a room wait for the answer; the fast path is never blocked', async () => {
     let resolve;
     const { fe, win } = entryWorld({ send: () => new Promise((r) => { resolve = r; }) });
+    win.currentPlayerRoom = 'x';   // standing in it (an unentered, unpromoted room is blocked on its own)
     assert.equal(fe.blocksInteraction('x'), false, 'nothing pending: not blocked');
     fe.holdEntry('x');
     await flush();
@@ -271,6 +272,7 @@ test('m1: after a total failure the room stays blocked, and the next click retri
     const calls = [];
     let ok = false;
     const { fe, m, win } = entryWorld({ send: (id) => { calls.push(id); return ok ? Promise.resolve({ success: true }) : new Promise(() => {}); } });
+    win.currentPlayerRoom = 'x';   // let in after the failure
     fe.holdEntry('x');
     await flush();
     for (let i = 0; i < 3; i++) { m.fire(i); await flush(); }
@@ -413,4 +415,47 @@ test('loadRoomOnce calls roomWake.afterLoad for a room built the normal way', ()
     assert.ok(call > 0, 'loadRoomOnce no longer calls roomWake.afterLoad');
     const unpromoted = body.indexOf('window.rooms[roomId].unpromoted = true');
     assert.ok(unpromoted > 0 && call > unpromoted, 'afterLoad must run after the normal-load reveal, not inside the preview branch');
+});
+
+test('an awake room the server has not opened, seen through a doorway, is not usable until he steps in', () => {
+    const { win } = world();
+    const fe = createFirstEntry({ win });
+    win.rooms.b.unpromoted = true;
+    win.currentPlayerRoom = 'a';
+    assert.equal(fe.blocksInteraction('b'), true);
+    assert.equal(fe.blocksSprite({ roomId: 'b' }), true, 'an object there');
+    assert.equal(fe.blocksInteraction('a'), false);
+    win.currentPlayerRoom = 'b';
+    assert.equal(fe.blocksInteraction('b'), false, 'in it with nothing pending: the handshake path decides');
+    win.currentPlayerRoom = 'a';
+    delete win.rooms.b.unpromoted;
+    win.roomPreload.isUnpromoted = (id) => id === 'b';
+    assert.equal(fe.blocksInteraction('b'), true, 'the preload flag counts too');
+    win.rooms.b.routeRoom = true;
+    assert.equal(fe.blocksInteraction('b'), false, 'a route room is never blocked');
+});
+
+test('somebody who has walked over to the player can be talked to', () => {
+    const { win } = world();
+    const fe = createFirstEntry({ win });
+    win.rooms.b.unpromoted = true;
+    win.currentPlayerRoom = 'a';
+    // The real NPCBehavior.updateCurrentRoom: the recorded room follows the walker
+    const src = readFileSync(new URL('../../public/break_escape/js/systems/npc-behavior.js', import.meta.url), 'utf8');
+    const start = src.indexOf('\n    updateCurrentRoom() {');
+    const method = src.slice(start, src.indexOf('\n    }\n', start) + 6);
+    const { updateCurrentRoom } = new Function('window', `return { ${method} };`)(win);
+    let at = { x: 150, y: 10 };
+    const behavior = {
+        npcId: 'n', roomId: 'b', updateCurrentRoom, npcBodyPos: () => at,
+        pathfindingManager: { roomBounds: new Map(['a', 'b'].map((id, i) => [id, { worldX: i * 100, worldY: 0, mapWidth: 3, mapHeight: 3 }])) }
+    };
+    win.roomOwnsPoint = null;
+    win.npcBehaviorManager = { getBehavior: () => behavior };
+    behavior.updateCurrentRoom();
+    assert.equal(fe.blocksSprite({ npcId: 'n' }), true, 'still beyond the doorway');
+    at = { x: 20, y: 10 };
+    behavior.updateCurrentRoom();
+    assert.equal(behavior.roomId, 'a');
+    assert.equal(fe.blocksSprite({ npcId: 'n' }), false);
 });
