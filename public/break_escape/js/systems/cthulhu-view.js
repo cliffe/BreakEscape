@@ -345,8 +345,12 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         if (y !== camLast || x !== camLastX) { camLast = y; camLastX = x; setOffset(x, y); }
     };
     let camLastX = null;
+    // A room's camera look (systems/camera-look.js, through window: no import) puts its offset back and waits while
+    // the fight holds the camera, so the offset saved here is never the look's.
+    const lookHook = (fn) => { try { const l = typeof window !== 'undefined' ? window.cameraLook : null; l?.[fn]?.('cthulhu'); } catch (e) { /* none */ } };
     const frameOn = () => {
         if (saved) return;
+        lookHook('take');
         const fo = cam()?.followOffset;
         saved = { x: fo?.x ?? 0, y: fo?.y ?? 0 };
         camTo = null; camBase = null; camLast = null; camLastX = null; camModeLast = null;
@@ -356,6 +360,7 @@ export function createCthulhuView(scene, cfg, opts = {}) {
         lockOn = false; lockFrom = 0;   // back in the room the normal framing, unless told again
         if (!saved) return;
         setOffset(saved.x, saved.y);
+        lookHook('release');
         saved = null; camTo = null; camBase = null; camLast = null; camLastX = null; camModeLast = null;
     };
 
