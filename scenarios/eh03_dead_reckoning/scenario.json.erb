@@ -1728,23 +1728,28 @@ end
 v_bow_cond = lambda do |s|
   s == 'beatrix' ? 'globalVars.pq_beatrix_helped === true' : "globalVars.ship_lost_ids.includes('#{s}') && globalVars.pq_#{s}_wronged !== true"
 end
+# SA4: every figure stands where a 1280x720 view from the door shows it (x 3.2-9.7, y 4-7.8): left of the course bar,
+# above Block/Punch, clear of the bollards and the lamp mast. At x 14 they stood off screen and the player saw nobody.
+# The bow group stands mid-deck, the helped innocents back by the door; one person shows at most one figure.
+v_bow_at = [[7.0, 4.4], [8.3, 5.0], [7.0, 5.9], [8.3, 6.5], [7.0, 7.4]]
+v_door_at = [[3.6, 4.5], [4.7, 5.3], [3.6, 6.1], [4.7, 6.9], [3.6, 7.7]]
 v_fore += v_s.each_with_index.map do |s, i|
-  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', 14.0, 5.0 + 1.5 * i, v_bow_cond.call(s), "s_#{s}_forward")
+  v_bow.call("#{s}_bow", v_full[s], v_sprite[s], v_ink.call(s), 'won_speech', *v_bow_at[i], v_bow_cond.call(s), "s_#{s}_forward")
        .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : [])) # the shared ink names the gift; same id and gate as indoors
 end
 # A1: an innocent the player helped (handed in, never revealed) stands back by the door, away from the bow, with a thank-you.
 v_fore += v_s.each_with_index.map do |s, i|
-  v_bow.call("#{s}_bow_helped", v_full[s], v_sprite[s], v_ink.call(s), 'helped_bow', 6.5, 6.0 + 1.4 * i,
+  v_bow.call("#{s}_bow_helped", v_full[s], v_sprite[s], v_ink.call(s), 'helped_bow', *v_door_at[i],
              "globalVars.pq_#{s}_handed === true && globalVars.pq_#{s}_revealed !== true", "s_#{s}_forward")
        .merge('itemsHeld' => v_gifts[s] + (s == 'conor' ? v_conor_extra : []))
 end
 # A1: the twist figure is Beatrix only when she is one of them and still free (in ship_lost_ids, neither wronged nor handed in);
 # an innocent Beatrix is never shown as something else. Otherwise the captain says the line.
 v_b_free = "globalVars.ship_lost_ids.includes('beatrix')"
-v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 12.0, 4.4,
+v_fore << v_bow.call('beatrix_bow_twist', v_full['beatrix'], 'beatrix_lund', v_ink.call('beatrix'), 'twist', 9.6, 4.2,
                      ([v_b_free] + v_b_gone.map { |c| c.sub('=== true', '!== true') }).join(' && '), 's_beatrix_forward')
           .merge('itemsHeld' => v_gifts['beatrix'])
-v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 12.0, 4.4, v_b_gone[0])
+v_cap = v_bow.call('captain_bow', 'Captain Abena Owusu', 'abena_owusu', v_ink.call('captain_bow'), 'twist', 9.6, 4.2, v_b_gone[0])
 # One row per way Beatrix can be away from the bow (mapping conditions take && only).
 v_cap['eventMappings'] = (v_b_gone + ["!#{v_b_free}"]).flat_map { |c| v_shown.call("#{c} && globalVars.ship_grade !== 'best'", 's_cap_forward') }
 v_fore << v_cap
