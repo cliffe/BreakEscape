@@ -113,6 +113,8 @@ VAR lodge_fav_gwen_tool = false // Synced scenario global: her reward has been g
 VAR lodge_fav_mail_open = false // Synced scenario global: her desk PC mail is open on screen (the scenario sets it; she locks it)
 VAR lodge_fav_mail_left = false // Synced scenario global: the player walked away from the foyer with her mail open (before the hand-in)
 VAR gwen_mail_left_said = false // NPC-local, saved with her variables: "You left my mail open" was said
+VAR lodge_hargreaves_going_private = false // Synced scenario global: Mei Lin said she'll make her page private (set in her rapport)
+VAR gwen_private_said = false // NPC-local, saved: Gwen's "she asked me how to make a page private" line was said (once)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -704,6 +706,11 @@ Gwen Pryce: In the hall, love, on the back wall by the bar door. Push the main s
     Gwen Pryce: Another bookplate, Mei Lin's. There was a sheet of them.
 - else:
     Gwen Pryce: That's the lot of Mei Lin's, love. Nothing more in the box.
+}
+// Once Mei Lin has said she'll make her page private (her rapport): Gwen mentions it, once. Same words in every deal.
+{ lodge_hargreaves_going_private and not gwen_private_said:
+    ~ gwen_private_said = true
+    Gwen Pryce: She was asking me earlier how you make a web page private. I told her Ravi's the one for that.
 }
 -> gwen_lp_more
 

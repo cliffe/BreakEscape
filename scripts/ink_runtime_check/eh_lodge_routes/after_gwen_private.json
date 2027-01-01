@@ -1,0 +1,15 @@
+{"globals":{"lodge_topic_mode":true,"lodge_hargreaves_going_private":false},
+ "steps":[
+ {"note":"(a) outcome false: no line with Mei Lin's lost property"},
+ {"talk":"steward","knot":"gwen_lp_ask_hargreaves","picks":[]},
+ {"said":["A bookplate with Mei Lin's name on"],"notSaid":["make a web page private"]},
+ {"note":"(b) Mei Lin's rapport sets the global"},
+ {"talk":"hargreaves","knot":"hargreaves_rapport","picks":[]},
+ {"expect":{"lodge_hargreaves_going_private":true}},
+ {"note":"(c) Gwen says it once, with Mei Lin's lost property"},
+ {"talk":"steward","knot":"gwen_lp_ask_hargreaves","picks":[]},
+ {"said":["Another bookplate","make a web page private"]},
+ {"note":"(d) said once: gone"},
+ {"talk":"steward","knot":"gwen_lp_ask_hargreaves","picks":[]},
+ {"said":["That's the lot of Mei Lin's"],"notSaid":["make a web page private"]}
+]}

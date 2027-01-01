@@ -74,6 +74,7 @@ VAR hargreaves_done_noted = false // NPC-local (FIX9): the errand-done, piece-st
 // Rapport ("use what you know", RAPPORT_PLAN): the player noted her Tidings post. Same words in every deal.
 VAR se_intel_lodge_hargreaves_date = false // Synced scenario global: set by "Note this" on her Tidings post
 VAR hargreaves_rapport_done = false // NPC-local, saved with her variables: the rapport choice was taken (a reload keeps it)
+VAR lodge_hargreaves_going_private = false // Synced scenario global: she said she'll make her page private (Gwen reads it for one line)
 VAR hargreaves_ap_caught = false // Synced scenario global: her phone gave its login to the pocket access point
 VAR hargreaves_noticed_said = false // NPC-local, saved: her after-the-Wi-Fi line was said (once)
 
@@ -230,6 +231,7 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 // Rapport: honest, and she finds it unsettling. No influence change, nothing closes, no later greeting. Same words in every deal.
 === hargreaves_rapport ===
 ~ hargreaves_rapport_done = true
+~ lodge_hargreaves_going_private = true
 Mei Lin Hargreaves: Wait. How do you know my cat's name? #delivery: uneasy
 Mei Lin Hargreaves: Oh. Tidings. Anyone can read that, can't they? Good thing it was you. I should make it private. #delivery: uneasy
 -> hub.topics
