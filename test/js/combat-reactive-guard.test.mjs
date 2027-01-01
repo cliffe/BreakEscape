@@ -15,6 +15,8 @@ const { PlayerCombat } = await import(engineModuleUrl('systems/player-combat.js'
 const { COMBAT_CONFIG } = await import(engineModuleUrl('config/combat-config.js'));
 const fs = await import(engineModuleUrl('systems/fight-styles.js'));
 const cfg = COMBAT_CONFIG.npc;
+// What gets through a covered-up guard on Normal
+const through = (damage) => Math.round(damage * COMBAT_CONFIG.npcGuard.standard.guardDamageScale);
 
 function makeScene() {
   const scene = { time: { now: 0 }, timers: [] };
@@ -109,7 +111,7 @@ test('pure: the seeded roll repeats, spreads, and resolveGuardReactivity reads t
   assert.equal(fs.resolveGuardBreakAt(brawler, { guardBreakAt: 80 }, cfg, false), 80);
 });
 
-test('brawler, two jabs in 1200 ms: the second is absorbed and not pushed, the third takes 25%', () => {
+test('brawler, two jabs in 1200 ms: the second is absorbed and not pushed, the third takes the row guard share', () => {
   setup();
   hit('jab');
   assert.equal(hp, 990, 'the first jab is a normal hit');
@@ -118,12 +120,13 @@ test('brawler, two jabs in 1200 ms: the second is absorbed and not pushed, the t
   scene.tick(240);
   hit('jab');
   assert.equal(combat.reactiveGuardActive('n'), true, 'the second hit raised the guard');
-  assert.equal(hp, 990 - 3, 'absorbed: 25% of 10, rounded');
+  assert.ok(through(10) < 10);
+  assert.equal(hp, 990 - through(10), 'absorbed: guardDamageScale of 10, rounded');
   assert.equal(pushCount(), 1, 'no new push');
   assert.equal(sprite.played.filter((k) => k.includes('hit')).length <= 1, true, 'no hit animation for the absorbed hit');
   scene.tick(300);
   hit('jab');
-  assert.equal(hp, 990 - 3 - 3, 'the third also takes 25%');
+  assert.equal(hp, 990 - 2 * through(10), 'the third also takes the guard share');
   assert.equal(pushCount(), 1);
   assert.equal(combat.isGuarding('n'), true);
   assert.deepEqual(combat.eventsFor('n').guardsRaised, 1);
@@ -158,15 +161,23 @@ test('there is no roll: any guardReactivity above 0 covers up on the second cold
   assert.equal((combat.hitHistory.get('n') || []).length, 0, 'the raise clears the history');
 });
 
-test('the guard comes at most once per reactiveGuardCooldownMs', () => {
+test('the guard comes at most once per swing cycle, however long the wait', () => {
+  const row = COMBAT_CONFIG.npcGuard.standard;
   setup();
   hit('jab'); hit('jab');
   assert.equal(combat.eventsFor('n').guardsRaised, 1);
-  scene.tick(1500); // the guard has dropped (700 ms)
+  scene.tick(row.holdMs + 800); // the guard has dropped
   assert.equal(combat.reactiveGuardActive('n'), false);
   hit('jab'); hit('jab');
-  assert.equal(combat.eventsFor('n').guardsRaised, 1, 'cooling down');
-  scene.tick(3000);
+  assert.equal(combat.eventsFor('n').guardsRaised, 1, 'same swing cycle');
+  scene.tick(10000);
+  hit('jab'); hit('jab');
+  assert.equal(combat.eventsFor('n').guardsRaised, 1, 'waiting alone starts no new cycle');
+  // an ordinary swing starts one: take the first cycle the skip pattern does not pass over
+  let cycle = 1;
+  while (fs.coverUpSkipped('n', cycle, row.skipEvery)) cycle++;
+  for (let i = 0; i < cycle; i++) { combat.performAttack('n', sprite, state); combat.cancelAttack('n', 'phase'); }
+  scene.tick(2000);
   hit('jab'); hit('jab');
   assert.equal(combat.eventsFor('n').guardsRaised, 2);
 });
@@ -298,7 +309,8 @@ test('guard strain: the absorbed trigger jab (10) plus a cross (40) 500 ms later
   assert.equal(combat.isStaggered('n'), true);
   assert.equal(combat.reactiveGuardActive('n'), false);
   assert.equal(combat.isGuarding('n'), false);
-  assert.equal(before - hp, 6, 'the break punch itself is guarded: 25% of 25 rounds to 6');
+  assert.ok(through(25) < 25);
+  assert.equal(before - hp, through(25), 'the break punch itself is guarded: guardDamageScale of 25, rounded');
   assert.deepEqual(tints.slice(-1), [0x9a9a9a], 'a grey flash');
   assert.equal(numbers.slice(-1)[0][1], 'blocked');
 });
