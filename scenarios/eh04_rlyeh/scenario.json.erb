@@ -1409,6 +1409,10 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
                # names one item id), or for the Hacker, who already holds one, a thermos of hot coffee.
                v_rogue_ap.merge('name' => 'Spare Wi-Fi point', 'koDrop' => true,
                                 'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
+               # FB4 C2: a box is no use without a log to read its catches. Only the Hacker starts with a log, and the
+               # Hacker never gets the box, so every role given the box gets this log with it (never two in one bag).
+               v_capture_log.merge('id' => 'solheim_capture_log', 'koDrop' => true,
+                                   'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
                { 'type' => 'coffee_cups1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
                  'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
