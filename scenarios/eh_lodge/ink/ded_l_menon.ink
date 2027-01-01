@@ -166,9 +166,9 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 - lodge_fav_menon_yes and lodge_fav_menon_done and not pq_ded_l_menon_handed and not pq_finale and not lodge_fav_menon_off and not menon_done_noted:
     ~ menon_done_noted = true
     { pq_ded_l_menon_ready:
-        Ravi Menon: Great photo, that. Now hand me the piece and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
+        Ravi Menon: Great photo, that. Now hand me the piece and {player_role == "con_artist":I'll find you those two blank cards|{player_role == "examiner":the Mythos tokens are yours|the card copier's yours}}.
     - else:
-        Ravi Menon: Great photo, that. Now bring me the piece and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
+        Ravi Menon: Great photo, that. Now bring me the piece and {player_role == "con_artist":I'll find you those two blank cards|{player_role == "examiner":the Mythos tokens are yours|the card copier's yours}}.
     }
 - ded_l_menon_wary and ded_l_menon_influence < -10:
     { not menon_cool_noted:
