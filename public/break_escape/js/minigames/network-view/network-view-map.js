@@ -35,7 +35,7 @@ import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
 import { ofKind } from './attack-fit.js';
-import { everyAttack } from './hail-mary.js';
+import { allHeldTried } from './hail-mary.js';
 import { MYTHOS_LINES, fillLine, largestCost, canStart, outLine, withTopUps, tokensText } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
@@ -86,6 +86,8 @@ export const MAP_TEXT = Object.freeze({
     hailTrying: (i, n, name) => `Trying ${i} of ${n}: ${name}`,
     worked: 'Worked',
     failed: 'Did not work',
+    // A Run whose check found the finding false: the finding's own status word, not an attack that failed
+    falseFound: 'False positive',
     through: (host) => `through ${host}`
 });
 
@@ -344,11 +346,20 @@ export class MapRenderer extends PanelsRenderer {
             this.back();
             return;
         }
+        const shut = t?.closest?.('[data-assistant-help-close]');
+        if (shut && game.contains(shut)) {
+            e.preventDefault?.();
+            this.closeAssistantHelp();
+            return;
+        }
         const about = t?.closest?.('[data-assistant-help]');
         if (about && game.contains(about)) {
             e.preventDefault?.();
-            this._assistantHelpOpen = !this._assistantHelpOpen;
+            if (this._assistantHelpOpen) return void this.closeAssistantHelp();
+            this._assistantHelpOpen = true;
             this.fillAssistant();
+            // Focus goes into the help beside the "?" pressed
+            about.closest?.('.nv-runbar')?.querySelector?.('[data-assistant-about-box]')?.focus?.();
             return;
         }
         const hail = t?.closest?.('[data-hail]');
@@ -510,12 +521,7 @@ export class MapRenderer extends PanelsRenderer {
 
     /** Whether every held attack listed for this finding has been tried on it without fitting. */
     allTried(row, f) {
-        const failed = this.scene?.failed?.get(f.id);
-        if (!failed) return false;
-        const held = techniqueList(this.view);
-        const ids = everyAttack(this.view, row, f, this.scene?.kindShown)
-            .filter(id => held.find(t => t.id === id)?.itemId);
-        return ids.length > 0 && ids.every(id => failed.has(id));
+        return allHeldTried(this.view, row, f, this.scene?.failed, this.scene?.kindShown);
     }
 
     /** The status a screen reader hears: outside the redrawn markup, so it is always on the page. */
@@ -609,8 +615,11 @@ export class MapRenderer extends PanelsRenderer {
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
             + (offered || running ? `<span class="nv-hail-meter" data-assistant-meter="${most}"></span>`
-                + '<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false">?</button>'
-                + '<span class="nv-hail-about" data-assistant-about hidden></span>' : '');
+                + `<button type="button" class="nv-hail-what" data-assistant-help aria-expanded="false" aria-controls="${helpId}-about">?</button>`
+                // The help opens over the attack list, with its own X (Esc closes it too, and only it)
+                + `<div class="nv-hail-about-box" id="${helpId}-about" data-assistant-about-box role="region" tabindex="-1" hidden>`
+                + '<span class="nv-hail-about" data-assistant-about hidden></span>'
+                + '<button type="button" class="nv-hail-about-close" data-assistant-help-close aria-label="Close help">&times;</button></div>' : '');
         if (!offered && !running) return { button: '', lines };
         const label = !running ? '' : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
         const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` data-assistant-name aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
@@ -636,13 +645,31 @@ export class MapRenderer extends PanelsRenderer {
             el.title = fillLine('helpButton', { name: a.name });
         });
         this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, MYTHOS_LINES.help)); el.hidden = !open; });
+        this.game.querySelectorAll('[data-assistant-about-box]').forEach(el => { el.hidden = !open; });
+    }
+
+    /**
+     * Close the assistant's help, and give the focus back to its "?" when the focus was in the help
+     * (or `focus` is true). False when it was not open, so Esc goes on to close the screen as usual.
+     */
+    closeAssistantHelp({ focus = null } = {}) {
+        if (this._assistantHelpOpen !== true) return false;
+        const active = this.game?.ownerDocument?.activeElement || null;
+        const box = active?.closest?.('[data-assistant-about-box]') || null;
+        const from = active?.closest?.('.nv-runbar') || null;
+        this._assistantHelpOpen = false;
+        this.fillAssistant();
+        if (focus === true || (focus === null && (box || active?.matches?.('[data-assistant-help]')))) {
+            (from || this.game)?.querySelector?.('[data-assistant-help]')?.focus?.();
+        }
+        return true;
     }
 
     /** While it runs, only Stop (and Unplug, the switch and X) can be pressed. */
     lockForHail() {
         if (!this.hailRunning()) return;
         for (const b of this.game.querySelectorAll?.('.nv-map button, .nv-target button') || []) {
-            if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug') && !b.hasAttribute('data-assistant-help')) b.disabled = true;
+            if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug') && !b.hasAttribute('data-assistant-help') && !b.hasAttribute('data-assistant-help-close')) b.disabled = true;
         }
         for (const card of this.game.querySelectorAll?.('[draggable]') || []) card.removeAttribute('draggable');
     }
@@ -1161,7 +1188,7 @@ export class MapRenderer extends PanelsRenderer {
         const open = r.ok && r.grant === 'session' && row.kind === 'pc' && hostAction(row) === 'open'
             ? `<button type="button" class="minigame-button network-row-action nv-result-open" data-action="open">${escapeHtml(this.controlText('open', row.id).text)} ${escapeHtml(row.host || row.name || '')}</button>` : '';
         return `<div class="nv-result nv-result-${r.ok ? 'ok' : 'fail'}" data-result="${r.ok ? 'ok' : 'fail'}">`
-            + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : MAP_TEXT.failed}</p>`
+            + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : r.falseFound ? MAP_TEXT.falseFound : MAP_TEXT.failed}</p>`
             + (r.bare && this.allTried(row, f) ? [r.bare, NONE_FIT_TEXT] : r.lines).filter(Boolean).map(l => `<p class="nv-result-line">${escapeHtml(l)}</p>`).join('')
             + open + '</div>';
     }
@@ -1256,10 +1283,11 @@ export class MapRenderer extends PanelsRenderer {
         if (action === 'confirm') {
             // A test that passed says nothing here (the Run goes on); a test that failed is the Run's answer
             if (answer && answer.success !== false && answer.finding?.status !== 'false') { this.results.delete(findingId); return; }
-            const lines = answer?.finding?.status === 'false'
+            const falseFound = answer?.finding?.status === 'false';
+            const lines = falseFound
                 ? [refusalLine({ success: false, reason: 'false_positive', falseBecause: answer.finding.falseBecause ?? answer.falseBecause }, seen, findingId)]
                 : [refusalLine(answer, seen, findingId)];
-            this.results.set(findingId, { ok: false, lines });
+            this.results.set(findingId, { ok: false, falseFound, lines });
             return;
         }
         if (answer && answer.success !== false) {

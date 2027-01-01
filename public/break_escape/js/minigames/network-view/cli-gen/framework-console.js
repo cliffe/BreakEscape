@@ -20,7 +20,7 @@ import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL, POWERED_DOWN_TAG, REMOTE_OFF_TE
 import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, sessionForNeed } from '../terminal-grammar.js';
 import { sessionShown, findingCli, findingText, serviceCli, wordsBeside } from './defaults.js';
 import { serviceKind } from '../attack-fit.js';
-import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText } from '../attack-words.js';
+import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NONE_FIT_TEXT } from '../attack-words.js';
 import { realismFor, fill as fillRealism } from '../realism/index.js';
 import FAILURES, { RUN_FAILURES, UNKNOWN_RUN_FAILURE } from '../realism/failures.js';
 import { table as msfTable } from './msf-table.js';
@@ -745,8 +745,8 @@ function confirmResult(offer, answer, view, mode, env = null) {
         const lines = framework
             ? [bracketed(slots(CHECK_SAFE_TEXT, { target: target(aim), reason: why }).trimEnd()), note(slots(NOT_REAL_TEXT, { f: alias }))]
             : [lineOf(span('[-]', 'bad'), span(` ${target(aim)} - ${alias} is not real.${why ? ` ${why}` : ''}`))];
-        const next = tryNextText('false_positive');
-        if (next) lines.push(note(next));
+        // The words both views say for a finding the check found false (ops-model refusalLine)
+        lines.push(note(refusalLine({ success: false, reason: 'false_positive' }, view, aim.finding.id)));
         return lines;
     }
     const lines = framework
@@ -858,7 +858,8 @@ function runFailure(aim, offer, answer, view) {
     // `why` quotes the finding's own summary, so its placeholder ids and dates are shown as everywhere else; a line the
     // tool's message already said (a need) is not said again
     const whyShown = findingText(kindNow(aim, finding), why, advisoryOf(view));
-    if (!why.startsWith(refusalText(reason)) && !(whyShown && text.includes(whyShown))) lines.push(note(whyShown));
+    // A false finding always gets the sentence both views say, whatever the tool's line was
+    if ((reason === 'false_positive' || !why.startsWith(refusalText(reason))) && !(whyShown && text.includes(whyShown))) lines.push(note(whyShown));
     // `Run check first.` already says what to do next
     if (next && reason !== 'not_confirmed') lines.push(note(next));
     return lines;
@@ -892,10 +893,19 @@ function refusal(offer, answer, view, mode) {
     return lines;
 }
 
+/** The refusal's lines with its try-next words replaced by the line both views say once nothing held fits. */
+function sayNoneFit(lines, next) {
+    return lines.map(line => line.map(s => (next && s.text.endsWith(next)
+        ? { ...s, text: s.text.slice(0, -next.length) + NONE_FIT_TEXT } : s)));
+}
+
 export function result(offer, answer, view, mode = null, env = null) {
     if (answer === null || answer === undefined || typeof answer !== 'object') return [note(REQUEST_FAILED_TEXT)];
     if (answer.success === false) {
-        if (offer?.action === 'use' || offer?.action === 'confirm') return refusal(offer, answer, view, mode);
+        if (offer?.action === 'use' || offer?.action === 'confirm') {
+            const lines = refusal(offer, answer, view, mode);
+            return env?.noneFit ? sayNoneFit(lines, tryNextText(answer.reason)) : lines;
+        }
         return [lineOf(span('[-]', 'bad'), span(` ${refusalLine(answer, view, offer?.target)}`))];
     }
     if (offer?.action === 'confirm') return confirmResult(offer, answer, view, mode, env);
