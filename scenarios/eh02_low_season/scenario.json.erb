@@ -16,6 +16,8 @@ v_code = lambda do
   code
 end
 v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
+# Favours: true swaps Rhys's reward from the staff locker key to Mythos tokens.
+v_favour_mythos = false
 
 v_samira_mail  = v_word.call
 v_rhys_phone   = v_code.call
@@ -127,6 +129,52 @@ v_storm_bark = lambda do |g|
     end
   end.join
 end
+# Favours: rows that go after a guest's own rows (new mappings last). Nothing in them depends on who is a cultist.
+# A knock-out of a guest who has asked their favour gets a witness: g says it for each guest x below, the second speaker
+# only when the first is down. Lorna is alone in the lobby, so hers come from the lounge next door, not room-bound.
+v_ko_witnesses = { 'samira' => %w[grace colin], 'rhys' => %w[colin samira], 'grace' => %w[rhys samira],
+                   'colin' => %w[samira grace], 'lorna' => %w[samira colin] }
+v_ko_lines = ["You've knocked them out! What for?", "Somebody help, they're out cold!"]
+# What is still to do after saying yes. Lorna's doing is inside the hand-in, so she has none.
+v_favour_left = {
+  'samira' => 'She also asked you to tell the housekeeper to skip her two o\'clock round.',
+  'rhys' => 'He also asked you to lift the bar on the back-stairs fire door and wedge it open.',
+  'grace' => 'She also asked you to get the water list from Lorna.',
+  'colin' => 'He also asked you to tell Zadok he can go home.'
+}
+v_favour_rows = lambda do |g|
+  rows = v_ko_witnesses.flat_map do |x, speakers|
+    i = speakers.index(g)
+    next [] unless i
+
+    condition = ["globalVars.v_sq_#{x}_asked === true", "globalVars.v_down_#{g} !== true",
+                 (i.zero? ? nil : "globalVars.v_down_#{speakers.first} === true")].compact.join(' && ')
+    row = { 'eventPattern' => "npc_ko:v_#{x}", 'onceOnly' => true, 'condition' => condition, 'bark' => v_ko_lines[i] }
+    row['barkInRoomOnly'] = true unless x == 'lorna'
+    [row]
+  end
+  # The undone-doing hint, once per guest, when the player first holds the keepsake.
+  asked = "That's what #{v_ko_names[g]} asked for."
+  back = "#{asked} Take it back to them."
+  yes = "globalVars.v_sq_#{g}_yes === true"
+  open = "#{yes} && globalVars.v_sq_#{g}_done !== true"
+  cases = [["globalVars.v_sq_#{g}_#{g == 'lorna' ? 'yes' : 'done'} === true", back],
+           ["globalVars.v_sq_#{g}_no === true", back]]
+  if g == 'colin'
+    # The squall or the last bell sends Zadok home: after a yes, the doing then counts as done.
+    cases << ["#{open} && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true", "#{asked} #{v_favour_left[g]}"]
+    cases << ["#{yes} && globalVars.doom_threshold_squall === true", back]
+    cases << ["#{yes} && globalVars.pq_last_bell === true", back]
+  elsif v_favour_left[g]
+    cases << [open, "#{asked} #{v_favour_left[g]}"]
+  end
+  rows + cases.map do |when_, message|
+    { 'eventPattern' => "global_variable_changed:pq_v_#{g}_ready", 'onceOnly' => true,
+      'condition' => "value === true && globalVars.v_sq_#{g}_hinted !== true && #{when_}",
+      'setGlobal' => { "v_sq_#{g}_hinted" => true },
+      'actions' => [{ 'type' => 'hint', 'title' => "#{v_ko_names[g]}'s favour", 'message' => message }] }
+  end
+end
 # fields: extra NPC fields (the rogue AP's needs); rows: extra eventMappings, kept last (a catch row goes at the end).
 v_guest = lambda do |g, name, sprite, x, y, held = [], fields: {}, rows: []|
   extra = fields.map { |k, v| "#{k.to_json}: #{v.to_json}, " }.join
@@ -136,7 +184,7 @@ v_guest = lambda do |g, name, sprite, x, y, held = [], fields: {}, rows: []|
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
       "behavior": #{v_fight}, #{extra}
       "eventMappings": [
-        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}#{v_storm_bark.call(g)}#{rows.map { |r| ",\n        " + r.to_json }.join}
+        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}#{v_storm_bark.call(g)}#{(rows + v_favour_rows.call(g)).map { |r| ",\n        " + r.to_json }.join}
       ] }
   J
 end
@@ -238,6 +286,19 @@ v_prints = { 'type' => 'fingerprint_kit', 'name' => 'Fingerprint kit', 'takeable
 v_logger = { 'type' => 'keylogger', 'name' => 'Keylogger', 'sprite' => 'keylogger_flat', 'takeable' => true,
              'observations' => 'A small plug that sits between a keyboard and its computer and records what is typed.' }
 v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'takeable' => true, 'observations' => 'An old six-shot revolver.' }
+v_capture_log = { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Capture log', 'sprite' => 'laptop1', 'takeable' => true,
+                  'holds' => { 'captures' => true, 'items' => true },
+                  'observations' => 'Where the sign-ins you catch are kept. Open it to read them.' }
+# Rogue AP: one plant spot, in the lounge (map decor id: room, picture, Tiled id). Rhys goes online in the
+# lounge. Nobody in the lobby can be caught yet, so there is no spot there.
+v_rogue_ap = { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
+               'droppable' => false,
+               'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it in a pot plant in the lounge, then set it up from its console.',
+               'hideable' => { 'rooms' => %w[lounge],
+                               'spots' => %w[lounge_plant-large11-top-ani3_20],
+                               'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
+                               'confirm' => 'Tuck the pocket rogue AP into this pot plant?',
+                               'retrievable' => true, 'roomGlobal' => 'v_ap_room' } }
 v_roles = [
   ['examiner', 'The Forensic Examiner', 'Evidence: reads what people leave behind.',
    [v_pick.merge('id' => 'v_role_pick', 'puzzle_graph_unlocks' => %w[tackle_box kitchen_hatch staff_room]),v_prints.merge('id' => 'v_role_prints'),
@@ -247,19 +308,8 @@ v_roles = [
    [v_logger.merge('id' => 'v_role_logger_a'), v_logger.merge('id' => 'v_role_logger_b'),
     { 'type' => 'technique_card', 'id' => 'card_default_logins', 'name' => 'Technique: Default logins', 'technique_card' => 'default_logins',
       'sprite' => 'technique_icon_password', 'takeable' => true, 'observations' => 'An account the maker set up and nobody changed.' },
-    { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Capture log', 'sprite' => 'laptop1', 'takeable' => true,
-      'holds' => { 'captures' => true, 'items' => true },
-      'observations' => 'Where the sign-ins you catch are kept. Open it to read them.' },
-    # Rogue AP: one plant spot, in the lounge (map decor id: room, picture, Tiled id). Rhys goes online in the
-    # lounge. Nobody in the lobby can be caught yet, so there is no spot there.
-    { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
-      'droppable' => false,
-      'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it in a pot plant in the lounge, then set it up from its console.',
-      'hideable' => { 'rooms' => %w[lounge],
-                      'spots' => %w[lounge_plant-large11-top-ani3_20],
-                      'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
-                      'confirm' => 'Tuck the pocket rogue AP into this pot plant?',
-                      'retrievable' => true, 'roomGlobal' => 'v_ap_room' } }]],
+    v_capture_log,
+    v_rogue_ap]],
   # Innsmouth has no card locks, so the Con Artist carries a pick set here (approaches plan, question 1).
   ['con_artist', 'The Con Artist', 'People: more ways to con. Carries a pick set.',
    [v_pick.merge('id' => 'v_role_pick_ca', 'puzzle_graph_unlocks' => %w[tackle_box kitchen_hatch staff_room],
@@ -276,15 +326,42 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 # has set pq_v_<g>_handed (the relic hand-in). The revolver stays in lost property.
 v_gate = ->(g, item) { item.merge('giveRequires' => { 'serverGlobal' => "pq_v_#{g}_handed" }) }
 v_rewards = {
-  # A role that starts with the tool gets thanks and no gift (their ink says nothing of one). The keylogger is the
-  # housekeeper's favour, not a guest's (approaches plan 4); Samira's favour gives the relic's clue only.
+  # Each guest holds the tool and, beside it, what their ink gives a role that already starts with the tool. The
+  # keylogger is the housekeeper's favour, not a guest's (approaches plan 4).
+  # Colin's stand-in (the hip flask) is not here yet: the validator finds no sprite for its type.
   'colin' => [v_gate.call('colin', v_pick.merge('id' => 'v_reward_pick', 'onePerType' => true))],
-  'grace' => [v_gate.call('grace', v_prints.merge('id' => 'v_reward_prints', 'onePerType' => true))],
-  'samira' => [],
+  'grace' => [v_gate.call('grace', v_prints.merge('id' => 'v_reward_prints', 'onePerType' => true)),
+              v_gate.call('grace', { 'type' => 'first_aid_kit', 'id' => 'v_reward_first_aid', 'name' => 'First aid kit', 'sprite' => 'first_aid_kit1',
+                                     'takeable' => true, 'healAmount' => 40, 'observations' => 'A small first aid kit.' })],
+  # Samira's tool (the rogue AP box, v_rogue_ap, with v_capture_log) is not here yet: the planted device and the catch
+  # are tied to the id of the Hacker's box.
+  'samira' => [v_gate.call('samira', { 'type' => 'cake1', 'id' => 'v_reward_cake', 'name' => 'Half a birthday cake', 'sprite' => 'cake1',
+                                       'takeable' => true, 'healAmount' => 20, 'observations' => 'Half a birthday cake.' })],
   'lorna' => [v_gate.call('lorna', { 'type' => 'key', 'id' => 'v_reward_master_key', 'opens_lock' => 'master_key', 'name' => 'Copy of the master key',
-                                     'takeable' => true, 'keyPins' => v_master_pins, 'observations' => 'A copy of the master key for the guest rooms and the staff room.' })],
-  'rhys' => [v_gate.call('rhys', { 'type' => 'key', 'id' => 'v_reward_locker_key', 'opens_lock' => 'locker_key', 'name' => 'Staff locker key',
-                                    'takeable' => true, 'keyPins' => v_locker_pins, 'observations' => 'A small key, tagged STAFF LOCKER.' })]
+                                     'takeable' => true, 'keyPins' => v_master_pins, 'observations' => 'A copy of the master key for the guest rooms and the staff room.' }),
+              v_gate.call('lorna', { 'type' => 'pin-cracker', 'id' => 'v_reward_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
+                                     'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' }),
+              v_gate.call('lorna', { 'type' => 'pizza_boxes1', 'id' => 'v_reward_supper', 'name' => 'The staff supper', 'takeable' => true,
+                                     'healAmount' => 25, 'observations' => 'Supper set aside for the staff, still boxed.' })],
+  'rhys' => [v_gate.call('rhys', if v_favour_mythos
+                                   { 'type' => 'notes', 'id' => 'v_reward_mythos', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+                                     'observations' => 'A file of 1,400 Mythos tokens.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
+                                 else
+                                   { 'type' => 'key', 'id' => 'v_reward_locker_key', 'opens_lock' => 'locker_key', 'name' => 'Staff locker key',
+                                     'takeable' => true, 'keyPins' => v_locker_pins, 'observations' => 'A small key, tagged STAFF LOCKER.' }
+                                 end)]
+}
+# The world's answer when a guest's secret comes out, the same whatever that guest is.
+v_hit = ->(times) { { 'type' => 'play_sound', 'sound' => 'hit_impact', 'times' => times, 'gapMs' => 700 } }
+v_sound = ->(name) { { 'type' => 'play_sound', 'sound' => name } }
+v_dip = { 'type' => 'lighting_dip', 'level' => 0.4, 'ms' => 1200 }
+v_shake = { 'type' => 'screen_shake', 'strength' => 3, 'durationMs' => 600 }
+v_reveal = {
+  'samira' => [v_hit.call(3), v_dip],
+  'rhys' => [v_sound.call('hit_impact'), v_shake],
+  'grace' => [v_hit.call(2), v_dip],
+  'colin' => [v_sound.call('body_fall'), v_shake],
+  'lorna' => [v_sound.call('desk_phone_ring'), v_dip]
 }
 %>
   "playerRoles":<%= JSON.generate(v_roles.map { |id, name, summary, items|
@@ -385,6 +462,12 @@ v_rewards = {
     "lore_f_deep_ones": false,
 <% %w[samira rhys grace colin lorna].each do |g| %>    "v_<%= g %>_saw_ko": false,
 <% end %>
+<%# Favours: asked, yes or no to the doing, doing done, put right later, undone-doing hint shown. %>
+<% %w[samira rhys grace colin lorna].each do |g| %><% %w[asked yes no done fixed hinted].each do |s| %>    "v_sq_<%= g %>_<%= s %>": false,
+<% end %><% end %>
+    "v_sq_lorna_call": "",
+    "v_sq_rhys_open": false,
+    "v_favour_mythos": <%= v_favour_mythos.to_json %>,
 <% %w[samira rhys grace colin lorna].each do |g| %>
     "pq_v_<%= g %>_handed": false,
     "pq_v_<%= g %>_revealed": false,
@@ -900,7 +983,7 @@ v_case = {
     # block: the tool each one hands over sits in their itemsHeld behind pq_v_<g>_handed (decision 11).
     'quests' => v_g.to_h do |g|
       ["v_#{g}", { 'title' => "#{v_first[g]}'s keepsake", 'want' => "#{v_first[g]} is after something old from the bay. Ask what.",
-                   'room' => g == 'lorna' ? 'lobby' : 'lounge', 'relic' => true, 'onReveal' => [] }]
+                   'room' => g == 'lorna' ? 'lobby' : 'lounge', 'relic' => true, 'onReveal' => v_reveal[g] }]
     end,
     'accusation' => {
       'fedAt' => 5,
