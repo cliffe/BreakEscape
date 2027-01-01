@@ -35,6 +35,8 @@ VAR joan_lost_seen = false
 // SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR joan_reward_told = false
 VAR joan_gift_taken = false
+// The after-gift part reached its last line.
+VAR joan_told = false
 
 // Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the
 // governor is off on the engine PC; fixed = she put it back on at an innocent hand-in.
@@ -86,7 +88,9 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
 ~ back = 0
 { pq_joan_beaten and not joan_beaten_seen: -> after_beaten }
 { pq_joan_wronged and not joan_wronged_seen: -> after_wronged }
-{ pq_joan_helped and not joan_found_seen: -> errand_done }
+{ pq_joan_helped and not joan_found_seen: -> speech }
+// A hand-in closed before its last line: the rest plays once on the next talk.
+{ pq_joan_handed and not joan_told and not joan_found_seen and not s_fav_joan_fixed and not pq_joan_beaten and not pq_joan_wronged: -> speech }
 {
 - joan_done():
     {
@@ -261,10 +265,24 @@ Joan Kettering: Your call. I still want what I asked for, if you find it.
 Joan Kettering: Let's have a look. #quest:joan
 {
 - pq_joan_handed:
+    -> speech
+- pq_joan_refused == "kept":
+    Joan Kettering: Suit yourself.
+- pq_joan_refused == "accused":
+    Joan Kettering: After that? Keep it, and keep away from my engine.
+- else:
+    Joan Kettering: Hang on, my hands are full. Try that again.
+}
+-> hub.topics
+
+// The after-gift part: the gift if it is due, the thanks unless already heard, then the rest. A chat closed part way
+// through plays what is left on the next talk (hub top).
+=== speech ===
+{ s_fav_joan_done and not joan_gift_taken:
+    -> joan_gift ->
+}
+{ not joan_reward_told:
     ~ joan_reward_told = true
-    { s_fav_joan_done:
-        -> joan_gift ->
-    }
     {
     - pq_joan_wants == "key_bells": Joan Kettering: Good, that's the chapel bell, ta.
     - pq_joan_wants == "key_towns": Joan Kettering: The village map, ta very much.
@@ -275,20 +293,12 @@ Joan Kettering: Let's have a look. #quest:joan
     - pq_joan_wants == "int_lighthouses": Joan Kettering: Good, that's the lighthouse lamp, ta.
     - pq_joan_wants == "int_charts": Joan Kettering: The old chart, ta very much.
     }
-    -> errand_done
-- pq_joan_refused == "kept":
-    Joan Kettering: Suit yourself.
-- pq_joan_refused == "accused":
-    Joan Kettering: After that? Keep it, and keep away from my engine.
-- else:
-    Joan Kettering: Hang on, my hands are full. Try that again.
 }
--> hub.topics
+-> errand_done
 
 // After every hand-in, once (or on the next talk, from hub). One of them: she drops the act. Not: the keepsake is put
-// away, and if the governor came off she puts it back on.
+// away, and if the governor came off she puts it back on. The told marks go with the last line.
 === errand_done ===
-~ joan_found_seen = true
 {
 - pq_joan_revealed:
     { s_fav_joan_done:
@@ -298,13 +308,21 @@ Joan Kettering: Let's have a look. #quest:joan
         Joan Kettering: You left the governor on. Doesn't matter much.
         Joan Kettering: I'll take the governor off myself when nobody's looking.
     }
+    ~ joan_found_seen = true
+    ~ joan_told = true
     Joan Kettering: When we stop at the spot, this goes over the side. Till then I've nothing to do.
 - else:
+    { not s_fav_joan_done:
+        ~ joan_found_seen = true
+        ~ joan_told = true
+    }
     Joan Kettering: This goes in my toolbox, locked.
     { s_fav_joan_done:
         #set_global:s_fav_joan_fixed:true
         ~ s_fav_joan_fixed = true
         Joan Kettering: You felt that thrum? Governor goes back on, and it stays on.
+        ~ joan_found_seen = true
+        ~ joan_told = true
         Narrator: The thrum under the deck dies away.
     }
 }

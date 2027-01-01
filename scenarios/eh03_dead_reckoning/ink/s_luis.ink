@@ -40,6 +40,8 @@ VAR luis_lost_seen = false
 // SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR luis_reward_told = false
 VAR luis_gift_taken = false
+// The after-gift part reached its last line.
+VAR luis_told = false
 
 // Mission global: the reward is Mythos tokens (true) or a sponge cake (false); picks the narrator line and the tag.
 VAR s_favour_mythos = false
@@ -93,7 +95,9 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 ~ back = 0
 { pq_luis_beaten and not luis_beaten_seen: -> after_beaten }
 { pq_luis_wronged and not luis_wronged_seen: -> after_wronged }
-{ pq_luis_helped and not luis_found_seen: -> errand_done }
+{ pq_luis_helped and not luis_found_seen: -> speech }
+// A hand-in closed before its last line: the rest plays once on the next talk.
+{ pq_luis_handed and not luis_told and not luis_found_seen and not s_fav_luis_fixed and not pq_luis_beaten and not pq_luis_wronged: -> speech }
 { s_down_beatrix and not luis_saw_ko and not luis_done() and not luis_fought(): -> saw_ko }
 {
 - luis_done():
@@ -282,21 +286,7 @@ Luis Ferreira: Then it sits there and smells. Bring me what I asked for anyway, 
 Luis Ferreira: You found it? #quest:luis
 {
 - pq_luis_handed:
-    ~ luis_reward_told = true
-    { s_fav_luis_done:
-        -> luis_gift ->
-    }
-    {
-    - pq_luis_wants == "key_bells": Luis Ferreira: The chapel bell, thank you, my friend!
-    - pq_luis_wants == "key_towns": Luis Ferreira: My friend, thank you for the village map.
-    - pq_luis_wants == "int_diving": Luis Ferreira: The diving helmet, thank you, my friend!
-    - pq_luis_wants == "int_finds": Luis Ferreira: My friend, thank you for the seabed pot.
-    - pq_luis_wants == "int_songs": Luis Ferreira: The concertina, thank you, my friend!
-    - pq_luis_wants == "int_bottles": Luis Ferreira: My friend, thank you for the ship in a bottle.
-    - pq_luis_wants == "int_lighthouses": Luis Ferreira: The lighthouse lamp, thank you, my friend!
-    - pq_luis_wants == "int_charts": Luis Ferreira: My friend, thank you for the old chart.
-    }
-    -> errand_done
+    -> speech
 - pq_luis_refused == "kept":
     Luis Ferreira: No matter, my friend, it stays with you.
 - pq_luis_refused == "accused":
@@ -308,9 +298,8 @@ Luis Ferreira: You found it? #quest:luis
 
 // After every hand-in, once (or on the next talk, from hub). One of them: he drops the act, and the mess's stern window
 // shows what he feeds (v_fav_world). Not: the keepsake stays in the galley, and if the pail went over he stops the
-// scraps and sends Kit to put the stern light right (s_fav_luis_fixed).
+// scraps and sends Kit to put the stern light right (s_fav_luis_fixed). The told marks go with the last line.
 === errand_done ===
-~ luis_found_seen = true
 {
 - pq_luis_revealed:
     { s_fav_luis_done:
@@ -320,16 +309,45 @@ Luis Ferreira: You found it? #quest:luis
         Luis Ferreira: You left them hungry, my friend. I'll tip the pail for them myself.
         Luis Ferreira: They'll follow us anyway. They always do.
     }
+    ~ luis_found_seen = true
+    ~ luis_told = true
     Luis Ferreira: I'm going to feed them this myself, at the rail.
 - else:
+    { not s_fav_luis_done:
+        ~ luis_found_seen = true
+        ~ luis_told = true
+    }
     Luis Ferreira: This stays in the galley with me, my friend.
     { s_fav_luis_done:
         #set_global:s_fav_luis_fixed:true
         ~ s_fav_luis_fixed = true
+        ~ luis_found_seen = true
+        ~ luis_told = true
         Luis Ferreira: The stern light went out after that pail went in. No more scraps over the side, and I'll get the light seen to.
     }
 }
 -> hub.topics
+
+// The after-gift part: the reward if it is due, the thanks unless already heard, then the rest. A chat closed part way
+// through plays what is left on the next talk (hub top).
+=== speech ===
+{ s_fav_luis_done and not luis_gift_taken:
+    -> luis_gift ->
+}
+{ not luis_reward_told:
+    ~ luis_reward_told = true
+    {
+    - pq_luis_wants == "key_bells": Luis Ferreira: The chapel bell, thank you, my friend!
+    - pq_luis_wants == "key_towns": Luis Ferreira: My friend, thank you for the village map.
+    - pq_luis_wants == "int_diving": Luis Ferreira: The diving helmet, thank you, my friend!
+    - pq_luis_wants == "int_finds": Luis Ferreira: My friend, thank you for the seabed pot.
+    - pq_luis_wants == "int_songs": Luis Ferreira: The concertina, thank you, my friend!
+    - pq_luis_wants == "int_bottles": Luis Ferreira: My friend, thank you for the ship in a bottle.
+    - pq_luis_wants == "int_lighthouses": Luis Ferreira: The lighthouse lamp, thank you, my friend!
+    - pq_luis_wants == "int_charts": Luis Ferreira: My friend, thank you for the old chart.
+    }
+}
+-> errand_done
 
 // The reward, once: taken is set directly before the give line, so the mark and the line run in one step and a chat
 // closed on the line can't give twice. Tokens or cake by s_favour_mythos.

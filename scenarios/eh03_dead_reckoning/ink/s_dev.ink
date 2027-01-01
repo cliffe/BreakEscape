@@ -35,6 +35,8 @@ VAR dev_lost_seen = false
 // SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR dev_reward_told = false
 VAR dev_gift_taken = false
+// The after-gift part reached its last line.
+VAR dev_told = false
 
 // Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the course
 // is set on the autopilot PC; fixed = he put her back on the captain's line at an innocent hand-in.
@@ -86,7 +88,9 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
 ~ back = 0
 { pq_dev_beaten and not dev_beaten_seen: -> after_beaten }
 { pq_dev_wronged and not dev_wronged_seen: -> after_wronged }
-{ pq_dev_helped and not dev_found_seen: -> errand_done }
+{ pq_dev_helped and not dev_found_seen: -> speech }
+// A hand-in closed before its last line: the rest plays once on the next talk.
+{ pq_dev_handed and not dev_told and not dev_found_seen and not s_fav_dev_fixed and not pq_dev_beaten and not pq_dev_wronged: -> speech }
 {
 - dev_done():
     {
@@ -261,10 +265,24 @@ Dev Raman: As you wish. I'd still be grateful for what I asked, if it turns up.
 Dev Raman: May I see? #quest:dev
 {
 - pq_dev_handed:
+    -> speech
+- pq_dev_refused == "kept":
+    Dev Raman: Of course, hold on to it if you'd rather.
+- pq_dev_refused == "accused":
+    Dev Raman: Not after that. Keep it.
+- else:
+    Dev Raman: One moment. Offer it again, would you?
+}
+-> hub.topics
+
+// The after-gift part: the gift if it is due, the thanks unless already heard, then the rest. A chat closed part way
+// through plays what is left on the next talk (hub top).
+=== speech ===
+{ s_fav_dev_done and not dev_gift_taken:
+    -> dev_gift ->
+}
+{ not dev_reward_told:
     ~ dev_reward_told = true
-    { s_fav_dev_done:
-        -> dev_gift ->
-    }
     {
     - pq_dev_wants == "key_bells": Dev Raman: I'm very grateful for the chapel bell.
     - pq_dev_wants == "key_towns": Dev Raman: Thank you, that's the village map I was after.
@@ -275,20 +293,12 @@ Dev Raman: May I see? #quest:dev
     - pq_dev_wants == "int_lighthouses": Dev Raman: I'm very grateful for the lighthouse lamp.
     - pq_dev_wants == "int_charts": Dev Raman: Thank you, that's the old chart I was after.
     }
-    -> errand_done
-- pq_dev_refused == "kept":
-    Dev Raman: Of course, hold on to it if you'd rather.
-- pq_dev_refused == "accused":
-    Dev Raman: Not after that. Keep it.
-- else:
-    Dev Raman: One moment. Offer it again, would you?
 }
--> hub.topics
+-> errand_done
 
 // After every hand-in, once (or on the next talk, from hub). One of them: he drops the act. Not: the keepsake is put
-// away, and if the course was set he puts her back on the captain's line.
+// away, and if the course was set he puts her back on the captain's line. The told marks go with the last line.
 === errand_done ===
-~ dev_found_seen = true
 {
 - pq_dev_revealed:
     { s_fav_dev_done:
@@ -298,14 +308,22 @@ Dev Raman: May I see? #quest:dev
         Dev Raman: You never set my course. I'll set it myself once the captain's asleep.
         Dev Raman: It makes no difference. By high tide we'll be over the deep water.
     }
+    ~ dev_found_seen = true
+    ~ dev_told = true
     Dev Raman: I'll drop this over the side myself when we're there.
 - else:
+    { not s_fav_dev_done:
+        ~ dev_found_seen = true
+        ~ dev_told = true
+    }
     Dev Raman: This goes in my locker, and the key stays with me.
     { s_fav_dev_done:
         #set_global:s_fav_dev_fixed:true
         ~ s_fav_dev_fixed = true
         Dev Raman: That groan was my course, wasn't it? I'm putting her back on the captain's line.
         Dev Raman: A few hours saved isn't worth two degrees over that water.
+        ~ dev_found_seen = true
+        ~ dev_told = true
         Narrator: The deck leans a little as the ship comes back round.
     }
 }

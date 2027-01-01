@@ -45,6 +45,8 @@ VAR beatrix_lost_seen = false
 // SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR beatrix_reward_told = false
 VAR beatrix_gift_taken = false
+// The after-gift part reached its last line.
+VAR beatrix_told = false
 
 // Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the post
 // went up from her tablet; fixed = at an innocent hand-in she takes the post down.
@@ -96,7 +98,9 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 ~ back = 0
 { pq_beatrix_beaten and not beatrix_beaten_seen: -> after_beaten }
 { pq_beatrix_wronged and not beatrix_wronged_seen: -> after_wronged }
-{ pq_beatrix_helped and not beatrix_found_seen: -> errand_done }
+{ pq_beatrix_helped and not beatrix_found_seen: -> speech }
+// A hand-in closed before its last line: the rest plays once on the next talk.
+{ pq_beatrix_handed and not beatrix_told and not beatrix_found_seen and not s_fav_beatrix_fixed and not pq_beatrix_beaten and not pq_beatrix_wronged: -> speech }
 { s_down_luis and not beatrix_saw_ko and not beatrix_done() and not beatrix_fought(): -> saw_ko }
 {
 - beatrix_done():
@@ -196,7 +200,6 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
 
 // The reveal after a hand-in that gives her away (a tunnel; no choices). Posted, or never posted.
 = reveal
-~ beatrix_found_seen = true
 { s_fav_beatrix_done:
     Beatrix Lund: You posted my little map, dear! Now everyone who matters knows where we'll be at high water.
     Beatrix Lund: Their boats are already out, dear. Isn't it exciting?
@@ -204,15 +207,22 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: You didn't post my map, dear. Never mind. They know where to find us.
     Beatrix Lund: Isn't it exciting, dear?
 }
+~ beatrix_found_seen = true
+~ beatrix_told = true
 Beatrix Lund: I'll be standing at the bow.
 ->->
 // Not one of them: the keepsake stays with her, and if the post went up she takes it down (s_fav_beatrix_fixed).
 = relief
-~ beatrix_found_seen = true
+{ not s_fav_beatrix_done:
+    ~ beatrix_found_seen = true
+    ~ beatrix_told = true
+}
 Beatrix Lund: This stays in my handbag, dear, where I can hold it.
 { s_fav_beatrix_done:
     #set_global:s_fav_beatrix_fixed:true
     ~ s_fav_beatrix_fixed = true
+    ~ beatrix_found_seen = true
+    ~ beatrix_told = true
     Beatrix Lund: A boat with no lights, following us? I'm taking that post down, dear. Right now.
 }
 ->->
@@ -298,10 +308,24 @@ Beatrix Lund: Oh. Never mind, dear. I'd still love what I asked for.
 Beatrix Lund: Oh, is that the one? #quest:beatrix
 {
 - pq_beatrix_handed:
+    -> speech
+- pq_beatrix_refused == "kept":
+    Beatrix Lund: Keep it, then.
+- pq_beatrix_refused == "accused":
+    Beatrix Lund: Not after that, dear. Keep it.
+- else:
+    Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
+}
+-> hub.topics
+
+// The after-gift part: the reward if it is due, the thanks unless already heard, then the rest. A chat closed part way
+// through plays what is left on the next talk (hub top).
+=== speech ===
+{ s_fav_beatrix_done and not beatrix_gift_taken:
+    -> beatrix_gift ->
+}
+{ not beatrix_reward_told:
     ~ beatrix_reward_told = true
-    { s_fav_beatrix_done:
-        -> beatrix_gift ->
-    }
     {
     - pq_beatrix_wants == "key_bells": Beatrix Lund: Oh, the chapel bell, that's very kind.
     - pq_beatrix_wants == "key_towns": Beatrix Lund: How kind of you to find the village map.
@@ -312,15 +336,8 @@ Beatrix Lund: Oh, is that the one? #quest:beatrix
     - pq_beatrix_wants == "int_lighthouses": Beatrix Lund: Oh, the lighthouse lamp, that's very kind.
     - pq_beatrix_wants == "int_charts": Beatrix Lund: How kind of you to find the old chart.
     }
-    -> errand_done
-- pq_beatrix_refused == "kept":
-    Beatrix Lund: Keep it, then.
-- pq_beatrix_refused == "accused":
-    Beatrix Lund: Not after that, dear. Keep it.
-- else:
-    Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
 }
--> hub.topics
+-> errand_done
 
 // After every hand-in, once (or on the next talk, from hub): the reveal, or her relief.
 === errand_done ===

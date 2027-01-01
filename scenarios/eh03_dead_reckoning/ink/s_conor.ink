@@ -41,6 +41,8 @@ VAR conor_lost_seen = false
 // SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR conor_reward_told = false
 VAR conor_gift_taken = false
+// The after-gift part reached its last line.
+VAR conor_told = false
 
 // Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the
 // radio is off sixteen on the scanner PC; fixed = he put it back on sixteen at an innocent hand-in.
@@ -91,7 +93,9 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
 ~ back = 0
 { pq_conor_beaten and not conor_beaten_seen: -> after_beaten }
 { pq_conor_wronged and not conor_wronged_seen: -> after_wronged }
-{ pq_conor_helped and not conor_found_seen: -> errand_done }
+{ pq_conor_helped and not conor_found_seen: -> speech }
+// A hand-in closed before its last line: the rest plays once on the next talk.
+{ pq_conor_handed and not conor_told and not conor_found_seen and not s_fav_conor_fixed and not pq_conor_beaten and not pq_conor_wronged: -> speech }
 {
 - conor_done():
     {
@@ -270,10 +274,24 @@ Conor Devlin: Fair enough. I'd still love what I asked for, if you come across i
 Conor Devlin: Ah, is that it? #quest:conor
 {
 - pq_conor_handed:
+    -> speech
+- pq_conor_refused == "kept":
+    Conor Devlin: Ah, hang on to it, no bother.
+- pq_conor_refused == "accused":
+    Conor Devlin: After that? Keep it, mate.
+- else:
+    Conor Devlin: Ah, I fumbled that. Go on, try me again.
+}
+-> hub.topics
+
+// The after-gift part: the gift if it is due, the thanks unless already heard, then the rest. A chat closed part way
+// through plays what is left on the next talk (hub top).
+=== speech ===
+{ s_fav_conor_done and not conor_gift_taken:
+    -> conor_gift ->
+}
+{ not conor_reward_told:
     ~ conor_reward_told = true
-    { s_fav_conor_done:
-        -> conor_gift ->
-    }
     {
     - pq_conor_wants == "key_bells": Conor Devlin: Ah, the chapel bell, you're a star!
     - pq_conor_wants == "key_towns": Conor Devlin: You found the village map, you absolute star.
@@ -284,20 +302,12 @@ Conor Devlin: Ah, is that it? #quest:conor
     - pq_conor_wants == "int_lighthouses": Conor Devlin: Ah, the lighthouse lamp, you're a star!
     - pq_conor_wants == "int_charts": Conor Devlin: You found the old chart, you absolute star.
     }
-    -> errand_done
-- pq_conor_refused == "kept":
-    Conor Devlin: Ah, hang on to it, no bother.
-- pq_conor_refused == "accused":
-    Conor Devlin: After that? Keep it, mate.
-- else:
-    Conor Devlin: Ah, I fumbled that. Go on, try me again.
 }
--> hub.topics
+-> errand_done
 
 // After every hand-in, once (or on the next talk, from hub). One of them: he drops the act. Not: the keepsake goes in
-// his pocket, and if the radio was moved he puts it back on sixteen.
+// his pocket, and if the radio was moved he puts it back on sixteen. The told marks go with the last line.
 === errand_done ===
-~ conor_found_seen = true
 {
 - pq_conor_revealed:
     { s_fav_conor_done:
@@ -307,13 +317,21 @@ Conor Devlin: Ah, is that it? #quest:conor
         Conor Devlin: You never moved the set. I'll send the tone myself tonight.
         Conor Devlin: When it answers, call for help on sixteen if you like. Nobody will reach us in time.
     }
+    ~ conor_found_seen = true
+    ~ conor_told = true
     Conor Devlin: I'm scared of what's coming. I'm going out to meet it anyway.
 - else:
+    { not s_fav_conor_done:
+        ~ conor_found_seen = true
+        ~ conor_told = true
+    }
     Conor Devlin: I'll keep this in my pocket tonight, nowhere near the set.
     { s_fav_conor_done:
         #set_global:s_fav_conor_fixed:true
         ~ s_fav_conor_fixed = true
         Conor Devlin: I'm putting the radio back on sixteen. If anything goes wrong tonight, someone has to hear us.
+        ~ conor_found_seen = true
+        ~ conor_told = true
         Narrator: The speaker crackles: the coastguard's weather, wind rising.
     }
 }
