@@ -88,6 +88,7 @@ Radio clerk: Locked yourselves out, have you. Here's the code. Don't make me rea
 
 // FB4: the Skerry's call. Backing out keeps the favour open; the Skerry calls again next time.
 === skerry ===
+Radio clerk: Radio room. Someone's on your channel.
 Narrator: The Skerry cuts in on the channel. "Orme, this is Skerry. We can be alongside within the hour. Do you want us?"
 + [Skerry, Orme. Stand off. We're fine. #kind:help] -> skerry_off
 + [(Say nothing yet.) #kind:say]
