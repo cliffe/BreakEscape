@@ -6141,3 +6141,11 @@ The scenario validator (`scripts/validate_scenario.rb`) will:
 - Emit a `⚠ WARNING` if a `puzzle_graph_unlocks` target is not a recognised room ID, object ID, or `lock_*` ID
 - Emit a `✅ GOOD PRACTICE` confirmation when the scenario has any `puzzle_graph_*` metadata
 - Emit a `💡 SUGGESTION` to add metadata when none is found at all
+
+### How people react to a phishing miss (`replies.onMiss`)
+
+A data-only phish target can carry `replies.onMiss: { habit, line, setGlobal }`. It applies only to an email the person opened that did not land; unopened mail gets nothing. `habit` is fixed per person: `ignore` (no reply at all; the checklist says so), `ask`, `ring`, `question` or `report`, each with a `line` in the person's voice (a list is used in turn across repeated misses, holding at the last). `setGlobal` names one declared global set true when the reply job is delivered, for every habit, so a colleague's ink can mention it ("Hana sent me a dodgy email"). It must not be a landed global or server-owned. Not allowed with `character` or `serverJudge: true`. Reply order on a miss: `byChoice` missed, the link-cause reply, `onMiss.line`, `missed`, the factor line. Example: `scenarios/test_se_reactions`.
+
+### A page that nearly works (`nearThreshold`)
+
+A data-only phish target that requires `linkCredible` can set `nearThreshold`, a number under the `linkThreshold` of every `landingPages[].targets.<target id>` entry. A built page that passed its gates and scored at or above `nearThreshold`, but under `linkThreshold`, still misses, with `linkCause` `weakPage`: the person opened the page, got as far as the password box and backed out. The reply is `replies.missWeakPage` in the person's voice, and the checklist says they were close without saying what to fix. Nothing is captured, no landed global is set and a better page still lands later. A page that failed a gate (careful reader, brand) stays `wrongAddress` whatever it scored, because its address gave it away. Cause order: `noPage`, `wrongPerson`, `wrongService`, `weakPage`, `wrongAddress`; the `onMiss` habit and miss global work as above, and `ignore` still sends nothing. Not allowed with `character` or `serverJudge: true`; `missWeakPage` needs `nearThreshold`. Example: Ivy in `scenarios/test_se_reactions`.
