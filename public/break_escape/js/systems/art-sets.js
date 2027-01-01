@@ -977,6 +977,7 @@ export const ART_SETS = {
             image('eh04a_lantern', 'art_holding/eh04/objects/eh04a_lantern.png'),
             image('eh04a_shack', 'art_holding/eh04/objects/eh04a_shack.png'),
             image('eh04a_washing', 'art_holding/eh04/objects/eh04a_washing.png'),
+            image('eh04_key_box', 'art_holding/eh04/objects/eh04_key_box.png'),   // hut_key_box, on the wall by the hut
             image('room_eh04m_square', 'art_holding/eh04m/room_eh04m_square.png'),
         ],
     },
