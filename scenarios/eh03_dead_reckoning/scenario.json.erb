@@ -148,7 +148,7 @@ v_fav_group = lambda do |keys|
     [["#{g}agreed !== true && #{g}done !== true", base], ["#{g}done === true", base],
      ["#{g}agreed === true && #{g}done !== true && #{g}refused !== true", "#{base} #{still}"],
      ["#{g}agreed === true && #{g}done !== true && #{g}refused === true", base]].map do |c, msg|
-      { 'eventPattern' => "global_variable_changed:pq_#{s}_ready", 'condition' => pre + c, 'onceOnly' => true,
+      { 'eventPattern' => "global_variable_changed:pq_#{s}_ready", 'condition' => pre + c, 'onceOnly' => true, 'delayMs' => 800,
         'actions' => [{ 'type' => 'hint', 'title' => name, 'message' => msg }] }
     end
   end
@@ -2544,19 +2544,24 @@ end
       "tasks": [ { "taskId": "s_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
     { "aimId": "s_hold_course", "title": "Stop the rite", "description": "Sign off the night with the rite stopped.", "status": "active", "order": 5,
       "tasks": [ { "taskId": "s_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] },
-<%# Favours: one task each, opened by the ink on a yes (#unlock_task) and ticked on the gift. Same words and timing whoever %>
-<%# is dealt. Unscored, and never checked at the ending. %>
-<% v_favour_tasks = [['dev', 'Dev: set his course in the autopilot', 'PIN cracker, or a hip flask if you have a cracker'],
-                     ['joan', 'Joan: take the governor off the engine', 'Keylogger, or a first aid kit if you have a keylogger'],
-                     ['conor', 'Conor: move the radio off sixteen', 'Fingerprint kit, or a Wi-Fi test box if you have a print kit'],
-                     ['luis', 'Luis: tip the pail over the stern', '1,400 Mythos tokens'],
-                     ['beatrix', 'Beatrix: post her photo and map', 'Lock picks, or a pizza if you have picks']].map do |s, title, reward|
-     { 'taskId' => "s_favour_#{s}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
-       'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => s,
-       'lostWhenGlobal' => { "s_fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } }
+<%# Favours (FR): one aim per person, opened by their yes (s_fav_<s>_agreed). The job row keeps the old id s_favour_<s>
+    and the reward, so the player knows it before the work; triggers at the end tick it on the doing, and the item row on
+    the relic held or handed. Same words and timing whoever is dealt. Unscored, never checked at the ending. %>
+<% v_fav_aims = [['dev', 'Dev', 'Set his course in the autopilot', 'PIN cracker, or a hip flask if you have a cracker'],
+                 ['joan', 'Joan', 'Take the governor off the engine', 'Keylogger, or a first aid kit if you have a keylogger'],
+                 ['conor', 'Conor', 'Move the radio off sixteen', 'Fingerprint kit, or a Wi-Fi test box if you have a print kit'],
+                 ['luis', 'Luis', 'Tip the pail over the stern', '1,400 Mythos tokens'],
+                 ['beatrix', 'Beatrix', 'Post her photo and map', 'Lock picks, or a pizza if you have picks']].each_with_index.map do |(s, name, job, reward), i|
+     lost = { 'lostWhenKO' => s, 'lostWhenGlobal' => { "s_fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } }
+     { 'aimId' => "s_fav_#{s}", 'title' => "Favour for #{name}", 'description' => "What #{name} asked you to do, and the keepsake to bring.",
+       'status' => 'locked', 'order' => 6 + i, 'optional' => true, 'scored' => false,
+       'unlockCondition' => { 'globalVariable' => "s_fav_#{s}_agreed" },
+       'tasks' => [{ 'taskId' => "s_favour_#{s}", 'title' => job, 'type' => 'manual', 'status' => 'active', 'optional' => true,
+                     'scored' => false, 'endingCheck' => false, 'reward' => reward }.merge(lost),
+                   { 'taskId' => "s_favitem_#{s}", 'title' => "Bring #{name} the keepsake #{v_fav_obj.fetch(s) == 'him' ? 'he' : 'she'} named", 'type' => 'manual',
+                     'status' => 'active', 'optional' => true, 'scored' => false, 'endingCheck' => false }.merge(lost)] }
    end %>
-    { "aimId": "s_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 6, "optional": true, "scored": false,
-      "tasks": <%= JSON.generate(v_favour_tasks) %> }
+    <%= v_fav_aims.map(&:to_json).join(",\n    ") %>
   ],
   "triggers": [
 <%# Aims complete through triggers, as eh02 does. %>
@@ -2604,6 +2609,21 @@ end
       "condition": "globalVars.s_call_answered === true && globalVars.pq_last_bell !== true || globalVars.s_briefing_done === true && globalVars.pq_last_bell !== true",
       "actions": [ { "type": "set_global", "key": "s_fight_hold", "value": false } ] },
     { "id": "t_pq_rite_call", "on": "global_variable_changed:rite_call", "once": false,
-      "actions": [ { "type": "open_rite", "trigger": "auto" } ] }
+      "actions": [ { "type": "open_rite", "trigger": "auto" } ] },
+<%# FR: the favour rows. The item row waits for the yes (a task moved in a locked aim would show the aim early);
+    t_fav_yes fills either row at the yes when it was already earned. %>
+<% v_s.each_with_index do |s, i| %>
+    { "id": "t_fav_job_<%= s %>", "on": "global_variable_changed:s_fav_<%= s %>_done", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "s_favour_<%= s %>" } ] },
+    { "id": "t_fav_item_<%= s %>", "on": "global_variable_changed:pq_<%= s %>_ready", "where": { "value": true }, "once": true,
+      "condition": "globalVars.s_fav_<%= s %>_agreed === true",
+      "actions": [ { "type": "complete_task", "taskId": "s_favitem_<%= s %>" } ] },
+    { "id": "t_fav_item_handed_<%= s %>", "on": "global_variable_changed:pq_<%= s %>_handed", "where": { "value": true }, "once": true,
+      "condition": "globalVars.s_fav_<%= s %>_agreed === true",
+      "actions": [ { "type": "complete_task", "taskId": "s_favitem_<%= s %>" } ] },
+    { "id": "t_fav_yes_<%= s %>", "on": "global_variable_changed:s_fav_<%= s %>_agreed", "where": { "value": true }, "once": true,
+      "actions": [ { "type": "complete_task", "taskId": "s_favitem_<%= s %>", "condition": "globalVars.pq_<%= s %>_ready === true" },
+                   { "type": "complete_task", "taskId": "s_favour_<%= s %>", "condition": "globalVars.s_fav_<%= s %>_done === true" } ] }<%= i < v_s.size - 1 ? ',' : '' %>
+<% end %>
   ]
 }
