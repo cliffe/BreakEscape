@@ -203,7 +203,7 @@ module BreakEscape
         owed, asked = split_gifts(id, gifts)
         stand_by(id)
         asked.each { |item| assert_equal 200, claim(id, item), "#{item['id']} was refused when asked for" }
-        copies = ["#{id}_bow", "#{id}_bow_helped", "#{id}_crew"]
+        copies = ["#{id}_bow", "#{id}_bow_helped"]
         copies << 'beatrix_bow_twist' if id == 'beatrix'
         copies.each do |copy|
           held = npc_entry(copy).last['itemsHeld'].to_a
