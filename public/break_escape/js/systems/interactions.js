@@ -1294,6 +1294,22 @@ export function handleObjectInteraction(sprite) {
     // triggerOnInteract: fire scenario-defined actions immediately on interaction,
     // with no minigame or flag entry required. Defined at the object's top level in the scenario.
     if (hasTriggerOnInteract(sprite.scenarioData)) {
+        // requiresAccountPassword: nothing fires until the player holds that account's password.
+        // The keyring may not have been asked since the crack or a reload, so a miss asks once.
+        const account = sprite.scenarioData.requiresAccountPassword;
+        const held = () => requiresItemModule.holdsAccountPassword?.(account, window.keyring?.latest);
+        if (account && !held()) {
+            const data = sprite.scenarioData;
+            Promise.resolve(window.keyring?.refresh?.()).then(() => {
+                if (held()) {
+                    applyActions(data.triggerOnInteract, { source: 'object_interact', objectId: data.id || null, objectData: data });
+                    return;
+                }
+                const line = data.requiresAccountPasswordHint || "You don't have the password for this.";
+                window.gameAlert?.(line, 'info', '', hintToastMs(line), { whole: true });
+            });
+            return;
+        }
         // A locked object that grants one of its own route facts (topic clues' objectTexts wire exactly this:
         // a grant_fact on a fact in routeFacts) opens its lock first and gives nothing before (ENGINE_FIX_EXTRAS 2).
         // Once it opens, the same tap goes on to the grant (review R2, minor 3: unlockTarget calls _afterUnlockTap).
