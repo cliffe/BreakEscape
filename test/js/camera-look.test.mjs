@@ -364,3 +364,28 @@ test('the saved offset always comes back, whatever ends it', () => {
         }
     }
 });
+
+test('heldBy lists the owners; onTake hears each take before the owner is added, and can unsubscribe', () => {
+    const r = rig();
+    const heard = [];
+    assert.deepEqual(r.look.heldBy(), []);
+    const off = r.look.onTake((owner) => heard.push([owner, r.look.heldBy()]));
+    r.look.take('phone-call');
+    r.look.take('cthulhu');
+    assert.deepEqual(heard, [['phone-call', []], ['cthulhu', ['phone-call']]]);
+    assert.deepEqual(r.look.heldBy(), ['phone-call', 'cthulhu']);
+    r.look.release('phone-call');
+    r.look.release('cthulhu');
+    off();
+    r.look.take('x');
+    assert.equal(heard.length, 2);
+});
+
+test('onTake: a running look is already put back when the listener runs', () => {
+    const r = rig({ start: 'door_steps' });
+    r.run(600);
+    let seen = null;
+    r.look.onTake(() => { seen = { ...r.cam.followOffset }; });
+    r.look.take('x');
+    assert.deepEqual(seen, { x: 3, y: 7 });
+});

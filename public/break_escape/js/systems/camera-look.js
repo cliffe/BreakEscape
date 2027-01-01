@@ -175,13 +175,15 @@ function defaultEnv(scene) {
 }
 
 /**
- * The camera look for one scene. Returns { stop, take, release, state, memory, tickForTest, liveForTest }.
+ * The camera look for one scene. Returns { stop, take, release, heldBy, onTake, state, memory, tickForTest, liveForTest }.
  * take(owner) ends a running look (its offset put back first) and holds new ones off until release(owner).
+ * heldBy() lists the owners; onTake(fn) calls fn(owner) before each take and returns an unsubscribe.
  */
 export function createCameraLook(scene, envOverrides = {}) {
     const env = { ...defaultEnv(scene), ...envOverrides };
     const memory = {};            // roomId -> { seen, lastStep } for this page load
     const owners = new Set();     // systems holding the camera
+    const takers = new Set();     // told just before an owner takes the camera (onTake)
     let live = null;              // { room, cfg, saved: {x, y}, startedAt, onPress }
     let lastPoll = -Infinity, clearAt = -Infinity, lastResult = null, lastBlock = null;
 
@@ -288,7 +290,14 @@ export function createCameraLook(scene, envOverrides = {}) {
 
     return {
         stop: (why = 'stopped') => end(why),
-        take: (owner = 'other') => { end(`taken by ${owner}`); owners.add(owner); },
+        take: (owner = 'other') => {
+            end(`taken by ${owner}`);
+            // Before the owner is added, so whoever moved the camera can put it back first
+            for (const fn of [...takers]) { try { fn(owner); } catch (e) { console.warn('[cameraLook] onTake failed', e); } }
+            owners.add(owner);
+        },
+        heldBy: () => [...owners],
+        onTake: (fn) => { takers.add(fn); return () => { takers.delete(fn); }; },
         release: (owner = 'other') => { owners.delete(owner); },
         /** 'playing', 'waiting: <why>', 'in view', 'done', 'pressed' or another reason it ended; null before any. */
         state: () => (live ? 'playing' : lastResult),
