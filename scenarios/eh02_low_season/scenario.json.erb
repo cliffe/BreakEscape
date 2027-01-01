@@ -699,7 +699,13 @@ v_ot_own = {
                'bel_badge' => "My museum volunteer's pass, ready for Saturday.", 'bel_compass' => 'My brass pocket compass, still pointing north.',
                'bel_spyglass' => 'My folding spyglass, all the way out.', 'bel_souwester' => "My yellow sou'wester, drying by the door.",
                'bel_whistle' => "My bosun's whistle on its cord." }
-    .transform_values { |s| %(A close-up in the photo app, captioned "#{s}") }
+    .transform_values { |s| %(A close-up in the photo app, captioned "#{s}") },
+  'tackle' => { 'key_pendant' => 'a pale-gold pendant at the collar.', 'key_medal' => 'a lifeboat medal pinned to the jumper.',
+                'key_tattoo' => 'hauling a line, a wave tattoo on one wrist.', 'bel_coin' => 'holding up an old wreck coin.',
+                'bel_badge' => "a museum volunteer's pass clipped to the coat.", 'bel_compass' => 'checking a brass pocket compass.',
+                'bel_spyglass' => 'looking through a folding spyglass.', 'bel_souwester' => "in a yellow sou'wester.",
+                'bel_whistle' => "blowing a bosun's whistle on a cord." }
+    .transform_values { |s| "Stuck inside the lid, a faded photo of the owner on a boat, #{s}" }
 }
 # id => [guest, cell, where (container id, or room id for a thing of its own), name, look text, words before the look,
 #        form of the text, phrase set, casebook place]
@@ -741,7 +747,10 @@ v_clue_objs = {
                        'A photo, taped inside the door.', '%s', v_ot_own['store'], "Lorna's staff photo, in the store cabinet"],
   # Approaches (PAGE_eh02 2): the PIN is in his camera bag lid in room 16; a PIN cracker or print powder opens it too.
   'ot_rhys_photo' => ['rhys', 'belongings_1', 'rhys_phone', "Rhys's saved photo", "A close-up saved on Rhys's phone, with a caption.",
-                      'A close-up photo with a caption.', '%s', v_ot_own['phone'], "Rhys's phone, on the lounge sideboard"]
+                      'A close-up photo with a caption.', '%s', v_ot_own['phone'], "Rhys's phone, on the lounge sideboard"],
+  # Approaches (PAGE_eh02 3): a pick opens the tackle box, or the little key in room 18.
+  'ot_colin_photo' => ['colin', 'belongings_1', 'tackle_box', "Colin's boat photo", 'A faded photo of Colin on a boat, stuck inside the lid.',
+                       'A faded photo from a boat.', '%s', v_ot_own['tackle'], "Colin's photo, in his tackle box in the lounge"]
 }
 v_tc['objectTexts'] = v_clue_objs.to_h do |id, (g, cell, _where, _name, _obs, _authored, form, set, place)|
   topic = cell.split('_').first
