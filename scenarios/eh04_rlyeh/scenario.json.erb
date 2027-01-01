@@ -1379,8 +1379,17 @@ v_ap_catch = lambda do |json, device, who, label, address, note, secret = nil|
                       'message' => "#{who} has signed in to your copy. The password is in your capture log." }] }]
   JSON.generate(h)
 end
+# FB4: knocking out someone who has asked the player for a favour (pq_<s>_wants) draws one short line from Kit, the same
+# words whoever was guilty. Kit is never a suspect, cannot be downed and never walks out, so no second speaker is needed
+# and the condition reads no role (DL51). Appended after every other row on Kit's record (mapping index order).
+v_witness_rows = ["You've knocked them out! What for?", "Somebody help, they're out cold!"].then do |lines|
+  %w[solheim brooks bell ito karimi].each_with_index.map do |victim, i|
+    { 'eventPattern' => "npc_ko:#{victim}", 'condition' => "globalVars.pq_#{victim}_wants !== ''", 'onceOnly' => true,
+      'bark' => lines[i % 2] }
+  end
+end
 # Handler rows for the console's log, appended after the needs_hold rows.
-v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
+v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
   { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true", 'setGlobal' => { 'r_ap_nobody_left' => true } }
 } + [{ 'eventPattern' => 'global_variable_changed:r_ap_room', 'condition' => "globalVars.r_ap_room === 'engine_room'",
        'setGlobal' => { 'r_ap_engine_quiet' => true } }] +
@@ -1401,7 +1410,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
+        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
@@ -1422,7 +1431,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
               'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }) %>,
-        <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 7.4, 4.5,
+        <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
                # FB4 favour, every role: the last of the ship's cake. The spares drawer's keylogger stays a find.
@@ -1659,7 +1668,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
       "npcs": [
 <%# RA3d: Aaliyah goes online at her charger socket in the mess (the engine room is card-locked and off her routine),
     about three tiles from where she starts. She holds no account, so her catch carries the engine login as its secret. %>
-        <%= v_ap_catch.call(v_routine.call(v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
+        <%= v_ap_catch.call(v_routine.call(v_ko.call(v_crew.call('brooks','Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
               # FB4 favour: her PIN cracker, or for the Examiner, who starts with one, the engine room first-aid kit.
               # Her engine room card is no longer a gift. The cracker works on the chart-table locker, Ingrid's watch
               # locker, the captain's safe and the hut key box, on one person's things only; no role depends on it.
@@ -1675,7 +1684,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
               "Typed into your copy's crew Wi-Fi sign-in page. She uses the same password on the engine controller.", v_engine_login) %>,
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
 <%# RA3c: Marcus starts about three tiles east of his laptop's use spot, so he is seen walking to it to go online. %>
-        <%= v_ap_catch.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 8.3, 3.3,
+        <%= v_ap_catch.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell','Dr Marcus Bell', 'marcus_bell', 8.3, 3.3,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.', 'withholdTextUntilGiven' => true,
                  'text' => "Survey laptop: #{v_bell_password}" },
@@ -1714,7 +1723,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
               "bark": "Sea's gone flat as glass out there. Never seen it do that." },
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
               "bark": "Tide's still coming in. It should have turned an hour ago." },
-            <%= v_hold_rows.call('mess', { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }).map(&:to_json).join(",\n            ") %>
+            <%= (v_hold_rows.call('mess', { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }) + v_witness_rows).map(&:to_json).join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs["mess"].to_json %>
