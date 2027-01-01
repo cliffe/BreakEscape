@@ -190,6 +190,7 @@
 %>
 {
   "noticeStyle": "aged",
+  "networkView": { "assistant": { "tokensGlobal": "mythos_tokens" } },
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
   "validSprites": ["@spy_starters"],
@@ -346,6 +347,7 @@
       "name": "The Hacker",
       "summary": "Laptop: extra hacking tools.",
       "icon": "role_hacker",
+      "startGlobals": { "mythos_tokens": 6000 },
       "items": [
         { "type": "usb", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
           "observations": "Clips between a keyboard and its computer and catches what's typed. You can take it back later." },
@@ -5228,6 +5230,21 @@
           "routeKeepsText": true,
           "minigameData": {}
         },
+        <%# Mythos token file: 1,400 tokens for the hacking assistant, credited once per game when it first enters the
+            inventory (onPickup addGlobal; the engine shows its own "+1,400 Mythos tokens" notice). Nothing to do with the favours. %>
+        {
+          "type": "text_file",
+          "id": "lodge_mythos_licence",
+          "name": "mythos_licence.txt",
+          "sprite": "text_file",
+          "takeable": true,
+          "readable": true,
+          "addToNotes": false,
+          "position": { "x": 4.0, "y": 2.0 },
+          "observations": "A file saved from the catalogue PC.",
+          "text": "Athenaeum catalogue project: Mythos seat licence, 1,400 tokens.\nBought for the card catalogue in March. Never set up, never used.\nPlease use it before it lapses. Library committee",
+          "onPickup": { "addGlobal": { "mythos_tokens": 1400 } }
+        },
         {
           "type": "suitcase",
           "id": "lodge_quayle_handbag",
@@ -9847,7 +9864,8 @@ CREDITS
     "lodge_fav_ko_said": false,
     "lodge_menon_deep_up": false,
     "lodge_menon_deep_gone": false,
-    "lodge_ko_menon_deep": false
+    "lodge_ko_menon_deep": false,
+    "mythos_tokens": 3200
   },
   "accountProfiles": {
     "lodge_portal_quayle": {

@@ -315,5 +315,21 @@ module BreakEscape
       scored = Array(data['objectives']).select { |a| a['aimId'].to_s.start_with?('lodge_fav_') && a['scored'] != false }
       assert scored.empty?, 'no favour aim is scored'
     end
+
+    # Mythos: the assistant keeps its count in mythos_tokens, 3200 at the start, 6000 for The Hacker, and the
+    # licence file on the library desk adds 1400 once.
+    test 'Mythos tokens: the global, The Hacker\'s start and the licence file' do
+      data = JSON.parse(LodgeFavours.rendered)
+      assert data.dig('networkView', 'assistant', 'tokensGlobal') == 'mythos_tokens', 'networkView.assistant.tokensGlobal'
+      assert data.dig('globalVariables', 'mythos_tokens') == 3200, 'mythos_tokens starts at 3200'
+      roles = Array(data['playerRoles']).to_h { |r| [r['id'], r] }
+      assert roles.dig('technician', 'startGlobals', 'mythos_tokens') == 6000, 'The Hacker starts with 6000'
+      others = roles.except('technician').values.map { |r| r.dig('startGlobals', 'mythos_tokens') }
+      assert others.all?(&:nil?), 'every other role keeps the 3200'
+      file = Array(data.dig('rooms', 'lodge_library', 'objects')).find { |o| o['id'] == 'lodge_mythos_licence' }
+      assert !file.nil?, 'the licence file is in the library'
+      assert file['takeable'] == true, 'the licence file is takeable'
+      assert file.dig('onPickup', 'addGlobal') == { 'mythos_tokens' => 1400 }, 'the licence file adds 1400'
+    end
   end
 end
