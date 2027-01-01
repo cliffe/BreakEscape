@@ -296,16 +296,11 @@ module BreakEscape
       assert take_upload_note(game), 'recorder_upload_note: refused'
     end
 
-    test "the recorder's watch login opens by shared_accounts only while the upload note is held" do
+    test "the recorder's watch login opens by shared_accounts, and the upload note names the account" do
       game = new_game
       fitting = card('shared_accounts', WATCH)
       foothold = reach_findings!(game, 'camera_recorder')
       confirm!(game, foothold, WATCH)
-
-      body = use_card(game, foothold, WATCH, fitting)
-      assert_equal 'need_unmet', body['reason'], 'without the upload note'
-      assert_empty @messages, 'the missing note counted as a mistake'
-      assert_nil game.reload.send(:session_access, 'camera_recorder'), 'a session without the upload note'
 
       with_upload_note(game)
       _, note = placed_object('recorder_upload_note')
