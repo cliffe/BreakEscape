@@ -414,6 +414,14 @@ function setupKeyboardInput() {
             return;
         }
 
+        // M switches the hacking assistant on and off, as its button does (ui/mythos-button.js);
+        // in a mission without one the key is left alone
+        if (key === 'm' && window.mythosSwitch && !event.ctrlKey && !event.metaKey && !event.altKey) {
+            if (!event.repeat) window.mythosSwitch.press();
+            event.preventDefault();
+            return;
+        }
+
         // E key for interaction: always interacts (a hostile NPC is punched)
         if (key === 'e') {
             // E acts on what is near now, so a far tap's use on arrival is dropped (tap-pick.js)

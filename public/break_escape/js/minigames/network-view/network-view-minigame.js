@@ -296,6 +296,13 @@ export class NetworkViewMinigame extends MinigameScene {
         this.onEnded = (offer, answer) => this.logEnded(offer, answer);
     }
 
+    /** Esc with the assistant's help open closes the help alone (base-minigame's Esc hook). */
+    handleEscapeKey(e) {
+        if (this.renderer?.closeAssistantHelp?.({ focus: true }) !== true) return false;
+        e?.preventDefault?.();
+        return true;
+    }
+
     // The network map (DESIGN.md s3)
     newPanels() {
         return new MapRenderer({ labels: KIND_LABELS, icons: KIND_ICONS, groups: KIND_GROUPS });

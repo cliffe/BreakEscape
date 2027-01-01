@@ -1182,6 +1182,65 @@
 .nv-hail-what[aria-expanded="true"],
 .nv-hail-what:focus-visible { outline: 2px solid #b26bff; }
 
+/* The assistant's help: over the attack list, just above the Run bar, with its own X. Capped in
+   height (it scrolls inside) so it never runs off the top of a short panel */
+.nv-runbar .nv-hail-about-box {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    z-index: 3;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    max-height: min(20em, 40vh);
+    overflow-y: auto;
+    padding: 8px;
+    border: 2px solid #b26bff;
+    border-radius: 0;
+    background: #1d2a36;
+    box-shadow: none;
+}
+
+.nv-runbar .nv-hail-about-box[hidden] {
+    display: none;
+}
+
+.nv-runbar .nv-hail-about-box:focus-visible {
+    outline: 2px solid #ffe680;
+    outline-offset: -4px;
+}
+
+.nv-hail-about {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-wrap: break-word;
+}
+
+.nv-hail-about-close {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    flex: 0 0 44px;
+    padding: 0;
+    border: 2px solid currentColor;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.nv-hail-about-close:focus-visible { outline: 2px solid #b26bff; }
+
+/* Phones: a shorter help, so it stays inside the panel above the Run bar */
+@media (max-width: 600px), (max-height: 500px) {
+    .nv-runbar .nv-hail-about-box {
+        max-height: min(14em, 30vh);
+        padding: 4px;
+    }
+}
+
 /* Commands with nothing run yet: one line, at every size */
 .nv-details .network-term-log.network-term-logpanel-empty {
     height: auto;

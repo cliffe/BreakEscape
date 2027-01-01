@@ -139,21 +139,24 @@ export const MYTHOS_LINES = Object.freeze({
     waits: 'Not yet: {need} Nothing spent.',
     waitsBare: 'Not yet. Nothing spent.',
     mailUnread: "{name} can't read the mail there just now. Nothing spent.",
-    plan: '{vulns}. {fits}. Starting with the closest match.',
+    // With the most the attacks can cost: one line where there were two
+    plan: '{vulns}. {fits}. Up to {tokens} tokens, closest match first.',
     check: 'Checking {service} on {machine}. I miss very little.',
-    confirm: "Testing {finding} to see whether it's real. I don't guess.",
+    confirm: "Testing {finding}{on} to see whether it's real. I don't guess.",
     falseFinding: '{finding} is a false positive. Skipping it.',
     fixedFinding: '{finding} has been fixed. Skipping it.',
     needs: '{finding} cannot be attacked yet. {need}',
     used: '{finding} has already been used.',
     noAttack: 'You hold no attack to run on {finding}.',
     nothingFound: 'Checked {services} on {machine}: no vulnerability found. No attack run.',
-    noneLeft: 'Checked {services} on {machine}: {findings}, none open to an attack you hold. No attack run.',
+    noneLeft: 'Checked {services} on {machine}: {findings}, none you can attack right now. No attack run.',
     elsewhere: 'Not on this network. Trying the next one you hold.',
     stoppedLooking: 'Stopped. No attack run.',
-    largest: 'Up to {tokens} tokens.',
-    trying: 'Next up: {attack}.',
-    wrongPick: 'No luck with that one. Next.',
+    // {on} is " on " and the service as the player's own scan shows it (product and version), or empty
+    trying: 'Next up: {attack}{on}.',
+    // The attack before was the wrong kind (the console says why): one line moves on to the next.
+    // A wrong attack closes nothing and uses up nothing, so the words never say it did
+    retry: 'No luck with {last}. Next: {attack}{on}.',
     won: "I'm in. Session open on {machine}.",
     wonSignIn: "I have a saved sign-in from {machine}. It's in your keyring: use it where that account signs in.",
     wonRecord: 'Got what {machine} was giving away. The vulnerability that worked is marked in its panel.',
@@ -168,6 +171,9 @@ export const MYTHOS_LINES = Object.freeze({
     short: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still attack it yourself.',
     capped: 'Stopped: going on would cost more than the {most} tokens you agreed to. Your attacks still work: pick one and press Run.',
     noReach: "I can't reach it. Get onto its network first.",
+    // The player's map already shows the network the machine is on (and only then): it is named.
+    // The same words as the room's (systems/mythos-cast.js MYTHOS_ROOM_LINES.noRouteNamed)
+    noReachNamed: "I can't reach it. No route to {network} from your links: get onto it first.",
     noAnswer: 'No answer from the network yet. Try again.',
     nothingThere: 'Nothing there for {name} to talk to.',
     notNow: 'Not now: {name} cannot be cast in the middle of this.',
@@ -180,10 +186,14 @@ export const MYTHOS_LINES = Object.freeze({
     have: 'You have {left} tokens',
     haveMost: 'You have {left} tokens. A run here costs up to {most}.',
     ask: 'Use {name} on {machine}? Up to {most} tokens. You have {left}.',
-    // The total is not known yet (or the balance would not cover it all): the price of each step
-    askSteps: 'Use {name} on {machine}? {steps} You have {left}.',
+    // The total is not known yet (or the balance would not cover it all): the price of each step,
+    // what trying every attack held once comes to, then the balance
+    askSteps: 'Use {name} on {machine}? {steps} {tryAll}You have {left}.',
     // Not on the map yet: the same words whether or not it turns out to be there
-    askUnseen: "{machine} isn't on your map yet. {name} will scan the networks you can reach first, at no charge. If it finds it: {steps} You have {left}.",
+    askUnseen: "{machine} isn't on your map yet. {name} will scan the networks you can reach first, at no charge. If it finds it: {steps} {tryAll}You have {left}.",
+    // Worked out only from the attacks held for machines (never from what fits: that would give away
+    // what the machine has). Not a ceiling: a run may try an attack on more than one finding
+    tryAll: 'Trying all {held} of your attacks once comes to {total}, or more if one fits two vulnerabilities.',
     steps: '{look} tokens to look it over, {first} for the first attack, then {further} for each one after. It stops as soon as one works.',
     stepsLooked: '{first} tokens for the first attack, then {further} for each one after. It stops as soon as one works.',
     askYes: 'Use {name}',
@@ -219,10 +229,10 @@ export const MYTHOS_VARIANTS = Object.freeze({
     sweep: ['Sweeping {network}. Nothing hides from me for long.', 'Let me light up {network}.'],
     scan: ['Eyes on {machine}. Scanning now.', 'Right, {machine}. Show me what you run.'],
     check: ['Next, {service} on {machine}.', 'Going through {service} on {machine}. Quickly, of course.'],
-    confirm: ['Is {finding} real? Testing it.', "Proving {finding} before I trust it. That's why I'm good."],
-    plan: ['{vulns}. {fits}. Best shot goes first, naturally.', '{vulns}. {fits}. I know which one I like.'],
-    trying: ['Watch this: {attack}.', 'Now this one: {attack}.'],
-    wrongPick: ['No good. Moving on.', 'Not that one. I have others.'],
+    confirm: ['Is {finding}{on} real? Testing it.', "Proving {finding}{on} before I trust it. That's why I'm good."],
+    plan: ['{vulns}. {fits}. Up to {tokens} tokens. Best shot goes first, naturally.', '{vulns}. {fits}. Up to {tokens} tokens. I know which one I like.'],
+    trying: ['Watch this: {attack}{on}.', 'Now this one: {attack}{on}.'],
+    retry: ['Not {last}. Watch this: {attack}{on}.', '{last} did nothing. I have others: {attack}{on}.'],
     notFound: ["It isn't on any network you can reach, or I'd have found it. Nothing spent."],
     already: ["I'm already inside {machine}. Nothing spent."],
     taken: ["There's nothing left for me to try on {machine}. Nothing spent."],
@@ -232,7 +242,7 @@ export const MYTHOS_VARIANTS = Object.freeze({
     used: ['{finding} is spent already. Next.'],
     noAttack: ['Nothing in your kit fits {finding}. I only work with what you hold.'],
     nothingFound: ['I looked properly: {services} on {machine}, no vulnerability found. No attack run.'],
-    noneLeft: ['Checked {services} on {machine}: {findings}, none open to an attack you hold. No attack run.'],
+    noneLeft: ['Checked {services} on {machine}: {findings}, none you can attack right now. No attack run.'],
     elsewhere: ["Wrong network. I'll try the next one you hold."],
     won: ["{machine} is mine. Session open.", 'There. Session open on {machine}. Was there ever any doubt?'],
     wonSignIn: ["There: a saved sign-in from {machine}. It's in your keyring, for wherever that account signs in.",
@@ -275,9 +285,16 @@ export function fillLine(key, vars = {}, turn = 0) {
 /** `text`, and that more tokens can be found, in a mission that has some to find. */
 export const withTopUps = (settings, text) => (text && settings?.topUps === true ? `${text} ${MYTHOS_LINES.topUps}` : text);
 
+/**
+ * The line for a machine out of reach: naming its network when the player's map shows which it is
+ * (`network`, that network's name as the map draws it), else the plain line. Never a network not found.
+ */
+export const noReachLine = (network) =>
+    (typeof network === 'string' && network.trim() ? fillLine('noReachNamed', { network: network.trim() }) : MYTHOS_LINES.noReach);
+
 /** What a run the tokens will not pay for says. */
 export const outLine = (settings, { left, need }) =>
-    withTopUps(settings, fillLine(outKey(left), { name: settings?.name, left, need }));
+    withTopUps(settings, fillLine(outKey(left), { name: settings?.name, left: tokensText(left), need: tokensText(need) }));
 
 /** A line as the console prints it: the name, a colon, the line. */
 export const consoleLine = (name, key, vars = {}, turn = 0) => `${name}: ${fillLine(key, { name, ...vars }, turn)}`;
@@ -285,24 +302,31 @@ export const consoleLine = (name, key, vars = {}, turn = 0) => `${name}: ${fillL
 /** "1 vulnerability", "3 vulnerabilities". */
 export const vulnsWord = (n) => `${n} ${n === 1 ? 'vulnerability' : 'vulnerabilities'}`;
 
-/** "1 of your attacks fits", "5 of your attacks fit". */
-export const fitsWord = (n) => `${n} of your attacks ${n === 1 ? 'fits' : 'fit'}`;
+/** "1 try", "5 tries": an attack that fits two vulnerabilities is two tries. */
+export const fitsWord = (n) => `${n} ${n === 1 ? 'try' : 'tries'}`;
 
 /** A count of tokens as the question shows it: "1,600". */
 export const tokensText = (n) => (count(n) ?? 0).toLocaleString('en-GB');
 
 /**
  * The one question before a run that costs tokens: `{ text, yes, no }`. `most` is the ceiling for the
- * run (hail-runner.js runPrice). Below the balance it is the figure asked; when it reaches the balance
- * (the total is not known yet, or is more than is left) the words give each step's price instead, from
- * `costs`, the prices the run charges by. `looking`: the looking is still to be paid; without it its
- * price is left out. `unseen`: the machine is not on the map yet, so the free scan comes first.
+ * run (hail-runner.js runPrice): the run stops before going past it (the 'capped' line). Below the
+ * balance it is the only figure; when it reaches the balance (the total is not known yet, or is more
+ * than is left) the words give each step's price, from `costs`, the prices the run charges by, and
+ * what trying each of the `held` machine attacks once comes to (left out for fewer than two).
+ * `looking`: the looking is still to be paid; without it its price is left out. `unseen`: the machine
+ * is not on the map yet, so the free scan comes first.
  */
-export function priceQuestion({ name, machine, most, left, looking = false, unseen = false, costs = TOKEN_COSTS }) {
+export function priceQuestion({ name, machine, most, left, held = 0, looking = false, unseen = false, costs = TOKEN_COSTS }) {
     const steps = fillLine(looking ? 'steps' : 'stepsLooked', {
         look: tokensText(costs.look), first: tokensText(costs.firstAttack), further: tokensText(costs.furtherAttack)
     });
-    const vars = { name, machine: machine || 'that machine', most: tokensText(most), left: tokensText(left), steps };
+    const vars = { name, machine: machine || 'that machine', most: tokensText(most), left: tokensText(left), steps, tryAll: '' };
+    const n = count(held) ?? 0;
+    if (n >= 2) {
+        const total = (looking ? costs.look : 0) + costs.firstAttack + costs.furtherAttack * (n - 1);
+        vars.tryAll = `${fillLine('tryAll', { held: n, total: tokensText(total) })} `;
+    }
     return {
         text: fillLine(unseen ? 'askUnseen' : (most >= left ? 'askSteps' : 'ask'), vars),
         yes: fillLine('askYes', vars),
