@@ -1964,7 +1964,7 @@ end
      ['rhys', 'Rhys: wedge the back-stairs door open', '1,400 Mythos tokens'],
      ['grace', 'Grace: get the water list from Lorna', 'Fingerprint kit, or a first aid kit if you have a print kit'],
      ['colin', 'Colin: send Zadok home', 'Lock picks, or a flask of brandy if you have picks'],
-     ['lorna', 'Lorna: mind the desk and the phone', 'PIN cracker, or the staff supper if you have a cracker']
+     ['lorna', 'Lorna: mind the desk and the phone', 'PIN cracker, or the staff supper if you have a PIN cracker']
    ].map { |g, title, reward|
      { 'taskId' => "v_favour_#{g}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
        'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => "v_#{g}",

@@ -208,7 +208,7 @@ Grace Adeyemi: There is one thing. #quest_ask:v_grace
 {not v_sq_grace_asked:
     ~ v_sq_grace_asked = true
     Grace Adeyemi: Lorna keeps a list of which rooms have had the bottled water. I need it before I can sign this batch off.
-    Grace Adeyemi: She won't give it to a tester. Would you ask her, and bring me the list when you bring the other?
+    Grace Adeyemi: She won't give it to a tester. Would you ask her, and bring me the list along with what I lost?
     Grace Adeyemi: My spare fingerprint kit is yours for it. If you've one already, have my first-aid kit.
 }
 If Grace is one of them, Lorna's list tells her every room that drank the water, and everyone asleep in those rooms is hers tonight. #speaker:player
@@ -217,7 +217,7 @@ If Grace is one of them, Lorna's list tells her every room that drank the water,
     Grace Adeyemi: Thank you. She's at the desk most of the night. #unlock_task:v_favour_grace
 + [No. That list stays with Lorna. #kind:say]
     ~ v_sq_grace_no = true
-    Grace Adeyemi: As you like. I'd still take it back, if you find it.
+    Grace Adeyemi: As you like. I'd still like what I lost back, if you find it.
 - -> hub
 
 // The hand-in choice: her favour first if it was never answered, a nudge if the list isn't got yet, else the

@@ -9,14 +9,16 @@ module BreakEscape
     SCENARIO_PATH = File.join(DIR, 'scenario.json.erb')
     SUSPECTS = %w[v_samira v_rhys v_grace v_colin v_lorna].freeze
     GUEST_ROOMS = %w[room_15 room_16 room_17 room_18].freeze
-    # Guest => [reward item id, type] they hand over after their relic is brought to them. Samira gives no item.
+    # Guest => [reward item id, type] they hand over after their relic is brought to them: the gift first, then what a
+    # role that can't use it gets (Samira's capture log comes with her box).
     REWARDS = {
-      'v_colin' => %w[v_reward_pick lockpick],
-      'v_grace' => %w[v_reward_prints fingerprint_kit],
-      'v_lorna' => %w[v_reward_master_key key],
-      'v_rhys' => %w[v_reward_locker_key key]
+      'v_samira' => [%w[kit_rogue_ap rogue_ap], %w[v_reward_capture_log capture_log], %w[v_reward_cake cake1]],
+      'v_rhys' => [%w[v_reward_mythos notes]],
+      'v_grace' => [%w[v_reward_prints fingerprint_kit], %w[v_reward_first_aid first_aid_kit]],
+      'v_colin' => [%w[v_reward_pick lockpick], %w[drink_can_flask drink_can_flask]],
+      'v_lorna' => [%w[v_reward_pin_cracker pin-cracker], %w[v_reward_supper pizza_boxes1]]
     }.freeze
-    # Guest => [ink function that gates the gift, the tool type]: a role whose kit already has that tool gets thanks only.
+    # Guest => [ink function that gates the gift, the tool type]: a role whose kit already has that tool gets the stand-in.
     GATED_GIFTS = { 'v_colin' => %w[has_picks lockpick], 'v_grace' => %w[has_kit fingerprint_kit] }.freeze
     RELICS = %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship
                 relic_lighthouse relic_chart].freeze
@@ -98,6 +100,8 @@ module BreakEscape
         assert_equal name, role['name']
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         expected = { "v_role_#{role['id']}" => true }
+        # The Hacker alone starts with more Mythos tokens
+        expected['mythos_tokens'] = 6000 if role['id'] == 'technician'
         assert_equal expected, role['startGlobals'], role['id']
         expected.each_key { |g| assert data['globalVariables'].key?(g), g }
       end
@@ -162,17 +166,19 @@ module BreakEscape
     end
 
     test 'each tool reward is held by its own giver, behind that giver being handed the relic, and nowhere else' do
-      REWARDS.each do |giver, (id, type)|
-        found = placed.select { |item, _| item['id'] == id }
-        assert_equal [giver], found.map(&:last), id
-        item = found.first.first
-        assert_equal type, item['type'], id
-        assert_equal({ 'serverGlobal' => "pq_#{giver}_handed" }, item['giveRequires'], id)
+      REWARDS.each do |giver, gifts|
+        gifts.each do |id, type|
+          found = placed.select { |item, _| item['id'] == id }
+          assert_equal [giver], found.map(&:last), id
+          item = found.first.first
+          assert_equal type, item['type'], id
+          assert_equal({ 'serverGlobal' => "pq_#{giver}_handed" }, item['giveRequires'], id)
+        end
       end
       # Apart from the rewards, a suspect holds no tool at all: no keylogger, no spare.
       tools = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner pin-cracker]
       SUSPECTS.each do |id|
-        held = (npc(id)['itemsHeld'] || []).reject { |i| i['id'] == REWARDS.dig(id, 0) }
+        held = (npc(id)['itemsHeld'] || []).reject { |i| REWARDS.fetch(id).map(&:first).include?(i['id']) }
         assert_equal [], held.select { |i| tools.include?(i['type']) }.map { |i| i['type'] }, id
         assert_not ink(id).include?('#give_item:keylogger'), "#{id}: the ink gives a keylogger"
       end
@@ -186,8 +192,9 @@ module BreakEscape
         owners = ROLES.select { |_, (_, kit)| kit.include?(type) }.keys.map { |r| "v_role_#{r}" }
         gate = src[/=== function #{fn}\(\) ===\n~ return ([^\n]+)/, 1].to_s.split(' or ')
         assert_equal owners.sort, gate.sort, giver
-        assert_ink(/\{not #{fn}\(\):\n\s+[^\n]*#give_item:#{type}:#{REWARDS.fetch(giver).first}\n\}/, src)
-        assert_equal 1, src.scan(/#give_item:/).size, "#{giver}: one gift line only"
+        (tool, _), (spare, spare_type) = REWARDS.fetch(giver)
+        assert_ink(/\{#{fn}\(\):\n\s+[^\n]*#give_item:#{spare_type}:#{spare}\b[^\n]*\n- else:\n\s+[^\n]*#give_item:#{type}:#{tool}\b[^\n]*\n\}/, src)
+        assert_equal 2, src.scan(/#give_item:/).size, "#{giver}: the gift line and its stand-in only"
       end
     end
 
