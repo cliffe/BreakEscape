@@ -321,6 +321,20 @@ module BreakEscape
                    label(answer(g, 'm_fay', account: 'fay_found'), MAIL2)
     end
 
+    test 'people side: a laptop handed over by an NPC who stands in a room counts like a start item' do
+      data = S.scenario
+      held = data.delete('startItemsInInventory')
+      data['rooms']['lobby']['npcs'] = Array(data['rooms']['lobby']['npcs']) + [{ 'id' => 'giver', 'itemsHeld' => held }]
+      with_it = game(scenario: data)
+      with_it.player_state['inventory'] = held.deep_dup
+      with_it.save!
+      assert_equal %w[m_fay], answer(with_it, account: 'fay_found')['messages']
+      without = game(scenario: data)
+      without.player_state['inventory'] = []
+      without.save!
+      assert_equal REFUSAL, read(without, account: 'fay_found').body
+    end
+
     test 'machines side: a sign-in PC with mythosReads reads that mailbox, only while its account is usable' do
       assert_equal 4, answer(game, host: S::BOX_PC)['count']
       data = S.scenario

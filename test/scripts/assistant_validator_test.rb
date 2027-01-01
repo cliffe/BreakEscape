@@ -163,6 +163,14 @@ class AssistantValidatorTest < Minitest::Test
     end
   end
 
+  def test_a_mail_app_held_by_an_npc_in_a_room_is_a_warning
+    json = reads_json([])
+    json['rooms'].values.first['npcs'] = [{ 'id' => 'n', 'itemsHeld' => [held_mail_laptop] }]
+    out = check_assistant(json)
+    assert_equal 1, out.size
+    assert_includes out.first, 'npcs[0]/itemsHeld[0]/contents[0]'
+  end
+
   def test_a_held_mail_app_with_account_ids_or_people_off_is_quiet
     assert_empty check_assistant(held_json(['cal']))
     assert_empty check_assistant(held_json(people: false))

@@ -278,8 +278,12 @@ module BreakEscape
         Array(obj['contents']).each { |c| visit.call(c) }
       end
       Array(scenario_data['startItemsInInventory']).each { |i| visit.call(i) }
-      BreakEscape::DeductionRoutes.rooms(scenario_data).each_value { |room| Array(room['objects']).each { |o| visit.call(o) } }
-      Array(scenario_data['npcs']).each { |npc| Array(npc.is_a?(Hash) ? npc['itemsHeld'] : nil).each { |i| visit.call(i) } }
+      holders = Array(scenario_data['npcs'])
+      BreakEscape::DeductionRoutes.rooms(scenario_data).each_value do |room|
+        Array(room['objects']).each { |o| visit.call(o) }
+        holders += Array(room['npcs'])
+      end
+      holders.each { |npc| Array(npc.is_a?(Hash) ? npc['itemsHeld'] : nil).each { |i| visit.call(i) } }
       laptops.first
     end
   end

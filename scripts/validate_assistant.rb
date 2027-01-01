@@ -2,6 +2,7 @@
 
 # The hacking assistant: `networkView.assistant` and the room-object field `networkHost`. One entry
 # point, check_assistant, called by scripts/validate_scenario.rb. The shape is the schema's job.
+require_relative '../lib/break_escape/deduction_routes'
 require_relative '../lib/break_escape/network_model'
 require_relative 'server_owned_globals'
 require_relative '../lib/break_escape/npc_records'
@@ -80,7 +81,7 @@ end
 
 # A mail device with no accountIds shows every account on the page, but Mythos reads only the accounts a device lists
 # (or a sign-in PC's mythosReads mailbox), so it reads nothing there. Looks inside sign-in PCs, and at the devices in
-# startItemsInInventory and npcs[].itemsHeld, where the server looks for a held laptop.
+# startItemsInInventory and every NPC's itemsHeld, where the server looks for a held laptop.
 def check_mythos_mail_devices(json_data, objects)
   all = []
   inner = lambda do |list, path|
@@ -96,8 +97,12 @@ def check_mythos_mail_devices(json_data, objects)
     inner.call(entry[:object]['contents'], "#{entry[:path]}/contents") if BreakEscape::NetworkModel.sign_in_object?(entry[:object])
   end
   inner.call(json_data['startItemsInInventory'], 'startItemsInInventory')
-  Array(json_data['npcs']).each_with_index do |npc, i|
-    inner.call(npc['itemsHeld'], "npcs[#{i}]/itemsHeld") if npc.is_a?(Hash)
+  holders = { 'npcs' => json_data['npcs'] }
+  BreakEscape::DeductionRoutes.rooms(json_data).each { |id, room| holders["rooms/#{id}/npcs"] = room['npcs'] }
+  holders.each do |at, npcs|
+    Array(npcs).each_with_index do |npc, i|
+      inner.call(npc['itemsHeld'], "#{at}[#{i}]/itemsHeld") if npc.is_a?(Hash)
+    end
   end
   all.filter_map do |entry|
     obj = entry[:object]
