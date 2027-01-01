@@ -994,7 +994,9 @@
               {"_why": "Favours v4 (Quayle): the world answers her speech. pq_ded_l_quayle_seen is set only on its last line. A knock under the floor, harder than the three at the lectern; the lights dip. Appended last.", "eventPattern": "global_variable_changed:pq_ded_l_quayle_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [
                 {"type": "play_sound", "sound": "hit_impact"},
                 {"type": "lighting_dip"}
-              ]}
+              ]},
+              {"_why": "The Deep One sends people out (tide_maps). A toast says so at once: the handler's text above waits for an idle player, so a fight can hold it until the creature is down, and then it is dropped. Appended last.", "eventPattern": "global_variable_changed:tide_deep_in", "condition": "value === true && !globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "actions": [{"type": "hint", "title": "", "message": "People have run for cover."}]},
+              {"_why": "And when it is beaten they walk back. Appended last.", "eventPattern": "global_variable_changed:tide_deep_clear", "condition": "value === true && globalVars.tide_deep_down && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "actions": [{"type": "hint", "title": "", "message": "People are coming back out."}]}
           ]
         },
         {
