@@ -138,15 +138,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">5</td></tr>
-      <tr><th>Total tasks</th><td class="val">13</td></tr>
-      <tr><th>Optional tasks</th><td class="val">2 / 13</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">6</td></tr>
+      <tr><th>Total tasks</th><td class="val">18</td></tr>
+      <tr><th>Optional tasks</th><td class="val">7 / 18</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">27</td></tr>
       <tr><th>Rooms</th><td class="val">14</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">69 / 97</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">5 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">6 / 0</td></tr>
     </table>
   </div>
 
@@ -371,9 +371,13 @@
   aim_s_verdicts{{"Judge each of the five"}}
   aim_s_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_s_hold_course{{"Stop the rite"}}
+  aim_s_favours{{"Favours"}}
 
 
-  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course aim`,
+  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_favours aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_s_favours optional`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -469,6 +473,7 @@
   aim_s_verdicts{{"Judge each of the five"}}
   aim_s_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_s_hold_course{{"Stop the rite"}}
+  aim_s_favours{{"Favours"}}
 
   door_engine_control --> engine_control
   door_foredeck --> foredeck
@@ -574,7 +579,10 @@
   class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class grant_mess_pc_log,reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class log_door_log,log_camera_stills,log_crew_orders note
-  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course aim
+  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_favours aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_s_favours optional
   class node_start start`,
       rooms:      `flowchart TD
 

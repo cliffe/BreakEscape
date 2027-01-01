@@ -8,14 +8,14 @@ A night crossing on a small cargo ship. Someone aboard is pushing her off course
 
 | Metric | Value |
 |---|---|
-| Story aims | 5 |
-| Total tasks | 13 (2 optional) |
+| Story aims | 6 |
+| Total tasks | 18 (7 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 27 |
 | AND-gate convergences | 0 |
 | Rooms | 14 |
 | Puzzle graph nodes / edges | 69 / 97 |
-| Story graph nodes / edges | 5 / 0 |
+| Story graph nodes / edges | 6 / 0 |
 
 ## Critical Path
 
@@ -276,9 +276,13 @@ flowchart TD
   aim_s_verdicts{{"Judge each of the five"}}
   aim_s_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_s_hold_course{{"Stop the rite"}}
+  aim_s_favours{{"Favours"}}
 
 
-  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course aim
+  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_favours aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_s_favours optional
 ```
 
 ## Story + Puzzle (Integrated)
@@ -381,6 +385,7 @@ flowchart TD
   aim_s_verdicts{{"Judge each of the five"}}
   aim_s_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_s_hold_course{{"Stop the rite"}}
+  aim_s_favours{{"Favours"}}
 
   door_engine_control --> engine_control
   door_foredeck --> foredeck
@@ -486,7 +491,10 @@ flowchart TD
   class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class grant_mess_pc_log,reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class log_door_log,log_camera_stills,log_crew_orders note
-  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course aim
+  class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_favours aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_s_favours optional
   class node_start start
 ```
 

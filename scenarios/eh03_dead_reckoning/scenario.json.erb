@@ -2278,7 +2278,20 @@ end
     { "aimId": "s_all_cultists", "title": "Stop every cultist, hurt nobody else", "description": "Every cultist put down, nobody else.", "status": "active", "order": 4,
       "tasks": [ { "taskId": "s_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
     { "aimId": "s_hold_course", "title": "Stop the rite", "description": "Sign off the night with the rite stopped.", "status": "active", "order": 5,
-      "tasks": [ { "taskId": "s_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] }
+      "tasks": [ { "taskId": "s_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] },
+<%# Favours: one task each, opened by the ink on a yes (#unlock_task) and ticked on the gift. Same words and timing whoever %>
+<%# is dealt. Unscored, and never checked at the ending. %>
+<% v_favour_tasks = [['dev', 'Dev: set his course in the autopilot', 'PIN cracker, or a hip flask if you have one'],
+                     ['joan', 'Joan: take the governor off the engine', 'Keylogger, or a first aid kit if you have some'],
+                     ['conor', 'Conor: move the radio off sixteen', 'Fingerprint kit, or a Wi-Fi test box if you have one'],
+                     ['luis', 'Luis: tip the pail over the stern', '1,400 Mythos tokens'],
+                     ['beatrix', 'Beatrix: post her photo and map', 'Lock picks, or a pizza if you have them']].map do |s, title, reward|
+     { 'taskId' => "s_favour_#{s}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
+       'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => s,
+       'lostWhenGlobal' => { "s_fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } }
+   end %>
+    { "aimId": "s_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 6, "optional": true, "scored": false,
+      "tasks": <%= JSON.generate(v_favour_tasks) %> }
   ],
   "triggers": [
 <%# Aims complete through triggers, as eh02 does. %>
