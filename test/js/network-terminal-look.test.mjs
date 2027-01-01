@@ -213,3 +213,19 @@ test('hostile text in every look field stays text', async () => {
         assert.ok(!/[\u202e\u001b]/.test(t.text()));
     }
 });
+
+test('Windows: icacls and sc qc on the service file are the perms look, schtasks the cron look', async () => {
+    for (const command of ['icacls "C:\\Program Files\\Backup\\agent.exe"', 'sc qc BackupAgent']) {
+        const t = setup({ mistake: WINDOWS_PERMS, windows: true });
+        await t.shell();
+        const out = await t.run(command);
+        assert.deepEqual(t.posts.map(p => p[1]), [['perms']], out);
+        assert.ok(noted(out), out);
+        assert.match(out, command.startsWith('icacls') ? /Users:\(OI\)\(CI\)\(M\)/ : /BINARY_PATH_NAME\s+: C:\\Program Files\\Backup\\agent\.exe/);
+    }
+    const t = setup({ mistake: { ...LOOKS.cron, file: '', job: 'Rota sync', script: 'C:\\ProgramData\\rota\\sync.cmd' }, windows: true });
+    await t.shell();
+    const out = await t.run('schtasks');
+    assert.match(out, /Rota sync/);
+    assert.ok(noted(out), out);
+});
