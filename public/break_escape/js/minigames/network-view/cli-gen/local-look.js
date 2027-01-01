@@ -113,6 +113,15 @@ export function harmlessFor(system, seed) {
     };
 }
 
+/**
+ * The size a found-later settings file shows until it is read: that of a harmless settings file here, under a name
+ * drawn from the PC's seed, and a few bytes either way, so its size says no more than theirs.
+ */
+function unreadSize(system, seed) {
+    const like = harmlessFor(system, draw(seed, 'planted')).settings.lines;
+    return like.reduce((s, l) => s + l.length + 1, 0) + draw(seed, 'planted size') % 5 - 2;
+}
+
 /** The program as a running process owned by the admin account, on a free process id. */
 function withProcess(system, processes, seed, command) {
     const list = [...(processes || [])];
@@ -185,6 +194,8 @@ export function graftLook(system, root, facts, admin, opts, seed = 0) {
         } else if (l.shape === 'settings') {
             const config = put(system, root, l.file, textList(opts.localLines));
             if (config) t.configs.add(config);
+            // No lines yet: a made-up size, and `unread` so that `file` and `find -empty` treat it as text
+            if (config && !config.lines.length) Object.assign(config, { bytes: unreadSize(system, seed), unread: true });
         }
     }
     graftHarmless(system, root, next, seed, t);

@@ -29,7 +29,7 @@ import {
     MAX_STAGES, MAX_COMMANDS, MAX_LINES, fill, clip, hostnameTool
 } from './session-tools.js';
 import { MAX_FETCHES, DESKTOP_DIR } from './session-desktop.js';
-import { lookCommand } from './local-look.js';
+import { lookCommand, sawFile } from './local-look.js';
 
 export const id = 'session-shell';
 
@@ -612,6 +612,7 @@ function redirectsOf(ctx, redirects) {
                 if (!canRead(c, hit.node)) { r.refused = [E(fill(L.redirect, { path: shown }))]; return r; }
                 if (hit.node.deny === 'shadow') { r.refused = [{ k: 'shadow' }]; return r; }
             }
+            sawFile(fs, hit.node, hit.path);
             r.input = hit.node.lines.slice(0, MAX_FLOW);
             deskOpened(fs, hit.node);
             continue;

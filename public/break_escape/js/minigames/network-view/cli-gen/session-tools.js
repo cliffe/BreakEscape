@@ -1317,7 +1317,7 @@ function find(c, args) {
             t = (x) => bits(x.node);
             i++;
         } else if (a === '-readable') t = (x) => canRead(c, x.node);
-        else if (a === '-empty') t = (x) => (x.node.dir ? !x.node.children.length : !x.node.lines.length);
+        else if (a === '-empty') t = (x) => (x.node.dir ? !x.node.children.length : !x.node.lines.length && !x.node.unread);
         else return R([e(fill(E.findPred, { x: clip(a) }))], 1);
         const neg = negate;
         tests.push((x) => t(x) !== neg);
@@ -1354,7 +1354,7 @@ function fileTool(c, args) {
         if (isOther(hit.node)) return o(`${clip(a)}: data`);
         if (hit.node.binary) return o(`${clip(a)}: ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped`);
         const lines = hit.node.lines;
-        if (!lines.length) return o(`${clip(a)}: ${bytesOf(hit.node) > 0 ? 'data' : 'empty'}`);
+        if (!lines.length) return o(`${clip(a)}: ${hit.node.unread ? 'ASCII text' : bytesOf(hit.node) > 0 ? 'data' : 'empty'}`);
         const ascii = lines.every(l => /^[\x20-\x7e\t]*$/.test(l));
         if (/^#!\s*\/(usr\/)?bin\/(env )?(ba)?sh/.test(lines[0])) return o(`${clip(a)}: ${lines[0].includes('bash') ? 'Bourne-Again shell script' : 'POSIX shell script'}, ASCII text executable`);
         return o(`${clip(a)}: ${ascii ? 'ASCII text' : 'Unicode text, UTF-8 text'}`);

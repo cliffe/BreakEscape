@@ -148,3 +148,53 @@ test('the names are the PC\'s own, from the made-up list', () => {
     assert.equal(of('fd-desk-01'), of('fd-desk-01'));
     assert.ok(new Set(['fd-desk-01', 'fd-desk-02', 'fd-desk-03', 'office-pc', 'till-1'].map(of)).size > 1);
 });
+
+// Sizes of the application settings files, with nothing looked at yet
+const sizeFrom = (text, name) => {
+    const line = text.split('\n').find(l => l.includes(name));
+    return Number(/(\d[\d,]*)\s+\S+\s+\d+\s+[\d:]+\s+\S+$/.exec(line)?.[1] ?? NaN);
+};
+const shown = (system, kind, line, id) => SH.run(line, {}, rowFor(system, id), null, optsFor(system, kind, [])).lines
+    .map(l => [l].flat().map(s => s.text ?? '').join('')).join('\n');
+
+test('linux: a planted settings file has the size of a harmless one until it is read, on every seed', () => {
+    const file = PLANTED.linux.settings.file;
+    for (let n = 1; n <= 20; n += 1) {
+        const id = `fd-desk-${n}`;
+        const own = LL.harmlessFor('linux', FS.hostSeed(rowFor('linux', id))).settings.file;
+        const size = (kind, path) => sizeFrom(shown('linux', kind, `ls -l ${parent(path)}`, id), path.split('/').pop());
+        const planted = size('settings', file);
+        assert.ok(planted >= 83 && planted <= 96, `${id}: ${planted}`);
+        assert.equal(size('settings', own), size('clean', own), id);
+        assert.ok(size('clean', own) >= 85 && size('clean', own) <= 94, id);
+        for (const kind of ['settings', 'clean']) {
+            const path = kind === 'settings' ? file : own;
+            assert.equal(shown('linux', kind, `find ${path} -empty`, id), '', `find -empty, ${id} ${kind}`);
+            assert.match(shown('linux', kind, `file ${path}`, id), /: ASCII text$/, `file, ${id} ${kind}`);
+        }
+        // Reading it, by name or by redirection, is a look: nothing is printed until it has been sent
+        for (const line of [`wc -c ${file}`, `wc -c < ${file}`, `cat ${file}`]) {
+            const r = SH.run(line, {}, rowFor('linux', id), null, optsFor('linux', 'settings', []));
+            assert.deepEqual([r.request?.via, r.lines], [['config'], []], line);
+        }
+        // Once read, the size is that of its own lines
+        const read = SH.run(`wc -c ${file}`, {}, rowFor('linux', id), null,
+            { ...optsFor('linux', 'settings', ['config']), localLines: ['a = 1', 'b = 2'] });
+        assert.match(read.lines.map(l => [l].flat().map(s => s.text ?? '').join('')).join(''), /^12 /);
+    }
+});
+
+test('windows: dir shows a planted settings file with the size of a harmless one until it is read', () => {
+    const file = PLANTED.windows.settings.file;
+    for (let n = 1; n <= 20; n += 1) {
+        const id = `fd-desk-${n}`;
+        const own = LL.harmlessFor('windows', FS.hostSeed(rowFor('windows', id))).settings.file;
+        const size = (kind, path) => {
+            const line = shown('windows', kind, `dir ${parent(path)}`, id).split('\n').find(l => l.endsWith(` ${path.split('\\').pop()}`));
+            return Number(line.trim().split(/\s+/).at(-2).replace(/,/g, ''));
+        };
+        for (const [kind, path] of [['settings', file], ['clean', own], ['settings', own]]) {
+            assert.ok(size(kind, path) >= 70 && size(kind, path) <= 82, `${id} ${kind}: ${size(kind, path)}`);
+        }
+    }
+});
