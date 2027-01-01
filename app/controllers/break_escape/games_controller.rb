@@ -2828,11 +2828,9 @@ module BreakEscape
       ids = [route&.last, params[:finding_id], params[:item_id]]
       return render json: { success: false, reason: 'bad_request' }, status: :bad_request unless route && ops_ids_well_formed?(ids)
 
-      result = if route.first == :pc
-                 @game.use_technique!(nil, params[:finding_id], params[:item_id], pc: route.last)
-               else
-                 @game.use_technique!(*ids)
-               end
+      pc = route.last if route.first == :pc
+      foothold = route.last unless pc
+      result = @game.use_technique!(foothold, params[:finding_id], params[:item_id], pc: pc)
       render json: result[:body], status: result[:status]
     end
 
