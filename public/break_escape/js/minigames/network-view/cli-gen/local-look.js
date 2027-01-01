@@ -32,6 +32,24 @@ export function cleanLooks(raw) {
     return out;
 }
 
+const GROUPS = Object.freeze(['tools', 'jobs', 'services', 'settings']);
+
+/**
+ * The row's `lookPaths` for one system (the planted paths of the whole mission, the same on every sign-in PC):
+ * `{ tools, jobs: [{ script, file }], services, settings }`, strings only, at most MAX_LINES of each.
+ */
+export function cleanLookPaths(raw, system) {
+    const mine = isObj(raw) && isObj(raw[system]) ? raw[system] : {};
+    const out = {};
+    for (const g of GROUPS) {
+        const list = Array.isArray(mine[g]) ? mine[g].slice(0, MAX_LINES) : [];
+        out[g] = g === 'jobs'
+            ? list.filter(isObj).map(j => ({ script: text(j.script), file: text(j.file) })).filter(j => j.script)
+            : list.map(text).filter(Boolean);
+    }
+    return out;
+}
+
 /** A path's parts, from either system's writing of it. */
 const partsOf = (path) => path.replace(/^[A-Za-z]:/, '').split(/[\\/]+/).filter(p => p && p !== '.' && p !== '..');
 
@@ -137,37 +155,52 @@ function withProcess(system, processes, seed, command) {
     return Object.freeze(list.sort((a, b) => a.pid - b.pid));
 }
 
-/** How many product folders every PC lists, planted ones counted: room for two harmless products and two mistakes. */
-const PRODUCTS = 4;
-const SETTINGS = 2;
+/** The product a planted path belongs to: the folder under `/opt`, `/etc`, `C:\` or `C:\ProgramData`. */
+function productOf(system, parts) {
+    const top = system === 'windows' && parts[0]?.toLowerCase() === 'programdata' ? 1 : system === 'linux' && ['opt', 'etc'].includes(parts[0]) ? 1 : 0;
+    const name = parts.length > top + 1 ? parts[top] : parts[parts.length - 1].replace(/\.[^.]*$/, '');
+    return name.toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'app';
+}
 
-/** Fill both places up with spare harmless products, so that a clean PC lists as many folders as one with a mistake. */
-function graftSpares(system, root, seed, t, looks) {
+/**
+ * Every planted path of the mission (`lookPaths`) that this PC has not got planted itself gets an ordinary copy
+ * there: a program owned by root (755), a scheduled job running a script only root can change, a settings file with no
+ * password (size as an unread planted one), and a service program only admins can change. So every PC of a system
+ * lists the same names, and only a look tells a faulty PC from a clean one.
+ */
+function graftCopies(system, root, next, seed, t, looks, paths) {
     const win = system === 'windows';
-    const cap = (w) => (win ? w[0].toUpperCase() + w.slice(1) : w);
-    const h = harmlessFor(system, seed);
-    const planted = looks.flatMap(l => [l.file, l.script, l.path, toolOf(l.rule ?? '')?.path]).filter(Boolean).map(partsOf);
-    // The product folders in one place: `/opt` or `C:\`, and `/etc` or `C:\ProgramData`
-    const count = (paths, above, skip) => new Set(paths
-        .filter(x => x.length > above.length + 1 && above.every((w, i) => same(system, w, x[i])) && !skip.includes(x[above.length].toLowerCase()))
-        .map(x => x[above.length].toLowerCase())).size;
-    const own = [h.job.script, h.program.path, h.settings.file].map(partsOf);
-    const all = [...planted, ...own];
-    const programs = count(all, win ? [] : ['opt'], win ? ['programdata', 'program files', 'windows', 'users'] : []);
-    const settings = count(all, win ? ['ProgramData'] : ['etc'], win ? [] : ['cron.d']);
-    const used = new Set(all.flat().map(x => x.toLowerCase()));
-    const names = MADE_UP.filter(n => !used.has(n));
-    const from = draw(seed, 'spare') % names.length;
-    const pick = (i) => names[(from + i) % names.length];
-    for (let i = 0; i < PRODUCTS - programs; i++) {
-        const path = win ? `C:\\${cap(pick(i))}\\${cap(pick(i))}.exe` : `/opt/${pick(i)}/bin/${pick(i)}`;
-        const node = put(system, root, path, [...PROGRAM], 'root', 'root', '-rwxr-xr-x');
+    const key = (p) => partsOf(p).join('/').toLowerCase();
+    const planted = new Set(looks.flatMap(l => [l.file, l.script, l.path, toolOf(l.rule ?? '')?.path]).filter(Boolean).map(key));
+    const program = (path, lines) => {
+        if (planted.has(key(path))) return null;
+        const node = put(system, root, path, [...lines], 'root', 'root', '-rwxr-xr-x');
         if (node) { t.admin.add(node); t.adminPaths.push(partsOf(path)); }
+        return node;
+    };
+    if (!win) for (const path of paths.tools) program(path, PROGRAM);
+    for (const job of paths.jobs) {
+        const made = program(job.script, SCRIPT[system]);
+        if (win) {
+            if (made) next.cron = Object.freeze([...(next.cron || []), `${job.script} (daily, SYSTEM)`]);
+        } else if (job.file && !planted.has(key(job.file))) {
+            const when = `${draw(seed, 'copy minute ' + job.script) % 60} ${6 + draw(seed, 'copy hour ' + job.script) % 12}`;
+            put(system, root, job.file, ['SHELL=/bin/sh', `${when} * * * root ${job.script}`]);
+        }
     }
-    for (let i = 0; i < SETTINGS - settings; i++) {
-        const path = win ? `C:\\ProgramData\\${cap(pick(i))}\\${pick(i)}.ini` : `/etc/${pick(i)}/${pick(i)}.conf`;
-        const config = put(system, root, path, win ? [`; ${cap(pick(i))}: settings`, '[service]', 'workers=1'] : [`# ${pick(i)}: settings`, 'workers = 1']);
-        if (config) t.configs.add(config);
+    for (const path of paths.services) {
+        if (!program(path, PROGRAM)) continue;
+        const name = partsOf(path).pop().replace(/\.[^.]*$/, '');
+        if (!t.services.some(s => s.name.toLowerCase() === name.toLowerCase())) t.services.push({ name, path, acl: null });
+    }
+    for (const path of paths.settings) {
+        if (planted.has(key(path))) continue;
+        const app = productOf(system, partsOf(path));
+        const cap = app[0].toUpperCase() + app.slice(1);
+        const lines = win ? [`; ${cap}: settings`, '[service]', 'workers=2', `log=C:\\ProgramData\\${cap}\\logs`]
+            : [`# ${app}: settings`, 'listen = local', 'workers = 2', `log = /var/log/${app}/${app}.log`];
+        const config = put(system, root, path, lines);
+        if (config) { config.bytes = unreadSize(system, seed); t.configs.add(config); }
     }
 }
 
@@ -193,7 +226,8 @@ function graftHarmless(system, root, facts, seed, t) {
 
 /**
  * The tracker for one run, with the session's `look` put into the machine. `opts.looked` (the vias already sent for
- * this PC) switches it on; `opts.localLines` are a found settings file's lines. Returns `{ tracker, facts }`.
+ * this PC) switches it on; `opts.localLines` are a found settings file's lines; `opts.lookPaths` the row's planted
+ * paths of the whole mission (copies go in at each). Returns `{ tracker, facts }`.
  */
 export function graftLook(system, root, facts, admin, opts, seed = 0) {
     if (!Array.isArray(opts?.looked)) return null;
@@ -228,12 +262,14 @@ export function graftLook(system, root, facts, admin, opts, seed = 0) {
         } else if (l.shape === 'settings') {
             const config = put(system, root, l.file, textList(opts.localLines));
             if (config) t.configs.add(config);
-            // No lines yet: a made-up size, and `unread` so that `file` and `find -empty` treat it as text
-            if (config && !config.lines.length) Object.assign(config, { bytes: unreadSize(system, seed), unread: true });
+            // The size a harmless copy at this path shows, read or not; no lines yet: `unread` too, so that `file` and
+            // `find -empty` treat it as text
+            if (config) config.bytes = unreadSize(system, seed);
+            if (config && !config.lines.length) config.unread = true;
         }
     }
     graftHarmless(system, root, next, seed, t);
-    graftSpares(system, root, seed, t, looks);
+    graftCopies(system, root, next, seed, t, looks, cleanLookPaths(opts.lookPaths, system));
     return { tracker: t, facts: Object.freeze(next) };
 }
 
@@ -276,22 +312,34 @@ export function lookCommand(fs, cmd, args, resolve) {
     if (!win) {
         if (name === 'sudo' && (args[0] === '-l' || args[0] === '--list')) sawLook(fs, 'sudo');
         if (name === 'crontab' && args.includes('-l')) sawLook(fs, 'cron');
-        if (t.tool) {
+        // A program run as admin, run by its path: the sudo rule's tool shows its help once the rule has been seen
+        // (`sudo -l`), by itself or through sudo; before that, and for every other such program, a usage line alike
+        const sudoSeen = t.done.has('sudo') || t.needs.has('sudo');
+        if (t.tool && sudoSeen) {
             const words = name === 'sudo' ? args : [cmd, ...args];
             if (words[0] === t.tool.name || words[0] === t.tool.path) {
                 const help = words.length === 1 ? name !== 'sudo' : words.includes('--help') || words.includes('-h');
                 if (help) return { lines: [...t.help], code: 0 };
             }
         }
+        const ran = cmd.includes('/') ? resolve(cmd) : null;
+        if (ran && !ran.error && ran.node && t.admin.has(ran.node)) return { lines: [`Usage: ${ran.node.name} [options]`], code: 1 };
         if (name === 'ls' || name === 'find') {
             const hits = (plain.length ? plain : ['.']).map(resolve).filter(h => h && !h.error);
+            const opts = args.filter(a => /^-/.test(a));
             if (name === 'ls') {
-                if (hits.some(h => inCron(fs, h.path))) sawLook(fs, 'cron');
-                const long = args.some(a => /^-[a-zA-Z]*l/.test(a));
-                if (long && hits.some(h => t.admin.has(h.node) || h.node?.children?.some(k => t.admin.has(k)))) sawLook(fs, 'perms');
-            } else if (args.includes('-perm') || args.includes('-writable')) {
+                // -R lists everything below: the job files, and every program's rights with -l
+                const deep = opts.some(a => /^-[a-zA-Z]*R/.test(a) || a === '--recursive');
+                const cronBelow = (h) => inCron(fs, h.path) || (deep && under(fs, ['etc', 'cron.d'], h.path));
+                if (hits.some(cronBelow)) sawLook(fs, 'cron');
+                const long = opts.some(a => /^-[a-zA-Z]*l/.test(a));
+                const below = (h) => deep && t.adminPaths.some(p => under(fs, p, h.path));
+                if (long && hits.some(h => t.admin.has(h.node) || h.node?.children?.some(k => t.admin.has(k)) || below(h))) sawLook(fs, 'perms');
+            } else {
                 const roots = resolveRoots(args, resolve);
-                if (t.adminPaths.some(p => roots.some(h => under(fs, p, h.path)))) sawLook(fs, 'perms');
+                // find from at or above the job folder lists the job files, as `ls` of it does
+                if (roots.some(h => inCron(fs, h.path) || under(fs, ['etc', 'cron.d'], h.path))) sawLook(fs, 'cron');
+                if ((args.includes('-perm') || args.includes('-writable')) && t.adminPaths.some(p => roots.some(h => under(fs, p, h.path)))) sawLook(fs, 'perms');
             }
         }
         return null;
