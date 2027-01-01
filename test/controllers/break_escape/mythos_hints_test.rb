@@ -579,10 +579,10 @@ module BreakEscape
       data['rooms']['canteen']['npcs'].first['itemsHeld'] << { 'id' => 'slip', 'type' => 'notes', 'name' => 'Slip' }
       assert_includes line(game_for(data), 'door', 'archive'), 'The code is on a note that someone carries'
 
-      move_npc(data, 'maggie', 'archive')
-      assert_equal 0, ask(game_for(data), 'door', 'archive')['cost']
       ko = { 'room_states' => { 'archive' => { 'npc_states' => { 'maggie' => { 'isKO' => true } } } } }
       assert_equal 0, ask(game_for(data, state: ko), 'door', 'archive')['cost']
+      move_npc(data, 'maggie', 'archive')
+      assert_equal 0, ask(game_for(data), 'door', 'archive')['cost']
 
       data['rooms']['archive']['codeFoundIn'] = %w[slip far]
       data['rooms']['canteen']['connections']['north'] = 'annex'
