@@ -222,18 +222,41 @@ export function noteTechniques(w = win()) {
  */
 export async function noteQuestions(w = win()) {
     const ask = w.laptopNotebook?.openQuestions;
-    if (!ask || !heldItems(w).some((it) => it?.scenarioData?.laptopDesktop === true)) return 0;
+    if (!ask || !carryingLaptop(w)) return 0;
     const open = await ask(w);
     if (!Array.isArray(open)) return 0;
     const s = load(w);
-    const before = new Set(Array.isArray(s.seen.questions) ? s.seen.questions : []);
+    // No list yet: the first look in this browser (a new game, a resumed or older save, another
+    // browser). What is open now is badged as before but never toasted; only later openings are.
+    const firstLook = !Array.isArray(s.seen.questions);
+    const before = new Set(firstLook ? [] : s.seen.questions);
     const fresh = open.map((q) => q.id).filter((id) => !before.has(id));
-    if (!fresh.length) return 0;
+    if (!fresh.length) {
+        if (firstLook) { s.seen.questions = []; save(w); }
+        return 0;
+    }
     s.seen.questions = [...before, ...fresh];
     raise('techniques', fresh.length, w);
     // After the raise, so its seq is the newer one (laptop-home.js sourceLine)
     addNews('question', {}, w);
+    if (!firstLook) toastQuestion(w);
     return fresh.length;
+}
+
+const carryingLaptop = (w) => heldItems(w).some((it) => it?.scenarioData?.laptopDesktop === true);
+
+/** The toast when a question to work out first opens (noteQuestions). It never names the question. */
+export const QUESTION_TOAST = "There's a new question to work out in your laptop's Notebook.";
+
+/*
+ * Said as well as badged: the player is often in another screen (a network view) when it opens.
+ * One per look, however many opened. notifications.js holds an info toast behind any open screen or
+ * conversation (and shows a repeat held there once); staleIf drops it unseen if the Notebook was
+ * opened meanwhile (its seen() drops the 'question' news) or the laptop is no longer carried.
+ */
+function toastQuestion(w) {
+    const staleIf = () => !newsFor('question', w) || !carryingLaptop(w);
+    try { w.gameAlert?.(QUESTION_TOAST, 'info', 'Notebook', 4000, { staleIf }); } catch (e) { /* no toasts */ }
 }
 
 // Evidence reaches the server a moment after the game shows it (the inventory save)
