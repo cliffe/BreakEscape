@@ -1,6 +1,6 @@
 VAR se_intel_ps_facilities_lead = false
 VAR se_intel_ps_lift_visit = false
-VAR se_intel_ps_store_code = false
+VAR nadia_gave_store_code = false
 
 === start ===
 -> home
@@ -22,7 +22,7 @@ Nadia, second floor office.
 + {se_intel_ps_facilities_lead && se_intel_ps_lift_visit} [Colin asked me to ring. The lift firm's here Friday.]
     Oh, for the lift. Yes, they'll want the store room. It's 4821.
     #add_note:Store room code\|4821, from Nadia.
-    #set_global:se_intel_ps_store_code:true
+    #set_global:nadia_gave_store_code:true
     -> bye
 + [I need the store room code.]
     I can't give that out to just anyone. Sorry.
