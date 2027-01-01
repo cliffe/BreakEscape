@@ -980,6 +980,7 @@ export class NetworkViewMinigame extends MinigameScene {
         if (!ok) this.showNotice(status === 404 ? NO_SESSION_TEXT : REQUEST_FAILED_TEXT, pcId, key);
         // The button was disabled while out, so the keyboard's place has to be given back
         if (focused?.action === action && !this.focusedControl()) this._safely('focus', () => this.restoreFocus(focused));
+        if (ok && action === 'read-settings') this._safely('scroll', () => this.renderer.showRead?.(pcId));
         if (ok || status === 404) await this.refetchAfterOps();
         return { sent: true, answer };
     }

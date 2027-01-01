@@ -503,8 +503,12 @@ test('with a planted settings path, Look round leaves the file; Read the file po
     assert.equal(h.handed().view.looks[PC].reading, true);
     assert.equal(h.handed().view.looks[PC].busy, false);
     assert.deepEqual(await act(h, 'read-settings'), { sent: false });
+    const shown = [];
+    const real = h.scene.renderer.showRead.bind(h.scene.renderer);
+    h.scene.renderer.showRead = (id) => { shown.push([id, !!h.scene.renderer.readElement(id)]); return real(id); };
     look.release();
     await out;
+    assert.deepEqual(shown, [[PC, true]], 'what the file held is scrolled into view');
     assert.deepEqual(look.calls[1], ['config']);
     assert.deepEqual(h.handed().view.looks[PC], { done: true, busy: false, entries: [...LOOK, SETTINGS], unread: [] });
     assert.deepEqual(h.row().findings, [found]);
