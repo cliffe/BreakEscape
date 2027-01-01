@@ -497,6 +497,7 @@ module BreakEscape
       entry = response.parsed_body['entries'].find { |e| e['id'] == 'lab_local' }
       assert_equal %w[password labadmin], [entry['kind'], entry.dig('account', 'username')], response.body
       assert_equal 'Lab administrator password', entry['label']
+      assert_equal true, entry['read'], 'the file was read, so the sign-in screen need not wait for an item'
       b_logout('lab_pc')
       body = b_login('lab_pc', ['labadmin', LABADMIN_PASSWORD])
       assert_equal 'admin', body['access'], body.to_s

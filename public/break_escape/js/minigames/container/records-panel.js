@@ -7,6 +7,7 @@
 import { AskMenu, TOPICS } from '../helpers/ask-menu.js';
 import { registerModal } from '../../ui/modal-stack.js';
 
+export const RECORDS_INTRO_TEXT = 'You can copy one record from here. Choose with care: once it is copied, you can\'t swap it.';
 export const RECORDS_CONFIRM_TEXT = 'Copy this one record? You can only take one.';
 export const RECORDS_COPY_TEXT = 'Copy it';
 export const RECORDS_BACK_TEXT = 'Back';
@@ -173,6 +174,7 @@ export function openRecordsWindow({ pcId, records, route = null, onClose = null,
     function showLevel(note = '') {
         const items = menu.items();
         clear();
+        text(RECORDS_INTRO_TEXT);
         if (note) text(note, 'records-note');
         items.forEach((item, i) => choice(item.text, () => pick(i)));
         focusFirst();

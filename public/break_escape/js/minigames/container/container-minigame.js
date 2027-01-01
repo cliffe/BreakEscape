@@ -1143,8 +1143,11 @@ export class ContainerMinigame extends MinigameScene {
         if (this.isRemoteView(window.pcSessions?.get?.(this.monitorPcId()))) this.pcMonitor?.screen?.classList?.add('desktop-frame--remote-view');
     }
 
-    /** True for a technique session's copy: its desktop is a remote view, however it was opened. */
-    isRemoteView(session) { return session?.via === 'technique'; }
+    /**
+     * True for a technique session's copy: its desktop is a remote view, however it was opened. Not one
+     * that became admin at the machine's own keyboard: that carries admin and no route (`remote`).
+     */
+    isRemoteView(session) { return session?.via === 'technique' && (session.remote === true || session.access !== 'admin'); }
 
     /** The remote-view line: the bolt, then "Remote view: <account> through <link>" as text. */
     remoteViewLineHtml(session) {
@@ -2614,7 +2617,9 @@ export class ContainerMinigame extends MinigameScene {
             desktopIcons.innerHTML = '<div class="empty-desktop">Desktop is empty</div>';
             if (this.laptopDesktop) desktopIcons.firstChild.textContent = 'No apps yet.';
             else if (this.remote) {
-                desktopIcons.firstChild.textContent = 'Desktop is empty. Close it and try another machine on the network.';
+                // With the staff records on it, the desktop is not one to close and leave
+                desktopIcons.firstChild.textContent = this.desktopRecords ? 'No files on this desktop.'
+                    : 'Desktop is empty. Close it and try another machine on the network.';
                 desktopIcons.firstChild.classList.add('empty-desktop-remote');
             }
             // A note read from the last icon: the desktop itself takes the focus back

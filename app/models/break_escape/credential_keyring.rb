@@ -455,8 +455,9 @@ module BreakEscape
       definition = CredentialModel.item_definition(scenario_data, found_in)
       label = definition.is_a?(Hash) && CredentialModel.present_string?(definition['name']) ? definition['name'] : found_in.to_s
       # H7b L1: a password read in a settings file has no item to be found in; its own label names it
-      label = credential_label(entry) if label.empty? && CredentialModel.proof_kind(entry['proof']) == 'technique_card'
-      {
+      in_settings = CredentialModel.proof_kind(entry['proof']) == 'technique_card'
+      label = credential_label(entry) if label.empty? && in_settings
+      row = {
         'id' => id,
         'kind' => 'password',
         'source' => 'registry',
@@ -465,6 +466,9 @@ module BreakEscape
         'foundIn' => found_in,
         'how' => credential_how(entry)
       }
+      # Its file was read on the machine, which is what settled the proof: the client has no item to wait for
+      row['read'] = true if in_settings
+      row
     end
 
     def registry_connecting_entry(id, entry, npc, ended:)
