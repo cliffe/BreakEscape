@@ -32,11 +32,18 @@ export const LEAD_MS = 1000;        // buzz, then this long before the read
 export const BUZZ_SOUND = 'muffled_buzz';
 export const READ_MS = 5000;
 export const MIN_READ_MS = 3000;    // a shorter read is not shown
-export const CHECK_MS = 1000;
+export const CHECK_MS = 250;        // the timer, which runs only while somebody has unread mail
+export const BUSY_CHECK_MS = 1000;  // between looks at somebody due a buzz who cannot take it
 export const NEAR_DESK_PX = 64;     // two tiles
 const TILE = 32;
-const TICK_SLACK_MS = 250;          // a timer tick this early still counts
+const TICK_SLACK_MS = 50;           // a timer tick this early still counts
 const NO_END_EVENT_MS = 10000;      // forget a moment whose end was never heard
+
+// 1 s after the mail app is closed, and no later than 6 s after the send
+function buzzDueAt(sentAt, closedAt) {
+    const latest = sentAt + BUZZ_AFTER_SEND_MS;
+    return Number.isFinite(closedAt) ? Math.min(closedAt + BUZZ_AFTER_CLOSE_MS, latest) : latest;
+}
 
 /**
  * What to do about one person who has unread mail, now.
@@ -52,9 +59,7 @@ const NO_END_EVENT_MS = 10000;      // forget a moment whose end was never heard
  *           {action: 'buzz', on: 'pc'|'phone', readMs: number}}
  */
 export function planRead({ D, sentAt, closedAt = null, state, nearDesk = false, phoneOnly = false, now }) {
-    const latest = sentAt + BUZZ_AFTER_SEND_MS;
-    const buzzAt = Number.isFinite(closedAt) ? Math.min(closedAt + BUZZ_AFTER_CLOSE_MS, latest) : latest;
-    if (now < buzzAt) return { action: 'wait' };
+    if (now < buzzDueAt(sentAt, closedAt)) return { action: 'wait' };
     if (state !== 'free' && state !== 'busy' && state !== 'chat') return { action: 'skip', reason: 'away' };
     const readMs = Math.min(READ_MS, D - now - LEAD_MS);
     if (!(readMs >= MIN_READ_MS)) return { action: 'skip', reason: 'too_late' };
@@ -140,8 +145,11 @@ export class MailReaders {
      * @param {function():number} [deps.now]
      * @param {Object} [deps.dispatcher]   default window.eventDispatcher
      * @param {function():boolean} [deps.isPaused]  default: the game menu is open (ui/game-menu.js)
+     * @param {Object} [deps.timers]  { setInterval, clearInterval } for the check; without them
+     *                                the caller runs check() itself
      */
     constructor({ scheduler, phoneMoment = null, lookup = lookupPerson, now = () => Date.now(), dispatcher = null,
+        timers = null,
         isPaused = () => typeof window !== 'undefined' && window.gameMenuOpen === true } = {}) {
         this.isPaused = isPaused;
         this.scheduler = scheduler;
@@ -150,6 +158,19 @@ export class MailReaders {
         this.lookup = lookup;
         this.now = now;
         this.waiting = new Map();   // person id -> entry (entry.next: sent mid-read); in memory only
+        this.timers = timers;
+        this._timer = null;
+    }
+
+    _startTimer() {
+        if (this._timer !== null || !this.timers) return;
+        this._timer = this.timers.setInterval(() => this.check(), CHECK_MS);
+    }
+
+    stopTimer() {
+        if (this._timer === null) return;
+        this.timers.clearInterval(this._timer);
+        this._timer = null;
     }
 
     get phoneMoment() {
@@ -209,7 +230,10 @@ export class MailReaders {
             phoneOnly: link.readOn === 'phone', buzzed: null, reading: null
         };
         if (pending) pending.next = entry;
-        else this.waiting.set(npcId, entry);
+        else {
+            this.waiting.set(npcId, entry);
+            this._startTimer();
+        }
     }
 
     onMailClosed() {
@@ -219,7 +243,7 @@ export class MailReaders {
         }
     }
 
-    /** The one-second check. */
+    /** The timer's check, every CHECK_MS while anybody is waiting. */
     check() {
         if (this.isPaused()) return this._pause();
         for (const [npcId, entry] of [...this.waiting]) {
@@ -240,6 +264,7 @@ export class MailReaders {
         const now = this.now();
         for (const entry of this.waiting.values()) {
             entry.buzzed = null;
+            entry.nextLook = null;
             if (entry.reading) entry.reading.endsAt = Math.max(entry.reading.endsAt, now);
         }
     }
@@ -265,16 +290,23 @@ export class MailReaders {
         const moment = this.phoneMoment;
         if (!moment) return this._drop(npcId, entry);
         const now = this.now();
+        if (now < buzzDueAt(entry.sentAt, entry.closedAt)) return;
+        if (now < entry.nextLook - TICK_SLACK_MS) return;
         const person = this._person(npcId);
+        const state = this._stateToRead(person, entry);
         const plan = planRead({
             D: entry.D, sentAt: entry.sentAt, closedAt: entry.closedAt,
-            state: this._stateToRead(person, entry),
+            state,
             nearDesk: person.nearDesk, phoneOnly: entry.phoneOnly, now
         });
         if (plan.action === 'skip') return this._drop(npcId, entry);
-        if (plan.action !== 'buzz') return;
+        if (plan.action !== 'buzz') return this._lookLater(entry);
         moment.buzz(npcId, { sound: BUZZ_SOUND });
         entry.buzzed = { readAt: now + LEAD_MS, ms: plan.readMs };
+    }
+
+    _lookLater(entry) {
+        entry.nextLook = this.now() + BUSY_CHECK_MS;
     }
 
     // A second after the buzz: read, or go back to waiting
@@ -286,14 +318,14 @@ export class MailReaders {
         if (now < readAt - TICK_SLACK_MS) return;
         entry.buzzed = null;
         const person = this._person(npcId);
-        if (this._stateToRead(person, entry) !== 'free') return;
+        if (this._stateToRead(person, entry) !== 'free') return this._lookLater(entry);
 
         const owner = `mail:${entry.msgIds[0]}`;
         const handle = moment.start(npcId, {
             kind: 'read', where: person.nearDesk && !entry.phoneOnly ? 'pc' : 'phone',
             ms, sound: null, owner
         });
-        if (!handle || handle.refused) return;          // back to waiting
+        if (!handle || handle.refused) return this._lookLater(entry);   // back to waiting
         if (handle.offscreen) return this._drop(npcId, entry);
         const event = `npc_phone_moment_ended:${npcId}`;
         const heard = data => {
@@ -324,16 +356,18 @@ export class MailReaders {
         if (this.waiting.get(npcId) !== entry) return;
         if (entry.next) this.waiting.set(npcId, entry.next);
         else this.waiting.delete(npcId);
+        if (!this.waiting.size) this.stopTimer();
     }
 }
 
-let timer = null;
-
-/** Set window.mailReaders and start the one-second check. */
+/** Set window.mailReaders. Its timer starts with the first email to somebody here. */
 export function installMailReaders(deps) {
-    if (timer !== null) clearInterval(timer);
-    const readers = new MailReaders(deps);
+    window.mailReaders?.stopTimer?.();
+    const timers = {
+        setInterval: (fn, ms) => setInterval(fn, ms),
+        clearInterval: id => clearInterval(id)
+    };
+    const readers = new MailReaders({ timers, ...deps });
     window.mailReaders = readers;
-    timer = setInterval(() => readers.check(), CHECK_MS);
     return readers;
 }
