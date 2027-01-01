@@ -527,16 +527,20 @@ export class MailComposer {
     /**
      * The sender the player set up for the current recipient: a wording other than the default, or one
      * with a blank filled in. Null when they have not touched it, so the next person gets their own default.
+     * With fixSingleOptions the form fills a blank that has one option: that is not the player's doing.
      */
     _chosenSender() {
         const id = this.choice.from;
         if (!this.contactId || this.fromForced || !isStr(id)) return null;
         const slots = {};
+        let filled = false;
         for (const sl of arr((templateOf(this.templates, id) || {}).slots)) {
-            if (isStr(this.slots[sl.id])) slots[sl.id] = this.slots[sl.id];
+            if (!isStr(this.slots[sl.id])) continue;
+            slots[sl.id] = this.slots[sl.id];
+            if (this.opts.fixSingleOptions !== true || this.optionsFor(sl).length > 1) filled = true;
         }
         const opening = this._deliberate('from') ? null : this._defaultTemplate(this.templateSet('from'));
-        return id !== opening || Object.keys(slots).length ? { id, slots } : null;
+        return id !== opening || filled ? { id, slots } : null;
     }
 
     /** Lay a chosen sender over the new recipient's default, where that recipient's form offers it. */

@@ -160,13 +160,14 @@ test('Send as: a page link is dropped when the new recipient is not offered it',
 // ── changing To keeps the sender the player set up ──────────────────────────
 
 /** The composer with both people offering the spoofed sender, and a captured name to fill it with. */
-function twoSpoofable(hampshireFrom) {
+function twoSpoofable(hampshireFrom, over = {}, pierceFrom = null) {
     const fx = fixture();
     const targets = fx.phishTargets.map((t) => (t.id === 'hampshire'
-        ? { ...t, templateSets: { ...t.templateSets, from: hampshireFrom } } : t));
+        ? { ...t, templateSets: { ...t.templateSets, from: hampshireFrom } }
+        : pierceFrom && t.id === 'pierce' ? { ...t, templateSets: { ...t.templateSets, from: pierceFrom } } : t));
     const held = { ...globals, se_intel_hampshire_careers: true, se_intel_pierce_trusts_jed: true };
     const c = make(GUEST, {
-        phishTargets: targets, globals: held, contacts: data.visibleContacts(fx.mailClient, 'guest', held)
+        phishTargets: targets, globals: held, contacts: data.visibleContacts(fx.mailClient, 'guest', held), ...over
     });
     c.selectContact('pierce');
     return c;
@@ -221,7 +222,7 @@ test('To: a sender nobody touched is not carried, so the next person opens on th
     assert.equal(c.draft().templates.from, 'from_own');
 });
 
-test('To: a filled blank that is no longer on offer is dropped, and the wording stays', () => {
+test('To: a stale value in a blank is dropped, and the wording stays', () => {
     const c = twoSpoofable(['from_own', 'from_named']);
     c.choice.from = 'from_named';
     c.slots.sender_name = 'no-such-evidence';
@@ -236,4 +237,12 @@ test('To: a program that fills the form itself (selectContact) starts from the d
     fillSender(c);
     c.selectContact('hampshire');
     assert.equal(c.draft().templates.from, 'from_own');
+});
+
+test('To: a sender the form filled in by itself (fixSingleOptions) is not carried, so a From with a choice opens unpicked', () => {
+    const c = twoSpoofable(['from_own', 'from_named'], { fixSingleOptions: true }, ['from_named']);
+    c.render();
+    assert.ok(Object.keys(c.slots).length, 'the form filled a blank with one option');
+    pickTo(c, 'hampshire');
+    assert.equal(c.draft().templates.from, undefined);
 });
