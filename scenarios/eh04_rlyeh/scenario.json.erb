@@ -300,6 +300,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
   "globalVariables": {
     "se_osint_state": {},
     "karimi_lamp_away": false,
+    "cap_awake": false,
 <% %w[solheim ito brooks bell karimi kit captain pilar].each do |s| %>    "needs_hold_<%= s %>": true,
 <% end %>
     "lap_bell_laptop_warned": false,
@@ -1637,7 +1638,13 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
       "type": "room_eh04g_captain_cabin", "door_sign": "Captain", "doorStyle": "eh_ship",
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 3.62, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 6.38, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]},
 <%# The Door (B3): from opening the cabin's lamp fails. Panels on so one can flicker; ambient x0.80 offsets the pools. %>
-        "variants": <%= v_cabin_lamp %>},
+<%# S1, Ingrid's doing: while the captain sleeps (solheim_doing_done, not yet cap_awake) both lights and her wall lamp
+    are turned low. First in the list, so it holds over the Door's lamp failure while she sleeps. %>
+        "variants": <%= JSON.generate([{ 'condition' => 'globalVars.solheim_doing_done === true && !globalVars.cap_awake',
+                                          'lights' => [{ 'x' => 3.62, 'y' => 1.06, 'color' => '#cfeadc', 'radius' => 80, 'intensity' => 0.12, 'switched' => true },
+                                                       { 'x' => 6.38, 'y' => 1.06, 'color' => '#cfeadc', 'radius' => 80, 'intensity' => 0.12, 'switched' => true }],
+                                          'emitters' => { 'eh04h_walllamp' => [{ 'color' => '#ffc880', 'radius' => 28, 'intensity' => 0.2 }] } }] +
+                                       (v_cabin_lamp.is_a?(String) ? JSON.parse(v_cabin_lamp) : v_cabin_lamp)) %>},
       "connections": { "west": "bridge" },
       "needsPrivateTo": ["captain"],
       "npcs": [
@@ -1652,7 +1659,18 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
 <%# The Door (B5): weather only, in her room only. New rows go last. %>
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
               "bark": "Wind's dropped to nothing. Flags hanging dead." },
-            <%= v_hold_rows.call('captain_cabin', { 'tea' => 70 }).map(&:to_json).join(",\n            ") %> ],
+            <%= v_hold_rows.call('captain_cabin', { 'tea' => 70 }).map(&:to_json).join(",\n            ") %>,
+<%# S1, Ingrid's doing: once the player sends her to bed she is gone from her spot (asleep behind the bunk curtain) until
+    the player wakes her at the bunk (cap_awake), which opens her chat ("Couldn't sleep anyway"). Each row has its
+    room_entered twin, so a reload or a later visit finds her the same way. The pq_finale twin keeps her off the
+    cabin after the muster even if a wake was saved. %>
+            { "eventPattern": "global_variable_changed:solheim_doing_done", "condition": "globalVars.solheim_doing_done === true && !globalVars.cap_awake && !globalVars.pq_finale",
+              "delayMs": 400, "setVisible": false },
+            { "eventPattern": "room_entered:captain_cabin", "condition": "globalVars.solheim_doing_done === true && !globalVars.cap_awake", "setVisible": false },
+            { "eventPattern": "global_variable_changed:cap_awake", "condition": "globalVars.cap_awake === true && !globalVars.pq_finale",
+              "onceOnly": true, "setVisible": true, "conversationMode": "person-chat", "targetKnot": "start" },
+            { "eventPattern": "room_entered:captain_cabin", "condition": "globalVars.cap_awake === true && !globalVars.pq_finale", "setVisible": true },
+            { "eventPattern": "room_entered:captain_cabin", "condition": "globalVars.pq_finale", "setVisible": false } ],
           "itemsHeld": [
             { "type": "key", "id": "captain_key", "opens_lock": "captain_key", "name": "Captain's key", "takeable": true,
               "keyPins": <%= v_lifejacket_pins.to_json %>, "observations": "A key on a tag: LIFEJACKET LOCKER." },
@@ -1664,7 +1682,19 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
               "text": <%= "Bridge PC login: #{v_bridge_login}".to_json %> }
           ] }
       ],
-      "objects": <%= v_objs["captain_cabin"].to_json %>
+<%# S1: a clear marker over the map's bunk (the picture at 255-287 x, 94-155 y px). While she sleeps it says so and wakes
+    her; otherwise it is just her bunk. %>
+      "objects": <%= (v_objs["captain_cabin"] + [
+        { 'type' => 'empty_spot1', 'id' => 'captain_bunk', 'name' => "Captain's bunk", 'takeable' => false,
+          'position' => { 'x' => 8.5, 'y' => 4.6 },
+          'observations' => "The captain's bunk.",
+          'observationVariants' => [{ 'condition' => 'globalVars.solheim_doing_done === true && !globalVars.cap_awake',
+                                      'value' => 'The curtain is drawn. The captain is asleep behind it.' }],
+          'triggerOnInteractWhen' => 'globalVars.solheim_doing_done && !globalVars.cap_awake',
+          'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'The captain is asleep behind the curtain. Wake her?',
+                                    'confirmLabel' => 'Wake her', 'cancelLabel' => 'Let her sleep',
+                                    'onConfirm' => [{ 'type' => 'set_global', 'key' => 'cap_awake', 'value' => true }] }] }
+      ]).to_json %>
     },
     "mess": {
       "type": "room_eh04g_mess", "door_sign": "Mess", "doorStyle": "eh_ship",
