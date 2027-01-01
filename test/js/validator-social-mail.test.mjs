@@ -515,3 +515,36 @@ test('replies.onMiss: a good one passes; each bad shape is named', { skip }, () 
     assert.match(out[i][0], expected, name);
   });
 });
+
+// SE-B: nearThreshold and replies.missWeakPage (ValidateSocial::Mail.target_near_threshold)
+test('nearThreshold: a good band passes; each bad shape is named', { skip }, () => {
+  const pages = [{ id: 'p1', targets: { t: { linkThreshold: 60 } } }, { id: 'p2', targets: { t: { linkThreshold: 70 } } }];
+  const cases = [
+    ['good', { nearThreshold: 45, replies: { missWeakPage: 'Nearly.' } }, pages, null],
+    ['no band, no reply', {}, pages, null],
+    ['not a number', { nearThreshold: '45' }, pages, /nearThreshold must be a number/],
+    ['at linkThreshold', { nearThreshold: 60 }, pages, /60 is not under landingPages\[p1\]\.targets\.t\.linkThreshold 60/],
+    ['nothing to compare', { nearThreshold: 45 }, [{ id: 'p3', targets: { other: { linkThreshold: 60 } } }], /no linkThreshold to compare with/],
+    ['with character', { nearThreshold: 45, character: 'x' }, pages, /set on a target with a character/],
+    ['with serverJudge', { nearThreshold: 45, serverJudge: true }, pages, /set on a serverJudge target/],
+    ['reply without band', { replies: { missWeakPage: 'Nearly.' } }, pages, /missWeakPage is set but the target has no nearThreshold/],
+  ];
+  const input = cases.map(([, t, p]) => [{ id: 't', ...t }, p]);
+  const script = `require ${JSON.stringify(join(root, 'scripts/validate_social.rb'))}
+    require 'json'
+    input = JSON.parse(${JSON.stringify(JSON.stringify(input))})
+    puts JSON.generate(input.map { |t, pages|
+      json = { 'globalVariables' => {}, 'social' => { 'landingPages' => pages } }
+      ctx = ValidateSocial::Context.new(json: json, repo_root: '.', social: json['social'])
+      ValidateSocial::Mail.target_near_threshold(ctx, t, 't')
+    })`;
+  const r = rubySync(['-e', script], { encoding: 'utf8', env });
+  assert.equal(r.status, 0, r.stderr);
+  const out = JSON.parse(r.stdout.trim().split('\n').pop());
+  cases.forEach(([name, , , expected], i) => {
+    if (!expected) return assert.deepEqual(out[i], [], name);
+    assert.equal(out[i].length, 1, `${name}: ${out[i].join('\n')}`);
+    assert.match(out[i][0], /^❌/, name);
+    assert.match(out[i][0], expected, name);
+  });
+});
