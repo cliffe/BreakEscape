@@ -69,33 +69,33 @@ const block = {
     lights: [{ x: 7, y: 6, color: '#80ffb0', radius: 90, intensity: 0.8 }] }],
 };
 
-function rig({ reduced = false, level = 'full' } = {}) {
+function rig({ reduced = false, level = 'full', lighting = block } = {}) {
   window.gameState.globalVariables = { doom: 35 };
-  window.atmosphere = { effectiveLevel: () => level };
+  let atmo = level;
+  window.atmosphere = { effectiveLevel: () => atmo };
   window.currentPlayerRoom = 'r';
   const room = { position: { x: 0, y: 0 }, map: { widthInPixels: 14 * 32, heightInPixels: 10 * 32 }, objects: {} };
   window.rooms = { r: room };
   const s = Object.create(LightingSystem.prototype);
   Object.assign(s, { scene: fakeScene(), rooms: new Map(), reducedMotion: reduced, config: {}, defaultMode: 'on' });
-  const state = { roomId: 'r', block, emitters: [], lastRoomResolve: -Infinity, lastResolve: -Infinity };
-  const r = resolveRoomLighting(block, window.gameState.globalVariables);
+  const state = { roomId: 'r', block: lighting, on: true, level: 1, emitters: [], lastRoomResolve: -Infinity, lastResolve: -Infinity };
+  const r = resolveRoomLighting(lighting, window.gameState.globalVariables);
   state.variantIdx = r.index;
   s.configureRoom(state, room, r.cfg);
   s.rooms.set('r', state);
   // One frame as update() runs it: the atmosphere step, then the variant check (then the light map, not drawn here).
-  const frame = (t) => { s.nowMs = t; s.updateAtmosphere(t, level); s.resolveRoomVariant(state, t); };
+  const frame = (t) => { s.nowMs = t; s.updateAtmosphere(t, atmo); s.resolveRoomVariant(state, t); };
   const live = () => s.scene.images.filter(i => !i.destroyed);
   const glowSum = () => live().reduce((n, i) => n + (i.visible ? i.alpha : 0), 0);
-  // The `lights` as the light map would stamp them this frame (old ones fading out and the new fading in).
-  const lightSum = (t) => {
-    const lf = state.lightsFade;
-    const ft = lf && L.variantFadeT ? L.variantFadeT(lf.since, t) : 1;
-    let n = 0;
-    if (lf && ft < 1) for (const o of lf.out) n += o.l.intensity * o.k * (1 - ft);
-    for (const l of state.extraLights) n += l.intensity * (lf && ft < 1 ? ft : 1);
-    return n;
+  // The `lights` as update() stamps them this frame (it calls the same helper): [x, strength] of each.
+  const lightStamps = (t) => {
+    const out = [];
+    L.eachExtraLight(state, t, 1, (l, a) => { if (a > 0.01) out.push([l.x, a]); });
+    return out;
   };
-  return { s, state, frame, live, glowSum, lightSum };
+  const lightSum = (t) => lightStamps(t).reduce((n, [, a]) => n + a, 0);
+  const setLevel = (v) => { atmo = v; };
+  return { s, state, frame, live, glowSum, lightSum, lightStamps, setLevel };
 }
 
 const run = (r, from, to) => { for (let t = from; t <= to; t += 16) r.frame(t); };
@@ -107,14 +107,16 @@ test('the room is never without its lights while the variant changes (rising and
   assert.ok(dim > 0.3, `the dim glow is up (${dim})`);
   for (const [doom, from] of [[55, 1016], [35, 3016]]) {
     window.gameState.globalVariables.doom = doom;
-    let low = Infinity, lowLight = Infinity;
+    let low = Infinity, lowLight = Infinity, highLight = 0;
     for (let t = from; t <= from + 1200; t += 16) {
       r.frame(t);
       low = Math.min(low, r.glowSum());
       lowLight = Math.min(lowLight, r.lightSum(t));
+      highLight = Math.max(highLight, r.lightSum(t));
     }
     assert.ok(low >= dim - 0.02, `doom ${doom}: glow never drops below the dimmer level (lowest ${low.toFixed(3)}, dim ${dim})`);
     assert.ok(lowLight >= 0.4 - 0.02, `doom ${doom}: lights never drop below the dimmer level (lowest ${lowLight.toFixed(3)})`);
+    assert.ok(highLight <= 0.8 + 0.02, `doom ${doom}: old and new lights never add up past the brighter (${highLight.toFixed(3)})`);
     run(r, from + 1216, from + 1984);
   }
 });
@@ -160,6 +162,87 @@ test('the room leaves the view halfway through a fade: the old glows go at once'
   assert.equal(r.state.glowFading ?? null, null);
   r.s.unregisterRoom('r');
   assert.equal(r.live().length, 0, 'unregistering frees everything');
+});
+
+// Apply the doom 55 variant; returns the time of the frame that applied it.
+function change(r) {
+  window.gameState.globalVariables.doom = 55;
+  let t = 1016;
+  for (; r.state.variantIdx !== 0 && t < 2000; t += 16) r.frame(t);
+  assert.equal(r.state.variantIdx, 0);
+  return t - 16;
+}
+
+const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 0.03, `${msg}: ${a.toFixed(3)}, want ${b}`);
+
+test('a variant with no `lights`: the old light fades out over the fade', () => {
+  const r = rig({ lighting: { ...block, variants: [{ condition: 'globalVars.doom >= 55', lights: [] }] } });
+  run(r, 0, 1000);
+  const t0 = change(r);
+  near(r.lightSum(t0), 0.4, 'still in full on the frame of the change');
+  near(r.lightSum(t0 + L.VARIANT_FADE_MS / 2), 0.2, 'half way');
+  near(r.lightSum(t0 + L.VARIANT_FADE_MS), 0, 'gone');
+});
+
+test('a light that moves: it fades out where it was while it fades in where it goes', () => {
+  const moved = { condition: 'globalVars.doom >= 55', lights: [{ x: 12, y: 6, color: '#60ff90', radius: 60, intensity: 0.4 }] };
+  const r = rig({ lighting: { ...block, variants: [moved] } });
+  run(r, 0, 1000);
+  const from = r.lightStamps(1000)[0][0];
+  const t0 = change(r);
+  const at = (t) => {
+    const all = r.lightStamps(t);
+    const sum = (old) => all.filter(([x]) => (x === from) === old).reduce((n, [, a]) => n + a, 0);
+    return { old: sum(true), fresh: sum(false) };
+  };
+  near(at(t0).old, 0.4, 'old place on the frame of the change');
+  near(at(t0).fresh, 0, 'new place on the frame of the change');
+  near(at(t0 + L.VARIANT_FADE_MS / 2).old, 0.2, 'old place half way');
+  near(at(t0 + L.VARIANT_FADE_MS / 2).fresh, 0.2, 'new place half way');
+  near(at(t0 + L.VARIANT_FADE_MS).old, 0, 'old place after');
+  near(at(t0 + L.VARIANT_FADE_MS).fresh, 0.4, 'new place after');
+});
+
+for (const [name, choose] of [
+  ['reduced motion', (r) => { r.s.osReducedMotion = true; r.s.applyMotionSetting(); }],
+  ['atmosphere Off', (r) => r.setLevel('off')],
+]) {
+  test(`${name} chosen during a fade: the fade ends on the next frame`, () => {
+    const r = rig();
+    run(r, 0, 1000);
+    const t0 = change(r);
+    r.frame(t0 + 96);
+    assert.equal(r.live().length, 2, 'mid-fade');
+    choose(r);
+    r.frame(t0 + 112);
+    assert.equal(r.live().length, 1, 'the old glow is gone');
+    near(r.glowSum(), 0.8, 'new glow in full');
+    assert.equal(r.state.glowFading ?? null, null);
+    assert.equal(r.state.lightsFade ?? null, null);
+    near(r.lightSum(t0 + 112), 0.8, 'new lights in full');
+  });
+}
+
+test('destroy() during a fade frees every glow', () => {
+  const r = rig();
+  run(r, 0, 1000);
+  change(r);
+  assert.equal(r.live().length, 2, 'mid-fade');
+  Object.assign(r.s, { flashes: new Map() });
+  r.state.emitters = [];
+  r.s.destroy();
+  assert.equal(r.live().length, 0);
+});
+
+test('a long gap during a fade (a background tab): the fade is over on the next frame', () => {
+  const r = rig();
+  run(r, 0, 1000);
+  const t0 = change(r);
+  r.frame(t0 + 60000);
+  assert.equal(r.live().length, 1);
+  near(r.glowSum(), 0.8, 'new glow in full');
+  assert.equal(r.state.glowFading ?? null, null);
+  near(r.lightSum(t0 + 60000), 0.8, 'new lights in full');
 });
 
 for (const [name, opts] of [['reduced motion', { reduced: true }], ['atmosphere Off', { level: 'off' }]]) {

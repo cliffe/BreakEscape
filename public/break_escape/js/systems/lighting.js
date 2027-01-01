@@ -1435,6 +1435,18 @@ export function lightsCrossFade(prev, current, time) {
 }
 
 /**
+ * The strength of each of a room's `lights` to stamp at `time`, as emit(light, alpha, arg): during a variant
+ * cross-fade the old ones (state.lightsFade) fade out first, then the current ones (state.extraLights) come in.
+ * Changes nothing and allocates nothing.
+ */
+export function eachExtraLight(state, time, dip, emit, arg) {
+  const lf = state.lightsFade;
+  const t = lf ? variantFadeT(lf.since, time) : 1;
+  if (t < 1) for (const o of lf.out) emit(o.l, o.l.intensity * o.k * (1 - t) * extraLightLevel(o.l, state.on, state.level) * dip, arg);
+  for (const l of state.extraLights) emit(l, l.intensity * t * extraLightLevel(l, state.on, state.level) * dip, arg);
+}
+
+/**
  * The reused object atmosphere effects draw light through (stampAtmosphereLight). World px; both ADD onto the
  * light map, so they brighten what is under the map and never what sits above it (names, labels, the HUD).
  *   soft(x, y, radius, color, alpha)                 the soft round pool texture, never dithered
@@ -1862,6 +1874,12 @@ export class LightingSystem {
       if (only && state !== only) continue;   // one room, straight after its variant changed
       const a = state.atmo;
       const room = window.rooms?.[state.roomId];
+      // Reduced motion or Off chosen during a variant cross-fade: end it now, the new glows in full.
+      if ((still || fxOff) && (state.glowFading || state.lightsFade)) {
+        this.dropFadingGlows(state);
+        state.lightsFade = null;
+        for (const i of a?.glowItems || []) i.born = -Infinity;
+      }
       if (state.glowFading) this.stepFadingGlows(state, room, time, view);
       if (!a || !room?.map) continue;
       if (a.fxOff !== fxOff && (a.fog.length || a.shimmer.length)) this.setAtmoFxSprites(a, !fxOff);
@@ -2763,6 +2781,11 @@ export class LightingSystem {
       stampOpts.scale = (radius * RES) / (LIGHT_TEX_SIZE / 2);
       drawTarget.stamp(LIGHT_TEX, null, (x - ox) * RES, (y - oy) * RES, stampOpts);
     };
+    // One of a room's `lights` (eachExtraLight).
+    const stampExtra = (l, alpha, faceY) => {
+      if (l.y < faceY) defer(false, l.x, l.y, l.radius, l.color, alpha);
+      else stamp(l.x, l.y, l.radius, l.color, alpha);
+    };
 
     const player = window.player;
     const here = this.rooms.get(window.currentPlayerRoom);
@@ -2874,26 +2897,9 @@ export class LightingSystem {
       deferCount = 0;
       poolCount = faceMode ? 0 : -1;
       for (const p of state.panels) stamp(p.x, p.y, p.radius, state.panelColor, state.panelAdd * p.level * dip);
-      // After a variant change the old lights fade out while the new go in (lightsCrossFade).
-      let lightsIn = 1;
-      const lf = state.lightsFade;
-      if (lf) {
-        const t = variantFadeT(lf.since, this.nowMs);
-        if (t >= 1) state.lightsFade = null;
-        else {
-          lightsIn = t;
-          for (const { l, k } of lf.out) {
-            const a = l.intensity * k * (1 - t) * extraLightLevel(l, state.on, state.level) * dip;
-            if (faceMode && l.y < wallY) defer(false, l.x, l.y, l.radius, l.color, a);
-            else stamp(l.x, l.y, l.radius, l.color, a);
-          }
-        }
-      }
-      for (const l of state.extraLights) {
-        const a = l.intensity * lightsIn * extraLightLevel(l, state.on, state.level) * dip;
-        if (faceMode && l.y < wallY) defer(false, l.x, l.y, l.radius, l.color, a);
-        else stamp(l.x, l.y, l.radius, l.color, a);
-      }
+      // `lights`, cross-fading after a variant change. Those below faceY (on the back wall) wait for the refill.
+      if (state.lightsFade && variantFadeT(state.lightsFade.since, this.nowMs) >= 1) state.lightsFade = null;
+      eachExtraLight(state, this.nowMs, dip, stampExtra, faceMode ? wallY : -Infinity);
       const glowFade = 0.6 - 0.35 * state.level * state.glowLitFade;
       const ledLevel = 0.95 - 0.35 * state.level;
       const darkRoom = state.level < GLOW_ABOVE_LEVEL;
