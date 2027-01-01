@@ -3049,7 +3049,14 @@
             <%# Office life slice 2C: no errands after the last bell, below, or once the case is closed (as Gwen). Appended last. %>
              { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
              { "eventPattern": "global_variable_changed:lodge_gone_below", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
-             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" }
+             { "eventPattern": "global_variable_changed:deduction_closed", "condition": "value === true", "onceOnly": false, "cooldown": 0, "needs": "suspend" },
+            <%# Bar PC slice: a box on the bar wall point is tracked in lodge_bar_box_in; a sign-in at the bar PC while it is in says once that the network view has more to show. No answer named. Appended last. %>
+             { "eventPattern": "network_foothold_gained:lodge_bar_jack", "onceOnly": false, "cooldown": 0, "setGlobal": { "lodge_bar_box_in": true } },
+             { "eventPattern": "network_device_unplugged:lodge_bar_jack", "onceOnly": false, "cooldown": 0, "setGlobal": { "lodge_bar_box_in": false } },
+             { "eventPattern": "network_foothold_dropped", "condition": "data.sourceId === 'lodge_bar_jack'", "onceOnly": false, "cooldown": 0, "setGlobal": { "lodge_bar_box_in": false } },
+             { "eventPattern": "pc_signed_in:lodge_bar_pc", "condition": "globalVars.lodge_bar_box_in === true && !globalVars.lodge_bar_reach_told", "onceOnly": true, "cooldown": 0,
+               "setGlobal": { "lodge_bar_reach_told": true },
+               "actions": [ { "type": "hint", "title": "Network view", "message": "Signed in at the bar PC with your box on its network. Open the network view again: there may be more to see from here." } ] }
           ],
           "globalVarOnKO": "ded_l_barman_down",
           "needsHome": {
@@ -3612,7 +3619,7 @@
           "name": "Taproom PC",
           "takeable": false,
           "position": { "x": 4.53, "y": 3.1875, "elevation": 20 },
-          "observations": "An old PC at the end of the counter, on the same cabling as the bar's wall point. It wants a staff sign-in: the bar staff keep the stock page and the guests' feed on it.",
+          "observations": "An old PC at the end of the counter, on the same cabling as the bar's wall point. Staff sign in for the stock page; members borrow it for the portal and the feed.",
           "sprite": "pc3",
           "affordance": { "satisfies": ["social_media"], "restores": 30, "useSeconds": 30, "useFrom": { "dx": 0, "dy": 1.5 }, "shared": true, "busyBlocksFitting": true },
           "minigameData": {},
@@ -3657,7 +3664,7 @@
           "linkName": "Drop box: bar",
           "jackConfirm": "Plug the drop box into this wall point? It joins the members' network, the same one the bar PC sits on, and calls home over its own radio. The control that would stop it: switch off unused points, or make every device prove who it is (802.1X) before it gets a network.",
           "requiresItemHint": "You need a network drop box in hand to plug in here.",
-          "observations": "A wall network point behind the bar. A cable from it runs along the skirting to the bar PC, and the spare socket beside it is live. A box plugged in here would sit on the members' network with the bar PC."
+          "observations": "A wall network point on the back wall, by the hall door. A cable from it runs along the skirting to the bar PC, and the spare socket beside it is live. A box plugged in here would sit on the members' network with the bar PC."
         },
         {
           "type": "safe", "id": "lodge_till", "name": "Bar till", "sprite": "lodge_gb_pedestal1", "position": { "x": 4.8, "y": 2.4 },
@@ -9571,7 +9578,9 @@ CREDITS
     "lodge_deep_b_seen": false,
     "lodge_ko_deep_b": false,
     "lodge_laptop_opened": false,
-    "lodge_laptop_nudge": false
+    "lodge_laptop_nudge": false,
+    "lodge_bar_box_in": false,
+    "lodge_bar_reach_told": false
   },
   "accountProfiles": {
     "lodge_doorctl_admin_files": {
