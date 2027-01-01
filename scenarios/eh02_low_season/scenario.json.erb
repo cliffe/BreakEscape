@@ -685,6 +685,16 @@ v_ot_x = {
                     'bel_coin' => 'an old wreck coin', 'bel_badge' => "a museum volunteer's pass", 'bel_compass' => 'a brass pocket compass',
                     'bel_spyglass' => 'a folding spyglass', 'bel_souwester' => "a yellow sou'wester", 'bel_whistle' => "a bosun's whistle on a cord" }
 }
+# Approaches (PAGE_eh02 1-3): a second object on a belongings_1 cell shows the thing a new way, one whole text per
+# value (the set is a Hash, the form '%s'), never the first object's words.
+v_ot_own = {
+  'store' => { 'key_pendant' => 'wears a pale-gold pendant.', 'key_medal' => 'has a lifeboat medal pinned to the jacket.',
+               'key_tattoo' => 'has a sleeve pushed up, showing a wave tattoo on the wrist.', 'bel_coin' => 'holds up an old wreck coin.',
+               'bel_badge' => "has a museum volunteer's pass on a lanyard.", 'bel_compass' => 'holds a brass pocket compass, lid open.',
+               'bel_spyglass' => 'has a folding spyglass in one hand.', 'bel_souwester' => "wears a yellow sou'wester against the rain.",
+               'bel_whistle' => "has a bosun's whistle on a cord round the neck." }
+    .transform_values { |s| "Taped inside the door, a staff photo on the hotel steps. The owner #{s}" }
+}
 # id => [guest, cell, where (container id, or room id for a thing of its own), name, look text, words before the look,
 #        form of the text, phrase set, casebook place]
 v_clue_objs = {
@@ -719,11 +729,17 @@ v_clue_objs = {
   'ot_colin_case' => ['colin', 'belongings_1', 'room_18', "Colin's open suitcase", "Colin's suitcase, open on the floor.",
                       'An open suitcase. A snapshot is tucked in the lid.', 'Tucked in the lid, a snapshot of the owner with %s.', nil, "Colin's suitcase, in room 18"],
   'ot_lorna_bag' => ['lorna', 'belongings_1', 'staff_room', "Lorna's work bag", "Lorna's work bag, hung up in the staff room.",
-                     'A work bag. A snapshot is tucked in the flap.', 'Tucked in the flap, a snapshot of the owner with %s.', nil, "Lorna's work bag, in the staff room"]
+                     'A work bag. A snapshot is tucked in the flap.', 'Tucked in the flap, a snapshot of the owner with %s.', nil, "Lorna's work bag, in the staff room"],
+  # Approaches (PAGE_eh02 1): the store cabinet's code is in the office PC's maintenance file; a PIN cracker or print powder opens it too.
+  'ot_lorna_photo' => ['lorna', 'belongings_1', 'locked_cabinet', "Lorna's staff photo", 'A staff photo of Lorna, taped inside the cabinet door.',
+                       'A photo, taped inside the door.', '%s', v_ot_own['store'], "Lorna's staff photo, in the store cabinet"]
 }
 v_tc['objectTexts'] = v_clue_objs.to_h do |id, (g, cell, _where, _name, _obs, _authored, form, set, place)|
   topic = cell.split('_').first
-  phrases = set ? v_ot_x[topic][set] : v_ot_x[topic]
+  phrases = if set.is_a?(Hash) then set
+            elsif set then v_ot_x[topic][set]
+            else v_ot_x[topic]
+            end
   [id, { 'cell' => "tc_v_#{g}_#{cell}", 'field' => 'text', 'place' => place, 'texts' => phrases.transform_values { |p| format(form, p) } }]
 end
 
@@ -935,7 +951,7 @@ v_objs = {
                'A grey steel store cabinet with a four-digit keypad.',
                [v_relic.call('relic_bottle_ship', 'Ship in a bottle', 'A three-masted ship inside a green glass bottle.'),
                 v_relic.call('relic_concertina', 'Old concertina', 'A small concertina, the bellows patched with tape.')],
-               { 'lockType' => 'pin', 'requires' => v_store_code, 'codeFoundIn' => ['maintenance_file'],
+               { 'lockType' => 'pin', 'requires' => v_store_code, 'dustable' => true, 'codeFoundIn' => ['maintenance_file'],
                  'lockedHint' => 'A four-digit keypad. Whoever looks after the building will have the code.' })
       .merge('position' => 'as-type:filing_cabinet_locked')
   ],
