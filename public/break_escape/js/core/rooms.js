@@ -2415,6 +2415,13 @@ function initOutdoorRoom(roomId, roomData, position, map) {
             releaseAheadTimers(from);
             releaseAheadTimers(connectedRoom);
         });
+        // A person's open does the same, when the door is in or out of the room the player is in
+        window.eventDispatcher.on('door_opened_by_npc', ({ roomId: from, connectedRoom }) => {
+            const here = window.currentPlayerRoom || window.lastPlayerRoom || window.gameScenario?.startRoom;
+            if (here !== from && here !== connectedRoom) return;
+            releaseAheadTimers(from);
+            releaseAheadTimers(connectedRoom);
+        });
     }
     if (!outdoorBumpTimer && gameRef?.time) {
         outdoorBumpTimer = gameRef.time.addEvent({ delay: 250, loop: true, callback: checkOutdoorJoinBump });

@@ -235,6 +235,17 @@ test('a neighbour that fails then loads on its retry still leads to load-ahead',
     assert.deepEqual(built(h), ['r0_0', 'r1_0', 'r2_0']);
 });
 
+// The neighbour was first asked for ahead, and the player moved up to it before it arrived
+test('an ahead load still in progress when it becomes a neighbour carries load-ahead on when it lands', async () => {
+    const h = harness(grid(5));
+    await h.start(id(0, 0));
+    await h.land(id(1, 0));
+    await h.enter(id(1, 0));
+    assert.deepEqual(h.loading(), ['r2_0']);
+    await h.land(id(2, 0));
+    assert.deepEqual(h.loading(), ['r3_0']);
+});
+
 test('a retry that fires after the player has moved on loads nothing three steps away', async () => {
     const h = harness(grid(6, 2));
     await h.start(id(1, 0));
@@ -313,6 +324,28 @@ test('timers: opening a door onto a room loaded ahead starts them', async () => 
     await h.landAll();
     h.window.eventDispatcher.emit('door_opened', { roomId: id(0, 0), connectedRoom: id(2, 0) });
     assert.deepEqual(started(h, 'far'), [1, 1]);
+});
+
+test('timers: a person opening the door from the player\'s room starts them, once', async () => {
+    const h = harness(grid(3), { people: { r2_0: person('far') } });
+    await h.start(id(0, 0));
+    await h.landAll();
+    h.window.currentPlayerRoom = id(0, 0);
+    const open = () => h.window.eventDispatcher.emit('door_opened_by_npc',
+        { roomId: id(0, 0), connectedRoom: id(2, 0), npcId: 'far' });
+    open();
+    assert.deepEqual(started(h, 'far'), [1, 1]);
+    open();
+    assert.deepEqual(started(h, 'far'), [1, 1]);
+});
+
+test('timers: a person opening a door away from the player keeps them held', async () => {
+    const h = harness(grid(5), { people: { r2_0: person('far') } });
+    await h.start(id(0, 0));
+    await h.landAll();
+    h.window.currentPlayerRoom = id(0, 0);
+    h.window.eventDispatcher.emit('door_opened_by_npc', { roomId: id(2, 0), connectedRoom: id(3, 0), npcId: 'far' });
+    assert.deepEqual(started(h, 'far'), [0, 0]);
 });
 
 test('timers with the setting off: started when the room is built', async () => {
