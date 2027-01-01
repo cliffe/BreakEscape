@@ -25,7 +25,7 @@ const ALL = ['sudo', 'cron', 'perms', 'config'];
 const LOOK = [{ via: 'sudo', shape: 'sudo_rule', rule: '(root) NOPASSWD: /opt/deskbook/bin/dbctl *' }];
 const FINDING = {
     id: FID, alias: 'f3', hostId: PC, service: 'this_machine', local: true,
-    summary: 'Something here looks out of place. Confirm it to see what.', status: 'unconfirmed', kindHidden: true
+    summary: 'Something here looks out of place. Test it to see what.', status: 'unconfirmed', kindHidden: true
 };
 const SESSION = { username: 'desk', displayName: 'Front Desk', via: 'password' };
 const clone = (v) => JSON.parse(JSON.stringify(v));

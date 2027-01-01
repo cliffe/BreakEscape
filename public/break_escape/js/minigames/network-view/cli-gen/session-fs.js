@@ -42,9 +42,13 @@ export function hostSeed(row) {
 
 const LINUX_WORDS = /\b(linux|ubuntu|debian|fedora|centos|rhel|brackmoor)\b/i;
 
+/** What a mission may set as a PC's `system`; the server's NetworkModel::SYSTEMS and the schema hold the same list. */
+export const SYSTEMS = Object.freeze(['linux', 'windows']);
+
 /**
  * The system a row's session lands on, from what the page shows only. First a `machineKind` whose dressing is
  * built for one system only (session-machine.js `systems`): that system, whatever the words or a scan say.
+ * Next the system the mission set on the row (`system`, one of SYSTEMS), over the words and the scan.
  * Otherwise the row's own visible words (name,
  * label, type, host name): one naming Linux gives 'linux', one naming Windows 'windows'. Then, on a scanned row,
  * a clear Linux service (ssh on port 22 or a Samba banner) gives 'linux'. A pc is 'windows' otherwise, scanned or
@@ -55,6 +59,7 @@ const LINUX_WORDS = /\b(linux|ubuntu|debian|fedora|centos|rhel|brackmoor)\b/i;
 export function systemOf(row) {
     const set = setKindOf(row);
     if (set?.systems.length === 1) return set.systems[0];
+    if (SYSTEMS.includes(row?.system)) return row.system;
     const words = [row?.name, row?.label, row?.type, row?.host].map(str).join(' ').replace(/_/g, ' ');
     if (LINUX_WORDS.test(words)) return 'linux';
     if (/\bwindows\b/i.test(words)) return 'windows';

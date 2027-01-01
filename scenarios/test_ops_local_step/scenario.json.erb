@@ -1,6 +1,6 @@
 {
-  "scenario_brief": "TEST: Looking round a machine\n\nA test room for finding a way to administrator from inside a sign-in PC. Sign in at the front desk PC with the receptionist's password, look round, and step up. The spare desk PC is clean.",
-  "endGoal": "Test only: get an administrator session at the front desk PC.",
+  "scenario_brief": "TEST: Looking round a machine\n\nA test room for finding a way to administrator from inside a sign-in PC. Sign in at the front desk PC with the receptionist's password, look round, and step up. The back office PC has its own way up. The spare desk PC is clean.",
+  "endGoal": "Test only: get an administrator session at the front desk PC and the back office PC.",
   "startRoom": "front_office",
   "startPosition": { "x": 5, "y": 7 },
 
@@ -85,6 +85,7 @@
           "takeable": false,
           "locked": true,
           "lockType": "login",
+          "system": "linux",
           "loginPicker": "accounts",
           "access": { "roles": ["staff", "it"] },
           "observations": "The front desk PC.",
@@ -133,10 +134,50 @@
           "takeable": false,
           "locked": true,
           "lockType": "login",
+          "system": "linux",
           "loginPicker": "accounts",
           "access": { "roles": ["staff", "it"] },
           "observations": "A spare desk PC, set up properly.",
           "services": [{ "name": "this_machine", "local": true }]
+        },
+        {
+          "type": "pc",
+          "id": "bo_desk_03",
+          "name": "Back office PC",
+          "host": "BO-DESK-03",
+          "sprite": "pc_desktop",
+          "position": { "x": 7, "y": 4 },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "system": "linux",
+          "loginPicker": "accounts",
+          "access": { "roles": ["staff", "it"] },
+          "observations": "The back office PC.",
+          "services": [
+            {
+              "name": "this_machine",
+              "local": true,
+              "weaknesses": [
+                {
+                  "id": "report_job",
+                  "class": "misconfig",
+                  "family": "root_job",
+                  "severity": "high",
+                  "foundBy": "cron",
+                  "look": {
+                    "file": "/etc/cron.d/deskbook-report",
+                    "job": "*/5 * * * * root /opt/deskbook/jobs/report.sh",
+                    "script": "/opt/deskbook/jobs/report.sh",
+                    "mode": "-rwxrwxr-x root frontdesk"
+                  },
+                  "summary": "A job that runs as admin uses a script this account can change.",
+                  "needs": { "session": "user" },
+                  "grants": { "session": { "account": "backoffice_admin", "access": "admin" } }
+                }
+              ]
+            }
+          ]
         }
       ],
       "npcs": [
@@ -159,6 +200,15 @@
           "staff": false,
           "role": "it",
           "creds": { "username": "deskadmin", "password": "Harbour-Admin-62", "admin": true, "accountKind": "local", "localTo": ["fd_desk_01"] }
+        },
+        {
+          "id": "backoffice_admin",
+          "displayName": "Back office administrator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "it",
+          "creds": { "username": "boadmin", "password": "Juniper-Admin-37", "admin": true, "accountKind": "local", "localTo": ["bo_desk_03"] }
         }
       ]
     }

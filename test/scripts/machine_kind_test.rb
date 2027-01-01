@@ -142,4 +142,45 @@ class MachineKindTest < Minitest::Test
     out = check_network_ops({ 'rooms' => { 'r' => { 'objects' => [ { 'machineKind' => 'till' } ] } } })
     assert(out.any? { |msg| msg.include?('`machineKind`') }, out.inspect)
   end
+
+  def check_systems(*objects)
+    errors = []
+    network_ops_check_systems({ 'rooms' => { 'r' => { 'objects' => objects } } }, ->(msg) { errors << msg })
+    errors
+  end
+
+  def check_look(extra, family, look)
+    errors = []
+    network_ops_check_look_system(pc(extra), family, look, 'w', ->(msg) { errors << msg })
+    errors
+  end
+
+  def test_a_row_carries_a_good_system_and_no_other_value
+    plain = Rows.new.pc(pc).to_a
+    BreakEscape::NetworkModel::SYSTEMS.each do |system|
+      assert_equal plain.to_h.merge('system' => system), Rows.new.pc(pc('system' => system))
+    end
+    [ 'mac', 'Linux', '', nil, 1, [ 'linux' ], { 'linux' => true } ].each do |value|
+      assert_equal plain, Rows.new.pc(pc('system' => value)).to_a, value.inspect
+    end
+  end
+
+  def test_the_validator_checks_system_on_sign_in_pcs_only
+    assert_empty check_systems(pc('system' => 'linux'), pc('system' => 'windows'), pc,
+                               { 'type' => 'notes', 'system' => 'takeover' })
+    [ 'mac', '', nil ].each { |value| assert_match(/is not one of linux, windows/, check_systems(pc('system' => value)).join) }
+    assert_match(/'till' is a Linux machine/, check_systems(pc('system' => 'windows', 'machineKind' => 'till')).join)
+    assert_empty check_systems(pc('system' => 'windows', 'machineKind' => 'office_pc'))
+  end
+
+  def test_the_validator_wants_the_system_a_mistake_needs
+    linux = /set `system: "linux"`/
+    assert_match linux, check_look({}, 'sudo_rule', {}).join
+    assert_match linux, check_look({}, 'root_job', { 'file' => '/etc/cron.d/x' }).join
+    assert_match(/set `system: "windows"`/, check_look({ 'system' => 'linux' }, 'service_perms', {}).join)
+    assert_empty check_look({ 'system' => 'linux' }, 'sudo_rule', {})
+    assert_empty check_look({ 'machineKind' => 'till' }, 'root_job', { 'file' => '/etc/cron.d/x' })
+    assert_empty check_look({}, 'service_perms', { 'path' => 'C:\\Services\\x.exe' })
+    assert_empty check_look({}, 'settings_file', nil)
+  end
 end

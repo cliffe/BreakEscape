@@ -43,7 +43,7 @@ const LOOKS = {
 };
 const WINDOWS_PERMS = { via: 'perms', shape: 'service_perms', service: 'BackupAgent', path: 'C:\\Program Files\\Backup\\agent.exe', acl: 'BUILTIN\\Users:(OI)(CI)(M)' };
 const finding = (pc, extra = {}) => ({ id: `${pc}.this_machine.rule`, alias: 'f9', hostId: pc, service: 'this_machine', local: true,
-    summary: 'Something here looks out of place. Confirm it to see what.', status: 'unconfirmed', kindHidden: true,
+    summary: 'Something here looks out of place. Test it to see what.', status: 'unconfirmed', kindHidden: true,
     needs: [{ kind: 'session', label: 'Linux PC', met: true }], ...extra });
 
 let n = 0;
