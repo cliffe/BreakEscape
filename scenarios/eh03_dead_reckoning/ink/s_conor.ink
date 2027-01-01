@@ -38,7 +38,7 @@ VAR conor_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR conor_lost_seen = false
-// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just after the give.
 VAR conor_reward_told = false
 VAR conor_gift_taken = false
 
@@ -118,8 +118,8 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
 // The thanks and the tool are the same whatever his role; the reveal follows only if it gave him away.
 = topics
 + {not conor_done()} [Ask about... #kind:ask #ask_about] -> hub
-// SB5: the thanks was cut off before the gift; it stays on offer until taken.
-+ {conor_reward_told and s_fav_conor_done and not conor_gift_taken and not pq_conor_beaten and not pq_conor_wronged} [Was there something else? #kind:help]
+// SB5: the chat closed before the gift; it stays on offer until given (handed in, radio moved, gift not given).
++ {pq_conor_handed and s_fav_conor_done and not conor_gift_taken and not pq_conor_beaten and not pq_conor_wronged} [Was there something else? #kind:help]
     -> conor_gift ->
     -> topics
 + {conor_relic_open() and pq_conor_wants == ""} [Anything I can find for you? #kind:help]
@@ -140,6 +140,11 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {conor_relic_open() and conor_fav_undecided()} [I'll move the set for you. #kind:say] -> conor_yes
 + {conor_relic_open() and conor_fav_undecided()} [I'll leave the radio where it is. #kind:say] -> conor_no
+// A no can be taken back until the keepsake is handed over.
++ {conor_relic_open() and conor_wants_known() and s_fav_conor_refused and not s_fav_conor_done} [I'll move the set after all. #kind:say]
+    #set_global:s_fav_conor_refused:false
+    ~ s_fav_conor_refused = false
+    -> conor_yes
 // After the nudge: giving the keepsake with the radio still on sixteen counts as a no (no gift).
 + {conor_nudged and pq_conor_ready and s_fav_conor_agreed and not s_fav_conor_done and not s_fav_conor_refused and conor_relic_open()} [I've changed my mind. Just take it. #kind:show]
     #set_global:s_fav_conor_refused:true
@@ -164,7 +169,7 @@ Conor Devlin: Conor. Electrics, radios, and the Wi-Fi everyone moans about. Don'
 * {not conor_done()} [{tc_mark_conor: About the Wi-Fi you sell|About something you found} #kind:show #needs:tc_mark_conor] -> mark_talk
 * {not conor_done() and not conor_job_heard} [What does an electrical officer do out here? #kind:ask] -> job
 // Start screens: the Con Artist only. Held back while an unclaimed thank-you is on offer, so the hub stays at six.
-* {s_role_con_artist and not conor_done() and not conor_fought() and not pq_finale and not (conor_reward_told and s_fav_conor_done and not conor_gift_taken)} [Captain Owusu wants the radio checked. Can I have your toolbox key? #kind:trick]
+* {s_role_con_artist and not conor_done() and not conor_fought() and not pq_finale and not (pq_conor_handed and s_fav_conor_done and not conor_gift_taken)} [Captain Owusu wants the radio checked. Can I have your toolbox key? #kind:trick]
     Conor Devlin: The captain sent you? Fair enough, mate. Here.
     #give_item:key:conor_toolbox_key
     Conor Devlin: Cheers. Don't lose it, mind.
@@ -290,15 +295,15 @@ Conor Devlin: Ah, is that it? #quest:conor
 }
 -> hub.topics
 
-// The thank-you, once: taken is set before the give, so a reopen never gives it twice. The Examiner and the Private Eye
-// start with a prints kit, so they get his Wi-Fi test box instead (id kit_rogue_ap, FAV_RULINGS 1).
+// The thank-you, once: taken is set on the line after the give, never before. The Examiner and the Private Eye start
+// with a prints kit, so they get his Wi-Fi test box instead (id kit_rogue_ap, FAV_RULINGS 1).
 === conor_gift ===
-~ conor_gift_taken = true
 {s_role_examiner or s_role_private_eye:
     Conor Devlin: Here, have my Wi-Fi test box. It's more use to you than me. #give_item:rogue_ap:kit_rogue_ap
 - else:
     Conor Devlin: Here, have my prints kit. It's more use to you than me. #give_item:fingerprint_kit:gift_prints
 }
+~ conor_gift_taken = true
 ->->
 
 === after_beaten ===

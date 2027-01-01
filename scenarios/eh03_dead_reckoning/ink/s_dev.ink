@@ -32,7 +32,7 @@ VAR dev_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR dev_lost_seen = false
-// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just after the give.
 VAR dev_reward_told = false
 VAR dev_gift_taken = false
 
@@ -114,8 +114,8 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
 // the same whatever his role.
 = topics
 + {not dev_done()} [Ask about... #kind:ask #ask_about] -> hub
-// SB5: the thanks was cut off before the key; the key stays on offer until taken.
-+ {dev_reward_told and s_fav_dev_done and not dev_gift_taken and not pq_dev_beaten and not pq_dev_wronged} [You were saying? #kind:help]
+// SB5: the chat closed before the gift; it stays on offer until given (handed in, course set, gift not given).
++ {pq_dev_handed and s_fav_dev_done and not dev_gift_taken and not pq_dev_beaten and not pq_dev_wronged} [You were saying? #kind:help]
     -> dev_gift ->
     -> topics
 + {dev_relic_open() and pq_dev_wants == ""} [Anything I can find for you? #kind:help]
@@ -136,6 +136,11 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {dev_relic_open() and dev_fav_undecided()} [I'll set your course. #kind:say] -> dev_yes
 + {dev_relic_open() and dev_fav_undecided()} [I'd rather not touch the course. #kind:say] -> dev_no
+// A no can be taken back until the keepsake is handed over.
++ {dev_relic_open() and dev_wants_known() and s_fav_dev_refused and not s_fav_dev_done} [I'll set your course after all. #kind:say]
+    #set_global:s_fav_dev_refused:false
+    ~ s_fav_dev_refused = false
+    -> dev_yes
 // After the nudge: giving the keepsake without the course counts as a no (no gift).
 + {dev_nudged and pq_dev_ready and s_fav_dev_agreed and not s_fav_dev_done and not s_fav_dev_refused and dev_relic_open()} [I've changed my mind. Just take it. #kind:show]
     #set_global:s_fav_dev_refused:true
@@ -282,15 +287,15 @@ Dev Raman: May I see? #quest:dev
 }
 -> hub.topics
 
-// The thank-you, once: taken is set before the give, so a reopen never gives it twice. The Examiner starts with a
-// PIN cracker, so gets his flask instead.
+// The thank-you, once: taken is set on the line after the give, never before. The Examiner starts with a PIN cracker,
+// so gets his flask instead.
 === dev_gift ===
-~ dev_gift_taken = true
 { s_role_examiner:
     Dev Raman: Have my flask, with my thanks. Drink it if you're hurt. #give_item:drink_can_flask:drink_can_flask
 - else:
     Dev Raman: Have the PIN cracker, with my thanks. I've no need of it on watch. #give_item:pin-cracker:gift_pin_cracker_dev
 }
+~ dev_gift_taken = true
 ->->
 
 === after_beaten ===

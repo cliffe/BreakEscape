@@ -32,7 +32,7 @@ VAR joan_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR joan_lost_seen = false
-// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give.
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just after the give.
 VAR joan_reward_told = false
 VAR joan_gift_taken = false
 
@@ -114,8 +114,8 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
 // the same whatever her role.
 = topics
 + {not joan_done()} [Ask about... #kind:ask #ask_about] -> hub
-// SB5: the thanks was cut off before the gift; it stays on offer until taken.
-+ {joan_reward_told and s_fav_joan_done and not joan_gift_taken and not pq_joan_beaten and not pq_joan_wronged} [You had something for me? #kind:help]
+// SB5: the chat closed before the gift; it stays on offer until given (handed in, governor off, gift not given).
++ {pq_joan_handed and s_fav_joan_done and not joan_gift_taken and not pq_joan_beaten and not pq_joan_wronged} [You had something for me? #kind:help]
     -> joan_gift ->
     -> topics
 + {joan_relic_open() and pq_joan_wants == ""} [Anything I can find for you? #kind:help]
@@ -136,6 +136,11 @@ Joan Kettering: Joan Kettering, chief engineer. If you go near my engine, don't 
 // Favour: a chat closed mid-ask keeps the two answers here, with no repeat of the request.
 + {joan_relic_open() and joan_fav_undecided()} [I'll take the governor off. #kind:say] -> joan_yes
 + {joan_relic_open() and joan_fav_undecided()} [I won't touch the governor. #kind:say] -> joan_no
+// A no can be taken back until the keepsake is handed over.
++ {joan_relic_open() and joan_wants_known() and s_fav_joan_refused and not s_fav_joan_done} [I'll take the governor off after all. #kind:say]
+    #set_global:s_fav_joan_refused:false
+    ~ s_fav_joan_refused = false
+    -> joan_yes
 // After the nudge: giving the keepsake with the governor still on counts as a no (no gift).
 + {joan_nudged and pq_joan_ready and s_fav_joan_agreed and not s_fav_joan_done and not s_fav_joan_refused and joan_relic_open()} [I've changed my mind. Just take it. #kind:show]
     #set_global:s_fav_joan_refused:true
@@ -282,15 +287,15 @@ Joan Kettering: Let's have a look. #quest:joan
 }
 -> hub.topics
 
-// The thank-you, once: taken is set before the give, so a reopen never gives it twice. The Hacker starts with
-// keyloggers, so gets the first-aid kit instead.
+// The thank-you, once: taken is set on the line after the give, never before. The Hacker starts with keyloggers, so
+// gets the first-aid kit instead.
 === joan_gift ===
-~ joan_gift_taken = true
 { s_role_technician:
     Joan Kettering: You've got one. Have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan
 - else:
     Joan Kettering: Have this keylogger. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan
 }
+~ joan_gift_taken = true
 ->->
 
 === after_beaten ===
