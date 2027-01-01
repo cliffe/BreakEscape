@@ -50,10 +50,17 @@ v_storm_dim = v_night + [{ 'condition' => 'globalVars.doom_threshold_squall === 
 # The id is the room, the art and the Tiled id, so a re-save of the room map can change it.
 v_failing_lamp = [{ 'condition' => 'globalVars.doom_threshold_squall === true', 'intensity' => 0 },
                   { 'condition' => 'globalVars.doom_threshold_rain === true', 'effect' => 'blink', 'above' => true }]
-v_lit_doors = ->(*_ids, storm: true, lamp: nil) do
+# ap: a room the Hacker's pocket rogue AP can be tucked in; its LED blinks blue there once it is planted.
+v_lit_doors = ->(*_ids, storm: true, lamp: nil, ap: false) do
   glow = [{ 'prefix' => 'eh_lodge_storm_lantern', 'color' => '#ffc46b', 'radius' => 28, 'intensity' => 0.5, 'effect' => 'fire', 'offsetY' => 2 }]
   light = { 'mode' => 'on', 'variants' => storm ? v_storm_dim : v_night, 'glow' => glow }
   light['emitters'] = { lamp => v_failing_lamp } if lamp
+  if ap
+    light['emitters'] = (light['emitters'] || {}).merge(
+      'planted_rogue_ap' => { 'color' => '#3fa8ff', 'radius' => 5, 'intensity' => 0.7, 'effect' => 'blink', 'above' => true,
+                              'offsetX' => -4, 'offsetY' => 3 }
+    )
+  end
   light.to_json
 end
 # Kits: v_fight_hold keeps every guest calm until the opening chat (v_handler_here) closes, and again from the last bell (KITS_PLAN_V3 5).
@@ -120,16 +127,45 @@ v_storm_bark = lambda do |g|
     end
   end.join
 end
-v_guest = lambda do |g, name, sprite, x, y, held = []|
+# fields: extra NPC fields (the rogue AP's needs); rows: extra eventMappings, kept last (a catch row goes at the end).
+v_guest = lambda do |g, name, sprite, x, y, held = [], fields: {}, rows: []|
+  extra = fields.map { |k, v| "#{k.to_json}: #{v.to_json}, " }.join
   <<~J.strip
     { "id": "v_#{g}", "displayName": #{name.to_json}, "npcType": "person", "position": { "x": #{x}, "y": #{y} },
       "voice": #{v_voice.call(g)}, #{v_creds.call(g)} "itemsHeld": #{held.to_json},
       "spriteSheet": #{sprite.to_json}, "spriteVisemes": "assets/characters/#{sprite}_visemes.png", "storyPath": #{v_ink.call(g).to_json}, "currentKnot": "start",
-      "behavior": #{v_fight},
+      "behavior": #{v_fight}, #{extra}
       "eventMappings": [
-        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}#{v_storm_bark.call(g)}
+        { "eventPattern": "npc_ko:v_#{g}", "onceOnly": true, "delayMs": 3000, "conversationMode": "person-chat", "targetKnot": "ko_scene", "background": "none" }#{v_shot_bark.call(g)}#{v_storm_bark.call(g)}#{rows.map { |r| ",\n        " + r.to_json }.join}
       ] }
   J
+end
+# Rogue AP (Hacker's kit): a guest who goes online on their own device in one room. Going online is the same in every
+# game and says nothing about guilt. Start level about 50 to 62; the rate brings them back about every 1.3 minutes.
+v_online = lambda do |room, level|
+  { 'needsRooms' => [room], 'needsDeferMin' => 0.5,
+    'needs' => { 'online' => { 'decayPerMin' => 45, 'urgentAt' => 40, 'initial' => level } } }
+end
+# Once nobody can be caught (v_ap_nobody_left: the last bell or the finale, set by the Handler's rows) the guest stops
+# where they are; a reload holds them too. A knock-out or a chat stops a walk by itself.
+# The change is heard only with the guest's room loaded; entering the room later, or a reload, holds them as well.
+v_online_stop = lambda do |room|
+  [{ 'eventPattern' => 'global_variable_changed:v_ap_nobody_left', 'condition' => 'value === true', 'onceOnly' => true,
+     'fireOnlyWhenLoaded' => true, 'needs' => 'suspend_at_post' },
+   { 'eventPattern' => "room_entered:#{room}", 'condition' => 'globalVars.v_ap_nobody_left === true', 'needs' => 'suspend_at_post' },
+   { 'eventPattern' => 'game_loaded', 'condition' => 'globalVars.v_ap_nobody_left === true', 'needs' => 'suspend_at_post' }]
+end
+# The catch, last in the guest's rows: only while the pocket rogue AP is tucked in this room and its copy is up.
+v_ap_catch = lambda do |device, room, caught, capture, who, pronoun|
+  { 'eventPattern' => "npc_used:#{device}",
+    'condition' => "globalVars.v_ap_room === '#{room}' && globalVars.v_ap_clone_guest === true",
+    'onceOnly' => true, 'cooldown' => 0,
+    'addCapture' => capture.merge('kind' => 'credential', 'host' => 'GuestHouse-Free, rogue access point',
+                                  'note' => 'Typed into the copied guest Wi-Fi sign-in page.',
+                                  'proof' => { 'planted' => 'kit_rogue_ap', 'inRoom' => room, 'whileGlobals' => { 'v_ap_clone_guest' => true } }),
+    'setGlobal' => { caught => true },
+    'actions' => [{ 'type' => 'hint', 'openCapture' => capture['targetId'], 'title' => 'Rogue AP: login caught',
+                    'message' => "#{who} has signed in to your copy. #{pronoun} password is in your capture log." }] }
 end
 v_door = lambda do |sign, south_of|
   <<~J.strip
@@ -192,6 +228,8 @@ end
   "networks": {
     "hotel_wifi": { "name": "Hotel Wi-Fi", "discovery": "scan", "wifi": { "ssid": "GuestHouse-Free" } }
   },
+  <%# The picture over a guest's head while they walk to go online (the rogue AP's catches). %>
+  "actionIcons": { "online": "icon:wifi" },
   <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
       casebook or cards. Each kit gives at most one shortcut, and every tool can also be found in play. %>
 <%
@@ -208,7 +246,20 @@ v_roles = [
   ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
    [v_logger.merge('id' => 'v_role_logger_a'), v_logger.merge('id' => 'v_role_logger_b'),
     { 'type' => 'technique_card', 'id' => 'card_default_logins', 'name' => 'Technique: Default logins', 'technique_card' => 'default_logins',
-      'sprite' => 'technique_icon_password', 'takeable' => true, 'observations' => 'An account the maker set up and nobody changed.' }]],
+      'sprite' => 'technique_icon_password', 'takeable' => true, 'observations' => 'An account the maker set up and nobody changed.' },
+    { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Capture log', 'sprite' => 'laptop1', 'takeable' => true,
+      'holds' => { 'captures' => true, 'items' => true },
+      'observations' => 'Where the sign-ins you catch are kept. Open it to read them.' },
+    # Rogue AP: one plant spot in the lounge and one in the lobby (map decor ids: room, picture, Tiled id). Rhys goes
+    # online in the lounge; the catch counts only with the box tucked in the lounge.
+    { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
+      'droppable' => false,
+      'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. Tuck it in a pot plant in the lounge or the lobby, then set it up from its console.',
+      'hideable' => { 'rooms' => %w[lounge lobby],
+                      'spots' => %w[lounge_plant-large11-top-ani3_20 lobby_plant-large11-top-ani3_76],
+                      'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
+                      'confirm' => 'Tuck the pocket rogue AP into this pot plant?',
+                      'retrievable' => true, 'roomGlobal' => 'v_ap_room' } }]],
   # Innsmouth has no card locks, so the Con Artist carries a pick set here (approaches plan, question 1).
   ['con_artist', 'The Con Artist', 'People: more ways to con. Carries a pick set.',
    [v_pick.merge('id' => 'v_role_pick_ca', 'puzzle_graph_unlocks' => %w[tackle_box kitchen_hatch staff_room],
@@ -361,7 +412,11 @@ v_rewards = {
     "v_standing_n": 0,
     "v_hk_door_asked": false,
     "v_hk_door_checked": false,
-    "v_hk_logger_given": false
+    "v_hk_logger_given": false,
+    "v_ap_room": "",
+    "v_ap_clone_guest": false,
+    "v_rhys_caught": false,
+    "v_ap_nobody_left": false
   },
   "exportGlobals": ["village_grade", "village_lost_ids", "lore_f_deep_ones"],
 <%# Readers for the topic clues: the dealer appends one row per guest to each at creation (the door log shows only
@@ -765,6 +820,8 @@ end
 v_case = {
   'people' => v_g.map { |g| { 'id' => "v_#{g}", 'name' => v_full[g], 'role' => v_role[g] } },
   'intelFacts' => v_facts,
+  # Rogue AP: a caught sign-in shows its password in the capture log.
+  'captures' => { 'revealSecret' => true },
   'osint' => v_osint,
   'deduction' => {
     'title' => 'Who is a cultist?',
@@ -1065,7 +1122,42 @@ v_objs = {
     # Colin's box stands by his seat, so fetching its key from room 18 is not a walk to the far end of the hotel.
     v_box.call('safe', 'tackle_box', 'Tackle box', 'aes_toolbox1', 17.0, 5.0, "A fishing tackle box with a little padlock. The name on the lid is Colin's.",
                [v_mark_note.call('colin', "Under the tray of Colin's tackle box")],
-               v_key_lock.call('tackle_key', v_tackle_pins).merge('lockedHint' => 'No keypad on this one. It needs a key.'))
+               v_key_lock.call('tackle_key', v_tackle_pins).merge('lockedHint' => 'No keypad on this one. It needs a key.')),
+    # Rogue AP: Rhys's tablet on the right end of the glass coffee table, about two tiles from where he stands. He goes
+    # online on it from the free floor to the table's right; elevation draws it on the table top.
+    { 'type' => 'notes', 'id' => 'rhys_tablet', 'name' => "Rhys's tablet", 'sprite' => 'tablet', 'takeable' => false,
+      'observations' => "Rhys's tablet. It sends each day's photos home over the hotel Wi-Fi.",
+      'private' => true, 'owner' => 'v_rhys',
+      'affordance' => { 'satisfies' => 'online', 'restores' => 80, 'useSeconds' => 5, 'useFrom' => { 'dx' => 1, 'dy' => 0 } },
+      'position' => { 'x' => 9.7, 'y' => 4.8, 'elevation' => 8 } },
+    # The pocket rogue AP's console: no position; it shows in the plant the box is tucked into. A password never goes
+    # in the scan, the page, a note or a log line.
+    { 'type' => 'pc', 'id' => 'planted_rogue_ap', 'name' => 'Planted rogue AP', 'sprite' => 'rogue_ap_planted',
+      'hiddenWith' => 'kit_rogue_ap', 'takeable' => false, 'interactable' => true, 'active' => true, 'wifiTwin' => true,
+      'observations' => 'Your pocket rogue AP, tucked out of sight. Scan, copy a network and pick a sign-in page.',
+      'apScan' => [
+        { 'ssid' => 'GuestHouse-Free', 'security' => 'open', 'signal' => 4, 'clients' => 2, 'inScope' => true,
+          'cloneGlobals' => { 'v_ap_clone_guest' => true },
+          'cloneLog' => 'Copy of GuestHouse-Free up (open). Waiting for someone in this room to go online. Simulated: nothing real is sent.',
+          'knownClients' => [{ 'npcId' => 'v_rhys', 'label' => "Rhys's tablet" }, { 'npcId' => 'v_lorna', 'label' => "Lorna's phone" }] },
+        { 'ssid' => 'Harbour-Chippy', 'security' => 'WPA2', 'signal' => 1, 'clients' => 1, 'inScope' => false,
+          'refusal' => "Out of scope. That's the chip shop's network next door, not the hotel's." }
+      ],
+      'apPortal' => { 'templates' => [
+        { 'id' => 'guest_signin', 'label' => 'Sign-in page', 'setGlobals' => {},
+          'page' => { 'brands' => [{ 'id' => 'guesthouse', 'name' => 'GuestHouse Wi-Fi', 'look' => 'generic', 'realDomain' => 'guesthouse-wifi.example',
+                                     'domains' => [{ 'id' => 'd_wifi', 'domain' => 'wifi-login.example', 'trick' => 'unrelated', 'tier' => 0 }] }],
+                      'purposes' => [{ 'id' => 'wifi', 'label' => 'Sign in', 'button' => 'Sign in' }],
+                      'wordings' => [{ 'id' => 'w_signin', 'match' => true, 'text' => 'Sign in to keep using the hotel Wi-Fi.' }],
+                      'fields' => %w[email password], 'fieldLabels' => { 'email' => 'Email or user name' },
+                      'choices' => { 'brand' => 'guesthouse', 'purpose' => 'wifi', 'domainId' => 'd_wifi', 'wording' => 'w_signin',
+                                     'fields' => %w[email password], 'logo' => false, 'padlock' => false } } }
+      ] },
+      'apCaptureLog' => [
+        { 'global' => 'v_rhys_caught', 'text' => "Rhys's tablet joined the copy; sign-in page submitted.", 'npcId' => 'v_rhys' },
+        { 'global' => 'v_down_rhys', 'text' => "Rhys is down. His tablet won't be going online again tonight." },
+        { 'global' => 'v_ap_nobody_left', 'text' => "Nobody is going online any more, so this copy can't catch anyone now." }
+      ] }
   ],
   'kitchen' => [
     v_lantern.call('lantern_kitchen_w', 'to the Laundry', 1.1, 3.05),
@@ -1176,7 +1268,7 @@ end
 %>
   "rooms": {
     "lobby": {
-      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit_doors.call('lantern_lobby_w', 'lantern_lobby_e', lamp: 'lobby_office-misc-lamp4_28') %>,
+      "type": "room_lw_reception", "door_sign": "Guest House", "lighting": <%= v_lit_doors.call('lantern_lobby_w', 'lantern_lobby_e', lamp: 'lobby_office-misc-lamp4_28', ap: true) %>,
       "chatBackground": "assets/backgrounds/rooms/eh02_low_season_lobby.png",
       "connections": { "north": "back_office", "east": "landing_1", "west": "lounge" },
       "npcs": [
@@ -1241,7 +1333,12 @@ end
                { 'eventPattern' => 'room_exited', 'condition' => "data.roomId === '#{room}'", 'cooldown' => 0, 'setGlobal' => { "v_in_#{room}" => false } }]
             }.map(&:to_json).join(",\n            ") %>,
             <%# Lorna down, for her storm remarks (v_storm_lines). The lounge guests' rows are above. %>
-            { "eventPattern": "npc_ko:v_lorna", "onceOnly": true, "setGlobal": { "v_down_lorna": true } }
+            { "eventPattern": "npc_ko:v_lorna", "onceOnly": true, "setGlobal": { "v_down_lorna": true } },
+            <%# Rogue AP: from the last bell, and at the finale, nobody goes online any more (a relay global, so no guest's needs read pq_). %>
+            { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": true, "setGlobal": { "v_ap_nobody_left": true } },
+            { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true", "onceOnly": true, "setGlobal": { "v_ap_nobody_left": true } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.pq_last_bell === true && globalVars.v_ap_nobody_left !== true", "setGlobal": { "v_ap_nobody_left": true } },
+            { "eventPattern": "game_loaded", "condition": "globalVars.pq_finale === true && globalVars.v_ap_nobody_left !== true", "setGlobal": { "v_ap_nobody_left": true } }
           ] },
         <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
         <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>
@@ -1278,12 +1375,16 @@ end
       "objects": <%= v_objs['back_office'].to_json %>
     },
     "lounge": {
-      "type": "room_eh02_lounge", "door_sign": "Guest Lounge", "lighting": <%= v_lit_doors.call('lantern_lounge_w', 'lantern_lounge_e', lamp: 'lounge_lamp-stand1_7') %>,
+      "type": "room_eh02_lounge", "door_sign": "Guest Lounge", "lighting": <%= v_lit_doors.call('lantern_lounge_w', 'lantern_lounge_e', lamp: 'lounge_lamp-stand1_7', ap: true) %>,
       "chatBackground": [ { "x": [0, 0.5], "image": "assets/backgrounds/rooms/eh02_low_season_lounge_left.png" }, { "x": [0.5, 1], "image": "assets/backgrounds/rooms/eh02_low_season_lounge_right.png" } ],
       "connections": { "east": "lobby", "west": "kitchen" },
       "npcs": [
         <%= v_guest.call('samira', 'Samira Haddad', 'samira_haddad', 4, 4, v_rewards['samira']) %>,
-        <%= v_guest.call('rhys', 'Rhys Morgan', 'rhys_morgan', 8, 6, v_rewards['rhys']) %>,
+        <%# Rogue AP: Rhys goes online on his tablet; the caught sign-in is the one he reuses on his camera (the server takes it from his creds). %>
+        <%= v_guest.call('rhys', 'Rhys Morgan', 'rhys_morgan', 8, 6, v_rewards['rhys'], fields: v_online.call('lounge', 56),
+                         rows: v_online_stop.call('lounge') + [v_ap_catch.call('rhys_tablet', 'lounge', 'v_rhys_caught',
+                                                                { 'targetId' => 'rhys_wifi_copy', 'roleLabel' => 'Rhys Morgan', 'address' => 'rhys' },
+                                                                'Rhys', 'His')]) %>,
         <%= v_guest.call('grace', 'Grace Adeyemi', 'grace_adeyemi', 12, 4, v_rewards['grace']) %>,
         <%= v_guest.call('colin', 'Colin Thwaite', 'colin_thwaite', 16, 6, v_rewards['colin']) %>
       ],

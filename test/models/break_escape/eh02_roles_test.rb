@@ -22,7 +22,7 @@ module BreakEscape
                 relic_lighthouse relic_chart].freeze
     ROLES = {
       'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit pin-cracker]],
-      'technician' => ['The Hacker', %w[keylogger keylogger technique_card]],
+      'technician' => ['The Hacker', %w[keylogger keylogger technique_card capture_log rogue_ap]],
       'con_artist' => ['The Con Artist', %w[lockpick technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
