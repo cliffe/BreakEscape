@@ -147,7 +147,7 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 + {not colin_done() and v_sq_colin_no and not v_sq_colin_yes and not pq_v_colin_handed and not zadok_gone() and not v_sq_colin_done} [I'll tell Zadok to go home. #kind:say]
     ~ v_sq_colin_yes = true
     ~ v_sq_colin_no = false
-    Colin Thwaite: Good. He's in the kitchen, by the window.
+    Colin Thwaite: Good. He's in the kitchen, by the window. #unlock_task:v_favour_colin
     -> hub.topics
 + {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and pq_v_colin_ready} [I found your {relic_name()}. #kind:show] -> hand_in
 * {not colin_done()} [{tc_mark_v_colin: About the key tag in your tackle box|About something you found} #kind:show #needs:tc_mark_v_colin] -> mark_talk
@@ -219,7 +219,7 @@ Colin Thwaite: Might be. #quest_ask:v_colin
 If Colin's one of them, I've sent the only man watching the slipway home through a storm, and nobody sees his boat go out at two. #speaker:player
 + [I'll tell Zadok to go home. #kind:say]
     ~ v_sq_colin_yes = true
-    Colin Thwaite: Good. He's in the kitchen, by the window.
+    Colin Thwaite: Good. He's in the kitchen, by the window. #unlock_task:v_favour_colin
 + [No. Zadok stays where he is. #kind:say]
     ~ v_sq_colin_no = true
     Colin Thwaite: Suit yourself. Bring me the other thing if it turns up.
@@ -294,9 +294,9 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 // The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 === colin_gift ===
 {has_picks():
-    Colin Thwaite: You've a set. Have my flask instead. There's brandy in it. #give_item:drink_can_flask:drink_can_flask
+    Colin Thwaite: You've a set. Have my flask instead. There's brandy in it. #give_item:drink_can_flask:drink_can_flask #complete_task:v_favour_colin
 - else:
-    Colin Thwaite: Take these picks. I'm forever locking my keys in the van. #give_item:lockpick:v_reward_pick
+    Colin Thwaite: Take these picks. I'm forever locking my keys in the van. #give_item:lockpick:v_reward_pick #complete_task:v_favour_colin
 }
 ~ colin_reward_got = true
 ->->

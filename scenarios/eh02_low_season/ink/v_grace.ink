@@ -148,7 +148,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 + {v_sq_grace_no and not v_sq_grace_yes and not pq_v_grace_handed and not lorna_gone()} [I'll get the water list from Lorna for you. #kind:say]
     ~ v_sq_grace_yes = true
     ~ v_sq_grace_no = false
-    Grace Adeyemi: Thank you. She's at the desk most of the night.
+    Grace Adeyemi: Thank you. She's at the desk most of the night. #unlock_task:v_favour_grace
     -> hub
 + {pq_v_grace_wants != "" and not pq_v_grace_handed and pq_v_grace_ready} [I found your {relic_name()}. #kind:show]
     -> hand_in
@@ -210,7 +210,7 @@ Grace Adeyemi: There is one thing. #quest_ask:v_grace
 If Grace is one of them, Lorna's list tells her every room that drank the water, and everyone asleep in those rooms is hers tonight. #speaker:player
 + [I'll get the water list from Lorna for you. #kind:say]
     ~ v_sq_grace_yes = true
-    Grace Adeyemi: Thank you. She's at the desk most of the night.
+    Grace Adeyemi: Thank you. She's at the desk most of the night. #unlock_task:v_favour_grace
 + [No. That list stays with Lorna. #kind:say]
     ~ v_sq_grace_no = true
     Grace Adeyemi: As you like. I'd still take the other thing, if you find it.
@@ -289,9 +289,9 @@ Grace Adeyemi: Not now; I'll take it in a little while.
 // The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 === grace_gift ===
 {has_kit():
-    Grace Adeyemi: You've a kit of your own. Take my first-aid kit. I bring it for the rocks. #give_item:first_aid_kit:v_reward_first_aid
+    Grace Adeyemi: You've a kit of your own. Take my first-aid kit. I bring it for the rocks. #give_item:first_aid_kit:v_reward_first_aid #complete_task:v_favour_grace
 - else:
-    Grace Adeyemi: Have this fingerprint kit. The lab sent me two. #give_item:fingerprint_kit:v_reward_prints
+    Grace Adeyemi: Have this fingerprint kit. The lab sent me two. #give_item:fingerprint_kit:v_reward_prints #complete_task:v_favour_grace
 }
 ~ grace_reward_got = true
 ->->

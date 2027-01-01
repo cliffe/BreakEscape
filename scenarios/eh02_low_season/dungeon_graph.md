@@ -8,14 +8,14 @@ Low season in Innsmouth. Five people are staying at the hotel, or working in it,
 
 | Metric | Value |
 |---|---|
-| Story aims | 5 |
-| Total tasks | 11 (0 optional) |
+| Story aims | 6 |
+| Total tasks | 16 (5 optional) |
 | VM flag challenges | 0 |
 | Physical locks | 24 |
 | AND-gate convergences | 0 |
 | Rooms | 16 |
 | Puzzle graph nodes / edges | 60 / 71 |
-| Story graph nodes / edges | 5 / 0 |
+| Story graph nodes / edges | 6 / 0 |
 
 ## Critical Path
 
@@ -244,9 +244,13 @@ flowchart TD
   aim_v_verdicts{{"Judge each guest"}}
   aim_v_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_v_hold_tide{{"Stop the rite"}}
+  aim_v_favours{{"Favours"}}
 
 
-  class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide aim
+  class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide,aim_v_favours aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_v_favours optional
 ```
 
 ## Story + Puzzle (Integrated)
@@ -340,6 +344,7 @@ flowchart TD
   aim_v_verdicts{{"Judge each guest"}}
   aim_v_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_v_hold_tide{{"Stop the rite"}}
+  aim_v_favours{{"Favours"}}
 
   door_staff_room --> staff_room
   door_room_15 --> room_15
@@ -419,10 +424,10 @@ flowchart TD
   class pick_set_the_forensic_examiner_only,pick_set_the_con_artist_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_borrowed_authority,tech_favour key
   class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins_found,cred_src_card_default_logins,cred_src_card_borrowed_authority,cred_src_card_favour item
   class log_door_log,log_camera_stills note
-  class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide aim
+  class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide,aim_v_favours aim
 
   classDef optional stroke-dasharray:5 2
-  class pick_set_the_con_artist_only optional
+  class pick_set_the_con_artist_only,aim_v_favours optional
   class node_start start
 ```
 

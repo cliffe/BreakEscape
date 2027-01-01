@@ -139,7 +139,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 + {v_sq_rhys_no and not v_sq_rhys_yes and not pq_v_rhys_handed} [I'll unbar the fire door and wedge it for you. #kind:say]
     ~ v_sq_rhys_yes = true
     ~ v_sq_rhys_no = false
-    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain.
+    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain. #unlock_task:v_favour_rhys
     -> hub
 + {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready} [I found your {relic_name()}. #kind:show]
     -> hand_in
@@ -205,7 +205,7 @@ Rhys Morgan: Now you mention it. #quest_ask:v_rhys
 If Rhys is one of them, I've opened the back stairs to whatever comes up off the shingle, and that door's meant to stay barred in a storm. #speaker:player
 + [I'll unbar the fire door and wedge it for you. #kind:say]
     ~ v_sq_rhys_yes = true
-    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain.
+    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain. #unlock_task:v_favour_rhys
 + [No. That door stays barred in this weather. #kind:say]
     ~ v_sq_rhys_no = true
     Rhys Morgan: Fair enough. Bring it down anyway if it turns up.
@@ -280,7 +280,7 @@ Rhys Morgan: Actually, keep it a minute; my hands are full.
 // The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 // The tag matches the reward while v_favour_mythos is on (scenario.json.erb).
 === rhys_gift ===
-Rhys Morgan: There you go, as promised: 1,400 Mythos tokens. It's on the agency. #give_item:notes:v_reward_mythos
+Rhys Morgan: There you go: 1,400 Mythos tokens. It's on the agency. #give_item:notes:v_reward_mythos #complete_task:v_favour_rhys
 ~ rhys_reward_got = true
 ->->
 

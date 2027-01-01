@@ -176,7 +176,7 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 + {not lorna_done() and v_sq_lorna_no and not v_sq_lorna_yes and not pq_v_lorna_handed} [I'll mind the desk and answer the phone. #kind:say]
     ~ v_sq_lorna_yes = true
     ~ v_sq_lorna_no = false
-    Lorna Petrie: Thanks. It won't take a minute when the time comes.
+    Lorna Petrie: Thanks. It won't take a minute when the time comes. #unlock_task:v_favour_lorna
     -> hub.topics
 + {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and pq_v_lorna_ready} [I found your {relic_name()}. #kind:show] -> hand_in
 * {not lorna_done()} [{tc_mark_v_lorna: About the cash water deliveries|About something you found} #kind:show #needs:tc_mark_v_lorna] -> mark_talk
@@ -274,7 +274,7 @@ Lorna Petrie: Since you ask. #quest_ask:v_lorna
 If Lorna's one of them, I'm telling the lifeboat not to look, on the one night people may walk into the sea. #speaker:player
 + [I'll mind the desk and answer the phone. #kind:say]
     ~ v_sq_lorna_yes = true
-    Lorna Petrie: Thanks. It won't take a minute when the time comes.
+    Lorna Petrie: Thanks. It won't take a minute when the time comes. #unlock_task:v_favour_lorna
 + [No. I won't tell the lifeboat that. #kind:say]
     ~ v_sq_lorna_no = true
     Lorna Petrie: Fine. Bring it anyway and I'll lock it away myself.
@@ -328,9 +328,9 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 // The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 === lorna_gift ===
 {v_role_examiner:
-    Lorna Petrie: You've one already. Take the staff supper, then. It's pizza, and nobody's stopped to eat it. #give_item:pizza_boxes1:v_reward_supper
+    Lorna Petrie: You've one already. Take the staff supper, then. It's pizza, and nobody's stopped to eat it. #give_item:pizza_boxes1:v_reward_supper #complete_task:v_favour_lorna
 - else:
-    Lorna Petrie: Here's the PIN cracker the keypad firm left. It's no use to me. #give_item:pin-cracker:v_reward_pin_cracker
+    Lorna Petrie: Here's the PIN cracker the keypad firm left. It's no use to me. #give_item:pin-cracker:v_reward_pin_cracker #complete_task:v_favour_lorna
 }
 ~ lorna_reward_got = true
 ->->

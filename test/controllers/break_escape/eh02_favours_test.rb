@@ -206,5 +206,46 @@ module BreakEscape
       end
       assert_equal 1400, gift('v_rhys', 'v_reward_mythos').dig('onPickup', 'addGlobal', 'mythos_tokens')
     end
+
+    def favours_aim
+      @data['objectives'].last
+    end
+
+    # Every value stored under this key, wherever it sits in the mission
+    def values_of(key, node)
+      case node
+      when Hash then (node.key?(key) ? [node[key]] : []) + node.values.flat_map { |v| values_of(key, v) }
+      when Array then node.flat_map { |v| values_of(key, v) }
+      else []
+      end
+    end
+
+    test 'every favour is a task that names its reward, closes on a no or a knock-out, and is tagged in its ink' do
+      assert_equal 'v_favours', favours_aim['aimId']
+      assert_equal PEOPLE.map { |p| p.sub('v_', 'v_favour_') }.sort, favours_aim['tasks'].map { |t| t['taskId'] }.sort
+      favours_aim['tasks'].each do |task|
+        id = task['taskId']
+        who = id.sub('v_favour_', '')
+        assert_operator task['title'].length, :<=, 40, id
+        assert_operator task['reward'].length, :<=, 60, id
+        assert_equal "v_#{who}", task['lostWhenKO']
+        assert_equal({ "v_sq_#{who}_no" => 'You said no', 'pq_finale' => 'Too late' }, task['lostWhenGlobal'], id)
+        assert @data['globalVariables'].key?("v_sq_#{who}_no"), "#{id}: the no global is declared"
+
+        ink = File.read(PATH.dirname.join("ink/v_#{who}.ink"))
+        assert_equal 2, ink.scan("#unlock_task:#{id}").size, "#{id}: opens on the yes and on a no taken back"
+        gift_lines = ink.lines.grep(/#give_item:.*#complete_task:#{id}\b/)
+        assert_equal who == 'rhys' ? 1 : 2, gift_lines.size, "#{id}: ticked on each gift line"
+      end
+    end
+
+    test 'the favours add nothing to the score and never hold the ending' do
+      assert_equal true, favours_aim['optional']
+      [favours_aim, *favours_aim['tasks']].each { |o| assert_equal false, o['scored'], o.to_json }
+      favours_aim['tasks'].each { |t| assert_equal [true, false], t.values_at('optional', 'endingCheck'), t['taskId'] }
+      scores = values_of('score', @data)
+      assert scores.any? { |s| s.to_json.include?('v_') }, 'the mission names the aims it scores'
+      assert_no_match(/v_favour/, scores.to_json)
+    end
   end
 end

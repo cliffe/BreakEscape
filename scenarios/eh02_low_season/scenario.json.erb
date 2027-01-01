@@ -1944,7 +1944,22 @@ end
     { "aimId": "v_all_cultists", "title": "Stop every cultist, hurt nobody else","description": "Every cultist knocked out, nobody else.", "status": "active", "order": 4,
       "tasks": [ { "taskId": "v_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
     { "aimId": "v_hold_tide", "title": "Stop the rite", "description": "Go below with the rite stopped.", "status": "active", "order": 5,
-      "tasks": [ { "taskId": "v_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] }
+      "tasks": [ { "taskId": "v_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] },
+<%# Favours: one task per guest, opened by #unlock_task on the yes and ticked on the gift line (their inks). Never %>
+<%# scored, never holds the ending. A lost fight keeps the request open, so only a no or the night closes a task. %>
+<% v_favour_tasks = [
+     ['samira', "Samira: get the 2 o'clock round skipped", 'Wi-Fi box and capture log, or a birthday cake'],
+     ['rhys', 'Rhys: wedge the back-stairs fire door', '1,400 Mythos tokens'],
+     ['grace', 'Grace: get the water list from Lorna', 'Fingerprint kit, or a first aid kit if you have one'],
+     ['colin', 'Colin: send Zadok home', 'Lock picks, or a flask of brandy if you have picks'],
+     ['lorna', 'Lorna: mind the desk and the phone', 'PIN cracker, or the staff supper if you have one']
+   ].map { |g, title, reward|
+     { 'taskId' => "v_favour_#{g}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
+       'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => "v_#{g}",
+       'lostWhenGlobal' => { "v_sq_#{g}_no" => 'You said no', 'pq_finale' => 'Too late' } }
+   } %>
+    { "aimId": "v_favours", "title": "Favours", "description": "Jobs you agreed to do for people at the hotel.", "status": "locked", "order": 6, "optional": true, "scored": false,
+      "tasks": <%= JSON.generate(v_favour_tasks) %> }
   ],
 
   "triggers": [

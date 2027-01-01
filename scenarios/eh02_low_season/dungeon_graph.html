@@ -138,15 +138,15 @@
       puzzle-lock chains). The critical path above shows the minimum mandatory sequence to reach mission completion.
     </div>
     <table>
-      <tr><th>Aims (story objectives)</th><td class="val">5</td></tr>
-      <tr><th>Total tasks</th><td class="val">11</td></tr>
-      <tr><th>Optional tasks</th><td class="val">0 / 11</td></tr>
+      <tr><th>Aims (story objectives)</th><td class="val">6</td></tr>
+      <tr><th>Total tasks</th><td class="val">16</td></tr>
+      <tr><th>Optional tasks</th><td class="val">5 / 16</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
       <tr><th>Physical locks (puzzle)</th><td class="val">24</td></tr>
       <tr><th>Rooms</th><td class="val">16</td></tr>
       <tr><th>Puzzle nodes / edges</th><td class="val">60 / 71</td></tr>
-      <tr><th>Story nodes / edges</th><td class="val">5 / 0</td></tr>
+      <tr><th>Story nodes / edges</th><td class="val">6 / 0</td></tr>
     </table>
   </div>
 
@@ -339,9 +339,13 @@
   aim_v_verdicts{{"Judge each guest"}}
   aim_v_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_v_hold_tide{{"Stop the rite"}}
+  aim_v_favours{{"Favours"}}
 
 
-  class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide aim`,
+  class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide,aim_v_favours aim
+
+  classDef optional stroke-dasharray:5 2
+  class aim_v_favours optional`,
       integrated: `flowchart TD
 
   classDef room      fill:#0f2d2d,stroke:#22ddcc,color:#a0ffee
@@ -428,6 +432,7 @@
   aim_v_verdicts{{"Judge each guest"}}
   aim_v_all_cultists{{"Stop every cultist, hurt nobody else"}}
   aim_v_hold_tide{{"Stop the rite"}}
+  aim_v_favours{{"Favours"}}
 
   door_staff_room --> staff_room
   door_room_15 --> room_15
@@ -507,10 +512,10 @@
   class pick_set_the_forensic_examiner_only,pick_set_the_con_artist_only,signin_v_samira,signin_v_rhys,signin_v_grace,signin_v_colin,tech_no_password,tech_default_logins,tech_borrowed_authority,tech_favour key
   class grant_samira_mail_log,reader_v_door_log_view,reader_v_stills_view,cred_src_card_no_password,cred_src_card_default_logins_found,cred_src_card_default_logins,cred_src_card_borrowed_authority,cred_src_card_favour item
   class log_door_log,log_camera_stills note
-  class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide aim
+  class aim_v_stay,aim_v_night,aim_v_verdicts,aim_v_all_cultists,aim_v_hold_tide,aim_v_favours aim
 
   classDef optional stroke-dasharray:5 2
-  class pick_set_the_con_artist_only optional
+  class pick_set_the_con_artist_only,aim_v_favours optional
   class node_start start`,
       rooms:      `flowchart TD
 

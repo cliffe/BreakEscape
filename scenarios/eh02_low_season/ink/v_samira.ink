@@ -140,7 +140,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 + {v_sq_samira_no and not v_sq_samira_yes and not pq_v_samira_handed} [I'll tell the housekeeper Lorna wants the round off. #kind:say]
     ~ v_sq_samira_yes = true
     ~ v_sq_samira_no = false
-    Samira Haddad: You're a star. She's usually on the second landing with her trolley.
+    Samira Haddad: You're a star. She's usually on the second landing with her trolley. #unlock_task:v_favour_samira
     -> hub
 + {pq_v_samira_wants != "" and not pq_v_samira_handed and pq_v_samira_ready} [I found your {relic_name()}. #kind:show]
     -> hand_in
@@ -210,7 +210,7 @@ Samira Haddad: Funny you should ask. #quest_ask:v_samira
 If Samira's one of them, her coach party follow her down to the water at two, and nobody's on the landing to turn them back. #speaker:player
 + [I'll tell the housekeeper Lorna wants the round off. #kind:say]
     ~ v_sq_samira_yes = true
-    Samira Haddad: You're a star. She's usually on the second landing with her trolley.
+    Samira Haddad: You're a star. She's usually on the second landing with her trolley. #unlock_task:v_favour_samira
 + [No. I won't lie to her in Lorna's name. #kind:say]
     ~ v_sq_samira_no = true
     Samira Haddad: Suit yourself, love. Bring me the other thing anyway, if it turns up.
@@ -288,9 +288,9 @@ Samira Haddad: Hang on to it a minute; I can't think straight just now.
 // The Hacker has a Wi-Fi box already and gets the cake. Anyone else gets the box and a capture log to read its catches.
 === samira_gift ===
 {v_role_technician:
-    Samira Haddad: You've a box of your own. Have the cake instead. It was Doreen's birthday and they've left half. #give_item:cake1:v_reward_cake
+    Samira Haddad: You've a box of your own. Have the cake instead. It was Doreen's birthday and they've left half. #give_item:cake1:v_reward_cake #complete_task:v_favour_samira
 - else:
-    Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap
+    Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap #complete_task:v_favour_samira
     {not v_log_given:
         ~ v_log_given = true
         Narrator: It comes with a capture log, for reading what the box catches. #give_item:capture_log:v_reward_capture_log
