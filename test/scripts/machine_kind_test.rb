@@ -220,14 +220,20 @@ class MachineKindTest < Minitest::Test
     rows = rows_of(data)
     want = { 'linux' => { 'jobs' => [ { 'script' => '/opt/rota/sync.sh', 'file' => '/etc/cron.d/rota' } ],
                           'settings' => [ '/etc/deskbook/deskbook.conf' ], 'tools' => [ '/opt/deskbook/bin/dbctl' ] },
-             'windows' => { 'services' => [ 'C:\\Deskbook\\Sync.exe' ] } }
+             'windows' => { 'services' => [ { 'path' => 'C:\\Deskbook\\Sync.exe', 'service' => 'BookingSync' } ] } }
     rows.each { |row| assert_equal want, row['lookPaths'], row['id'] }
     assert_equal 1, rows.map { |row| JSON.generate(row['lookPaths']) }.uniq.size
-    # Paths only: no rule, job line, rights, access line, help or password
+    # Paths and service names only: no rule, job line, rights, access line, help or password
     text = JSON.generate(rows.first['lookPaths'])
-    [ 'NOPASSWD', '*/5', 'rwx', 'Users:', 'Usage', 'BookingSync', 'fd_desk', 'password' ].each do |word|
+    [ 'NOPASSWD', '*/5', 'rwx', 'Users:', 'Usage', 'fd_desk', 'password' ].each do |word|
       refute_includes text, word
     end
+  end
+
+  def test_a_service_name_is_sent_only_when_usable_and_without_its_note
+    model = BreakEscape::NetworkModel
+    assert_equal({ 'path' => '/a', 'service' => 'Sync' }, model.look_service('/a', 'Sync (runs as root)'))
+    [ nil, '', 7, [ 'x' ], 'x' * 201 ].each { |name| assert_equal({ 'path' => '/a' }, model.look_service('/a', name), name.inspect) }
   end
 
   def test_look_paths_keep_one_order_whatever_the_authored_order

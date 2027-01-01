@@ -36,16 +36,16 @@ const GROUPS = Object.freeze(['tools', 'jobs', 'services', 'settings']);
 
 /**
  * The row's `lookPaths` for one system (the planted paths of the whole mission, the same on every sign-in PC):
- * `{ tools, jobs: [{ script, file }], services, settings }`, strings only, at most MAX_LINES of each.
+ * `{ tools, jobs: [{ script, file }], services: [{ path, service }], settings }`, strings only, at most MAX_LINES of each.
  */
 export function cleanLookPaths(raw, system) {
     const mine = isObj(raw) && isObj(raw[system]) ? raw[system] : {};
     const out = {};
     for (const g of GROUPS) {
         const list = Array.isArray(mine[g]) ? mine[g].slice(0, MAX_LINES) : [];
-        out[g] = g === 'jobs'
-            ? list.filter(isObj).map(j => ({ script: text(j.script), file: text(j.file) })).filter(j => j.script)
-            : list.map(text).filter(Boolean);
+        if (g === 'jobs') out[g] = list.filter(isObj).map(j => ({ script: text(j.script), file: text(j.file) })).filter(j => j.script);
+        else if (g === 'services') out[g] = list.filter(isObj).map(s => ({ path: text(s.path), service: text(s.service) })).filter(s => s.path);
+        else out[g] = list.map(text).filter(Boolean);
     }
     return out;
 }
@@ -188,9 +188,9 @@ function graftCopies(system, root, next, seed, t, looks, paths) {
             put(system, root, job.file, ['SHELL=/bin/sh', `${when} * * * root ${job.script}`]);
         }
     }
-    for (const path of paths.services) {
+    for (const { path, service } of paths.services) {
         if (!program(path, PROGRAM)) continue;
-        const name = partsOf(path).pop().replace(/\.[^.]*$/, '');
+        const name = service.replace(/\s+\(.*$/, '') || partsOf(path).pop().replace(/\.[^.]*$/, '');
         if (!t.services.some(s => s.name.toLowerCase() === name.toLowerCase())) t.services.push({ name, path, acl: null });
     }
     for (const path of paths.settings) {

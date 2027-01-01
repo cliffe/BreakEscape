@@ -613,7 +613,8 @@ function redirectsOf(ctx, redirects) {
                 if (hit.node.deny === 'shadow') { r.refused = [{ k: 'shadow' }]; return r; }
             }
             sawFile(fs, hit.node, hit.path);
-            r.input = hit.node.lines.slice(0, MAX_FLOW);
+            // `bytes`: for `wc -c < file`, the size `ls -l` shows
+            r.input = Object.assign(hit.node.lines.slice(0, MAX_FLOW), { bytes: bytesOf(hit.node) });
             deskOpened(fs, hit.node);
             continue;
         }
