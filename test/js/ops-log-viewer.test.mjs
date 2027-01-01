@@ -743,6 +743,18 @@ async function openFlaggable(extra = {}) {
 const flaggedIds = (m) => bodyRows(m).filter(r => r.attrs['data-flagged'] === 'true').map(r => r.attrs['data-row-id']);
 const pick = (m, i) => { bodyRows(m)[i].click(); flagBtn(m, 'flag').click(); flagBtn(m, 'flag-confirm').click(); };
 
+test('flag: the line asking for a row goes once the right row is flagged, and stays after a wrong one', async () => {
+    hooks();
+    const m = await openFlaggable();
+    const cue = () => m._dom.instruction.textContent;
+    assert.match(cue(), /then press/);
+    pick(m, 0);
+    assert.match(cue(), /then press/, 'a wrong row costs nothing and the cue stays');
+    pick(m, m._rows.findIndex(r => r.id === m._anomalyId));
+    assert.equal(cue(), '');
+    unhook();
+});
+
 test('flag: the control appears only with an anomaly, and only on a selected row', async () => {
     hooks();
     clearOpsLogCache();

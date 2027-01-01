@@ -135,3 +135,16 @@ test('after a reload the tray shows what Catches still marks New, with or withou
     w = load(store);
     assert.equal(mod.laptopTrayRule(laptop, w.inventory.items, w), null, 'and stays gone after a reload');
 });
+
+test('a fitted keylogger survives a reload and goes when it is taken back', () => {
+    mod.resetForTests();
+    const store = new Map();
+    const w = fakeWindow(store);
+    assert.equal(mod.loggerFitted(w), false);
+    mod.noteLogger('rowan_keyboard', true, w);
+    mod.resetForTests();
+    assert.equal(mod.loggerFitted(fakeWindow(store)), true);
+    mod.noteLogger('rowan_keyboard', false, fakeWindow(store));
+    mod.resetForTests();
+    assert.equal(mod.loggerFitted(fakeWindow(store)), false);
+});

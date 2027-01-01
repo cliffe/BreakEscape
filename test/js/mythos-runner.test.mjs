@@ -189,7 +189,7 @@ test('a machine that is not there after the sweep costs nothing', async () => {
     const h = await cast(b, { target: 'nowhere' });
     await step(h, { success: true, network: { id: 'lab_net', swept: true, hosts: [] } });
     assert.equal(uses(h).length, 0);
-    assert.equal(said(h).at(-1), 'That machine is not on any network you hold. Nothing spent.');
+    assert.equal(said(h).at(-1), 'Not found on any network you can reach. Nothing spent.');
     assert.equal(left(settingsOf(h)), 12000);
     h.end();
 });

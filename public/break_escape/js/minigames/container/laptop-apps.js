@@ -323,10 +323,31 @@ export function start(app, ctx = {}, w = win()) {
  *   { hasContent: true } the app has held something (capture-log: a row; cracker: a hash;
  *                       page-builder: a name for its page; blank-card: a blank card held, or
  *                       printing allowed); shown from then on, also after a reload
+ * A capture log waiting on hasContent or arrived also shows while a keylogger is fitted.
  */
 export function visible(app, w = win()) {
     const when = app?.laptopApp?.showWhen;
     if (!when || typeof when !== 'object') return true;
+    if (waitingOnLogger(app, w)) return true;
+    return conditionMet(app, when, w);
+}
+
+/** Whether a keylogger is fitted somewhere, from what the browser holds. */
+export function keyloggerFitted(w = win()) {
+    return !!w.laptopBadges?.loggerFitted?.(w) || !!w.takeBack?.keyloggerFitted?.();
+}
+
+/**
+ * A capture log that is still empty but listed because a keylogger is fitted and will fill it.
+ * It is not marked new until it has something.
+ */
+export function waitingOnLogger(app, w = win()) {
+    const when = app?.laptopApp?.showWhen;
+    if (app?.laptopApp?.kind !== 'capture-log' || !(when?.hasContent === true || typeof when?.arrived === 'string')) return false;
+    return keyloggerFitted(w) && !conditionMet(app, when, w);
+}
+
+function conditionMet(app, when, w) {
     if (when.hasContent === true) return !!w.laptopBadges?.hadContent?.(appKey(app), w) || hasContent(app, w);
     if (typeof when.global === 'string') {
         const v = w.gameState?.globalVariables?.[when.global];
@@ -413,6 +434,6 @@ export function noteShown(laptopId, appIds, w = win()) {
 
 export function resetShown() { shownByLaptop.clear(); }
 
-export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, isRunning, emptyText, start, visible, appKey, hasContent, noteCanPrint, askContent, watchedGlobals, noteShown, resetShown, withNotebook, iconFor };
+export const laptopApps = { APP_KINDS, KIND_NAMES, isLaptopDesktop, kindOf, isApp, isRunning, emptyText, start, visible, appKey, hasContent, keyloggerFitted, waitingOnLogger, noteCanPrint, askContent, watchedGlobals, noteShown, resetShown, withNotebook, iconFor };
 
 if (typeof window !== 'undefined') window.laptopApps = laptopApps;

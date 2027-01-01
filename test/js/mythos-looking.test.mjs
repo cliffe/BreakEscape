@@ -205,7 +205,8 @@ test('the lines are in the first person, and "Worth it" waits for getting in', a
     const every = (key) => [MYTHOS_LINES[key], ...(MYTHOS_VARIANTS[key] || [])];
     assert.ok(every('noReach').every(t => t.startsWith('I can')));
     assert.ok(every('check').every(t => !t.startsWith('Now ')));
-    assert.ok(every('taken').every(t => t.startsWith("We're already in")));
+    // Nothing left is not being in: a machine taken by a saved sign-in or a record has no session
+    assert.ok(every('taken').every(t => /nothing left for me to try on/i.test(t) && !/already in/i.test(t)));
     assert.ok(every('spent').every(t => !/Worth it/.test(t)));
     assert.ok(every('wrongPick').every(t => !t.includes('{why}')));
 });

@@ -1471,6 +1471,7 @@ export function preload() {
     this.load.image('eh_relic_cthulhu', 'objects/eh_relic_cthulhu.png');
     this.load.image('eh_relic_cthulhu_close', 'objects/eh_relic_cthulhu_close.png');
     this.load.image('eh_ship_sea_boots_close', 'objects/eh_ship_sea_boots_close.png');
+    this.load.image('eh_captain_asleep1', 'objects/eh_captain_asleep1.png');
     this.load.image('cable_tangle1', 'objects/cable_tangle1.png');
     this.load.image('book_pile1', 'objects/book_pile1.png');
     this.load.image('zds_desk1', 'objects/zds_desk1.png');
@@ -3547,6 +3548,9 @@ export async function create() {
         window.scenarioTimerDispatcher = ScenarioTimerDispatcher.forGame(gameScenario, window.gameClock, savedTimers, gameScenario.savedScenarioClock?.elapsedMs, ProgressBarTimers);
         console.log(`⏱️ Scenario timer dispatcher initialized`);
     }
+
+    // Toasts a Respawn reload carried over (systems/notifications.js)
+    window.restoreKnockoutToasts?.();
 
     // Store game reference globally
     window.game = this;

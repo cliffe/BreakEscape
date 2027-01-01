@@ -5,7 +5,7 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cpSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -84,4 +84,22 @@ test('a success already shown is kept when the Knock button is pressed over it',
     MinigameFramework.currentMinigame.markSuccessPending();
     rooms.env.endMinigame();
     assert.deepEqual(results, [true]);
+});
+
+test('sideways phone: the rules that make room for Knock match the real PIN and password screens', () => {
+    const q = '@media (max-height: 500px) and (min-width: 601px) {';
+    for (const [name, sheet] of [['PIN', 'pin.css'], ['password', 'password-minigame.css']]) {
+        const css = readFileSync(join(here, '../../public/break_escape/css', sheet), 'utf8');
+        const block = css.split(q).slice(1).map(b => b.slice(0, b.indexOf('\n}'))).find(b => b.includes('minigame-knock-button'));
+        const rooms = new OwnRooms();
+        window.npcOwnRooms = rooms;
+        rooms.armKnock({ securedRoom: 'bunk', cfg: { ownRoom: true, knock: {}, openFor: ['ana'] } });
+        SCREENS[name](() => {});
+        const selectors = [...block.matchAll(/^ {4}(\S[^{]*?) \{/gm)].map(m => m[1]);
+        assert.ok(selectors.length >= 3, name);
+        // jsdom has no reliable :has(), and every rule here is for a screen that has the button
+        for (const sel of selectors) assert.ok(document.querySelector(sel.replace(/:has\([^)]*\)/g, '')), `${name}: ${sel}`);
+        assert.match(block, /\.minigame-knock-button \{[^}]*height: 40px;/);
+        MinigameFramework.endMinigame(false, null);
+    }
 });

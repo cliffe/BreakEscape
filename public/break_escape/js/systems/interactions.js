@@ -1382,7 +1382,7 @@ export function handleObjectInteraction(sprite) {
                     try {
                         window.removeFromInventory?.(held);
                         const id = held?.scenarioData?.id;
-                        window.takeBack?.noteFitted?.(sprite.scenarioData, id, held.scenarioData?.name);
+                        window.takeBack?.noteFitted?.(sprite.scenarioData, id, held.scenarioData?.name, held.scenarioData);
                         window.spotChanged?.(sprite);
                         // used_on names this object, so the server records the plant (capture
                         // proofs, engine plan section 6); awaited with one retry in apply-actions.js
@@ -1400,7 +1400,7 @@ export function handleObjectInteraction(sprite) {
                 try { window.removeFromInventory?.(held); } catch (err) {
                     console.warn('[Interaction] Could not consume kit item:', err);
                 }
-                window.takeBack?.noteFitted?.(sprite.scenarioData, heldId, held.scenarioData?.name);
+                window.takeBack?.noteFitted?.(sprite.scenarioData, heldId, held.scenarioData?.name, held.scenarioData);
                 firePendingRead(sprite);
                 applyActions(sprite.scenarioData.triggerOnInteract, { source: 'object_interact', objectId: plantId, objectData: sprite.scenarioData });
                 window.spotChanged?.(sprite);

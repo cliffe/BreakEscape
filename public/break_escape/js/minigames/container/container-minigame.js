@@ -3553,7 +3553,7 @@ export class ContainerMinigame extends MinigameScene {
         // First, so a showWhen { hasContent } app that has just filled is announced (and heard) once
         window.laptopBadges?.noteContent?.(window, this.contents);
         const shown = this.contents.filter((it) => !apps.isApp(it) || apps.visible(it));
-        const ids = shown.filter((it) => apps.isApp(it) && it.id).map((it) => it.id);
+        const ids = shown.filter((it) => apps.isApp(it) && it.id && !apps.waitingOnLogger?.(it)).map((it) => it.id);
         const fresh = apps.noteShown(this.containerItem?.scenarioData?.id, ids);
         this._laptopFresh = new Set(fresh);
         const unannounced = fresh.filter((id) => !window.laptopBadges?.newsFor?.(`app:${id}`)?.content);

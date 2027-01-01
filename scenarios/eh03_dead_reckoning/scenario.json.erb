@@ -19,17 +19,20 @@ v_beatrix_login = v_word.call
 # scanner_pc: the desk sticker and the captain's comms sheet.
 v_scanner_login = v_word.call
 # dev_phone PIN: his certificate date, day and month (DDMM), on the crew list in the key cabinet.
-v_dev_pin       = format('%02d%02d', 1 + v_rng.rand(28), 1 + v_rng.rand(12))
+# unused_in_mission draws again if the code is also some other number in this file.
+v_dev_pin       = unused_in_mission { format('%02d%02d', 1 + v_rng.rand(28), 1 + v_rng.rand(12)) }
 v_cabinet_pins  = v_pins.call  # key_cabinet, cabinet_key (Kit)
 v_toolbox_pins  = v_pins.call  # conor_toolbox, conor_toolbox_key (hook board)
 # Clue slice 3 (relics): the captain's display case (its key in the key cabinet; pickable) and the radio spares
 # locker (PIN, written only on the autopilot PC's maintenance page, which the browser gets once that PC is opened).
 v_case_pins     = v_pins.call  # display_case, display_case_key (key cabinet)
-v_spares_pin    = v_digits.call(4) # spares_locker
+# Never ends in 0: round timings worked out while rendering are not in the text to be found.
+v_plain_pin     = -> { unused_in_mission { v_digits.call(3) + (1 + v_rng.rand(9)).to_s } }
+v_spares_pin    = v_plain_pin.call # spares_locker
 # Slice 5: Beatrix's camera bag, a year (19 and two other different digits), so dusting leaves two orders. Written nowhere.
-v_bag_pin       = "19#{([0, 2, 3, 4, 5, 6, 7, 8].sample(2, random: v_rng)).join}" # beatrix_camera_bag
+v_bag_pin       = unused_in_mission { "19#{([0, 2, 3, 4, 5, 6, 7, 8].sample(2, random: v_rng)).join}" } # beatrix_camera_bag
 # Slice 5: Luis's cash tin. Written only in one of the galley tablet's notes, which the server serves after a session there.
-v_tin_pin       = v_digits.call(4) # luis_cash_tin
+v_tin_pin       = v_plain_pin.call # luis_cash_tin
 # Slice 5: the galley tablet's sign-in (Luis's galley account; its sticky note is served only at the tablet's keyboard)
 # and the account on Joan's laptop (written nowhere: only the missing-updates technique opens it).
 v_galley_login  = v_word.call

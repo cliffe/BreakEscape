@@ -40,8 +40,8 @@ test('a weak spot with an unmet need is left out', () => {
 
 test('every stop reason', () => {
     const sent = (answer) => ({ sent: true, answer });
-    for (const grant of ['session', 'credential']) assert.equal(stopReason(sent({ success: true, grant }), { stopped: true }), 'won');
-    assert.equal(stopReason(sent({ success: true, grant: 'record' })), null);
+    for (const grant of ['session', 'credential', 'record']) assert.equal(stopReason(sent({ success: true, grant }), { stopped: true }), 'won');
+    assert.equal(stopReason(sent({ success: true, grant: 'record', already: true })), 'won');
     assert.equal(stopReason(sent({ success: false, reason: 'wrong_version' })), null);
     assert.equal(stopReason(sent({ success: false, reason: 'wrong_version' }), { last: true }), 'end');
     assert.equal(stopReason(sent({ success: true, finding: { status: 'false' } })), null);
