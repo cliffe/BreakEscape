@@ -142,6 +142,35 @@ module BreakEscape
       refute served_ben, "Ben's page sign-in is served under Ava's target id (landed=#{landed.inspect})"
     end
 
+    test "after Ben's page misses Ava, her own page lands, is served, and is still served after a reload" do
+      build_game
+      post_build('ben_it_page', 'ben_phish', BEN_GOOD)
+      assert_equal false, post_send('ava_phish', 'kit_ben_page'), "Ben's page is an ordinary miss on Ava"
+      assert_equal 'page_below_threshold', response.parsed_body['reason'], 'answered like a built-but-weak page'
+      assert_nil response.parsed_body['retryable'], 'not retryable'
+
+      post_build('ava_pay_page', 'ava_phish', AVA_GOOD)
+      assert_equal true, post_send('ava_phish', 'kit_ava_page'), 'her own page lands on the retry'
+      record_capture('ava_phish', AVA_PAGE_ADDR)
+      assert served?('ava_phish', AVA_PW), "Ava's sign-in is served from her own page"
+      refute secrets.key?('ben_phish'), 'Ben is not served from a send to Ava'
+
+      @game = Game.find(@game.id)
+      assert served?('ava_phish', AVA_PW), "Ava's sign-in is still served after a fresh load"
+    end
+
+    test "a page rebuilt for somebody else keeps what the first person's landed mail gave" do
+      build_game
+      post_build('ava_pay_page', 'ava_phish', AVA_GOOD)
+      assert_equal true, post_send('ava_phish', 'kit_ava_page')
+      record_capture('ava_phish', AVA_PAGE_ADDR)
+      assert served?('ava_phish', AVA_PW), "Ava's sign-in is served"
+
+      post_build('ava_pay_page', 'ben_phish', AVA_GOOD)
+      assert served?('ava_phish', AVA_PW), "Ava's sign-in is still served after the page is rebuilt for Ben"
+      assert_equal true, post_send('ava_phish', 'kit_ava_page'), 'her landed send stays landed'
+    end
+
     test 'a poor page serves nothing and a better one afterwards does' do
       build_game
       post_build('ava_pay_page', 'ava_phish', AVA_POOR)
