@@ -62,7 +62,7 @@ export const EXPLAIN_LAST_CLASS = 'network-term-explain-last';
 export const NOTE_CLASS = 'network-term-explain';
 /** The once-per-game line under the first "?", gone for good when any note is opened. */
 export const HINT_CLASS = 'network-term-explain-hint';
-export const HINT_TEXT = 'Lines marked ? have an explanation. Tap one to read it.';
+export const HINT_TEXT = 'Lines marked ? have an explanation. Tap or click one to read it.';
 /** How long a mouse click waits before it opens or closes a note: a double click's second press comes sooner. */
 export const CLICK_DELAY = 250;
 /** A press that moves further than this many pixels is a scroll or a drag, not a tap. */
@@ -87,11 +87,18 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
     let marked = null;
     let hintEl = null;
     let clickTimer = null;
+    // The note a mouse click opened, for a slow double click's second press to take back
+    let tapped = null;
     const notes = typeof explain === 'function';
     const doc = box.ownerDocument;
     const win = doc.defaultView;
 
-    const noteScroll = () => { following = !(box.scrollHeight - box.scrollTop - box.clientHeight > FOLLOW_SLACK); };
+    const noteScroll = () => {
+        const was = following;
+        following = !(box.scrollHeight - box.scrollTop - box.clientHeight > FOLLOW_SLACK);
+        // Back at the end: an answer that came while scrolled up gets its "?" now
+        if (following && !was && notes) markLine();
+    };
     box.addEventListener('scroll', noteScroll);
 
     /** To the end, while following; the "?" is then chosen again from what is in view. Scrolled up, nothing moves. */
@@ -150,6 +157,8 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
             hintEl = doc.createElement('div');
             hintEl.className = HINT_CLASS;
             hintEl.textContent = HINT_TEXT;
+            // It moves below each answer, and would be read out every time; the log's own description covers the keys
+            hintEl.setAttribute('aria-hidden', 'true');
         }
         if (box.lastChild !== hintEl) box.appendChild(hintEl);
     }
@@ -330,7 +339,13 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         press = null;
         if (e.defaultPrevented || e.button > 0) return;
         // The second click of a mouse's double click does nothing (a second tap is a tap)
-        if (!p?.touch && e.detail > 1) { cancelClick(); return; }
+        if (!p?.touch && e.detail > 1) {
+            cancelClick();
+            if (tapped && open === tapped) close();
+            tapped = null;
+            return;
+        }
+        tapped = null;
         if (p?.many) return;
         // A touch tap goes by the finger's own point; with no touchstart (a pen), by where the press landed
         const spot = p?.spot ?? p?.target;
@@ -349,6 +364,7 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
             // The line may have left the log meanwhile, or text been chosen
             if ((entry && !(drawn.includes(entry) && entry.el.isConnected)) || selecting()) return;
             act(entry);
+            tapped = open;
         }, CLICK_DELAY);
     }
 
@@ -384,7 +400,10 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         if (e.key === '?' || e.key === 'Enter') {
             // A button or link drawn in a line keeps its own Enter
             if (e.target !== box && e.target?.closest?.(CONTROL)) return;
-            const entry = picked && drawn.includes(picked) ? picked : marked || list[list.length - 1];
+            // A mark left on an older answer (this one came while scrolled up) is not the one meant
+            const now = answer();
+            const meant = now.length && !now.includes(marked) ? now[now.length - 1] : marked || list[list.length - 1];
+            const entry = picked && drawn.includes(picked) ? picked : meant;
             if (!entry) return;
             e.preventDefault();
             if (picked !== entry) pick(entry);

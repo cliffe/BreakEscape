@@ -212,7 +212,7 @@ function facts(h) {
         out.logShape = [...logEl.children].every(l => l.tagName === 'DIV' && (/^network-term-line-out( network-term-(row|nobreak|explainable|explain-last|explain-open))*$/.test(l.className)
             && [...l.children].every(c => c.tagName === 'SPAN' && c.children.length === 0))
             // The once-per-game "?" hint: its one constant sentence and nothing else
-            || (l.className === 'network-term-explain-hint' && l.children.length === 0 && l.textContent === 'Lines marked ? have an explanation. Tap one to read it.'));
+            || (l.className === 'network-term-explain-hint' && l.children.length === 0 && l.textContent === 'Lines marked ? have an explanation. Tap or click one to read it.'));
     }
     return out;
 }

@@ -924,7 +924,7 @@ test('drawer: one hint per game at the end of the log, until a note is opened', 
     const before = JSON.stringify(lines);
     const s = setup(lines);
     assert.equal(hintsIn(s.box).length, 1);
-    assert.equal(hintsIn(s.box)[0].textContent, 'Lines marked ? have an explanation. Tap one to read it.');
+    assert.equal(hintsIn(s.box)[0].textContent, 'Lines marked ? have an explanation. Tap or click one to read it.');
     assert.equal(s.box.lastElementChild, hintsIn(s.box)[0]);
     assert.equal(s.view.drawn().length, 2);
     assert.equal(JSON.stringify(lines), before);
@@ -1160,9 +1160,31 @@ test('drawer: toNewest chooses again in a shorter log, never while the player ha
         s.view.toNewest();
         assert.equal(s.box.scrollTop, 0);
         assert.equal(MARKED(s), 0, 'scrolled up: left alone');
-        s.view.draw([...lines, UP()]);
+        const more = [...lines, UP()];
+        s.view.draw(more);
         assert.equal(MARKED(s), 0, 'nor by new lines');
+        // A new answer while scrolled up, then back at the end: the "?" moves to it
+        s.view.draw([...more, [{ text: '$ ', cls: 'prompt' }], OPEN(), NONE()]);
+        assert.equal(MARKED(s), 0);
+        g.size.h = 200;
+        s.box.scrollTop = 999;
+        s.box.dispatchEvent(new window.Event('scroll'));
+        assert.equal(MARKED(s), 6, 'back at the end');
     } finally { g.restore(); }
+    s.view.destroy();
+});
+
+test('drawer: a slow double click takes back the note its first click opened', async () => {
+    const s = setup([OPEN()]);
+    const [row] = s.rows();
+    const wait = () => new Promise(done => setTimeout(done, lineLog.CLICK_DELAY + 60));
+    press(s, row, 'mouse');
+    s.mouse(row, 'click', { detail: 1 });
+    await wait();
+    assert.equal(s.view.openNote(), sentence(OPEN()));
+    press(s, row, 'mouse');
+    s.mouse(row, 'click', { detail: 2 });
+    assert.equal(s.view.openNote(), null);
     s.view.destroy();
 });
 
@@ -1172,6 +1194,7 @@ test('drawer: the hint is the last thing in the log, beside the prompt', inGame(
     assert.equal(s.box.lastElementChild.className, lineLog.HINT_CLASS);
     s.view.draw([...lines, NONE(), MAC()]);
     assert.equal(hintsIn(s.box).length, 1);
+    assert.equal(hintsIn(s.box)[0].getAttribute('aria-hidden'), 'true', 'not read out after every answer');
     assert.equal(s.box.lastElementChild.className, lineLog.HINT_CLASS);
     assert.equal(s.box.children.length, 6);
     s.view.destroy();

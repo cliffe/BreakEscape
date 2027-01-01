@@ -47,7 +47,7 @@ export const RULES = Object.freeze([
         'Host is up: the machine replied, and latency is how long the reply took in seconds, which says nothing about whether it can be attacked.',
         ['Host is up (', ' latency).']),
     rule('ignored', /^All \d+ scanned ports on .+ are in ignored states\.$/,
-        'Ignored states: every port nmap tried was closed or filtered, so there was nothing open to list, or to attack over the network.',
+        'Ignored states: every port nmap tried was closed or filtered, so there was nothing open to list from here.',
         [' scanned ports on ', ' are in ignored states.']),
     rule('not-shown', /^Not shown: \d+ closed (tcp|udp) ports \(reset\)$/,
         'Not shown: nmap leaves closed ports out of the table to keep it short, and reset means the machine refused each one straight away.',
