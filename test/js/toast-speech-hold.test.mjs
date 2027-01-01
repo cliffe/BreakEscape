@@ -280,8 +280,11 @@ test('F10: sideways and short, no fight: an immediate toast does not wait for th
 // What origin/main does on these screens: the block stays in the lane, cut at the lane's share,
 // nothing held, no timer (checked against git show origin/main:public/break_escape/js/ui/hud-lanes.js)
 // (the stage 1 "whole" placing is for the short sideways phone only). Each toast is taller than the share.
-for (const [vw, vh, h, w, want] of [[390, 844, 460, 358, { top: 82, maxHeight: '432px' }], [1280, 720, 399, 600, { top: 86, maxHeight: '364px' }]]) {
-  test(`F10: ${vw}x${vh} keeps origin/main's placing: a long toast with a speech line up is cut at the share, not held`, () => {
+// On the wide screen the speech line is at the top centre now (hud-speech-top.test.mjs), so it is not in
+// the message lane's sum and the toast's share is larger.
+for (const [vw, vh, h, w, want] of [[390, 844, 460, 358, { top: 82, maxHeight: '432px' }], [1280, 720, 469, 600, { top: 86, maxHeight: '422px' }]]) {
+  const how = vw > 1000 ? 'speech at the top, the toast cut at the share' : "origin/main's placing, the toast cut at the share";
+  test(`F10: ${vw}x${vh} ${how}, a long toast with a speech line up is not held`, () => {
     const r = rig(vw, vh);
     r.say();
     const t = r.toast((h - 40) * w);

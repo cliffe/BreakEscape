@@ -83,8 +83,11 @@ module BreakEscape
     end
 
     # Suspects by role, with `fedAt` set, and the given accusation results stored
-    def fed_game(fed_at:, results:, helped: ->(_guilty, _innocent) { [] })
-      game = game_for(mutate: ->(d, _s) { (d['accusation'] ||= {})['fedAt'] = fed_at if fed_at })
+    def fed_game(fed_at:, results:, helped: ->(_guilty, _innocent) { [] }, meter: true)
+      game = game_for(mutate: lambda do |d, s|
+        (d['accusation'] ||= {})['fedAt'] = fed_at if fed_at
+        s.delete('doom') unless meter
+      end)
       guilty, innocent = game.send(:deduction_suspects).partition { |s| game.send(:deduction_guilty?, s) }
       record = game.send(:deduction_record!)
       record['accusations'] = results.call(guilty, innocent)
@@ -122,6 +125,52 @@ module BreakEscape
       assert_operator game.send(:deduction_finale_record, 'tide')['mistakes'], :>=, 1
       rite(game)
       assert_not response.parsed_body.key?('fed')
+    end
+
+    # --- the last mistake: the count the player knows of stands one below fedAt ---
+
+    def wrong_results(wrongs, beat: false)
+      lambda do |guilty, innocent|
+        out = innocent.first(wrongs).index_with { { 'result' => 'wronged' } }
+        out.merge!(guilty.index_with { { 'result' => 'beaten' } }) if beat
+        out
+      end
+    end
+
+    test 'one below fedAt it sends the count, the same bytes with a cultist uncaught or none' do
+      uncaught = fed_game(fed_at: 3, results: wrong_results(2))
+      none = fed_game(fed_at: 3, results: wrong_results(2, beat: true))
+      # Only going below tells them apart
+      assert_equal true, uncaught.send(:deduction_finale_record, 'tide')['fed']
+      assert_equal false, none.send(:deduction_finale_record, 'tide')['fed']
+      bodies = [uncaught, none].map do |game|
+        rite(game)
+        assert_response :ok
+        response.body
+      end
+      assert_equal bodies.first, bodies.last
+      assert_equal({ 'wrong' => 2, 'helped' => 0 }, JSON.parse(bodies.first)['lastMistake'])
+    end
+
+    test 'a cultist helped is counted apart from the wrong accusations' do
+      game = fed_game(fed_at: 3, results: wrong_results(1), helped: ->(guilty, _innocent) { [guilty.first] })
+      rite(game)
+      assert_equal({ 'wrong' => 1, 'helped' => 1 }, response.parsed_body['lastMistake'])
+    end
+
+    test 'nothing is sent earlier, once the night is lost, or without a limit' do
+      [[3, 1], [2, 2], [nil, 1]].each do |fed_at, wrongs|
+        rite(fed_game(fed_at: fed_at, results: wrong_results(wrongs)))
+        assert_response :ok
+        assert_not response.parsed_body.key?('lastMistake'), "fedAt #{fed_at.inspect}, #{wrongs} wrong"
+      end
+    end
+
+    test 'a case without a tide meter is warned too' do
+      game = fed_game(fed_at: 2, results: wrong_results(1), meter: false)
+      rite(game)
+      assert_nil response.parsed_body['level']
+      assert_equal({ 'wrong' => 1, 'helped' => 0 }, response.parsed_body['lastMistake'])
     end
 
     test 'it stores nothing' do
