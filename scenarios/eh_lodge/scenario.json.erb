@@ -1449,7 +1449,14 @@
               "droppable": true,
               "needsTag": "lodge_signing",
               "observations": "Another bookplate with Mei Lin Hargreaves's name on it. It goes on the signing table, for good. Put it down well inside the library, near her, never in a doorway."
-            }
+            },
+            <%# Favours v4 G1: Gwen's gift for the hatch-card mail. The access point goes to every role but The Hacker (who starts with one); own id, no onePerType so it still lands if the cloakroom box's copy is held. NOT hideable yet: the console device planted_rogue_ap is bound to lodge_rogue_ap (hiddenWith), and the catches' proofs name that id; see SQ/HANDOVER_A.md. No koDrop: Gwen is koImmune. %>
+            { "type": "rogue_ap", "id": "lodge_ap_gwen", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false,
+              "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant in the bar, the library or the hall, then set it up from its console.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_steward_handed" } },
+            { "type": "fingerprint_kit", "id": "lodge_prints_gwen", "name": "Fingerprint kit", "takeable": true,
+              "observations": "Powder, brush and lifting tape. Lifts a print from glass or china.",
+              "giveRequires": { "serverGlobal": "pq_ded_l_steward_handed" } }
           ],
           "eventMappings": [
             {
@@ -1748,7 +1755,20 @@
             "y": 2.25, "elevation": 20
           },
           "observations": "Gwen's desk PC, still signed in on her counter.",
+          "observationVariants": [
+            { "condition": "globalVars.lodge_fav_mail_open === true", "value": "Gwen's desk PC, still signed in to the office mail. Anyone could read it." }
+          ],
+          "_comment": "Favours v4 G3-G5: opening this PC while Gwen's favour is live (taken, not handed) sets lodge_fav_mail_open (handler mapping on object_interacted); the Lock the screen file puts it right. A triggerOnInteract here would replace the tap and could stop the PC opening, so the lock is a file inside.",
           "contents": [
+            {
+              "type": "text_file",
+              "id": "lodge_desk_lock_screen",
+              "name": "Lock the screen",
+              "takeable": false,
+              "readable": true,
+              "text": "The screen locks. The mail is out of sight.",
+              "onRead": { "setVariable": { "lodge_fav_mail_open": false } }
+            },
             {
               "type": "text_file",
               "id": "lodge_desk_signins",
@@ -2493,9 +2513,25 @@
           "spriteVariants": [
             { "condition": "globalVars.lodge_fav_alarm_off === true", "value": "alarm_panel2_off" }
           ],
+          "_comment": "Favours v4 O2-O3: the off row comes first, so a click that silences it is never read as a click on a silenced panel. Switching it back on is open to the player whenever it is off, in every deal. Nothing here moves the tide or blocks a route.",
           "triggerOnInteract": [
-            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. A row of small amber lights, all lit. It's listening.", "condition": "!globalVars.lodge_fav_alarm_off" },
-            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. The amber lights are dark. It won't sound.", "condition": "globalVars.lodge_fav_alarm_off" }
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_alarm_off", "text": "The flood alarm panel. The amber lights are dark. It won't sound.",
+              "confirmLabel": "Switch it on", "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "lodge_fav_alarm_off", "value": false },
+                { "type": "play_sound", "sound": "item_interact_1" },
+                { "type": "hint", "title": "Flood alarm", "message": "The amber lights come back on. The alarm is listening again." }
+              ] },
+            { "type": "hint", "title": "Flood alarm", "message": "The flood alarm panel. A row of small amber lights, all lit. It's listening.", "condition": "!globalVars.lodge_fav_alarm_off && !globalVars.lodge_fav_oduya_yes || !globalVars.lodge_fav_alarm_off && globalVars.lodge_fav_oduya_done || !globalVars.lodge_fav_alarm_off && globalVars.pq_ded_l_oduya_handed" },
+            { "type": "confirm_action", "condition": "globalVars.lodge_fav_oduya_yes && !globalVars.lodge_fav_oduya_done && !globalVars.pq_ded_l_oduya_handed && !globalVars.lodge_fav_alarm_off",
+              "text": "The flood alarm panel. A row of small amber lights, all lit. It's listening.",
+              "confirmLabel": "Silence alarm", "cancelLabel": "Leave it",
+              "onConfirm": [
+                { "type": "set_global", "key": "lodge_fav_oduya_done", "value": true, "condition": "!globalVars.pq_ded_l_oduya_handed" },
+                { "type": "set_global", "key": "lodge_fav_alarm_off", "value": true, "condition": "!globalVars.pq_ded_l_oduya_handed" },
+                { "type": "play_sound", "sound": "item_interact_1" },
+                { "type": "hint", "title": "Flood alarm", "message": "You press the silence switch. The row of amber lights goes dark." }
+              ] }
           ]
         },
         {
@@ -8385,7 +8421,7 @@ CREDITS
           "from": { "name": "Lodge office", "address": "office@athenaeum-maritime.example" },
           "to": "gwen@athenaeum-maritime.example",
           "subject": "Please verify the cloakroom card system",
-          "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. The Mail link log on this PC shows who has followed the link in tonight's notice to members. Please check it, and tell the office if anything looks wrong.\n\nLodge office",
+          "body": "Gwen,\n\nThe cloakroom hatch moves to the new card system tonight. New hatch cards will also open the sea steps door, the boathouse and the cellar hatch. The Mail link log on this PC shows who has followed the link in tonight's notice to members. Please check it, and tell the office if anything looks wrong.\n\nLodge office",
           "time": "20:12",
           "unread": true,
           "folder": "inbox"
@@ -9638,7 +9674,8 @@ CREDITS
     "lodge_fav_pump_off": false,
     "lodge_fav_till_pw": false,
     "lodge_fav_mail_open": false,
-    "lodge_fav_mail_left": false
+    "lodge_fav_mail_left": false,
+    "lodge_fav_gwen_tool": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
