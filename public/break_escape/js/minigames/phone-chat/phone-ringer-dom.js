@@ -1082,15 +1082,18 @@ export function installPhoneRinger(win = window) {
             const rc = ending?.params?.ringerCall;
             if (rc && rc.id) {
                 endingBusy = ending._busy === true;   // read by onOutcome, inside callEnded
-                ringer.callEnded(ending.params.npcId, {
-                    id: rc.id,
-                    endedByCall: ending._endedByCall === true,
-                    callFinished: ending._callFinished === true,
-                    noAnswer: ending._noAnswer === true,
-                    noReopen: ending._noReopen === true,
-                    hungUpEarly: ending._hungUpEarly === true,
-                });
-                endingBusy = false;
+                try {
+                    ringer.callEnded(ending.params.npcId, {
+                        id: rc.id,
+                        endedByCall: ending._endedByCall === true,
+                        callFinished: ending._callFinished === true,
+                        noAnswer: ending._noAnswer === true,
+                        noReopen: ending._noReopen === true,
+                        hungUpEarly: ending._hungUpEarly === true,
+                    });
+                } finally {
+                    endingBusy = false;
+                }
             }
             // However a call closed (goodbye, Hang up, X, Esc, forced), the person called is let go
             if (rc) win.suspectCalls?.release?.(ending.params.npcId, 'callEnded');

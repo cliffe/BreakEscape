@@ -2987,8 +2987,8 @@
 
 /* A connected call to someone in the building: the phone sits at one side and the room shows.
    The container still covers the screen and takes every tap. The width matches _dock() in
-   phone-chat-minigame.js: 408px for the phone and 320px clear beside it. Narrower, no change. */
-@media (min-width: 728px) {
+   phone-chat-minigame.js: 458px for the phone and its X, and 320px clear beside them. Narrower, no change. */
+@media (min-width: 778px) {
     .minigame-container.phone-call-docked.phone-call-docked { background: transparent; padding: 0 8px; }
     .minigame-container.phone-call-docked.phone-call-docked-left { align-items: safe flex-start; }
     .minigame-container.phone-call-docked.phone-call-docked-right { align-items: safe flex-end; }

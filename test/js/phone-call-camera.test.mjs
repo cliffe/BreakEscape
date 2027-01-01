@@ -2,6 +2,7 @@
 // the real camera owner list from camera-look.js. Run: node test/js/phone-call-camera.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PHONE_CALL_CAMERA, callOffset, createPhoneCallCamera } from '../../public/break_escape/js/systems/phone-call-camera.js';
 import { createCameraLook } from '../../public/break_escape/js/systems/camera-look.js';
 
@@ -251,4 +252,9 @@ test('personScreenX: a share of the view, outside 0 to 1 off screen, null when u
     assert.equal(r.calls.personScreenX('nobody'), null);
     r.sprite.visible = false;
     assert.equal(r.calls.personScreenX('sam'), null);
+});
+
+test('the game installs window.phoneCallCamera', () => {
+    const src = readFileSync(new URL('../../public/break_escape/js/core/game.js', import.meta.url), 'utf8');
+    assert.match(src, /^\s*window\.phoneCallCamera = createPhoneCallCamera\(this\);/m);
 });

@@ -2966,7 +2966,7 @@ export class PhoneChatMinigame extends MinigameScene {
             const x = window.phoneCallCamera?.personScreenX?.(personId);
             call.dockSide = x > 0.6 && x <= 1 ? 'left' : 'right';
         }
-        const query = window.matchMedia?.('(min-width: 728px)') || null;
+        const query = window.matchMedia?.('(min-width: 778px)') || null;
         this._docked = true;
         this._dockQuery = query;
         this.container.classList.add('phone-call-docked', `phone-call-docked-${call.dockSide}`);

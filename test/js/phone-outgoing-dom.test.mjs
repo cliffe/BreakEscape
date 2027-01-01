@@ -4,6 +4,7 @@
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { makeWorld } from './phone-ring-harness.mjs';
 
 const desk = { id: 'desk', displayName: 'Desk Sergeant', call: { knot: 'desk_call' } };
@@ -171,6 +172,34 @@ test('a busy person leaves a "Busy" row; the next unanswered call reads "No answ
             await w.advance(100);
         }
         assert.deepEqual(rows(w), ['Busy', 'No answer']);
+    } finally { w.restore(); }
+});
+
+test('an end report that throws leaves no "Busy" behind', async () => {
+    const w = makeWorld({ npcs: [desk] });
+    try {
+        openPhone(w);
+        w.ringer.placeCall('desk', {});
+        const call = w.fw.currentMinigame;
+        Object.assign(call, { _endedByCall: true, _noAnswer: true, _busy: true });
+        // Read while the report is built: from here the ringer's clock throws, inside callEnded
+        const now = w.win.performance.now;
+        Object.defineProperty(call, '_hungUpEarly', { get() {
+            w.win.performance.now = () => { w.win.performance.now = now; throw new Error('boom'); };
+            return false;
+        } });
+        assert.throws(() => w.fw.endMinigame(true), /boom/);
+        w.fw.currentMinigame = null;
+        await w.advance(10000);   // the ringer's backstop closes the call that report left open
+        openPhone(w);
+        w.ringer.placeCall('desk', {});
+        Object.assign(w.fw.currentMinigame, { _endedByCall: true, _noAnswer: true });
+        w.fw.endMinigame(true);
+        await w.advance(100);
+        assert.equal(rows(w).at(-1), 'No answer');
+        // The next report sets the flag afresh, so the row above cannot show a stale one: check the reset itself
+        const src = readFileSync(new URL('../../public/break_escape/js/minigames/phone-chat/phone-ringer-dom.js', import.meta.url), 'utf8');
+        assert.match(src, /\} finally \{\s*endingBusy = false;/);
     } finally { w.restore(); }
 });
 

@@ -26,6 +26,7 @@ const { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf
 class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } start() {} cleanup() {} }
 class InkEngine {}
 const phoneCloseLocked = () => false;
+const NO_ANSWER_BEAT_MS = 10, FLASH_MS = 10;
 `;
 const src = readFileSync(join(chat, 'phone-chat-minigame.js'), 'utf8').replace(/^import [\s\S]*?;\s*$/gm, '');
 const { PhoneChatMinigame } = await import('data:text/javascript;base64,' + Buffer.from(header + src).toString('base64'));
@@ -49,7 +50,7 @@ function phone({ x = 0.3, wide = true, direction = 'outgoing', inRoom = 'nadia',
     const listeners = new Set();
     const query = { matches: wide, addEventListener: (n, f) => listeners.add(f), removeEventListener: (n, f) => listeners.delete(f) };
     globalThis.window = {
-        matchMedia: (q) => { assert.equal(q, '(min-width: 728px)'); return query; },
+        matchMedia: (q) => { assert.equal(q, '(min-width: 778px)'); return query; },
         npcManager: { getNPC: (id) => (id === 'nadia_phone' ? { id, inRoom, displayName: 'Nadia' } : null) },
         phoneCallCamera: camera ? {
             start: (id, o) => log.push(`start ${id} ${o.side}`),
@@ -184,8 +185,35 @@ test('no camera module: the phone still docks, on the right', () => {
 
 test('CSS: docking only on a wide window, and the X moves with the phone', () => {
     const css = readFileSync(join(root, 'css/phone-chat-minigame.css'), 'utf8');
-    const block = css.slice(css.indexOf('@media (min-width: 728px) {\n    .minigame-container.phone-call-docked'));
+    const block = css.slice(css.indexOf('@media (min-width: 778px) {\n    .minigame-container.phone-call-docked'));
     assert.match(block, /phone-call-docked\.phone-call-docked \{ background: transparent; padding: 0 8px; \}/);
     assert.match(block, /docked-left\.phone-call-docked > \.minigame-close-button \{ left: 420px/);
     assert.match(block, /docked-right\.phone-call-docked > \.minigame-close-button \{ right: 420px/);
+});
+
+test('the docking width is one number in the CSS and the JS, and leaves 320px clear', () => {
+    const css = readFileSync(join(root, 'css/phone-chat-minigame.css'), 'utf8');
+    const inCss = css.match(/@media \(min-width: (\d+)px\) \{\s*\.minigame-container\.phone-call-docked/)[1];
+    const inJs = src.match(/matchMedia\?\.\('\(min-width: (\d+)px\)'\)/)[1];
+    assert.equal(inCss, inJs);
+    assert.ok(Number(inCss) >= 458 + 320);   // phone and X, then the room
+});
+
+test('CSS: on a docked call the ring card sits in the clear side; a held pill is left alone', () => {
+    const css = readFileSync(join(root, 'css/phone-ring.css'), 'utf8');
+    const block = css.slice(css.indexOf('@media (min-width: 778px)'));
+    for (const [side, sign] of [['left', '\\+'], ['right', '-']]) {
+        assert.match(block, new RegExp(`body:has\\(\\.minigame-container\\.phone-call-docked-${side}\\) #phone-ring-layer:not\\(\\.ring-held\\)[^{]*\\{\\s*left: calc\\(50% ${sign} 229px\\);[^}]*width: min\\(360px, calc\\(100vw - 458px - 24px\\)\\);`));
+    }
+});
+
+test('a busy refusal marks the call for its "Busy" row; "seen" does not', () => {
+    for (const [result, want] of [['busy', true], ['seen', false]]) {
+        const p = phone();
+        p.mg.showSeenNotice = () => {};
+        p.mg.complete = () => {};
+        p.mg._suspectNoCall('nadia_phone', result);
+        assert.equal(p.mg._busy === true, want, result);
+        p.mg._callCloseNow();   // clears the beat's timer
+    }
 });
