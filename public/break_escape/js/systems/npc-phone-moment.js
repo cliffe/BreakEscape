@@ -11,9 +11,11 @@
  *             'ko'        why 'ko'
  *             'gone'      why 'hidden'
  *             'hostile'   why 'hostile'
- *             'busy'      why 'moment' | 'desk-phone' | 'answering' | 'scripted' | 'chat'
+ *             'busy'      why 'moment' | 'desk-phone' | 'answering' | 'scripted' | 'chat' (with the
+ *                         player) | 'talking' (with a colleague, pauses between lines included)
  *             'offscreen' why 'offstage' | 'not-loaded' | 'dormant'
  *       A call's 1.5 s hang-up tail does not count as busy: they can be rung again at once.
+ *       'talking' only stops a moment from starting: it never ends one, and a buzz still goes through.
  *
  *   start(npcId, { kind: 'call' | 'read' = 'call', ms = null, sound = null, owner, where = 'phone' })
  *       sound 'phone_ringtone' | 'muffled_buzz' | null. where 'pc' | 'phone', 'read' only.
@@ -118,7 +120,10 @@ export class NpcPhoneMoment {
     stateOf(npcId) {
         const st = this._worldState(npcId);
         const rec = this.active.get(npcId);
-        if (st.state === 'free' && rec && rec.lingerMs === null) return { state: 'busy', why: 'moment' };
+        if (st.state !== 'free') return st;
+        if (rec) return rec.lingerMs === null ? { state: 'busy', why: 'moment' } : st;
+        // Here and not in _worldState: update() ends a running moment on any busy state there
+        if (win().npcNeedsSystem?._chatPartner?.(npcId)) return { state: 'busy', why: 'talking' };
         return st;
     }
 
