@@ -507,7 +507,7 @@ module BreakEscape
     # in the top-level `techniqueFamilies` map { familyId => plain name } (withheld from the bootstrap).
     # Their names and about-lines (finishing "It's for ...") are findings, so they are named as states,
     # and come from the attack catalog (config/break_escape/attack_names.json).
-    BUILTIN_FAMILIES = %w[shared leftover pairing service_mode common_password].freeze
+    BUILTIN_FAMILIES = %w[shared leftover pairing service_mode common_password sudo_rule root_job service_perms].freeze
     FAMILY_NAMES = AttackNames.family_names.slice(*BUILTIN_FAMILIES).freeze
     # What a technique of each built-in family is for, finishing "It's for ...". Sent only on a held card.
     FAMILY_ABOUTS = AttackNames.family_abouts.slice(*BUILTIN_FAMILIES).freeze
