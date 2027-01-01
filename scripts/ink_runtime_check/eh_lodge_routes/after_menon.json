@@ -1,0 +1,22 @@
+{"globals":{"lodge_topic_mode":true,"se_intel_lodge_forum_host":false,"tc_open_ded_l_menon":false,"ded_l_menon_cold":false,"lodge_lure_forum_landed":false},
+ "steps":[
+ {"note":"(a) outcome false: no such choice"},
+ {"talk":"menon","picks":[]},
+ {"said":["[choice] How's the lecture going"],"notSaid":["[choice] Good night so far?"]},
+ {"note":"(b) the forum lure landed: the line takes the small-talk slot"},
+ {"set":{"lodge_lure_forum_landed":true}},
+ {"talk":"menon","knot":"start","reload":"wipe","picks":[]},
+ {"said":["[choice] Good night so far?"],"notSaid":["[choice] How's the lecture going"]},
+ {"note":"(c) asked: what he noticed, then the small talk comes back"},
+ {"talk":"menon","knot":"hub","picks":["Good night so far"]},
+ {"said":["list of passwords to change","opens half my other accounts","[choice] How's the lecture going"]},
+ {"note":"(d) asked once: gone, after a reload too"},
+ {"talk":"menon","knot":"start","reload":true,"picks":[]},
+ {"said":["[choice] How's the lecture going"],"notSaid":["[choice] Good night so far?"]},
+ {"note":"(e) rapport due as well: rapport first, this second"},
+ {"set":{"se_intel_lodge_forum_host":true}},
+ {"talk":"menon","knot":"start","reload":"wipe","picks":[]},
+ {"said":["[choice] The forum's hosting renews on Friday"],"notSaid":["[choice] Good night so far?"]},
+ {"talk":"menon","knot":"hub","picks":["hosting renews"]},
+ {"said":["I'll do it myself","[choice] Good night so far?"],"notSaid":["[choice] How's the lecture going"]}
+]}
