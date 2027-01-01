@@ -1,0 +1,17 @@
+{"influence":true,"globals":{"lodge_topic_mode":true,"se_intel_lodge_hargreaves_date":false,"ded_l_hargreaves_cold":false,"ded_l_hargreaves_influence":0},
+ "steps":[
+ {"note":"(a) post not noted: no rapport choice"},
+ {"talk":"hargreaves","picks":[]},
+ {"said":["[choice] What are you studying?"],"notSaid":["How's Biscuit?"]},
+ {"note":"(b) noted: the choice takes the small-talk slot"},
+ {"set":{"se_intel_lodge_hargreaves_date":true}},
+ {"talk":"hargreaves","knot":"start","reload":"wipe","picks":[]},
+ {"said":["[choice] How's Biscuit? Three already."],"notSaid":["[choice] What are you studying?"]},
+ {"note":"(c) used: uneasy, costs nothing, the small talk comes back"},
+ {"talk":"hargreaves","knot":"hub","picks":["Biscuit"]},
+ {"said":["How do you know my cat's name?","I'm making it private tonight","[choice] What are you studying?"]},
+ {"expect":{"ded_l_hargreaves_influence":0}},
+ {"note":"(d) reopened after a reload: not offered again, the other choices still there"},
+ {"talk":"hargreaves","knot":"start","reload":true,"picks":[]},
+ {"said":["[choice] What are you studying?","[choice] I'll let you get back to it."],"notSaid":["How's Biscuit?"]}
+]}
