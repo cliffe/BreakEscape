@@ -730,6 +730,9 @@ v_tc = {
                 'mess' => 'the mess', 'engine_control' => 'engine control', 'crew_corridor' => 'the crew corridor',
                 'open_deck' => 'the open deck' }.merge(v_s.to_h { |s| ["cabin_#{s}", 'the cabins'] }),
   'askCap' => { 'perSpeaker' => 3 },
+  # SP3: the scanner PC's administrator copies one record about one crew member (STAFF_PC_NOTES). The handheld radio
+  # call log (location); the crew Wi-Fi box's record of what each phone looks at (interests). Belongings come from the stills.
+  'staffRecords' => [{ 'pc' => 'scanner_pc', 'name' => 'the radio room logs', 'topics' => %w[location interests] }],
   # Off Course (meter B1): each new answer, each break-in and each proven early catch moves the bar (doom.sources).
   'askCost' => { 'doomSource' => 'ask_noticed' },
   'breakInCost' => { 'doomSource' => 'break_in' },
@@ -1349,6 +1352,10 @@ v_objs = {
                 'takeable' => false, 'wifiAp' => true, 'network' => 'crew_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
                 'observations' => "The crew's Wi-Fi box. It has no password, so anyone on it can reach the machines on it." }, 3.8, 1.0),
     v_on.call(v_note.call('desk_sticker', 'Sticker on the desk', "Scanner login: #{v_scanner_login}", 'A sticker on the edge of the desk.', 7.6, 3.6)),
+    # SP3: the Local misconfiguration card, half a tile left of the sticker (a spare card is also half a tile to its right).
+    v_on.call(v_at.call({ 'type' => 'technique_card', 'id' => 'card_local_misconfig', 'name' => 'Technique: Local misconfiguration',
+                          'technique_card' => 'local_misconfig', 'sprite' => 'technique_icon_pc-user-silhouette', 'takeable' => true,
+                          'observations' => 'A page from a security course, left on the desk.' }, 7.1, 3.6)),
     # Start screens: a spare Missing updates card for the roles that don't start with one, half a tile from the sticker.
     v_on.call(v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 8.1, 3.6)),
     # Relics: its code is on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login), and
