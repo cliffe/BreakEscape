@@ -137,7 +137,7 @@ const T = Object.freeze({
     USE_LOOK: 'Use look <id> for that.',
     USE_OPEN: 'Use open <id> for that.',
     HELP_HEAD_SHELL: 'Commands:',
-    HELP_HEAD_GAME: 'Game Commands (this game\'s own, at either prompt; type them in full):',
+    HELP_HEAD_GAME: 'Game Commands (this game\'s own; type them in full):',
     HELP_HEAD_MSF: 'Framework commands (the game verbs also work):',
     HELP_NMAP_FORMS: 'nmap [flags] <target>: a network id or range sweeps; a host id or address scans; add --script <name> to check one service (name it with -p).',
     HELP_NMAP_VALUE: 'Flags that take a value: -p, --script, -oN, -oX, -oG, -oA, --top-ports, --min-rate, --max-retries, -e.',
