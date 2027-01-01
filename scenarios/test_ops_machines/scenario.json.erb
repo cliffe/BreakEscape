@@ -1,0 +1,657 @@
+{
+  "scenario_brief": "TEST: Ops machines\n\nOne shop room with one of each machine kind on the Shop network: a till, a storage box, a door reader, a web server and an office PC. You start with a drop box, a capture log and three technique cards. Nothing to solve.",
+  "endGoal": "Test only: open a session on each machine from the console.",
+  "startRoom": "shop",
+  "startPosition": {
+    "x": 5,
+    "y": 7
+  },
+  "startItemsInInventory": [
+    {
+      "type": "pc",
+      "id": "kit_dropbox",
+      "name": "Network drop box",
+      "sprite": "drop_box1",
+      "takeable": true,
+      "rogueDevice": true,
+      "observations": "A small grey box with a network port and a status light. It plugs into a wall port."
+    },
+    {
+      "type": "capture_log",
+      "id": "capture_log_kit",
+      "name": "Capture log",
+      "sprite": "laptop1",
+      "takeable": true,
+      "holds": {
+        "captures": true
+      },
+      "observations": "Your engagement device: it lists every hash and sign-in you collect, and opens the cracker."
+    },
+    {
+      "type": "technique_card",
+      "id": "card_logins",
+      "name": "Technique: Default login list",
+      "technique_card": "default_login_list",
+      "takeable": true,
+      "observations": "A printed list of the sign-ins makers ship their products with."
+    },
+    {
+      "type": "technique_card",
+      "id": "card_settings",
+      "name": "Technique: Settings review",
+      "technique_card": "settings_review",
+      "takeable": true,
+      "observations": "Notes on settings that are often left open."
+    },
+    {
+      "type": "technique_card",
+      "id": "card_updates",
+      "name": "Technique: Missed updates",
+      "technique_card": "missed_updates",
+      "takeable": true,
+      "observations": "Notes on software that has fallen behind its fixes."
+    }
+  ],
+  "networkView": {
+    "defaultSkin": "cli"
+  },
+  "networks": {
+    "shop_lan": {
+      "name": "Shop network",
+      "discovery": "scan",
+      "cli": {
+        "range": "10.20.0.0/24",
+        "hosts": {
+          "till_pc": {
+            "address": "10.20.0.11"
+          },
+          "nas_pc": {
+            "address": "10.20.0.12"
+          },
+          "door_pc": {
+            "address": "10.20.0.13"
+          },
+          "web_pc": {
+            "address": "10.20.0.14"
+          },
+          "office_pc": {
+            "address": "10.20.0.15"
+          }
+        }
+      }
+    }
+  },
+  "policies": {
+    "open_remote": {
+      "remote": "allowed"
+    }
+  },
+  "techniques": {
+    "default_login_list": {
+      "name": "Default login list",
+      "summary": "For a product still using the sign-in it was shipped with.",
+      "worksOn": {
+        "class": "default_creds"
+      }
+    },
+    "settings_review": {
+      "name": "Settings review",
+      "summary": "For a setting somebody left open by mistake.",
+      "worksOn": {
+        "class": "misconfig"
+      }
+    },
+    "missed_updates": {
+      "name": "Missed updates",
+      "summary": "For software that has fallen behind its published fixes.",
+      "worksOn": {
+        "class": "unpatched"
+      }
+    }
+  },
+  "credentials": {
+    "office_record": {
+      "kind": "hash",
+      "account": "office_user",
+      "label": "Stored record: office PC user",
+      "proof": {
+        "harvested": "office_pc"
+      },
+      "crack": {
+        "password": "guessable",
+        "difficulty": "easy",
+        "facts": [
+          "clerk_cat"
+        ]
+      }
+    }
+  },
+  "social": {
+    "intelFacts": {
+      "clerk_cat": {
+        "label": "The office cat",
+        "subject": "office_user",
+        "source": "shop_noticeboard",
+        "text": "The office PC user has a cat called Biscuit."
+      }
+    }
+  },
+  "globalVariables": {
+    "se_intel_clerk_cat": false
+  },
+  "gameClock": {
+    "start": "Tue 08:30",
+    "rate": 1
+  },
+  "objectives": [
+    {
+      "aimId": "test_only",
+      "title": "Test only",
+      "description": "Test only. Nothing here ticks by itself.",
+      "status": "active",
+      "order": 0,
+      "tasks": [
+        {
+          "taskId": "open_sessions",
+          "title": "Test only: open a session on each machine",
+          "type": "custom",
+          "status": "active",
+          "optional": true
+        }
+      ]
+    }
+  ],
+  "rooms": {
+    "shop": {
+      "type": "room_office",
+      "door_sign": "Shop",
+      "connections": {},
+      "network": "shop_lan",
+      "objects": [
+        {
+          "type": "pc",
+          "id": "till_pc",
+          "name": "Front till 2",
+          "host": "till-02",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 2,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "policy": "open_remote",
+          "observations": "The second till at the front counter.",
+          "services": [
+            {
+              "name": "ssh",
+              "port": 22,
+              "product": "Remote sign-in",
+              "version": "2.0",
+              "cli": {
+                "protocol": "tcp",
+                "service": "ssh",
+                "banner": "SSH-2.0 remote sign-in ready"
+              }
+            },
+            {
+              "name": "pos",
+              "port": 8443,
+              "product": "Tallowgate POS",
+              "version": "3.1",
+              "cli": {
+                "protocol": "tcp",
+                "service": "tallowgate",
+                "banner": "Tallowgate POS 3.1 back office ready"
+              },
+              "weaknesses": [
+                {
+                  "id": "maker_login",
+                  "class": "default_creds",
+                  "severity": "high",
+                  "summary": "The back office still has the sign-in it was shipped with.",
+                  "grants": {
+                    "session": {
+                      "account": "till_user",
+                      "access": "user"
+                    }
+                  }
+                },
+                {
+                  "id": "old_build",
+                  "class": "unpatched",
+                  "severity": "high",
+                  "summary": "The till software is behind its published fixes.",
+                  "needs": {
+                    "session": "user"
+                  },
+                  "grants": {
+                    "session": {
+                      "account": "till_admin",
+                      "access": "admin"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "nas_pc",
+          "name": "Stock storage box",
+          "host": "nas-01",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 4,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "headless": true,
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "policy": "open_remote",
+          "observations": "A small storage box holding the stock files.",
+          "services": [
+            {
+              "name": "ssh",
+              "port": 22,
+              "product": "Remote sign-in",
+              "version": "2.0",
+              "cli": {
+                "protocol": "tcp",
+                "service": "ssh",
+                "banner": "SSH-2.0 remote sign-in ready"
+              }
+            },
+            {
+              "name": "files",
+              "port": 445,
+              "product": "Cobblestack",
+              "version": "2.4",
+              "cli": {
+                "protocol": "tcp",
+                "service": "cobblestack",
+                "banner": "Cobblestack 2.4 file sharing ready"
+              },
+              "weaknesses": [
+                {
+                  "id": "open_setting",
+                  "class": "misconfig",
+                  "severity": "medium",
+                  "summary": "A setting left open lets a visitor sign in.",
+                  "grants": {
+                    "session": {
+                      "account": "nas_user",
+                      "access": "user"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "door_pc",
+          "name": "Back door reader",
+          "host": "door-ctl-01",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 6,
+            "y": 3
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "headless": true,
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "policy": "open_remote",
+          "observations": "The controller behind the back door card reader.",
+          "services": [
+            {
+              "name": "ssh",
+              "port": 22,
+              "product": "Remote sign-in",
+              "version": "2.0",
+              "cli": {
+                "protocol": "tcp",
+                "service": "ssh",
+                "banner": "SSH-2.0 remote sign-in ready"
+              }
+            },
+            {
+              "name": "panel",
+              "port": 8080,
+              "product": "Doorward",
+              "version": "1.8",
+              "cli": {
+                "protocol": "tcp",
+                "service": "doorward",
+                "banner": "Doorward 1.8 control panel ready"
+              },
+              "weaknesses": [
+                {
+                  "id": "maker_login",
+                  "class": "default_creds",
+                  "severity": "high",
+                  "summary": "The control panel still has the sign-in it was shipped with.",
+                  "grants": {
+                    "session": {
+                      "account": "door_user",
+                      "access": "user"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "web_pc",
+          "name": "Checkout web server",
+          "host": "web-01",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 2,
+            "y": 6
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "headless": true,
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "policy": "open_remote",
+          "observations": "The server behind the shop's online checkout.",
+          "services": [
+            {
+              "name": "ssh",
+              "port": 22,
+              "product": "Remote sign-in",
+              "version": "2.0",
+              "cli": {
+                "protocol": "tcp",
+                "service": "ssh",
+                "banner": "SSH-2.0 remote sign-in ready"
+              }
+            },
+            {
+              "name": "checkout",
+              "port": 443,
+              "product": "Inkvale WebPanel",
+              "version": "2.0",
+              "cli": {
+                "protocol": "tcp",
+                "service": "inkvale",
+                "banner": "Inkvale WebPanel 2.0 ready"
+              },
+              "weaknesses": [
+                {
+                  "id": "open_setting",
+                  "class": "misconfig",
+                  "severity": "medium",
+                  "summary": "A setting left open lets a visitor sign in.",
+                  "grants": {
+                    "session": {
+                      "account": "web_user",
+                      "access": "user"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "office_pc",
+          "name": "Office PC",
+          "host": "office-pc",
+          "sprite": "pc_desktop",
+          "position": {
+            "x": 6,
+            "y": 6
+          },
+          "takeable": false,
+          "locked": true,
+          "lockType": "login",
+          "access": {
+            "roles": [
+              "staff"
+            ]
+          },
+          "policy": "open_remote",
+          "observations": "The PC in the back office.",
+          "loginPicker": "accounts",
+          "cachedAccounts": [
+            {
+              "npc": "office_user"
+            }
+          ],
+          "services": [
+            {
+              "name": "ssh",
+              "port": 22,
+              "product": "Remote sign-in",
+              "version": "2.0",
+              "cli": {
+                "protocol": "tcp",
+                "service": "ssh",
+                "banner": "SSH-2.0 remote sign-in ready"
+              }
+            },
+            {
+              "name": "remote",
+              "port": 4490,
+              "product": "Larkspur RemoteDesk",
+              "version": "5.1",
+              "cli": {
+                "protocol": "tcp",
+                "service": "larkspur",
+                "banner": "Larkspur RemoteDesk 5.1 ready"
+              },
+              "weaknesses": [
+                {
+                  "id": "open_setting",
+                  "class": "misconfig",
+                  "severity": "medium",
+                  "summary": "A setting left open lets a visitor sign in.",
+                  "grants": {
+                    "session": {
+                      "account": "office_user",
+                      "access": "user"
+                    }
+                  }
+                },
+                {
+                  "id": "old_build",
+                  "class": "unpatched",
+                  "severity": "high",
+                  "summary": "The remote desk software is behind its published fixes.",
+                  "needs": {
+                    "session": "user"
+                  },
+                  "grants": {
+                    "session": {
+                      "account": "office_admin",
+                      "access": "admin"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "pc",
+          "id": "shop_port",
+          "name": "Shop wall port",
+          "sprite": "network_rack1",
+          "network": "shop_lan",
+          "position": {
+            "x": 8,
+            "y": 3
+          },
+          "takeable": false,
+          "networkJack": true,
+          "jackConfirm": "Plug the drop box into the shop port?",
+          "plantedSprite": "pi_cluster1",
+          "requiresItemHint": "A wall port marked Shop. Something small could be plugged in here.",
+          "observations": "A wall port marked Shop."
+        },
+        {
+          "type": "notes1",
+          "id": "shop_noticeboard",
+          "name": "Shop noticeboard",
+          "position": {
+            "x": 4,
+            "y": 6
+          },
+          "takeable": true,
+          "readable": true,
+          "revealsFacts": [
+            "clerk_cat"
+          ],
+          "text": "Noticeboard: Biscuit, the office cat, has been found asleep in the stock room again.",
+          "observations": "A noticeboard by the counter."
+        }
+      ],
+      "npcs": [
+        {
+          "id": "till_user",
+          "displayName": "Till operator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "staff",
+          "creds": {
+            "username": "tillop",
+            "password": "Counter-Till-2",
+            "accountKind": "local",
+            "localTo": [
+              "till_pc"
+            ]
+          }
+        },
+        {
+          "id": "till_admin",
+          "displayName": "Till administrator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "staff",
+          "creds": {
+            "username": "tilladm",
+            "password": "q7-Ledger-Till-90",
+            "admin": true,
+            "accountKind": "local",
+            "localTo": [
+              "till_pc"
+            ]
+          }
+        },
+        {
+          "id": "nas_user",
+          "displayName": "Storage box account",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "staff",
+          "creds": {
+            "username": "nasop",
+            "password": "Shelf-Box-14",
+            "accountKind": "local",
+            "localTo": [
+              "nas_pc"
+            ]
+          }
+        },
+        {
+          "id": "door_user",
+          "displayName": "Door panel account",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "staff",
+          "creds": {
+            "username": "doorop",
+            "password": "Latch-Door-22",
+            "accountKind": "local",
+            "localTo": [
+              "door_pc"
+            ]
+          }
+        },
+        {
+          "id": "web_user",
+          "displayName": "Web account",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "staff",
+          "creds": {
+            "username": "webshop",
+            "password": "Basket-Web-36",
+            "accountKind": "local",
+            "localTo": [
+              "web_pc"
+            ]
+          }
+        },
+        {
+          "id": "office_user",
+          "displayName": "Office PC account",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "staff",
+          "creds": {
+            "username": "pdunn",
+            "password": "Biscuit2019",
+            "accountKind": "local",
+            "localTo": [
+              "office_pc"
+            ]
+          }
+        },
+        {
+          "id": "office_admin",
+          "displayName": "Office administrator",
+          "npcType": "person",
+          "accountOnly": true,
+          "staff": false,
+          "role": "staff",
+          "creds": {
+            "username": "officeadm",
+            "password": "v3-Quill-Office-58",
+            "admin": true,
+            "accountKind": "local",
+            "localTo": [
+              "office_pc"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}
