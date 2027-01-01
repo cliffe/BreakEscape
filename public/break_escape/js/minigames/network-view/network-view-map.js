@@ -37,7 +37,7 @@ import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
 import { ofKind } from './attack-fit.js';
 import { allHeldTried } from './hail-mary.js';
 import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
-import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
+import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt, machineName } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -169,8 +169,9 @@ export function badgeOf(row, block, workedBy = null, view = null) {
  */
 export function mythosOffer(settings, view, row, seen, { workedBy = null, kindShown = null } = {}) {
     if (!settings || !row) return { offer: true, left: null };
-    if (row.session) return { offer: false, left: null };
     const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
+    // Held: offered only for a mistake the player has found there (mythos-step-up.js)
+    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null };
     if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
     // Waiting on a need: as nothing left, with the need for the tap's reply
     if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
@@ -183,6 +184,7 @@ const LEFT_KEYS = Object.freeze({ scan: 'leftScan', service: 'leftService', unte
 /** The line for what is left on a Compromised machine (mythosOffer's `left`), or ''. */
 export function offerLeftLine(left) {
     if (!left) return '';
+    if (left.stepUp) return fillLine('stepUp', { machine: left.stepUp });
     if (left.unknown) return LEFT_KEYS[left.unknown] ? fillLine(LEFT_KEYS[left.unknown], {}) : '';
     return fillLine(left.open === 1 ? 'leftOne' : 'leftMany', { count: left.open });
 }
@@ -605,7 +607,7 @@ export class MapRenderer extends PanelsRenderer {
         // A machine already taken is not offered; one Compromised with something left says what
         const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
         if (offer && !offer.offer) offered = false;
-        const owes = owesLooking(a, row.id, seen?.row || row);
+        const owes = owesLooking(a, row.id, seen?.row || row, seen?.view || this.view, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown });
         const paid = canStart(a.tokens, { looking: owes });
         // The figure is the question's own (runPrice), shown only when it is below the balance
         const price = offered && !running && seen ? runPrice(a, seen.view, seen.row, row.id, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
