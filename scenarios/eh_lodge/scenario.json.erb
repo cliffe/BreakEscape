@@ -5822,7 +5822,7 @@
           "position": { "x": 16.5, "y": 6.0 },
           "spriteSheet": "deep_one",
           "globalVarOnKO": "lodge_ko_dagon_add",
-          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
+          "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "chaseRange": 700, "roomTether": "follow", "followsBoss": "ded_l_manifest_stands", "attackDamage": <%= fb_add_damage %>, "attackCooldown": <%= fb_add_cooldown %>, "fightStyle": "slugger", "maxHP": 30, "chaseSpeed": <%= fb_crowd_speed %>, "leash": true, "aggroDistance": 320 } },
           "eventMappings": [
             { "eventPattern": "global_variable_changed:lodge_dreamer_down", "condition": "data.value === true", "cooldown": 0, "setVisible": false }
           ]
