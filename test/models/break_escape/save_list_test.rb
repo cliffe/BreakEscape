@@ -140,6 +140,26 @@ module BreakEscape
                                                   .time_text(Time.utc(2026, 1, 2))
     end
 
+    test 'with no scored task done, the line counts every finished task, or else the clues found' do
+      done = { 'status' => 'completed' }
+      line = lambda do |extra, scored = 0|
+        entry_for(make_game(state: started_state.merge(extra), done: scored, total: 13)).detail
+      end
+      tasks = ->(*rows) { { 'objectivesState' => { 'tasks' => rows.each_with_index.to_h { |r, i| ["t#{i}", r] } } } }
+      clues = ->(*ids) { { 'deduction' => { 'v' => 1, 'earned' => ids } } }
+
+      assert_equal '1 task done, played', line.call(tasks.call(done, { 'status' => 'active' }))
+      assert_equal '2 tasks done, played', line.call(tasks.call(done, done).merge(clues.call('a')))
+      assert_equal '1 clue found, played', line.call(clues.call('a'))
+      assert_equal '3 clues found, played', line.call(clues.call('a', 'b', 'c').merge(tasks.call({ 'progress' => 1 })))
+      assert_equal 'No tasks done yet, played', line.call(clues.call)
+      odd = { 'objectivesState' => { 'tasks' => ['x'] }, 'deduction' => { 'earned' => 'x' } }
+      assert_equal 'No tasks done yet, played', line.call(odd)
+      assert_equal 'No tasks done yet, played', line.call(tasks.call('completed', nil))
+      # a scored task done: the line is as it was
+      assert_equal '4 of 13 tasks done, played', line.call(tasks.call(done).merge(clues.call('a')), 4)
+    end
+
     test 'the count alone: own saves in this mission, no save read' do
       2.times { make_game(state: started_state) }
       make_game(player: break_escape_demo_users(:other_user), state: started_state)

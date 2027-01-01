@@ -68,6 +68,18 @@ test('a phone use at the post: no npc_left_post, stays at its post, distracted, 
     assert.ok(after.levels.social_media >= 95, 'socialUse default restores 60');
 });
 
+test('socialPhoneOnly: the phone even with an allowed own PC and a tablet; with no phone, neither', () => {
+    const objs = () => objects({ blocked: false, tablet: true });
+    const own = socialWorld({ objs: objs(), rec: jake({ socialPhoneOnly: true }) });
+    own.sys.registerAll();
+    assert.ok(stepUntil(own.sys, () => own.evs('npc_used_phone:jake').length > 0, 60000));
+    assert.equal(own.evs('npc_used:').length, 0);
+
+    const gone = socialWorld({ objs: objs(), rec: jake({ socialPhoneOnly: true, phone: false }) });
+    gone.sys.registerAll();
+    assert.equal(stepUntil(gone.sys, () => gone.evs('npc_used').length > 0, 60000), false);
+});
+
 test('the phone use lasts socialUse.useSeconds (default 20) and restores socialUse.restores', () => {
     const { sys, evs } = socialWorld({ rec: jake({ socialUse: { useSeconds: 8, restores: 30 } }) });
     sys.registerAll();

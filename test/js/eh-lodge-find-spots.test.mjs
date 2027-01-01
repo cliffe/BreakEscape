@@ -69,7 +69,8 @@ test('new files, contents and held items are with their holders, with preloaded 
         ['lodge_desk_signins', inside('lodge_foyer', 'front_desk_pc', 'lodge_desk_signins')],
         ['lockpick', inside('lodge_foyer', 'lodge_gwen_drawer', 'lockpick')],
         ['fingerprint_kit', inside('lodge_cloakroom', 'lodge_unclaimed_box', 'fingerprint_kit')],
-        ['lodge_travel_router', inside('lodge_cloakroom', 'lodge_unclaimed_box', 'lodge_travel_router')],
+        // The pocket access point replaced the travel router: every role can find one here
+        ['lodge_rogue_ap', inside('lodge_cloakroom', 'lodge_unclaimed_box', 'lodge_rogue_ap')],
         ['card_copier', inside('lodge_foyer', 'lodge_key_safe', 'card_copier')],
         ['lodge_kwame_keylogger', held('lodge_bar', 'ded_l_barman', 'lodge_kwame_keylogger')],
         ['lodge_spare_card_gwen', held('lodge_foyer', 'ded_l_steward', 'lodge_spare_card_gwen')]
@@ -84,7 +85,7 @@ test('new files, contents and held items are with their holders, with preloaded 
 // onePerType: the engine says "Already in inventory" and adds nothing when any item of that type is held.
 test('a tool the player already has is not handed out a second time', () => {
     const found = [...sc.rooms.lodge_foyer.objects, ...sc.rooms.lodge_cloakroom.objects].flatMap((o) => o.contents || []);
-    for (const id of ['lockpick', 'fingerprint_kit', 'card_copier']) {
+    for (const id of ['lockpick', 'fingerprint_kit', 'card_copier', 'lodge_rogue_ap']) {
         assert.ok(found.find((i) => i.id === id)?.onePerType === true, `${id}: only one of its type can be held`);
     }
 });

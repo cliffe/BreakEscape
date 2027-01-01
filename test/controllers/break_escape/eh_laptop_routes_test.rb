@@ -40,10 +40,6 @@ module BreakEscape
         finding.split('.')[2]
       end
 
-      def shut_global
-        "lap_#{pc_id}_shut"
-      end
-
       def host
         NetworkModel.hosts_on_all(data).find { |h| h[:id] == pc_id }
       end
@@ -267,6 +263,15 @@ module BreakEscape
       target.cards.find { |c| target.fitting?(c) } || flunk("#{target.finding}: no fitting card")
     end
 
+    # Two different wrong cards on the real finding, both refused.
+    def two_wrong_cards!(target, game, foothold)
+      wrong = target.cards.reject { |c| target.fitting?(c) }.first(2)
+      assert_equal 2, wrong.length, "#{target.finding}: two wrong cards"
+      wrong.each do |card|
+        assert_match(/\Awrong_/, use_card(game, foothold, target.finding, card)['reason'].to_s, target.finding)
+      end
+    end
+
     # The session the way a player gets one from the laptop.
     def open_session!(target, game)
       foothold = reach_findings!(target, game)
@@ -458,19 +463,21 @@ module BreakEscape
       end
     end
 
-    test '6 shut: the card answers fixed, the keyboard still signs in and still pays' do
+    test '6 two wrong cards leave it open: the right card still works, and so does the keyboard' do
       self.class.targets.each do |target|
-        # A headless PC has no other way in, so its weakness must never close.
-        next assert_not(target.weakness.key?('fixedIf'), "#{target.finding}: the only way in can close") if target.headless?
+        assert_not target.weakness.key?('fixedIf'), "#{target.finding}: the way in can close"
 
         game = new_game(target)
         foothold = reach_findings!(target, game)
         confirm!(game, foothold, target.finding)
-        set_global!(game, target.shut_global)
-        assert_equal 'fixed', use_card(game, foothold, target.finding, fitting_card(target))['reason'], target.finding
+        two_wrong_cards!(target, game, foothold)
+        assert_equal true, use_card(game, foothold, target.finding, fitting_card(target))['success'],
+                     "#{target.finding}: the right card after two wrong ones"
+        take!(target, game, foothold, 'after two wrong cards')
+        next if target.headless?
 
         keyboard_sign_in!(target, game)
-        take!(target, game, nil, 'when shut')
+        take!(target, game, nil, 'at the keyboard after two wrong cards')
         use_code!(target, game)
       end
     end
@@ -506,18 +513,17 @@ module BreakEscape
       end
     end
 
-    test '9 shut stays fixed when the game is loaded again' do
-      self.class.targets.reject(&:headless?).each do |target|
+    test '9 still open when the game is loaded again after two wrong cards' do
+      self.class.targets.each do |target|
         game = new_game(target)
         foothold = reach_findings!(target, game)
         confirm!(game, foothold, target.finding)
-        set_global!(game, target.shut_global)
-        assert_equal 'fixed', use_card(game, foothold, target.finding, fitting_card(target))['reason'], target.finding
+        two_wrong_cards!(target, game, foothold)
 
         game = Game.find(game.id)
         get scenario_game_url(game)
         assert_response :success
-        assert_equal 'fixed', use_card(game, foothold, target.finding, fitting_card(target))['reason'],
+        assert_equal true, use_card(game, foothold, target.finding, fitting_card(target))['success'],
                      "#{target.finding}: after reload"
       end
     end
