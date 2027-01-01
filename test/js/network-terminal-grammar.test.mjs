@@ -1232,6 +1232,7 @@ test('H1: the box at $ has whoami, pwd, ps and ip, agreeing with the address and
     const out = (line) => { const r = p(line, view, []); assert.equal(r.kind, 'message', line); return r.lines; };
     assert.deepEqual(out('whoami'), ['agent']);
     assert.deepEqual(out('pwd'), ['/home/agent']);
+    assert.deepEqual(out('whoami extra'), ["whoami: extra operand 'extra'", "Try 'whoami --help' for more information."]);
     const P = await import(pathToFileURL(join(dir, 'cli-gen/pivot.js')));
     const mac = P.arpNeighbours(view.hosts[0], view, null, []).find(n => n.address === own).mac;
     const a = out('ip a');

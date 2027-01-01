@@ -2265,6 +2265,9 @@ export function boxTool(name, args, { address = '', prefix = null, iface = 'eth0
             logins: [], session: { tty: 'pts/0', pid: 612 }
         }
     };
+    if (name === 'whoami' && args.length && !args[0].startsWith('-')) {
+        return { lines: [`whoami: extra operand '${args[0].slice(0, 20)}'`, "Try 'whoami --help' for more information."], notes: [] };
+    }
     const r = name === 'ip' ? ipAddr(c, args) : name === 'ps' ? ps(c, args)
         : R([o(name === 'whoami' ? BOX_USER : `/home/${BOX_USER}`)]);
     const rename = (t) => (iface === 'eth0' ? t : t.replace(/\beth0\b/g, iface));
