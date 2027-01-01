@@ -26,7 +26,7 @@ module BreakEscape
     def scenario(givers: nil, roles: true, assistant: true)
       maggie = { 'id' => 'maggie', 'displayName' => 'Maggie Lund', 'npcType' => 'person',
                  'itemsHeld' => [{ 'id' => 'maggie_pick', 'type' => 'lockpick', 'name' => 'Lock pick set' }] }
-      colm = { 'id' => 'colm', 'displayName' => 'Colm Byrne', 'npcType' => 'person',
+      colm = { 'id' => 'colm', 'displayName' => 'Colm Byrne', 'npcType' => 'person', 'rfidCard' => { 'card_id' => 'colm_card' },
                'itemsHeld' => [{ 'id' => 'colm_badge', 'type' => 'keycard', 'name' => 'Colm badge', 'card_id' => 'colm_card' }] }
       data = {
         'startRoom' => 'lobby',
@@ -319,13 +319,87 @@ module BreakEscape
 
     test 'the exception: a phone on a WiFi the player can already see names the room, even unvisited' do
       data = scenario(givers: [favour_giver])
-      data['networks'] = { 'staff' => { 'name' => 'Staff WiFi', 'wifi' => { 'ssid' => 'STAFF' } } }
-      data['rooms']['canteen']['network'] = 'staff'
-      seen = { 'unlockedRooms' => %w[lobby hall],
-               'footholds' => { 'wifi_staff' => { 'network' => 'staff', 'via' => 'wifi', 'source' => 'ap', 'seq' => 1 } } }
-      assert_includes line(game_for(data, state: seen), 'door', 'archive'), "their phone's on the WiFi in the Canteen."
+      cover_with_staff_wifi(data)
+      seen = staff_wifi_seen
+      text = line(game_for(data, state: seen), 'door', 'archive')
+      assert_includes text, "Maggie Lund offers one to anyone who does them a favour, and their phone's on the Staff WiFi."
+      refute_includes text, 'Canteen'
+      reached = seen.merge('unlockedRooms' => %w[lobby hall canteen])
+      assert_includes line(game_for(data, state: reached), 'door', 'archive'), "their phone's on the WiFi in the Canteen."
       assert_includes line(game_for(data, state: { 'unlockedRooms' => %w[lobby hall] }), 'door', 'archive'),
                       "they're in a room you haven't been into yet."
+      data['networks']['staff'].delete('name')
+      assert_includes line(game_for(data, state: seen), 'door', 'archive'), "they're in a room you haven't been into yet."
+    end
+
+    test 'an unnamed or knocked-out person in an unvisited room on a seen WiFi: the network, never the room' do
+      data = scenario(givers: [favour_giver])
+      cover_with_staff_wifi(data)
+      unmet = line(game_for(data, state: staff_wifi_seen.merge('encounteredNPCs' => [])), 'door', 'archive')
+      assert_includes unmet, "Someone whose phone's on the Staff WiFi would swap one for a favour."
+      ko = staff_wifi_seen.merge('room_states' => { 'canteen' => { 'npc_states' => { 'maggie' => { 'isKO' => true } } } })
+      out = line(game_for(data, state: ko), 'door', 'archive')
+      assert_includes out, "They're out cold, their phone's on the Staff WiFi, and what they carried is on the floor."
+      [unmet, out].each { |text| refute_includes text, 'Canteen' }
+    end
+
+    # One network with an access point in the hall (reached) and one in the canteen
+    def cover_with_staff_wifi(data)
+      data['networks'] = { 'staff' => { 'name' => 'Staff WiFi', 'wifi' => { 'ssid' => 'STAFF' } } }
+      data['rooms']['hall']['objects'] = [{ 'id' => 'hall_ap', 'type' => 'wifi_ap', 'name' => 'Access point', 'wifiAp' => true }]
+      %w[hall canteen].each { |room| data['rooms'][room]['network'] = 'staff' }
+    end
+
+    def staff_wifi_seen
+      { 'unlockedRooms' => %w[lobby hall],
+        'footholds' => { 'wifi_staff' => { 'network' => 'staff', 'via' => 'wifi', 'source' => 'ap', 'seq' => 1 } } }
+    end
+
+    # ------------------------------------------------------------------ behind the door asked about
+
+    def move_npc(data, npc_id, room_id)
+      npc = data['rooms']['canteen']['npcs'].find { |n| n['id'] == npc_id }
+      data['rooms']['canteen']['npcs'].delete(npc)
+      (data['rooms'][room_id]['npcs'] ||= []) << npc
+    end
+
+    test 'a holder behind the door is skipped' do
+      data = scenario(roles: false)
+      move_npc(data, 'maggie', 'archive')
+      assert_nothing(game_for(data), 'door', 'archive')
+    end
+
+    test 'a giver behind the door is skipped' do
+      data = scenario(givers: [favour_giver])
+      move_npc(data, 'maggie', 'archive')
+      assert_nothing(game_for(data), 'door', 'archive')
+    end
+
+    test 'a holder knocked out behind the door is skipped' do
+      ko = { 'room_states' => { 'archive' => { 'npc_states' => { 'maggie' => { 'isKO' => true } } } } }
+      assert_nothing(game_for(scenario(roles: false), state: ko), 'door', 'archive')
+    end
+
+    test 'a badge holder behind the door is not offered for cloning' do
+      data = scenario
+      move_npc(data, 'colm', 'office')
+      cloner = { 'inventory' => [{ 'id' => 'my_cloner', 'type' => 'rfid_cloner', 'name' => 'Cloner' }], 'playerRole' => 'thief' }
+      assert_nothing(game_for(data, state: cloner), 'door', 'office')
+    end
+
+    test 'a pick set in a room only reached through the door is not the route; the key further off is' do
+      data = scenario(roles: false)
+      data['rooms']['canteen']['npcs'] = []
+      data['rooms']['canteen']['connections']['north'] = 'annex'
+      data['rooms']['annex'] = { 'type' => 'room_office', 'name' => 'Annex', 'connections' => { 'south' => 'canteen' },
+                                 'objects' => [{ 'id' => 'spare_key', 'type' => 'key', 'name' => 'Archive key', 'key_id' => 'archive_key' }] }
+      data['rooms']['secret']['objects'] = [{ 'id' => 'kept_pick', 'type' => 'lockpick', 'name' => 'Lock pick set' }]
+      state = { 'currentRoom' => 'hall', 'unlockedRooms' => %w[lobby canteen hall annex] }
+      assert_equal 'Looked up this lock: five pins, no frills. Its key opens it. One is kept in the Annex.',
+                   line(game_for(data, state: state), 'door', 'archive')
+      # Standing in the room behind the door, only that room's own contents are behind it
+      inside = line(game_for(data, state: state.merge('currentRoom' => 'archive')), 'door', 'archive')
+      assert_includes inside, 'A lock pick set opens it.'
     end
 
     # ------------------------------------------------------------------ badge readers
@@ -354,13 +428,21 @@ module BreakEscape
       cloner = { 'inventory' => [{ 'id' => 'my_cloner', 'type' => 'rfid_cloner', 'name' => 'Cloner' }], 'playerRole' => 'thief' }
       data = scenario
       colm = data['rooms']['canteen']['npcs'].find { |n| n['id'] == 'colm' }
-      colm['itemsHeld'][0]['rfid_protocol'] = 'MIFARE_DESFire'
+      colm['rfidCard']['rfid_protocol'] = 'MIFARE_DESFire'
       assert_nothing(game_for(data, state: cloner), 'door', 'office')
       data['rooms']['office']['acceptsUIDOnly'] = true
       assert_equal "Badge reader. Your cloner can copy Colm Byrne's badge, and their phone's on the WiFi in the Canteen.",
                    line(game_for(data, state: cloner), 'door', 'office')
       colm['cloneable'] = false
       assert_nothing(game_for(data, state: cloner), 'door', 'office')
+    end
+
+    test 'a holder with a keycard only in itemsHeld is named, with no copy offered' do
+      data = scenario(roles: false)
+      data['rooms']['canteen']['npcs'].find { |n| n['id'] == 'colm' }.delete('rfidCard')
+      cloner = { 'inventory' => [{ 'id' => 'my_cloner', 'type' => 'rfid_cloner', 'name' => 'Cloner' }] }
+      assert_equal "Badge reader. A badge this reader accepts opens it. Colm Byrne carries one, and their phone's on the " \
+                   'WiFi in the Canteen.', line(game_for(data, state: cloner), 'door', 'office')
     end
 
     test 'a revoked badge counts for no badge route: not copied, not given, not kept' do

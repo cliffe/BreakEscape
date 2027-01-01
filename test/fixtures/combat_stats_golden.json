@@ -10960,6 +10960,26 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_hack_people": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "adeyemi",
+    "byrne",
+    "delgado",
+    "lund",
+    "petrov",
+    "shah"
+   ]
+  },
+  "test_mythos_hints": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "aroha",
+    "mateusz"
+   ]
   }
  }
 }
