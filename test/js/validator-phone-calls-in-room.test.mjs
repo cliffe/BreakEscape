@@ -45,7 +45,7 @@ Stores, hello.
 -> bye
 
 === bye ===
-Bye then. #end_call
+Bye then. #exit_conversation
 -> DONE
 `;
 
@@ -125,7 +125,7 @@ test('a global the call reads must be in globalVariables', { skip }, () => {
 
 test('once-only choices in a call knot warn, including in knots it leads to', { skip }, () => {
     fires(check(() => {}, INK.replace('+ [Never mind.]', '* [Never mind.]')), WARN, 'once-only');
-    const deeper = INK.replace('Bye then. #end_call', '* [Bye]\n    Bye then. #end_call');
+    const deeper = INK.replace('Bye then. #exit_conversation', '* [Bye]\n    Bye then. #exit_conversation');
     fires(check(() => {}, deeper), WARN, 'call knot "bye" has a once-only');
 });
 
@@ -154,6 +154,8 @@ Hello.
     -> call_code
 `;
     fires(check(s => { s.globalVariables = { x: false }; }, ink), WARN, 'no ending path');
+    // a tag the engine does not have ends nothing
+    fires(check(s => { s.globalVariables = { x: false }; }, ink.replace('Hello.', 'Hello. #end_call')), WARN, 'no ending path');
     // going back to the home knot, or DONE, is an end
     assert.deepEqual(check(() => {}, ink.replace('-> call_code', '-> start')), []);
     assert.deepEqual(check(() => {}, ink.replace('-> call_code', '-> DONE')), []);

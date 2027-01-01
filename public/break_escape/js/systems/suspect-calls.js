@@ -31,6 +31,15 @@ const RESULT_FOR = { free: 'ok', offscreen: 'ok', ko: 'noAnswer', gone: 'noAnswe
 /** contactId -> the moment handle this module started. In memory only. */
 const held = new Map();
 
+/** Our hold on this contact's person is still live. A moment can end by itself: drop that dead entry. */
+function ours(contactId) {
+    const handle = held.get(contactId);
+    if (!handle) return false;
+    if (window.npcPhoneMoment?.owns?.(handle) !== false) return true;
+    held.delete(contactId);
+    return false;
+}
+
 const record = (id) => window.npcManager?.getNPC?.(id) || null;
 const spriteOf = (npc) => npc?._sprite || npc?.sprite || null;
 
@@ -80,7 +89,7 @@ function judge(contactId) {
     if (!personId) return { result: 'ok', personId: null, why: null };
     let { state, why } = stateOf(personId);
     // Our own moment reads as 'busy'; that is the ringing itself, not a reason to fail
-    if (state === 'busy' && why === 'moment' && held.has(contactId)) state = 'free';
+    if (state === 'busy' && why === 'moment' && ours(contactId)) state = 'free';
     if (!BLIND.has(state) && seenBy(record(personId), window.player)) {
         return { result: 'seen', personId, why: 'seen' };
     }
@@ -111,7 +120,7 @@ function startMoment(contactId, personId, sound) {
 
 export function onRinging(contactId) {
     const personId = linked(contactId);
-    if (!personId || held.has(contactId)) return;
+    if (!personId || ours(contactId)) return;
     const { state } = stateOf(personId);
     if (state === 'free') startMoment(contactId, personId, 'phone_ringtone');
     // No hold: the phone rings beside someone out cold, and buzzes on someone busy
@@ -123,7 +132,7 @@ export function onConnected(contactId) {
     const personId = linked(contactId);
     if (!personId) return;
     // Picked up: the ringing stops and the hold stays
-    if (held.has(contactId)) { window.npcPhoneMoment?.answered?.(held.get(contactId)); return; }
+    if (ours(contactId)) { window.npcPhoneMoment?.answered?.(held.get(contactId)); return; }
     // Their room may have loaded since the ring started
     if (stateOf(personId).state === 'free') startMoment(contactId, personId, null);
 }

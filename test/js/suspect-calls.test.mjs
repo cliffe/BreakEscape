@@ -266,3 +266,16 @@ test('onConnected on a held person tells the moment they answered, and starts no
     assert.deepEqual(named('answered'), [['answered', 1]]);
     assert.equal(named('start').length, 1);
 });
+
+test('our moment ends by itself and someone else\'s read starts: check says busy', () => {
+    const api = setup();
+    let live = true;
+    window.npcPhoneMoment.owns = () => live;
+    api.onRinging('nadia_phone');
+    world.state = 'busy';
+    world.why = 'moment';
+    assert.equal(api.answersNow('nadia_phone').result, 'ok', 'our own ringing');
+    live = false;   // ended by itself; the read holding them now is another owner's
+    assert.equal(api.check('nadia_phone').result, 'busy');
+    assert.equal(api.answersNow('nadia_phone').result, 'busy');
+});

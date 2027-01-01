@@ -32,5 +32,5 @@ Nadia, second floor office.
     -> bye
 
 === bye ===
-#end_call
+#exit_conversation
 -> DONE

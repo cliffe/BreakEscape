@@ -18,5 +18,5 @@ Tom speaking.
     -> bye
 
 === bye ===
-#end_call
+#exit_conversation
 -> DONE

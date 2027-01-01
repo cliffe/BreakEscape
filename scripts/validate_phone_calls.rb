@@ -146,7 +146,7 @@ module ValidatePhoneCalls
       next unless named[start].is_a?(Array)
       next if reachable_knots(named, [start], home).any? { |k| ends_call?(named[k], home) }
 
-      warn.call("call knot \"#{start}\" has no ending path (#end_call, #exit_conversation or -> DONE)")
+      warn.call("call knot \"#{start}\" has no ending path (#exit_conversation or -> DONE)")
     end
 
     knots.each do |k|
@@ -202,7 +202,7 @@ module ValidatePhoneCalls
       node.each_with_index.any? do |n, i|
         next %w[end done].include?(n) || ends_call?(n, home) unless n == '#'
 
-        %w[^end_call ^exit_conversation].include?(node[i + 1].to_s.strip)
+        node[i + 1].to_s.strip == '^exit_conversation'
       end
     when Hash
       node.any? do |key, value|
