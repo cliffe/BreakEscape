@@ -66,6 +66,7 @@ VAR lodge_fav_menon_yes = false // the player agreed to hold the piece up at the
 VAR lodge_fav_menon_no = false // the player said no: no tool tonight, the hand-in stays
 VAR lodge_fav_menon_done = false // the photo was taken (scenario, at the rail, only before the hand-in)
 VAR lodge_fav_menon_tool = false // his tool was given (set on the give line)
+VAR lodge_fav_menon_forfeit = false // the piece went in with no photo: no tool, for good
 VAR menon_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR menon_gift_given = false // NPC-local: the flight case key's give has run (the hub catches up after an early close)
 
@@ -200,7 +201,8 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and not lodge_fav_menon_yes and not lodge_fav_menon_no} [About that photo at the rail. #kind:help] -> menon_fav_back
 + {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [I've found what you asked for. #kind:show] -> menon_relic_give
 + {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [Where should I look for it? #kind:ask] -> menon_where
-+ {not menon_done() and pq_ded_l_menon_handed and lodge_fav_menon_done and not lodge_fav_menon_tool} [Did you have something for me? #kind:ask] -> menon_fav_tool
++ {not menon_done() and not pq_finale and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and lodge_fav_menon_no and not lodge_fav_menon_yes} [About that job: I'll do it after all. #kind:help] -> menon_fav_yes
++ {not menon_done() and pq_ded_l_menon_handed and lodge_fav_menon_done and not lodge_fav_menon_tool and not lodge_fav_menon_forfeit} [Did you have something for me? #kind:ask] -> menon_fav_tool
 + {not menon_done() and not menon_mark_heard} [{tc_mark_ded_l_menon: I saw your forum post about the fake renewal page.|About something you found} #kind:show #needs:tc_mark_ded_l_menon #needs_reason:needs_mark] -> menon_mark
 + [I'll let you get on. #kind:leave]
     Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
@@ -391,6 +393,11 @@ Narrator: You go to hand it over. #quest:ded_l_menon
     ~ menon_gift_given = true
     #give_item:key:lodge_key_menon_case
 }
+// Handed in with no photo: the tool is gone for good (a scenario trigger sets this too, after an early close).
+{ pq_ded_l_menon_handed and not lodge_fav_menon_done:
+    ~ lodge_fav_menon_forfeit = true
+    #set_global:lodge_fav_menon_forfeit:true
+}
 // The tool first, the same for both roles, so closing on the thanks can't lose it (later calls then skip).
 { pq_ded_l_menon_handed:
     -> menon_fav_tool_line ->
@@ -447,15 +454,22 @@ Narrator: If Menon's one of them, you'll have shown it to the sea for them.
 
 === menon_fav_choices ===
 * [I'll hold it up for you. #kind:help]
-    ~ lodge_fav_menon_yes = true
-    -> fav_row_menon(pq_ded_l_menon_wants) ->
-    Ravi Menon: Legend. Send me the photo when you've got it. #set_global:lodge_fav_menon_yes:true
+    -> menon_fav_yes
 * [No, I'll pass on that. #kind:say]
     ~ lodge_fav_menon_no = true
+    -> fav_row_menon(pq_ded_l_menon_wants) ->
     Ravi Menon: No worries. I'd still love to see it, if it turns up. #set_global:lodge_fav_menon_no:true
 + [Let me think about it. #kind:say]
     Ravi Menon: Sure. I'm here all night.
 - -> hub.topics
+
+// Yes, at the offer or later from the hub after a no (until the piece is handed in).
+=== menon_fav_yes ===
+~ lodge_fav_menon_yes = true
+~ lodge_fav_menon_no = false
+-> fav_row_menon(pq_ded_l_menon_wants) ->
+Ravi Menon: Legend. You hold it up at the rail, and I'll take the photo. #set_global:lodge_fav_menon_yes:true #set_global:lodge_fav_menon_no:false
+-> hub.topics
 
 === menon_fav_back ===
 { not menon_fav_heard: -> menon_fav_offer }
@@ -465,7 +479,7 @@ Ravi Menon: Still up for holding it at the rail for me? Same deal.
 // The tool line (A: the card copier, B: the Con Artist's two blank cards). Only if the photo was taken before the
 // hand-in; once only. The give tags and the global sit on the one line, so an early close after it keeps the gift.
 === menon_fav_tool_line ===
-{ lodge_fav_menon_done and not lodge_fav_menon_tool:
+{ lodge_fav_menon_done and not lodge_fav_menon_tool and not lodge_fav_menon_forfeit:
     ~ lodge_fav_menon_tool = true
     { player_role == "con_artist":
         Ravi Menon: Two blank raffle cards, as promised. Enjoy them. #give_item:blank_card:lodge_blank_menon_a #give_item:blank_card:lodge_blank_menon_b #set_global:lodge_fav_menon_tool:true
