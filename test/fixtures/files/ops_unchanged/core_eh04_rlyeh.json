@@ -174,7 +174,8 @@
       "assistant": {
         "name": "Mythos",
         "tokensGlobal": "mythos_tokens",
-        "topUps": true
+        "topUps": true,
+        "people": true
       },
       "learnHint": "You can learn more attacks in the camp."
     },
@@ -298,8 +299,11 @@
         ],
         "startGlobals": {
           "r_role_technician": true,
-          "mythos_tokens": 6000
-        }
+          "mythos_tokens": 6400
+        },
+        "assistantUses": [
+          "machines"
+        ]
       },
       {
         "id": "con_artist",
@@ -328,8 +332,12 @@
         ],
         "startGlobals": {
           "r_role_con_artist": true,
-          "r_has_copier": true
-        }
+          "r_has_copier": true,
+          "mythos_tokens": 6400
+        },
+        "assistantUses": [
+          "people"
+        ]
       },
       {
         "id": "private_eye",
@@ -408,6 +416,22 @@
             "observations": "Web search.",
             "laptopApp": {
               "kind": "osint-browser"
+            }
+          },
+          {
+            "type": "notes",
+            "id": "app_mail",
+            "name": "Mail",
+            "takeable": false,
+            "observations": "Mail.",
+            "laptopApp": {
+              "kind": "mail"
+            },
+            "minigameData": {
+              "accountIds": [
+                "me"
+              ],
+              "defaultAccount": "me"
             }
           }
         ]
@@ -708,7 +732,22 @@
       "doom_threshold_ajar": false,
       "doom_threshold_opening": false,
       "doom_threshold_gaping": false,
-      "doom_threshold_rite": false
+      "doom_threshold_rite": false,
+      "se_intel_r_mail_solheim": false,
+      "se_intel_r_mail_brooks": false,
+      "se_intel_r_mail_bell": false,
+      "se_intel_r_mail_ito": false,
+      "se_intel_r_mail_karimi": false,
+      "phish_solheim_attempts": 0,
+      "phish_brooks_attempts": 0,
+      "phish_bell_attempts": 0,
+      "phish_ito_attempts": 0,
+      "phish_karimi_attempts": 0,
+      "r_mail_solheim_landed": false,
+      "r_mail_brooks_landed": false,
+      "r_mail_bell_landed": false,
+      "r_mail_ito_landed": false,
+      "r_mail_karimi_landed": false
     },
     "exportGlobals": [
       "rlyeh_grade",
@@ -752,27 +791,57 @@
         {
           "id": "solheim",
           "name": "Ingrid Solheim",
-          "role": "Helm"
+          "role": "Helm",
+          "kind": "cast",
+          "address": "i.solheim@theorme.example",
+          "forms": {
+            "first": "Ingrid",
+            "full": "Ingrid Solheim"
+          }
         },
         {
           "id": "brooks",
           "name": "Aaliyah Brooks",
-          "role": "Engineer"
+          "role": "Engineer",
+          "kind": "cast",
+          "address": "a.brooks@theorme.example",
+          "forms": {
+            "first": "Aaliyah",
+            "full": "Aaliyah Brooks"
+          }
         },
         {
           "id": "bell",
           "name": "Dr Marcus Bell",
-          "role": "Surveyor"
+          "role": "Surveyor",
+          "kind": "cast",
+          "address": "m.bell@theorme.example",
+          "forms": {
+            "first": "Marcus",
+            "full": "Marcus Bell"
+          }
         },
         {
           "id": "ito",
           "name": "Jun Ito",
-          "role": "Radio officer"
+          "role": "Radio officer",
+          "kind": "cast",
+          "address": "j.ito@theorme.example",
+          "forms": {
+            "first": "Jun",
+            "full": "Jun Ito"
+          }
         },
         {
           "id": "karimi",
           "name": "Hamid Karimi",
-          "role": "Lookout"
+          "role": "Lookout",
+          "kind": "cast",
+          "address": "h.karimi@theorme.example",
+          "forms": {
+            "first": "Hamid",
+            "full": "Hamid Karimi"
+          }
         },
         {
           "id": "captain",
@@ -782,17 +851,34 @@
         {
           "id": "kit",
           "name": "Kit Barlow",
-          "role": "Bosun"
+          "role": "Bosun",
+          "kind": "cast",
+          "address": "kit.barlow@theorme.example",
+          "forms": {
+            "first": "Kit",
+            "full": "Kit Barlow"
+          }
         },
         {
           "id": "pilar",
           "name": "Pilar Ocampo",
-          "role": "Skerry's bosun"
+          "role": "Skerry's bosun",
+          "kind": "outside",
+          "address": "p.ocampo@skerry.example",
+          "forms": {
+            "first": "Pilar",
+            "full": "Pilar Ocampo"
+          }
         },
         {
           "id": "clerk",
           "name": "Radio clerk",
-          "role": "Supply ship's radio"
+          "role": "Supply ship's radio",
+          "kind": "outside",
+          "address": "radio@supplyship.example",
+          "forms": {
+            "full": "Supply ship radio"
+          }
         }
       ],
       "intelFacts": {
@@ -1146,6 +1232,158 @@
           "subject": "karimi",
           "text": "Posted the ship's position on a public forum.",
           "source": "forum_position"
+        },
+        "r_mail_solheim": {
+          "subject": "solheim",
+          "source": "mail_solheim",
+          "text": "Ingrid keeps the watch log tidy, and the captain reads it herself.",
+          "provides": [
+            {
+              "type": "document",
+              "value": "watch_log",
+              "label": "the watch log",
+              "kind": "distinctive"
+            },
+            {
+              "type": "name",
+              "about": "recipient",
+              "value": "solheim_first",
+              "label": "Ingrid",
+              "kind": "generic"
+            }
+          ]
+        },
+        "r_mail_brooks": {
+          "subject": "brooks",
+          "source": "mail_brooks",
+          "text": "Aaliyah is waiting on Kit's email with the new spares list.",
+          "provides": [
+            {
+              "type": "name",
+              "about": "sender",
+              "value": "kit_full",
+              "label": "Kit Barlow",
+              "kind": "distinctive"
+            },
+            {
+              "type": "address",
+              "value": "kit_address",
+              "label": "kit.barlow@theorme.example",
+              "kind": "distinctive"
+            },
+            {
+              "type": "document",
+              "value": "spares_list",
+              "label": "the spares list",
+              "kind": "distinctive"
+            },
+            {
+              "type": "name",
+              "about": "recipient",
+              "value": "brooks_first",
+              "label": "Aaliyah",
+              "kind": "generic"
+            }
+          ]
+        },
+        "r_mail_bell": {
+          "subject": "bell",
+          "source": "mail_bell",
+          "text": "Marcus is waiting on Kit to email him the deck plan.",
+          "provides": [
+            {
+              "type": "name",
+              "about": "sender",
+              "value": "kit_full",
+              "label": "Kit Barlow",
+              "kind": "distinctive"
+            },
+            {
+              "type": "address",
+              "value": "kit_address",
+              "label": "kit.barlow@theorme.example",
+              "kind": "distinctive"
+            },
+            {
+              "type": "document",
+              "value": "deck_plan",
+              "label": "the deck plan",
+              "kind": "distinctive"
+            },
+            {
+              "type": "name",
+              "about": "recipient",
+              "value": "bell_first",
+              "label": "Marcus",
+              "kind": "generic"
+            }
+          ]
+        },
+        "r_mail_ito": {
+          "subject": "ito",
+          "source": "mail_ito",
+          "text": "Jun is waiting on the supply ship's radio clerk to email the new weather schedule.",
+          "provides": [
+            {
+              "type": "name",
+              "about": "sender",
+              "value": "clerk_full",
+              "label": "Supply ship radio",
+              "kind": "distinctive"
+            },
+            {
+              "type": "address",
+              "value": "clerk_address",
+              "label": "radio@supplyship.example",
+              "kind": "distinctive"
+            },
+            {
+              "type": "document",
+              "value": "weather_schedule",
+              "label": "the weather schedule",
+              "kind": "distinctive"
+            },
+            {
+              "type": "name",
+              "about": "recipient",
+              "value": "ito_first",
+              "label": "Jun",
+              "kind": "generic"
+            }
+          ]
+        },
+        "r_mail_karimi": {
+          "subject": "karimi",
+          "source": "mail_karimi",
+          "text": "Hamid is waiting on Pilar, on the Skerry, to send photos of the old figurehead.",
+          "provides": [
+            {
+              "type": "name",
+              "about": "sender",
+              "value": "pilar_full",
+              "label": "Pilar Ocampo",
+              "kind": "distinctive"
+            },
+            {
+              "type": "address",
+              "value": "pilar_address",
+              "label": "p.ocampo@skerry.example",
+              "kind": "distinctive"
+            },
+            {
+              "type": "document",
+              "value": "figurehead_photos",
+              "label": "the figurehead photos",
+              "kind": "distinctive"
+            },
+            {
+              "type": "name",
+              "about": "recipient",
+              "value": "karimi_first",
+              "label": "Hamid",
+              "kind": "generic"
+            }
+          ]
         }
       },
       "osint": {
@@ -1231,126 +1469,96 @@
             "id": "orme_crew",
             "name": "Orme crew pages",
             "url": "crew.theorme.example",
-            "type": "company-site",
-            "pages": [
+            "type": "social",
+            "profiles": [
               {
-                "id": "solheim",
-                "title": "Ingrid's crew page",
-                "path": "/ingrid",
-                "blocks": [
-                  {
-                    "id": "crew_solheim",
-                    "kind": "staff",
-                    "person": "solheim",
-                    "name": "Ingrid",
-                    "role": "Helm"
-                  },
-                  {
-                    "id": "bio_solheim",
-                    "text": "Officer of the watch. Keeps a careful log and a tidy bridge."
-                  },
+                "person": "solheim",
+                "npc": "solheim",
+                "handle": "crew.theorme.example/ingrid",
+                "bio": "Officer of the watch. Keeps a careful log and a tidy bridge.",
+                "posts": [
                   {
                     "id": "post_solheim",
-                    "kind": "post",
                     "text": "Latest post.",
                     "fact": "tc_solheim_interests_0",
                     "claimOnOpen": true
+                  },
+                  {
+                    "id": "mail_solheim",
+                    "text": "Tidied the watch log again. The captain reads it herself, every watch.",
+                    "fact": "r_mail_solheim"
                   }
                 ]
               },
               {
-                "id": "brooks",
-                "title": "Aaliyah's crew page",
-                "path": "/aaliyah",
-                "blocks": [
-                  {
-                    "id": "crew_brooks",
-                    "kind": "staff",
-                    "person": "brooks",
-                    "name": "Aaliyah",
-                    "role": "Engineer"
-                  },
-                  {
-                    "id": "bio_brooks",
-                    "text": "Ship's engineer. Happiest with her hands in an engine."
-                  },
+                "person": "brooks",
+                "npc": "brooks",
+                "handle": "crew.theorme.example/aaliyah",
+                "bio": "Ship's engineer. Happiest with her hands in an engine.",
+                "posts": [
                   {
                     "id": "post_brooks",
-                    "kind": "post",
                     "text": "Latest post.",
                     "fact": "tc_brooks_interests_0"
+                  },
+                  {
+                    "id": "mail_brooks",
+                    "text": "Kit says the new spares list comes by email tonight. If the fuel filter's not on it, I'm swimming home.",
+                    "fact": "r_mail_brooks"
                   }
                 ]
               },
               {
-                "id": "bell",
-                "title": "Marcus's crew page",
-                "path": "/marcus",
-                "blocks": [
-                  {
-                    "id": "crew_bell",
-                    "kind": "staff",
-                    "person": "bell",
-                    "name": "Marcus",
-                    "role": "Surveyor"
-                  },
-                  {
-                    "id": "bio_bell",
-                    "text": "Marine scientist, aboard for the seabed survey."
-                  },
+                "person": "bell",
+                "npc": "bell",
+                "handle": "crew.theorme.example/marcus",
+                "bio": "Marine scientist, aboard for the seabed survey.",
+                "posts": [
                   {
                     "id": "post_bell",
-                    "kind": "post",
                     "text": "Latest post.",
                     "fact": "tc_bell_interests_0"
+                  },
+                  {
+                    "id": "mail_bell",
+                    "text": "Kit promised to email me the deck plan, so I can finally find where the sonar cable runs.",
+                    "fact": "r_mail_bell"
                   }
                 ]
               },
               {
-                "id": "ito",
-                "title": "Jun's crew page",
-                "path": "/jun",
-                "blocks": [
-                  {
-                    "id": "crew_ito",
-                    "kind": "staff",
-                    "person": "ito",
-                    "name": "Jun",
-                    "role": "Radio officer"
-                  },
-                  {
-                    "id": "bio_ito",
-                    "text": "Radio officer. Looks after the radios and the bridge kit."
-                  },
+                "person": "ito",
+                "npc": "ito",
+                "handle": "crew.theorme.example/jun",
+                "bio": "Radio officer. Looks after the radios and the bridge kit.",
+                "posts": [
                   {
                     "id": "post_ito",
-                    "kind": "post",
                     "text": "Latest post.",
                     "fact": "tc_ito_interests_0"
+                  },
+                  {
+                    "id": "mail_ito",
+                    "text": "The supply ship's radio clerk is emailing the new weather schedule. Maybe now I'll stop ringing them.",
+                    "fact": "r_mail_ito"
                   }
                 ]
               },
               {
-                "id": "karimi",
-                "title": "Hamid's crew page",
-                "path": "/hamid",
-                "blocks": [
-                  {
-                    "id": "crew_karimi",
-                    "kind": "staff",
-                    "person": "karimi",
-                    "name": "Hamid",
-                    "role": "Lookout"
-                  },
-                  {
-                    "id": "bio_karimi",
-                    "text": "Deckhand and lookout. Carved the Skerry's figurehead."
-                  },
+                "person": "karimi",
+                "npc": "karimi",
+                "handle": "crew.theorme.example/hamid",
+                "bio": "Deckhand and lookout. Carved the Skerry's figurehead.",
+                "posts": [
                   {
                     "id": "post_karimi",
-                    "kind": "post",
                     "text": "Latest post.",
                     "fact": "tc_karimi_interests_0"
+                  },
+                  {
+                    "id": "mail_karimi",
+                    "text": "Pilar on the Skerry is sending photos of the old figurehead. First I'll have seen it since I carved it.",
+                    "fact": "r_mail_karimi"
                   }
                 ]
               }
@@ -1404,6 +1612,471 @@
                 ]
               }
             ]
+          }
+        ]
+      },
+      "templates": {
+        "from_named": {
+          "part": "from",
+          "text": "{sender_name} <{sender_address}>",
+          "slots": [
+            {
+              "id": "sender_name",
+              "label": "Name",
+              "type": "name",
+              "about": "sender"
+            },
+            {
+              "id": "sender_address",
+              "label": "Address",
+              "type": "address"
+            }
+          ]
+        },
+        "greet_generic": {
+          "part": "greeting",
+          "text": "Hi,",
+          "slots": []
+        },
+        "greet_named": {
+          "part": "greeting",
+          "text": "Hi {name},",
+          "slots": [
+            {
+              "id": "name",
+              "label": "Name",
+              "type": "name",
+              "about": "recipient"
+            }
+          ]
+        },
+        "pretext_doc": {
+          "part": "pretext",
+          "text": "Here is {document} as promised.",
+          "urgency": "low",
+          "slots": [
+            {
+              "id": "document",
+              "label": "Document",
+              "type": "document"
+            }
+          ]
+        },
+        "pretext_drill": {
+          "part": "pretext",
+          "text": "Just checking you saw the note about the muster drill.",
+          "urgency": "low",
+          "slots": []
+        },
+        "ask_click": {
+          "part": "ask",
+          "text": "Can you open it and check it?",
+          "urgency": "low",
+          "slots": []
+        }
+      },
+      "phishTargets": [
+        {
+          "id": "solheim",
+          "address": "i.solheim@theorme.example",
+          "displayName": "Ingrid Solheim",
+          "subjects": [
+            {
+              "id": "s_watch_log",
+              "text": "Watch log",
+              "topic": "bridge"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "bridge"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "watch_log"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "captain"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_generic",
+              "greet_named"
+            ],
+            "pretext": [
+              "pretext_doc",
+              "pretext_drill"
+            ],
+            "ask": [
+              "ask_click"
+            ]
+          },
+          "factorStrings": {
+            "senderTrust": {
+              "fail": "Ingrid: Anything about my log comes from the captain, to my face. Not by email."
+            },
+            "pretextRelevant": {
+              "fail": "Ingrid: My log is between me and the captain. She asks me in person."
+            }
+          },
+          "outcome": {
+            "setGlobal": {
+              "r_mail_solheim_landed": true
+            }
+          },
+          "replies": {}
+        },
+        {
+          "id": "brooks",
+          "address": "a.brooks@theorme.example",
+          "displayName": "Aaliyah Brooks",
+          "subjects": [
+            {
+              "id": "s_spares_list",
+              "text": "Spares list",
+              "topic": "engine"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "engine"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "spares_list"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "kit"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_generic",
+              "greet_named"
+            ],
+            "pretext": [
+              "pretext_doc",
+              "pretext_drill"
+            ],
+            "ask": [
+              "ask_click"
+            ]
+          },
+          "factorStrings": {
+            "senderTrust": {
+              "fail": "Aaliyah: I don't know who this is, so I'm not opening it."
+            },
+            "pretextRelevant": {
+              "fail": "Aaliyah: No idea what this is about. I've an engine to dry out."
+            }
+          },
+          "outcome": {
+            "setGlobal": {
+              "r_mail_brooks_landed": true
+            }
+          },
+          "replies": {
+            "landed": "Aaliyah: Filter's on it, cheers. If you want the lifejacket locker, the captain has the key. Not me."
+          }
+        },
+        {
+          "id": "bell",
+          "address": "m.bell@theorme.example",
+          "displayName": "Marcus Bell",
+          "subjects": [
+            {
+              "id": "s_deck_plan",
+              "text": "Deck plan",
+              "topic": "survey"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "survey"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "deck_plan"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "kit"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_generic",
+              "greet_named"
+            ],
+            "pretext": [
+              "pretext_doc",
+              "pretext_drill"
+            ],
+            "ask": [
+              "ask_click"
+            ]
+          },
+          "factorStrings": {
+            "senderTrust": {
+              "fail": "Marcus: I don't know you. I'm not opening a stranger's file out here."
+            },
+            "pretextRelevant": {
+              "fail": "Marcus: I don't know what this is about, so I'll leave it shut."
+            }
+          },
+          "outcome": {
+            "setGlobal": {
+              "r_mail_bell_landed": true
+            }
+          },
+          "replies": {
+            "landed": "Marcus: Found the cable run, thanks. Can I borrow your pick set some time? You said you lend it out."
+          }
+        },
+        {
+          "id": "ito",
+          "address": "j.ito@theorme.example",
+          "displayName": "Jun Ito",
+          "subjects": [
+            {
+              "id": "s_weather_schedule",
+              "text": "Weather schedule",
+              "topic": "radio"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "radio"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "weather_schedule"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "clerk"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_generic",
+              "greet_named"
+            ],
+            "pretext": [
+              "pretext_doc",
+              "pretext_drill"
+            ],
+            "ask": [
+              "ask_click"
+            ]
+          },
+          "factorStrings": {
+            "senderTrust": {
+              "fail": "Jun: Who is this? I don't open mail from people I don't know."
+            },
+            "pretextRelevant": {
+              "fail": "Jun: I wasn't expecting this. I'm leaving it alone."
+            }
+          },
+          "outcome": {
+            "setGlobal": {
+              "r_mail_ito_landed": true
+            }
+          },
+          "replies": {
+            "landed": "Jun: Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me."
+          }
+        },
+        {
+          "id": "karimi",
+          "address": "h.karimi@theorme.example",
+          "displayName": "Hamid Karimi",
+          "subjects": [
+            {
+              "id": "s_figurehead_photos",
+              "text": "Figurehead photos",
+              "topic": "skerry"
+            },
+            {
+              "id": "s_quick",
+              "text": "Quick one",
+              "topic": "general"
+            }
+          ],
+          "interests": {
+            "topics": [
+              "skerry"
+            ]
+          },
+          "primedFor": {
+            "distinctiveValues": [
+              "figurehead_photos"
+            ],
+            "minDistinct": 1,
+            "trusts": [
+              "pilar"
+            ]
+          },
+          "requiredFactors": [
+            "senderTrust",
+            "pretextRelevant"
+          ],
+          "templateSets": {
+            "from": [
+              "from_named"
+            ],
+            "greeting": [
+              "greet_generic",
+              "greet_named"
+            ],
+            "pretext": [
+              "pretext_doc",
+              "pretext_drill"
+            ],
+            "ask": [
+              "ask_click"
+            ]
+          },
+          "factorStrings": {
+            "senderTrust": {
+              "fail": "Hamid: I don't know this name, and I don't open things from strangers."
+            },
+            "pretextRelevant": {
+              "fail": "Hamid: I don't know what this is for. I've left it closed."
+            }
+          },
+          "outcome": {
+            "setGlobal": {
+              "r_mail_karimi_landed": true
+            }
+          },
+          "replies": {
+            "landed": "Hamid: That's her. Took me a winter. The kit bags in the brig are locked. You've the key ring for those, haven't you?"
+          }
+        }
+      ],
+      "mailClient": {
+        "mailboxes": [
+          {
+            "id": "me"
+          }
+        ],
+        "accounts": [
+          {
+            "id": "me",
+            "address": "relay@fieldkit.example",
+            "displayName": "Your relay",
+            "kind": "given",
+            "person": null,
+            "mailbox": "me",
+            "spoofsFrom": true
+          }
+        ],
+        "contacts": [
+          {
+            "id": "solheim",
+            "person": "solheim",
+            "name": "Ingrid Solheim",
+            "addresses": [
+              "i.solheim@theorme.example"
+            ],
+            "role": "Helm",
+            "targetId": "solheim"
+          },
+          {
+            "id": "brooks",
+            "person": "brooks",
+            "name": "Aaliyah Brooks",
+            "addresses": [
+              "a.brooks@theorme.example"
+            ],
+            "role": "Engineer",
+            "targetId": "brooks"
+          },
+          {
+            "id": "bell",
+            "person": "bell",
+            "name": "Marcus Bell",
+            "addresses": [
+              "m.bell@theorme.example"
+            ],
+            "role": "Surveyor",
+            "targetId": "bell"
+          },
+          {
+            "id": "ito",
+            "person": "ito",
+            "name": "Jun Ito",
+            "addresses": [
+              "j.ito@theorme.example"
+            ],
+            "role": "Radio officer",
+            "targetId": "ito"
+          },
+          {
+            "id": "karimi",
+            "person": "karimi",
+            "name": "Hamid Karimi",
+            "addresses": [
+              "h.karimi@theorme.example"
+            ],
+            "role": "Lookout",
+            "targetId": "karimi"
           }
         ]
       },
@@ -2715,7 +3388,7 @@
                 "noticeStyle": "paper",
                 "observations": "The watch login Ingrid wrote out for you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: davit87",
+                "text": "Bridge PC login: tideway70",
                 "giveRequires": {
                   "holding": "card_borrowed_authority"
                 }
@@ -2781,7 +3454,7 @@
             ],
             "creds": {
               "username": "bridge",
-              "password": "davit87"
+              "password": "tideway70"
             },
             "staff": false,
             "eventMappings": [
@@ -3134,7 +3807,7 @@
             "staff": false,
             "creds": {
               "username": "svc_keelson",
-              "password": "928b41b1a31aa004"
+              "password": "5cc79e59efddf731"
             }
           },
           {
@@ -3146,7 +3819,7 @@
             "staff": false,
             "creds": {
               "username": "svc_screenshare",
-              "password": "df51fdbf87bc2440"
+              "password": "8d30a242eca9cee4"
             }
           },
           {
@@ -4198,7 +4871,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: reef60",
+                "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: ballast36",
                 "observations": "The 08:40 email in the link mail."
               },
               {
@@ -4369,7 +5042,7 @@
             "locked": true,
             "observations": "Feed offline since the storm.",
             "lockType": "password",
-            "requires": "davit87",
+            "requires": "tideway70",
             "codeFoundIn": [
               "bridge_login_note",
               "incident_card",
@@ -5034,7 +5707,7 @@
                 "noticeStyle": "paper",
                 "observations": "The login the captain gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Bridge PC login: davit87"
+                "text": "Bridge PC login: tideway70"
               }
             ]
           }
@@ -5096,7 +5769,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Engine controller login: reef60",
+                "text": "Engine controller login: ballast36",
                 "observations": "The captain's job note."
               },
               {
@@ -5170,7 +5843,7 @@
                 "takeable": true,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Captain's safe: 0605\nBridge login: davit87\nWatch locker: 1926",
+                "text": "Captain's safe: 0605\nBridge login: tideway70\nWatch locker: 1926",
                 "observations": "A card from the incident locker."
               }
             ],
@@ -5407,7 +6080,7 @@
                       "r_ap_portal_signin": true
                     }
                   },
-                  "secret": "reef60"
+                  "secret": "ballast36"
                 },
                 "setGlobal": {
                   "r_ap_caught_brooks": true
@@ -5502,7 +6175,7 @@
                 "noticeStyle": "paper",
                 "observations": "The password Bell gave you.",
                 "withholdTextUntilGiven": true,
-                "text": "Survey laptop: hawser07"
+                "text": "Survey laptop: swell09"
               },
               {
                 "type": "notes",
@@ -5544,7 +6217,7 @@
             ],
             "creds": {
               "username": "marcus",
-              "password": "hawser07"
+              "password": "swell09"
             },
             "staff": false,
             "eventMappings": [
@@ -6422,7 +7095,7 @@
             "locked": true,
             "observations": "The engine controller. It runs on the engine login. It keeps a copy of the door log.",
             "lockType": "password",
-            "requires": "reef60",
+            "requires": "ballast36",
             "codeFoundIn": [
               "engine_mail",
               "job_note"
@@ -6814,7 +7487,7 @@
                 "takeable": false,
                 "readable": true,
                 "noticeStyle": "paper",
-                "text": "Survey laptop: hawser07",
+                "text": "Survey laptop: swell09",
                 "observations": "A luggage label tied to the strap."
               }
             ],
@@ -7026,8 +7699,8 @@
               2,
               14
             ],
-            "showPx": 36,
-            "tint": "#8fb8a4",
+            "showPx": 48,
+            "tint": "#b8dcc8",
             "alpha": 1,
             "fadeMs": 400,
             "sinkMs": 2800,
@@ -14751,7 +15424,7 @@
       "params": {
         "pc_id": "bridge_pc",
         "username": "bridge",
-        "password": "davit87",
+        "password": "tideway70",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -14770,7 +15443,7 @@
       "params": {
         "pc_id": "camera_recorder",
         "username": "svc_keelson",
-        "password": "928b41b1a31aa004",
+        "password": "5cc79e59efddf731",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -14789,7 +15462,7 @@
       "params": {
         "pc_id": "ito_tablet",
         "username": "svc_screenshare",
-        "password": "df51fdbf87bc2440",
+        "password": "8d30a242eca9cee4",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -14808,7 +15481,7 @@
       "params": {
         "pc_id": "bell_laptop",
         "username": "marcus",
-        "password": "hawser07",
+        "password": "swell09",
         "foothold": "wifi_ship_wifi"
       }
     },
@@ -20786,133 +21459,103 @@
                   "id": "orme_crew",
                   "url": "crew.theorme.example",
                   "name": "Orme crew pages",
-                  "type": "company-site",
-                  "pages": [
+                  "type": "social",
+                  "profiles": [
                     {
-                      "id": "solheim",
-                      "path": "/ingrid",
-                      "title": "Ingrid's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_solheim",
-                          "kind": "staff",
-                          "name": "Ingrid",
-                          "role": "Helm",
-                          "person": "solheim"
-                        },
-                        {
-                          "id": "bio_solheim",
-                          "text": "Officer of the watch. Keeps a careful log and a tidy bridge."
-                        },
+                      "bio": "Officer of the watch. Keeps a careful log and a tidy bridge.",
+                      "npc": "solheim",
+                      "posts": [
                         {
                           "id": "post_solheim",
                           "fact": "tc_solheim_interests_0",
-                          "kind": "post",
                           "text": "",
                           "claimOnOpen": true,
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_solheim",
+                          "fact": "r_mail_solheim",
+                          "text": "Tidied the watch log again. The captain reads it herself, every watch."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/ingrid",
+                      "person": "solheim"
                     },
                     {
-                      "id": "brooks",
-                      "path": "/aaliyah",
-                      "title": "Aaliyah's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_brooks",
-                          "kind": "staff",
-                          "name": "Aaliyah",
-                          "role": "Engineer",
-                          "person": "brooks"
-                        },
-                        {
-                          "id": "bio_brooks",
-                          "text": "Ship's engineer. Happiest with her hands in an engine."
-                        },
+                      "bio": "Ship's engineer. Happiest with her hands in an engine.",
+                      "npc": "brooks",
+                      "posts": [
                         {
                           "id": "post_brooks",
                           "fact": "tc_brooks_interests_0",
-                          "kind": "post",
                           "text": "",
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_brooks",
+                          "fact": "r_mail_brooks",
+                          "text": "Kit says the new spares list comes by email tonight. If the fuel filter's not on it, I'm swimming home."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/aaliyah",
+                      "person": "brooks"
                     },
                     {
-                      "id": "bell",
-                      "path": "/marcus",
-                      "title": "Marcus's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_bell",
-                          "kind": "staff",
-                          "name": "Marcus",
-                          "role": "Surveyor",
-                          "person": "bell"
-                        },
-                        {
-                          "id": "bio_bell",
-                          "text": "Marine scientist, aboard for the seabed survey."
-                        },
+                      "bio": "Marine scientist, aboard for the seabed survey.",
+                      "npc": "bell",
+                      "posts": [
                         {
                           "id": "post_bell",
                           "fact": "tc_bell_interests_0",
-                          "kind": "post",
                           "text": "",
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_bell",
+                          "fact": "r_mail_bell",
+                          "text": "Kit promised to email me the deck plan, so I can finally find where the sonar cable runs."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/marcus",
+                      "person": "bell"
                     },
                     {
-                      "id": "ito",
-                      "path": "/jun",
-                      "title": "Jun's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_ito",
-                          "kind": "staff",
-                          "name": "Jun",
-                          "role": "Radio officer",
-                          "person": "ito"
-                        },
-                        {
-                          "id": "bio_ito",
-                          "text": "Radio officer. Looks after the radios and the bridge kit."
-                        },
+                      "bio": "Radio officer. Looks after the radios and the bridge kit.",
+                      "npc": "ito",
+                      "posts": [
                         {
                           "id": "post_ito",
                           "fact": "tc_ito_interests_0",
-                          "kind": "post",
                           "text": "",
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_ito",
+                          "fact": "r_mail_ito",
+                          "text": "The supply ship's radio clerk is emailing the new weather schedule. Maybe now I'll stop ringing them."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/jun",
+                      "person": "ito"
                     },
                     {
-                      "id": "karimi",
-                      "path": "/hamid",
-                      "title": "Hamid's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_karimi",
-                          "kind": "staff",
-                          "name": "Hamid",
-                          "role": "Lookout",
-                          "person": "karimi"
-                        },
-                        {
-                          "id": "bio_karimi",
-                          "text": "Deckhand and lookout. Carved the Skerry's figurehead."
-                        },
+                      "bio": "Deckhand and lookout. Carved the Skerry's figurehead.",
+                      "npc": "karimi",
+                      "posts": [
                         {
                           "id": "post_karimi",
                           "fact": "tc_karimi_interests_0",
-                          "kind": "post",
                           "text": "",
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_karimi",
+                          "fact": "r_mail_karimi",
+                          "text": "Pilar on the Skerry is sending photos of the old figurehead. First I'll have seen it since I carved it."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/hamid",
+                      "person": "karimi"
                     }
                   ]
                 },
@@ -20970,40 +21613,70 @@
             "people": [
               {
                 "id": "solheim",
+                "kind": "cast",
                 "name": "Ingrid Solheim",
                 "role": "Helm",
+                "forms": {
+                  "full": "Ingrid Solheim",
+                  "first": "Ingrid"
+                },
+                "address": "i.solheim@theorme.example",
                 "face": {
                   "spriteSheet": "ingrid_solheim"
                 }
               },
               {
                 "id": "brooks",
+                "kind": "cast",
                 "name": "Aaliyah Brooks",
                 "role": "Engineer",
+                "forms": {
+                  "full": "Aaliyah Brooks",
+                  "first": "Aaliyah"
+                },
+                "address": "a.brooks@theorme.example",
                 "face": {
                   "spriteSheet": "farah_qureshi"
                 }
               },
               {
                 "id": "bell",
+                "kind": "cast",
                 "name": "Dr Marcus Bell",
                 "role": "Surveyor",
+                "forms": {
+                  "full": "Marcus Bell",
+                  "first": "Marcus"
+                },
+                "address": "m.bell@theorme.example",
                 "face": {
                   "spriteSheet": "marcus_bell"
                 }
               },
               {
                 "id": "ito",
+                "kind": "cast",
                 "name": "Jun Ito",
                 "role": "Radio officer",
+                "forms": {
+                  "full": "Jun Ito",
+                  "first": "Jun"
+                },
+                "address": "j.ito@theorme.example",
                 "face": {
                   "spriteSheet": "jun_ito"
                 }
               },
               {
                 "id": "karimi",
+                "kind": "cast",
                 "name": "Hamid Karimi",
                 "role": "Lookout",
+                "forms": {
+                  "full": "Hamid Karimi",
+                  "first": "Hamid"
+                },
+                "address": "h.karimi@theorme.example",
                 "face": {
                   "spriteSheet": "kemal_aydin"
                 }
@@ -21018,24 +21691,41 @@
               },
               {
                 "id": "kit",
+                "kind": "cast",
                 "name": "Kit Barlow",
                 "role": "Bosun",
+                "forms": {
+                  "full": "Kit Barlow",
+                  "first": "Kit"
+                },
+                "address": "kit.barlow@theorme.example",
                 "face": {
                   "spriteSheet": "kit_barlow"
                 }
               },
               {
                 "id": "pilar",
+                "kind": "outside",
                 "name": "Pilar Ocampo",
                 "role": "Skerry's bosun",
+                "forms": {
+                  "full": "Pilar Ocampo",
+                  "first": "Pilar"
+                },
+                "address": "p.ocampo@skerry.example",
                 "face": {
                   "spriteSheet": "pilar_ocampo"
                 }
               },
               {
                 "id": "clerk",
+                "kind": "outside",
                 "name": "Radio clerk",
                 "role": "Supply ship's radio",
+                "forms": {
+                  "full": "Supply ship radio"
+                },
+                "address": "radio@supplyship.example",
                 "face": {}
               }
             ],
@@ -21418,13 +22108,630 @@
               },
               "hearsayClaims": true
             },
+            "templates": {
+              "ask_click": {
+                "part": "ask",
+                "text": "Can you open it and check it?",
+                "slots": [],
+                "urgency": "low"
+              },
+              "from_named": {
+                "part": "from",
+                "text": "{sender_name} <{sender_address}>",
+                "slots": [
+                  {
+                    "id": "sender_name",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Name"
+                  },
+                  {
+                    "id": "sender_address",
+                    "type": "address",
+                    "label": "Address"
+                  }
+                ]
+              },
+              "greet_named": {
+                "part": "greeting",
+                "text": "Hi {name},",
+                "slots": [
+                  {
+                    "id": "name",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Name"
+                  }
+                ]
+              },
+              "pretext_doc": {
+                "part": "pretext",
+                "text": "Here is {document} as promised.",
+                "slots": [
+                  {
+                    "id": "document",
+                    "type": "document",
+                    "label": "Document"
+                  }
+                ],
+                "urgency": "low"
+              },
+              "greet_generic": {
+                "part": "greeting",
+                "text": "Hi,",
+                "slots": []
+              },
+              "pretext_drill": {
+                "part": "pretext",
+                "text": "Just checking you saw the note about the muster drill.",
+                "slots": [],
+                "urgency": "low"
+              }
+            },
             "intelFacts": {
+              "r_mail_ito": {
+                "text": "Jun is waiting on the supply ship's radio clerk to email the new weather schedule.",
+                "source": "mail_ito",
+                "subject": "ito",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Supply ship radio",
+                    "value": "clerk_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "radio@supplyship.example",
+                    "value": "clerk_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the weather schedule",
+                    "value": "weather_schedule"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Jun",
+                    "value": "ito_first"
+                  }
+                ]
+              },
+              "r_mail_bell": {
+                "text": "Marcus is waiting on Kit to email him the deck plan.",
+                "source": "mail_bell",
+                "subject": "bell",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Kit Barlow",
+                    "value": "kit_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "kit.barlow@theorme.example",
+                    "value": "kit_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the deck plan",
+                    "value": "deck_plan"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Marcus",
+                    "value": "bell_first"
+                  }
+                ]
+              },
               "r_karimi_mark": {
                 "text": "Posted the ship's position on a public forum.",
                 "source": "forum_position",
                 "subject": "karimi"
+              },
+              "r_mail_brooks": {
+                "text": "Aaliyah is waiting on Kit's email with the new spares list.",
+                "source": "mail_brooks",
+                "subject": "brooks",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Kit Barlow",
+                    "value": "kit_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "kit.barlow@theorme.example",
+                    "value": "kit_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the spares list",
+                    "value": "spares_list"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Aaliyah",
+                    "value": "brooks_first"
+                  }
+                ]
+              },
+              "r_mail_karimi": {
+                "text": "Hamid is waiting on Pilar, on the Skerry, to send photos of the old figurehead.",
+                "source": "mail_karimi",
+                "subject": "karimi",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Pilar Ocampo",
+                    "value": "pilar_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "p.ocampo@skerry.example",
+                    "value": "pilar_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the figurehead photos",
+                    "value": "figurehead_photos"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Hamid",
+                    "value": "karimi_first"
+                  }
+                ]
+              },
+              "r_mail_solheim": {
+                "text": "Ingrid keeps the watch log tidy, and the captain reads it herself.",
+                "source": "mail_solheim",
+                "subject": "solheim",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the watch log",
+                    "value": "watch_log"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Ingrid",
+                    "value": "solheim_first"
+                  }
+                ]
               }
-            }
+            },
+            "mailClient": {
+              "accounts": [
+                {
+                  "id": "me",
+                  "kind": "given",
+                  "person": null,
+                  "address": "relay@fieldkit.example",
+                  "mailbox": "me",
+                  "spoofsFrom": true,
+                  "displayName": "Your relay"
+                }
+              ],
+              "contacts": [
+                {
+                  "id": "solheim",
+                  "name": "Ingrid Solheim",
+                  "role": "Helm",
+                  "person": "solheim",
+                  "targetId": "solheim",
+                  "addresses": [
+                    "i.solheim@theorme.example"
+                  ]
+                },
+                {
+                  "id": "brooks",
+                  "name": "Aaliyah Brooks",
+                  "role": "Engineer",
+                  "person": "brooks",
+                  "targetId": "brooks",
+                  "addresses": [
+                    "a.brooks@theorme.example"
+                  ]
+                },
+                {
+                  "id": "bell",
+                  "name": "Marcus Bell",
+                  "role": "Surveyor",
+                  "person": "bell",
+                  "targetId": "bell",
+                  "addresses": [
+                    "m.bell@theorme.example"
+                  ]
+                },
+                {
+                  "id": "ito",
+                  "name": "Jun Ito",
+                  "role": "Radio officer",
+                  "person": "ito",
+                  "targetId": "ito",
+                  "addresses": [
+                    "j.ito@theorme.example"
+                  ]
+                },
+                {
+                  "id": "karimi",
+                  "name": "Hamid Karimi",
+                  "role": "Lookout",
+                  "person": "karimi",
+                  "targetId": "karimi",
+                  "addresses": [
+                    "h.karimi@theorme.example"
+                  ]
+                }
+              ],
+              "mailboxes": [
+                {
+                  "id": "me"
+                }
+              ]
+            },
+            "phishTargets": [
+              {
+                "id": "solheim",
+                "address": "i.solheim@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_solheim_landed": true
+                  }
+                },
+                "replies": {},
+                "subjects": [
+                  {
+                    "id": "s_watch_log",
+                    "text": "Watch log",
+                    "topic": "bridge"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "bridge"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "captain"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "watch_log"
+                  ]
+                },
+                "displayName": "Ingrid Solheim",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Ingrid: Anything about my log comes from the captain, to my face. Not by email."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Ingrid: My log is between me and the captain. She asks me in person."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "brooks",
+                "address": "a.brooks@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_brooks_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Aaliyah: Filter's on it, cheers. If you want the lifejacket locker, the captain has the key. Not me."
+                },
+                "subjects": [
+                  {
+                    "id": "s_spares_list",
+                    "text": "Spares list",
+                    "topic": "engine"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "engine"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "kit"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "spares_list"
+                  ]
+                },
+                "displayName": "Aaliyah Brooks",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Aaliyah: I don't know who this is, so I'm not opening it."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Aaliyah: No idea what this is about. I've an engine to dry out."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "bell",
+                "address": "m.bell@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_bell_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Marcus: Found the cable run, thanks. Can I borrow your pick set some time? You said you lend it out."
+                },
+                "subjects": [
+                  {
+                    "id": "s_deck_plan",
+                    "text": "Deck plan",
+                    "topic": "survey"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "survey"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "kit"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "deck_plan"
+                  ]
+                },
+                "displayName": "Marcus Bell",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Marcus: I don't know you. I'm not opening a stranger's file out here."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Marcus: I don't know what this is about, so I'll leave it shut."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "ito",
+                "address": "j.ito@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_ito_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Jun: Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me."
+                },
+                "subjects": [
+                  {
+                    "id": "s_weather_schedule",
+                    "text": "Weather schedule",
+                    "topic": "radio"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "radio"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "clerk"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "weather_schedule"
+                  ]
+                },
+                "displayName": "Jun Ito",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Jun: Who is this? I don't open mail from people I don't know."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Jun: I wasn't expecting this. I'm leaving it alone."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "karimi",
+                "address": "h.karimi@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_karimi_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Hamid: That's her. Took me a winter. The kit bags in the brig are locked. You've the key ring for those, haven't you?"
+                },
+                "subjects": [
+                  {
+                    "id": "s_figurehead_photos",
+                    "text": "Figurehead photos",
+                    "topic": "skerry"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "skerry"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "pilar"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "figurehead_photos"
+                  ]
+                },
+                "displayName": "Hamid Karimi",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Hamid: I don't know this name, and I don't open things from strangers."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Hamid: I don't know what this is for. I've left it closed."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              }
+            ]
           },
           "timers": [
             {
@@ -22314,6 +23621,7 @@
           "networkView": {
             "assistant": {
               "name": "Mythos",
+              "people": true,
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
@@ -22629,6 +23937,7 @@
             "pq_solheim_helped": false,
             "r_ap_engine_quiet": false,
             "r_ap_seen_solheim": false,
+            "r_mail_ito_landed": false,
             "r_recorder_docked": false,
             "r_role_con_artist": false,
             "r_role_technician": false,
@@ -22643,6 +23952,7 @@
             "solheim_doing_yes": false,
             "needs_hold_captain": true,
             "needs_hold_solheim": true,
+            "phish_ito_attempts": 0,
             "pilar_asked_locker": false,
             "pq_brooks_revealed": false,
             "pq_karimi_revealed": false,
@@ -22651,6 +23961,7 @@
             "r_ap_caught_brooks": false,
             "r_ap_portal_signin": false,
             "r_bridge_pc_bugged": false,
+            "r_mail_bell_landed": false,
             "r_role_private_eye": false,
             "se_intel_solheim_c": false,
             "se_intel_solheim_e": false,
@@ -22660,22 +23971,34 @@
             "doom_threshold_ajar": false,
             "doom_threshold_rite": false,
             "lap_recorder_warned": false,
+            "phish_bell_attempts": 0,
             "pq_solheim_revealed": false,
             "se_intel_r_ito_mark": false,
+            "se_intel_r_mail_ito": false,
             "r_bridge_pc_captured": false,
+            "r_mail_brooks_landed": false,
+            "r_mail_karimi_landed": false,
             "se_intel_r_bell_mark": false,
+            "se_intel_r_mail_bell": false,
             "deduction_outcome_ito": "",
             "deduction_verdict_ito": "",
             "doom_threshold_gaping": false,
             "lap_ito_tablet_warned": false,
+            "phish_brooks_attempts": 0,
+            "phish_karimi_attempts": 0,
             "r_handler_first_wrong": false,
+            "r_mail_solheim_landed": false,
             "deduction_outcome_bell": "",
             "deduction_verdict_bell": "",
             "doom_threshold_opening": false,
             "lap_bell_laptop_warned": false,
+            "phish_solheim_attempts": 0,
             "se_intel_r_brooks_mark": false,
             "se_intel_r_karimi_mark": false,
+            "se_intel_r_mail_brooks": false,
+            "se_intel_r_mail_karimi": false,
             "deduction_decidable_ito": false,
+            "se_intel_r_mail_solheim": false,
             "se_intel_r_solheim_mark": false,
             "deduction_decidable_bell": false,
             "deduction_outcome_brooks": "",
@@ -22962,6 +24285,22 @@
                     "kind": "osint-browser"
                   },
                   "observations": "Web search."
+                },
+                {
+                  "id": "app_mail",
+                  "name": "Mail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "mail"
+                  },
+                  "minigameData": {
+                    "accountIds": [
+                      "me"
+                    ],
+                    "defaultAccount": "me"
+                  },
+                  "observations": "Mail."
                 }
               ],
               "takeable": true,
@@ -27337,13 +28676,13 @@
               "global": "karimi_lamp_away",
               "arrival": false,
               "glimpse": {
-                "tint": "#8fb8a4",
+                "tint": "#b8dcc8",
                 "alpha": 1,
                 "edgeY": 11.5,
                 "frame": "breathing-idle_north_frame_000",
                 "fadeMs": 400,
                 "ripple": true,
-                "showPx": 36,
+                "showPx": 48,
                 "sinkMs": 2800,
                 "xRange": [
                   2,
@@ -33473,6 +34812,22 @@
                     "kind": "osint-browser"
                   },
                   "observations": "Web search."
+                },
+                {
+                  "id": "app_mail",
+                  "name": "Mail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "mail"
+                  },
+                  "minigameData": {
+                    "accountIds": [
+                      "me"
+                    ],
+                    "defaultAccount": "me"
+                  },
+                  "observations": "Mail."
                 }
               ],
               "takeable": true,
@@ -33660,7 +35015,7 @@
             {
               "id": "engine_mail",
               "name": "The 08:40 email",
-              "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: reef60",
+              "text": "08:40, from the charter firm: Engine alarm check today. Shared engine login: ballast36",
               "type": "notes",
               "readable": true,
               "takeable": false,
@@ -39820,133 +41175,103 @@
                   "id": "orme_crew",
                   "url": "crew.theorme.example",
                   "name": "Orme crew pages",
-                  "type": "company-site",
-                  "pages": [
+                  "type": "social",
+                  "profiles": [
                     {
-                      "id": "solheim",
-                      "path": "/ingrid",
-                      "title": "Ingrid's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_solheim",
-                          "kind": "staff",
-                          "name": "Ingrid",
-                          "role": "Helm",
-                          "person": "solheim"
-                        },
-                        {
-                          "id": "bio_solheim",
-                          "text": "Officer of the watch. Keeps a careful log and a tidy bridge."
-                        },
+                      "bio": "Officer of the watch. Keeps a careful log and a tidy bridge.",
+                      "npc": "solheim",
+                      "posts": [
                         {
                           "id": "post_solheim",
                           "fact": "tc_solheim_interests_0",
-                          "kind": "post",
                           "text": "",
                           "claimOnOpen": true,
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_solheim",
+                          "fact": "r_mail_solheim",
+                          "text": "Tidied the watch log again. The captain reads it herself, every watch."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/ingrid",
+                      "person": "solheim"
                     },
                     {
-                      "id": "brooks",
-                      "path": "/aaliyah",
-                      "title": "Aaliyah's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_brooks",
-                          "kind": "staff",
-                          "name": "Aaliyah",
-                          "role": "Engineer",
-                          "person": "brooks"
-                        },
-                        {
-                          "id": "bio_brooks",
-                          "text": "Ship's engineer. Happiest with her hands in an engine."
-                        },
+                      "bio": "Ship's engineer. Happiest with her hands in an engine.",
+                      "npc": "brooks",
+                      "posts": [
                         {
                           "id": "post_brooks",
                           "fact": "tc_brooks_interests_0",
-                          "kind": "post",
                           "text": "",
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_brooks",
+                          "fact": "r_mail_brooks",
+                          "text": "Kit says the new spares list comes by email tonight. If the fuel filter's not on it, I'm swimming home."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/aaliyah",
+                      "person": "brooks"
                     },
                     {
-                      "id": "bell",
-                      "path": "/marcus",
-                      "title": "Marcus's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_bell",
-                          "kind": "staff",
-                          "name": "Marcus",
-                          "role": "Surveyor",
-                          "person": "bell"
-                        },
-                        {
-                          "id": "bio_bell",
-                          "text": "Marine scientist, aboard for the seabed survey."
-                        },
+                      "bio": "Marine scientist, aboard for the seabed survey.",
+                      "npc": "bell",
+                      "posts": [
                         {
                           "id": "post_bell",
                           "fact": "tc_bell_interests_0",
-                          "kind": "post",
                           "text": "",
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_bell",
+                          "fact": "r_mail_bell",
+                          "text": "Kit promised to email me the deck plan, so I can finally find where the sonar cable runs."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/marcus",
+                      "person": "bell"
                     },
                     {
-                      "id": "ito",
-                      "path": "/jun",
-                      "title": "Jun's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_ito",
-                          "kind": "staff",
-                          "name": "Jun",
-                          "role": "Radio officer",
-                          "person": "ito"
-                        },
-                        {
-                          "id": "bio_ito",
-                          "text": "Radio officer. Looks after the radios and the bridge kit."
-                        },
+                      "bio": "Radio officer. Looks after the radios and the bridge kit.",
+                      "npc": "ito",
+                      "posts": [
                         {
                           "id": "post_ito",
                           "fact": "tc_ito_interests_0",
-                          "kind": "post",
                           "text": "",
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_ito",
+                          "fact": "r_mail_ito",
+                          "text": "The supply ship's radio clerk is emailing the new weather schedule. Maybe now I'll stop ringing them."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/jun",
+                      "person": "ito"
                     },
                     {
-                      "id": "karimi",
-                      "path": "/hamid",
-                      "title": "Hamid's crew page",
-                      "blocks": [
-                        {
-                          "id": "crew_karimi",
-                          "kind": "staff",
-                          "name": "Hamid",
-                          "role": "Lookout",
-                          "person": "karimi"
-                        },
-                        {
-                          "id": "bio_karimi",
-                          "text": "Deckhand and lookout. Carved the Skerry's figurehead."
-                        },
+                      "bio": "Deckhand and lookout. Carved the Skerry's figurehead.",
+                      "npc": "karimi",
+                      "posts": [
                         {
                           "id": "post_karimi",
                           "fact": "tc_karimi_interests_0",
-                          "kind": "post",
                           "text": "",
                           "dealtText": true
+                        },
+                        {
+                          "id": "mail_karimi",
+                          "fact": "r_mail_karimi",
+                          "text": "Pilar on the Skerry is sending photos of the old figurehead. First I'll have seen it since I carved it."
                         }
-                      ]
+                      ],
+                      "handle": "crew.theorme.example/hamid",
+                      "person": "karimi"
                     }
                   ]
                 },
@@ -40004,40 +41329,70 @@
             "people": [
               {
                 "id": "solheim",
+                "kind": "cast",
                 "name": "Ingrid Solheim",
                 "role": "Helm",
+                "forms": {
+                  "full": "Ingrid Solheim",
+                  "first": "Ingrid"
+                },
+                "address": "i.solheim@theorme.example",
                 "face": {
                   "spriteSheet": "ingrid_solheim"
                 }
               },
               {
                 "id": "brooks",
+                "kind": "cast",
                 "name": "Aaliyah Brooks",
                 "role": "Engineer",
+                "forms": {
+                  "full": "Aaliyah Brooks",
+                  "first": "Aaliyah"
+                },
+                "address": "a.brooks@theorme.example",
                 "face": {
                   "spriteSheet": "farah_qureshi"
                 }
               },
               {
                 "id": "bell",
+                "kind": "cast",
                 "name": "Dr Marcus Bell",
                 "role": "Surveyor",
+                "forms": {
+                  "full": "Marcus Bell",
+                  "first": "Marcus"
+                },
+                "address": "m.bell@theorme.example",
                 "face": {
                   "spriteSheet": "marcus_bell"
                 }
               },
               {
                 "id": "ito",
+                "kind": "cast",
                 "name": "Jun Ito",
                 "role": "Radio officer",
+                "forms": {
+                  "full": "Jun Ito",
+                  "first": "Jun"
+                },
+                "address": "j.ito@theorme.example",
                 "face": {
                   "spriteSheet": "jun_ito"
                 }
               },
               {
                 "id": "karimi",
+                "kind": "cast",
                 "name": "Hamid Karimi",
                 "role": "Lookout",
+                "forms": {
+                  "full": "Hamid Karimi",
+                  "first": "Hamid"
+                },
+                "address": "h.karimi@theorme.example",
                 "face": {
                   "spriteSheet": "kemal_aydin"
                 }
@@ -40052,24 +41407,41 @@
               },
               {
                 "id": "kit",
+                "kind": "cast",
                 "name": "Kit Barlow",
                 "role": "Bosun",
+                "forms": {
+                  "full": "Kit Barlow",
+                  "first": "Kit"
+                },
+                "address": "kit.barlow@theorme.example",
                 "face": {
                   "spriteSheet": "kit_barlow"
                 }
               },
               {
                 "id": "pilar",
+                "kind": "outside",
                 "name": "Pilar Ocampo",
                 "role": "Skerry's bosun",
+                "forms": {
+                  "full": "Pilar Ocampo",
+                  "first": "Pilar"
+                },
+                "address": "p.ocampo@skerry.example",
                 "face": {
                   "spriteSheet": "pilar_ocampo"
                 }
               },
               {
                 "id": "clerk",
+                "kind": "outside",
                 "name": "Radio clerk",
                 "role": "Supply ship's radio",
+                "forms": {
+                  "full": "Supply ship radio"
+                },
+                "address": "radio@supplyship.example",
                 "face": {}
               }
             ],
@@ -40452,13 +41824,630 @@
               },
               "hearsayClaims": true
             },
+            "templates": {
+              "ask_click": {
+                "part": "ask",
+                "text": "Can you open it and check it?",
+                "slots": [],
+                "urgency": "low"
+              },
+              "from_named": {
+                "part": "from",
+                "text": "{sender_name} <{sender_address}>",
+                "slots": [
+                  {
+                    "id": "sender_name",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Name"
+                  },
+                  {
+                    "id": "sender_address",
+                    "type": "address",
+                    "label": "Address"
+                  }
+                ]
+              },
+              "greet_named": {
+                "part": "greeting",
+                "text": "Hi {name},",
+                "slots": [
+                  {
+                    "id": "name",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Name"
+                  }
+                ]
+              },
+              "pretext_doc": {
+                "part": "pretext",
+                "text": "Here is {document} as promised.",
+                "slots": [
+                  {
+                    "id": "document",
+                    "type": "document",
+                    "label": "Document"
+                  }
+                ],
+                "urgency": "low"
+              },
+              "greet_generic": {
+                "part": "greeting",
+                "text": "Hi,",
+                "slots": []
+              },
+              "pretext_drill": {
+                "part": "pretext",
+                "text": "Just checking you saw the note about the muster drill.",
+                "slots": [],
+                "urgency": "low"
+              }
+            },
             "intelFacts": {
+              "r_mail_ito": {
+                "text": "Jun is waiting on the supply ship's radio clerk to email the new weather schedule.",
+                "source": "mail_ito",
+                "subject": "ito",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Supply ship radio",
+                    "value": "clerk_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "radio@supplyship.example",
+                    "value": "clerk_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the weather schedule",
+                    "value": "weather_schedule"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Jun",
+                    "value": "ito_first"
+                  }
+                ]
+              },
+              "r_mail_bell": {
+                "text": "Marcus is waiting on Kit to email him the deck plan.",
+                "source": "mail_bell",
+                "subject": "bell",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Kit Barlow",
+                    "value": "kit_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "kit.barlow@theorme.example",
+                    "value": "kit_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the deck plan",
+                    "value": "deck_plan"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Marcus",
+                    "value": "bell_first"
+                  }
+                ]
+              },
               "r_karimi_mark": {
                 "text": "Posted the ship's position on a public forum.",
                 "source": "forum_position",
                 "subject": "karimi"
+              },
+              "r_mail_brooks": {
+                "text": "Aaliyah is waiting on Kit's email with the new spares list.",
+                "source": "mail_brooks",
+                "subject": "brooks",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Kit Barlow",
+                    "value": "kit_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "kit.barlow@theorme.example",
+                    "value": "kit_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the spares list",
+                    "value": "spares_list"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Aaliyah",
+                    "value": "brooks_first"
+                  }
+                ]
+              },
+              "r_mail_karimi": {
+                "text": "Hamid is waiting on Pilar, on the Skerry, to send photos of the old figurehead.",
+                "source": "mail_karimi",
+                "subject": "karimi",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "name",
+                    "about": "sender",
+                    "label": "Pilar Ocampo",
+                    "value": "pilar_full"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "address",
+                    "label": "p.ocampo@skerry.example",
+                    "value": "pilar_address"
+                  },
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the figurehead photos",
+                    "value": "figurehead_photos"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Hamid",
+                    "value": "karimi_first"
+                  }
+                ]
+              },
+              "r_mail_solheim": {
+                "text": "Ingrid keeps the watch log tidy, and the captain reads it herself.",
+                "source": "mail_solheim",
+                "subject": "solheim",
+                "provides": [
+                  {
+                    "kind": "distinctive",
+                    "type": "document",
+                    "label": "the watch log",
+                    "value": "watch_log"
+                  },
+                  {
+                    "kind": "generic",
+                    "type": "name",
+                    "about": "recipient",
+                    "label": "Ingrid",
+                    "value": "solheim_first"
+                  }
+                ]
               }
-            }
+            },
+            "mailClient": {
+              "accounts": [
+                {
+                  "id": "me",
+                  "kind": "given",
+                  "person": null,
+                  "address": "relay@fieldkit.example",
+                  "mailbox": "me",
+                  "spoofsFrom": true,
+                  "displayName": "Your relay"
+                }
+              ],
+              "contacts": [
+                {
+                  "id": "solheim",
+                  "name": "Ingrid Solheim",
+                  "role": "Helm",
+                  "person": "solheim",
+                  "targetId": "solheim",
+                  "addresses": [
+                    "i.solheim@theorme.example"
+                  ]
+                },
+                {
+                  "id": "brooks",
+                  "name": "Aaliyah Brooks",
+                  "role": "Engineer",
+                  "person": "brooks",
+                  "targetId": "brooks",
+                  "addresses": [
+                    "a.brooks@theorme.example"
+                  ]
+                },
+                {
+                  "id": "bell",
+                  "name": "Marcus Bell",
+                  "role": "Surveyor",
+                  "person": "bell",
+                  "targetId": "bell",
+                  "addresses": [
+                    "m.bell@theorme.example"
+                  ]
+                },
+                {
+                  "id": "ito",
+                  "name": "Jun Ito",
+                  "role": "Radio officer",
+                  "person": "ito",
+                  "targetId": "ito",
+                  "addresses": [
+                    "j.ito@theorme.example"
+                  ]
+                },
+                {
+                  "id": "karimi",
+                  "name": "Hamid Karimi",
+                  "role": "Lookout",
+                  "person": "karimi",
+                  "targetId": "karimi",
+                  "addresses": [
+                    "h.karimi@theorme.example"
+                  ]
+                }
+              ],
+              "mailboxes": [
+                {
+                  "id": "me"
+                }
+              ]
+            },
+            "phishTargets": [
+              {
+                "id": "solheim",
+                "address": "i.solheim@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_solheim_landed": true
+                  }
+                },
+                "replies": {},
+                "subjects": [
+                  {
+                    "id": "s_watch_log",
+                    "text": "Watch log",
+                    "topic": "bridge"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "bridge"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "captain"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "watch_log"
+                  ]
+                },
+                "displayName": "Ingrid Solheim",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Ingrid: Anything about my log comes from the captain, to my face. Not by email."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Ingrid: My log is between me and the captain. She asks me in person."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "brooks",
+                "address": "a.brooks@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_brooks_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Aaliyah: Filter's on it, cheers. If you want the lifejacket locker, the captain has the key. Not me."
+                },
+                "subjects": [
+                  {
+                    "id": "s_spares_list",
+                    "text": "Spares list",
+                    "topic": "engine"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "engine"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "kit"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "spares_list"
+                  ]
+                },
+                "displayName": "Aaliyah Brooks",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Aaliyah: I don't know who this is, so I'm not opening it."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Aaliyah: No idea what this is about. I've an engine to dry out."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "bell",
+                "address": "m.bell@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_bell_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Marcus: Found the cable run, thanks. Can I borrow your pick set some time? You said you lend it out."
+                },
+                "subjects": [
+                  {
+                    "id": "s_deck_plan",
+                    "text": "Deck plan",
+                    "topic": "survey"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "survey"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "kit"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "deck_plan"
+                  ]
+                },
+                "displayName": "Marcus Bell",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Marcus: I don't know you. I'm not opening a stranger's file out here."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Marcus: I don't know what this is about, so I'll leave it shut."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "ito",
+                "address": "j.ito@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_ito_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Jun: Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me."
+                },
+                "subjects": [
+                  {
+                    "id": "s_weather_schedule",
+                    "text": "Weather schedule",
+                    "topic": "radio"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "radio"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "clerk"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "weather_schedule"
+                  ]
+                },
+                "displayName": "Jun Ito",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Jun: Who is this? I don't open mail from people I don't know."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Jun: I wasn't expecting this. I'm leaving it alone."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              },
+              {
+                "id": "karimi",
+                "address": "h.karimi@theorme.example",
+                "outcome": {
+                  "setGlobal": {
+                    "r_mail_karimi_landed": true
+                  }
+                },
+                "replies": {
+                  "landed": "Hamid: That's her. Took me a winter. The kit bags in the brig are locked. You've the key ring for those, haven't you?"
+                },
+                "subjects": [
+                  {
+                    "id": "s_figurehead_photos",
+                    "text": "Figurehead photos",
+                    "topic": "skerry"
+                  },
+                  {
+                    "id": "s_quick",
+                    "text": "Quick one",
+                    "topic": "general"
+                  }
+                ],
+                "interests": {
+                  "topics": [
+                    "skerry"
+                  ]
+                },
+                "primedFor": {
+                  "trusts": [
+                    "pilar"
+                  ],
+                  "minDistinct": 1,
+                  "distinctiveValues": [
+                    "figurehead_photos"
+                  ]
+                },
+                "displayName": "Hamid Karimi",
+                "templateSets": {
+                  "ask": [
+                    "ask_click"
+                  ],
+                  "from": [
+                    "from_named"
+                  ],
+                  "pretext": [
+                    "pretext_doc",
+                    "pretext_drill"
+                  ],
+                  "greeting": [
+                    "greet_generic",
+                    "greet_named"
+                  ]
+                },
+                "factorStrings": {
+                  "senderTrust": {
+                    "fail": "Hamid: I don't know this name, and I don't open things from strangers."
+                  },
+                  "pretextRelevant": {
+                    "fail": "Hamid: I don't know what this is for. I've left it closed."
+                  }
+                },
+                "requiredFactors": [
+                  "senderTrust",
+                  "pretextRelevant"
+                ]
+              }
+            ]
           },
           "timers": [
             {
@@ -41348,6 +43337,7 @@
           "networkView": {
             "assistant": {
               "name": "Mythos",
+              "people": true,
               "topUps": true,
               "tokensGlobal": "mythos_tokens"
             },
@@ -41663,6 +43653,7 @@
             "pq_solheim_helped": false,
             "r_ap_engine_quiet": false,
             "r_ap_seen_solheim": false,
+            "r_mail_ito_landed": false,
             "r_recorder_docked": false,
             "r_role_con_artist": false,
             "r_role_technician": false,
@@ -41677,6 +43668,7 @@
             "solheim_doing_yes": false,
             "needs_hold_captain": true,
             "needs_hold_solheim": true,
+            "phish_ito_attempts": 0,
             "pilar_asked_locker": false,
             "pq_brooks_revealed": false,
             "pq_karimi_revealed": false,
@@ -41685,6 +43677,7 @@
             "r_ap_caught_brooks": false,
             "r_ap_portal_signin": false,
             "r_bridge_pc_bugged": false,
+            "r_mail_bell_landed": false,
             "r_role_private_eye": false,
             "se_intel_solheim_c": false,
             "se_intel_solheim_e": false,
@@ -41694,22 +43687,34 @@
             "doom_threshold_ajar": false,
             "doom_threshold_rite": false,
             "lap_recorder_warned": false,
+            "phish_bell_attempts": 0,
             "pq_solheim_revealed": false,
             "se_intel_r_ito_mark": false,
+            "se_intel_r_mail_ito": false,
             "r_bridge_pc_captured": false,
+            "r_mail_brooks_landed": false,
+            "r_mail_karimi_landed": false,
             "se_intel_r_bell_mark": false,
+            "se_intel_r_mail_bell": false,
             "deduction_outcome_ito": "",
             "deduction_verdict_ito": "",
             "doom_threshold_gaping": false,
             "lap_ito_tablet_warned": false,
+            "phish_brooks_attempts": 0,
+            "phish_karimi_attempts": 0,
             "r_handler_first_wrong": false,
+            "r_mail_solheim_landed": false,
             "deduction_outcome_bell": "",
             "deduction_verdict_bell": "",
             "doom_threshold_opening": false,
             "lap_bell_laptop_warned": false,
+            "phish_solheim_attempts": 0,
             "se_intel_r_brooks_mark": false,
             "se_intel_r_karimi_mark": false,
+            "se_intel_r_mail_brooks": false,
+            "se_intel_r_mail_karimi": false,
             "deduction_decidable_ito": false,
+            "se_intel_r_mail_solheim": false,
             "se_intel_r_solheim_mark": false,
             "deduction_decidable_bell": false,
             "deduction_outcome_brooks": "",
@@ -42056,6 +44061,22 @@
                     "kind": "osint-browser"
                   },
                   "observations": "Web search."
+                },
+                {
+                  "id": "app_mail",
+                  "name": "Mail",
+                  "type": "notes",
+                  "takeable": false,
+                  "laptopApp": {
+                    "kind": "mail"
+                  },
+                  "minigameData": {
+                    "accountIds": [
+                      "me"
+                    ],
+                    "defaultAccount": "me"
+                  },
+                  "observations": "Mail."
                 }
               ],
               "takeable": true,
@@ -42235,6 +44256,22 @@
                 "kind": "osint-browser"
               },
               "observations": "Web search."
+            },
+            {
+              "id": "app_mail",
+              "name": "Mail",
+              "type": "notes",
+              "takeable": false,
+              "laptopApp": {
+                "kind": "mail"
+              },
+              "minigameData": {
+                "accountIds": [
+                  "me"
+                ],
+                "defaultAccount": "me"
+              },
+              "observations": "Mail."
             }
           ],
           "takeable": true,
@@ -42373,7 +44410,7 @@
       "droppedItems": [],
       "feedRevealed": {},
       "plantedItems": [],
-      "roleBaseline": "80acea7d659778379a3d296cc8cf97dd053aa37a6c9b47074efd4b9e4ab7d1b6",
+      "roleBaseline": "f345764066f0a4b15ccfb2679331ca6ca7efe4907234cf4178f6f653b719a209",
       "sePhishSends": {},
       "serverClones": {},
       "sharedLogins": [],
