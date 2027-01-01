@@ -173,6 +173,8 @@ test('contacts: the warnings', { skip }, () => {
     only(withContact({ inRoom: 'ann', readOn: 'phone' }, j => { noPhone([])(j); j.social.phishTargets = []; }), /never seen reading/);
     only(withContact({ readOn: 'phone' }), /readOn does nothing without inRoom/);
     only(withContact({ readOn: 'phone', targetId: 'ann_mail' }), /readOn belongs on phishTargets 'ann_mail'/);
+    only(withContact({ inRoom: 'ann', readOn: 'phone', targetId: 'ann_mail' }), /readOn belongs on phishTargets 'ann_mail'.*reads its link/);
+    assert.deepEqual(lint(withContact({ inRoom: 'ann', targetId: 'nobody_mail' })), [], 'a missing target has its own check');
 });
 
 test('contacts are checked when no target is linked', { skip }, () => {

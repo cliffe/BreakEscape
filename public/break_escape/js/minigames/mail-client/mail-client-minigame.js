@@ -1062,7 +1062,8 @@ export class MailClientMinigame extends SocialOverlayScene {
                 catch (err) { console.warn('mail reader failed:', err); }
             } else {
                 // Nobody answers an unjudged contact, but one in the building still reads it
-                const contact = (this.config.contacts || []).find((c) => c && c.id === message.contactId);
+                // (the message carries no contact id, so the composer says who it was written to)
+                const contact = composer?.contact;
                 try { window.mailReaders?.onSentToContact?.({ contact, msgId: sendInfo.record?.id }); }
                 catch (err) { console.warn('mail reader failed:', err); }
             }

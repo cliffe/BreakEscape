@@ -101,9 +101,13 @@ module ValidateSocial
       if people.key?(own) && own != id
         issues << "❌ ERROR: #{where}: inRoom '#{id}' differs from its npc '#{own}', who is a person in a room"
       end
-      if contact['targetId'] && target.to_h['inRoom'] != id
+      # A targetId that names no target has its own check
+      if target && contact.key?('readOn')
+        issues << "⚠️ #{where}: readOn belongs on phishTargets '#{contact['targetId']}': an email judged for that target reads its link"
+      end
+      if target && target['inRoom'] != id
         issues << "❌ ERROR: #{where}: inRoom '#{id}' differs from phishTargets '#{contact['targetId']}' " \
-                  "inRoom (#{target.to_h['inRoom'].inspect}); set it on the target, which covers the contact too"
+                  "inRoom (#{target['inRoom'].inspect}); set it on the target, which covers the contact too"
       end
       record = contact['emailRecord']
       delay = contact['replyDelaySeconds'] || (record.is_a?(Hash) && record['replyDelaySeconds']) || DEFAULT_DELAY

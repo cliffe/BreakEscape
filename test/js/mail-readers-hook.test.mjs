@@ -89,6 +89,17 @@ function message(overrides = {}) {
     };
 }
 
+/** Send as the composer does: its own message (which carries no contact id) and itself. */
+function sendTo(scene, contactId, msg = null) {
+    scene.closeCompose();
+    scene.openCompose({ presetContactId: contactId });
+    const composer = scene.composer;
+    assert.equal(composer.contact.id, contactId);
+    const built = msg || composer.buildMessage();
+    assert.ok(!('contactId' in built));
+    scene._handleComposeSend(built, composer);
+}
+
 let clock = 0;
 function openClient(globals = {}, change = () => {}) {
     const sc = social();
@@ -232,13 +243,16 @@ test('a send to an unjudged contact hands over the contact and the id; a judged 
     window.mailReaders = { onSent: a => calls.push(['sent', a]), onSentToContact: a => calls.push(['contact', a]), onMailClosed: () => {} };
     try {
         const pat = { id: 'pat', name: 'Pat', addresses: ['pat@ledgerwell.example'], inRoom: 'pat' };
-        const { scene, scheduler, social: sc } = openClient({}, (t, s) => { linked(t); s.mailClient.contacts.push(pat); });
-        scene._handleComposeSend(message({ targetId: null, contactId: 'pat', to: 'pat@ledgerwell.example' }));
+        const { scene, scheduler } = openClient({ se_intel_hampshire_careers: true }, (t, s) => { linked(t); s.mailClient.contacts.push(pat); });
+        sendTo(scene, 'pat');
         const rec = scheduler.state.mailboxes.guest.messages.find(m => m.folder === 'sent');
-        assert.deepEqual(calls, [['contact', { contact: sc.mailClient.contacts[1], msgId: rec.id }]]);
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0][0], 'contact');
+        assert.equal(calls[0][1].contact.inRoom, 'pat');
+        assert.equal(calls[0][1].msgId, rec.id);
         assert.equal(scheduler.state.jobs.length, 0, 'nobody answers');
         calls.length = 0;
-        scene._handleComposeSend(message({ contactId: 'hampshire' }));
+        sendTo(scene, 'hampshire', message());
         assert.deepEqual(calls.map(c => c[0]), ['sent']);
         scene.cleanup();
     } finally { delete window.mailReaders; }
@@ -266,11 +280,11 @@ function watch(scheduler, over = {}) {
 
 test('a judged send to a contact linked through its target reads once', () => {
     clock = 0;
-    const { scene, scheduler } = openClient({}, linked);
+    const { scene, scheduler } = openClient({ se_intel_hampshire_careers: true }, linked);
     const w = watch(scheduler);
     window.mailReaders = w.readers;
     try {
-        scene._handleComposeSend(message({ contactId: 'hampshire' }));
+        sendTo(scene, 'hampshire', message());
         assert.equal(w.readers.waiting.get('ann').msgIds.length, 1);
         scene.cleanup();
         w.run(8000);
@@ -285,7 +299,7 @@ test('a contact nobody answers still reads', () => {
     const w = watch(scheduler);
     window.mailReaders = w.readers;
     try {
-        scene._handleComposeSend(message({ targetId: null, contactId: 'pat', to: 'pat@ledgerwell.example' }));
+        sendTo(scene, 'pat');
         assert.equal(w.readers.waiting.get('pat').D, 20000);
         scene.cleanup();
         w.run(3000);
