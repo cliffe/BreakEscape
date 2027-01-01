@@ -14,7 +14,7 @@ import { cleanText } from './clean-text.js';
 import { serviceCli } from './defaults.js';
 import { slug } from '../realism/fill.js';
 import { ipv4, hostAddressBook } from './host-address.js';
-import { machineFor } from './session-machine.js';
+import { machineFor, setKindOf } from './session-machine.js';
 import { wayIn, sessionsThrough, linkPort } from './pivot.js';
 import { graftDesktop, deskTracker } from './session-desktop.js';
 
@@ -42,7 +42,9 @@ export function hostSeed(row) {
 const LINUX_WORDS = /\b(linux|ubuntu|debian|fedora|centos|rhel|brackmoor)\b/i;
 
 /**
- * The system a row's session lands on, from what the page shows only. First the row's own visible words (name,
+ * The system a row's session lands on, from what the page shows only. First a `machineKind` whose dressing is
+ * built for one system only (session-machine.js `systems`): that system, whatever the words or a scan say.
+ * Otherwise the row's own visible words (name,
  * label, type, host name): one naming Linux gives 'linux', one naming Windows 'windows'. Then, on a scanned row,
  * a clear Linux service (ssh on port 22 or a Samba banner) gives 'linux'. A pc is 'windows' otherwise, scanned or
  * not. Any other scanned row: 'windows' for port 135 or 3389 or a banner naming Windows, or port 445 alone; else
@@ -50,6 +52,8 @@ const LINUX_WORDS = /\b(linux|ubuntu|debian|fedora|centos|rhel|brackmoor)\b/i;
  * console pins the system when a session starts (`opts.system` in fsFor).
  */
 export function systemOf(row) {
+    const set = setKindOf(row);
+    if (set?.systems.length === 1) return set.systems[0];
     const words = [row?.name, row?.label, row?.type, row?.host].map(str).join(' ').replace(/_/g, ' ');
     if (LINUX_WORDS.test(words)) return 'linux';
     if (/\bwindows\b/i.test(words)) return 'windows';
@@ -190,7 +194,9 @@ export function fsFor(row, view, opts = {}) {
     if (system === 'windows') {
         f.home = Object.freeze(['Users', account]);
     } else {
-        f.home = Object.freeze(user === 'root' ? ['root'] : ['home', account]);
+        // A session signed in as one of the kind's own users has that user's uid and home
+        f.uid = machine.account?.uid ?? f.uid;
+        f.home = Object.freeze(user === 'root' ? ['root'] : machine.account ? machine.account.home.slice(1).split('/') : ['home', account]);
     }
     graftDesk(f, machine.root, opts?.desktop);
     f.root = freezeDeep(machine.root);

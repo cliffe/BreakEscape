@@ -1132,3 +1132,10 @@ test('signin with nothing to sign in to says so in words, not by the command nam
     assert.equal(msg(p('signin nothere', { ...v, hosts: [], networks: [] })), 'Nothing to sign in to here.');
     assert.equal(msg(p('look nothere', viewOf('swept_hosts'))), 'look has nothing to work on here.');
 });
+
+test('check with an address before anything is scanned says to scan it first', () => {
+    const empty = { ...viewOf('swept_hosts'), hosts: [] };
+    assert.equal(msg(p('check 10.20.0.11 8443', empty)), 'Scan 10.20.0.11 first.');
+    assert.equal(msg(p('check 10.20.0.11', empty)), 'Scan 10.20.0.11 first.');
+    assert.equal(msg(p('check nothere', empty)), 'check has nothing to work on here.');
+});

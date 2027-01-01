@@ -8603,6 +8603,19 @@
     "dana"
    ]
   },
+  "test_ops_machines": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "door_user",
+    "nas_user",
+    "office_admin",
+    "office_user",
+    "till_admin",
+    "till_user",
+    "web_user"
+   ]
+  },
   "test_ops_mfa": {
    "fightDifficulty": "story",
    "hostile": {},
