@@ -598,7 +598,8 @@ export class MailClientMinigame extends SocialOverlayScene {
         this._refresh();
         if (hadCompose) this.openCompose({ carryDraft: carry, carriedFrom: carry ? owner : null });
         this._changed({ type: 'account', mailbox: next.mailbox, id: next.id });
-        return true;
+        // With Compose open the old composer has gone: hand back the new one.
+        return (hadCompose && this.composer) || true;
     }
 
     openCreateAccount(accountId) {
@@ -1036,6 +1037,41 @@ export class MailClientMinigame extends SocialOverlayScene {
         const ctx = { accounts: this.accounts, people: social.people, templates: social.templates,
                       payloadKit: this.config.payloadKit, priorFailures };
         try { return evaluateMessage(judged, message, ctx); } catch (err) { console.error('mail meter judge failed:', err); return null; }
+    }
+
+    // ── hooks for a program working the mail for the player (Mythos at a person) ──
+
+    /** What the send path would make of this message. No side effects and nothing shown. */
+    judgeDraft(message) {
+        return this._liveJudge(message);
+    }
+
+    /**
+     * Whether a send would go now: { ok, why }. Covers the send cap, a read-only mailbox and a
+     * recipient who has stopped reading (the bridge's lockout, without its alert). The draft's own
+     * blanks are the composer's evaluateGate(). Pass the message, or the open draft's target is used.
+     */
+    canSend(message = null) {
+        const no = (why) => ({ ok: false, why });
+        if (this._sendCapReached()) return no('No more messages can be sent from here.');
+        if (this.params.readOnly === true) return no('This mailbox is read only.');
+        const target = resolveTarget(this.social || {}, message ? message.targetId : this.composer?.target?.id);
+        const svc = typeof window !== 'undefined' ? window.socialInfluence : null;
+        const character = target && target.character;
+        if (typeof character === 'string' && character && typeof svc?.isLockedOut === 'function'
+            && svc.isLockedOut(character, 'email')) {
+            const name = svc.getCharacterConfig?.(character)?.displayName || 'They';
+            return no(`${name} will not read your mail right now.`);
+        }
+        return { ok: true, why: '' };
+    }
+
+    /** Put a status strip at the foot of the mail program; the stylesheet keeps the composer above it. */
+    mountFoot(el) {
+        if (!this.root || !el) return false;
+        this.root.classList.add('mail-client--mythos');
+        this.root.appendChild(el);
+        return true;
     }
 
     /**
