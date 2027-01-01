@@ -172,7 +172,7 @@ v_favour_rows = lambda do |g|
   end
   hints = cases.map do |when_, message|
     { 'eventPattern' => "global_variable_changed:pq_v_#{g}_ready", 'onceOnly' => true,
-      'condition' => "value === true && globalVars.v_sq_#{g}_hinted !== true && #{when_}",
+      'condition' => "value === true && globalVars.v_sq_#{g}_hinted !== true && globalVars.pq_v_#{g}_lost !== true && #{when_}",
       'setGlobal' => { "v_sq_#{g}_hinted" => true },
       'actions' => [{ 'type' => 'hint', 'title' => "#{v_ko_names[g]}'s favour", 'message' => message }] }
   end
@@ -1946,7 +1946,7 @@ end
     { "aimId": "v_hold_tide", "title": "Stop the rite", "description": "Go below with the rite stopped.", "status": "active", "order": 5,
       "tasks": [ { "taskId": "v_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] },
 <%# Favours: one task per guest, opened by #unlock_task on the yes and ticked on the gift line (their inks). Never %>
-<%# scored, never holds the ending. A lost fight keeps the request open, so only a no or the night closes a task. %>
+<%# scored, never holds the ending. A no, a lost fight (the hand-in is refused after it) or the night closes a task. %>
 <% v_favour_tasks = [
      ['samira', "Samira: get the 2 o'clock round skipped", 'Wi-Fi box and capture log, or a birthday cake'],
      ['rhys', 'Rhys: wedge the back-stairs fire door', '1,400 Mythos tokens'],
@@ -1956,7 +1956,7 @@ end
    ].map { |g, title, reward|
      { 'taskId' => "v_favour_#{g}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
        'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => "v_#{g}",
-       'lostWhenGlobal' => { "v_sq_#{g}_no" => 'You said no', 'pq_finale' => 'Too late' } }
+       'lostWhenGlobal' => { "v_sq_#{g}_no" => 'You said no', "pq_v_#{g}_lost" => 'Too late', 'pq_finale' => 'Too late' } }
    } %>
     { "aimId": "v_favours", "title": "Favours", "description": "Jobs you agreed to do for people at the hotel.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "tasks": <%= JSON.generate(v_favour_tasks) %> }

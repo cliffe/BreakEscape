@@ -229,8 +229,14 @@ module BreakEscape
         assert_operator task['title'].length, :<=, 40, id
         assert_operator task['reward'].length, :<=, 60, id
         assert_equal "v_#{who}", task['lostWhenKO']
-        assert_equal({ "v_sq_#{who}_no" => 'You said no', 'pq_finale' => 'Too late' }, task['lostWhenGlobal'], id)
+        assert_equal [["v_sq_#{who}_no", 'You said no'], ["pq_v_#{who}_lost", 'Too late'], ['pq_finale', 'Too late']],
+                     task['lostWhenGlobal'].to_a, id
         assert @data['globalVariables'].key?("v_sq_#{who}_no"), "#{id}: the no global is declared"
+        assert @data['globalVariables'].key?("pq_v_#{who}_lost"), "#{id}: the lost global is declared"
+        ready = values_of('eventPattern', @data).count("global_variable_changed:pq_v_#{who}_ready")
+        guarded = values_of('condition', @data).grep(/pq_v_#{who}_lost !== true/).size
+        assert_operator ready, :>, 0, id
+        assert_equal ready, guarded, "#{id}: no ready hint after a lost fight"
 
         ink = File.read(PATH.dirname.join("ink/v_#{who}.ink"))
         assert_equal 2, ink.scan("#unlock_task:#{id}").size, "#{id}: opens on the yes and on a no taken back"
