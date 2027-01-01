@@ -123,6 +123,59 @@ class AssistantValidatorTest < Minitest::Test
     assert_match(/WARNING.*does nothing without/, out.first)
   end
 
+  # A mail device with no accountIds: the page shows every account, Mythos reads none.
+  def mail_devices
+    listed = { 'id' => 'ok', 'type' => 'mail_terminal', 'minigameData' => { 'accountIds' => ['cal'] } }
+    bare = { 'id' => 'bare', 'type' => 'mail_terminal' }
+    empty_app = { 'id' => 'app', 'laptopApp' => { 'kind' => 'mail' }, 'minigameData' => { 'accountIds' => [] } }
+    inner = { 'id' => 'inner', 'type' => 'mail_terminal', 'minigameData' => {} }
+    [listed, bare, empty_app, { 'id' => 'pc', 'lockType' => 'login', 'contents' => [inner] }]
+  end
+
+  def test_a_mail_device_without_account_ids_is_a_warning_with_people_on
+    out = check_assistant(reads_json(mail_devices))
+    assert_equal 3, out.size
+    out.each { |line| assert_match(/WARNING.*mail device with no minigameData.accountIds/, line) }
+    %w[objects[1] objects[2] objects[3]/contents[0]].each { |at| assert(out.any? { |l| l.include?(at) }, at) }
+  end
+
+  def test_a_mail_device_without_account_ids_is_not_looked_at_with_people_off
+    assert_empty check_assistant(reads_json(mail_devices, people: false))
+  end
+
+  # Held laptops: start items and npcs[].itemsHeld, where the server looks too
+  def held_mail_laptop(ids = nil)
+    app = { 'id' => 'app', 'laptopApp' => { 'kind' => 'mail' } }
+    app['minigameData'] = { 'accountIds' => ids } if ids
+    { 'id' => 'lap', 'laptopDesktop' => true, 'contents' => [app] }
+  end
+
+  def held_json(ids = nil, people: true)
+    reads_json([], people: people).merge('startItemsInInventory' => [held_mail_laptop(ids)],
+                                         'npcs' => [{ 'id' => 'n', 'itemsHeld' => [held_mail_laptop(ids)] }])
+  end
+
+  def test_a_held_mail_app_without_account_ids_is_a_warning
+    out = check_assistant(held_json)
+    assert_equal 2, out.size
+    %w[startItemsInInventory[0]/contents[0] npcs[0]/itemsHeld[0]/contents[0]].each do |at|
+      assert(out.any? { |l| l.include?(at) && l.include?('no minigameData.accountIds') }, at)
+    end
+  end
+
+  def test_a_mail_app_held_by_an_npc_in_a_room_is_a_warning
+    json = reads_json([])
+    json['rooms'].values.first['npcs'] = [{ 'id' => 'n', 'itemsHeld' => [held_mail_laptop] }]
+    out = check_assistant(json)
+    assert_equal 1, out.size
+    assert_includes out.first, 'npcs[0]/itemsHeld[0]/contents[0]'
+  end
+
+  def test_a_held_mail_app_with_account_ids_or_people_off_is_quiet
+    assert_empty check_assistant(held_json(['cal']))
+    assert_empty check_assistant(held_json(people: false))
+  end
+
   # The cast reads it from the room payload, so the server must not strip it
   def test_network_host_is_not_withheld_from_the_browser
     refute_includes BreakEscape::NetworkAccess::WITHHELD_OBJECT_FIELDS, 'networkHost'

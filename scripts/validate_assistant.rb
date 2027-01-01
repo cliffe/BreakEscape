@@ -2,6 +2,7 @@
 
 # The hacking assistant: `networkView.assistant` and the room-object field `networkHost`. One entry
 # point, check_assistant, called by scripts/validate_scenario.rb. The shape is the schema's job.
+require_relative '../lib/break_escape/deduction_routes'
 require_relative '../lib/break_escape/network_model'
 require_relative 'server_owned_globals'
 require_relative '../lib/break_escape/npc_records'
@@ -74,7 +75,45 @@ def check_mythos_reads(json_data, objects, setting)
       issues << "⚠️ WARNING: assistant: #{at} does nothing without networkView.assistant.people: true"
     end
   end
+  issues.concat(check_mythos_mail_devices(json_data, objects)) if setting.is_a?(Hash) && setting['people'] == true
   issues
+end
+
+# A mail device with no accountIds shows every account on the page, but Mythos reads only the accounts a device lists
+# (or a sign-in PC's mythosReads mailbox), so it reads nothing there. Looks inside sign-in PCs, and at the devices in
+# startItemsInInventory and every NPC's itemsHeld, where the server looks for a held laptop.
+def check_mythos_mail_devices(json_data, objects)
+  all = []
+  inner = lambda do |list, path|
+    Array(list).each_with_index do |obj, idx|
+      next unless obj.is_a?(Hash)
+
+      all << { object: obj, path: "#{path}[#{idx}]" }
+      inner.call(obj['contents'], "#{path}[#{idx}]/contents")
+    end
+  end
+  objects.each do |entry|
+    all << entry
+    inner.call(entry[:object]['contents'], "#{entry[:path]}/contents") if BreakEscape::NetworkModel.sign_in_object?(entry[:object])
+  end
+  inner.call(json_data['startItemsInInventory'], 'startItemsInInventory')
+  holders = { 'npcs' => json_data['npcs'] }
+  BreakEscape::DeductionRoutes.rooms(json_data).each { |id, room| holders["rooms/#{id}/npcs"] = room['npcs'] }
+  holders.each do |at, npcs|
+    Array(npcs).each_with_index do |npc, i|
+      inner.call(npc['itemsHeld'], "#{at}[#{i}]/itemsHeld") if npc.is_a?(Hash)
+    end
+  end
+  all.filter_map do |entry|
+    obj = entry[:object]
+    next unless obj['type'] == 'mail_terminal' || (obj['laptopApp'].is_a?(Hash) && obj['laptopApp']['kind'] == 'mail')
+
+    ids = obj['minigameData'].is_a?(Hash) ? obj['minigameData']['accountIds'] : nil
+    next if ids.is_a?(Array) && !ids.empty?
+
+    "⚠️ WARNING: assistant: '#{entry[:path]}' is a mail device with no minigameData.accountIds: the page shows " \
+      'every account on it, but Mythos reads no mail through it (list the accounts, or set mythosReads on its sign-in PC)'
+  end
 end
 
 # networkView.assistant.hintGivers (Mythos hints, app/models/break_escape/mythos_hints.rb): each entry's

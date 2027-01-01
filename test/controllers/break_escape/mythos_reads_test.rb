@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 require 'test_helper'
+require 'minitest/mock'
+require_relative '../../support/mission_render_stub'
+require_relative '../../lib/break_escape/topic_clues_test'
 require_relative '../../support/deduction_case_scenario'
 require_relative '../../support/mythos_reads_scenario'
 
@@ -9,6 +12,8 @@ require_relative '../../support/mythos_reads_scenario'
 module BreakEscape
   class MythosReadsTest < ActionDispatch::IntegrationTest
     include Engine.routes.url_helpers
+    include MissionRenderStub
+    render_stub :mythos_clues_topic_render
 
     S = MythosReadsScenario
     C = MythosClueScenario
@@ -316,6 +321,20 @@ module BreakEscape
                    label(answer(g, 'm_fay', account: 'fay_found'), MAIL2)
     end
 
+    test 'people side: a laptop handed over by an NPC who stands in a room counts like a start item' do
+      data = S.scenario
+      held = data.delete('startItemsInInventory')
+      data['rooms']['lobby']['npcs'] = Array(data['rooms']['lobby']['npcs']) + [{ 'id' => 'giver', 'itemsHeld' => held }]
+      with_it = game(scenario: data)
+      with_it.player_state['inventory'] = held.deep_dup
+      with_it.save!
+      assert_equal %w[m_fay], answer(with_it, account: 'fay_found')['messages']
+      without = game(scenario: data)
+      without.player_state['inventory'] = []
+      without.save!
+      assert_equal REFUSAL, read(without, account: 'fay_found').body
+    end
+
     test 'machines side: a sign-in PC with mythosReads reads that mailbox, only while its account is usable' do
       assert_equal 4, answer(game, host: S::BOX_PC)['count']
       data = S.scenario
@@ -416,7 +435,7 @@ module BreakEscape
       before = stored(g)
       get scenario_game_url(g)
       assert_not_includes response.body, '"right"'
-      assert_not_includes response.body.gsub('"mythosReads":"bea"', ''), '"mythosReads":{'
+      assert_not_includes response.body, 'mythosReads'
       assert_not_includes response.body, 'mythosClues'
       get game_url(g)
       assert_not_includes response.body, 'mythosClues'
@@ -442,6 +461,185 @@ module BreakEscape
                                                                            'person' => 'ded_b', 'via' => 'mail' } } }
       g.save!
       assert_equal clean, bodies.call
+    end
+
+    # --------------------------------------------------------------- review 1 (ACCOUNTS_REVIEW1.md)
+    def lobby_pc(data, id = HOST)
+      data['rooms']['lobby']['objects'].find { |o| o['id'] == id }
+    end
+
+    test 'mythosReads never reaches the page: room data and the bootstrap leave it out' do
+      g = game
+      get room_game_url(g, room_id: 'lobby')
+      assert_response :ok
+      assert_includes response.body, S::BOX_PC
+      assert_not_includes response.body, 'mythosReads'
+      get scenario_game_url(g)
+      assert_not_includes response.body, 'mythosReads'
+      assert_equal 4, answer(g, host: S::BOX_PC)['count'], 'the server still reads it'
+    end
+
+    test 'two accounts on one PC: each message names the owner of the mailbox it sits in' do
+      data = S.scenario
+      lobby_pc(data)['contents'] = [S.terminal('bea_mail', %w[bea_work cal_found])]
+      g = game(scenario: data)
+      assert_equal %w[m_bea_clue m_bea_plain m_bea_two m_bea_feed m_cal_clue m_cal_plain], answer(g)['messages']
+      MythosClues.rng = C::RIGHT
+      assert_equal "Mythos read Cal Moss's mail, about Bea Lane: had motive 9", label(answer(g, 'm_cal_clue'), MAIL1)
+      assert_equal 'cal_found', g.reload.player_state.dig('mythosClues', 'picks', MAIL1, 'account')
+      assert_equal "Mythos read Bea Lane's mail: had means 9", label(answer(g, 'm_bea_two'), MAIL2)
+      assert_equal 'bea_work', g.reload.player_state.dig('mythosClues', 'picks', MAIL2, 'account')
+    end
+
+    test 'a created account counts only once made with a chosen createMenu entry, and names its own mailbox' do
+      data = S.scenario
+      data['social']['mailClient']['accounts'] << {
+        'id' => 'newa', 'kind' => 'created', 'mailbox' => 'newbox', 'person' => 'p_cal',
+        'createMenu' => [{ 'id' => 'c1', 'address' => 'n@x.example', 'displayName' => 'N' }]
+      }
+      data['social']['mailClient']['seededMessages'] << S.message('m_new', 'newbox', [MAIL2])
+      lobby_pc(data)['contents'] = [S.terminal('bea_mail', %w[bea_work newa])]
+      quote = lambda do |globals|
+        answer(game(scenario: data, state: { 'globalVariables' => data['globalVariables'].merge(globals) }))['messages']
+      end
+      assert_not_includes quote.call({}), 'm_new'
+      assert_not_includes quote.call('acct_newa' => true), 'm_new', 'made, but no entry chosen'
+      assert_not_includes quote.call('acct_newa' => true, 'acct_newa_choice' => 'nope'), 'm_new'
+      assert_includes quote.call('acct_newa' => true, 'acct_newa_choice' => 'c1'), 'm_new'
+      g = game(scenario: data, state: { 'globalVariables' => data['globalVariables'].merge('acct_newa' => true,
+                                                                                            'acct_newa_choice' => 'c1') })
+      MythosClues.rng = C::RIGHT
+      assert_equal "Mythos read Cal Moss's mail, about Bea Lane: had means 9", label(answer(g, 'm_new'), MAIL2)
+      assert_equal 'newa', g.reload.player_state.dig('mythosClues', 'picks', MAIL2, 'account')
+    end
+
+    test 'host side: a mail app inside a sign-in PC gives its accounts, each message named by its own owner' do
+      data = S.scenario
+      lobby_pc(data)['contents'] = [{ 'id' => 'pc_mail', 'type' => 'notes', 'name' => 'Mail', 'laptopApp' => { 'kind' => 'mail' },
+                                      'minigameData' => { 'accountIds' => %w[bea_work cal_found] } }]
+      g = game(scenario: data)
+      assert_equal %w[m_bea_clue m_bea_plain m_bea_two m_bea_feed m_cal_clue m_cal_plain], answer(g)['messages']
+      MythosClues.rng = C::RIGHT
+      assert_equal "Mythos read Cal Moss's mail, about Bea Lane: had motive 9", label(answer(g, 'm_cal_clue'), MAIL1)
+    end
+
+    test 'a quote at the read cap offers nothing, and an odd stored mailState is passed over' do
+      g = game(state: { 'mythosReads' => { 'read' => (1..MythosReads::MAX_READS).to_h { |i| ["fake_#{i}", []] } } })
+      assert_equal({ 'count' => 0, 'cost' => 0, 'messages' => [] }, answer(g))
+      ['x', [1], nil].each do |odd|
+        assert_equal 4, answer(game(state: { 'mailState' => odd }))['count']
+      end
+    end
+
+    # A made account with no person, named from the entry chosen: the name as stored, or the id without one.
+    def created_label(entry)
+      data = S.scenario
+      data['social']['mailClient']['accounts'] << { 'id' => 'newa', 'kind' => 'created', 'mailbox' => 'newbox',
+                                                    'createMenu' => [{ 'id' => 'c1', 'address' => 'n@x.example' }.merge(entry)] }
+      data['social']['mailClient']['seededMessages'] << S.message('m_new', 'newbox', [MAIL2])
+      lobby_pc(data)['contents'] = [S.terminal('bea_mail', %w[newa])]
+      globals = data['globalVariables'].merge('acct_newa' => true, 'acct_newa_choice' => 'c1')
+      MythosClues.rng = C::RIGHT
+      label(answer(game(scenario: data, state: { 'globalVariables' => globals }), 'm_new'), MAIL2)
+    end
+
+    test 'a created account with no person is named by the chosen displayName, else its id, as plain data' do
+      assert_equal "Mythos read Nat New's mail, about Bea Lane: had means 9", created_label('displayName' => 'Nat New')
+      assert_equal "Mythos read newa's mail, about Bea Lane: had means 9", created_label({})
+      assert_equal "Mythos read <b>Nat</b> & co's mail, about Bea Lane: had means 9",
+                   created_label('displayName' => '<b>Nat</b> & co')
+    end
+
+    # --------------------------------------------------------------- a topic case (M1's relic fixture, seed 14)
+    TOPIC_SEED = 14
+    TOPIC_SUSPECT = 's2'
+
+    # A topic-case game where a found account of `suspect`'s holds one message granting `cell` by mail (by default s2's
+    # feed cell, which is in sight).
+    def topic_mail_game(suspect: TOPIC_SUSPECT, cell: C.topic_cell(suspect), seed: TOPIC_SEED, no_post: nil)
+      Thread.current[:mythos_clues_topic_render] = C.topic_scenario(TopicCluesTest.new('relic').relic_data, people: true)
+      g = DeductionDeal.stub(:new_seed, seed) { Game.create!(mission: break_escape_missions(:ceo_exfil), player: @player) }
+      data = g.scenario_data
+      data['social']['intelFacts'][cell]['deduction']['routes'] << { 'via' => 'mail' }
+      data['social']['deduction']['topicClues']['postTexts'].delete(no_post) if no_post
+      data['social']['mailClient'] = {
+        'accounts' => [{ 'id' => 'xf', 'kind' => 'found', 'unlockedBy' => 'acct_xf', 'mailbox' => 'xb',
+                         'address' => 'x@x.example', 'person' => suspect }],
+        'seededMessages' => [S.message('m_x', 'xb', [cell])]
+      }
+      data['rooms']['lobby']['objects'] << S.terminal('xt', ['xf'])
+      g.scenario_data = data
+      g.player_state['globalVariables'] = (g.player_state['globalVariables'] || {}).merge('acct_xf' => true)
+      g.player_state['inventory'] = [C.held_laptop]
+      g.save!
+      g
+    end
+
+    # The first clue from s1's feed (right), then the mail read of the cell drawn by `rng`: [body, stored pick, game].
+    def topic_mail_read(rng, suspect: TOPIC_SUSPECT, cell: C.topic_cell(suspect), seed: TOPIC_SEED, no_post: nil)
+      g = topic_mail_game(suspect: suspect, cell: cell, seed: seed, no_post: no_post)
+      MythosClues.rng = C::RIGHT
+      post mythos_clue_game_url(g), params: { person: 's1', post: C.topic_post('s1') }, as: :json
+      assert_response :ok
+      MythosClues.rng = rng
+      read(g, 'm_x', account: 'xf')
+      assert_response :ok
+      [response.body, g.reload.player_state.dig('mythosClues', 'picks', cell), g]
+    ensure
+      Thread.current[:mythos_clues_topic_render] = nil
+    end
+
+    test 'topic case: a mail note may be wrong, drawn from the slot less hidden clues, in the same shape as a right one' do
+      right_body, right_pick, g = topic_mail_read(C::RIGHT)
+      assert_equal true, right_pick['right']
+      own = TopicClues.dealt(g.scenario_data)['tiles'][TOPIC_SUSPECT]['belongings']
+      hidden = TopicClues.config(g.scenario_data)['clues'].select { |_, c| c.is_a?(Hash) && c['hidden'] == true }.keys
+      assert_equal ['pendant'], hidden
+      slot = g.scenario_data['social']['deduction']['clues'].select { |_, c| c['slot'] == 'belongings' }.keys
+      expected = (slot - own - hidden).sort
+      assert expected.length > 1, 'the fixture no longer leaves a pool to draw from'
+
+      named = (0..slot.length).map do |i|
+        body, pick, = topic_mail_read(C::FixedRng.new(0.99, i))
+        assert_equal false, pick['right']
+        assert_equal 'mail', pick['via']
+        assert_equal mask_entry_words(JSON.parse(right_body)), mask_entry_words(JSON.parse(body))
+        assert_equal JSON.parse(right_body)['facts'].values.first.keys, JSON.parse(body)['facts'].values.first.keys
+        pick['clue']
+      end
+      assert_equal expected, named.uniq.sort
+    end
+
+    # The clues wrong mail notes name over every draw, and the game.
+    def topic_wrong_names(suspect:, cell:, seed:, no_post: nil)
+      game = nil
+      names = (0..14).map do |i|
+        _, pick, game = topic_mail_read(C::FixedRng.new(0.99, i), suspect: suspect, cell: cell, seed: seed, no_post: no_post)
+        assert_equal false, pick['right']
+        pick['clue']
+      end
+      [names.uniq, game]
+    end
+
+    # Seed 1 deals the pendant to s5's belongings_1, out of sight. It is the right clue there, so s5's wrong notes never
+    # name it; a wrong note on another suspect's out-of-sight cell may, so a note naming it is not always true. Every other
+    # belongings cell here is a reader's or a post's, so s4's post block is taken away to put its cell out of sight.
+    test 'topic case: a wrong mail note for a cell out of sight may name the hidden clue' do
+      _, right, = topic_mail_read(C::RIGHT, suspect: 's5', cell: 'tc_s5_belongings_1', seed: 1)
+      assert_equal 'pendant', right['clue'], 'seed 1 no longer deals the hidden clue to this cell'
+      own, = topic_wrong_names(suspect: 's5', cell: 'tc_s5_belongings_1', seed: 1)
+      assert_not_includes own, 'pendant'
+      names, g = topic_wrong_names(suspect: 's4', cell: 'tc_s4_belongings_1', seed: 1, no_post: C.topic_post('s4'))
+      assert_not TopicClues.in_sight?(TopicClues.model(g.scenario_data), 's4', 'belongings', 1)
+      assert_includes names, 'pendant'
+    end
+
+    test 'topic case: a wrong mail note for a cell a reader lists never names the hidden clue' do
+      names, g = topic_wrong_names(suspect: 's4', cell: 'tc_s4_belongings_0', seed: 1)
+      assert TopicClues.in_sight?(TopicClues.model(g.scenario_data), 's4', 'belongings', 0)
+      assert_not_includes TopicClues.dealt(g.scenario_data)['tiles']['s4']['belongings'], 'pendant'
+      assert_not_empty names
+      assert_not_includes names, 'pendant'
     end
   end
 end

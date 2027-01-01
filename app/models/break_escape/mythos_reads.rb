@@ -38,7 +38,8 @@ module BreakEscape
       return { status: :ok, body: READ_REFUSED.deep_dup } unless source
 
       if message.nil?
-        ids = mythos_read_unread(source[:boxes]).first(MAX_MESSAGES).map { |m| m['id'] }
+        room = [MAX_MESSAGES, MAX_READS - mythos_reads_done.length].min.clamp(0, MAX_MESSAGES)
+        ids = mythos_read_unread(source[:boxes]).first(room).map { |m| m['id'] }
         return { status: :ok, body: { count: ids.length, cost: ids.length * PRICE, messages: ids } }
       end
 
@@ -69,10 +70,11 @@ module BreakEscape
       msg = mythos_read_unread(source[:boxes]).find { |m| m['id'] == message }
       return { status: :ok, body: READ_REFUSED.deep_dup } unless msg && done.length < MAX_READS
 
+      owner = mythos_read_owner(source, msg['mailbox'])
       cells = mythos_read_cells(msg).select do |cell|
         next true if mythos_clue_picks[cell].is_a?(Hash) # one pick per cell: a feed's or an earlier read's is replayed
 
-        mythos_read_cell_open?(cell) && mythos_pick!(cell, source[:person], nil, source[:pick_extra])
+        mythos_read_cell_open?(cell) && mythos_pick!(cell, owner[:person], nil, owner[:pick_extra])
       end
       rec = player_state[READS_KEY].is_a?(Hash) ? player_state[READS_KEY].deep_dup : {}
       player_state[READS_KEY] = rec.merge('read' => done.merge(message => cells))
@@ -119,7 +121,8 @@ module BreakEscape
 
     # { mailbox id => { message id => saved record } } from the page's synced mail state.
     def mythos_read_saved_messages
-      boxes = player_state.is_a?(Hash) ? player_state.dig('mailState', 'mailboxes') : nil
+      state = player_state.is_a?(Hash) ? player_state['mailState'] : nil
+      boxes = state.is_a?(Hash) ? state['mailboxes'] : nil
       return {} unless boxes.is_a?(Hash)
 
       boxes.each_with_object({}) do |(box, entry), out|
@@ -167,9 +170,14 @@ module BreakEscape
     def mythos_read_source(accounts)
       return nil if accounts.empty?
 
-      owner = accounts.first
-      { boxes: accounts.map { |a| mythos_read_box(a) }.uniq, person: owner['person'].is_a?(String) ? owner['person'] : nil,
-        pick_extra: { 'via' => 'mail', 'account' => owner['id'] } }
+      { boxes: accounts.map { |a| mythos_read_box(a) }.uniq, accounts: accounts }
+    end
+
+    # The account whose mailbox holds the message (a machine may carry several): its person and the pick's extras.
+    def mythos_read_owner(source, box)
+      acct = source[:accounts].find { |a| mythos_read_box(a) == box } || source[:accounts].first
+      { person: acct['person'].is_a?(String) ? acct['person'] : nil,
+        pick_extra: { 'via' => 'mail', 'account' => acct['id'] } }
     end
 
     def mythos_read_side?(side)
@@ -178,17 +186,32 @@ module BreakEscape
       listed.empty? || listed.include?(side)
     end
 
-    # Accounts as the page's resolveAccounts keeps them: an unlockedBy global true, a created account made.
+    # Accounts as the page's resolveAccounts (mail-data.js) keeps them: an unlockedBy global true; a created account
+    # made, with its acct_<id>_choice global naming a createMenu entry; and an address (the chosen entry's for created).
     def mythos_read_usable_accounts
       Array(mail_client_config&.dig('accounts')).select do |a|
         next false unless a.is_a?(Hash) && a['id'].is_a?(String) && !a['id'].empty?
 
         gate = a['unlockedBy']
         next false if gate.is_a?(String) && !gate.empty? && global_variable_value(gate) != true
-        next false if a['kind'] == 'created' && global_variable_value("acct_#{a['id']}") != true
 
-        true
+        mythos_read_address(a).is_a?(String) && !mythos_read_address(a).empty?
       end
+    end
+
+    # The address the page shows for an account, or nil while a created account is not made or has no valid choice.
+    def mythos_read_address(acct)
+      return acct['address'] unless acct['kind'] == 'created'
+      return nil unless global_variable_value("acct_#{acct['id']}") == true
+
+      entry = mythos_read_choice(acct)
+      entry && entry['address']
+    end
+
+    # The createMenu entry named by a created account's acct_<id>_choice global, or nil.
+    def mythos_read_choice(acct)
+      choice = global_variable_value("acct_#{acct['id']}_choice")
+      Array(acct['createMenu']).find { |m| m.is_a?(Hash) && m['id'] == choice && !choice.nil? }
     end
 
     def mythos_read_box(acct)
@@ -255,8 +278,12 @@ module BreakEscape
         Array(obj['contents']).each { |c| visit.call(c) }
       end
       Array(scenario_data['startItemsInInventory']).each { |i| visit.call(i) }
-      BreakEscape::DeductionRoutes.rooms(scenario_data).each_value { |room| Array(room['objects']).each { |o| visit.call(o) } }
-      Array(scenario_data['npcs']).each { |npc| Array(npc.is_a?(Hash) ? npc['itemsHeld'] : nil).each { |i| visit.call(i) } }
+      holders = Array(scenario_data['npcs'])
+      BreakEscape::DeductionRoutes.rooms(scenario_data).each_value do |room|
+        Array(room['objects']).each { |o| visit.call(o) }
+        holders += Array(room['npcs'])
+      end
+      holders.each { |npc| Array(npc.is_a?(Hash) ? npc['itemsHeld'] : nil).each { |i| visit.call(i) } }
       laptops.first
     end
   end
