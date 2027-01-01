@@ -41,7 +41,7 @@ Then show what it led to, a while later: the robbed person's remark, a changed s
 Every favour hands over something the enemy's plan needs tonight. An innocent person wants it for an honest reason, a guilty one wants it for the plan, and the player can't tell which. In the cult example, the keepsakes are wanted for the rite.
 
 - **A different part for each.** One calls something, one opens something, one wakes something, one is the piece that stops it. The player can learn the part from something they read or hear, as well as from the line before the yes.
-- **The risk, said before the yes.** One plain line of what goes wrong if they've picked the wrong person: "If Menon's one of them, I'll be showing it the way in." The same words in every deal.
+- **The risk, said before the yes.** One plain line of what goes wrong if they've picked the wrong person: "If Bram's with them, you'll have sent the only lookout home." The same words in every deal.
 - **A cost of its own in the doing.** Danger, a door left open to the sea, a protection taken down, someone put at risk. A lie or a broken promise counts when it puts somebody in danger. Embarrassment, paperwork and being told off aren't enough.
 - **Saying no costs the tool, never the clue.** There is always another way to the clue.
 
