@@ -48,7 +48,9 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     notYetBare: 'Not yet. Nothing spent.',
     attacked: 'Not now: someone is attacking you. Deal with them, then cast {name}.',
     noAnswer: 'No answer from the network yet. Try again.',
-    unplugged: "I can't talk to it: it isn't on the network yet."
+    unplugged: "I can't talk to it: it isn't on the network yet.",
+    // The player's own press put it away with no cast under way (a second press that did nothing looked broken)
+    off: '{name} is off.'
 });
 export const line = (key, name, vars = {}) => Object.entries({ ...vars, name })
     .reduce((text, [k, v]) => text.split(`{${k}}`).join(v), MYTHOS_ROOM_LINES[key]);
@@ -567,7 +569,13 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             dropPending(true);
             changed();
         },
-        toggle() { if (armed) handle.disarm(); else handle.arm(); },
+        toggle() {
+            if (!armed) { handle.arm(); return; }
+            // Said only for the player's own press with no cast or hint under way
+            const quiet = !!casting || hinting;
+            handle.disarm();
+            if (!quiet) say('off');
+        },
         /** A new tap: a walk to cast is over (game.js, beside the other pending taps). */
         newTap() { dropPending(false); armedTap = armed; },
         /**
