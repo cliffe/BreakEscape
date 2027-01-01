@@ -20,7 +20,7 @@ import { REQUEST_FAILED_TEXT, HOST_LOCKED_LABEL, POWERED_DOWN_TAG, REMOTE_OFF_TE
 import { modulesOf, allModules, modulesCut, moduleOf, moduleOptions, moduleValues, numberedSessions, sessionNumberOf, hostAddress, hostDnsName, advisoryOf, playerWord, GLOBAL_OPTIONS, SELECT_NOTE_TEXT, HOSTS_COLUMNS, heldModuleTypes, tagBeside, sessionForNeed } from '../terminal-grammar.js';
 import { sessionShown, findingCli, findingText, serviceCli, wordsBeside } from './defaults.js';
 import { serviceKind } from '../attack-fit.js';
-import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText } from '../attack-words.js';
+import { DEFENCE_LABEL, SUCCESS_NEXT, tryNextText, NONE_FIT_TEXT } from '../attack-words.js';
 import { realismFor, fill as fillRealism } from '../realism/index.js';
 import FAILURES, { RUN_FAILURES, UNKNOWN_RUN_FAILURE } from '../realism/failures.js';
 import { table as msfTable } from './msf-table.js';
@@ -892,10 +892,19 @@ function refusal(offer, answer, view, mode) {
     return lines;
 }
 
+/** The refusal's lines with its try-next words replaced by the line both views say once nothing held fits. */
+function sayNoneFit(lines, next) {
+    return lines.map(line => line.map(s => (next && s.text.endsWith(next)
+        ? { ...s, text: s.text.slice(0, -next.length) + NONE_FIT_TEXT } : s)));
+}
+
 export function result(offer, answer, view, mode = null, env = null) {
     if (answer === null || answer === undefined || typeof answer !== 'object') return [note(REQUEST_FAILED_TEXT)];
     if (answer.success === false) {
-        if (offer?.action === 'use' || offer?.action === 'confirm') return refusal(offer, answer, view, mode);
+        if (offer?.action === 'use' || offer?.action === 'confirm') {
+            const lines = refusal(offer, answer, view, mode);
+            return env?.noneFit ? sayNoneFit(lines, tryNextText(answer.reason)) : lines;
+        }
         return [lineOf(span('[-]', 'bad'), span(` ${refusalLine(answer, view, offer?.target)}`))];
     }
     if (offer?.action === 'confirm') return confirmResult(offer, answer, view, mode, env);
