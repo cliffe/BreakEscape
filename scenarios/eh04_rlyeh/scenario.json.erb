@@ -194,7 +194,7 @@ end
       "text": "The water went down tonight, all of it, all at once. Stone came up out of the basin: steps, and walls at angles I can't draw. Nothing on the chart. The first step is as high as my waist. I don't believe people cut them." },
     { "type": "text_file", "id": "station_log_3", "name": "log_0313.txt", "takeable": false, "readable": true, "observations": "The last one.",
       "text": "There's a door at the top of the steps. It's taller than the mast. Tonight I heard it move, a long slow grinding. I'm taking the boat at first light. If you read this, don't go up the steps." },
-    { "type": "text_file", "id": "station_survey_plot", "name": "survey_plot_MBELL.txt", "takeable": true, "readable": true, "observations": "A survey plot the survey laptop synced to the camp. Copy it to keep it.",
+    { "type": "text_file", "id": "station_survey_plot", "name": "survey_plot_MBELL.txt", "takeable": true, "readable": true, "observations": "A survey plot the survey laptop synced to the camp. Close it and pick Copy to inventory to keep it.",
       "revealsFacts": ["r_bell_mark"],
       "text": "Survey plot, M. Bell. Received from the survey laptop's sync, 02:14. Sent by the laptop, not by hand." }
   ] } },
@@ -224,7 +224,7 @@ v_capture_log = { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Cap
                   'observations' => 'Your capture log. Sign-ins your tools catch are kept here.' }
 v_rogue_ap = { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
                'droppable' => false,
-               'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. ' \
+               'observations' => "A pocket box that puts up a copy of the ship's Orme Crew Wi-Fi, and no other, with a sign-in page of your choice. " \
                                  'Tuck it out of sight in the mess or the engine room, then set it up from its console.',
                'hideable' => { 'rooms' => %w[mess engine_room], 'spots' => %w[mess_heater engine_fuse_box],
                                'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
@@ -532,8 +532,8 @@ end
 v_mark_text = {
   'solheim' => 'Left the bridge PC signed in when she went off watch.',
   'brooks' => 'Answered the 08:40 look-alike email.',
-  'bell' => 'His laptop sent his survey plot to the camp.',
-  'ito' => "His handset joined the camp's open network by itself.",
+  'bell' => "Marcus's laptop sent his survey plot to the camp.",
+  'ito' => "Jun's handset joined the camp's open network by itself.",
   'karimi' => "Posted the ship's position on a public forum."
 }
 v_s.each { |s| v_facts["r_#{s}_mark"] = { 'subject' => s, 'text' => v_mark_text.fetch(s) } }
@@ -1439,16 +1439,16 @@ v_objs = {
                [], v_key_lock.call('comms_box_key', v_comms_box_pins)),
     v_at.call({ 'type' => 'pc', 'id' => 'camp_ap', 'name' => 'Camp Wi-Fi box', 'sprite' => 'lw_guest_ap', 'takeable' => false, 'wifiAp' => true,
                 'network' => 'camp_wifi', 'ssid' => 'Island Camp', 'wifiOpen' => true, 'wifiSignal' => 2,
-                'observations' => "The camp's Wi-Fi box, strapped to the mast foot. Its light still blinks. No password." }, 9.2, 4.44),
+                'observations' => "The camp's Wi-Fi box. Its light still blinks. No password, and once you've joined, the signal carries out to the ship." }, 9.2, 4.44),
     # The mast logger: its client list is a second way to r_ito_mark, its relayed radio traffic a second way into the hut.
-    v_box.call('pc', 'mast_logger', 'Mast logger', 'pi_cluster1', 11.3, 4.44,
-               'The mast logger, in a weatherproof case at the foot of the mast. No screen or keyboard.',
+    v_box.call('pc', 'mast_logger', 'Camp logger', 'pi_cluster1', 11.3, 4.44,
+               "The camp's logger board. No screen or keyboard. You could reach it over the camp's Wi-Fi.",
                [v_mark_note.call('logger_clients', 'Client list',
                                  "Island Camp, clients last night.\n01:52 Handset (J. Ito) joined by itself. Nothing typed.\n02:14 Survey laptop (M. Bell) synced one file.",
                                  "The logger's list of what joined the camp Wi-Fi.", 'r_ito_mark'),
                 v_paper.call('logger_relay', 'Relayed radio traffic',
                              "Relayed from the supply ship's radio room, for the camp:\nHut key box code changed. New code: #{v_hut_box_code}",
-                             'Radio traffic the mast passed on to the camp.')],
+                             'Radio traffic passed on to the camp.')],
                v_mast_logger_lock.merge('headless' => true)),
     # DF2c: ART1's key box (24 x 26) hangs on the wall panel east of the hut's crate, west of the hut doorway (px 458, 38,
     # foot on the wall's base), so it covers neither the hut nor the doorway. wallMounted: reached from the floor below.
