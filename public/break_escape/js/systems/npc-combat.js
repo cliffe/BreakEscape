@@ -593,15 +593,17 @@ export class NPCCombat {
   /**
    * The swing cycle a cover-up now would belong to: ordinary swings started. A fighter held back by the attack tokens (it
    * waits its turn in a group) starts a new one every cycleMaxMs after its last cover-up or skip; `virtual` counts those
-   * too, and is what the skip pattern is asked about.
+   * too, and is what the skip pattern is asked about. A waiter moves on one at a time, and a later swing never takes it back
+   * or repeats a number, so it is not passed over twice running. A fighter that never waited has virtual === cycle.
    */
   coverCycleNow(npcId, now, row) {
     const cycle = this.swingCycle.get(npcId) || 0;
     const last = this.coverCycle.get(npcId);
-    if (!last || last.cycle !== cycle) return { cycle, virtual: cycle, fresh: true };
+    if (!last) return { cycle, virtual: cycle, fresh: true };
+    if (last.cycle !== cycle) return { cycle, virtual: Math.max(cycle, last.virtual + 1), fresh: true };
     const waiting = this.needsToken(npcId) && !this.tokenFree(npcId);
-    const periods = waiting ? Math.floor((now - last.at) / row.cycleMaxMs) : 0;
-    return { cycle, virtual: last.virtual + periods, fresh: periods > 0 };
+    const fresh = waiting && now - last.at >= row.cycleMaxMs;
+    return { cycle, virtual: last.virtual + (fresh ? 1 : 0), fresh };
   }
 
   /**

@@ -550,3 +550,49 @@ test('Tough lets less through the guard than Normal and holds it at least as lon
   assert.ok(G.hard.guardDamageScale < G.standard.guardDamageScale);
   for (const k of ['holdMs', 'extendMs', 'holdMaxMs']) assert.ok(G.hard[k] >= G.standard[k], k);
 });
+
+// ---- review round 2 ----------------------------------------------------------
+
+/** One ask to cover up, with no earlier guard or cooldown in the way. null when this cycle has already been decided. */
+function askCover(row) {
+  combat.reactiveGuardUntil.delete(N);
+  combat.reactiveGuardCooldownUntil.delete(N);
+  const before = combat.coverCycle.get(N);
+  const covered = combat.raiseCoverUp(N, scene.time.now, row, 0);
+  return combat.coverCycle.get(N) === before ? null : covered;
+}
+
+test('a waiter is never passed over twice running on Normal, through waits of any length and swings', () => {
+  setup();
+  let waiting = true;
+  combat.needsToken = () => waiting;
+  combat.tokenFree = () => !waiting;
+  const row = G.standard;
+  const decided = [];
+  let cycle = 0;
+  for (let i = 0; i < 90; i++) {
+    waiting = i % 5 !== 4;
+    if (waiting) scene.tick(row.cycleMaxMs * [1, 3, 2, 1][i % 4]); // some waits cover several periods
+    else combat.swingCycle.set(N, ++cycle);                        // it got its turn and swung
+    const covered = askCover(row);
+    if (covered !== null) decided.push(covered);
+  }
+  assert.ok(decided.length >= 30, `${decided.length} cycles`);
+  assert.ok(decided.includes(false), 'the pattern still skips');
+  decided.forEach((c, i) => assert.ok(c || decided[i - 1] !== false, `cycle ${i}: skipped twice running`));
+});
+
+test("a lone fighter's skip pattern follows its real swing cycle, cycles it never asked in included", () => {
+  for (const [difficulty, row] of [['standard', G.standard], ['story', G.light], ['hard', G.hard]]) {
+    setup({ difficulty });
+    let cycle = 0;
+    for (let i = 0; i < 40; i++) {
+      cycle += [1, 1, 3, 2, 1, 5][i % 6];
+      combat.swingCycle.set(N, cycle);
+      scene.tick(row.cycleMaxMs * 3);
+      assert.equal(askCover(row), !coverUpSkipped(N, cycle, row.skipEvery), `${difficulty} cycle ${cycle}`);
+      scene.tick(row.cycleMaxMs * 3);
+      assert.equal(askCover(row), null, `${difficulty} cycle ${cycle}: once per cycle`);
+    }
+  }
+});
