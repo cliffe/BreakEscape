@@ -137,10 +137,11 @@ module BreakEscape
       body = JSON.parse(response.body)
       assert_equal %w[granted facts], body.keys
       entry = body['facts'].fetch("mythos_#{FEED1}")
-      assert_equal %w[label text subject source hearsay], entry.keys
+      assert_equal %w[label text subject source post hearsay], entry.keys
       assert_equal 'Mythos read Bea Lane\'s feed: had motive 1', entry['label']
       assert_equal "#{entry['label']}.", entry['text']
       assert_equal({ 'suspect' => 'ded_b', 'clue' => 'clue_feed_a', 'slot' => 'motive', 'source' => 'mythos' }, entry['hearsay'])
+      assert_equal S::POSTS.fetch(FEED1), entry['post']
       assert_not entry.key?('deduction')
       assert_not_includes response.body, 'Post one words'
     end

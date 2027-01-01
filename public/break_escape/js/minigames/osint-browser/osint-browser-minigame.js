@@ -423,9 +423,14 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         if (window.gameScenario?.networkView?.assistant?.people !== true) return null;
         const cell = cellOfBlock(block, this.social);
         if (!cell || isHeld(this.globals, cell) || UNFOLDED.has(unfoldKey(block.id))) return null;
-        // 'note' only for a post Mythos itself read (its mark in this browser). It never reads a live feed post.
-        if (!block.fromFeed && isHeld(this.globals, MYTHOS_FACT_PREFIX + cell)
-            && postMarkedRead(assistantName(window.gameScenario.networkView.assistant), this._profilePerson, block.id)) return 'note';
+        // 'note' only for a post Mythos itself read: the note names it, so this holds in another browser too (a note
+        // made before notes named their post has only the mark in this browser). It never reads a live feed post.
+        const note = MYTHOS_FACT_PREFIX + cell;
+        if (!block.fromFeed && isHeld(this.globals, note)) {
+            const post = this.social?.intelFacts?.[note]?.post;
+            if (typeof post === 'string' ? post === block.id
+                : postMarkedRead(assistantName(window.gameScenario.networkView.assistant), this._profilePerson, block.id)) return 'note';
+        }
         return this._mythosReading && this._mythosReading === this.place.pageId ? 'reading' : null;
     }
 
@@ -444,6 +449,9 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             e.preventDefault?.();
             UNFOLDED.add(unfoldKey(id));
             this._redrawInPlace();
+            // Opening it is reading it, so the clue is noted with the same press. Not while a caller waits for an
+            // answer: there a press picks the post as the answer, and the player has not seen it yet.
+            if (!this._answerSpec()) this.selectBlock(block);
         });
         item.appendChild(btn);
         return item;

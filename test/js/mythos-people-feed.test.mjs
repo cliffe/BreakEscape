@@ -537,7 +537,7 @@ test('folding: during the run no clue post text is on the page; after it only th
     close();
 });
 
-test('folding: folded again after a reload; opening keeps focus; then the player\'s own tap earns the clue', async () => {
+test('folding: folded again after a reload; opening keeps focus; that one press earns the clue', async () => {
     clueSetup({ posts: [{ id: 'p_open', kind: 'post', author: 'ruth', text: 'Off to Leeds on Friday!', fact: 'se_intel_ruth_feed' }] });
     await runOnPerson(runFor('ruth', 'Ruth'));
     close();
@@ -557,12 +557,33 @@ test('folding: folded again after a reload; opening keeps focus; then the player
     btn.click();
     assert.ok(item('p_10k').textContent.includes('Training for the charity'));
     assert.equal(document.activeElement, item('p_10k').querySelector('button'));
-    assert.ok(!held('ruth_10k'), 'opening earns nothing');
-    item('p_10k').querySelector('button').click();
-    assert.ok(held('ruth_10k'), 'the tap does');
+    assert.ok(held('ruth_10k'), 'the press that opens it notes the clue');
     close();
     openProfile();
     assert.ok(item('p_10k').textContent.includes('Training for the charity'), 'stays open until a reload');
+    close();
+});
+
+test('folding: a note that names its post folds it in another browser, with no mark there, and only that post', () => {
+    for (const [post, folded] of [['p_10k', true], ['p_other', false]]) {
+        clueSetup({ held: ['ruth_held', 'mythos_ruth_10k'] });
+        window.gameScenario.social.intelFacts = { ...window.gameScenario.social.intelFacts, mythos_ruth_10k: { ...noteFor('ruth_10k').facts.mythos_ruth_10k, post } };
+        openProfile();
+        assert.ok(!postReadByMythos(settings, 'ruth', 'p_10k'), 'no mark in this browser');
+        assert.equal(item('p_10k').classList.contains('ob-folded-item'), folded, post);
+        close();
+    }
+});
+
+test('folding: while a caller waits for an answer, opening a post does not pick it', async () => {
+    clueSetup();
+    await runOnPerson(runFor('ruth', 'Ruth'));
+    close();
+    openProfile();
+    mg()._answerSpec = () => ({});
+    item('p_10k').querySelector('button').click();
+    assert.ok(item('p_10k').textContent.includes('Training for the charity'));
+    assert.ok(!held('ruth_10k'));
     close();
 });
 

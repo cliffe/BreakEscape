@@ -197,14 +197,14 @@ export function bookRows(ib, S, { heard = null, clues = {}, people = {} } = {}) 
             const heardWord = sourceName ? fillString(S.hearsayHeard, { source: sourceName }) : null;
             return { ...t, source: t.told.from || null, sourceName, heard: heardWord, entry: { certain: false, told: true, text, label: name, origin: heardWord } };
         });
-        // only what was found proves or strikes anything
+        // only what was found proves or strikes anything a person said; a note Mythos made is settled by what a person told you too
         const found = tiles.filter((t) => t.entry && t.entry.certain);
         const cellsIn = (topic) => tiles.filter((t) => t.slot === topic);
         // the same clue from the same person shows once: as the told tile, else as its first hearsay item
         const seen = new Set(tiles.filter((t) => t.entry && t.entry.told).map((t) => `${t.clue}|${t.source || ''}`));
         const once = (x) => { const k = `${x.clue}|${x.source || ''}`; if (seen.has(k)) return false; seen.add(k); return true; };
         const today = (r.hearsay || []).filter(once).map((x) => {
-            const same = found.filter((t) => t.slot === x.slot);
+            const same = (x.source === 'mythos' ? tiles.filter((t) => t.entry) : found).filter((t) => t.slot === x.slot);
             const by = x.state === 'inked' ? same.filter((t) => t.clue === x.clue).map((t) => proofOf(t))
                 : x.state === 'struck' ? same.map((t) => proofOf(t)) : [];
             const label = clueName(clues, x.clue, x.label);

@@ -2,14 +2,17 @@
  "steps":[
  {"note":"menon, topic mode: ask what he wants, find it, hand it in; innocent, thanks and the case key, no reveal"},
  {"set":{"pq_ded_l_menon_wants":"int_bottles"}},
- {"talk":"menon","knot":"menon_relic_ask","picks":[]},
+ {"note":"favours v4: the request ends on his favour; a yes answers it, the favour is done, and the hand-in pays his tool once"},
+ {"talk":"menon","knot":"menon_relic_ask","picks":["hold it up for you"]},
  {"said":["ship in a bottle somewhere"],"notSaid":["[choice] I've found what you asked for."]},
+ {"expect":{"lodge_fav_menon_yes":true}},
+ {"set":{"lodge_fav_menon_done":true}},
  {"set":{"pq_ded_l_menon_ready":true}},
  {"answer":{"quest":{"pq_ded_l_menon_handed":true}}},
  {"talk":"menon","knot":"hub","picks":["found what you asked for"]},
- {"said":["You go to hand it over.","website gets its photo","key to my flight case"],"notSaid":["everything we were waiting on","Father Dagon"]},
- {"expect":{"pq_ded_l_menon_handed":true,"pq_ded_l_menon_seen":false}},
+ {"said":["You go to hand it over.","The copier's yours","website gets its photo","key to my flight case"],"notSaid":["everything we were waiting on","Father Dagon"]},
+ {"expect":{"pq_ded_l_menon_handed":true,"pq_ded_l_menon_seen":false,"lodge_fav_menon_tool":true}},
  {"talk":"menon","knot":"hub","picks":[]},
- {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything"]},
+ {"notSaid":["[choice] I've found what you asked for.","[choice] Can I look out for anything","[choice] Did you have something for me?"]},
  {"maxRun":9}
 ]}
