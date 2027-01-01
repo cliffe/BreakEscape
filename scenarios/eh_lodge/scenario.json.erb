@@ -348,9 +348,9 @@
       "icon": "role_hacker",
       "items": [
         { "type": "entropy_drive_case1", "id": "lodge_keylogger_a", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
-          "observations": "Clips between a keyboard and its computer. Catches what's typed." },
+          "observations": "Clips between a keyboard and its computer and catches what's typed. You can take it back later." },
         { "type": "entropy_drive_case1", "id": "lodge_keylogger_b", "name": "Keylogger", "sprite": "keylogger_flat", "takeable": true,
-          "observations": "Clips between a keyboard and its computer. Catches what's typed." },
+          "observations": "Clips between a keyboard and its computer and catches what's typed. You can take it back later." },
         { "type": "pc", "id": "kit_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
           "observations": "Plug it into a network socket and it lets your laptop in." },
         { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
@@ -3059,7 +3059,7 @@
               "sprite": "keylogger_flat",
               "takeable": true,
               "giveRequires": { "anyOf": [ { "serverGlobal": "pq_ded_l_barman_handed" }, { "serverGlobal": "tech_cover_story_held" } ] },
-              "observations": "Kwame Mensah: Saltgate's engineer left a little plug on my till after the alarm test. Have it. It's no use to me."
+              "observations": "The little plug Saltgate's engineer left on Kwame's till. Clips between a keyboard and its computer and catches what's typed. You can take it back later."
             },
             { "type": "pc", "id": "lodge_kwame_dropbox", "name": "Drop box", "sprite": "drop_box1", "takeable": true, "rogueDevice": true,
               "_why": "Kwame's errand reward for every role but The Hacker, who starts with kit_dropbox (ded_l_barman.ink kwame_hand_over checks player_role).",
@@ -5499,7 +5499,7 @@
           "takeBack": { "clearGlobal": "lodge_siobhan_dock_set" },
           "requiresItemHint": "You need a hardware keylogger in hand to clip behind this keyboard.",
           "requiresItemCondition": "globalVars.lodge_siobhan_dock_owner_away && globalVars.lodge_away_ded_l_secretary",
-          "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with them sat there. Wait until they are away.",
+          "requiresItemConditionHint": "Siobhan is at the desk. You can't reach behind the keyboard with her sat there. Wait until she's away.",
           "triggerOnInteract": [
             {
               "type": "set_global",
