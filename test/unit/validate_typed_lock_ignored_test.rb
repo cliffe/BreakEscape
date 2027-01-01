@@ -85,6 +85,24 @@ class ValidateTypedLockIgnoredTest < ActiveSupport::TestCase
     assert_match(/triggerOnInteract/, issues.first)
   end
 
+  test 'lockFirst on a password lock is honoured ahead of a triggerOnInteract' do
+    issues = check_typed_lock_ignored(scenario([
+      { 'id' => 'screen', 'type' => 'pc', 'locked' => true, 'lockType' => 'password', 'lockFirst' => true,
+        'triggerOnInteract' => [] }
+    ]))
+    assert_empty issues
+  end
+
+  test 'a password lock without lockFirst, or lockFirst on another lock, still warns' do
+    [{ 'lockType' => 'password' }, { 'lockType' => 'pin', 'lockFirst' => true }].each do |extra|
+      issues = check_typed_lock_ignored(scenario([
+        { 'id' => 'screen', 'type' => 'pc', 'locked' => true, 'triggerOnInteract' => [] }.merge(extra)
+      ]))
+      assert_equal 1, issues.size, extra.inspect
+      assert_match(/triggerOnInteract/, issues.first)
+    end
+  end
+
   test 'an empty triggerOnInteract array also warns (the engine tests Array.isArray only)' do
     issues = check_typed_lock_ignored(scenario([
       { 'id' => 'lever', 'type' => 'object', 'locked' => true, 'triggerOnInteract' => [] }

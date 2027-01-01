@@ -1163,7 +1163,9 @@ module BreakEscape
         if npc && self.class.account_holder?(npc)
           held = { 'username' => npc['creds']['username'], 'displayName' => npc['displayName'] || npc['id'],
                    'via' => session['via'].to_s,
-                   'remote' => session['foothold'].present? || session['from'].present? }
+                   'remote' => session['foothold'].present? || session['from'].present? || session['phish'].present? }
+          # A landed attachment took it: the row says so ("Opened from your email")
+          held['phish'] = true if session['via'] == 'technique' && session['phish'].present?
           # K4: a `from` session opens by that route
           held['route'] = { 'from' => session['from'] } if session['from'].present?
           # UI slice 6: a locked session is still held but refused until the password is
@@ -1695,8 +1697,13 @@ module BreakEscape
     # A technique session at this PC that came through this very foothold (plan 5.4): the one
     # exception to `remote: "blocked"` on the foothold route. Reads the server's own record only.
     def technique_session_through?(session, foothold_id)
-      session.is_a?(Hash) && session['via'] == 'technique' && foothold_id.present? &&
-        session['foothold'].to_s == foothold_id.to_s
+      return false unless session.is_a?(Hash) && session['via'] == 'technique' && foothold_id.present?
+      # A landed attachment's session (LureSends#take_phish_host!) has no foothold of its own: the
+      # opened file reaches out to the player, so any held foothold that reaches the host opens it.
+      # Callers still require the host to be in that foothold's reach.
+      return session['phish'].is_a?(String) && network_footholds.key?(foothold_id.to_s) if session['phish'].present?
+
+      session['foothold'].to_s == foothold_id.to_s
     end
 
     # Whether a credential has been ended (plan 7.1). endedCredentials is written only by the
