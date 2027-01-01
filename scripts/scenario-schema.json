@@ -9170,8 +9170,6 @@
             "additionalProperties": false
           }
         },
-        "requiresAccountPassword": { "type": "string", "minLength": 1, "description": "With triggerOnInteract: an NPC id. The actions fire only when the keyring holds that account's password (cracked or captured); otherwise the player sees requiresAccountPasswordHint." },
-        "requiresAccountPasswordHint": { "type": "string", "description": "Message shown while requiresAccountPassword is not met." },
         "requiresItemCondition": { "type": "string", "description": "With requiresItem and triggerOnInteract: WHEN the held item may be used, as a globals condition (the observationVariants syntax: '&&'-joined terms of globalVars.x, !globalVars.x, or globalVars.x with ===, !==, >, <, >=, <= and a literal; no '||' or parentheses). With the item held and the condition false, the actions do not fire, nothing is consumed and no plant is recorded; the player sees requiresItemConditionHint. Only the triggerOnInteract branch reads it." },
         "requiresItemConditionHint": { "type": "string", "description": "Message shown when the item is held but requiresItemCondition does not hold. Default: 'Not now.'. The toast lasts 300 ms per word, at least 6 s and at most 12 s." },
         "requiresItemConditionHintVariants": {

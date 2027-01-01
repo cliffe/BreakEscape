@@ -73,12 +73,3 @@ export function pcPostitNoteNow(data, globalVars = null) {
 export function pcPostitSubmitText(data, globalVars = null) {
     return pcPostitVariantNow(data, globalVars)?.submitText || '';
 }
-
-/**
- * requiresAccountPassword (an NPC id): the object's triggerOnInteract needs that account's password
- * in the keyring, cracked or caught. A registry row without the value does not count.
- */
-export function holdsAccountPassword(npcId, entries) {
-    return (Array.isArray(entries) ? entries : []).some(e => e?.account?.npcId === npcId
-        && (e.source === 'cracked' || (typeof e.password === 'string' && e.password !== '')));
-}

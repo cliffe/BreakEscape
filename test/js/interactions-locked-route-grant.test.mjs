@@ -224,3 +224,18 @@ test('a lock that opens with no lock screen leaves no minigame_ended listener be
   assert.equal(d.count('minigame_ended'), 0, 'dropped as unlockTarget runs the tap');
   assert.equal(globalThis.__applied.length, 1, 'and the grant still follows');
 });
+
+test('a password-locked object with actions (a sign-in screen) runs its lock first, then the same tap goes on to them', async () => {
+  setup();
+  globalThis.window.eventDispatcher = { emit: () => {} };
+  globalThis.__onUnlock = (sp, type) => unlockTarget(sp, type, null, {}, { method: 'password' });
+  const screen = { objectId: 's', scenarioData: { id: 's', type: 'pc', name: 'Screen', takeable: false,
+    locked: true, lockType: 'password', triggerOnInteract: [{ type: 'set_global', key: 'x', value: true }] } };
+  handleObjectInteraction(screen);
+  assert.deepEqual(globalThis.__applied, [], 'nothing before it opened');
+  await wait(20);
+  assert.equal(globalThis.__applied.length, 1);
+  handleObjectInteraction(screen); // later taps, and a reload (served locked: false), go straight there
+  assert.equal(globalThis.__unlocked.length, 1);
+  assert.equal(globalThis.__applied.length, 2);
+});
