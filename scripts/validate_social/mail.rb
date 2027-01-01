@@ -556,9 +556,20 @@ module ValidateSocial
         return issues << err("#{at} sets both rushed and gates; they cannot both apply: over a limit below high every " \
                              'high send fails, so the rush never helps, and at high nothing goes over the limit. Pick one')
       end
+      issues.concat(urgency_clue(u, on.first, at))
       tpls = ctx.social['templates'].is_a?(Hash) ? ctx.social['templates'] : {}
       levels = urgency_levels(t, tpls)
       on.include?('rushed') ? issues.concat(urgency_rushed(t, levels, at)) : issues.concat(urgency_gates(t, levels, at))
+    end
+
+    # urgency.clue is a writer's note of where the player can learn this before sending. The
+    # schema reports one that is not a string.
+    def self.urgency_clue(u, flag, at)
+      clue = u['clue']
+      return [] if u.key?('clue') && !(clue.is_a?(String) && blank?(clue))
+
+      [warn_("#{at}: #{flag} is set but there is no clue note; the player needs something to find first that shows " \
+             "this person is #{flag == 'rushed' ? 'rushed' : 'careful'}. Add one, then say where it is in urgency.clue")]
     end
 
     URGENCY_LEVELS = %w[low medium high].freeze

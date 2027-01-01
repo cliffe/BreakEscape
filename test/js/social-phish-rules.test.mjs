@@ -322,7 +322,7 @@ test('Hampshire: factors her record leaves out use the canonical text; she evalu
   const m = hampApply({ templates: { from: 'from_own', greeting: 'greet_generic', pretext: 'pretext_apply', ask: 'ask_review_cv' } });
   const r = evaluateMessage(T.hampshire, m, ctx());
   assert.equal(ids(r).includes('addressedTo'), false);
-  assert.equal(factor(r, 'urgencyCalibrated').passLine, CANONICAL.urgencyCalibrated.pass);
+  assert.equal(factor(r, 'urgencyCalibrated').passLine, CANONICAL.urgencyCalibrated.calm.pass);  // a calm email
   // no urgency block: never raises the tell, even with a high-urgency pretext
   const loud = evaluateMessage(T.hampshire, hampApply({ templates: { from: 'from_own', greeting: 'greet_generic', pretext: 'pretext_password', ask: 'ask_open_link' } }), ctx());
   assert.equal(loud.tells.includes('urgencyCalibrated'), false);

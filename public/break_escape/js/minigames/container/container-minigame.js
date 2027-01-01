@@ -287,7 +287,8 @@ function reopenNetworkScreen(state) {
         });
         return true;
     }
-    window.startContainerMinigame(state.containerItem, null, !!state.isTakeable, true);
+    window.startContainerMinigame(state.containerItem, null, !!state.isTakeable, true,
+        ...(state.laptopNotice ? [null, { laptopNotice: state.laptopNotice }] : []));
     return true;
 }
 
@@ -2611,6 +2612,10 @@ export class ContainerMinigame extends MinigameScene {
             desktopIcons.innerHTML = '';
             this.watchLaptop();
             this.openAskedApp(shown);
+            if (this.params?.laptopNotice) {
+                this.showLaptopNotice(this.params.laptopNotice);
+                this.params.laptopNotice = '';
+            }
         }
         
         if (shown.length === 0) {
@@ -2730,13 +2735,14 @@ export class ContainerMinigame extends MinigameScene {
             icon.appendChild(iconImg);
             icon.appendChild(iconLabel);
             // A laptop app with something new: its count in a bordered square (laptop-badges.js)
-            const badgeN = this.laptopDesktop && item.laptopApp?.badge ? (window.laptopBadges?.count?.(item.laptopApp.badge) || 0) : 0;
+            const unread = this.laptopDesktop ? (window.laptopHome?.unreadMail?.(item) || 0) : 0;
+            const badgeN = unread || (this.laptopDesktop && item.laptopApp?.badge ? (window.laptopBadges?.count?.(item.laptopApp.badge) || 0) : 0);
             if (badgeN > 0) {
                 const badge = document.createElement('span');
                 badge.className = 'laptop-app-badge';
                 badge.textContent = String(badgeN);
                 icon.appendChild(badge);
-                icon.setAttribute('aria-label', `${iconLabel.textContent}, ${badgeN} new`);
+                icon.setAttribute('aria-label', `${iconLabel.textContent}, ${badgeN} ${unread ? 'unread' : 'new'}`);
             }
             desktopIcons.appendChild(icon);
         });
@@ -3602,7 +3608,7 @@ export class ContainerMinigame extends MinigameScene {
             if (window.MinigameFramework?.currentMinigame !== this || this._drawingLaptop) return;
             this.populateDesktopIcons();
         };
-        const events = ['inventory_changed', 'laptop_badges_changed', 'network_foothold_dropped',
+        const events = ['inventory_changed', 'laptop_badges_changed', 'network_foothold_dropped', 'mail_delivered',
             ...(window.laptopApps?.watchedGlobals?.(this.contents) || []).map((g) => `global_variable_changed:${g}`)];
         events.forEach((ev) => d.on(ev, redraw));
         this._unwatchLaptop = () => events.forEach((ev) => d.off?.(ev, redraw));
@@ -3649,7 +3655,11 @@ export class ContainerMinigame extends MinigameScene {
             return opened;
         }
         armNetworkReturn(containerState, { playerCloseOnly: true });
-        const opened = apps.start(item, { settled: () => scheduleNetworkReturnCheck(0) });
+        const opened = apps.start(item, {
+            settled: () => scheduleNetworkReturnCheck(0),
+            contents: this.contents,
+            notice: (message) => { containerState.laptopNotice = message; }
+        });
         // Nothing opened: back at once. Opened: the check finds it open and stays armed.
         scheduleNetworkReturnCheck(opened ? NETWORK_RETURN_GRACE_MS : 0);
         return opened;
@@ -3983,6 +3993,7 @@ export function startContainerMinigame(containerItem, contents, isTakeable = fal
         desktopBack: extra?.desktopBack || null,
         // A laptop desktop opens this app of its own at once (the card window's page maker)
         openApp: typeof extra?.openApp === 'string' ? extra.openApp : '',
+        laptopNotice: typeof extra?.laptopNotice === 'string' ? extra.laptopNotice : '',
         ...(npcOptions && {
             mode: npcOptions.mode || 'container',
             npcId: npcOptions.npcId,

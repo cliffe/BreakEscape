@@ -47,13 +47,13 @@ put('systems/inventory.js',
     'export function removeFromInventory() {}\n' +
     'export function inventoryImageKey(d) { return (typeof d?.sprite === "string" && d.sprite) || d?.type; }\n');
 // The intel board's deduction view, with its engine helpers stubbed: only its requestClose runs here
-put('systems/deduction-strings.js', 'export const deductionStrings = () => ({});\nexport const fillString = (s) => s;\nexport const heldItemIds = () => [];\n');
+put('systems/deduction-strings.js', 'export const deductionStrings = () => ({});\nexport const fillString = (s) => s;\nexport const heldItemIds = () => [];\nexport const belowNowView = () => null;\n');
 put('systems/doom-model.js', 'export const readout = () => ({});\n');
 put('minigames/intel-board/icon-art.js', 'export const ICON_ART_PX = 16;\n');
-put('minigames/intel-board/deduction-book-view.js', 'export const renderBookBoard = () => [];\n');
+put('minigames/intel-board/deduction-book-view.js', 'export const renderBookBoard = () => [];\nexport const threatEl = () => null;\n');
 put('minigames/intel-board/deduction-icon-view.js',
     'export const renderIconBoard = () => {};\nexport const settleTilePop = () => {}; export const closeIconLayers = () => false;\nexport const newIconState = () => ({});\n' +
-    'export const iconTestState = () => ({});\nexport const stopWatch = () => {};\nexport const moodPipEl = () => null;\n' +
+    'export const iconTestState = () => ({});\nexport const stopWatch = () => {}; export const tideChipEl = () => null;\nexport const moodPipEl = () => null;\n' +
     'export const witnessesEl = () => null;\nexport const leadsEl = () => null;\n');
 copy('minigames/intel-board/deduction-view.js');
 for (const rel of ['minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
