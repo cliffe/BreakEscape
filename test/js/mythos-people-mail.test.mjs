@@ -31,7 +31,7 @@ const copyFolder = (rel) => {
 copyFolder('minigames/network-view');
 copyFolder('minigames/osint-browser');
 copyFolder('minigames/mail-client');
-for (const f of ['systems/mythos-people.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js',
+for (const f of ['systems/mythos-people.js', 'systems/mythos-mailbox.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js',
     'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
     'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',

@@ -387,12 +387,13 @@ export function sayBusy() {
 
 /**
  * The one offer every hook uses: quote, ask through the game's yes/no, run. `source`: { host } or { account };
- * `name`: the machine's, or the person's for an account. `quote`: one already asked for (skips the request).
+ * `name`: the machine's, or the person's for an account. `quote`: one already asked for (skips the request);
+ * `onDone(state)`: called when a started run ends.
  * Resolves 'none' (people off, wrong side, refused, no answer: nothing said), 'empty' (count 0, its line said),
  * 'no' (the player said no, or can afford none: the question said as a line and the tokens blink),
  * 'started' (the run is on) or 'busy' (another run is on: its line said).
  */
-export async function offerMail(source, name, { quote = null } = {}) {
+export async function offerMail(source, name, { quote = null, onDone } = {}) {
     const s = sourceOf(source);
     const w = win();
     if (!s || !sideOk(s)) return 'none';
@@ -410,7 +411,7 @@ export async function offerMail(source, name, { quote = null } = {}) {
         if (!yes) return 'no';
     }
     if (sayBusy()) return 'busy';
-    const run = runMail(s, q, name);
+    const run = runMail(s, q, name, { onDone });
     if (!RUNNING) { await run; return 'none'; }
     return 'started';
 }

@@ -29,7 +29,7 @@ const copyFolder = (rel) => {
 // The copy list: the two minigame folders whole, the runner, and the helpers they import
 copyFolder('minigames/network-view');
 copyFolder('minigames/osint-browser');
-for (const f of ['systems/mythos-people.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js', 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
+for (const f of ['systems/mythos-people.js', 'systems/mythos-mailbox.js', 'systems/mythos-mail-plan.js', 'systems/mythos-mail-options.js', 'minigames/framework/base-minigame.js', 'minigames/framework/social-overlay.js',
     'utils/display-dashes.js', 'utils/escape-html.js', 'utils/author-html.js', 'ui/modal-stack.js', 'systems/global-writer.js',
     'systems/social-intel.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js', 'utils/compromise-bolt.js',

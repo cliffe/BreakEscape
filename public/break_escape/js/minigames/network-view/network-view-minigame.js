@@ -260,6 +260,9 @@ export class NetworkViewMinigame extends MinigameScene {
         this.learnHint = typeof params?.learnHint === 'string' ? params.learnHint.trim() : '';
         // The mission's assistant (`networkView.assistant`, mythos.js), and the machine a cast from the room opened this view at
         this.assistant = assistantSettings(params?.assistant);
+        // Mythos reads mail on a held machine (systems/mythos-mailbox.js), only where the mission casts at people
+        this.mailbox = null;
+        if (this.assistant?.people) this.loadMailbox();
         nameHosts(!!this.assistant);
         this.castTarget = typeof params?.castTarget === 'string' && params.castTarget ? params.castTarget : null;
         // Once this view has had an ops block it keeps the Terminal and the switch until it closes (a view opened afresh works it out again)
@@ -322,6 +325,7 @@ export class NetworkViewMinigame extends MinigameScene {
             hintFits: (findingId) => this.hintFits(findingId),
             showKind: (findingId) => this.showKind(findingId),
             hailPress: (rowId) => this.hailPress(rowId),
+            ...(this.mailbox ? { mailWaiting: (rowId) => this.mailWaitingOn(rowId), readMail: (rowId) => this.readMail(rowId) } : {}),
             hailClear: () => this.hailClear(),
             // The console's Stop, `stop` and Ctrl+C: the button's own stop
             stopRun: () => { if (this.hail?.running) this.hail.fromConsole = true; this.stopHail(); },
@@ -1389,6 +1393,38 @@ export class NetworkViewMinigame extends MinigameScene {
     mayHailMachines() {
         const a = this.assistant;
         return !a?.people || worksOnMachines({ ...a, ...roleTokens(a, window.gameScenario, window.gameState?.globalVariables?.player_role) });
+    }
+
+    // ----- Mythos reads mail on a held machine (systems/mythos-mailbox.js, loaded where people is on) -----
+
+    loadMailbox() {
+        import('../../systems/mythos-mailbox.js').then((m) => {
+            if (this._reported) return;
+            this.mailbox = m;
+            this._onMailRead = () => this.redraw();
+            window.addEventListener?.('mythos-mail-read', this._onMailRead);
+            this.redraw();
+        }).catch((e) => console.warn('[network-view] the mail reader did not load', e));
+    }
+
+    /** Unread mail on a machine the player holds, from the page; 0 while any Mythos run is on. No request. */
+    mailWaitingOn(rowId) {
+        const m = this.mailbox;
+        const row = m ? this.allRows().find(r => r.id === rowId) : null;
+        if (!row?.session || this.hail?.running || this._askingMail || m.mythosBusy()) return 0;
+        return m.mailWaiting(rowId);
+    }
+
+    /** The row's "Read its mail": mythos-mailbox.js offerMail, the same as the cast at it. */
+    readMail(rowId) {
+        const m = this.mailbox;
+        if (!m || this._askingMail || !this.mailWaitingOn(rowId)) return;
+        this._askingMail = true;
+        this.redraw();
+        Promise.resolve()
+            .then(() => m.offerMail({ host: rowId }, machineName(this.allRows().find(r => r.id === rowId)), { onDone: () => this.redraw() }))
+            .catch((e) => console.warn('[network-view] the mail offer failed', e))
+            .finally(() => { this._askingMail = false; this.redraw(); });
     }
 
     /** A cast from the room (params.castTarget): once, when the view first loads, at that machine. */
