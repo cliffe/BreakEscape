@@ -14,7 +14,7 @@ A night crossing on a small cargo ship. Someone aboard is pushing her off course
 | Physical locks | 26 |
 | AND-gate convergences | 0 |
 | Rooms | 14 |
-| Puzzle graph nodes / edges | 69 / 93 |
+| Puzzle graph nodes / edges | 68 / 92 |
 | Story graph nodes / edges | 5 / 0 |
 
 ## Critical Path
@@ -679,18 +679,18 @@ flowchart TD
   rc_papers_dev_104{"Papers"}
   rc_footlocker_joan_105[["Joan's footlocker"]]
   rc_locker_top_joan_106{"On top"}
-  rc_drawer_key_joan_107{"Small key: Joan's bunk drawer"}
-  rc_boots_joan_108{"Joan's sea boots"}
-  rc_shelf_joan_109{"Joan's bunk shelf"}
-  rc_bunk_drawer_joan_110[["Joan's bunk drawer"]]
-  rc_keepsake_joan_111{"Wrapped cloth"}
-  rc_footlocker_conor_112[["Conor's footlocker"]]
-  rc_locker_top_conor_113{"On top"}
-  rc_drawer_key_conor_114{"Small key: Conor's bunk drawer"}
-  rc_boots_conor_115{"Conor's sea boots"}
-  rc_shelf_conor_116{"Conor's bunk shelf"}
-  rc_bunk_drawer_conor_117[["Conor's bunk drawer"]]
-  rc_keepsake_conor_118{"Wrapped cloth"}
+  rc_boots_joan_107{"Joan's sea boots"}
+  rc_shelf_joan_108{"Joan's bunk shelf"}
+  rc_bunk_drawer_joan_109[["Joan's bunk drawer"]]
+  rc_keepsake_joan_110{"Wrapped cloth"}
+  rc_footlocker_conor_111[["Conor's footlocker"]]
+  rc_locker_top_conor_112{"On top"}
+  rc_boots_conor_113{"Conor's sea boots"}
+  rc_shelf_conor_114{"Conor's bunk shelf"}
+  rc_bunk_drawer_conor_115[["Conor's bunk drawer"]]
+  rc_keepsake_conor_116{"Wrapped cloth"}
+  rc_key_hooks_conor_117[["Conor's key hooks"]]
+  rc_drawer_key_conor_118{"Small key: Conor's bunk drawer"}
   rc_footlocker_luis_119[["Luis's footlocker"]]
   rc_locker_top_luis_120{"On top"}
   rc_drawer_key_luis_121{"Small key: Luis's bunk drawer"}
@@ -861,18 +861,18 @@ flowchart TD
   rc_case_dev_103 --> rc_papers_dev_104
   cabin_joan --> rc_footlocker_joan_105
   rc_footlocker_joan_105 --> rc_locker_top_joan_106
-  rc_footlocker_joan_105 --> rc_drawer_key_joan_107
-  cabin_joan --> rc_boots_joan_108
-  cabin_joan --> rc_shelf_joan_109
-  cabin_joan --> rc_bunk_drawer_joan_110
-  rc_bunk_drawer_joan_110 --> rc_keepsake_joan_111
-  cabin_conor --> rc_footlocker_conor_112
-  rc_footlocker_conor_112 --> rc_locker_top_conor_113
-  rc_footlocker_conor_112 --> rc_drawer_key_conor_114
-  cabin_conor --> rc_boots_conor_115
-  cabin_conor --> rc_shelf_conor_116
-  cabin_conor --> rc_bunk_drawer_conor_117
-  rc_bunk_drawer_conor_117 --> rc_keepsake_conor_118
+  cabin_joan --> rc_boots_joan_107
+  cabin_joan --> rc_shelf_joan_108
+  cabin_joan --> rc_bunk_drawer_joan_109
+  rc_bunk_drawer_joan_109 --> rc_keepsake_joan_110
+  cabin_conor --> rc_footlocker_conor_111
+  rc_footlocker_conor_111 --> rc_locker_top_conor_112
+  cabin_conor --> rc_boots_conor_113
+  cabin_conor --> rc_shelf_conor_114
+  cabin_conor --> rc_bunk_drawer_conor_115
+  rc_bunk_drawer_conor_115 --> rc_keepsake_conor_116
+  cabin_conor --> rc_key_hooks_conor_117
+  rc_key_hooks_conor_117 --> rc_drawer_key_conor_118
   cabin_luis --> rc_footlocker_luis_119
   rc_footlocker_luis_119 --> rc_locker_top_luis_120
   rc_footlocker_luis_119 --> rc_drawer_key_luis_121
@@ -927,8 +927,8 @@ flowchart TD
 
   class bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix,open_deck room
   class engine_control,foredeck lock
-  class rc_autopilot_pc_1,rc_dev_phone_3,rc_chart_drawer_6,rc_key_cabinet_17,rc_captain_bookcase_24,rc_display_case_26,rc_conor_toolbox_32,rc_scanner_pc_34,rc_satlink_terminal_37,rc_spares_locker_42,rc_mess_pc_55,rc_bosun_locker_60,rc_galley_tablet_63,rc_hook_board_84,rc_engine_pc_87,rc_footlocker_dev_95,rc_bunk_drawer_dev_101,rc_case_dev_103,rc_footlocker_joan_105,rc_bunk_drawer_joan_110,rc_footlocker_conor_112,rc_bunk_drawer_conor_117,rc_footlocker_luis_119,rc_bunk_drawer_luis_124,rc_footlocker_beatrix_126,rc_bunk_drawer_beatrix_131,rc_deck_gear_chest_134,rc_grant_mess_pc_log_168 container
-  class rc_autopilot_maintenance_2,rc_s_mark_note_dev_4,rc_chart_table_5,rc_relic_chart_7,rc_night_log_8,rc_watch_book_dev_9,rc_magazine_dev_10,rc_snapshot_dev_11,rc_gift_cabinet_key_13,rc_comms_sheet_16,rc_spare_master_card_18,rc_crew_list_19,rc_display_case_key_20,rc_s_found_prints_21,rc_s_found_copier_22,rc_s_found_revolver_23,rc_relic_village_25,rc_relic_bell_27,rc_relic_bottle_ship_28,rc_master_card_30,rc_captain_login_31,rc_s_found_logger_33,rc_s_mark_note_joan_35,rc_s_mark_note_conor_36,rc_satlink_stills_38,rc_crew_ap_39,rc_desk_sticker_40,rc_card_missing_updates_found_41,rc_relic_amphora_43,rc_relic_lighthouse_44,rc_radio_pad_conor_45,rc_magazine_conor_46,rc_snapshot_conor_47,rc_gift_prints_49,rc_gift_logger_conor_50,rc_conor_toolbox_key_51,rc_galley_counter_54,rc_mess_orders_56,rc_s_mark_note_beatrix_57,rc_mess_pc_bug_58,rc_mess_pc_capture_59,rc_relic_concertina_61,rc_beatrix_camera_bag_62,rc_galley_note_menu_64,rc_galley_note_stores_65,rc_galley_note_float_66,rc_galley_note_watch_67,rc_s_mark_note_luis_68,rc_luis_cash_tin_69,rc_magazine_luis_70,rc_snapshot_luis_71,rc_postcard_beatrix_72,rc_magazine_beatrix_73,rc_snapshot_beatrix_74,rc_gift_steward_card_76,rc_gift_pick_78,rc_gift_logger_beatrix_79,rc_cabinet_key_81,rc_kit_spares_note_82,rc_joan_drawer_83,rc_conor_toolbox_key_85,rc_engine_clipboard_86,rc_engine_door_log_88,rc_joan_laptop_89,rc_magazine_joan_90,rc_snapshot_joan_91,rc_gift_logger_joan_93,rc_locker_top_dev_96,rc_drawer_key_dev_97,rc_case_key_dev_98,rc_boots_dev_99,rc_shelf_dev_100,rc_keepsake_dev_102,rc_papers_dev_104,rc_locker_top_joan_106,rc_drawer_key_joan_107,rc_boots_joan_108,rc_shelf_joan_109,rc_keepsake_joan_111,rc_locker_top_conor_113,rc_drawer_key_conor_114,rc_boots_conor_115,rc_shelf_conor_116,rc_keepsake_conor_118,rc_locker_top_luis_120,rc_drawer_key_luis_121,rc_boots_luis_122,rc_shelf_luis_123,rc_keepsake_luis_125,rc_locker_top_beatrix_127,rc_drawer_key_beatrix_128,rc_boots_beatrix_129,rc_shelf_beatrix_130,rc_keepsake_beatrix_132,rc_first_camera_photo_133,rc_relic_helmet_135,rc_gift_cabinet_key_139,rc_gift_logger_joan_141,rc_gift_prints_143,rc_gift_logger_conor_144,rc_conor_toolbox_key_145,rc_gift_steward_card_147,rc_gift_pick_149,rc_gift_logger_beatrix_150,rc_gift_cabinet_key_152,rc_gift_logger_joan_154,rc_gift_prints_156,rc_gift_logger_conor_157,rc_conor_toolbox_key_158,rc_gift_steward_card_160,rc_gift_pick_162,rc_gift_logger_beatrix_163,rc_gift_pick_165,rc_gift_logger_beatrix_166,rc_mess_pc_catch_169 item
+  class rc_autopilot_pc_1,rc_dev_phone_3,rc_chart_drawer_6,rc_key_cabinet_17,rc_captain_bookcase_24,rc_display_case_26,rc_conor_toolbox_32,rc_scanner_pc_34,rc_satlink_terminal_37,rc_spares_locker_42,rc_mess_pc_55,rc_bosun_locker_60,rc_galley_tablet_63,rc_hook_board_84,rc_engine_pc_87,rc_footlocker_dev_95,rc_bunk_drawer_dev_101,rc_case_dev_103,rc_footlocker_joan_105,rc_bunk_drawer_joan_109,rc_footlocker_conor_111,rc_bunk_drawer_conor_115,rc_key_hooks_conor_117,rc_footlocker_luis_119,rc_bunk_drawer_luis_124,rc_footlocker_beatrix_126,rc_bunk_drawer_beatrix_131,rc_deck_gear_chest_134,rc_grant_mess_pc_log_168 container
+  class rc_autopilot_maintenance_2,rc_s_mark_note_dev_4,rc_chart_table_5,rc_relic_chart_7,rc_night_log_8,rc_watch_book_dev_9,rc_magazine_dev_10,rc_snapshot_dev_11,rc_gift_cabinet_key_13,rc_comms_sheet_16,rc_spare_master_card_18,rc_crew_list_19,rc_display_case_key_20,rc_s_found_prints_21,rc_s_found_copier_22,rc_s_found_revolver_23,rc_relic_village_25,rc_relic_bell_27,rc_relic_bottle_ship_28,rc_master_card_30,rc_captain_login_31,rc_s_found_logger_33,rc_s_mark_note_joan_35,rc_s_mark_note_conor_36,rc_satlink_stills_38,rc_crew_ap_39,rc_desk_sticker_40,rc_card_missing_updates_found_41,rc_relic_amphora_43,rc_relic_lighthouse_44,rc_radio_pad_conor_45,rc_magazine_conor_46,rc_snapshot_conor_47,rc_gift_prints_49,rc_gift_logger_conor_50,rc_conor_toolbox_key_51,rc_galley_counter_54,rc_mess_orders_56,rc_s_mark_note_beatrix_57,rc_mess_pc_bug_58,rc_mess_pc_capture_59,rc_relic_concertina_61,rc_beatrix_camera_bag_62,rc_galley_note_menu_64,rc_galley_note_stores_65,rc_galley_note_float_66,rc_galley_note_watch_67,rc_s_mark_note_luis_68,rc_luis_cash_tin_69,rc_magazine_luis_70,rc_snapshot_luis_71,rc_postcard_beatrix_72,rc_magazine_beatrix_73,rc_snapshot_beatrix_74,rc_gift_steward_card_76,rc_gift_pick_78,rc_gift_logger_beatrix_79,rc_cabinet_key_81,rc_kit_spares_note_82,rc_joan_drawer_83,rc_conor_toolbox_key_85,rc_engine_clipboard_86,rc_engine_door_log_88,rc_joan_laptop_89,rc_magazine_joan_90,rc_snapshot_joan_91,rc_gift_logger_joan_93,rc_locker_top_dev_96,rc_drawer_key_dev_97,rc_case_key_dev_98,rc_boots_dev_99,rc_shelf_dev_100,rc_keepsake_dev_102,rc_papers_dev_104,rc_locker_top_joan_106,rc_boots_joan_107,rc_shelf_joan_108,rc_keepsake_joan_110,rc_locker_top_conor_112,rc_boots_conor_113,rc_shelf_conor_114,rc_keepsake_conor_116,rc_drawer_key_conor_118,rc_locker_top_luis_120,rc_drawer_key_luis_121,rc_boots_luis_122,rc_shelf_luis_123,rc_keepsake_luis_125,rc_locker_top_beatrix_127,rc_drawer_key_beatrix_128,rc_boots_beatrix_129,rc_shelf_beatrix_130,rc_keepsake_beatrix_132,rc_first_camera_photo_133,rc_relic_helmet_135,rc_gift_cabinet_key_139,rc_gift_logger_joan_141,rc_gift_prints_143,rc_gift_logger_conor_144,rc_conor_toolbox_key_145,rc_gift_steward_card_147,rc_gift_pick_149,rc_gift_logger_beatrix_150,rc_gift_cabinet_key_152,rc_gift_logger_joan_154,rc_gift_prints_156,rc_gift_logger_conor_157,rc_conor_toolbox_key_158,rc_gift_steward_card_160,rc_gift_pick_162,rc_gift_logger_beatrix_163,rc_gift_pick_165,rc_gift_logger_beatrix_166,rc_mess_pc_catch_169 item
   class rc_npc_dev_raman_12,rc_npc_handler_14,rc_npc_handler_15,rc_npc_captain_abena_owusu_29,rc_npc_conor_devlin_48,rc_npc_ship_crew_52,rc_npc_bridge_watch_53,rc_npc_luis_ferreira_75,rc_npc_beatrix_lund_77,rc_npc_kit_barlow_80,rc_npc_joan_kettering_92,rc_npc_engine_laptop_94,rc_npc_figure_at_the_bow_136,rc_npc_figure_at_the_bow_137,rc_npc_dev_raman_138,rc_npc_joan_kettering_140,rc_npc_conor_devlin_142,rc_npc_luis_ferreira_146,rc_npc_beatrix_lund_148,rc_npc_dev_raman_151,rc_npc_joan_kettering_153,rc_npc_conor_devlin_155,rc_npc_luis_ferreira_159,rc_npc_beatrix_lund_161,rc_npc_beatrix_lund_164,rc_npc_captain_abena_owusu_167 npc
   class node_start start
 ```
