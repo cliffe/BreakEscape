@@ -1,0 +1,311 @@
+{
+  "scenario": "test_mythos_hints",
+  "start_room": "lobby",
+  "nodes": [
+    {
+      "id": "door_store",
+      "label": "Store<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "store",
+      "label": "Store",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_archive",
+      "label": "Archive<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "archive",
+      "label": "Archive",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "door_records",
+      "label": "Records<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "records",
+      "label": "Records",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "lock_tm_safe",
+      "label": "4: PIN safe (no lockout)<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_tm_strict_safe",
+      "label": "4: PIN safe (three tries)<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_tm_quiet_box",
+      "label": "7: Quiet locker (no hint)<br/>Key lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_tm_net_reader",
+      "label": "6: Networked badge reader (hackable)<br/>RFID lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "canteen",
+      "label": "Canteen",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "archive_key",
+      "label": "Archive key",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "npc_aroha_ngata",
+      "label": "Aroha Ngata",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_pick_set",
+      "label": "Lock pick set",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "npc_mateusz_wi_niewski",
+      "label": "Mateusz Wiśniewski",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "records_badge",
+      "label": "Records badge",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lock_tm_inner_box",
+      "label": "8: Box behind the store door<br/>PIN lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "device_tm_dropbox",
+      "label": "Network drop box (for the reader)<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "lobby",
+      "label": "Lobby",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "jack_tm_wall_jack",
+      "label": "6: Wall network port<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_tm_lan",
+      "label": "Lobby network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "host_tm_reader_host",
+      "label": "Badge reader<br/>(device)",
+      "kind": "container",
+      "optional": false
+    },
+    {
+      "id": "weak_tm_reader_host_admin_page_factory_login",
+      "label": "Badge reader<br/>Admin page :80<br/>default_creds / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "wifiap_tm_canteen_ap",
+      "label": "5: Canteen WiFi point<br/>Wi-Fi access point",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_tm_wifi",
+      "label": "Canteen WiFi<br/>Network",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "tech_factory_accounts",
+      "label": "Factory accounts",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_tm_technique_card",
+      "label": "Technique card: factory accounts",
+      "kind": "item",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "door_store",
+      "to": "store",
+      "soft": false
+    },
+    {
+      "from": "door_archive",
+      "to": "archive",
+      "soft": false
+    },
+    {
+      "from": "door_records",
+      "to": "records",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_tm_safe",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_tm_strict_safe",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_tm_quiet_box",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "lock_tm_net_reader",
+      "soft": false
+    },
+    {
+      "from": "canteen",
+      "to": "archive_key",
+      "soft": false
+    },
+    {
+      "from": "archive_key",
+      "to": "door_archive",
+      "soft": false
+    },
+    {
+      "from": "canteen",
+      "to": "npc_aroha_ngata",
+      "soft": false
+    },
+    {
+      "from": "npc_aroha_ngata",
+      "to": "lock_pick_set",
+      "soft": false
+    },
+    {
+      "from": "lock_pick_set",
+      "to": "door_store",
+      "soft": false
+    },
+    {
+      "from": "lock_pick_set",
+      "to": "lock_tm_quiet_box",
+      "soft": false
+    },
+    {
+      "from": "canteen",
+      "to": "npc_mateusz_wi_niewski",
+      "soft": false
+    },
+    {
+      "from": "npc_mateusz_wi_niewski",
+      "to": "records_badge",
+      "soft": false
+    },
+    {
+      "from": "records_badge",
+      "to": "door_records",
+      "soft": false
+    },
+    {
+      "from": "store",
+      "to": "lock_tm_inner_box",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "device_tm_dropbox",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "jack_tm_wall_jack",
+      "soft": false
+    },
+    {
+      "from": "device_tm_dropbox",
+      "to": "jack_tm_wall_jack",
+      "soft": false
+    },
+    {
+      "from": "jack_tm_wall_jack",
+      "to": "net_tm_lan",
+      "soft": false
+    },
+    {
+      "from": "net_tm_lan",
+      "to": "host_tm_reader_host",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "host_tm_reader_host",
+      "to": "weak_tm_reader_host_admin_page_factory_login",
+      "soft": false
+    },
+    {
+      "from": "canteen",
+      "to": "wifiap_tm_canteen_ap",
+      "soft": false
+    },
+    {
+      "from": "wifiap_tm_canteen_ap",
+      "to": "net_tm_wifi",
+      "soft": false
+    },
+    {
+      "from": "lobby",
+      "to": "canteen",
+      "soft": false
+    },
+    {
+      "from": "cred_src_tm_technique_card",
+      "to": "tech_factory_accounts",
+      "soft": false
+    },
+    {
+      "from": "tech_factory_accounts",
+      "to": "weak_tm_reader_host_admin_page_factory_login",
+      "soft": false
+    }
+  ]
+}

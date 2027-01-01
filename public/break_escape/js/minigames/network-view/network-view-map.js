@@ -37,7 +37,7 @@ import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
 import { ofKind } from './attack-fit.js';
 import { everyAttack } from './hail-mary.js';
-import { MYTHOS_LINES, fillLine, largestCost, canStart, outLine, withTopUps, tokensText } from './mythos.js';
+import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
@@ -353,6 +353,12 @@ export class MapRenderer extends PanelsRenderer {
             if (!(e.detail > 1)) this.ctx?.hailPress?.(hail.closest('[data-panel-host]')?.dataset.panelHost);
             return;
         }
+        const mail = t?.closest?.('[data-mythos-mail]');
+        if (mail && game.contains(mail)) {
+            e.preventDefault?.();
+            if (!(e.detail > 1)) this.ctx?.readMail?.(mail.closest('[data-panel-host]')?.dataset.panelHost);
+            return;
+        }
         const more = t?.closest?.('[data-more]');
         if (more && game.contains(more)) {
             e.preventDefault?.();
@@ -585,6 +591,8 @@ export class MapRenderer extends PanelsRenderer {
         const none = { button: '', lines: '' };
         const a = this.scene?.assistant;
         if (!a) return none;
+        // A role whose assistant works on people only: why there is no button, where it would be
+        if (!worksOnMachines(a)) return offered ? { button: '', lines: `<span class="nv-hail-status">${escapeHtml(fillLine('onlyPeople', { name: a.name }))}</span>` } : none;
         const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
         // The assistant counts only what the player's screen shows: the masked view, and its row
@@ -609,11 +617,15 @@ export class MapRenderer extends PanelsRenderer {
                 + `<div class="nv-hail-about-box" id="${helpId}-about" data-assistant-about-box role="region" tabindex="-1" hidden>`
                 + '<span class="nv-hail-about" data-assistant-about hidden></span>'
                 + '<button type="button" class="nv-hail-about-close" data-assistant-help-close aria-label="Close help">&times;</button></div>' : '');
-        if (!offered && !running) return { button: '', lines };
+        // "Read its mail": a held machine with unread mail, whether or not there is anything left to attack.
+        // The scene counts 0 while a run is on, and hands no count at all with people off (fillAssistant labels it)
+        const mail = !running && this.ctx?.mailWaiting?.(row.id) > 0
+            ? '<button type="button" class="minigame-button network-row-action nv-hail" data-mythos-mail data-assistant-mail></button>' : '';
+        if (!offered && !running) return { button: mail, lines };
         const label = !running ? '' : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
         const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` data-assistant-name aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
             + `${ready ? '' : ' disabled'}>${escapeHtml(label)}</button>`;
-        return { button, lines };
+        return { button: mail + button, lines };
     }
 
     /** The assistant's words, put in through textContent: its name on the button, the tokens, the help. */
@@ -622,6 +634,7 @@ export class MapRenderer extends PanelsRenderer {
         if (!a || !this.game?.querySelectorAll) return;
         const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
         this.game.querySelectorAll('[data-assistant-name]').forEach(el => set(el, a.name));
+        this.game.querySelectorAll('[data-assistant-mail]').forEach(el => set(el, `${a.name}: Read its mail`));
         this.game.querySelectorAll('[data-assistant-meter]').forEach(el => {
             const most = Number(el.getAttribute('data-assistant-meter') || NaN);
             const left = tokensText(a.tokens);
@@ -633,7 +646,7 @@ export class MapRenderer extends PanelsRenderer {
             el.setAttribute('aria-label', fillLine('helpButton', { name: a.name }));
             el.title = fillLine('helpButton', { name: a.name });
         });
-        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, MYTHOS_LINES.help)); el.hidden = !open; });
+        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, helpText(a))); el.hidden = !open; });
         this.game.querySelectorAll('[data-assistant-about-box]').forEach(el => { el.hidden = !open; });
     }
 
