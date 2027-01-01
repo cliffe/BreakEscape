@@ -37,8 +37,8 @@ import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched, kindListed } from './attack-order.js';
 import { ofKind } from './attack-fit.js';
 import { allHeldTried } from './hail-mary.js';
-import { MYTHOS_LINES, fillLine, largestCost, canStart, outLine, withTopUps, tokensText } from './mythos.js';
-import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
+import { helpText, fillLine, largestCost, canStart, outLine, withTopUps, tokensText, worksOnMachines } from './mythos.js';
+import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt, machineName } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
@@ -169,8 +169,9 @@ export function badgeOf(row, block, workedBy = null, view = null) {
  */
 export function mythosOffer(settings, view, row, seen, { workedBy = null, kindShown = null } = {}) {
     if (!settings || !row) return { offer: true, left: null };
-    if (row.session) return { offer: false, left: null };
     const now = whatLeft(settings, seen?.view || view, seen?.row || row, { workedBy, kindShown });
+    // Held: offered only for a mistake the player has found there (mythos-step-up.js)
+    if (row.session) return now.state === 'stepup' ? { offer: true, left: { stepUp: machineName(row) } } : { offer: false, left: null };
     if (now.state === 'session' || now.state === 'nothing') return { offer: false, left: null };
     // Waiting on a need: as nothing left, with the need for the tap's reply
     if (now.state === 'waits') return { offer: false, left: null, waits: now.need };
@@ -183,6 +184,7 @@ const LEFT_KEYS = Object.freeze({ scan: 'leftScan', service: 'leftService', unte
 /** The line for what is left on a Compromised machine (mythosOffer's `left`), or ''. */
 export function offerLeftLine(left) {
     if (!left) return '';
+    if (left.stepUp) return fillLine('stepUp', { machine: left.stepUp });
     if (left.unknown) return LEFT_KEYS[left.unknown] ? fillLine(LEFT_KEYS[left.unknown], {}) : '';
     return fillLine(left.open === 1 ? 'leftOne' : 'leftMany', { count: left.open });
 }
@@ -215,7 +217,7 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
         // A settings file that has been read gave a sign-in, not access: the session held is still the ordinary one
         const ordinary = !isTechniqueSession(row.session) && row.session?.access !== 'admin';
         if (ordinary && findings.some(f => f.local === true && Array.isArray(f.lines) && workedOn(view, f, workedBy))) {
-            return 'Next: the file holds an admin sign-in. Press Open, sign out, then sign in with it.';
+            return 'Next: the file holds an admin sign-in. Use it on this machine.';
         }
         return 'Next: you are in. Press Open to look around.';
     }
@@ -367,6 +369,12 @@ export class MapRenderer extends PanelsRenderer {
             e.preventDefault?.();
             // The second half of a double press must not stop what the first started
             if (!(e.detail > 1)) this.ctx?.hailPress?.(hail.closest('[data-panel-host]')?.dataset.panelHost);
+            return;
+        }
+        const mail = t?.closest?.('[data-mythos-mail]');
+        if (mail && game.contains(mail)) {
+            e.preventDefault?.();
+            if (!(e.detail > 1)) this.ctx?.readMail?.(mail.closest('[data-panel-host]')?.dataset.panelHost);
             return;
         }
         const more = t?.closest?.('[data-more]');
@@ -596,6 +604,8 @@ export class MapRenderer extends PanelsRenderer {
         const none = { button: '', lines: '' };
         const a = this.scene?.assistant;
         if (!a) return none;
+        // A role whose assistant works on people only: why there is no button, where it would be
+        if (!worksOnMachines(a)) return offered ? { button: '', lines: `<span class="nv-hail-status">${escapeHtml(fillLine('onlyPeople', { name: a.name }))}</span>` } : none;
         const h = this.scene.hail?.rowId === row.id ? this.scene.hail : null;
         const running = h?.running === true;
         // The assistant counts only what the player's screen shows: the masked view, and its row
@@ -603,7 +613,7 @@ export class MapRenderer extends PanelsRenderer {
         // A machine already taken is not offered; one Compromised with something left says what
         const offer = offered && !running ? mythosOffer(a, this.view, row, seen, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
         if (offer && !offer.offer) offered = false;
-        const owes = owesLooking(a, row.id, seen?.row || row);
+        const owes = owesLooking(a, row.id, seen?.row || row, seen?.view || this.view, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown });
         const paid = canStart(a.tokens, { looking: owes });
         // The figure is the question's own (runPrice), shown only when it is below the balance
         const price = offered && !running && seen ? runPrice(a, seen.view, seen.row, row.id, { workedBy: this.scene.workedBy, kindShown: this.scene.kindShown }) : null;
@@ -620,11 +630,15 @@ export class MapRenderer extends PanelsRenderer {
                 + `<div class="nv-hail-about-box" id="${helpId}-about" data-assistant-about-box role="region" tabindex="-1" hidden>`
                 + '<span class="nv-hail-about" data-assistant-about hidden></span>'
                 + '<button type="button" class="nv-hail-about-close" data-assistant-help-close aria-label="Close help">&times;</button></div>' : '');
-        if (!offered && !running) return { button: '', lines };
+        // "Read its mail": a held machine with unread mail, whether or not there is anything left to attack.
+        // The scene counts 0 while a run is on, and hands no count at all with people off (fillAssistant labels it)
+        const mail = !running && this.ctx?.mailWaiting?.(row.id) > 0
+            ? '<button type="button" class="minigame-button network-row-action nv-hail" data-mythos-mail data-assistant-mail></button>' : '';
+        if (!offered && !running) return { button: mail, lines };
         const label = !running ? '' : h.stopped ? MAP_TEXT.hailStopping : MAP_TEXT.hailStop;
         const button = `<button type="button" class="minigame-button network-row-action nv-hail" data-hail${running ? '' : ` data-assistant-name aria-describedby="${helpId}" title="${escapeHtml(MAP_TEXT.hailHelp)}"`}`
             + `${ready ? '' : ' disabled'}>${escapeHtml(label)}</button>`;
-        return { button, lines };
+        return { button: mail + button, lines };
     }
 
     /** The assistant's words, put in through textContent: its name on the button, the tokens, the help. */
@@ -633,6 +647,7 @@ export class MapRenderer extends PanelsRenderer {
         if (!a || !this.game?.querySelectorAll) return;
         const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
         this.game.querySelectorAll('[data-assistant-name]').forEach(el => set(el, a.name));
+        this.game.querySelectorAll('[data-assistant-mail]').forEach(el => set(el, `${a.name}: Read its mail`));
         this.game.querySelectorAll('[data-assistant-meter]').forEach(el => {
             const most = Number(el.getAttribute('data-assistant-meter') || NaN);
             const left = tokensText(a.tokens);
@@ -644,7 +659,7 @@ export class MapRenderer extends PanelsRenderer {
             el.setAttribute('aria-label', fillLine('helpButton', { name: a.name }));
             el.title = fillLine('helpButton', { name: a.name });
         });
-        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, MYTHOS_LINES.help)); el.hidden = !open; });
+        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, helpText(a))); el.hidden = !open; });
         this.game.querySelectorAll('[data-assistant-about-box]').forEach(el => { el.hidden = !open; });
     }
 
@@ -911,6 +926,9 @@ export class MapRenderer extends PanelsRenderer {
         box.scrollTop = Math.max(0, top);
         return true;
     }
+
+    /** What "Read the file" found, at the top of the panel. */
+    showRead(hostId) { return this.showStep(this.readElement(hostId)); }
 
     /** The height of the panel's head where it stays stuck over the top of the panel (upright phones), else none. */
     headRoom() {

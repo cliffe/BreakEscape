@@ -1,0 +1,13 @@
+{
+  "key": "c5baf7fb1a8921c16833f3fbdbd611cf",
+  "npc": "luis",
+  "text": "The stern light went out after that pail went in. No more scraps over the side, and I'll get the light seen to.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:49:05Z"
+}

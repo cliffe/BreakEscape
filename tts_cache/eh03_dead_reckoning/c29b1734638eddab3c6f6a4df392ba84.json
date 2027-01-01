@@ -1,0 +1,13 @@
+{
+  "key": "c29b1734638eddab3c6f6a4df392ba84",
+  "npc": "joan",
+  "text": "Good. I'll be down at the shaft.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:56:09Z"
+}

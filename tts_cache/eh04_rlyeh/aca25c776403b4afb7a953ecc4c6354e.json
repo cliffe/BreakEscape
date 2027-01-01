@@ -1,0 +1,13 @@
+{
+  "key": "aca25c776403b4afb7a953ecc4c6354e",
+  "npc": "solheim",
+  "text": "You kept the captain up. She can sit in her cabin all night. The wheel won't turn for her.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:16:32Z"
+}

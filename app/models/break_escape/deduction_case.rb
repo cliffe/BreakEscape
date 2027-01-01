@@ -258,7 +258,8 @@ module BreakEscape
       { 'suspects' => suspects, 'notes' => notes.map(&:deep_dup), 'favours' => favours,
         'closingLine' => config.dig('debrief', 'closingLine'),
         # MCI B R2 (M1): the past-tense line of a hearsay item that proved false travels only here
-        'hearsayLines' => BreakEscape::DeductionRoutes.hearsay_debrief_lines(scenario_data),
+        # Mythos clues: "Mythos was wrong about {name}: {slot}." for each wrong pick (MythosClues), reveal only
+        'hearsayLines' => BreakEscape::DeductionRoutes.hearsay_debrief_lines(scenario_data).merge(mythos_reveal_lines),
         # EQ19: every cell, missed ones included, so the debrief names the clues the player missed
         'facts' => deduction_cell_entries(deduction_cell_ids, all: true) }
     end

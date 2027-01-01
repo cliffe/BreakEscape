@@ -1,0 +1,13 @@
+{
+  "key": "b204851ab4fa4d93495610f15061fcee",
+  "npc": "bell",
+  "text": "Marcus Bell, surveyor. Depths are my job, so forgive me if I drift off mid-sentence.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:28:02Z"
+}

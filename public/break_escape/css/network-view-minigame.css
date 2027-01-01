@@ -777,6 +777,8 @@
 .network-local-head { color: #b8c4cc; }
 
 .network-finding-file {
+    box-sizing: border-box;
+    max-width: 100%;
     margin-top: 4px;
     padding: 4px 6px;
     border: 2px solid #2d3a44;

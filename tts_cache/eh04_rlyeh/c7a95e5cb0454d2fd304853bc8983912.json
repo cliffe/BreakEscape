@@ -1,0 +1,13 @@
+{
+  "key": "c7a95e5cb0454d2fd304853bc8983912",
+  "npc": "brooks",
+  "text": "There's an old brass diving helmet I'd love to get my hands on.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:25:14Z"
+}

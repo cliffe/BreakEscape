@@ -2613,7 +2613,7 @@ export function installDeductionRuntime({
             if (!items.length) return false;
             const held = new Set(D.heldFromGlobals(globals(), intel));
             const ctx = D.buildContext(held, deduction, intel);
-            if (!items.some((item) => held.has(item.fact) && D.hearsayState(item, ctx) === 'F')) return false;
+            if (!items.some((item) => held.has(item.fact) && !D.mythosUnchecked(item, held) && D.hearsayState(item, ctx) === 'F')) return false;
         } catch (e) { return false; }
         return markHearsayStruck();
     }

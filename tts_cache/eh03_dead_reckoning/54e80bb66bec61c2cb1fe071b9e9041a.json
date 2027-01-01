@@ -1,0 +1,13 @@
+{
+  "key": "54e80bb66bec61c2cb1fe071b9e9041a",
+  "npc": "luis",
+  "text": "The tablet lives by the stove, and my hands are always in flour. So the password lives on a note beside it, my friend.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:46Z"
+}
