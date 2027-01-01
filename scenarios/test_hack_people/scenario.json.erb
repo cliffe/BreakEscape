@@ -20,7 +20,12 @@
     "phish_lund_attempts": 0,
     "hp_lund_clicked": false,
     "lund_influence": 0,
-    "lund_latched": ""
+    "lund_latched": "",
+    "se_intel_adeyemi_invoice_wait": false,
+    "se_intel_adeyemi_supplier": false,
+    "se_intel_delgado_new_job": false,
+    "phish_adeyemi_attempts": 0,
+    "hp_adeyemi_clicked": false
   },
   "networkView": {
     "assistant": {
@@ -138,6 +143,32 @@
         "forms": {
           "full": "Brightline Print Services"
         }
+      },
+      {
+        "id": "adeyemi",
+        "kind": "cast",
+        "address": "f.adeyemi@harrowgate-marine.example",
+        "forms": {
+          "first": "Femi",
+          "full": "Femi Adeyemi"
+        }
+      },
+      {
+        "id": "northgate",
+        "kind": "sender",
+        "address": "accounts@northgate-chandlery.example",
+        "forms": {
+          "full": "Northgate Chandlery Accounts"
+        }
+      },
+      {
+        "id": "delgado",
+        "kind": "cast",
+        "address": "r.delgado@harrowgate-marine.example",
+        "forms": {
+          "first": "Rosa",
+          "full": "Rosa Delgado"
+        }
       }
     ],
     "intelFacts": {
@@ -225,6 +256,53 @@
             "kind": "distinctive"
           }
         ]
+      },
+      "adeyemi_invoice_wait": {
+        "text": "Femi Adeyemi in Procurement is waiting on an overdue invoice spreadsheet.",
+        "subject": "adeyemi",
+        "source": "post_adeyemi_invoice",
+        "provides": [
+          {
+            "type": "name",
+            "about": "recipient",
+            "value": "adeyemi_first",
+            "label": "Femi",
+            "kind": "generic"
+          },
+          {
+            "type": "document",
+            "value": "invoice_sheet",
+            "label": "the invoice spreadsheet",
+            "kind": "distinctive",
+            "attachmentKind": "spreadsheet"
+          }
+        ]
+      },
+      "adeyemi_supplier": {
+        "text": "The overdue invoice is from Northgate Chandlery's accounts team.",
+        "subject": "adeyemi",
+        "source": "post_delgado_chandlery",
+        "provides": [
+          {
+            "type": "name",
+            "about": "sender",
+            "value": "northgate_full",
+            "label": "Northgate Chandlery Accounts",
+            "kind": "distinctive"
+          },
+          {
+            "type": "address",
+            "value": "northgate_address",
+            "label": "accounts@northgate-chandlery.example",
+            "kind": "distinctive"
+          }
+        ]
+      },
+      "delgado_new_job": {
+        "text": "Rosa Delgado has just moved from Procurement to the front desk.",
+        "subject": "delgado",
+        "source": "post_delgado_job",
+        "provides": []
       }
     },
     "osint": {
@@ -260,6 +338,37 @@
                   "id": "post_byrne_rule",
                   "text": "Rule I learned the hard way in 2019: if an audit file didn't come from Dana at Lantern, I ring her before I open it. Saved me twice this year already.",
                   "fact": "byrne_checks_senders"
+                }
+              ]
+            },
+            {
+              "person": "adeyemi",
+              "handle": "@femi_buys_boats",
+              "posts": [
+                {
+                  "id": "post_adeyemi_invoice",
+                  "text": "Still no invoice. I can't pay a spreadsheet that doesn't exist. Three chasers and counting. #procurementlife",
+                  "fact": "adeyemi_invoice_wait"
+                },
+                {
+                  "id": "post_adeyemi_football",
+                  "text": "Five-a-side Thursday. We lost 9-2. Our keeper was on the phone for most of it."
+                }
+              ]
+            },
+            {
+              "person": "delgado",
+              "handle": "@rosa_frontdesk",
+              "posts": [
+                {
+                  "id": "post_delgado_job",
+                  "text": "Last day in Procurement, first day on the front desk tomorrow. Come and say hi, I'll have biscuits.",
+                  "fact": "delgado_new_job"
+                },
+                {
+                  "id": "post_delgado_chandlery",
+                  "text": "Poor Femi has spent all morning on hold to Northgate Chandlery's accounts lot about that invoice. Glad that's not my job any more!",
+                  "fact": "adeyemi_supplier"
                 }
               ]
             }
@@ -321,6 +430,24 @@
             "about": "recipient"
           }
         ]
+      },
+      "pretext_invoice": {
+        "part": "pretext",
+        "text": "Sorry for the delay, {document} is attached.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          }
+        ]
+      },
+      "ask_attached": {
+        "part": "ask",
+        "text": "Can you open the attachment and check the totals?",
+        "urgency": "low",
+        "slots": [],
+        "needsAttachment": "spreadsheet"
       }
     },
     "phishTargets": [
@@ -377,6 +504,9 @@
           "setGlobal": {
             "hp_shah_clicked": true
           }
+        },
+        "replies": {
+          "landed": "Cheers Tom. Nights again, brilliant. Getting the camp bed out."
         }
       },
       {
@@ -434,6 +564,9 @@
           "setGlobal": {
             "hp_byrne_clicked": true
           }
+        },
+        "replies": {
+          "landed": "Got it, thanks."
         }
       },
       {
@@ -488,6 +621,69 @@
             "ask_click"
           ]
         }
+      },
+      {
+        "id": "adeyemi",
+        "address": "f.adeyemi@harrowgate-marine.example",
+        "displayName": "Femi Adeyemi",
+        "subjects": [
+          {
+            "id": "s_invoice",
+            "text": "Invoice 4471",
+            "topic": "procurement"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "procurement"
+          ]
+        },
+        "_note": "Person d: needs the spreadsheet attached. The sender comes from a colleague's post (Rosa, person e).",
+        "primedFor": {
+          "distinctiveValues": [
+            "invoice_sheet"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "northgate"
+          ],
+          "expectedAttachment": "spreadsheet"
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant",
+          "attachmentPlausible"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic",
+            "greet_named"
+          ],
+          "pretext": [
+            "pretext_invoice",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_attached",
+            "ask_click"
+          ]
+        },
+        "replies": {
+          "landed": "Finally! Opening it now. Tell your accounts team they're forgiven."
+        },
+        "outcome": {
+          "setGlobal": {
+            "hp_adeyemi_clicked": true
+          }
+        }
       }
     ],
     "mailClient": {
@@ -538,6 +734,28 @@
           "role": "Facilities",
           "revealedBy": "se_intel_lund_toner_order",
           "targetId": "lund"
+        },
+        {
+          "id": "adeyemi",
+          "person": "adeyemi",
+          "name": "Femi Adeyemi",
+          "addresses": [
+            "f.adeyemi@harrowgate-marine.example"
+          ],
+          "role": "Procurement",
+          "targetId": "adeyemi"
+        }
+      ],
+      "payloadKit": [
+        {
+          "id": "kit_invoice",
+          "label": "Invoice (spreadsheet)",
+          "kind": "spreadsheet"
+        },
+        {
+          "id": "kit_letter",
+          "label": "Cover letter (document)",
+          "kind": "document"
         }
       ]
     },
