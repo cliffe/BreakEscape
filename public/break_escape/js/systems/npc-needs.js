@@ -2120,6 +2120,53 @@ export class NPCNeedsSystem {
         this._emit(`npc_needs_leashed:${s.npcId}`, payload);
     }
 
+    /** A chat or a phone moment: pause the walk, job and use timers. The tick's 'frozen' branch restores them. */
+    _freeze(s) {
+        const id = s.npcId;
+        if (s.mode !== 'frozen') {
+            s.prevMode = s.mode;
+            // NB1: a real walk home under way now (returnMoveId alone goes stale after an arrival)
+            s.frozenWalk = s.mode === 'returning' && !!s.returnMoveId;
+            s.mode = 'frozen';
+            s.momentHeld = !!this._phoneHeld?.has(id);
+            if (s.job?.phase === 'using') s.job.useRemaining = Math.max(0, s.job.useUntil - this.clockMs);
+            // a chat at the door pauses the open_room hold, as it does a use (plan 2.3)
+            if (this._isOpenRoomJob(s.job) && s.job.phase === 'using') s.job.holdRemaining = Math.max(0, (s.job.holdUntil || 0) - this.clockMs);
+            if (s.job) s.job.frozenAt = this.clockMs;
+            this.world.cancelMove(id);
+            this._arrivals.delete(id);
+            this._log(id, 'frozen');
+        }
+    }
+
+    /**
+     * Hold or free one NPC for a phone moment (npc-phone-moment.js). In memory only: never saved,
+     * never needs_hold_<id>. `pose` (the phone to the ear) sets s.call; without it (reading at a
+     * PC) they stay facing their screen.
+     */
+    phoneHold(npcId, on, { kind = 'call', pose = true } = {}) {
+        if (!this._phoneHeld) this._phoneHeld = new Set();
+        const s = this.states.get(npcId);
+        if (!on) {
+            this._phoneHeld.delete(npcId);
+            if (s) {
+                if (s.call?.mobile) s.call = null;
+                // Still frozen until the next tick: keep their seat for that gap, or they get up and sit again
+                if (s.mode !== 'frozen') s.momentHeld = false;
+                s.deskRead = false;
+            }
+            return;
+        }
+        if (!s) return;
+        this._phoneHeld.add(npcId);
+        s.momentHeld = true;
+        s.deskRead = !pose;
+        if (pose) s.call = { mobile: true, phoneId: null, until: Infinity, kind };
+        else if (s.call?.mobile) s.call = null;
+        // Stop at once, not at the next tick
+        if (!s.blocked && !s.scriptSuspended) this._freeze(s);
+    }
+
     _tickNpc(s) {
         const id = s.npcId;
         this._decay(s);
@@ -2153,25 +2200,14 @@ export class NPCNeedsSystem {
         }
         if (s.scriptSuspended) { this._arrivals.delete(id); return; }
 
-        if (this.world.inChatWith(id)) {
-            if (s.mode !== 'frozen') {
-                s.prevMode = s.mode;
-                // NB1: a real walk home under way now (returnMoveId alone goes stale after an arrival)
-                s.frozenWalk = s.mode === 'returning' && !!s.returnMoveId;
-                s.mode = 'frozen';
-                if (s.job?.phase === 'using') s.job.useRemaining = Math.max(0, s.job.useUntil - this.clockMs);
-                // a chat at the door pauses the open_room hold, as it does a use (plan 2.3)
-                if (this._isOpenRoomJob(s.job) && s.job.phase === 'using') s.job.holdRemaining = Math.max(0, (s.job.holdUntil || 0) - this.clockMs);
-                if (s.job) s.job.frozenAt = this.clockMs;
-                this.world.cancelMove(id);
-                this._arrivals.delete(id);
-                this._log(id, 'frozen');
-            }
+        if (this.world.inChatWith(id) || this._phoneHeld?.has(id)) {
+            this._freeze(s);
             return;
         }
         if (s.mode === 'frozen') {
             s.mode = s.prevMode || 'idle';
             s.prevMode = null;
+            s.momentHeld = false;
             this._log(id, 'unfrozen');
             if (s.mode === 'job' && s.job) {
                 if (this._isOpenRoomJob(s.job) && s.job.phase === 'using') s.job.holdUntil = this.clockMs + (s.job.holdRemaining ?? 0);
@@ -6649,7 +6685,7 @@ export class NPCNeedsSystem {
             // Slice 14: parked needs (greyed bubble with a badge) and whose face the avoidance bubble shows
             parked: Object.keys(s.parked).sort().map(n => ({ need: n, reason: s.parked[n].reason, remainingMs: Math.max(0, s.parked[n].until - this.clockMs) })),
             // Slice 19: on a desk-phone call (the action icon shows the phone)
-            call: s.call ? { phoneId: s.call.phoneId, remainingMs: Math.max(0, s.call.until - this.clockMs) } : null,
+            call: s.call ? { phoneId: s.call.phoneId, remainingMs: s.call.mobile ? null : Math.max(0, s.call.until - this.clockMs) } : null,
             avoiding: (s.avoidShow && this.clockMs < s.avoidShow.until) ? s.avoidShow.npcId : (s.job?.goingAnyway || null),
             home: s.home ? { x: Math.round(s.home.x), y: Math.round(s.home.y), roomId: s.home.roomId, objectId: s.home.objectId || null, provisional: !!s.home.provisional } : null,
             // Access slice 9.2 A (5.4, 5.5): frustration and tell from the server, the failure just
