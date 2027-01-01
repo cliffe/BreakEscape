@@ -246,9 +246,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 <% %w[solheim ito brooks bell karimi kit captain pilar].each do |s| %>    "needs_hold_<%= s %>": true,
 <% end %>
     "lap_bell_laptop_warned": false,
-    "lap_bell_laptop_shut": false,
     "lap_bridge_pc_warned": false,
-    "lap_bridge_pc_shut": false,
     "lap_ito_tablet_warned": false,
     "cap_rules_told": false,
     "cap_asked_night": false,
@@ -841,7 +839,7 @@ v_bell_laptop_lock = {
       'weaknesses' => [
         { 'id' => 'old_remote', 'class' => 'unpatched', 'severity' => 'medium',
           'summary' => 'The scan found remote desktop version 2.1 here. The maker\'s own notes for 2.2 list a hole that let callers skip the sign-in.',
-          'grants' => { 'session' => { 'account' => 'bell', 'access' => 'user' } }, 'fixedIf' => 'lap_bell_laptop_shut' }
+          'grants' => { 'session' => { 'account' => 'bell', 'access' => 'user' } } }
       ],
       'decoys' => [
         { 'id' => 'remote_plain', 'class' => 'cleartext', 'severity' => 'medium',
@@ -872,8 +870,8 @@ v_recorder_lock = {
   ]
 }
 # CR3C: the bridge PC signs in with Ingrid's watch account (creds on her NPC). Over the Wi-Fi it takes the shared crew
-# login and never limits the tries; the recorder's upload note gives the account name. A wrong technique warns once,
-# then closes that way in (fixedIf). The captain's note, the incident card and the keylogger capture open it at the keyboard.
+# login and never limits the tries; the recorder's upload note gives the account name. A wrong technique only warns, and
+# nothing closes. The captain's note, the incident card and the keylogger capture open it at the keyboard.
 v_bridge_pc_lock = {
   'lockType' => 'login', 'access' => { 'people' => ['solheim'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
   'host' => 'bridge-pc', 'codeFoundIn' => %w[incident_card bridge_login_note solheim_watch_login],
@@ -883,7 +881,7 @@ v_bridge_pc_lock = {
         { 'id' => 'shared_login', 'class' => 'weak_auth', 'severity' => 'medium',
           'summary' => 'The remote desktop takes the crew\'s shared bridge login and never limits how many passwords are tried.',
           'needs' => { 'item' => 'recorder_upload_note' },
-          'grants' => { 'session' => { 'account' => 'solheim', 'access' => 'user' } }, 'fixedIf' => 'lap_bridge_pc_shut' }
+          'grants' => { 'session' => { 'account' => 'solheim', 'access' => 'user' } } }
       ],
       'decoys' => [
         { 'id' => 'bridge_maker', 'class' => 'default_creds', 'severity' => 'medium',
@@ -1279,13 +1277,13 @@ end
             { "eventPattern": "room_entered:run_deck", "condition": "globalVars.r_lost_go === true && globalVars.v_lost_done !== true", "emitEvent": "cthulhu_lost_start" },
             { "eventPattern": "cthulhu_lost", "condition": "globalVars.r_closing !== true && globalVars.r_none_stopped !== true", "setGlobal": { "r_closing": true } },
             { "eventPattern": "game_loaded", "condition": "globalVars.v_lost_done === true && globalVars.r_closing !== true && globalVars.r_none_stopped !== true", "setGlobal": { "r_closing": true } },
-<%# Laptop slice: a wrong technique on the survey laptop's real weakness warns once, then closes that weakness (fixedIf). Shut row first. Never "switched off": a keyboard sign-in still lets a remote session open. %>
+<%# Laptop slice: a wrong technique on the survey laptop's real weakness only warns, twice; nothing closes. Second row first, so one refusal fires one row. %>
 <% v_lap_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bell_laptop_warned" %>
-            <%= [["#{v_lap_base} === true", 'lap_bell_laptop_shut', "That technique doesn't fit either. The survey laptop has installed the update it was missing. You can still sign in at its keyboard."],
-                 ["#{v_lap_base} !== true", 'lap_bell_laptop_warned', "That technique doesn't fit. The survey laptop has logged a failed attempt. One more and it will close this way in."]].map { |cond, flag, msg|
+            <%= [["#{v_lap_base} === true", nil, "That technique doesn't fit either. Check the scan report against what each one needs."],
+                 ["#{v_lap_base} !== true", 'lap_bell_laptop_warned', "That technique doesn't fit. The survey laptop has logged a failed attempt."]].map { |cond, flag, msg|
                   { 'eventPattern' => 'network_technique_refused:bell_laptop.remote.old_remote', 'condition' => cond, 'onceOnly' => true,
-                    'setGlobal' => { flag => true },
-                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>,
+                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }
+                    .merge(flag ? { 'setGlobal' => { flag => true } } : {}).to_json }.join(",\n            ") %>,
 <%# Kits: a reload lifts the hold when the opening (handler_here) has started and the last bell has not rung. Two rows: mapping conditions take no ||. They stay on this record because it always registers. %>
             { "eventPattern": "game_loaded", "condition": "globalVars.r_call_answered === true && globalVars.pq_last_bell !== true && globalVars.pq_finale !== true", "setGlobal": { "r_fight_hold": false } },
             { "eventPattern": "game_loaded", "condition": "globalVars.cap_rules_told === true && globalVars.pq_last_bell !== true && globalVars.pq_finale !== true", "setGlobal": { "r_fight_hold": false } },
@@ -1317,14 +1315,14 @@ end
     recorder only warns. Nothing closes, so the stills stay reachable. %>
             { "eventPattern": "network_technique_refused:camera_recorder.admin.maker_login", "condition": "data.reason && data.reason.includes('wrong_')", "onceOnly": true,
               "sendTimedMessage": { "delay": 500, "message": "That technique doesn't fit the camera recorder. It has logged the attempt, nothing more. Try another.", "overMinigame": true, "urgent": true } },
-<%# CR3C: a wrong technique on the bridge PC's real weakness warns once, then closes that way in (fixedIf). Shut row
-    first. The keyboard sign-in stays open. Only Jun's tablet rows (CR6A) come after these. %>
+<%# CR3C: a wrong technique on the bridge PC's real weakness only warns, twice; nothing closes. Second row first, so one
+    refusal fires one row. Only Jun's tablet rows (CR6A) come after these. %>
 <% v_bpc_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bridge_pc_warned" %>
-            <%= [["#{v_bpc_base} === true", 'lap_bridge_pc_shut', "That technique doesn't fit either. The bridge PC now limits password tries from the Wi-Fi. You can still sign in at its keyboard."],
-                 ["#{v_bpc_base} !== true", 'lap_bridge_pc_warned', "That technique doesn't fit. The bridge PC has logged a failed attempt. One more and it will close this way in."]].map { |cond, flag, msg|
+            <%= [["#{v_bpc_base} === true", nil, "That technique doesn't fit either. Check the scan report against what each one needs."],
+                 ["#{v_bpc_base} !== true", 'lap_bridge_pc_warned', "That technique doesn't fit. The bridge PC has logged a failed attempt."]].map { |cond, flag, msg|
                   { 'eventPattern' => 'network_technique_refused:bridge_pc.remote.shared_login', 'condition' => cond, 'onceOnly' => true,
-                    'setGlobal' => { flag => true },
-                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }.to_json }.join(",\n            ") %>,
+                    'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }
+                    .merge(flag ? { 'setGlobal' => { flag => true } } : {}).to_json }.join(",\n            ") %>,
 <%# CR6A: a wrong technique on Jun's radio tablet only warns: the tablet is the one way into his break-in, so nothing
     closes it (as the ship's Joan's laptop). Second row first, so one refusal fires one row. These two rows stay last. %>
 <% v_itab_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_ito_tablet_warned" %>
@@ -1635,7 +1633,7 @@ end
     },
     "run_deck": {
       "type": "room_eh04k_run_deck", "door_sign": "Run Deck",
-      "chatBackground": "assets/art_holding/eh04c/room_eh04g_open_deck.png",
+      "chatBackground": "assets/backgrounds/rooms/eh04_run_deck_blended.png",
       "lighting": {"ambient": "#f2f8f4", "darkAmbient": "#8496aa", "panels": false},
       "outdoor": { "openSides": ["north", "west"] },
 <%# A story door: no key or password. The server opens it at the stamp (accusation.finaleRoom), and a reload keeps it open. %>
@@ -1676,12 +1674,14 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
                              { 'type' => 'play_sound', 'sound' => 'body_fall', 'inRooms' => ['run_deck'] }] },
              { 'eventPattern' => 'global_variable_changed:r_cast_off', 'condition' => 'globalVars.r_cast_off === true', 'onceOnly' => true,
                'barkDelay' => 2200, 'barkInRoomOnly' => true,
-               'bark' => "We're free of the city. She'll get us home, but the Door stays open behind us." },
-             # RY40, appended last. "Not yet." gets one reminder. The chat comes back after a reload (game_loaded, or the
-             # walk back up to the run deck, since a reload starts on the bridge with her not yet registered).
+               'bark' => "We're free of the city. She'll get us home, but we've left him awake." },
+             # RY40, appended last. After "Not yet." she asks once more by herself (a shouted line was lost in the noise of
+             # the ending, LK3). The chat comes back after a reload on room_entered only: that fires for a reload on the run
+             # deck too, and a game_loaded twin opened the same chat twice.
              { 'eventPattern' => 'global_variable_changed:r_cast_wait', 'condition' => 'globalVars.r_cast_wait === true && globalVars.r_cast_off !== true && globalVars.r_closing !== true',
-               'onceOnly' => true, 'delayMs' => 15_000, 'barkInRoomOnly' => true, 'bark' => "He's still pulling us down. Cut that line!" }
-           ] + %w[game_loaded room_entered:run_deck].map { |ev|
+               'onceOnly' => true, 'delayMs' => 15_000, 'waitUntilIdle' => true, 'maxWaitMs' => 600_000, 'recheckAtOpen' => true,
+               'conversationMode' => 'person-chat', 'targetKnot' => 'cast_off' }
+           ] + %w[room_entered:run_deck].map { |ev|
              { 'eventPattern' => ev, 'condition' => "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true && globalVars.r_cast_off !== true && globalVars.v_lost_done === true && globalVars.r_closing !== true",
                'delayMs' => 2500, 'waitUntilIdle' => true, 'maxWaitMs' => 600_000, 'recheckAtOpen' => true,
                'conversationMode' => 'person-chat', 'targetKnot' => 'cast_off' }
@@ -1766,9 +1766,9 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
         { "text": "You got all five right: every cultist stopped, nobody else hurt. The Orme came through whole.", "condition": "globalVars.rlyeh_grade === 'best'" },
         { "text": "You got one or two of the five wrong, so posts stood empty. The Orme won, but her bow split on the third ram.", "condition": "globalVars.rlyeh_grade === 'middle'" },
         { "text": "Three rams. He came apart, pulled himself back together, and the stone door shut on him under black water. He's asleep again, and still alive.", "condition": "globalVars.rlyeh_grade === 'best' || globalVars.rlyeh_grade === 'middle'" },
-        { "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true" },
+        { "text": "You got at least three of the five wrong. With too few people she could trust at the posts, the Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. The Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped !== true" },
         { "text": "You didn't stop a single cultist.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true" },
-        { "text": "The Orme's ram failed and the Door stayed open. He's awake. Everyone who had dreamed the word walked into the sea that night. You cut her loose from the city, and the Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true" },
+        { "text": "The Orme's ram failed and the Door opened. He's awake. Everyone who had dreamed the word walked into the sea that night. You cut her loose from the city, and the Orme limped home.", "condition": "globalVars.rlyeh_grade === 'full' && globalVars.r_none_stopped === true" },
         { "text": "You got all five wrong. Nobody stopped the Door opening, and he woke. The Orme went down with her bow split. Everyone who had dreamed the word walked into the sea that night. You were picked up from a lifeboat.", "condition": "globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt one innocent person.", "condition": "globalVars.r_wronged_n === 1 && globalVars.r_none_stopped !== true || globalVars.r_wronged_n === 1 && globalVars.rlyeh_grade === 'fed'" },
         { "text": "You hurt two innocent people.", "condition": "globalVars.r_wronged_n === 2 && globalVars.r_none_stopped !== true || globalVars.r_wronged_n === 2 && globalVars.rlyeh_grade === 'fed'" },
@@ -1792,7 +1792,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
 <%# never fills it. Every source but seen_fight is server-run (askCost, breakInCost, shot noise, accusation.onLost, %>
 <%# earlyCatch). A full bar opens the rite (no X); it is never a loss. Bands hold 8 characters. The marks latch %>
 <%# s_door_ajar, s_door_opening, s_door_gaping and s_door_full for the room lighting variants (B3) and the closing card. %>
-<%# showWhen is set when the opening chat closes (B4). %>
+<%# showWhen is set when the opening chat closes (B4). hideWhen: from Go below on the Door is open, so the bar goes. %>
   "doom": {
     "label": "The Door",
     "description": "How far the Door up the steps has opened. Questions, break-ins and noise open it further.",
@@ -1800,6 +1800,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     "max": 100,
     "start": 20,
     "showWhen": "s_door_shown",
+    "hideWhen": "pq_finale",
     "hideLabelsUntilNear": false,
     "display": { "format": "band", "bands": [
       { "from": 0, "label": "Shut" }, { "from": 35, "label": "Ajar" }, { "from": 55, "label": "Opening" },
@@ -1833,6 +1834,8 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     ]
   },
 
+<%# From the muster on, the folded strip names the run deck's own tasks, not the first of the five to judge. %>
+  "objectivesFocus": [ { "condition": "globalVars.pq_finale === true", "aimId": "r_run" } ],
   "objectives": [
 <%# Scored: only the five verdict tasks and the two aims named in topicClues.score; the server ticks them at the end. %>
     { "aimId": "r_night", "title": "The muster", "description": "Find out which of the five are cultists, then sound the muster.", "status": "active", "order": 1, "scored": false,

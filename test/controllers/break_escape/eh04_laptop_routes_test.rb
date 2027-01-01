@@ -315,7 +315,7 @@ module BreakEscape
       assert read_log(game, 'bridge_door_log', foothold: foothold).present?, 'bridge_door_log: no rows with a session'
     end
 
-    test 'a wrong technique on the bridge PC warns, a second shuts the Wi-Fi route, the keyboard still signs in' do
+    test 'two wrong techniques on the bridge PC only warn: the Wi-Fi route stays open, and the keyboard signs in' do
       game = new_game
       with_upload_note(game)
       foothold = reach_findings!(game, 'bridge_pc')
@@ -325,13 +325,15 @@ module BreakEscape
       assert_wrong(game, foothold, BRIDGE, first)
       globals = game.reload.player_state['globalVariables']
       assert_equal true, globals['lap_bridge_pc_warned'], 'first mistake: no warning'
-      assert_not globals['lap_bridge_pc_shut'], 'first mistake shut the route'
       assert_equal 1, @messages.length, 'first mistake: one message'
 
       assert_wrong(game, foothold, BRIDGE, second)
-      assert_equal true, game.reload.player_state.dig('globalVariables', 'lap_bridge_pc_shut'), 'second mistake: not shut'
+      assert_empty game.reload.player_state['globalVariables'].select { |k, v| k.end_with?('_shut') && v },
+                   'second mistake shut something'
       assert_equal 2, @messages.length, 'second mistake: one more message'
-      assert_equal 'fixed', use_card(game, foothold, BRIDGE, card('shared_accounts', BRIDGE))['reason'], 'after shut'
+      assert_equal true, use_card(game, foothold, BRIDGE, card('shared_accounts', BRIDGE))['success'],
+                   'shared_accounts after two mistakes'
+      assert_session(game, 'bridge_pc', 'after two mistakes')
 
       game = Game.find(game.id)
       keyboard_sign_in!(game, 'bridge_pc', password_from_captain(game))
@@ -386,15 +388,17 @@ module BreakEscape
       end
     end
 
-    test 'a second mistake shuts the survey laptop route, and its keyboard still names the owner and signs in' do
+    test 'two mistakes leave the survey laptop route open, and its keyboard still names the owner and signs in' do
       game = new_game
       foothold = reach_findings!(game, 'bell_laptop')
       confirm!(game, foothold, SURVEY)
       wrong_cards(SURVEY).first(2).each { |c| assert_wrong(game, foothold, SURVEY, c) }
-      assert_equal true, game.reload.player_state.dig('globalVariables', 'lap_bell_laptop_shut'), 'not shut'
+      assert_empty game.reload.player_state['globalVariables'].select { |k, v| k.end_with?('_shut') && v },
+                   'two mistakes shut something'
       assert_equal 2, @messages.compact.length, 'the survey laptop warnings'
       fitting = cards.find { |c| fits?(c, SURVEY) }
-      assert_equal 'fixed', use_card(game, foothold, SURVEY, fitting)['reason'], 'after shut'
+      assert_equal true, use_card(game, foothold, SURVEY, fitting)['success'], 'the fitting card after two mistakes'
+      assert_session(game, 'bell_laptop', 'after two mistakes')
 
       game = Game.find(game.id)
       walk_to!(game, room_of('bell_laptop'))
