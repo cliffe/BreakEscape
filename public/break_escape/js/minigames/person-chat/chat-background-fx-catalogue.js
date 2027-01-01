@@ -1,0 +1,112 @@
+/**
+ * Moving effects for conversation background pictures, keyed by the picture's file name (lower case, no folder).
+ * Every conversation that shows a listed picture gets its effects; no mission file names them. A picture not
+ * listed here draws as a still picture. chat-background-fx.js draws them; docs/CHAT_BACKGROUND_FX.md explains
+ * each kind and its options.
+ *
+ * One line per picture: { kind: { area, ...options }, ... }. A kind may hold a list of specs (two lamps).
+ * Areas are in the picture's own pixels (0-400 for the usual 400x400 picture):
+ *   [x, y, w, h]              a rectangle
+ *   [[x, y], [x, y], ...]     a polygon (three or more points)
+ *   [[x, y, w, h], ...]       several rectangles (window panes)
+ *   'all'                     the whole picture (the default when area is left out)
+ * Kinds: rain { area, ground, splashes, intensity, slant }, windowRain { area, intensity }, water { area, amp, band, glints, waves, strength },
+ *        mist { area, alpha, every, dir }, lightning { area (the sky), strength, every }, flicker { area, at, radius,
+ *        strength, fast }, screen { area, strength, lines }. Colours come from the picture; `colour: '#rrggbb'` overrides.
+ */
+// The lodge pictures come in a plain pixel-art version and a _blended one (the painted concept laid over it at
+// half opacity, tools/blend_backgrounds.py). Both are framed the same, so both take the same areas.
+// The terrace view shows the wall, the lantern and the bench, not the sky: splashes land on the ledges in view
+// (lantern cap and base, planter rims, bench rail; the lantern ledges are listed three times so
+// more splashes land where the desktop view, which hides the bottom under the caption, can see them) and the lightning lights the whole scene, softly
+const LODGE_TERRACE = { rain: { area: 'all', ground: [...Array(3).fill([241, 141, 11, 2]), ...Array(3).fill([238, 169, 15, 2]), [284, 248, 35, 3], [155, 253, 116, 3], [88, 248, 33, 3]], splashes: 14, intensity: 0.6 }, lightning: { area: 'all', strength: 0.35 }, flicker: { area: [206, 114, 80, 82], at: [246, 154], radius: 36, strength: 0.8 } };
+// Only the near corner of the quay water shows beside the speaker (x0-176, y207-236), so the crests are denser
+// and stronger than the default; the mist drifts through the fog behind the speaker
+const LODGE_QUAY = { water: { amp: 2, waves: 2, strength: 2.2, area: [[0, 207], [176, 207], [172, 220], [122, 250], [52, 296], [0, 342]] }, mist: { area: [0, 158, 236, 62], alpha: 0.22 }, flicker: [{ area: [303, 160, 80, 80], at: [343, 199], radius: 38, strength: 0.8 }, { area: [255, 178, 44, 44], at: [277, 199], radius: 20, strength: 0.8 }] };
+
+/** A wall lantern or candle at (x, y): a warm flicker within `r` pixels of it. */
+const lamp = (x, y, r = 28, more = {}) => ({ area: [x - r, y - r, 2 * r, 2 * r], at: [x, y], radius: r, strength: 0.85, ...more });
+const candles = (x, y, r = 18) => lamp(x, y, r, { fast: true, strength: 0.9 });
+
+const LODGE_FOYER = { flicker: [lamp(136, 183), lamp(289, 183)] };
+const LODGE_FOYER_LEFT = { flicker: [lamp(253, 181)] };
+const LODGE_HALL = { windowRain: { area: [185, 102, 29, 92], intensity: 0.5 }, flicker: [lamp(128, 164), lamp(270, 164)] };
+// Rain on the six panes of glass only (the glass starts at x170; the frame and glazing bars stay dry)
+const LODGE_OFFICE = { windowRain: { area: [[170, 131, 18, 15], [191, 131, 17, 15], [170, 148, 18, 16], [191, 148, 17, 16], [170, 166, 18, 31], [190, 166, 17, 31]], intensity: 0.7 } };
+const LODGE_BAR = { flicker: [lamp(125, 168), lamp(273, 168)] };
+const LODGE_BAR_LEFT = { flicker: [lamp(285, 166)] };
+const LODGE_BAR_MID = { flicker: [lamp(208, 166), lamp(356, 166)] };
+const LODGE_LIBRARY = { flicker: [candles(378, 196, 20), lamp(353, 189, 20)] };
+
+// Campaign pictures (one spec serves a picture and its _blended twin, which are framed the same)
+const ST_CATHERINES = { rain: { area: 'all', ground: [0, 312, 400, 88], intensity: 0.5 } };
+const NORTHGATE = { rain: { area: 'all', ground: [0, 322, 400, 78], intensity: 0.35 } };
+// Screens: one area per monitor, its glass only (frames and the gaps between monitors left out), so each
+// monitor's band and lines stay on it. test/js/chat-background-fx.test.mjs checks no two areas touch.
+// The wall: four screens above, six below
+const M06_TRADING_FLOOR = { screen: { area: [[70, 120, 45, 26], [122, 120, 43, 26], [170, 120, 49, 26], [222, 120, 48, 26],
+    [70, 153, 29, 17], [103, 153, 30, 17], [137, 153, 30, 17], [170, 153, 32, 17], [206, 153, 29, 17], [240, 153, 30, 17]], strength: 0.5 } };
+// The desk row of screens (the two chair backs cut out of them) and the pair above on the right
+const M04_SCADA = { screen: [{ area: [[97, 210, 16, 17], [[116, 210], [136, 210], [136, 219], [123, 219], [123, 227], [116, 227]], [139, 210, 17, 9],
+    [158, 210, 17, 17], [180, 210, 37, 17], [220, 210, 16, 17], [[238, 210], [258, 210], [258, 219], [241, 219], [241, 227], [238, 227]],
+    [261, 210, 13, 9], [276, 210, 23, 17]], strength: 0.6 }, { area: [[220, 183, 38, 22], [261, 183, 38, 22]], strength: 0.6 }] };
+const M04_BATTERY_HALL_VENT = { mist: { area: [150, 40, 250, 260], alpha: 0.12, dir: -1, colour: '#b89a88' }, flicker: { area: [318, 154, 82, 132], at: [385, 220], radius: 60, strength: 0.35 } };
+const M06_HQ_NIGHT = { windowRain: { area: [121, 58, 78, 117], intensity: 0.4 } };
+const M10_SERVER_HALL = { screen: { area: [40, 181, 99, 64] } };
+// Five screens above, nine below (the two behind the pink desk monitor cut short)
+const SIS02_SCADA = { screen: [{ area: [[97, 160, 36, 20], [141, 160, 31, 20], [182, 160, 33, 20], [225, 160, 34, 20], [267, 160, 36, 20]], strength: 0.45 },
+    { area: [[96, 186, 16, 12], [116, 186, 21, 12], [141, 186, 21, 12], [166, 186, 22, 10], [192, 186, 23, 10], [220, 186, 16, 12],
+        [241, 186, 19, 12], [266, 186, 19, 12], [291, 186, 13, 12]], strength: 0.45 }] };
+// The glass of the two arched windows that show rain, inside the frames and under the arches
+const HQ4_GLASS = [[[155, 193], [155, 103], [160, 97], [166, 93], [174, 91], [185, 91], [192, 94], [199, 100], [199, 193]],
+    [[356, 128], [356, 74], [365, 72], [380, 72], [390, 73], [400, 77], [400, 128]]];
+const HQ4 = { windowRain: { area: HQ4_GLASS, intensity: 0.35 }, screen: { area: [[13, 132, 61, 45], [84, 143, 35, 33], [49, 190, 30, 28], [86, 191, 33, 27]] } };
+const M06_TRADING_FLOOR_LEFT = { screen: { area: [[170, 116, 45, 31], [221, 116, 45, 31], [271, 116, 48, 31], [324, 116, 46, 31],
+    [170, 152, 29, 18], [204, 152, 30, 18], [238, 152, 29, 18], [271, 152, 30, 18], [306, 152, 29, 18], [339, 152, 30, 18]], strength: 0.5 } };
+const M10_SERVER_HALL_LEFT = { screen: { area: [128, 181, 100, 64] } };
+const M10_SIX_OCLOCK = { mist: { area: [70, 172, 68, 76], alpha: 0.16, dir: -1, every: 3 } };
+
+export const CHAT_FX = {
+    // Eldritch Hacker: the lodge
+    'eh_lodge_terrace_blended.png': LODGE_TERRACE,
+    'eh_lodge_terrace.png': LODGE_TERRACE,
+    'eh_lodge_quay_blended.png': LODGE_QUAY,
+    'eh_lodge_quay.png': LODGE_QUAY,
+    'eh_lodge_foyer_blended.png': LODGE_FOYER,
+    'eh_lodge_foyer.png': LODGE_FOYER,
+    'eh_lodge_foyer_left_blended.png': LODGE_FOYER_LEFT,
+    'eh_lodge_foyer_left.png': LODGE_FOYER_LEFT,
+    'eh_lodge_hall_blended.png': LODGE_HALL,
+    'eh_lodge_hall.png': LODGE_HALL,
+    'eh_lodge_office_blended.png': LODGE_OFFICE,
+    'eh_lodge_office.png': LODGE_OFFICE,
+    'eh_lodge_bar_blended.png': LODGE_BAR,
+    'eh_lodge_bar.png': LODGE_BAR,
+    'eh_lodge_bar_left_blended.png': LODGE_BAR_LEFT,
+    'eh_lodge_bar_left.png': LODGE_BAR_LEFT,
+    'eh_lodge_bar_mid_blended.png': LODGE_BAR_MID,
+    'eh_lodge_bar_mid.png': LODGE_BAR_MID,
+    'eh_lodge_library_blended.png': LODGE_LIBRARY,
+    'eh_lodge_library.png': LODGE_LIBRARY,
+    // Campaign
+    'st_catherines_hospital.png': ST_CATHERINES,
+    'northgate_hospital.png': NORTHGATE,
+    'm06_trading_floor.png': M06_TRADING_FLOOR,
+    'm06_trading_floor_blended.png': M06_TRADING_FLOOR,
+    'm06_trading_floor_left.png': M06_TRADING_FLOOR_LEFT,
+    'm06_trading_floor_left_blended.png': M06_TRADING_FLOOR_LEFT,
+    'm04_scada_control_room.png': M04_SCADA,
+    'm04_scada_control_room_blended.png': M04_SCADA,
+    'm04_battery_hall_2_vent.png': M04_BATTERY_HALL_VENT,
+    'm04_battery_hall_2_vent_blended.png': M04_BATTERY_HALL_VENT,
+    'm06_hq_night.png': M06_HQ_NIGHT,
+    'm10_server_hall.png': M10_SERVER_HALL,
+    'm10_server_hall_blended.png': M10_SERVER_HALL,
+    'm10_server_hall_left.png': M10_SERVER_HALL_LEFT,
+    'm10_server_hall_left_blended.png': M10_SERVER_HALL_LEFT,
+    'sis02_scada_control_room.png': SIS02_SCADA,
+    'sis02_scada_control_room_blended.png': SIS02_SCADA,
+    'hq4.png': HQ4,
+    'm10_six_oclock.png': M10_SIX_OCLOCK,
+    'm10_six_oclock_blended.png': M10_SIX_OCLOCK,
+};

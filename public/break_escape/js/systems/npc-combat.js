@@ -116,6 +116,7 @@ export class NPCCombat {
     this.npcAttacking = new Set(); // Track NPCs currently in attack animation
     this.lastMinigameOpenAt = 0; // When a minigame was last seen open (7.1b grace)
     this.npcOpenUntil = new Map(); // npcId -> scene time its recovery ends (guards again after)
+    this.restOpenUntil = new Map(); // npcId -> scene time an area attack's rest ends: open at least until then
     // One record per attack in flight: npcId -> { id, kind, phase: 'windup' | 'swing', windupTimer,
     // safetyTimer, landTimer, onComplete, animSprite, startedAt, landAt }. Every way an attack stops
     // early goes through cancelAttack, so no timer or listener of a dead attack can land damage.
@@ -331,6 +332,7 @@ export class NPCCombat {
     if (!committed) this.cancelAttack(npcId, 'phase');
     window.npcAreaAttacks?.cancel?.(npcId, sprite, { restartCooldown: true });
     this.punishEnd.delete(npcId);
+    this.restOpenUntil.delete(npcId);
     this.counterDueAt.delete(npcId);
     this.reactiveGuardUntil.delete(npcId);
     if (running !== undefined && now < running) {
@@ -355,7 +357,7 @@ export class NPCCombat {
   isGuarding(npcId) {
     const state = window.npcHostileSystem?.getState?.(npcId);
     if (!state?.isHostile || state.isKO) return false;
-    if (this.isStaggered(npcId)) return false;
+    if (this.isStaggered(npcId) || window.npcAreaAttacks?.isResting?.(npcId)) return false;
     // A reactive guard (slice 3) works for any style
     return this.reactiveGuardActive(npcId) || this.ownGuardUp(npcId);
   }
@@ -457,6 +459,7 @@ export class NPCCombat {
     // An NPC still walking in raises no guard (ownGuardUp already says the same); the hit still counted (S3 R2 m2)
     if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) return false;
     if (this.npcAttacking.has(npcId) || this.isStaggered(npcId) || window.npcAreaAttacks?.isWindingUp?.(npcId)) return false;
+    if (window.npcAreaAttacks?.isResting?.(npcId)) return false;
     // A guarded style's open recovery window is the reader's reward: no reactive guard inside it
     if (this.styleFor(npcId).guards && now < (this.npcOpenUntil.get(npcId) || 0)) return false;
     const reactivity = this.reactivityFor(npcId);
@@ -590,6 +593,7 @@ export class NPCCombat {
   /** Forget an NPC's punish window and glancing chain (calm, respawn, a leash return). The debug counters stay until resetGlancingCounts. */
   resetGlancing(npcId) {
     this.punishEnd.delete(npcId);
+    this.restOpenUntil.delete(npcId);
     this.glanceChain.delete(npcId);
   }
 
@@ -604,8 +608,20 @@ export class NPCCombat {
     const own = this.hostileConfigFor(npcId)?.openAfterSwingMs;
     const afterMs = typeof own === 'number' && own >= 0 ? own
       : (typeof state?.dialOpenAfterSwingMs === 'number' ? state.dialOpenAfterSwingMs : COMBAT_CONFIG.player.glancing.openAfterSwingMs);
-    return punishWindow({ endedAt: Math.max(endedAt, this.staggeredUntil.get(npcId) || 0),
+    const win = punishWindow({ endedAt: Math.max(endedAt, this.staggeredUntil.get(npcId) || 0),
       recoveryMs: this.styleFor(npcId).recoveryMs, openAfterSwingMs: afterMs });
+    win.until = Math.max(win.until, this.restOpenUntil.get(npcId) || 0);
+    return win;
+  }
+
+  /** An area attack has landed and the NPC rests for `ms`: open, with no guard or counter, for at least that long. */
+  openForRest(npcId, ms) {
+    const now = this.sceneNow();
+    this.punishEnd.set(npcId, now);
+    this.restOpenUntil.set(npcId, now + ms);
+    this.npcOpenUntil.set(npcId, Math.max(this.npcOpenUntil.get(npcId) || 0, now + ms));
+    this.reactiveGuardUntil.delete(npcId);
+    this.counterDueAt.delete(npcId);
   }
 
   isInPunishWindow(npcId) {
@@ -895,6 +911,9 @@ export class NPCCombat {
     if (!playerCanBeAttacked()) {
       return false;
     }
+
+    // Nothing, not even a counter, while he rests after an area attack
+    if (window.npcAreaAttacks?.isResting?.(npcId)) return false;
 
     // Don't attack if already attacking
     if (this.npcAttacking.has(npcId)) {
@@ -1299,7 +1318,8 @@ export class NPCCombat {
     } else {
       // NPC hit animations
       const npcId = sprite.npcId;
-      if (sprite.anims?.isPlaying && sprite.anims.currentAnim?.key?.startsWith(`npc-${npcId}-stomp-`)) return;
+      if ((sprite.anims?.isPlaying || window.npcAreaAttacks?.isWindingUp?.(npcId) || window.npcAreaAttacks?.isResting?.(npcId)) &&
+          sprite.anims?.currentAnim?.key?.startsWith(`npc-${npcId}-stomp-`)) return;
       if (npcId) {
         const hitAnimKey = `npc-${npcId}-hit-${direction}`;
         

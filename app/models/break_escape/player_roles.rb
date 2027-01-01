@@ -167,6 +167,12 @@ module BreakEscape
 
     private
 
+    def assistant_tokens_global
+      view = scenario_data['networkView']
+      assistant = view.is_a?(Hash) ? view['assistant'] : nil
+      assistant.is_a?(Hash) ? assistant['tokensGlobal'] : nil
+    end
+
     def technique_group(entry)
       return entry['group'] if TECHNIQUE_GROUPS.include?(entry['group'])
 
@@ -233,10 +239,12 @@ module BreakEscape
 
     # player_role and every declared name any role's startGlobals sets: all the roles', so one
     # role's player cannot write another's setting. Mirrored in scripts/server_owned_globals.rb.
+    # Except the hacking assistant's token count: a role sets where it starts, then the game
+    # spends it, so the sync must be able to save it (a reload would otherwise refill it).
     def role_owned_global_names
       declared = scenario_data['globalVariables'].is_a?(Hash) ? scenario_data['globalVariables'] : {}
       names = player_roles.flat_map { |r| r['startGlobals'].is_a?(Hash) ? r['startGlobals'].keys : [] }
-      [ROLE_GLOBAL] | names.select { |n| declared.key?(n) }
+      [ROLE_GLOBAL] | (names.select { |n| declared.key?(n) } - [assistant_tokens_global])
     end
 
     # Called at the end of initialize_player_state: seed the memo and either the role's globals
