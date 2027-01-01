@@ -1665,7 +1665,8 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
     room_entered twin, so a reload or a later visit finds her the same way. The pq_finale twin keeps her off the
     cabin after the muster even if a wake was saved. %>
             { "eventPattern": "global_variable_changed:solheim_doing_done", "condition": "globalVars.solheim_doing_done === true && !globalVars.cap_awake && !globalVars.pq_finale",
-              "delayMs": 400, "setVisible": false },
+              "delayMs": 400, "setVisible": false,
+              "actions": [{ "type": "hint", "title": "Captain's cabin", "message": "The captain is asleep. Done. Tell Ingrid." }] },
             { "eventPattern": "room_entered:captain_cabin", "condition": "globalVars.solheim_doing_done === true && !globalVars.cap_awake", "setVisible": false },
             { "eventPattern": "global_variable_changed:cap_awake", "condition": "globalVars.cap_awake === true && !globalVars.pq_finale",
               "onceOnly": true, "setVisible": true, "conversationMode": "person-chat", "targetKnot": "start" },
@@ -1930,7 +1931,7 @@ end
             { "type": "confirm_action", "text": "Hold it up to the Door?", "confirmLabel": "Hold it up", "cancelLabel": "Not here",
               "onConfirm": [
                 { "type": "set_global", "key": "bell_doing_done", "value": true },
-                { "type": "hint", "title": "Top step", "message": "The hum swells under your feet, holds, then drops back." } ] } ] }
+                { "type": "hint", "title": "Top step", "message": "The hum swells under your feet, holds, then drops back. Done. Tell Marcus." } ] } ] }
       ]
     },
     "run_deck": {
