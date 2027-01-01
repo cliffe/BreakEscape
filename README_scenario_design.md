@@ -2763,6 +2763,28 @@ Objectives structure the mission with `aims` (groups) containing `tasks` (indivi
 
 **Optional aims.** An aim can carry `"optional": true` (a side aim such as the lab's wireless aim). Every task in it then counts as optional wherever the player or the score looks: the objectives panel shows no `*` required marker or "* required" key for it and dims its tasks, the ending warning lists its open tasks as optional, and the score breakdown leaves them out of `required_missing` and the required totals (they still count in `total_tasks`). It does not change when the aim completes (the rule above), and `validate_office_life` skips the aim's tasks in its required-task checks. Example: `{ "aimId": "wireless", "title": "Wireless (optional)", "status": "active", "order": 6, "optional": true, "tasks": [ ... ] }`.
 
+### Calling people in the building (`inRoom`)
+
+A phone contact with `inRoom` is answered by that room NPC. The player rings them from the phone, and it works only from somewhere they can't be seen.
+
+```json
+{ "id": "nadia_phone", "displayName": "Nadia Rahman", "npcType": "phone", "phoneId": "player_phone",
+  "inRoom": "nadia", "storyPath": "scenarios/my_scenario/ink/nadia_phone.json",
+  "currentKnot": "start", "voiced": true, "call": { "knot": "call_store_code" } }
+```
+
+Put the contact in a room's `npcs` (the start room does): one in the top-level `npcs` never loads. A `when` on its `call` works: while it doesn't hold, their phone only buzzes and the call gets no answer.
+
+- **Refused** while the person can see the player: same cone as `los` (their own `range` and `angle` if set, otherwise 400 px and 120 degrees), walls and closed doors block it, darkness doesn't. `los.enabled: false` makes no difference here.
+- **No answer** if they are knocked out or gone. **Busy** if they are hostile, on another call, in a conversation or held by a script. Someone in a room that isn't loaded answers normally.
+- Nothing else counts: not their role, not guilt, not earlier failed calls.
+- Give each person a spot where they are on screen and can't see the player.
+- In the call knot use `+`, never `*`, so a ring-back offers everything again. Give the same `voice` and `avatar` to the contact and the room NPC.
+- A researched line is two choices: `+ {not se_intel_x} [...] #needs:se_intel_x #needs_reason:needs_x` and `+ {se_intel_x} [...]`. Every global the call reads goes in `globalVariables`.
+- One contact per person, and every `inRoom` contact needs a `call` entry.
+
+**Messages.** Give the contact's `home` knot a few replies and they work as texts to that person, with no extra keys. A reply is judged like a call: refused (nothing sent, the choice stays) while they can see the player or if they can't answer, sent with a buzz if they are busy, and otherwise read at their desk, with the phone shrinking on the first message so the player can watch. Texting costs nothing when it fails. A choice that only leaves the thread (no line, no tags, no variables, `#exit_conversation` or `-> DONE`) is never judged.
+
 ### Task Types
 
 | `type` | Required fields | Notes |
