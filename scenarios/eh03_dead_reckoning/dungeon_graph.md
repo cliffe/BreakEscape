@@ -14,7 +14,7 @@ A night crossing on a small cargo ship. Someone aboard is pushing her off course
 | Physical locks | 27 |
 | AND-gate convergences | 0 |
 | Rooms | 14 |
-| Puzzle graph nodes / edges | 68 / 96 |
+| Puzzle graph nodes / edges | 69 / 98 |
 | Story graph nodes / edges | 6 / 0 |
 
 ## Critical Path
@@ -87,7 +87,7 @@ flowchart TD
   lock_scanner_pc["Scanner PC<br/>Password lock"]
   lock_satlink_terminal["Sat-link terminal<br/>Sign-in"]
   lock_spares_locker["Spares locker<br/>PIN lock"]
-  lock_mess_pc["Mess PC<br/>Password lock"]
+  lock_mess_pc["Mess PC<br/>Sign-in"]
   lock_beatrix_camera_bag["Beatrix's camera bag<br/>PIN lock"]
   lock_galley_tablet["Galley tablet<br/>Sign-in"]
   lock_luis_cash_tin["Luis's cash tin<br/>PIN lock"]
@@ -107,6 +107,7 @@ flowchart TD
   radio_room("Radio Room")
   signin_bridge_watch{"Bridge watch sign-in<br/>(ormebridge)"}
   signin_luis{"Luis Ferreira sign-in<br/>(galley)"}
+  signin_beatrix{"Beatrix Lund sign-in<br/>(blund)"}
   signin_engine_laptop{"Engine laptop sign-in<br/>(jkettering)"}
   net_crew_wifi("Crew Wi-Fi<br/>Network<br/>(sweep to list)")
   weak_autopilot_pc_maintenance_maker_login["Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium"]
@@ -194,6 +195,8 @@ flowchart TD
   signin_bridge_watch --> lock_autopilot_pc
   mess --> signin_luis
   signin_luis --> lock_galley_tablet
+  mess --> signin_beatrix
+  signin_beatrix --> lock_mess_pc
   engine_control --> signin_engine_laptop
   signin_engine_laptop --> lock_joan_laptop
   mess -->|sticky note at galley_tablet| signin_luis
@@ -241,7 +244,7 @@ flowchart TD
 
   class door_engine_control,door_foredeck,lock_conor_toolbox,lock_display_case,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_spares_locker,lock_mess_pc,lock_beatrix_camera_bag,lock_galley_tablet,lock_luis_cash_tin,lock_engine_pc,lock_joan_laptop,lock_bunk_drawer_dev,lock_case_dev,lock_bunk_drawer_conor,lock_case_conor,lock_bunk_drawer_luis,lock_bunk_drawer_beatrix,weak_autopilot_pc_maintenance_maker_login,weak_galley_tablet_screen_tablet_screen,weak_joan_laptop_files_old_share,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
   class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
-  class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
+  class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_beatrix,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class log_door_log,log_camera_stills,log_crew_orders note
   class reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class node_start start
@@ -323,7 +326,7 @@ flowchart TD
   lock_scanner_pc["Scanner PC<br/>Password lock"]
   lock_satlink_terminal["Sat-link terminal<br/>Sign-in"]
   lock_spares_locker["Spares locker<br/>PIN lock"]
-  lock_mess_pc["Mess PC<br/>Password lock"]
+  lock_mess_pc["Mess PC<br/>Sign-in"]
   lock_beatrix_camera_bag["Beatrix's camera bag<br/>PIN lock"]
   lock_galley_tablet["Galley tablet<br/>Sign-in"]
   lock_luis_cash_tin["Luis's cash tin<br/>PIN lock"]
@@ -343,6 +346,7 @@ flowchart TD
   radio_room("Radio Room")
   signin_bridge_watch{"Bridge watch sign-in<br/>(ormebridge)"}
   signin_luis{"Luis Ferreira sign-in<br/>(galley)"}
+  signin_beatrix{"Beatrix Lund sign-in<br/>(blund)"}
   signin_engine_laptop{"Engine laptop sign-in<br/>(jkettering)"}
   net_crew_wifi("Crew Wi-Fi<br/>Network<br/>(sweep to list)")
   weak_autopilot_pc_maintenance_maker_login["Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium"]
@@ -436,6 +440,8 @@ flowchart TD
   signin_bridge_watch --> lock_autopilot_pc
   mess --> signin_luis
   signin_luis --> lock_galley_tablet
+  mess --> signin_beatrix
+  signin_beatrix --> lock_mess_pc
   engine_control --> signin_engine_laptop
   signin_engine_laptop --> lock_joan_laptop
   mess -->|sticky note at galley_tablet| signin_luis
@@ -484,7 +490,7 @@ flowchart TD
 
   class door_engine_control,door_foredeck,lock_conor_toolbox,lock_display_case,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_spares_locker,lock_mess_pc,lock_beatrix_camera_bag,lock_galley_tablet,lock_luis_cash_tin,lock_engine_pc,lock_joan_laptop,lock_bunk_drawer_dev,lock_case_dev,lock_bunk_drawer_conor,lock_case_conor,lock_bunk_drawer_luis,lock_bunk_drawer_beatrix,weak_autopilot_pc_maintenance_maker_login,weak_galley_tablet_screen_tablet_screen,weak_joan_laptop_files_old_share,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
   class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
-  class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
+  class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_beatrix,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class log_door_log,log_camera_stills,log_crew_orders note
   class reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
   class aim_s_watch,aim_s_deck,aim_s_verdicts,aim_s_all_cultists,aim_s_hold_course,aim_s_favours aim

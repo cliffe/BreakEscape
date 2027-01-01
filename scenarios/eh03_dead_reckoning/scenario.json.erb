@@ -2040,7 +2040,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                 { 'eventPattern' => 'npc_left_post:beatrix', 'cooldown' => 0, 'setGlobal' => { 's_beatrix_away' => true } },
                 { 'eventPattern' => 'npc_returned_post:beatrix', 'cooldown' => 0, 'setGlobal' => { 's_beatrix_away' => false } },
                 { 'eventPattern' => 'npc_left_post:beatrix', 'condition' => "data.need === 'thirst'", 'cooldown' => 60000,
-                  'bark' => "I'll just get a bite to eat, dear." },
+                  'bark' => "I'll just make a cup of tea, dear." },
                 { 'eventPattern' => 'npc_left_post:beatrix', 'condition' => "data.need === 'rest'", 'cooldown' => 60000,
                   'bark' => 'Time for a little lie-down.' },
                 { 'eventPattern' => 'npc_return_warning:beatrix',
