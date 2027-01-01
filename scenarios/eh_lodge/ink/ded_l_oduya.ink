@@ -483,7 +483,7 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 - else:
     Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}, and you can have my fingerprint kit. The insurer sent it. I've never opened it.
 }
-Delphine Oduya: One more thing. I have a call to take, and the flood alarm by the cellar stairs keeps going off.
+Delphine Oduya: One more thing. I have a call to take, and the flood alarm by the vestry door keeps going off.
 Delphine Oduya: Silence it while I'm on the phone. Kwame's in and out of the cellar, mind. He listens for it.
 -> oduya_fav_ask
 
@@ -493,7 +493,7 @@ Delphine Oduya: Silence it while I'm on the phone. Kwame's in and out of the cel
 Narrator: If Oduya's one of them, nobody will hear the water coming.
 * [I'll silence it for you. #kind:help]
     ~ lodge_fav_oduya_yes = true
-    Delphine Oduya: Thank you. It's the panel by the cellar stairs. #set_global:lodge_fav_oduya_yes:true
+    Delphine Oduya: Thank you. It's the panel by the vestry door. #set_global:lodge_fav_oduya_yes:true
 * [No, the alarm stays on. #kind:say]
     ~ lodge_fav_oduya_no = true
     Delphine Oduya: Fair enough. I'll talk over it. Bring me the piece all the same. #set_global:lodge_fav_oduya_no:true
@@ -503,7 +503,7 @@ Narrator: If Oduya's one of them, nobody will hear the water coming.
 
 === oduya_fav_back ===
 { not oduya_fav_heard: -> oduya_fav_offer }
-Delphine Oduya: Well? The alarm by the cellar stairs, while I take my call.
+Delphine Oduya: Well? The alarm by the vestry door, while I take my call.
 -> oduya_fav_ask
 
 // The tool line (A: print kit, B: first-aid tin for the Examiner, Private Eye and The Hacker). Only if the alarm
@@ -530,7 +530,7 @@ Delphine Oduya: Well? The alarm by the cellar stairs, while I take my call.
 -> oduya_fav_tool_line ->
 { lodge_fav_oduya_done and lodge_fav_alarm_off:
     ~ lodge_fav_alarm_off = false
-    Narrator: She goes to the panel by the cellar stairs and switches the alarm back on. #set_global:lodge_fav_alarm_off:false
+    Narrator: She goes to the panel by the vestry door and switches the alarm back on. #set_global:lodge_fav_alarm_off:false
     Delphine Oduya: Leave that on. If it goes, we all go upstairs.
 }
 Delphine Oduya: This goes in my briefcase, locked, until the water's gone down. They'll have to manage without it.
