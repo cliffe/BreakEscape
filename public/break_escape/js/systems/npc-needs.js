@@ -2369,7 +2369,9 @@ export class NPCNeedsSystem {
         if (this._fitBlocks.has(obj.id) || (s.fitAwayUntil > this.clockMs && (obj.id === s.home?.objectId || obj.id === s.fitAwayFrom))) return false;
         const cap = Math.max(1, Number(obj.affordance?.capacity) || 1);
         const claims = this._claims(obj.id, s.npcId);
-        if (claims + this._seatSitters(obj, s.npcId).length >= cap) return false;
+        // A bench also holds the player, and no more than its places
+        const bench = this.world.benchSeats?.(obj);
+        if (claims + this._seatSitters(obj, s.npcId).length + (bench?.player || 0) >= (bench ? Math.min(cap, bench.places) : cap)) return false;
         // Social compatibility (7.3): a shared object claimed by someone this NPC avoids, or who
         // avoids it, counts as full; the NPC waits rather than standing silently beside them
         if (cap >= 2 && claims > 0 && this._anyCompany) {
@@ -4604,6 +4606,11 @@ export class NPCNeedsSystem {
                     this._turnBack(s, 'busy');
                     return;
                 }
+            }
+            // Every place on the bench taken (the player's too): turn back, never stand over a sitter
+            if ((job.kind === 'use' || job.kind === 'visit') && obj) {
+                const bench = this.world.benchSeats?.(obj);
+                if (bench && bench.taken >= bench.places && !bench.who.includes(id)) { this._turnBack(s, 'busy'); return; }
             }
             // A print errand completes on arrival, without `using` (no post stop, no chair fetch)
             if (job.errand) { this._completeJob(s); return; }
@@ -7285,6 +7292,8 @@ export function createEngineWorld() {
         // (systems/npc-work.js, set on window when loaded), the use verdict and the report queue
         globalValue: name => W().gameState?.globalVariables?.[name],
         get workRules() { return W().npcWork || null; },
+        /** A bench's places, taken and the player's share (seating.benchOccupancy), or null. */
+        benchSeats(obj) { return W().seating?.benchOccupancy?.(obj?._sprite) || null; },
         /** Really sitting: the behaviour has taken a seat (not one still being walked to). */
         npcSeated(npcId) { return !!W().npcBehaviorManager?.getBehavior?.(npcId)?._seat?.chair; },
         /** Sitting on the object's chair: at its useFrom point (else its stand cell), facing it. */
