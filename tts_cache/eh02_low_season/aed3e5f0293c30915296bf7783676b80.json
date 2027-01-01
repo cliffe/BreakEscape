@@ -1,0 +1,13 @@
+{
+  "key": "aed3e5f0293c30915296bf7783676b80",
+  "npc": "v_rhys",
+  "text": "Is that what I asked for? You found it!",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:21:39Z"
+}

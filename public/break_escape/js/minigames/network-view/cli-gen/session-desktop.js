@@ -22,6 +22,9 @@
 import { cleanText } from './clean-text.js';
 
 export const DESKTOP_DIR = 'Desktop';
+/** A NAS and a door controller have no screen: the same list is `~/files` there (`fs.screenless`). */
+export const FILES_DIR = 'files';
+export const deskDirName = (fs) => (fs?.screenless === true ? FILES_DIR : DESKTOP_DIR);
 /** Lines kept from one file, and characters from one name. */
 export const MAX_FILE_LINES = 2000;
 export const MAX_NAME = 120;
@@ -177,7 +180,7 @@ function freezeNode(node) {
 
 /**
  * Put the desktop into a mutable tree at `home` (an array of names). `root` is the builder's root node;
- * `fs` is `{ system, account }`. Returns the tracker the run should read after it.
+ * `fs` is `{ system, account, screenless? }`. Returns the tracker the run should read after it.
  */
 export function graftDesktop(root, home, fs, desk, tracker = deskTracker()) {
     if (!isObj(desk)) return tracker;
@@ -192,8 +195,9 @@ export function graftDesktop(root, home, fs, desk, tracker = deskTracker()) {
         if (!next) { next = { name, dir: true, children: [], owner: ctx.owner, group: ctx.owner, mode: 'drwxr-xr-x' }; node.children.push(next); }
         node = next;
     }
-    const at = node.children.findIndex(c => (windows ? c.name.toLowerCase() === 'desktop' : c.name === DESKTOP_DIR));
-    const desktop = lazyDir(DESKTOP_DIR, { kind: 'desktop', id: '' }, Array.isArray(desk.items) ? desk.items : null, ctx);
+    const dir = deskDirName(fs);
+    const at = node.children.findIndex(c => (windows ? c.name.toLowerCase() === dir.toLowerCase() : c.name === dir));
+    const desktop = lazyDir(dir, { kind: 'desktop', id: '' }, Array.isArray(desk.items) ? desk.items : null, ctx);
     if (at >= 0) node.children[at] = desktop;
     else {
         node.children.push(desktop);

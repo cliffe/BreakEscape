@@ -14,7 +14,7 @@ import { cleanText } from './clean-text.js';
 import { serviceCli } from './defaults.js';
 import { slug } from '../realism/fill.js';
 import { ipv4, hostAddressBook } from './host-address.js';
-import { machineFor, kindFor, setKindOf } from './session-machine.js';
+import { SCREENLESS_KINDS, machineFor, kindFor, setKindOf } from './session-machine.js';
 import { wayIn, sessionsThrough, linkPort } from './pivot.js';
 import { graftDesktop, deskTracker } from './session-desktop.js';
 import { graftLook } from './local-look.js';
@@ -215,6 +215,8 @@ export function fsFor(live, view, opts = {}) {
         ...f, displayName: str(row?.session?.displayName), ...linkFacts(row, view, opts)
     }, opts, { os: OS_NAME, version: OS_VERSION, kernel: KERNEL });
     f.kind = machine.kind;
+    // Only set where true, so every other machine's fs is as it was
+    if (SCREENLESS_KINDS.includes(f.kind)) f.screenless = true;
     f.facts = machine.facts;
     if (system === 'windows') {
         f.home = Object.freeze(['Users', account]);
@@ -238,12 +240,13 @@ export function fsFor(live, view, opts = {}) {
 
 /**
  * The desktop (stage 2a): with `opts.desktop` (session-desktop.js `{ items, folders, settled }`), `Desktop` in the
- * home folder holds the PC's desktop list. The run's tracker hangs on the fs as `desk` (not enumerable): what the
+ * home folder (`files` on a screenless machine) holds the PC's desktop list. The run's tracker hangs on the fs as `desk` (not enumerable): what the
  * tools looked into and was not fetched, and the desktop files they opened. No `opts.desktop`, no change at all.
  */
 function graftDesk(f, root, desktop) {
     if (desktop === null || typeof desktop !== 'object' || Array.isArray(desktop)) return;
-    const tracker = { ...deskTracker(), opened: new Set(), reads: new Set() };
+    // `list`: the top list as the caller has it (null until fetched), for `desktop` on a screenless machine
+    const tracker = { ...deskTracker(), opened: new Set(), reads: new Set(), list: Array.isArray(desktop.items) ? desktop.items : null, settled: desktop.settled === true };
     graftDesktop(root, f.home, f, desktop, tracker);
     Object.defineProperty(f, 'desk', { value: tracker, enumerable: false });
 }

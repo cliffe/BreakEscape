@@ -879,8 +879,10 @@ for (const [kind, k] of Object.entries(SET_PCS)) {
             assert.match(sh(row, 'id'), new RegExp(`^uid=\\d+\\(${k.account}\\) `));
             assert.equal(sh(row, 'pwd'), `/home/${k.account}`);
             const desk = { ...NIGHT, desktop: { items: [{ id: 'n1', type: 'notes', name: 'Cash up' }], settled: true } };
-            assert.match(sh(row, 'ls', desk), /Desktop/);
-            assert.match(sh(row, 'ls Desktop', desk), /Cash/);
+            // A NAS and a door controller have no screen: their list is ~/files
+            const dir = ['nas', 'door_controller'].includes(kind) ? 'files' : 'Desktop';
+            assert.match(sh(row, 'ls', desk), new RegExp(`^${dir}\\b`, 'm'));
+            assert.match(sh(row, `ls ${dir}`, desk), /Cash/);
             ownFilesThere(row, k);
         }
     });

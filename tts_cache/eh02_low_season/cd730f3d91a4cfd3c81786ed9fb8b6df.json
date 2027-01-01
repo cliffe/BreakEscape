@@ -1,0 +1,13 @@
+{
+  "key": "cd730f3d91a4cfd3c81786ed9fb8b6df",
+  "npc": "v_samira",
+  "text": "A concertina, and it still wheezes, oh, thank you!",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:00Z"
+}

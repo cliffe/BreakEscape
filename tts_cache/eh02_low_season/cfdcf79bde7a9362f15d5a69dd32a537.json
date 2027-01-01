@@ -1,0 +1,13 @@
+{
+  "key": "cfdcf79bde7a9362f15d5a69dd32a537",
+  "npc": "v_rhys",
+  "text": "They come up off the shingle at two, and I'll be at the top of the stairs to let them in.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:13Z"
+}

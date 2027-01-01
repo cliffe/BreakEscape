@@ -1,0 +1,13 @@
+{
+  "key": "d6580628449b23154305ad740f263232",
+  "npc": "v_lorna",
+  "text": "The chapel bell, thank you, and I won't forget it.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:08Z"
+}

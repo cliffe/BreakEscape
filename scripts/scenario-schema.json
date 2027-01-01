@@ -2919,6 +2919,8 @@
         "sinkMs": { "type": "number", "description": "glimpse: the sink, 300 to 4000 ms (default 1050)." },
         "settleMs": { "type": "number", "description": "glimpse: the pause after the last screen closes, 0 to 3000 ms (default 500)." },
         "ripple": { "type": "boolean", "description": "glimpse: a pale ring opens where it went under (default true)." },
+        "seenGlobal": { "type": "string", "minLength": 1, "description": "glimpse: set true when it ends if the shape was on screen (systems/glimpse.js); give with missedGlobal." },
+        "missedGlobal": { "type": "string", "minLength": 1, "description": "glimpse: set true on every other ending; exactly one of the pair is set, once." },
         "taskId": {"type": "string", "description": "complete_task: the task to complete (apply-actions.js)."},
         "capture": {"type": "object", "x-id-map": false, "description": "add_capture: the capture to record (apply-actions.js)."},
         "costume": {"type": "string", "description": "set_costume: the costume id (apply-actions.js; falls back to id, then value)."},
@@ -4429,7 +4431,7 @@
         },
         "replies": {
           "type": "object",
-          "description": "Reply text; the judge reads `landed`. `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
+          "description": "Reply text; the judge reads `landed`. Optional link-miss replies, each used ahead of `missed` when a link send fails for that cause, in this order: `missNoPage` (no page attached), `missWrongPerson` (the page was built for somebody else; has a built-in default), `missWrongService` (a page imitating another service), `missWrongAddress` (the right service on a look-alike address). `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
           "properties": {
             "byChoice": {
               "type": "object",
@@ -7520,7 +7522,10 @@
             "steps": {"type": "array", "items": {"type": "number"}, "description": "Values of `global`; reaching a higher one replays the look."},
             "ms": {"type": "number", "minimum": 800, "maximum": 4000, "description": "The whole look (pan, hold, back). Default 1800."},
             "panMs": {"type": "number", "minimum": 100, "maximum": 1500, "description": "Each pan, up and back; the rest of ms is the hold. Never more than half of ms. Without it each pan is a fixed share of ms."},
-            "marginPx": {"type": "number", "minimum": 0, "maximum": 200, "description": "Pixels between the row and the top of the view. Default 40."}
+            "marginPx": {"type": "number", "minimum": 0, "maximum": 200, "description": "Pixels between the row and the top of the view (south: the top of the bottom bar). Default 40."},
+            "side": {"type": "string", "enum": ["north", "south"], "description": "north (default): the look goes up. south: row y is brought into view marginPx above the bottom bar (the water below a deck)."},
+            "arrival": {"type": "boolean", "description": "false: never plays on arriving; only when `global` reaches a higher step while the player is here. A step reached elsewhere or before a reload is recorded and never played. Needs global."},
+            "glimpse": {"type": "object", "x-id-map": false, "description": "A glimpse action's keys (room is this room) run inside the look: it starts once the view has settled and the look holds until it ends. seenGlobal / missedGlobal: exactly one is set true when it ends (systems/glimpse.js)."}
           }
         },
         "dimensions": {"type": "object", "x-id-map": false, "description": "Room size in tiles, {width, height}. Read by the layout tools (scripts/predict_door_sides.py, scripts/room_gen/pov_prep.py); the game takes the size from the room's map."},
@@ -9199,6 +9204,7 @@
             "additionalProperties": false
           }
         },
+        "lockFirst": { "type": "boolean", "description": "For a locked object with triggerOnInteract and lockType password: the lock comes first. Nothing fires until it opens, and the opening tap goes on to the actions. Without it the actions fire on the tap, locked or not." },
         "requiresItemCondition": { "type": "string", "description": "With requiresItem and triggerOnInteract: WHEN the held item may be used, as a globals condition (the observationVariants syntax: '&&'-joined terms of globalVars.x, !globalVars.x, or globalVars.x with ===, !==, >, <, >=, <= and a literal; no '||' or parentheses). With the item held and the condition false, the actions do not fire, nothing is consumed and no plant is recorded; the player sees requiresItemConditionHint. Only the triggerOnInteract branch reads it." },
         "requiresItemConditionHint": { "type": "string", "description": "Message shown when the item is held but requiresItemCondition does not hold. Default: 'Not now.'. The toast lasts 300 ms per word, at least 6 s and at most 12 s." },
         "requiresItemConditionHintVariants": {

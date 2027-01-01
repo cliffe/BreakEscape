@@ -1,0 +1,13 @@
+{
+  "key": "df83fa1f93388333c5374fb401f7a3a9",
+  "npc": "v_zadok",
+  "text": "There aren't enough locals left to pay. So they bring strangers in and give them the water.",
+  "voice": "Algenib",
+  "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:06:58Z"
+}

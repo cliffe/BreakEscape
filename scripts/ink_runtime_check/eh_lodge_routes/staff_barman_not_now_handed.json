@@ -1,0 +1,33 @@
+{
+ "steps": [
+  {
+   "note": "barman quest: not now, then handed in anyway; the till offer does not come back"
+  },
+  {
+   "talk": "barman",
+   "picks": [
+    "Not right now"
+   ]
+  },
+  {
+   "said": [
+    "[choice] About getting you back into the till"
+   ]
+  },
+  {
+   "set": {
+    "pq_ded_l_barman_handed": true,
+    "pq_ded_l_barman_ready": false
+   }
+  },
+  {
+   "talk": "barman",
+   "picks": []
+  },
+  {
+   "notSaid": [
+    "[choice] About getting you back into the till"
+   ]
+  }
+ ]
+}
