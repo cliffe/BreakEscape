@@ -19,7 +19,8 @@ module BreakEscape
 
     # Guest => role => the tool ids that role is given (side-quests/CONTRACT_V4.md).
     TOOLS = {
-      'menon' => by_role(%w[lodge_copier_menon], %w[lodge_blank_menon_a lodge_blank_menon_b], %w[con_artist]),
+      'menon' => by_role(%w[lodge_copier_menon], %w[lodge_blank_menon_a lodge_blank_menon_b], %w[con_artist])
+                   .merge('examiner' => %w[lodge_mythos_menon]),
       'quayle' => by_role(%w[lodge_blank_quayle_a lodge_blank_quayle_b],
                           %w[lodge_blank_quayle_a lodge_blank_quayle_b lodge_blank_quayle_c lodge_blank_quayle_d],
                           %w[con_artist]),
@@ -27,7 +28,7 @@ module BreakEscape
       'hargreaves' => by_role(%w[lodge_cracker_hargreaves], %w[lodge_brandy_hargreaves], %w[examiner]),
       'oduya' => by_role(%w[lodge_prints_oduya], %w[lodge_firstaid_oduya], %w[examiner private_eye technician])
     }.freeze
-    TYPES = { 'lodge_copier_menon' => 'rfid_cloner', 'lodge_picks_wrona' => 'lockpick',
+    TYPES = { 'lodge_mythos_menon' => 'text_file', 'lodge_copier_menon' => 'rfid_cloner', 'lodge_picks_wrona' => 'lockpick',
               'lodge_cracker_hargreaves' => 'pin-cracker', 'lodge_prints_oduya' => 'fingerprint_kit' }.freeze
 
     FAVOUR_GLOBALS = (GUESTS.product(%w[yes no done tool forfeit]).map { |s, k| "lodge_fav_#{s}_#{k}" } +
@@ -73,11 +74,11 @@ module BreakEscape
   # opens on a yes only, ticks when the errand is done first, and is skipped quietly if the piece is handed in first.
   class LodgeFavourRowsTest < ActiveSupport::TestCase
     ROW_GUESTS = {
-      'menon' => ['Ravi Menon', 'Hold the piece up for his photo: terrace rail', 'What he promised, at the hand-in'],
+      'menon' => ['Ravi Menon', 'Hold it up for his photo: terrace rail', 'His gift, when you hand it over'],
       'quayle' => ['Prof. Quayle', 'Read the old words aloud: library lectern', 'Raffle cards, at the hand-in'],
       'wrona' => ['Tomasz Wrona', 'Free the storm bar: sea steps door', 'What he promised, at the hand-in'],
       'hargreaves' => ['Mei Lin Hargreaves', 'Ask Kwame to fetch her field notebook: bar', 'What she promised, at the hand-in'],
-      'oduya' => ['Delphine Oduya', 'Silence the flood alarm: vestry door', 'What she promised, at the hand-in']
+      'oduya' => ['Delphine Oduya', 'Silence the flood alarm: Great Hall', 'What she promised, at the hand-in']
     }.freeze
 
     def data
