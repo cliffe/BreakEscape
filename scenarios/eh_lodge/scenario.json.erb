@@ -313,7 +313,7 @@
     {
       "id": "examiner",
       "name": "The Forensic Examiner",
-      "summary": "Evidence: reads what people leave behind. Lifts prints and picks luggage locks.",
+      "summary": "Evidence: reads what people leave behind. Lifts prints, picks luggage locks and cracks PINs.",
       "icon": "role_forensic",
       "items": [
         {
@@ -336,7 +336,9 @@
           "observations": "A tension wrench and five picks. Fine for luggage locks."
         },
         { "type": "fingerprint_kit", "name": "Fingerprint kit", "takeable": true,
-          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." }
+          "observations": "Powder, brush and lifting tape. Lifts a print from glass or china." },
+        { "type": "pin-cracker", "id": "lodge_pin_cracker", "name": "PIN cracker", "onePerType": true, "takeable": true,
+          "observations": "Clips onto a keypad. After each wrong try, its lights show how many digits were right, and how many were in the right place." }
       ]
     },
     {
