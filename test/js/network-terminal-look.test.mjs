@@ -331,3 +331,43 @@ test('records: help and Tab list it exactly when typing it would work', async ()
     window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ contents: [] }) });
     assert.doesNotMatch(await t.run('help'), LISTED);
 });
+
+test('records: a slow or failed desktop never drops `help`, the lines typed after it, or Tab', async () => {
+    const pause = () => new Promise(r => setTimeout(r, 40));
+    for (const fetched of [() => new Promise(() => {}), async () => { throw new Error('offline'); }]) {
+        const t = setup({ session: { access: 'admin' } });
+        t.r.options.recordsCheckMs = 10;
+        await t.shell();
+        window.fetch = fetched;
+        const before = t.text().length;
+        await t.enter('help');
+        await t.enter('echo after-help');
+        await pause();
+        const out = t.text().slice(before);
+        assert.match(out, /print the lines that match/);
+        assert.match(out, /^after-help$/m);
+        assert.doesNotMatch(out, /staff records/);
+        const input = t.root.querySelector('input');
+        input.value = 'whoa';
+        input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+        await pause();
+        assert.equal(input.value.trim(), 'whoami');
+    }
+});
+
+test('a failed config look fails the line alike on every PC, and the next one sends it again', async () => {
+    const { harmlessFor } = await load('cli-gen/local-look.js');
+    const { hostSeed } = await load('cli-gen/session-fs.js');
+    const out = [];
+    for (const mistake of [LOOKS.config, null]) {
+        const t = setup({ mistake, fail: true, lines: ['password=made-up-one'] });
+        const file = mistake ? mistake.file : harmlessFor('linux', hostSeed({ id: t.pc, kind: 'pc', name: 'Linux PC' })).settings.file;
+        await t.shell();
+        const line = `cat ${file}; echo ran`;
+        out.push((await t.run(line)).split(file).join('F'));
+        assert.doesNotMatch(out.at(-1), /^ran$/m);
+        assert.match(await t.run(line), /^ran$/m);
+        assert.equal(t.posts.length, 2);
+    }
+    assert.equal(out[0], out[1]);
+});

@@ -83,6 +83,14 @@ const PROMPT_AT_START = /^(\$|msf6?(?:\s*[a-z]*\(.*?\))?\s*>)(?:\s+|$)/i;
 export const WIN_WAIT_MS = 8000;
 // A request whose promise never settles cannot hold typed lines for longer than this
 export const TYPEAHEAD_WAIT_MS = 15000;
+// `help` and a command-name Tab wait this long at most to hear whether `records` is offered, then go on without it
+export const RECORDS_CHECK_MS = 2000;
+/** The answer, or a failed one after `ms`: a later answer changes nothing. */
+const within = (ms, asked) => {
+    let timer = null;
+    const late = new Promise((done) => { timer = setTimeout(() => done({ ok: false, failed: true }), ms); });
+    return Promise.race([asked, late]).finally(() => clearTimeout(timer));
+};
 // The width a second Tab lays its matches out in, as an 80-column terminal does
 const TAB_COLUMNS = 80;
 
@@ -1938,8 +1946,11 @@ export class TerminalRenderer {
             return answer;
         });
         const p = Promise.resolve()
-            .then(() => (request?.kind === 'look' ? look()
-                : fetchDesktopAnswer({ id, footholdId: this._footholdId(), fromPcId: from })))
+            .then(() => {
+                if (request?.kind === 'look') return look();
+                const asked = fetchDesktopAnswer({ id, footholdId: this._footholdId(), fromPcId: from });
+                return request?.kind === 'records-check' ? within(this.options.recordsCheckMs ?? RECORDS_CHECK_MS, asked) : asked;
+            })
             .catch(() => ({ ok: false, failed: true }))
             .then((answer) => { if (map.get(key) === p) map.delete(key); return answer; });
         map.set(key, p);
@@ -2008,6 +2019,8 @@ export class TerminalRenderer {
                 this._syncLog();
                 return false;
             }
+            // A file not read has no lines here: running on would print it empty on that PC alone, so the line fails
+            if (!answer.ok && request.via.includes('config')) return false;
             if (answer.added) sh.rec.lookNote = true;
             if (!answer.ok) sh.rec.lookSkip = request.via;
             return true;

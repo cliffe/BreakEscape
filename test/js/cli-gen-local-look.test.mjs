@@ -198,3 +198,10 @@ test('windows: dir shows a planted settings file with the size of a harmless one
         }
     }
 });
+
+test('windows: findstr /s reading a settings file is a look, as type is', () => {
+    const file = PLANTED.windows.settings.file;
+    for (const kind of ['settings', 'clean']) {
+        assert.deepEqual(posted('windows', kind, `findstr /s = ${parent(kind === 'settings' ? file : harmless('windows').settings.file)}\\*`), ['config'], kind);
+    }
+});

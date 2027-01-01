@@ -1946,7 +1946,7 @@ function findstr(c, args, input) {
                     if (kid.dir) walk([...path, kid.name], name, pats);
                     else if (pats.some(f => globMatch(f, kid.name, true))) {
                         if (isOther(kid)) { if (kid.desk.words) others.push(name); }
-                        else { opened(c, kid); emit(name, kid.lines, kid); }
+                        else { opened(c, kid); sawFile(c.fs, kid); emit(name, kid.lines, kid); }
                     }
                     if (items.length > MAX_FLOW) return;
                 }
