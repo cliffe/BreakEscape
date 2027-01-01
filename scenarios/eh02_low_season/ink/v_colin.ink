@@ -391,8 +391,11 @@ Colin Thwaite: Tonight I was to lead the Homecoming, down the slipway to Father 
 // His speech after a hand-in that reveals him, about the favour the player did or refused (favours, LINES_eh02 4).
 // Proud. Zadok sent home by the player: cult_2. Refused: cult_2_no first. Sent by the storm, or never asked: neither.
 === quest_speech ===
-{v_sq_colin_no:
+{v_sq_colin_no and not zadok_gone():
     Colin Thwaite: You wouldn't send Zadok home. So he'll sit at his window and watch the boat go out, and he can't stop it.
+}
+{v_sq_colin_no and zadok_gone():
+    Colin Thwaite: You wouldn't send Zadok home. The storm did it for you, and nobody's watching the slipway now.
 }
 {not v_sq_colin_no and not v_sq_colin_done and zadok_gone():
     Colin Thwaite: The storm sent Zadok home for me. Nobody's watching the slipway now.
