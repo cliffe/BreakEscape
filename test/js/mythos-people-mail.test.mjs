@@ -91,6 +91,8 @@ const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 const { MailClientMinigame } = await imp('minigames/mail-client/mail-client-minigame.js');
 const { MailScheduler } = await imp('systems/mail-scheduler.js');
 const { runOnPerson, workOnMail, PEOPLE_PACE, forgetPeopleMemory, readMs } = await imp('systems/mythos-people.js');
+// The pace the game runs at (setup() sets every wait to 0): the time tests work a run out from these
+const REAL_PACE = { ...PEOPLE_PACE };
 const { PEOPLE_COSTS, assistantSettings } = await imp('minigames/network-view/mythos.js');
 const { forgetAssistantMemory } = await imp('minigames/network-view/hail-runner.js');
 const { buildMailOptions, subjectsFor } = await imp('systems/mythos-mail-options.js');
@@ -1304,4 +1306,201 @@ test('help: each role sees the prices of what it can use', async () => {
     const both = a(['people', 'machines']);
     assert.ok(both.includes('Looking over a machine') && both.includes(MYTHOS_LINES.helpPeople));
     assert.equal(helpText({}), MYTHOS_LINES.help, 'without people: unchanged');
+});
+
+// ── fix 4 (BRIEF_PEOPLE_FIX4 items 13 to 17) ──────────────────────────────────
+
+// Every line the strip showed, repeats included
+function watchAll() {
+    const lines = [];
+    opts.afterOpen = (scene) => {
+        new window.MutationObserver((recs) => {
+            for (const r of recs) {
+                if (!r.target?.classList?.contains?.('ob-mythos-line')) continue;
+                for (const n of r.addedNodes) if (typeof n.data === 'string') lines.push(n.data);
+            }
+        }).observe(scene.root, { subtree: true, childList: true });
+    };
+    return lines;
+}
+// The sender a judged draft went from: the account, and the name it wrote in the From
+const senderOf = (j) => { const [acct, tpl, slots] = JSON.parse(j); return `${acct}|${tpl?.from || ''}|${slots?.sender_name || ''}`; };
+// Four senders held (like Colm's cast): the guest account's own name, Sam, Dee and the old mailbox
+const FOUR = ['sam', 'decoy'];
+
+test('13: four senders, nobody trusted: at most four paid tries, each sender once, then the sender ending', async () => {
+    setup({ s: { trusts: [], names: FOUR } });
+    judged.length = 0;
+    const out = await cast();
+    assert.ok(out.drafts <= 4, `${out.drafts} tries`);
+    assert.equal(g()[TOKENS], 6400 - out.drafts * PEOPLE_COSTS.draft);
+    const senders = judged.map(senderOf);
+    assert.equal(new Set(senders).size, senders.length, `a sender paid for twice: ${senders.join(' , ')}`);
+    assert.equal(out.ended, 'unopened');
+    assert.match(out.line, /^None of the senders you hold is someone Ruth trusts\./);
+    assert.equal(sentCount(), 0);
+    close();
+});
+
+test('13: four senders, the SECOND one trusted: it still lands', async () => {
+    setup({ s: { trusts: [], names: FOUR } });
+    judged.length = 0;
+    await cast();
+    const order = [...new Set(judged.map(senderOf))];
+    close();
+    const second = order[1].split('|')[2].replace(/_full$/, '');
+    assert.ok(FOUR.includes(second), order.join(' , '));
+    setup({ s: { trusts: [second], names: FOUR } });
+    judged.length = 0;
+    const out = await cast();
+    assert.equal(out.ended, 'sent');
+    assert.equal(out.drafts, 2);
+    assert.equal(sentCount(), 1);
+    close();
+});
+
+test('13: the order comes from what the player holds, never from the answer: a guilty and an innocent person cost the same', async () => {
+    const run = async (target, trusts = ['sam']) => {
+        setup({ s: { trusts, names: FOUR, posts: POSTS, target } });
+        judged.length = 0;
+        const out = await cast();
+        const seen = judged.slice(0, out.drafts); // the paid tries (the send is judged again)
+        close();
+        return { out, seen, spent: 6400 - g()[TOKENS] };
+    };
+    // The same posts and the same judge; only what a landing sets apart differs
+    const guilty = await run({ outcome: { setGlobal: { phish_ruth_landed: true, ruth_paid_the_cult: true } } });
+    const innocent = await run({ outcome: { setGlobal: { phish_ruth_landed: true } } });
+    assert.equal(guilty.spent, innocent.spent);
+    assert.equal(guilty.out.drafts, innocent.out.drafts);
+    assert.deepEqual(guilty.seen, innocent.seen, 'the same drafts in the same order');
+    // A person who trusts nobody is tried in the same order up to where the other one landed
+    const nobody = await run({}, []);
+    assert.deepEqual(nobody.seen.slice(0, guilty.seen.length), guilty.seen);
+});
+
+test('14: no two lines in a run alike', async () => {
+    for (const s of [{ trusts: [], names: FOUR }, { trusts: ['helpdesk'], distinct: ['office_party'] }, { trusts: ['sam'], distinct: ['ev5'], events: 6 }]) {
+        setup({ s });
+        const lines = watchAll();
+        const out = await cast();
+        await new Promise((r) => setTimeout(r, 0));
+        const results = lines.filter((l) => !PART.test(l));
+        assert.ok(results.length >= out.drafts, lines.join(' | '));
+        assert.equal(new Set(results).size, results.length, `a line repeated: ${results.join(' | ')}`);
+        close();
+    }
+});
+
+// The time a run takes, worked out from the game's own pace constants and what the strip showed: each part
+// that went in stays partMs; each result stays long enough to read, or quickTryMs on a quick try that fails
+function runMs(lines, out) {
+    const P = REAL_PACE;
+    const read = (t) => Math.max(P.tryMs, Math.min(P.resultMaxMs, P.resultMs + P.charMs * t.length));
+    const body = lines.filter((l) => !/^Writing to/.test(l)).slice(0, -1); // the ending line has no wait after it
+    let ms = 0;
+    let partsBefore = 0;
+    let n = 0;
+    for (const l of body) {
+        if (PART.test(l)) { ms += P.partMs; partsBefore += 1; continue; }
+        n += 1;
+        const landing = out.ended === 'sent' && n === out.drafts;
+        ms += partsBefore || landing ? read(l) : Math.max(P.tryMs, P.quickTryMs);
+        partsBefore = 0;
+    }
+    assert.equal(n, out.drafts, `one result a try: ${lines.join(' | ')}`);
+    return ms;
+}
+
+test('15: pace: 8 to 12 s for a run that lands within three tries, 15 s or less for one that fails', async () => {
+    const timed = async (s) => {
+        setup({ s });
+        const lines = watchAll();
+        const out = await cast();
+        await new Promise((r) => setTimeout(r, 0));
+        close();
+        return { out, ms: runMs(lines, out), lines };
+    };
+    for (const s of [{}, { trusts: ['decoy'], names: FOUR }, { trusts: ['decoy'] }]) {
+        const { out, ms, lines } = await timed(s);
+        assert.equal(out.ended, 'sent');
+        assert.ok(out.drafts >= 2 && out.drafts <= 3, `${out.drafts} tries`);
+        assert.ok(ms >= 8000 && ms <= 12000, `${out.drafts} tries took ${ms} ms: ${lines.join(' | ')}`);
+    }
+    const fail = await timed({ trusts: [], names: FOUR });
+    assert.notEqual(fail.out.ended, 'sent');
+    assert.ok(fail.ms <= 15000, `a failing run took ${fail.ms} ms: ${fail.lines.join(' | ')}`);
+    assert.ok(REAL_PACE.quickTryMs >= 1200, 'a line with new words stays at least 1.2 s');
+});
+
+test('16: on a phone the strip scrolls its own now row into view, never the page', async () => {
+    const proto = window.Element.prototype;
+    const realRect = proto.getBoundingClientRect;
+    const realInto = proto.scrollIntoView;
+    let intoCalls = 0;
+    proto.scrollIntoView = function () { intoCalls += 1; };
+    // A strip 60 px high holding rows 30 px high, 40 px below its top
+    const tops = new WeakMap();
+    proto.getBoundingClientRect = function () {
+        const root = this.closest?.('[data-mythos-strip]');
+        if (!root) return realRect.call(this);
+        if (this === root) return { top: 0, bottom: 60, height: 60, left: 0, right: 300, width: 300 };
+        const i = this.parentElement ? [...this.parentElement.children].indexOf(this) : 0;
+        const top = 40 + i * 30 - (tops.get(root) || 0);
+        return { top, bottom: top + 30, height: 30, left: 0, right: 300, width: 300 };
+    };
+    const wrongs = [];
+    for (const reduce of [false, true]) {
+        setup({ s: { trusts: ['helpdesk'], distinct: ['office_party'] } });
+        window.matchMedia = (q) => ({ matches: reduce && /reduce/.test(q), addEventListener() {}, removeEventListener() {} });
+        const smooth = [];
+        opts.afterOpen = (scene) => {
+            new window.MutationObserver(() => {
+                const root = scene.root.querySelector('[data-mythos-strip]');
+                if (!root || root.__stubbed) return;
+                root.__stubbed = true;
+                Object.defineProperty(root, 'scrollHeight', { get: () => 200 });
+                Object.defineProperty(root, 'clientHeight', { get: () => 60 });
+                Object.defineProperty(root, 'scrollTop', { get: () => tops.get(root) || 0, set: (v) => tops.set(root, v) });
+                root.scrollTo = ({ top, behavior }) => { smooth.push(behavior); tops.set(root, top); };
+                new window.MutationObserver(() => {
+                    const now = root.querySelector('[aria-current]');
+                    if (!now) return;
+                    const r = now.getBoundingClientRect();
+                    if (r.top < 0 || r.bottom > 60) wrongs.push(`${reduce}: row at ${r.top}..${r.bottom}`);
+                }).observe(root, { subtree: true, childList: true });
+            }).observe(scene.root, { subtree: true, childList: true });
+        };
+        await cast();
+        assert.ok(tops.get(strip()) > 0, 'the strip scrolled');
+        if (reduce) assert.deepEqual(smooth, [], 'no smooth scroll under reduced motion');
+        else assert.ok(smooth.length && smooth.every((b) => b === 'smooth'));
+        close();
+    }
+    proto.getBoundingClientRect = realRect;
+    proto.scrollIntoView = realInto;
+    delete window.matchMedia;
+    assert.equal(intoCalls, 0, 'scrollIntoView moves the page: never used');
+    assert.deepEqual(wrongs, []);
+});
+
+test('17: a draft Mythos left is put back as the earlier draft, a player\'s own as their own', async () => {
+    // A first cast that reaches the cap with the sender settled leaves Mythos's draft in the composer
+    setup({ s: { trusts: ['sam'], distinct: ['ev9'], events: 12 } });
+    const first = await cast();
+    assert.equal(first.ended, 'cap');
+    assert.equal(scheduler.state.drafts.guest?.slots?.sender_name, 'sam_full', 'Mythos\'s draft stays');
+    reload();
+    g()[TOKENS] = 50;
+    const again = await cast();
+    assert.equal(again.ended, 'tokens');
+    assert.equal(again.line, 'Out of tokens. The earlier draft is back.');
+    assert.ok(!/your own/i.test(stripText()));
+    close();
+    // The player's own draft keeps its own wording
+    setup({ tokens: 50 });
+    scheduler.setDraft('guest', { ...PLAYER_DRAFT });
+    const own = await cast();
+    assert.equal(own.line, 'Out of tokens. Your own draft is back.');
+    close();
 });
