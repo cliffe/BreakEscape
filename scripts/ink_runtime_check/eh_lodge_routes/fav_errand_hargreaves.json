@@ -146,5 +146,10 @@
  {"expect":{"lodge_fav_hargreaves_forfeit":false}},
  {"gave":{"lodge_key_hargreaves_tote":1,"lodge_cracker_hargreaves":1}},
  {"talk":"hargreaves","knot":"hub","reload":true,"picks":[]},
- {"gave":{}}
+ {"gave":{}},
+
+ {"note":"FIX9 item 4: the made-up errand is labelled as a lie"},
+ {"set":{"lodge_fav_hargreaves_yes":true,"lodge_fav_hargreaves_done":false,"pq_ded_l_hargreaves_handed":false,"lodge_fav_kwame_lied":false}},
+ {"talk":"barman","knot":"hub","reload":"wipe","picks":["(Lie) Gwen wants a notebook"]},
+ {"expect":{"lodge_fav_kwame_lied":true}}
 ]}
