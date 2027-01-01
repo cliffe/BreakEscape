@@ -21,6 +21,9 @@ export const TOKEN_COSTS = Object.freeze({ look: 400, firstAttack: 800, furtherA
 /** Prices for a run on a person: each post read, each message tried, and the one real send. The caps are the same for everyone. */
 export const PEOPLE_COSTS = Object.freeze({ post: 100, draft: 100, send: 0, maxPosts: 8, maxDrafts: 10 });
 
+/** The price of one hint at a locked door or object (systems/mythos-hints.js); the server has the same HINT_COST. */
+export const HINT = 100;
+
 /** The price of a run's nth attack (1 is the first). */
 export const attackCost = (nth) => (nth > 1 ? TOKEN_COSTS.furtherAttack : TOKEN_COSTS.firstAttack);
 
@@ -79,10 +82,11 @@ export const worksOnMachines = (a) => a?.people !== true || !Array.isArray(a.use
 
 /** The "?" words: where it works on people, their prices and what this role's tokens are for too. */
 export const helpText = (a) => {
-    if (a?.people !== true) return MYTHOS_LINES.help;
+    // Hints at locks are open to every role, so their sentence closes every help
+    if (a?.people !== true) return `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpHints}`;
     const people = !Array.isArray(a.uses) || a.uses.includes('people');
     // Each role sees the prices of what it can use
-    return [worksOnMachines(a) ? MYTHOS_LINES.help : HELP_ABOUT, people ? MYTHOS_LINES.helpPeople : '', usesLine(a)]
+    return [worksOnMachines(a) ? MYTHOS_LINES.help : HELP_ABOUT, people ? MYTHOS_LINES.helpPeople : '', usesLine(a), MYTHOS_LINES.helpHints]
         .filter(Boolean).join(' ');
 };
 
@@ -198,6 +202,7 @@ export const MYTHOS_LINES = Object.freeze({
     needComputerFeed: 'You need a computer with {their} feed.',
     needsMore: "An email to {person} needs more than words: a page or a check {name} can't do. You can still do it yourself. Nothing sent.",
     notPerson: 'Nothing there for {name} to work on.',
+    helpHints: `At a locked door or object it can give one pointer for ${HINT} tokens, and it asks first.`,
     helpPeople: `On a person, each post it reads costs ${PEOPLE_COSTS.post} tokens (up to ${PEOPLE_COSTS.maxPosts}) and each message it tries ${PEOPLE_COSTS.draft} (up to ${PEOPLE_COSTS.maxDrafts}). Sending is free.`,
     // The starting count and what it is for, by role (`usesLine`)
     usesMachines: '{start} {name} tokens, for hacking machines only.',

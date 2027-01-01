@@ -1306,7 +1306,8 @@ test('help: each role sees the prices of what it can use', async () => {
     assert.ok(a(['people']).includes(MYTHOS_LINES.helpPeople));
     const both = a(['people', 'machines']);
     assert.ok(both.includes('Looking over a machine') && both.includes(MYTHOS_LINES.helpPeople));
-    assert.equal(helpText({}), MYTHOS_LINES.help, 'without people: unchanged');
+    assert.equal(helpText({}), `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpHints}`, 'without people: unchanged but for the hint sentence');
+    for (const u of [['machines'], ['people'], ['people', 'machines']]) assert.ok(a(u).endsWith(MYTHOS_LINES.helpHints), 'every role hears about hints');
 });
 
 // ── fix 4 (BRIEF_PEOPLE_FIX4 items 13 to 17) ──────────────────────────────────

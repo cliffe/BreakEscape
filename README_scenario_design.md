@@ -1240,6 +1240,31 @@ A scenario can put sign-in PCs and resources on networks. The player gets onto a
 
 `"assistant": true` takes every default. The setting adds a HUD button (arm it, then cast it at a device) and a button on a machine in the network view. A sign-in PC can be cast at as it is. Any other device needs `networkHost` on its room object, naming its entry in `hosts` (or a sign-in PC's id), and `interactable: true`. `networkHost` reaches the browser with the room, before the player has found the host, so give the host an id that says nothing about it. `networkView.hailMary` is separate: it is reserved for the full console's own Hail Mary command, which is not available yet, so setting it does nothing.
 
+**Hints on locked things.** In a mission with `assistant`, casting it at a locked door or object that isn't a hackable machine gives one line for 100 tokens: what the lock is and one way to open it, plus "There's more than one way in." when that's true. Hints cover only key, PIN, password and badge locks. The server writes the line from the mission's data each time, and never includes a code, a key pattern, or the place a code is written down. A hint bought once can be read again free. You don't have to write any text.
+
+- `"mythosHint": false` on a locked room or object: no hint here. The player gets the same free line as for anything else with nothing to add.
+- `hintGivers` inside `assistant`: people who hand over a tool in conversation or for a favour. The server can't read that from ink, so list them. **In a mission with `playerRoles`, an NPC's `itemsHeld` is never read as an offer**, and only this list lets a hint name a person who hasn't been knocked out.
+
+```json
+"assistant": {
+  "hintGivers": [
+    { "giver": "aroha", "item": "lockpick", "how": "favour", "closedBy": "aroha_refused" },
+    { "giver": "mateusz", "item": "keycard", "how": "ask", "roles": ["generalist"], "opens": ["records_card"] }
+  ]
+}
+```
+
+| Field | Use |
+| --- | --- |
+| `giver`, `item` | NPC id, and the tool's item type (`lockpick`, `key`, `keycard`, `rfid_cloner`). Both required |
+| `how` | `favour`, `ask` (default) or `copy` (a card copied while talking) |
+| `roles` | Roles offered the tool. Default every role |
+| `openedBy`, `closedBy` | A global or a list. All of `openedBy` must be true before the offer stands; any one of `closedBy` ends it |
+| `favour` | A `social.deduction.favours` key whose state the offer follows |
+| `opens` | For a key or card: the locks it opens |
+
+Example: `scenarios/test_mythos_hints`.
+
 **The jack and the device.** A jack is any room object with `"networkJack": true` and a network (its own or its room's): a wall port, the back of a router, or a port on a patch panel (see **Patch panels**). It takes no `triggerOnInteract`, no `requiresItem`, no lock and no `lockType`, because its click is the plant flow: the player confirms, the server takes the device out of the inventory, and a link item ("Drop box: comms room") arrives in its place. Clicking the link item opens the network view. Clicking the jack again offers to unplug, which gives the device back and ends every remote session that went through it; a toast names the hosts whose sessions ended ("Unplugged. Your session on LW-DOOR01 ended."), and an open remote desktop closes with "The link dropped". A rogue device may be defined anywhere an item can come from (a room object, a container, `startItemsInInventory`, an NPC's `itemsHeld`, a declared grant). It must have an `id`, be takeable and not be `droppable`, and nothing may require and consume it. A foothold reaches its own network; it reaches a linked network only through a pivot (below).
 
 **Patch panels.** A patch panel is a room object with a `panelPorts` list. Its click opens the patch panel minigame, a 24-port strip, instead of an observation; a panel with `locked: true` goes through the normal unlock flow first and opens on the next click. Each `panelPorts` entry is one port:
