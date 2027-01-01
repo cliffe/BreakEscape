@@ -807,7 +807,7 @@ v_mail_people = [
 ]
 v_mail_addr = { 'samira' => 'haddadtours@quaysidemail.example', 'grace' => 'g.adeyemi@estuaryscience.example',
                 'colin' => 'c.thwaite@holdernessanglers.example' }
-# Ten templates, shared by all three. The two decoy pretexts and the pushy ask are what a careful reader spots.
+# Nine templates, shared by all three. The two decoy pretexts and the pushy ask are what a careful reader spots.
 v_mail_templates = {
   'from_named' => { 'part' => 'from', 'text' => '{sender_name} <{sender_address}>',
                     'slots' => [{ 'id' => 'sender_name', 'type' => 'name', 'about' => 'sender' }, { 'id' => 'sender_address', 'type' => 'address' }] },
@@ -817,15 +817,13 @@ v_mail_templates = {
                     'slots' => [{ 'id' => 'document', 'type' => 'document' }] },
   'pre_put_up' => { 'part' => 'pretext', 'text' => "I've put {document} where you can see it.", 'urgency' => 'low',
                     'slots' => [{ 'id' => 'document', 'type' => 'document' }] },
-  'pre_confirm' => { 'part' => 'pretext', 'text' => 'Please check {document} before tomorrow.', 'urgency' => 'low',
-                     'slots' => [{ 'id' => 'document', 'type' => 'document' }] },
-  'pre_invoice' => { 'part' => 'pretext', 'text' => 'Our invoice for last month is attached. Please pay it by Friday.', 'urgency' => 'low', 'slots' => [] },
+  'pre_invoice' => { 'part' => 'pretext', 'text' => "Last month's invoice is still unpaid. Please pay it by Friday.", 'urgency' => 'low', 'slots' => [] },
   'pre_prize' => { 'part' => 'pretext', 'text' => "You've won a £50 voucher in our autumn draw!", 'urgency' => 'low', 'slots' => [] },
   'ask_signin' => { 'part' => 'ask', 'text' => 'Sign in with your usual details to see it.', 'urgency' => 'low', 'slots' => [] },
   'ask_hurry' => { 'part' => 'ask', 'text' => 'Sign in within the hour, or it will be cancelled.', 'urgency' => 'high', 'slots' => [] }
 }
 v_mail_sets = { 'from' => ['from_named'], 'greeting' => %w[greet_hello greet_morning],
-                'pretext' => %w[pre_change pre_put_up pre_confirm pre_invoice pre_prize], 'ask' => %w[ask_signin ask_hurry] }
+                'pretext' => %w[pre_change pre_put_up pre_invoice pre_prize], 'ask' => %w[ask_signin ask_hurry] }
 v_mail_targets = [
   { 'id' => 'samira_mail_phish', 'address' => v_mail_addr['samira'], 'displayName' => 'Samira Haddad',
     'subjects' => [{ 'id' => 's_coach', 'text' => "Thursday's coach", 'topic' => 'coach' },
@@ -845,7 +843,7 @@ v_mail_targets = [
       'missNoPage' => "Samira: There's no link in here, love. Where am I meant to look?",
       'missWrongService' => "Samira: That's not my webmail. I'm not typing my password into any old thing.",
       'missWrongAddress' => "Samira: That web address is a bit off, love. I'll wait for the proper one.",
-      'missWrongPerson' => "Samira: That page is for some university lot, love. Nothing to do with me."
+      'missWrongPerson' => "Samira: That page is for some science lot, love. Nothing to do with me."
     },
     'outcome' => { 'setGlobal' => { 'v_phish_samira_landed' => true } } },
   { 'id' => 'grace_laptop_phish', 'address' => v_mail_addr['grace'], 'displayName' => 'Grace Adeyemi',
@@ -862,7 +860,7 @@ v_mail_targets = [
       'linkCredible' => { 'fail' => "Grace: That portal page doesn't look right. I'm not signing in there." }
     },
     'replies' => {
-      'landed' => "Grace: Thanks. I'll sign in and check the times tonight.",
+      'landed' => "Grace: Thanks, Ruth. Signing in now to check it.",
       'missNoPage' => "Grace: You say it's on the portal, but there's no link.",
       'missWrongService' => "Grace: That isn't our group's portal. I'm not signing in there.",
       'missWrongAddress' => "Grace: That isn't the portal's address. Check it before you send things.",
@@ -896,14 +894,14 @@ v_mail_client = {
       'role' => 'Secretary, Holderness Sea Anglers', 'targetId' => 'colin_mail' }
   ],
   'payloadKit' => [
-    { 'id' => 'kit_samira_page', 'label' => 'sign-in page', 'kind' => 'link', 'landingPageId' => 'samira_tour_login' },
-    { 'id' => 'kit_grace_page', 'label' => 'sign-in page', 'kind' => 'link', 'landingPageId' => 'grace_results_login' }
+    { 'id' => 'kit_samira_page', 'label' => 'webmail sign-in page', 'kind' => 'link', 'landingPageId' => 'samira_tour_login' },
+    { 'id' => 'kit_grace_page', 'label' => 'lab portal sign-in page', 'kind' => 'link', 'landingPageId' => 'grace_results_login' }
   ],
   'checklistTiming' => 'onSend',
   'bodyMode' => 'templates',
   'seededMessages' => [
     { 'id' => 'handler_mail_1', 'mailbox' => 'agency', 'from' => { 'name' => 'The Handler', 'address' => 'handler@agency-relay.example' },
-      'to' => 'field@agency-relay.example', 'subject' => 'This account', 'unread' => true,
+      'to' => 'field@agency-relay.example', 'folder' => 'inbox', 'subject' => 'This account', 'unread' => true,
       'body' => "Mail from this account shows whatever sender name you give it.\nPeople in this town answer anything about their own work.\nTry not to enjoy it." }
   ]
 }
@@ -915,59 +913,65 @@ v_mail_pages = [
     'brands' => [
       { 'id' => 'quayside', 'name' => 'Quayside Webmail', 'look' => 'generic', 'realDomain' => 'quaysidemail.example',
         'realFields' => %w[email password], 'decoyWords' => ['quayside-mail'],
-        'domains' => [{ 'id' => 'd_qs_real', 'domain' => 'quaysidemail.example', 'trick' => 'exact', 'tier' => 3 },
-                      { 'id' => 'd_qs_look', 'domain' => 'quayside-mail.example', 'trick' => 'subdomain', 'tier' => 2 }] },
+        # No option is Quayside's own address: a copied page can only sit on a lookalike.
+        'domains' => [{ 'id' => 'd_qs_close', 'domain' => 'quaysidemai1.example', 'trick' => 'homoglyph', 'tier' => 3 },
+                      { 'id' => 'd_qs_look', 'domain' => 'quayside-mail.example', 'trick' => 'subdomain', 'tier' => 2 },
+                      { 'id' => 'd_qs_typo', 'domain' => 'quaysidemal.example', 'trick' => 'typo', 'tier' => 1 }] },
       { 'id' => 'harbourline', 'name' => 'Harbourline Mail', 'look' => 'generic', 'realDomain' => 'harbourlinemail.example',
         'realFields' => %w[email password], 'decoyWords' => ['harbourline-mail'],
-        'domains' => [{ 'id' => 'd_hl_real', 'domain' => 'harbourlinemail.example', 'trick' => 'exact', 'tier' => 3 }] }
+        'domains' => [{ 'id' => 'd_hl_look', 'domain' => 'harbourline-mail.example', 'trick' => 'subdomain', 'tier' => 2 }] }
     ],
     'pretext' => { 'brandId' => 'quayside', 'purposeId' => 'p_coach', 'facts' => %w[hl_samira_coach hl_samira_firm] },
     'purposes' => [{ 'id' => 'p_coach', 'label' => "Read the coach firm's message about Thursday" },
                    { 'id' => 'p_signin', 'label' => 'Your session has ended. Sign in again' },
                    { 'id' => 'p_parcel', 'label' => 'A parcel is waiting for you' }],
-    'wordings' => [{ 'id' => 'w_own', 'label' => "Quayside's own notice", 'match' => true,
+    'wordings' => [{ 'id' => 'w_own', 'match' => true,
                      'text' => 'Quayside Webmail. You have a new message about a booking. Sign in to read it.' },
-                   { 'id' => 'w_plain', 'label' => 'Plain', 'text' => 'Please sign in to continue.' },
-                   { 'id' => 'w_slips', 'label' => 'Hurried', 'slips' => true,
+                   { 'id' => 'w_plain', 'text' => 'Please sign in to continue.' },
+                   { 'id' => 'w_slips', 'slips' => true,
                      'text' => 'Youre mailbox is nearly ful. Sign in now to stop loosing messages.' }],
     'fields' => v_mail_fields,
-    'capture' => { 'address' => v_mail_addr['samira'], 'note' => 'Samira typed her tour mail sign-in into your webmail page.' },
+    'capture' => { 'address' => v_mail_addr['samira'], 'secret' => v_samira_mail, 'note' => 'Samira typed her tour mail sign-in into your webmail page.' },
     'strings' => {
       'purposePass' => "✓ Page: a message about Thursday's coach is what the email promised.",
       'purposePartial' => "~ Page: a plain sign-in is believable, but it isn't the coach news the email promised.",
       'purposeFail' => "x Page: nothing here matches the coach firm's email.",
+      'defDomainTier1' => "The address drops a letter from Quayside's real one, quaysidemail.example.",
       'defDomainTier2' => "The address adds a dash to Quayside's real one. Read it letter by letter.",
-      'defDomainTier3' => "This is Quayside Webmail's real address."
+      'defDomainTier3' => "The address ends in the number 1 where Quayside's real one has an l. Compare every letter."
     } },
   { 'id' => 'grace_results_login', 'title' => 'Estuary Science Group portal', 'profile' => 'student',
     'linkText' => 'estuaryscience.example/portal',
     'targets' => { 'grace_laptop_phish' => { 'linkThreshold' => 60, 'minDomainTier' => 2 } },
     'brands' => [
       { 'id' => 'esg_portal', 'name' => 'Estuary Science Group', 'look' => 'generic', 'realDomain' => 'estuaryscience.example',
-        'realFields' => %w[email password], 'decoyWords' => ['estuary-science'],
-        'domains' => [{ 'id' => 'd_esg_real', 'domain' => 'estuaryscience.example', 'trick' => 'exact', 'tier' => 3 },
-                      { 'id' => 'd_esg_look', 'domain' => 'estuary-science.example', 'trick' => 'subdomain', 'tier' => 2 }] },
+        'realFields' => %w[email password], 'decoyWords' => %w[estuary-science estuarysc1ence estuarysience],
+        # No option is the group's own address: a copied page can only sit on a lookalike.
+        'domains' => [{ 'id' => 'd_esg_close', 'domain' => 'estuarysc1ence.example', 'trick' => 'homoglyph', 'tier' => 3 },
+                      { 'id' => 'd_esg_look', 'domain' => 'estuary-science.example', 'trick' => 'subdomain', 'tier' => 2 },
+                      { 'id' => 'd_esg_typo', 'domain' => 'estuarysience.example', 'trick' => 'typo', 'tier' => 1 }] },
       { 'id' => 'unimail', 'name' => 'University Mail', 'look' => 'generic', 'realDomain' => 'unimail.example',
         'realFields' => %w[email password], 'decoyWords' => ['uni-mail'],
-        'domains' => [{ 'id' => 'd_uni_real', 'domain' => 'unimail.example', 'trick' => 'exact', 'tier' => 3 }] }
+        'domains' => [{ 'id' => 'd_uni_look', 'domain' => 'uni-mail.example', 'trick' => 'subdomain', 'tier' => 2 }] }
     ],
     'pretext' => { 'brandId' => 'esg_portal', 'purposeId' => 'p_booking', 'facts' => ['hl_grace_lab'] },
     'purposes' => [{ 'id' => 'p_booking', 'label' => 'Check your spectrometer booking' },
                    { 'id' => 'p_signin', 'label' => 'Sign in to the group portal' },
                    { 'id' => 'p_prize', 'label' => 'Claim your conference prize' }],
-    'wordings' => [{ 'id' => 'w_own', 'label' => "The group's own notice", 'match' => true,
+    'wordings' => [{ 'id' => 'w_own', 'match' => true,
                      'text' => 'Estuary Science Group. Instrument bookings and results for group members. Sign in with your group account.' },
-                   { 'id' => 'w_plain', 'label' => 'Plain', 'text' => 'Please sign in to continue.' },
-                   { 'id' => 'w_slips', 'label' => 'Hurried', 'slips' => true,
+                   { 'id' => 'w_plain', 'text' => 'Please sign in to continue.' },
+                   { 'id' => 'w_slips', 'slips' => true,
                      'text' => 'Dear user, you booking are confirm. Login for see detail.' }],
     'fields' => v_mail_fields,
-    'capture' => { 'address' => v_mail_addr['grace'], 'note' => "Grace typed her laptop sign-in into your copy of her group's portal." },
+    'capture' => { 'address' => v_mail_addr['grace'], 'secret' => v_grace_laptop, 'note' => "Grace typed her laptop sign-in into your copy of her group's portal." },
     'strings' => {
       'purposePass' => '✓ Page: the spectrometer booking is what the email promised.',
       'purposePartial' => "~ Page: a plain sign-in is believable, but it isn't the booking the email promised.",
       'purposeFail' => "x Page: nothing here matches Ruth's email.",
+      'defDomainTier1' => "The address drops a letter from the group's real one, estuaryscience.example.",
       'defDomainTier2' => "The address adds a dash to the group's real one. Read it letter by letter.",
-      'defDomainTier3' => "This is the Estuary Science Group's real address."
+      'defDomainTier3' => "The address has the number 1 where the group's real one has an i. Compare every letter."
     } }
 ]
 # Merged into social where it is put together (hook to be added: templates, phishTargets, mailClient, landingPages).
@@ -1223,7 +1227,7 @@ v_tc['objectTexts'] = v_clue_objs.to_h do |id, (g, cell, _where, _name, _obs, _a
 end
 
 v_case = {
-  'people' => v_g.map { |g| { 'id' => "v_#{g}", 'name' => v_full[g], 'role' => v_role[g] } },
+  'people' => v_g.map { |g| { 'id' => "v_#{g}", 'name' => v_full[g], 'role' => v_role[g] } } + v_mail_people,
   'intelFacts' => v_facts,
   # Rogue AP: a caught sign-in shows its password in the capture log.
   'captures' => { 'revealSecret' => true },
@@ -1326,8 +1330,9 @@ v_case = {
     }
   }
 }
+v_case.merge!(v_mail)
 %>
-  "social": <%= JSON.pretty_generate(v_case) %>,
+  "social":<%= JSON.pretty_generate(v_case) %>,
 
 <%# ===== A3: evidence objects ===== %>
 <%
@@ -1632,9 +1637,10 @@ v_objs = {
                                       'text' => "Sample chest: #{v_grace_chest}" },
                                     { 'type' => 'notes', 'id' => 'grace_letter', 'name' => 'Letter from the lab', 'takeable' => true,
                                       'readable' => true, 'addToNotes' => true, 'noticeStyle' => 'paper', 'revealsFacts' => ['hl_grace_lab'],
-                                      'observations' => 'A printed letter on university paper, addressed to Grace.',
-                                      'text' => "Estuary Science Group, University of Hull\n\nGrace,\nThe spectrometer is booked for you from the 20th. " \
-                                                "Send me your first results before then and we can talk them through.\n\nRuth\nDr Ruth Kendal, group leader" }]),
+                                      'observations' => "A printed letter on the lab group's paper, addressed to Grace.",
+                                      'text' => "Estuary Science Group\n\nGrace,\nThe spectrometer is booked for you from the 20th. " \
+                                                "Send me your first results before then and we can talk them through.\n\nRuth\nDr Ruth Kendal, group leader\n" \
+                                                'r.kendal@estuaryscience.example' }]),
     v_note.call('case_label', 'Label on a sample case', "G. ADEYEMI\nLaptop password (I keep forgetting): #{v_grace_laptop}", 'A sticky label on an empty sample case.', 6.6, 3)
   ],
   'room_18' => [
