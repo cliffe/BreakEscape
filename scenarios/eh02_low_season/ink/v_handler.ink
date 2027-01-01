@@ -298,11 +298,11 @@ Handler: Next is the debrief: what happened to each of them. It closes the case.
 // What became of the sign-ins the player took. The same whether or not the guest was one of them.
 {
 - v_phish_samira_landed and v_phish_grace_landed:
-    Handler: I've had Samira's and Grace's passwords changed. Nobody else gets in the way you did.
+    Handler: I've had Samira's and Grace's passwords changed, so the ones you took are no use to anyone now.
 - v_phish_samira_landed:
-    Handler: I've had Samira's password changed. Nobody else gets in the way you did.
+    Handler: I've had Samira's password changed, so the one you took is no use to anyone now.
 - v_phish_grace_landed:
-    Handler: I've had Grace's password changed. Nobody else gets in the way you did.
+    Handler: I've had Grace's password changed, so the one you took is no use to anyone now.
 }
 { village_grade == "best":
     Narrator: Innsmouth will be quiet for a while. But the town still owes the sea, and somebody here will try again.
