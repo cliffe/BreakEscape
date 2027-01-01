@@ -1,8 +1,8 @@
-[head|Starting Nmap against lab_net]
-[head|Nmap scan report for ][head|web]
-[ok|Host is up.]
-[note|  Name: ]Web gateway
-[head|Nmap scan report for ][head|web01]
-[ok|Host is up.]
-[note|  Name: ]Web gateway two
-Nmap done: 2 hosts up
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[head|Nmap scan report for ][head|web-gateway-two.lab.lan][head| (10.221.42.114)]
+[ok|Host is up (][ok|0.00064s][ok| latency).]
+MAC Address: 02:BD:3D:02:3E:B3 (Unknown)
+[head|Nmap scan report for ][head|web-gateway.lab.lan][head| (10.221.42.169)]
+[ok|Host is up (][ok|0.00017s][ok| latency).]
+MAC Address: 02:DA:67:CE:97:40 (Unknown)
+Nmap done: 256 IP addresses (2 hosts up) scanned

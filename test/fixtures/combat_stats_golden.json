@@ -721,6 +721,17 @@
     "yasmin"
    ]
   },
+  "demo_ops_explore": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ledger_admin",
+    "ledger_backup",
+    "mo_lindqvist",
+    "noor_haddad",
+    "wendell_briggs"
+   ]
+  },
   "demo_ops_passwords": {
    "fightDifficulty": "story",
    "hostile": {},

@@ -334,6 +334,7 @@
       "description": "Ops skin K3 (S6 unit 21): how this scenario's network view looks by default. Sent in the bootstrap as authored (it names no host, address or finding). Read by public/break_escape/js/minigames/network-view/skin-choice.js; a player's own choice wins over it.",
       "properties": {
         "defaultSkin": { "type": "string", "enum": ["gui", "cli"], "description": "The skin used when the player has not chosen one: gui is Panels, cli is Terminal. Read by skin-choice.js." },
+        "learnHint": { "type": "string", "minLength": 1, "maxLength": 120, "pattern": "\\S", "description": "One sentence shown in the friendly network view after a hint says none of the player's attacks fits a confirmed vulnerability, for a mission where more can be learnt. Plain text; it must not name the attack or where it is learnt." },
         "hailMary": { "type": "boolean", "description": "Reserved for the full console's own Hail Mary command, which is not available yet: setting it does nothing. The button in the network view comes from networkView.assistant. Off by default." },
         "assistant": {
           "description": "The simulated AI hacking assistant: a HUD button that casts it at a device in the room (see networkHost), and its button on a machine in the network view. It runs the player's own matching attacks and spends tokens. Its lines are written in advance; no AI and no network is involved. An object, or true for all the defaults. Off when left out or false.",
@@ -555,7 +556,8 @@
           "verify": { "type": "string", "enum": ["none", "questions", "callback"], "description": "The rule. none grants to anyone who asks; questions compares typed answers with the account's creds.recovery; callback grants only while the player holds the account owner's phone." },
           "questions": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true, "description": "questions rule: the creds.recovery ids that count. Each needs a questionLabels entry." },
           "minCorrect": { "type": "integer", "minimum": 1, "description": "questions rule: how many answers must be right. Default all of them; at most the number of questions." },
-          "maxTries": { "type": "integer", "minimum": 1, "maximum": 9, "description": "Refusals for one username before the desk stops serving it for five minutes. Default 3." },
+          "maxTries": { "type": "integer", "minimum": 1, "maximum": 9, "description": "Refusals for one username before the desk stops serving it for stopSeconds. Default 3." },
+          "stopSeconds": { "type": "integer", "minimum": 10, "maximum": 300, "description": "Optional. How long the desk stops serving a username after maxTries refusals, in seconds. Default 300. Tries that never reached a stop still lapse after 300 seconds whatever this says. No effect on the stop of a desk with onFailGlobal, which burns for good." },
           "onFailGlobal": { "type": "string", "minLength": 1, "description": "Optional. A declared boolean global (initial false) the server sets true when a wrong answer uses up maxTries. Server-owned: a client sync cannot clear it. A burned desk refuses every later request." },
           "lastTryWarning": { "type": "string", "minLength": 1, "maxLength": 200, "description": "Optional, and only on a desk with onFailGlobal (a validator error otherwise). Plain text the desk NPC says when a wrong answer leaves exactly one try. No default: absent means no warning." },
           "triesLeftGlobal": { "type": "string", "minLength": 1, "description": "Optional. A declared number global (whole-number initial value) the browser writes a refusal's triesLeft into (per desk and typed username), before helpdesk_<desk>_result. Not written on a grant or a cancel. Sent to the browser in helpdeskForms; it cannot be an onFailGlobal. It holds the last refusal's count for the last typed username and can be stale (a lapse gives tries back without changing it), so never gate 'the desk is closed' ink on it. Name a plain story global, not a server-owned one." },
@@ -3439,6 +3441,7 @@
             "fightConfirmNotYet": {"type": "string", "minLength": 1},
             "accuseConfirm": {"type": "string", "minLength": 1},
             "accuseConfirmNoErrand": {"type": "string", "minLength": 1},
+            "accuseKnown": {"type": "string", "minLength": 1},
             "accuseConfirmYes": {"type": "string", "minLength": 1},
             "shotConfirm": {"type": "string", "minLength": 1},
             "shotConfirmYes": {"type": "string", "minLength": 1},
@@ -7496,6 +7499,21 @@
           "items": { "$ref": "#/definitions/npc" }
         },
         "chatBackground": {"x-id-map": false, "description": "The person-chat background for conversations in this room: an image path, or a list of views (person-chat-background.js, cctv-feeds.js)."},
+        "cameraLook": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["y"],
+          "description": "A short camera look north on the first arrival in this room and each time `global` reaches a higher step while the player is here (systems/camera-look.js). Never in a chase, fight, conversation, open panel, knock-out or the ending; any tap or key ends it.",
+          "properties": {
+            "y": {"type": "number", "minimum": 0, "description": "The tile row (from the room's top) brought into view, marginPx below the top edge."},
+            "x": {"type": "number", "minimum": 0, "description": "Optional tile column to centre on; without it the look only goes north."},
+            "global": {"type": "string", "description": "A global whose steps replay the look."},
+            "steps": {"type": "array", "items": {"type": "number"}, "description": "Values of `global`; reaching a higher one replays the look."},
+            "ms": {"type": "number", "minimum": 800, "maximum": 4000, "description": "The whole look (pan, hold, back). Default 1800."},
+            "panMs": {"type": "number", "minimum": 100, "maximum": 1500, "description": "Each pan, up and back; the rest of ms is the hold. Never more than half of ms. Without it each pan is a fixed share of ms."},
+            "marginPx": {"type": "number", "minimum": 0, "maximum": 200, "description": "Pixels between the row and the top of the view. Default 40."}
+          }
+        },
         "dimensions": {"type": "object", "x-id-map": false, "description": "Room size in tiles, {width, height}. Read by the layout tools (scripts/predict_door_sides.py, scripts/room_gen/pov_prep.py); the game takes the size from the room's map."},
         "name": {"type": "string", "description": "A label for the room, used where a network names a room that has no door_sign (network_access.rb)."}
       }

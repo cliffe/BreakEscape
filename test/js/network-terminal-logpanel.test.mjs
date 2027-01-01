@@ -21,6 +21,12 @@ const copyFolder = (rel) => {
     }
 };
 copyFolder('minigames/network-view');
+// The terminal's desktop helpers (and what they import) sit outside the folder
+for (const f of ['utils/desktop-answer.js', 'utils/sync-before-fetch.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
+    'utils/container-read.js', 'utils/read-action.js']) {
+    mkdirSync(dirname(join(tmp, f)), { recursive: true });
+    writeFileSync(join(tmp, f), readFileSync(join(js, f), 'utf8'));
+}
 const load = (f) => import(pathToFileURL(join(tmp, 'minigames/network-view', f)).href);
 const FMT = await load('terminal-format.js');
 const { mountLogPanel } = await load('terminal-log-panel.js');
@@ -134,4 +140,20 @@ test('a panel taken off the page without destroy() stops watching', () => {
     FMT.appendLine(log, [{ text: 'back on the page' }]);
     assert.equal(box.querySelectorAll('.network-term-line-out').length, rows);
     assert.doesNotMatch(box.textContent, /after removal|back on the page/);
+});
+
+test('a table swiped sideways: new lines bring the log back to its left edge, a redraw with nothing new does not', async () => {
+    const { createLineView } = await import(new URL('../../public/break_escape/js/minigames/network-view/terminal-log-lines.js', import.meta.url));
+    const box = document.createElement('div');
+    const view = createLineView(box);
+    const lines = [[{ text: 'one', w: 9 }]];
+    view.draw(lines);
+    box.scrollLeft = 120;
+    view.draw(lines);
+    view.toNewest();
+    assert.equal(box.scrollLeft, 120, 'nothing new: the swipe stays');
+    lines.push([{ text: 'two' }]);
+    view.draw(lines);
+    assert.equal(box.scrollLeft, 0);
+    view.destroy();
 });

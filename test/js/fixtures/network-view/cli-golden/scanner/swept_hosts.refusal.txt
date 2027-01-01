@@ -1,2 +1,4 @@
-[head|Starting Nmap against print01]
-[bad|That host is not responding. Find out why it is switched off.]
+[head|Starting Nmap 7.95 ( https://nmap.org )]
+[bad|Note: Host seems down. If it is really up, but blocking our ping probes, try -Pn]
+Nmap done: 1 IP address (0 hosts up) scanned
+[note|That host is not responding. Find out why it is switched off.]
