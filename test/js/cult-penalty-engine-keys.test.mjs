@@ -138,7 +138,7 @@ test('set_global syncSoon: requestSoon only when set; an existing set_global is 
     const block = src.slice(at, src.indexOf('break;', at));
     assert.match(block, /if \(action\.syncSoon === true\)/);
     assert.match(block, /stateSync\?\.requestSoon\?\.\(\)/);
-    assert.match(block, /writeGlobal\(action\.key, action\.value, \{ emitAlways: true, openChat: false \}\)/, 'the write is as before');
+    assert.match(block, /writeGlobal\(action\.key, action\.value, \{ emitAlways: true, openChat: false, reconcile \}\)/, 'the write is as before, with the reconcile mark passed on');
     // the only line the key adds is inside that one guard
     const guarded = block.slice(block.indexOf('if (action.syncSoon === true)'));
     assert.equal((block.match(/requestSoon/g) || []).length, 1);

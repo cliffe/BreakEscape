@@ -311,9 +311,12 @@ function roomExtent(room) {
     return { x: pos.x, y: pos.y, cols, rows, tw, th };
 }
 
-function doorBlocks(d) {
+export function doorBlocksSight(d) {
     if (!d || d.active === false || isGone(d)) return false;
     if (d.body && d.body.enable === false) return false;
+    // Opening while its far room loads (doors.js holds the body so he cannot walk into black):
+    // sight goes through it as it did when the body went at once
+    if (d.doorProperties?.opening === true) return false;
     if (d.isOpen === true || d.doorProperties?.open === true) return false;
     return true;
 }
@@ -330,7 +333,7 @@ function roomSignature(room, ext, props) {
     let wallCount = 0;
     for (const l of room.wallsLayers || []) wallCount += wallTiles(l, ext.cols, ext.rows).length;
     // Door body position too: a new body sits at 0,0 until its first physics step
-    const doors = (room.doorSprites || []).map(d => (doorBlocks(d)
+    const doors = (room.doorSprites || []).map(d => (doorBlocksSight(d)
         ? `${Math.round(d.body?.x ?? d.x)},${Math.round(d.body?.y ?? d.y)}` : '0')).join(';');
     // Body size too: a table's body starts as the whole sprite and is cut down a frame later
     const p = props.map(s => `${Math.round(s.x)},${Math.round(s.y)},${Math.round(s.body?.x ?? 0)},${Math.round(s.body?.y ?? 0)},${Math.round(s.body?.height ?? 0)}`).join(';');
@@ -365,7 +368,7 @@ export function buildRoomSightGrid(room, props = blockingProps(room), { thinBack
         }
     }
     for (const d of room.doorSprites || []) {
-        if (!doorBlocks(d)) continue;
+        if (!doorBlocksSight(d)) continue;
         const r = bodyRect(d.body) || spriteRect(d);
         markRectFull(grid, r, CELL_DOOR);
     }

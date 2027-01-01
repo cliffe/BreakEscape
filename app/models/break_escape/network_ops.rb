@@ -15,6 +15,9 @@ module BreakEscape
   #                  column does not keep key order). Findings ride on host rows.
   #   opsUsed        [findingId] (S3): the findings a technique grant has been given for, once each.
   #                  The keyring's technique_card proof reads it. Server-owned, never synced.
+  #   opsUsedWith    { findingId => techniqueId }: the card each used finding was last granted with, so a
+  #                  reload names it. Server-written only, never in a sync body, never sent whole. Not
+  #                  seeded, so an absent key (an older save) reads as empty.
   #   opsKnack       { techniqueId => [hostId] } (EH1 knack): the different machines each technique card
   #                  has worked on (a new grant), each host once, at most KNACK_HOSTS_MAX a technique.
   #                  Server-written only, never in a sync body, never sent whole. Written only in a
@@ -139,19 +142,29 @@ module BreakEscape
       record = ops_listed_host(foothold_id, host_id)
       return ops_not_found unless record
       return ops_refusal(:forbidden, 'not_responding') if ops_host_off?(record)
-      return ops_refusal(:unprocessable_entity, 'not_needed') if record[:services].empty?
+      # A machine with nothing listening is recorded like any other scan, so the screen can show it as
+      # done. The answer is the same refusal, first time and after.
+      if record[:services].empty?
+        ops_record_host_scan!(foothold_id, record)
+        return ops_refusal(:unprocessable_entity, 'not_needed')
+      end
 
       already = ops_discovered_list('hosts').include?(host_id)
-      unless already
-        ops_discover!('hosts', host_id)
-        ops_write_scan_row!('host_scanned', foothold_id, { kind: record[:kind] == 'pc' ? 'pc' : 'host', id: host_id })
-        save!
-      end
+      ops_record_host_scan!(foothold_id, record)
 
       body = { success: true }
       body[:already] = true if already
       body[:host] = ops_host_row(record, foothold_id)
       { status: :ok, body: body }
+    end
+
+    # The first scan of a host: remembered, logged and saved. A repeat writes nothing.
+    def ops_record_host_scan!(foothold_id, record)
+      return if ops_discovered_list('hosts').include?(record[:id])
+
+      ops_discover!('hosts', record[:id])
+      ops_write_scan_row!('host_scanned', foothold_id, ops_where(record))
+      save!
     end
 
     # The row of a scan. A row stores a foothold id of at most 40 characters; a built foothold id
@@ -359,6 +372,25 @@ module BreakEscape
       ops_held_techniques.keys.select { |tid| NetworkModel.technique_matches?(registry[tid], service, found[:entry]) }
     end
 
+    # "show" mode, on an unconfirmed finding: the weakness's kind is not known yet, so the cards are
+    # judged by the service's product and version alone. A card made for this product and version
+    # beats one made for the product; the one best card is listed, and none when two tie or no card
+    # names the product.
+    def ops_visible_fit(found)
+      service = ops_finding_service(found)
+      registry = NetworkModel.techniques(scenario_data)
+      ranked = ops_held_techniques.keys.filter_map do |tid|
+        works = registry.dig(tid, 'worksOn')
+        next unless service && works.is_a?(Hash) && works['product'] && works['product'] == service['product']
+        next [1, tid] unless works.key?('versions')
+
+        [0, tid] if works['versions'].is_a?(Array) && works['versions'].include?(service['version'])
+      end
+      best = ranked.map(&:first).min
+      top = ranked.select { |tier, _| tier == best }.map(&:last)
+      top.one? ? top : []
+    end
+
     # "show" mode, on a finding no held card fits: whether some card in the scenario does. Only the
     # yes is sent, never which card, how many or where.
     def ops_fit_missing?(found)
@@ -373,11 +405,14 @@ module BreakEscape
       host && host[:services].find { |svc| svc['name'] == found[:service_name] }
     end
 
-    # The technique that worked on a used finding, from what is already stored: it fits the finding and
-    # its knack record has this machine. nil unless exactly one does (the record is kept only in a
-    # scenario that opts in to the knack).
+    # The technique that worked on a used finding: the one recorded at the grant. A save from before
+    # that record has only the knack's: the technique that fits the finding and has this machine there,
+    # nil unless exactly one does (kept only in a scenario that opts in to the knack).
     def ops_worked_with(found)
       return nil unless technique_finding_used?(found[:finding_id])
+
+      recorded = ops_used_with[found[:finding_id]]
+      return recorded if NetworkModel.techniques(scenario_data).key?(recorded)
 
       service = ops_finding_service(found)
       registry = NetworkModel.techniques(scenario_data)
@@ -386,6 +421,20 @@ module BreakEscape
           NetworkModel.technique_matches?(registry[tid], service, found[:entry])
       end.keys
       worked.length == 1 ? worked.first : nil
+    end
+
+    # 'session', 'credential' or 'record': what the use of a used finding gave. nil for a finding not
+    # used (so nothing says what an untried attack would give), or whose grant can no longer be read.
+    def ops_worked_grant(found)
+      return nil unless technique_finding_used?(found[:finding_id])
+
+      record = NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
+      record && ops_grant_of(found[:entry], record)&.fetch(:kind)
+    end
+
+    def ops_used_with
+      held = player_state.is_a?(Hash) ? player_state['opsUsedWith'] : nil
+      held.is_a?(Hash) ? held : {}
     end
 
     # --- S2: the finding builder --------------------------------------------------------------
@@ -426,8 +475,13 @@ module BreakEscape
       cli = ops_finding_cli(entry) unless kind_hidden
       row['cli'] = cli if cli
       if letter != 'f' && ops_fits_wanted?(found[:finding_id])
-        row['fits'] = ops_fitting_cards(found)
-        row['missing'] = true if row['fits'].empty? && technique_hints_mode == 'show' && ops_fit_missing?(found)
+        fitting = ops_fitting_cards(found)
+        # "show" marks before any test, so then only from what the player can see
+        untested = letter == 'u' && technique_hints_mode == 'show'
+        row['fits'] = untested ? ops_visible_fit(found) : fitting
+        if row['fits'].empty? && fitting.empty? && technique_hints_mode == 'show' && ops_fit_missing?(found)
+          row['missing'] = true
+        end
       end
       if letter == 'c'
         row['needs'] = ops_needs_rows(entry['needs'], found[:host_id])
@@ -444,6 +498,8 @@ module BreakEscape
       row['kindShown'] = true if ops_kind_opened?(found[:finding_id])
       worked = ops_worked_with(found)
       row['workedWith'] = worked if worked
+      grant = ops_worked_grant(found)
+      row['workedGrant'] = grant if grant
       row
     end
 
@@ -531,10 +587,11 @@ module BreakEscape
       rows
     end
 
-    # The first need row not met, as { 'kind', 'label' }, or nil when every need holds.
+    # The first need row not met, as { 'kind', 'label' } (and 'level' where its row has one), or nil
+    # when every need holds.
     def ops_unmet_need(needs, host_id)
       row = ops_needs_rows(needs, host_id).find { |r| !r['met'] }
-      row && { 'kind' => row['kind'], 'label' => row['label'] }
+      row&.slice('kind', 'label', 'level')
     end
 
     # A LIVE session held at the host's PC, not locked, at the level named or above (plan 5.4; S3
@@ -543,7 +600,8 @@ module BreakEscape
     # (credential_session_expired?, the one expiry predicate). The level is the record's own
     # `access`, worked out by session_access (S5a): a session whose route is down or whose account is
     # gone has no level and meets nothing; a `user` need is met by any other live session; an
-    # `admin` need only by an admin one (session_admin?).
+    # `admin` need only by an admin one (session_admin?). An `admin` need's row says so in `level`,
+    # so the screen does not ask a player who holds a user session for "a session".
     def ops_need_session(host_id, level)
       pc = host_id.is_a?(String) ? find_login_pc(host_id)&.dig(:object) : nil
       session = pc ? access_sessions[host_id] : nil
@@ -551,7 +609,9 @@ module BreakEscape
             !session_locked?(session) &&
             !session_access(host_id).nil? &&
             (level == 'user' || (level == 'admin' && session_admin?(host_id)))
-      { 'kind' => 'session', 'label' => pc ? host_label(pc).to_s : '', 'met' => met }
+      row = { 'kind' => 'session', 'label' => pc ? host_label(pc).to_s : '', 'met' => met }
+      row['level'] = 'admin' if level == 'admin'
+      row
     end
 
     def ops_need_credential(cred_id)
@@ -635,7 +695,7 @@ module BreakEscape
       @ops_hint = nil
     end
 
-    # { techniqueId => { name, summary?, worksOn, itemId } } for each registry entry whose card the
+    # { techniqueId => { name, summary?, defence?, worksOn, itemId } } for each registry entry whose card the
     # player holds; where several held items carry one technique, the first in id order is the itemId.
     def ops_held_techniques
       registry = NetworkModel.techniques(scenario_data)
@@ -651,6 +711,7 @@ module BreakEscape
 
         row = { 'name' => entry['name'] }
         row['summary'] = entry['summary'] if entry['summary'].is_a?(String) && !entry['summary'].empty?
+        row['defence'] = entry['defence'] if entry['defence'].is_a?(String) && !entry['defence'].empty?
         row['worksOn'] = works_on
         row['itemId'] = item_id
         ops_add_knack_fields!(row, technique_id, entry) if opted
@@ -821,6 +882,7 @@ module BreakEscape
       end
       used = player_state['opsUsed'].is_a?(Array) ? player_state['opsUsed'] : []
       player_state['opsUsed'] = used + [finding_id] unless used.include?(finding_id)
+      player_state['opsUsedWith'] = ops_used_with.merge(finding_id => technique_id)
       ops_record_knack!(technique_id, record[:id])
       write_log_row!('technique_used', as: as, where: ops_where(record), detail: detail)
       save!
@@ -988,7 +1050,8 @@ module BreakEscape
     def ops_add_host_fields!(row, host_id, network_id, services)
       address = ops_host_address(host_id, network_id)
       row['address'] = address if address
-      if ops_discovered_list('hosts').include?(host_id) && services.any?
+      # A host with nothing listening carries an empty list, and only once it has been scanned
+      if ops_discovered_list('hosts').include?(host_id)
         row['scanned'] = true
         row['services'] = services.map { |svc| ops_service_row(svc) }
         findings = ops_host_findings(host_id, services)

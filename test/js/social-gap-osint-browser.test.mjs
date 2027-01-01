@@ -394,3 +394,23 @@ test('a feed post whose clue was withdrawn before the read is not noted; without
     assert.equal(r.outcome, 'noted');
     assert.equal(window.gameState.globalVariables.se_intel_pierce_role, true);
 });
+
+// Owner playtest 29 Dec, point 5: a clue granted here directly asks the runtime for the game's clue notice (held behind
+// the open browser, shown on close); a withheld cell does not (its claim answer raises one through grant_fact).
+test('a direct grant asks the deduction runtime for the clue notice; a pending claim and a held fact do not', () => {
+    setGlobals();
+    const noted = [];
+    window.deductionRuntime = { noteClue: (id, label) => { noted.push([id, label]); return true; }, claimFor: () => ({ route: 1 }), claimCell: () => {} };
+    try {
+        const s = open();
+        pick(s, 'row_pierce');
+        assert.equal(noted.length, 1);
+        assert.equal(noted[0][0], 'pierce_role');
+        assert.ok(noted[0][1], 'the label rides along');
+        pick(s, 'row_pierce');
+        assert.equal(noted.length, 1, 'already held: no second notice');
+        social.deduction = { skeleton: { withheld_cell: {} } };
+        s.selectBlock({ id: 'forum_sig', fact: 'withheld_cell', text: 'x' });
+        assert.equal(noted.length, 1, 'a withheld cell waits for its claim answer');
+    } finally { delete window.deductionRuntime; }
+});

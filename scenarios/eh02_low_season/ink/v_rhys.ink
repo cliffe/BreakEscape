@@ -1,11 +1,17 @@
 // eh02 Low Season: Rhys Morgan, photographer. Lounge; room 16. His phone is on charge in the lounge.
 // His lines are the same whoever is dealt, except where a dealt or server global says otherwise.
-// Rumours (fixed subjects, dealt text): Grace's errand (hs_grace_p), Colin's room (hs_colin_r).
+// Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+
+// Topic clues: opener and story mark, written by the server
+VAR tc_open_v_rhys = false
+VAR tc_mark_v_rhys = false
+
+// Relic quest: the clue id he asks for (set by #quest_ask:v_rhys).
+// The engine sets pq_v_rhys_ready while the player holds the relic he asked for.
+VAR pq_v_rhys_wants = ""
+VAR pq_v_rhys_ready = false
 
 // Quest and fight state, written by the server and deduction-runtime.js
-VAR pq_v_rhys_taken = false
-VAR pq_v_rhys_ready = false
-VAR pq_v_rhys_early = false
 VAR pq_v_rhys_handed = false
 VAR pq_v_rhys_revealed = false
 VAR pq_v_rhys_seen = false
@@ -14,23 +20,15 @@ VAR pq_v_rhys_wronged = false
 VAR pq_v_rhys_lost = false
 VAR pq_v_rhys_refused = ""
 
-// Hearsay stances: set by GET /ink once he is met, from each card's saysGlobal (never a scenario global)
-VAR hearsay_dealt = false
-VAR v_hs_mark_grace_p = false
-VAR v_hs_mark_colin_r = false
-VAR se_intel_hs_grace_p = false
-VAR se_intel_hs_colin_r = false
-
 // His own story state
 VAR rhys_met = false
-VAR rhys_job_heard = false
-VAR rhys_night_heard = false
 VAR rhys_speech_done = false
 VAR rhys_caught_done = false
 VAR rhys_found_done = false
-VAR rhys_lost_seen = false
-// Set while the hand-over warning is on screen, so a reopen shows it again
-VAR rhys_confirm_open = false
+VAR rhys_reward_got = false
+// The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
+VAR rhys_reward_told = false
+VAR rhys_lost_seen =false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 
@@ -48,11 +46,19 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_samira_beaten or pq_v_samira_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
-=== function rumour_grace_open() ===
-~ return hearsay_dealt and not se_intel_hs_grace_p and not pq_v_grace_beaten and not pq_v_grace_wronged
-
-=== function rumour_colin_open() ===
-~ return hearsay_dealt and not se_intel_hs_colin_r and not pq_v_colin_beaten and not pq_v_colin_wronged
+// The relic he asked for, by its plain name.
+=== function relic_name() ===
+{
+- pq_v_rhys_wants == "int_bottles": ~ return "ship in a bottle"
+- pq_v_rhys_wants == "int_lighthouses": ~ return "lighthouse model"
+- pq_v_rhys_wants == "int_charts": ~ return "chart of the bay"
+- pq_v_rhys_wants == "int_finds": ~ return "seabed pot"
+- pq_v_rhys_wants == "int_diving": ~ return "diving helmet"
+- pq_v_rhys_wants == "key_bells": ~ return "chapel bell"
+- pq_v_rhys_wants == "key_towns": ~ return "drowned village map"
+- pq_v_rhys_wants == "int_songs": ~ return "concertina"
+}
+~ return "keepsake"
 
 === start ===
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
@@ -61,14 +67,15 @@ VAR pq_v_lorna_wronged = false
 {not rhys_met: -> first_meeting}
 // After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
 {back == 0:
-    {pq_v_rhys_handed:
-        Rhys Morgan: There they are. If you ever want your picture taken, I owe you one.
+    {
+    - pq_v_rhys_lost:
+        Rhys Morgan: Keep back, mind. What's up?
+    - pq_v_rhys_handed:
+        Rhys Morgan: There you are; I still owe you one.
+    - pq_v_rhys_wants != "":
+        Rhys Morgan: Any joy finding it?
     - else:
-        {pq_v_rhys_taken and not pq_v_rhys_lost:
-            Rhys Morgan: Any sign of my card?
-        - else:
-            Rhys Morgan: Back again. Grab a chair, they're all free.
-        }
+        Rhys Morgan: Back again; grab a chair, they're all free.
     }
 }
 -> hub
@@ -84,6 +91,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> after_lost}
+{pq_v_rhys_handed and not rhys_reward_got and not rhys_reward_told: -> reward_again}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once he has beaten the player.
 {
@@ -92,8 +100,8 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
     {pq_v_rhys_lost:
         Rhys Morgan: Keep back, mind. What's up?
     - else:
-        {pq_v_rhys_taken and not pq_v_rhys_handed:
-            Rhys Morgan: Any sign of my card yet?
+        {pq_v_rhys_wants != "" and not pq_v_rhys_handed:
+            Rhys Morgan: Found it yet?
         - else:
             Rhys Morgan: {&Hiya again.|Alright? Grab a seat.|Go on, what's up?}
         }
@@ -103,124 +111,121 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 }
 -> topics
 
-// The errand first (a found card goes at the top), then his topics, the two rumours behind one choice, the exit.
+// Ask about first, then the relic slot (ask, then hand-in once held, then gone), the story mark,
+// his once-only choice, the exit.
 = topics
-+ {not pq_v_rhys_lost and pq_v_rhys_early and not pq_v_rhys_ready and not pq_v_rhys_handed} [I've found your memory card. #kind:show]
-    -> quest_early
-+ {not pq_v_rhys_lost and pq_v_rhys_ready and not pq_v_rhys_handed} [I've got your memory card. #kind:show]
-    -> quest_confirm
-+ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and not quest_offer} [Lost something? #kind:help]
-    -> quest_offer
-+ {not pq_v_rhys_lost and not pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_early and not pq_v_rhys_ready and quest_offer} [About your memory card. #kind:help]
-    -> reoffer
-+ {not pq_v_rhys_lost and pq_v_rhys_taken and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_early} [Where did you say your card was? #kind:help]
-    -> quest_reminder
-* {not rhys_job_heard} [What are you taking pictures of, out here? #kind:ask]
++ [Ask about... #kind:ask #ask_about]
+    -> hub
+// A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
++ {pq_v_rhys_handed and not rhys_reward_got} [You mentioned something for me? #kind:ask]
+    -> rhys_gift ->
+    -> hub.topics
++ {pq_v_rhys_wants == "" and not pq_v_rhys_handed} [Anything I can find for you? #kind:help]
+    -> relic_ask
++ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready} [I found your {relic_name()}. #kind:show]
+    -> quest_give
+* [{tc_mark_v_rhys: About the photos of the locks|About something you found} #kind:show #needs:tc_mark_v_rhys]
+    -> mark_talk
+* [What are you taking pictures of, out here? #kind:ask]
     -> job
-* {not rhys_night_heard} [Quiet night last night? #kind:ask]
-    -> last_night
-+ {rumour_grace_open() or rumour_colin_open()} [Ask about the other guests. #kind:ask]
-    -> guests
 + [See you later. #kind:leave]
     ~ back = 2
     #exit_conversation
     Rhys Morgan: Ta-ra.
     -> hub
 
-// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
-= guests
-* {rumour_grace_open()} [Do you know Grace? She works in here too. #kind:ask]
-    -> rumour_grace
-* {rumour_colin_open()} [What about Colin, the fisherman? #kind:ask]
-    -> rumour_colin
-+ [Never mind. #kind:say]
-    -> topics
-
 // His one line after the player accused him and lost the fight. The same whether he is one of them or not.
+// The request stands after a lost fight.
 === after_lost ===
 ~ back = 0
 ~ rhys_met = true
 ~ rhys_lost_seen = true
 Rhys Morgan: Easy, now. You've had one go at me already.
-{pq_v_rhys_taken and not pq_v_rhys_handed:
-    Rhys Morgan: And never mind the memory card. I'll get it myself.
-}
 -> hub
 
 === job ===
-~ rhys_job_heard = true
-Rhys Morgan: The ballroom. Somebody wants to do weddings here, so I'm doing the brochure.
-Rhys Morgan: Chandeliers, sea view out the big window. You'd be amazed what good light does for a carpet. #delivery: pleased with himself
+Rhys Morgan: The ballroom; somebody wants to do weddings here, so I'm doing the brochure. #delivery: pleased with himself
 -> hub
 
-=== last_night ===
-~ rhys_night_heard = true
-Rhys Morgan: Very. Had a pint, went through the day's pictures, deleted half of them.
-Rhys Morgan: Then bed. This place isn't exactly jumping in the off season.
+// The story mark (physical recon). True whatever his role.
+=== mark_talk ===
+Rhys Morgan: Old brass locks photograph beautifully, so I shoot every one I see.
 -> hub
 
-=== quest_offer ===
-Rhys Morgan: A memory card. A whole day's shots, and I've no copy. I must have dropped it in the lobby. #delivery: rueful
-Rhys Morgan: Lorna says someone handed it in and it's in the lost-property box by her desk. She hasn't had a second to look. Get it for me and you're a star.
--> offer_choices
-
-// Asked again from the hub after "Maybe later."
-=== reoffer ===
-Rhys Morgan: The memory card? Still in the lost-property box by the lobby desk.
--> offer_choices
-
-// The errand is accepted only here (the tag for the casebook; set in ink too: the tag applies after the next
-// choices are built, so the offer would be listed twice).
-=== offer_choices ===
-+ [I'll get it for you. #kind:help]
-    Rhys Morgan: Brilliant. I'll be here. #set_global:pq_v_rhys_taken:true
-    ~ pq_v_rhys_taken = true
-    -> hub
-+ [Maybe later. #kind:leave]
-    ~ back = 2
-    #exit_conversation
-    Rhys Morgan: Fair enough. It's not going anywhere.
-    -> hub
-
-=== quest_reminder ===
-Rhys Morgan: My memory card. It's in the lost-property box by the lobby desk.
--> hub
-
-=== quest_early ===
-~ back = 2
-#exit_conversation
-Narrator: You decide to hold on to it until you've looked at Rhys's phone and his room.
--> hub
-
-=== quest_confirm ===
-{ rhys_confirm_open:
-    Narrator: You still have it. Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
-- else:
-    ~ rhys_confirm_open = true
-    Narrator: Once you hand it over, you can't take it back. If he's one of them, you'll have helped them.
+// The relic request: one line per clue id he can be dealt. #quest_ask:v_rhys waits for the server.
+=== relic_ask ===
+Rhys Morgan: Now you mention it. #quest_ask:v_rhys
+{
+- pq_v_rhys_wants == "int_bottles": Rhys Morgan: There's a ship in a bottle around here somewhere, I think, and I'd quite like it.
+- pq_v_rhys_wants == "int_lighthouses": Rhys Morgan: Someone said there's an old lighthouse model in the hotel, and honestly, I'd love it.
+- pq_v_rhys_wants == "int_charts": Rhys Morgan: Any chance you could find me the old chart of the bay?
+- pq_v_rhys_wants == "int_finds": Rhys Morgan: I heard there's a clay pot off the seabed knocking about, and I'm sort of desperate for it.
+- pq_v_rhys_wants == "int_diving": Rhys Morgan: If you spot an old brass diving helmet, could you grab it for me?
+- pq_v_rhys_wants == "key_bells": Rhys Morgan: There's meant to be an old chapel bell from the bay here, and I'd really like it, yeah.
+- pq_v_rhys_wants == "key_towns": Rhys Morgan: I'd quite like that map of the drowned village, if it turns up.
+- pq_v_rhys_wants == "int_songs": Rhys Morgan: Weird one, but if you see an old concertina, I'd take it off your hands.
+- else: Rhys Morgan: Can't think of anything just now; ask me later.
 }
-+ [On second thoughts, I'll hold on to it a bit. #kind:say]
-    ~ rhys_confirm_open = false
-    Rhys Morgan: You're a cruel person. Go on, then. #delivery: joking
-    -> hub
-+ [There you go. #kind:show]
-    ~ rhys_confirm_open = false
-    -> quest_give
+-> relic_where ->
+-> hub
 
+// One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
+// The thanks and the tool are the same whatever his role; a reveal follows. "kept" means he wasn't handed it.
 === quest_give ===
-Rhys Morgan: Oh, you beauty. #quest:v_rhys
-{pq_v_rhys_refused != "": -> quest_refused}
-{pq_v_rhys_revealed: -> quest_revealed}
--> quest_thanks
+Rhys Morgan: No way, is that it? #quest:v_rhys
+{
+- pq_v_rhys_handed:
+    -> quest_thanks ->
+    {pq_v_rhys_revealed: -> quest_revealed}
+- pq_v_rhys_refused == "kept":
+    Rhys Morgan: Fair enough. You know where I am.
+- else:
+    -> quest_refused
+}
+-> hub
 
 === quest_refused ===
-Rhys Morgan: Actually, keep it a minute. My hands are full.
+Rhys Morgan: Actually, keep it a minute; my hands are full.
 -> hub
 
 === quest_thanks ===
-Rhys Morgan: Right. Between us, there's no brochure. I inspect hotels, and nobody here has asked what I'm really photographing. #delivery: lowered voice
-Rhys Morgan: This card is the damp, the fire doors and the kitchen. Imagine if the hotel had found it before you did.
--> hub
+{
+- pq_v_rhys_wants == "int_bottles": Rhys Morgan: Oh, nice, the ship in a bottle, cheers.
+- pq_v_rhys_wants == "int_lighthouses": Rhys Morgan: Ha, the lighthouse model, that's brilliant, ta.
+- pq_v_rhys_wants == "int_charts": Rhys Morgan: Oh, the chart of the bay, yeah, that's the one, cheers.
+- pq_v_rhys_wants == "int_finds": Rhys Morgan: No way, the seabed pot, amazing.
+- pq_v_rhys_wants == "int_diving": Rhys Morgan: The diving helmet, wow, cheers for lugging that.
+- pq_v_rhys_wants == "key_bells": Rhys Morgan: Oh, you found the chapel bell, that's really good of you.
+- pq_v_rhys_wants == "key_towns": Rhys Morgan: The drowned village map, nice one, thanks.
+- pq_v_rhys_wants == "int_songs": Rhys Morgan: Ha, the concertina, brilliant, cheers.
+- else: Rhys Morgan: Cheers, that's brilliant.
+}
+-> rhys_gift ->
+->->
+
+// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+=== rhys_gift ===
+~ rhys_reward_got = true
+Rhys Morgan: This locker key was left in my room, and it's no use to me. #give_item:key:v_reward_locker_key
+->->
+
+// The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
+// The key itself is the choice in topics, which stays until it is taken.
+=== reward_again ===
+~ back = 0
+~ rhys_reward_told = true
+Rhys Morgan: Oh, I meant to give you something for finding it.
+-> hub.topics
+
+// Where the thing he asked for was last seen (the relics never move).
+=== relic_where ===
+{
+- pq_v_rhys_wants == "key_bells" or pq_v_rhys_wants == "key_towns": Rhys Morgan: Last I saw, it was in the glass case in the lobby.
+- pq_v_rhys_wants == "int_charts" or pq_v_rhys_wants == "int_finds": Rhys Morgan: It's in that bookcase over there, the one with glass doors.
+- pq_v_rhys_wants == "int_lighthouses" or pq_v_rhys_wants == "int_diving": Rhys Morgan: Lorna keeps old stuff like that in a cupboard in the laundry.
+- pq_v_rhys_wants == "int_bottles" or pq_v_rhys_wants == "int_songs": Rhys Morgan: Lorna's got it locked away in the back office, I think.
+}
+->->
 
 === quest_revealed ===
 {not rhys_speech_done:
@@ -238,8 +243,9 @@ Rhys Morgan: This card is the damp, the fire doors and the kitchen. Imagine if t
 
 === found_out_lines ===
 ~ rhys_found_done = true
-Rhys Morgan: It goes down to the harbour tonight. When they come up out of the water, they won't have to try a single handle.
-Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact #exit_conversation
+Rhys Morgan: Tonight they come up out of the water, and the fire doors will be open for them.
+Rhys Morgan: Father Dagon wants this town back. Tonight he starts with the hotel. #delivery: cheerful, matter-of-fact
+Narrator: Rhys has what he came for. It's too late to stop him now. #exit_conversation
 -> END
 
 // Opened by his own npc_ko mapping, 5 s after he goes down (once the server has settled the fight).
@@ -256,32 +262,12 @@ Narrator: Rhys is out cold. #exit_conversation
         ~ rhys_caught_done = true
         -> caught_speech ->
     }
-    Rhys Morgan: Hit me if you like. They'll find their own way in. #delivery: out of breath, grinning #exit_conversation
+    Rhys Morgan: Hit me all you like. They'll find their own way in. #delivery: out of breath, grinning #exit_conversation
     -> END
 }
 Rhys Morgan: You hit me. For taking pictures of a ballroom. #delivery: stunned
 Rhys Morgan: Don't come near me again. #exit_conversation
 -> END
-
-=== rumour_grace ===
-~ se_intel_hs_grace_p = true
-Rhys Morgan: Only to nod to. She doesn't chat. I'm nosy, though.
-{v_hs_mark_grace_p:
-    Rhys Morgan: I saw Grace's laptop screen. No results on it, just a list of room numbers. #grant_fact:hs_grace_p
-- else:
-    Rhys Morgan: I saw Grace's laptop screen. Rows of sample results, nothing else. #grant_fact:hs_grace_p
-}
--> hub
-
-=== rumour_colin ===
-~ se_intel_hs_colin_r = true
-Rhys Morgan: Nice old boy. I went up to ask if he'd be in a photo.
-{v_hs_mark_colin_r:
-    Rhys Morgan: Colin's door was open. He had the tide table out, high water ringed, times pencilled in. #grant_fact:hs_colin_r
-- else:
-    Rhys Morgan: Colin's door was open. A fishing permit on the desk, nothing else. #grant_fact:hs_colin_r
-}
--> hub
 
 // His one line after another guest is knocked out. Names nobody; true whether he is one of them or not.
 === saw_ko ===
@@ -297,5 +283,5 @@ Rhys Morgan: Yes, all right. I was going to open the fire doors at two and let F
 
 // Owner, 27 Dec: his speech after a hand-in that reveals him, about what the player just helped with (lore plan 6.2).
 === quest_speech ===
-Rhys Morgan: Cheers. That card is every lock, every exit and every room in this hotel.
+Rhys Morgan: The sea wants back what you found me. Tonight it gets it, and the hotel too.
 ->->

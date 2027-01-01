@@ -96,42 +96,72 @@ module BreakEscape
       end
     end
 
-    test 'six rounds, no shot.accuses setting yet, and the one revolver in the world is in the key cabinet' do
+    test 'six rounds, a shot accuses only its target, and the one revolver in the world is in the key cabinet' do
       shot = data.dig('social', 'deduction', 'shot')
       assert_equal 6, shot['rounds']
-      assert_not shot.key?('accuses')
+      assert_equal 'target', shot['accuses']
       assert_equal 6, data['globalVariables'][shot['roundsGlobal']]
       assert_equal false, data['globalVariables'][shot['warnGlobal']]
       guns = placed.select { |item, _| item['type'] == 'revolver' }
       assert_equal [%w[s_found_revolver key_cabinet]], guns.map { |item, where| [item['id'], where] }
     end
 
-    test 'each tool a role brings can also be found, and no suspect holds one' do
+    test 'each tool a role brings can also be found, and a suspect holds one only as a thank-you' do
       finds = placed.to_h { |item, where| [item['id'], [item['type'], where]] }
       assert_equal %w[fingerprint_kit key_cabinet], finds['s_found_prints']
       assert_equal %w[rfid_cloner key_cabinet], finds['s_found_copier']
       assert_equal %w[keylogger conor_toolbox], finds['s_found_logger']
       assert_equal({ 's_has_copier' => true }, object('s_found_copier').dig('onPickup', 'setVariable'))
       SUSPECTS.each do |id|
-        held = (npc(id)['itemsHeld'] || []).map { |i| i['type'] }
-        assert_empty held & TOOLS, id
+        held = npc(id)['itemsHeld'].to_a.select { |i| TOOLS.include?(i['type']) }
+        held.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], "#{id}: #{i['id']}") }
       end
     end
 
-    test 'no pick opens the key cabinet, and the picks reach the toolbox, drawer and footlockers' do
-      required = data.dig('social', 'deduction', 'roleSets', 'requiredLocks')
+    test 'each of the five guests holds a thank-you tool, every one refused until their own hand-in' do
+      SUSPECTS.each do |id|
+        held = npc(id)['itemsHeld'].to_a
+        assert_not_empty held, id
+        held.each { |i| assert_equal({ 'serverGlobal' => "pq_#{id}_handed" }, i['giveRequires'], "#{id}: #{i['id']}") }
+        assert_equal false, data['globalVariables']["pq_#{id}_handed"], id
+      end
+    end
+
+    # Which of a guest's tools the ink gives to which role is the ink's job; this checks there is one to give.
+    test 'every guest has a tool the role does not start with, save Joan for the technician' do
+      only_doubles = data['playerRoles'].flat_map do |role|
+        own = role['items'].map { |i| i['type'] }
+        SUSPECTS.select { |id| npc(id)['itemsHeld'].to_a.all? { |i| own.include?(i['type']) } }
+                .map { |id| [role['id'], id] }
+      end
+      # Known exception: Joan holds only a keylogger, and the technician starts with two.
+      assert_equal [%w[technician joan]], only_doubles
+    end
+
+    # Clue slice 2: roleSets (and requiredLocks) are gone. The footlockers and the log drawer lose their locks in a
+    # later slice (CLUE_DECISIONS_eh03 1 and 19e), so they are not named here; whatever the pick lists must be pickable.
+    test 'no pick opens the key cabinet, and the pick reaches the toolbox' do
+      assert_nil data.dig('social', 'deduction', 'roleSets')
       assert_equal false, object('key_cabinet')['pickable']
-      assert_not required.key?('key_cabinet')
       pick = data['playerRoles'].find { |r| r['id'] == 'examiner' }['items'].find { |i| i['type'] == 'lockpick' }
       opens = Array(pick['puzzle_graph_unlocks'])
-      lockers = opens.grep(/footlocker/)
-      assert_equal 5, lockers.size, opens.join(' ')
-      (%w[conor_toolbox joan_drawer] + lockers).each do |id|
-        assert_includes opens, id
-        assert_not_equal false, object(id)['pickable'], id
-      end
+      assert_includes opens, 'conor_toolbox'
+      opens.each { |id| assert_not_equal false, object(id)['pickable'], id }
       assert_not_includes opens, 'key_cabinet'
       assert_equal true, object('dev_phone')['dustable']
+    end
+
+    # Clue slice 2 (decision 19d): the sat-link, the autopilot and the mess PC each have their own sign-in. Compared
+    # without printing: sign-ins are secrets.
+    test 'neither the sat-link nor the mess PC accepts the ship login' do
+      ship = npc('bridge_watch').dig('creds', 'password').to_s
+      assert_not_empty ship
+      assert_equal 'bridge_watch', object('autopilot_pc').dig('access', 'people')&.first
+      assert_equal 'ship_watch', object('satlink_terminal').dig('access', 'people')&.first
+      assert(npc('ship_watch').dig('creds', 'password').to_s != ship, 'the sat-link account takes the ship login')
+      assert_equal 'password', object('mess_pc')['lockType']
+      assert(object('mess_pc')['requires'].to_s != ship, 'the mess PC takes the ship login')
+      assert(object('engine_pc')['requires'].to_s == ship, 'the engine PC no longer takes the ship login')
     end
 
     test 'the captain cannot be fought, and her first line tells the game the player has met her' do
@@ -142,16 +172,19 @@ module BreakEscape
       assert_ink(/\A\{ cap_range_told: -> hub \}\n#set_global:cap_range_told:true\n~ cap_range_told = true\nCaptain: /, start)
     end
 
-    test 'the engine room takes the master card or the card Kit wears, which is no item' do
+    test "the engine room takes the master card, the card Kit wears (no item) or Luis's pass card" do
       kit = npc('kit')
       assert_not_empty kit_card_id
       assert_equal false, kit['staff']
       assert_empty((kit['itemsHeld'] || []).select { |i| i['type'] == 'keycard' }.map { |i| i['id'] })
       room = data['rooms']['engine_control']
       assert_equal 'rfid', room['lockType']
-      assert_equal 2, Array(room['requires']).size
+      assert_equal 3, Array(room['requires']).size
       # Compared without printing: card ids are a secret.
       assert(room['requires'].include?(kit_card_id), "engine_control does not take Kit's card")
+      master = npc('captain')['itemsHeld'].find { |i| i['id'] == 'master_card' }['card_id']
+      pass = npc('luis')['itemsHeld'].find { |i| i['id'] == 'gift_steward_card' }['card_id']
+      assert(room['requires'].sort == [master, kit_card_id, pass].sort, 'engine_control takes some other card')
     end
 
     test "the con artist's copy of Kit's card opens engine control, and nothing opens it without one" do
@@ -222,7 +255,8 @@ module BreakEscape
       assert_equal false, close['once']
       assert_includes close['condition'], 's_call_answered'
       assert_equal [{ 'type' => 'set_global', 'key' => 's_fight_hold', 'value' => false }], close['actions']
-      loads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' }
+      # The foredeck call's reload rings (CS19A) are game_loaded rows too; they open a call and never touch the hold.
+      loads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && !m.key?('conversationMode') }
       assert_equal 2, loads.size
       assert_equal [%w[s_call_answered], %w[s_briefing_done]],
                    loads.map { |m| m['condition'].scan(/s_call_answered|s_briefing_done/) }
@@ -273,8 +307,8 @@ module BreakEscape
       end
       src = ink('s_handler_quay')
       assert_not src.include?('trigger_minigame'), 'no casebook tag in the opening'
-      # The last spoken line carries no tag; the closing tags follow on their own line.
-      assert_ink(/^Narrator\[none\]: [^#\n]+\n# set_global:s_briefing_done:true # exit_conversation\n-> DONE\s*\z/, src)
+      # The last spoken line carries only the casebook picture flash; the closing tags follow on their own line.
+      assert_ink(/^Narrator\[none\]: [^#\n]+#show_item:casebook\n# set_global:s_briefing_done:true # exit_conversation\n-> DONE\s*\z/, src)
       assert_not src.match?(/^~ s_briefing_done = true/), 'the done global is set by the closing tag line only'
     end
 
@@ -311,10 +345,17 @@ module BreakEscape
     end
 
     test 'found tools a role may already hold are one per type, and the cabinet says what opens it' do
-      %w[s_found_prints s_found_copier s_found_revolver s_found_logger kit_lockpick].each do |id|
+      %w[s_found_prints s_found_copier s_found_revolver s_found_logger].each do |id|
         assert_equal true, object(id)['onePerType'], id
       end
-      assert_match(/\AThis lock is too fine to pick\./, object('key_cabinet')['wardedMessage'])
+      warded = object('key_cabinet')['wardedMessage']
+      assert_match(/\AToo fine to pick\./, warded)
+      assert_match(/Kit/, warded, 'the warded line names who keeps the key')
+    end
+
+    test 'the old footlocker flag is neither declared nor read anywhere' do
+      assert_not data.to_json.include?('s_seen_footlocker')
+      Dir[File.join(DIR, 'ink', '*.ink')].each { |f| assert_not File.read(f).include?('s_seen_footlocker'), File.basename(f) }
     end
 
     test "Kit's card counts as copied only once the copy is saved" do
@@ -338,6 +379,33 @@ module BreakEscape
         assert_equal true, bark['onceOnly'], witness
         assert_equal true, bark['barkInRoomOnly'], witness
       end
+    end
+
+    # Live events reach every log that lists them. The post orders are filtered to an object nobody
+    # can swipe, so a card swipe stays out of them while their dealt rows are still served.
+    test 'a card swipe lands in the door log and not in the post orders' do
+      game = new_game
+      game.deal_topic_clues!(seed: 1, strict: true) # the post orders' rows are written by the deal
+      game.save!
+      door_logs = game.scenario_data['logSources'].keys.select do |id|
+        id != 'crew_orders' && Array(game.scenario_data['logSources'][id]['events']).include?('badge_swipe')
+      end
+      assert door_logs.any?, 'no other log lists badge_swipe'
+      orders_before = game.log_rows_for_client('crew_orders')[:rows]
+      assert orders_before.any?, 'the post orders serve no authored rows'
+      counts = door_logs.to_h { |id| [id, game.log_rows_for_client(id)[:rows].size] }
+
+      game.write_log_row!('badge_swipe', as: { npc: 'kit' }, where: { 'kind' => 'door', 'id' => game.scenario_data['rooms'].keys.first },
+                                         result: 'ok')
+
+      assert_equal orders_before, game.log_rows_for_client('crew_orders')[:rows]
+      assert door_logs.any? { |id| game.log_rows_for_client(id)[:rows].size > counts[id] }, 'no door log gained a row'
+    end
+
+    # The page syncs only declared globals into a talk, so an undeclared one never reaches the ink.
+    test 'every suspect has the quest and clue-talk globals declared' do
+      missing = SUSPECTS.flat_map { |s| ["pq_#{s}_wants", "tc_open_#{s}", "tc_mark_#{s}"] } - data['globalVariables'].keys
+      assert_empty missing, "not declared: #{missing.join(', ')}"
     end
   end
 end
