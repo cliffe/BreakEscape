@@ -73,6 +73,7 @@ BreakEscape::Engine.routes.draw do
       post 'doom/tick', to: 'games#doom_tick', as: 'doom_tick'  # Drift tick on the narrow row (design §3.3)
       post 'mythos/hint', to: 'games#mythos_hint', as: 'mythos_hint' # Mythos hint on a locked door or object (MythosHints)
       post 'mythos/clue', to: 'games#mythos_clue', as: 'mythos_clue' # Mythos people run: a case post read as hearsay (MythosClues)
+      post 'mythos/read', to: 'games#mythos_read', as: 'mythos_read' # Mythos reads mail it broke into (MythosReads)
       # S8b unit 13: helpdesk recovery
       post 'helpdesk/request', to: 'games#helpdesk_request', as: 'helpdesk_request' # A desk resets a password or second step (S8b)
       post 'login'           # Sign in at a sign-in PC (password, or claim the owner's open session)
