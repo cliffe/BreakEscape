@@ -73,6 +73,11 @@ module BreakEscape
         NetworkModel.technique_items(data).map { |t| t[:item] }
       end
 
+      # Cards lying in the hotel, which any role can pick up (role kits are not listed by technique_items).
+      def found_cards
+        NetworkModel.technique_items(data).select { |t| %w[room container].include?(t[:home]) }.map { |t| t[:item] }
+      end
+
       def fitting?(card)
         svc = host[:services].find { |s| s['name'] == service }
         weakness = svc['weaknesses'].find { |w| w['id'] == weakness_id }
@@ -139,12 +144,13 @@ module BreakEscape
       path
     end
 
-    # A fresh game standing by the access point, with the start items, having walked only the way there.
+    # A game with no role kit, standing by the access point, holding the start items and the technique cards found in
+    # the hotel. The PC's room is not marked as visited.
     def new_game(target)
       room = target.access_point[:room]
       state = { 'currentRoom' => room, 'unlockedRooms' => path_to(target.data, room), 'encounteredNPCs' => [],
                 'globalVariables' => {},
-                'inventory' => Array(target.data['startItemsInInventory']).map(&:deep_dup) }
+                'inventory' => (Array(target.data['startItemsInInventory']) + target.found_cards).map(&:deep_dup) }
       create_access_game(mission: break_escape_missions(:ceo_exfil), player: @player, scenario: target.data,
                          player_state: state)
     end
@@ -280,6 +286,16 @@ module BreakEscape
         assert target.cards.any? { |c| target.fitting?(c) }, "#{target.finding}: fitting card"
         assert target.cards.any? { |c| !target.fitting?(c) }, "#{target.finding}: wrong card"
         assert_not_empty target.decoys, "#{target.finding}: decoy"
+        # A card that is not a start item must lie where any role can walk to it and take it.
+        target.found_cards.each do |card|
+          holder = AccessIdentities.room_objects(target.data).find do |e|
+            e[:object]['id'] == card['id'] || Array(e[:object]['contents']).any? { |c| c['id'] == card['id'] }
+          end
+          assert_not holder[:object]['locked'], "#{card['id']}: locked away"
+          path_to(target.data, holder[:room]).each do |room|
+            assert_not target.data.dig('rooms', room, 'locked'), "#{card['id']}: #{room} is locked"
+          end
+        end
       end
     end
 
