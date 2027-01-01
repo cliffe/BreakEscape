@@ -44,7 +44,10 @@ test('prints the measured table', () => {
     for (const { seed, r } of runs) {
         const social = r.log.filter((e) => e.ev === 'job_start' && e.need === 'social_media' && SUSPECTS.includes(e.npc));
         for (const pc of ['lodge_portal_pc', 'lodge_bar_pc', 'lodge_catalogue_pc']) {
-            console.log(`#P ${seed} ${pc}: ${social.filter((e) => e.target === pc).map((e) => `${e.npc.slice(6)}@${Math.round(e.t / 4)}`).join(' ')}`);
+            const uses = social.filter((e) => e.target === pc);
+            const at = [0, ...uses.map((e) => e.t / 4), 1200];
+            const longest = Math.round(Math.max(...at.slice(1).map((t, i) => t - at[i])));
+            console.log(`#P ${seed} ${pc}: longest wait ${longest} s, users ${new Set(uses.map((e) => e.npc)).size}: ${uses.map((e) => `${e.npc.slice(6)}@${Math.round(e.t / 4)}`).join(' ')}`);
         }
         console.log(`#P ${seed} social uses: ${SUSPECTS.map((id) => `${id.slice(6)} ${social.filter((e) => e.npc === id).length}`).join(', ')}`);
     }
