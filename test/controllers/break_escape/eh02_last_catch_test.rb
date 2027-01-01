@@ -33,6 +33,8 @@ module BreakEscape
 
     HELD = /(\A|\.)tc_held_\w+(\[\])?\z/.freeze
 
+    RESUME_COUNT = /(No tasks done yet|\d+ tasks? done|\d+ clues? found), played/.freeze
+
     setup do
       @sc = JSON.parse(ScenarioBinding.render(File.read(File.join(SCENARIO_DIR, 'scenario.json.erb'))))
       @sc['social']['deduction']['accusation']['minFightMs'] = 0 # no real fight in a test
@@ -183,6 +185,9 @@ module BreakEscape
       # on this topic" values the inks read are already set, and lists that were empty before are not. Only there.
       if reordered
         a, b = [a, b].map { |set| set.reject { |p, v| p.match?(HELD) || %w[list map].include?(v) } }
+        # The resume line counts what the player has finished or found so far, so its number follows the order too.
+        # The two-against-three tests above keep the number in, and would catch one that gives the last catch away.
+        a, b = [a, b].map { |set| set.to_set { |p, v| [p, p.end_with?('page[]') ? v.gsub(RESUME_COUNT, 'N done, played') : v] } }
       end
       assert_equal [], differing_paths(a, b), "#{label}: the last catch differs at these paths"
     end

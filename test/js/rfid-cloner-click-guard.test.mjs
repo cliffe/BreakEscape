@@ -84,3 +84,22 @@ test('the tray copier opens with the held keycards for its Read list', () => {
         { MinigameFramework: withCurrent(null), startRFIDMinigame: (...a) => started.push(a) });
     assert.deepEqual(started[0][2].availableCards, []);
 });
+
+// A tap on the carried PIN cracker did nothing at all: it says how it is used, as the lock picks do
+test('the carried PIN cracker answers a tap with how it is used', async () => {
+    const src = readFileSync(js('systems/interactions.js'), 'utf8');
+    const start = src.indexOf('if (sprite.scenarioData.type === "pin-cracker"');
+    assert.ok(start > 0, 'PIN cracker branch found');
+    const end = src.indexOf('\n    }\n', start) + 6;
+    const branch = new Function('sprite', 'window', `${src.slice(start, end)}\nreturn 'fallthrough';`);
+    const { bagItemWords } = await import('data:text/javascript,' + encodeURIComponent(readFileSync(js('ui/inventory-bag-model.js'), 'utf8')));
+    const said = [];
+    const win = { gameAlert: (...a) => said.push(a) };
+    const data = { type: 'pin-cracker', name: 'PIN cracker' };
+    assert.equal(branch({ objectId: 'inventory_pin', scenarioData: data }, win), undefined);
+    assert.deepEqual(said[0].slice(0, 3), [bagItemWords(data), 'info', 'PIN cracker.']);
+    // on the floor it is picked up as before, and one with its own words still shows them
+    assert.equal(branch({ objectId: 'room_pin', scenarioData: data }, win), 'fallthrough');
+    assert.equal(branch({ objectId: 'inventory_pin', scenarioData: { ...data, observations: 'A box.' } }, win), 'fallthrough');
+    assert.equal(said.length, 1);
+});

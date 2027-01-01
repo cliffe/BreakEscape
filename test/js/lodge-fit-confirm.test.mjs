@@ -1,12 +1,14 @@
-// eh_lodge slice 3A: fitting a keylogger asks first, on the three shared-PC leads and on Menon's and Siobhan's
-// keyboard docks. Driven through the real engine: interactions.js handleObjectInteraction, the real apply-actions.js
-// (confirm_action, remove_item, set_global, hint, action conditions from utils/global-condition.js) and the real
-// needs engine (npc-needs.js refuseFitting) running the lodge's evening in the sim world. Only the dialog, the
-// toasts, the tray and fetch are stand-ins: the dialog answers when the test says, and fetch records the request.
-// Checks: a lead refuses while somebody is on its PC, both at the tap and when they sit down before Yes; "Leave it"
-// keeps the keylogger; "Fit it" takes it, sets the global and sends the remove with used_on naming the lead (the
-// server side of that request is test/controllers/break_escape/lodge_shared_pc_proof_test.rb). The docks refuse
-// while their owner is at the desk, at the tap and on Yes.
+// eh_lodge slice 3A, devices build: a keylogger fits on a tap and a second tap takes it back, on the three
+// shared-PC leads and on Menon's and Siobhan's keyboard docks (the fit confirm went: a fit is undone by a tap).
+// Driven through the real engine: interactions.js handleObjectInteraction (requiresItem, consumesItem), the real
+// apply-actions.js (set_global, hint, action conditions from utils/global-condition.js, sendInventoryRemove), the
+// real take-back.js and the real needs engine (npc-needs.js refuseFitting) running the lodge's evening in the sim
+// world. Only the dialog, the toasts, the tray, fetch and the retrieve POST are stand-ins.
+// Checks: a lead refuses while somebody is on its PC; when free, the tap takes the keylogger, sets the global,
+// names what was fitted in a toast that says it can be taken back, and sends the remove with used_on naming the
+// lead (the server side is test/controllers/break_escape/lodge_shared_pc_proof_test.rb). A second tap asks
+// "Take back: <item>? Fitted to: <object>"; "Leave it" keeps it fitted, "Take it back" retrieves it with used_on,
+// puts it in the tray and clears the global. The docks refuse while their owner is at the desk or in the room.
 // Run with: node test/js/lodge-fit-confirm.test.mjs
 import './helpers/phaser-alive-fs.mjs';
 import test from 'node:test';
@@ -79,6 +81,9 @@ for (const [spec, body] of Object.entries(stubs)) {
 writeFileSync(join(dir, 'interactions.mjs'), interactionsSrc);
 const { handleObjectInteraction } = await import(pathToFileURL(join(dir, 'interactions.mjs')).href);
 const { default: pcPolicy } = await import(dataUrl(pcPolicySrc));
+// The same module record interactions.mjs imports (identical data URL), for window.sendInventoryRemove/applyActions
+const applyMod = await import(dataUrl(applyActionsSrc));
+const { TakeBack, TAKE_BACK_LABEL } = await import(pathToFileURL(join(js, 'systems/take-back.js')).href);
 
 const sc = renderLodge(root);
 const objectsById = {};
@@ -99,7 +104,7 @@ function setup(seed, globals = {}) {
   const lw = makeLodgeWorld(sc);
   const sys = lw.start(seed);
   const kit = { scenarioData: { id: 'lodge_keylogger_a', type: 'keylogger', name: 'Hardware keylogger' } };
-  const g = { alerts: [], confirms: [], posts: [], items: [kit], kit, lw, sys };
+  const g = { alerts: [], confirms: [], posts: [], retrieves: [], items: [kit], kit, lw, sys };
   globalThis.window = {
     evaluateActionCondition,
     gameState: { globalVariables: { ...structuredClone(sc.globalVariables || {}), ...globals } },
@@ -114,6 +119,15 @@ function setup(seed, globals = {}) {
     gameConfirmOpen: () => false,
     gameConfirm: (text, yes, no) => new Promise((resolve) => g.confirms.push({ text, yes, no, resolve })),
     removeFromInventory: (it) => { g.items = g.items.filter((x) => x !== it); },
+    sendInventoryRemove: applyMod.sendInventoryRemove,
+    applyActions: applyMod.applyActions,
+    takeBack: new TakeBack(),
+    // The retrieve POST (plant-hiding.js _post): the server gives the item back
+    plantHiding: { _post: async (itemId, _x, action, extra) => {
+      g.retrieves.push({ itemId, action, ...extra });
+      return { status: 200, body: { success: true, item: { ...kit.scenarioData } } };
+    } },
+    showServerItem: (item) => { g.items.push({ scenarioData: item }); },
   };
   globalThis.fetch = async (url, init) => { g.posts.push({ url, body: JSON.parse(init.body) }); return { ok: true, json: async () => ({}) }; };
   g.tap = (id) => quiet(async () => { handleObjectInteraction({ objectId: id, scenarioData: objectsById[id] }); await settle(); });
@@ -136,22 +150,70 @@ function runUntil(g, pc, want, limitMs = 30 * 60000) {
   return null;
 }
 
-test('the rendered lodge has the confirm on all five fitting places, each saying the keylogger stays', () => {
+test('the rendered lodge fits on a tap at all five places, says what was fitted and that it can be taken back', () => {
   for (const id of [...Object.keys(LEADS), ...Object.keys(DOCKS)]) {
     const o = objectsById[id];
     assert.ok(o, id);
-    assert.notEqual(o.consumesItem, true, `${id}: no consumesItem, so nothing is taken before the answer`);
-    assert.equal(o.triggerOnInteract.length, 1, id);
-    const c = o.triggerOnInteract[0];
-    assert.equal(c.type, 'confirm_action', id);
-    assert.match(c.text, /Once fitted, it stays there: you can't take it back\./, id);
-    assert.equal(c.confirmLabel, 'Fit it');
-    assert.equal(c.cancelLabel, 'Leave it');
-    assert.equal(c.onConfirm[0].type, 'remove_item', id);
-    assert.deepEqual(c.onConfirm[0].item, ['lodge_keylogger_a', 'lodge_keylogger_b', 'lodge_kwame_keylogger'], id);
+    assert.deepEqual(o.requiresItem, ['lodge_keylogger_a', 'lodge_keylogger_b', 'lodge_kwame_keylogger'], id);
+    assert.equal(o.consumesItem, true, `${id}: the tap takes the keylogger (used_on records the plant)`);
+    assert.deepEqual(o.takeBack, { clearGlobal: setGlobalOf(id) }, `${id}: a second tap takes it back`);
+    assert.match(o.observations, /keylogger/i, `${id}: the look line says a keylogger fits here`);
+    assert.match(o.observations, /take it back/i, `${id}: the look line says it can be taken back`);
+    assert.ok(!o.triggerOnInteract.some((a) => a.type === 'confirm_action'), `${id}: no confirm before the fit`);
+    const [set, ...hints] = o.triggerOnInteract;
+    assert.deepEqual(set, { type: 'set_global', key: setGlobalOf(id), value: true }, id);
+    assert.equal(hints.length, 2, `${id}: one toast before the last bell, one after`);
+    assert.deepEqual(hints.map((h) => h.type), ['hint', 'hint'], id);
+    assert.deepEqual(hints.map((h) => h.condition),
+      ['globalVars.pq_last_bell !== true', 'globalVars.pq_last_bell === true'], `${id}: exactly one toast shows`);
+    for (const h of hints) {
+      assert.match(h.title, /^Keylogger (fitted|planted)$/, `${id}: the toast names what was fitted`);
+      assert.ok(h.message, id);
+    }
+    // After the last bell the toast says the fit is pointless now, and how to undo it
+    assert.match(hints[1].message, /take it back\./, `${id}: the late toast says a tap takes it back`);
   }
   for (const [lead, pc] of Object.entries(LEADS)) assert.equal(objectsById[lead].affordance.busyBlocksFitting.of, pc, lead);
+  for (const [dock, [ownerAway, away]] of Object.entries(DOCKS)) {
+    const cond = objectsById[dock].requiresItemCondition;
+    assert.ok(cond.includes(ownerAway) && cond.includes(away), `${dock}: refused unless the owner is away from desk and room`);
+    assert.ok(objectsById[dock].requiresItemConditionHint, dock);
+  }
 });
+
+/** The fit on a free tap, then the take-back on a second tap (shared by the lead and dock cases). */
+async function fitThenTakeBack(g, id) {
+  await g.tap(id);
+  assert.equal(g.confirms.length, 0, 'no dialog before the fit');
+  assert.equal(g.items.length, 0, 'the tap takes the keylogger');
+  assert.equal(g.global(setGlobalOf(id)), true);
+  assert.deepEqual(g.posts.map((p) => [p.url, p.body]),
+    [['/break_escape/games/42/inventory', { action_type: 'remove', item: { id: 'lodge_keylogger_a' }, used_on: id }]],
+    'one remove, naming this object as used_on');
+  const shown = objectsById[id].triggerOnInteract[1].message;
+  assert.deepEqual(g.alerts, [shown], 'one toast: what was fitted and that a tap takes it back');
+  assert.equal(window.takeBack.fittedItemFor(id), 'lodge_keylogger_a');
+
+  // Second tap: offered back, named. "Leave it" keeps it fitted.
+  await g.tap(id);
+  assert.equal(g.confirms.length, 1, 'the second tap offers it back');
+  assert.equal(g.confirms[0].text, `Take back: Hardware keylogger?\nFitted to: ${objectsById[id].name}`);
+  assert.equal(g.confirms[0].yes, TAKE_BACK_LABEL);
+  await g.answer(false);
+  assert.equal(g.retrieves.length, 0);
+  assert.equal(g.items.length, 0, 'still fitted after Leave it');
+  assert.equal(g.global(setGlobalOf(id)), true);
+
+  // Third tap, "Take it back": retrieved with used_on, back in the tray, global cleared.
+  await g.tap(id);
+  assert.equal(g.confirms.length, 2);
+  await g.answer(true);
+  assert.deepEqual(g.retrieves, [{ itemId: 'lodge_keylogger_a', action: 'retrieve', used_on: id }]);
+  assert.deepEqual(g.items.map((i) => i.scenarioData.id), ['lodge_keylogger_a'], 'back in the tray');
+  assert.equal(g.global(setGlobalOf(id)), false);
+  assert.equal(window.takeBack.fittedItemFor(id), null);
+  assert.equal(g.posts.length, 1, 'no second remove');
+}
 
 for (const [lead, pc] of Object.entries(LEADS)) {
   test(`${lead}: refused at the tap while somebody is on ${pc}; nothing asked, nothing taken`, async () => {
@@ -165,77 +227,30 @@ for (const [lead, pc] of Object.entries(LEADS)) {
     assert.notEqual(g.global(setGlobalOf(lead)), true);
   });
 
-  test(`${lead}: free at the tap, somebody sits down before Yes: refused on Yes, keylogger kept`, async () => {
-    const g = setup('7');
-    assert.notEqual(runUntil(g, pc, (busy) => !busy), null);
-    await g.tap(lead);
-    assert.equal(g.confirms.length, 1, 'the dialog opens while the PC is free');
-    assert.match(g.confirms[0].text, /stays there/);
-    assert.notEqual(runUntil(g, pc, (busy) => busy), null, `somebody sits at ${pc} while the dialog is open`);
-    await g.answer(true);
-    assert.deepEqual(g.alerts, [objectsById[lead].affordance.busyBlocksFitting.hint]);
-    assert.equal(g.items.length, 1);
-    assert.equal(g.posts.length, 0);
-    assert.notEqual(g.global(setGlobalOf(lead)), true);
-  });
-
-  test(`${lead}: "Leave it" keeps the keylogger; "Fit it" takes it, sets the global and names the lead as used_on`, async () => {
+  test(`${lead}: free at the tap: fitted at once with used_on naming the lead; a second tap takes it back`, async () => {
     const g = setup('scenario');
     assert.notEqual(runUntil(g, pc, (busy) => !busy), null);
-    await g.tap(lead);
-    await g.answer(false);
-    assert.equal(g.items.length, 1, 'kept after Leave it');
-    assert.equal(g.posts.length, 0);
-    assert.notEqual(g.global(setGlobalOf(lead)), true);
-    assert.equal(usersOf(g.sys, pc), 0, 'still free');
-    await g.tap(lead);
-    assert.equal(g.confirms.length, 2);
-    await g.answer(true);
-    assert.equal(g.items.length, 0, 'taken on Yes');
-    assert.equal(g.global(setGlobalOf(lead)), true);
-    assert.deepEqual(g.posts.map((p) => [p.url, p.body]),
-      [['/break_escape/games/42/inventory', { action_type: 'remove', item: { id: 'lodge_keylogger_a' }, used_on: lead }]]);
+    await fitThenTakeBack(g, lead);
   });
 }
 
 for (const [dock, [ownerAway, away]] of Object.entries(DOCKS)) {
-  test(`${dock}: refused at the tap while the owner is at the desk, asks once they are away`, async () => {
-    const g = setup('eh_lodge', { [ownerAway]: false, [away]: false });
-    await g.tap(dock);
-    assert.equal(g.confirms.length, 0);
-    assert.deepEqual(g.alerts, [objectsById[dock].requiresItemConditionHint]);
-    assert.equal(g.items.length, 1);
-    Object.assign(window.gameState.globalVariables, { [ownerAway]: true, [away]: true });
-    await g.tap(dock);
-    assert.equal(g.confirms.length, 1);
-    assert.match(g.confirms[0].text, /stays there/);
-  });
-
-  for (const [label, back] of [['the desk', { [ownerAway]: false }], ['the room', { [away]: false }]]) {
-    test(`${dock}: the owner is back at ${label} before Yes: one refusal, nothing taken or sent`, async () => {
-      const g = setup('eh_lodge', { [ownerAway]: true, [away]: true });
+  for (const [label, state] of [['at the desk', { [ownerAway]: false, [away]: false }],
+    ['off the desk but still in the room', { [ownerAway]: true, [away]: false }],
+    ['out of the room but the desk not yet free', { [ownerAway]: false, [away]: true }]]) {
+    test(`${dock}: refused at the tap while the owner is ${label}; nothing asked, taken or sent`, async () => {
+      const g = setup('eh_lodge', state);
       await g.tap(dock);
-      Object.assign(window.gameState.globalVariables, back);
-      await g.answer(true);
-      assert.equal(g.alerts.length, 1, 'one refusal line');
-      assert.equal(g.alerts[0], objectsById[dock].requiresItemConditionHint);
+      assert.equal(g.confirms.length, 0);
+      assert.deepEqual(g.alerts, [objectsById[dock].requiresItemConditionHint]);
       assert.equal(g.items.length, 1);
       assert.equal(g.posts.length, 0);
       assert.notEqual(g.global(`${dock}_set`), true);
     });
   }
 
-  test(`${dock}: "Leave it" keeps the keylogger; "Fit it" takes it, sets the global and names the dock as used_on`, async () => {
+  test(`${dock}: owner away: fitted at once with used_on naming the dock; a second tap takes it back`, async () => {
     const g = setup('eh_lodge', { [ownerAway]: true, [away]: true });
-    await g.tap(dock);
-    await g.answer(false);
-    assert.equal(g.items.length, 1);
-    assert.equal(g.posts.length, 0);
-    await g.tap(dock);
-    await g.answer(true);
-    assert.equal(g.items.length, 0);
-    assert.equal(g.global(`${dock}_set`), true);
-    assert.deepEqual(g.posts.map((p) => p.body), [{ action_type: 'remove', item: { id: 'lodge_keylogger_a' }, used_on: dock }]);
-    assert.equal(g.alerts.length, 1, 'the planted line only');
+    await fitThenTakeBack(g, dock);
   });
 }

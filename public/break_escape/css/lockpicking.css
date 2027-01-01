@@ -54,6 +54,13 @@
     border-color: #888888;
 }
 
+/* Phones: the labels stay off the pins, so the feedback line must not slide up over them */
+@media (max-width: 768px), (max-height: 560px) {
+    #phaser-game-container.lockpicking-fit ~ .lockpick-feedback {
+        position: static;
+    }
+}
+
 /* Lockpicking item section styling */
 .lockpicking-item-section {
     display: flex;

@@ -136,8 +136,18 @@ export function bagItemWords(data) {
         const v = data?.[k];
         if (typeof v === 'string' && v.trim()) return v.trim();
     }
-    return '';
+    return TOOL_USE_LINES[typeOf(data)] || '';
 }
+
+// How a carried tool is used, shown when it has no words of its own. interactions.js says the
+// lock picks' and the PIN cracker's lines on a tap.
+const TOOL_USE_LINES = {
+    rfid_cloner: 'Use it at a card reader, or next to somebody carrying a card.',
+    'pin-cracker': 'Use it at a PIN pad: its lights help you work out the code.',
+    fingerprint_kit: 'Tap something with prints on it to lift them.',
+    lockpick: 'Used to pick pin tumbler locks.',
+    lockpickset: 'Used to pick pin tumbler locks.',
+};
 
 // ---------------------------------------------------------------------------------------------
 // Pins and "looked at", per game
