@@ -143,7 +143,7 @@ module BreakEscape
       end
     end
 
-    test 'only the Con Artist carries Borrowed authority, and no copy lies anywhere to be found' do
+    test 'only the Con Artist carries Authority impersonation,and no copy lies anywhere to be found' do
       holders = data['playerRoles'].select do |role|
         role['items'].any? { |i| i['technique_card'] == 'borrowed_authority' }
       end
@@ -152,7 +152,7 @@ module BreakEscape
       assert_empty(placed.select { |item, _| item['technique_card'] == 'borrowed_authority' }.map { |item, _| item['id'] })
     end
 
-    test 'every role can find Missing updates: the Hacker starts with it, the rest find it loose on the bridge' do
+    test 'every role can find Remote exploit:the Hacker starts with it, the rest find it loose on the bridge' do
       found = placed.select { |item, _| item['id'] == 'card_missing_updates_found' }
       assert_equal [['missing_updates', nil]], found.map { |item, where| [item['technique_card'], where] }
       assert_equal 'technique_card', found.first.first['type']

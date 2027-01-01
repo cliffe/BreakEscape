@@ -1752,7 +1752,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'observations' => "Marcus's flask of good brandy. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' } }]))
                  .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)),
-              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 85 }),
+              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 85 }, { 'survey' => 5 }),
               'bell_laptop', 'Marcus', 'Dr Marcus Bell', 'marcus',
               "Typed into your copy's crew Wi-Fi sign-in page. Try it on his survey laptop.") %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.8, "y": 5.1 },
