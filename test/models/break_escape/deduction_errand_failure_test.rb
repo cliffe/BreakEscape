@@ -55,6 +55,7 @@ module BreakEscape
       'lodge_key_safe' => [from('lodge_phone')], # the desk line
       'lodge_av_laptop' => [from('lodge_booking_sheet'), from('lodge_item_19')],
       'lodge_till' => [from('lodge_cashup_slip')],
+      'lodge_till_screen' => [from('lodge_till_slip', 'lodge_attack_laptop')], # Kwame's password, as the bar PC
       'wrona_tablet' => [from('lodge_item_58')],
       'lodge_oduya_phone' => [from('lodge_catalogue_pc')], # her date post
       'lodge_hargreaves_phone' => [from('lodge_catalogue_pc')], # her date post
