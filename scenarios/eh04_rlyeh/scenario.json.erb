@@ -1896,7 +1896,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
     with one line. hiddenIf and the room_entered twin bring him back after a reload or a walk away mid-watch. %>
 <%
 v_lookout_done = { 'type' => 'hint', 'title' => 'Lookout rail',
-                   'message' => 'Something came up out of the water, looked at the ship and went under. Hamid is back with his lamp. Done. Tell Hamid.' }
+                   'message' => 'Something came up out of the water, looked at the ship and went under. Hamid's lamp is burning again. Done. Tell Hamid.' }
 v_lookout_back = { 'setVisible' => true, 'setGlobal' => { 'karimi_lamp_away' => false, 'karimi_doing_done' => true },
                    'actions' => [v_lookout_done] }
 v_lookout = lambda do |json|
@@ -2308,7 +2308,7 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
      'brooks' => ['her', 'She also asked you to reset the fuse in the engine room.'],
      'bell' => ['him', 'He also asked you to hold it up at the top of the Door steps first.'],
      'ito' => ['him', 'He also asked you to radio the Skerry from the bridge and tell her to stand off.'],
-     'karimi' => ['him', 'He also asked you to keep the lookout at the rail on the open deck while he fetches his lamp.']
+     'karimi' => ['him', 'He also asked you to watch the water from the rail on the open deck while he trims his lamp.']
    }
    v_timers += v_s.map do |s|
      pron, todo = v_ready_todo.fetch(s)
