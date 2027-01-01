@@ -1,0 +1,13 @@
+{
+  "key": "1bff5bc9871e6d053e34966462b1ca5b",
+  "npc": "luis",
+  "text": "Back for more? Sit, sit.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:53Z"
+}

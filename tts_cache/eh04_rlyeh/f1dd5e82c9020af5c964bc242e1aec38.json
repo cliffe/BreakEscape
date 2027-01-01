@@ -1,0 +1,13 @@
+{
+  "key": "f1dd5e82c9020af5c964bc242e1aec38",
+  "npc": "solheim",
+  "text": "Nothing. I'm still on watch.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:14:50Z"
+}

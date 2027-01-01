@@ -1,0 +1,13 @@
+{
+  "key": "bd49988fe033bc0b9f5152a5627cbb40",
+  "npc": "pilar",
+  "text": "The five brought their kit bags over the mud. I locked them in here, and I hold the keys.",
+  "voice": "Vindemiatrix",
+  "style": "A survey ship's bosun minding the brig. Blunt, calm and watchful; a slow, steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:33Z"
+}

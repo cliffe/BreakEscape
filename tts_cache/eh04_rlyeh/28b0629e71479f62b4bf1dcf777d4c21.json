@@ -1,0 +1,13 @@
+{
+  "key": "28b0629e71479f62b4bf1dcf777d4c21",
+  "npc": "solheim",
+  "text": "The old chart, thank you, I am grateful.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:16:24Z"
+}

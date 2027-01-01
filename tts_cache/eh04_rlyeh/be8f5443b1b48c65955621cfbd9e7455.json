@@ -1,0 +1,13 @@
+{
+  "key": "be8f5443b1b48c65955621cfbd9e7455",
+  "npc": "karimi",
+  "text": "Thanks for the bell.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:36:52Z"
+}

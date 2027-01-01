@@ -1,0 +1,13 @@
+{
+  "key": "81b6c95aaa1940ab5b1d9da7d797895f",
+  "npc": "dev",
+  "text": "Dev Raman, second officer. I've got the watch tonight. The captain said you'd be along.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:36:11Z"
+}

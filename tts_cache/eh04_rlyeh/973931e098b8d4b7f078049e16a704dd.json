@@ -1,0 +1,13 @@
+{
+  "key": "973931e098b8d4b7f078049e16a704dd",
+  "npc": "captain",
+  "text": "If you're sure someone's one of them, punch them, then confirm. They'll fight.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:23:07Z"
+}

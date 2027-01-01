@@ -1207,6 +1207,21 @@ export class NpcWorldBubbles {
                 info.set(id, { sprite, line: st.talking.line, picture: st.talking.picture || null, partnerId: st.talking.partnerId, bark: false, faint: !!st.talking.faint });
             }
         }
+        // Phone moments and buzzes (npc-phone-moment.js), needs NPC or not. A bark still wins; the
+        // moment replaces that person's chatter picture. A minigame that leaves the room in view
+        // (roomVisible) does not hide these.
+        for (const m of win().npcPhoneMoment?.bubbles?.() || []) {
+            if (info.get(m.npcId)?.bark) continue;
+            const b = mgr?.getBehavior?.(m.npcId);
+            const sprite = b?.sprite;
+            const at = cands.findIndex(c => c.npcId === m.npcId);
+            if (at >= 0) { cands.splice(at, 1); info.delete(m.npcId); }
+            if (!sprite || !sprite.active || !sprite.visible || isGone(sprite) || !this._onCamera(sprite)) continue;
+            const covered = minigameOpen && !win().MinigameFramework?.currentMinigame?.roomVisible;
+            if (!speechShown({ npcRoom: b.roomId, playerRoom, dark: roomIsDark(b.roomId), minigameOpen: covered })) continue;
+            cands.push({ npcId: m.npcId, distance: this._distance(sprite), held: true });
+            info.set(m.npcId, { sprite, line: null, picture: m.picture, partnerId: null, bark: false, faint: false });
+        }
         const order = pickShown(cands);
         const shown = new Set(order);
         const muteTalk = new Set();
