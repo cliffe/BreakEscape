@@ -14,6 +14,12 @@ module BreakEscape
     SERVER_ONLY = %w[ask_noticed break_in shot_noise lost_fight early_catch].freeze
     DOOR_GLOBALS = %w[s_door_shown s_door_ajar s_door_opening s_door_gaping s_door_full].freeze
 
+    # The Door Steps: the mist its variants lay by level and mark, and the levels at which the light at the Door grows.
+    THIN_MIST = { 'color' => '#9ad8a0', 'alpha' => 0.18, 'rects' => [[3, 6, 10, 3.5]] }.freeze
+    THICK_MIST = { 'color' => '#9ad8a0', 'alpha' => 0.22, 'rects' => [[1, 6, 14, 5]] }.freeze
+    LIGHT_BANDS = [35, 55, 80, 100].freeze
+    MARK_SETS = (0..MARKS.size).flat_map { |n| MARKS.combination(n).to_a }.freeze
+
     def data
       @data ||= JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
     end
@@ -159,7 +165,7 @@ module BreakEscape
         readers = data['rooms'].keys.select { |r| variants(r).any? { |v| door_mark(v['condition']) == m } }
         assert readers.any?, "no lighting variant reads s_door_#{m}"
       end
-      OUTDOOR.each { |r| assert_equal MARKS, variants(r).map { |v| door_mark(v['condition']) }, "room #{r} variants" }
+      (OUTDOOR - ['door_steps']).each { |r| assert_equal MARKS, variants(r).map { |v| door_mark(v['condition']) }, "room #{r} variants" }
       assert_equal %w[gaping opening], variants('captain_cabin').map { |v| door_mark(v['condition']) }
       variants('captain_cabin').each do |v|
         assert v['panels'], 'the cabin variant turns panels on'
@@ -168,11 +174,131 @@ module BreakEscape
       refute variants('run_deck').any?, 'the run deck is left alone'
     end
 
-    test 'variants keep to ambient, fog, panels and flicker' do
+    def door_steps_lighting
+      data.dig('rooms', 'door_steps', 'lighting') || flunk('no Door Steps lighting')
+    end
+
+    # The Door Steps' own condition grammar: `globalVars.s_door_x` and `globalVars.doom_level >= N`, joined by && or ||.
+    def door_holds?(condition, globals)
+      condition.split('||').any? do |all|
+        all.split('&&').all? do |term|
+          name, level = term.strip.match(/\AglobalVars\.(\w+)(?: >= (\d+))?\z/)&.captures
+          flunk('a Door Steps condition this test cannot read') unless name
+          level ? globals.fetch(name) >= level.to_i : globals.fetch(name)
+        end
+      end
+    end
+
+    # The first variant that matches (nil when none does), as the engine picks it.
+    def door_variant(lighting, marks, level)
+      globals = MARKS.to_h { |m| ["s_door_#{m}", marks.include?(m)] }.merge('doom_level' => level)
+      lighting['variants'].find { |v| door_holds?(v['condition'], globals) }
+    end
+
+    # What the player sees: the room's lighting with that variant's keys over it.
+    def door_state(lighting, marks, level)
+      lighting.except('variants').merge((door_variant(lighting, marks, level) || {}).except('condition'))
+    end
+
+    # The tint is the top mark's, as on its glow-less copy; the mist needs both the mark and the level to hold.
+    def assert_door_mist(lighting)
+      tints = MARKS.to_h do |mark|
+        copies = lighting['variants'].select { |v| v['condition'] == "globalVars.s_door_#{mark}" && !v.key?('glow') }
+        assert_equal 1, copies.size, "one glow-less copy for #{mark}"
+        [mark, copies.first.values_at('ambient', 'darkAmbient')]
+      end
+      assert_equal MARKS.size, tints.values.uniq.size, 'each mark has its own tint'
+      assert tints.values.flatten.all?, 'each mark sets both ambients'
+      MARK_SETS.product((0..100).to_a).each do |marks, level|
+        top = MARKS.find { |m| marks.include?(m) }
+        mist = THIN_MIST if %w[gaping opening].include?(top) && level >= 55
+        mist = THICK_MIST if top == 'gaping' && level >= 80
+        want = (top ? tints[top] : lighting.values_at('ambient', 'darkAmbient')) + [mist || lighting['fog']]
+        assert_equal want, door_state(lighting, marks, level).values_at('ambient', 'darkAmbient', 'fog'),
+                     "tint and mist at #{level} with #{marks.join('+')}"
+      end
+    end
+
+    # No light below 35; above it the light follows the level alone, and each band reaches further and shines more.
+    def assert_door_light(lighting)
+      MARK_SETS.product((0...LIGHT_BANDS.first).to_a).each do |marks, level|
+        assert_empty door_state(lighting, marks, level)['glow'], "light at #{level} with #{marks.join('+')}"
+      end
+      reach = power = 0
+      LIGHT_BANDS.each_with_index do |from, i|
+        lit = door_state(lighting, [], from)['glow']
+        refute_empty lit, "no light at #{from}"
+        to = (LIGHT_BANDS[i + 1] || 101) - 1
+        MARK_SETS.product((from..to).to_a).each do |marks, level|
+          assert_equal lit, door_state(lighting, marks, level)['glow'], "light at #{level} with #{marks.join('+')}"
+        end
+        assert lit.any? { |g| g['y'] <= 1 }, "nothing lit at the Door itself at #{from}"
+        lit.each do |g|
+          next unless g['color'] # left out: the engine's default green
+
+          red, green, blue = g['color'].delete('#').scan(/../).map(&:hex)
+          assert green > red && green > blue, "a light at #{from} is not green"
+        end
+        row = lit.map { |g| g['y'] }.max
+        total = lit.sum { |g| g['radius'] * g['intensity'] }
+        assert_operator row, :>, reach, "the light at #{from} reaches no further"
+        assert_operator total, :>, power, "the light at #{from} is no stronger"
+        reach = row
+        power = total
+      end
+    end
+
+    # The variants some level and set of marks really picks.
+    def reachable_variants(lighting)
+      MARK_SETS.product((0..100).to_a).filter_map { |marks, level| door_variant(lighting, marks, level) }.uniq
+               .map { |v| lighting['variants'].index(v) }
+    end
+
+    # Changes a copy of the rendered lighting (never the mission) and expects the check to fail on it.
+    def refute_passes(check, what)
+      copy = door_steps_lighting.deep_dup
+      yield copy
+      refute_equal door_steps_lighting, copy, "#{what}: the copy was not changed"
+      assert_raises(Minitest::Assertion, "#{what} passes") { send(check, copy) }
+    end
+
+    test 'the Door Steps tint and mist follow the top mark and the level' do
+      assert_door_mist(door_steps_lighting)
+      reachable_variants(door_steps_lighting).each do |i|
+        variant = door_steps_lighting['variants'][i]
+        refute_passes(:assert_door_mist, "mist changed in variant #{i}") do |l|
+          l['variants'][i]['fog'] = (variant['fog'] || THIN_MIST).deep_dup.tap { |f| f['alpha'] += 0.01 }
+        end
+        next unless variant['fog']
+
+        refute_passes(:assert_door_mist, "no mist in variant #{i}") { |l| l['variants'][i].delete('fog') }
+        refute_passes(:assert_door_mist, "|| in variant #{i}") { |l| l['variants'][i]['condition'] = variant['condition'].sub('&&', '||') }
+      end
+    end
+
+    test 'the great Door shows no light below 35, then more at each band' do
+      lighting = door_steps_lighting
+      assert_equal [], lighting['glow'], "the room's own glow list"
+      assert_door_light(lighting)
+      lit = reachable_variants(lighting).select { |i| lighting['variants'][i]['glow'] }
+      lit.each do |i|
+        refute_passes(:assert_door_light, "a light missing from variant #{i}") { |l| l['variants'][i]['glow'] = l['variants'][i]['glow'].drop(1) }
+        refute_passes(:assert_door_light, "no light in variant #{i}") { |l| l['variants'][i].delete('glow') }
+      end
+      LIGHT_BANDS.each do |from|
+        i = lighting['variants'].index { |v| v['condition'] == "globalVars.doom_level >= #{from}" } || flunk("no plain #{from} variant")
+        refute_passes(:assert_door_light, "band #{from} a level early") { |l| l['variants'][i]['condition'] = "globalVars.doom_level >= #{from - 1}" }
+      end
+      refute_passes(:assert_door_light, 'a light while the Door is shut') { |l| l['glow'] = [lighting['variants'][lit.first]['glow'].first] }
+    end
+
+    test 'variants keep to ambient, fog, panels, flicker and the Door light' do
       data['rooms'].each_key do |r|
         variants(r).each do |v|
-          extra = v.keys - %w[condition ambient darkAmbient fog panels flicker]
+          extra = v.keys - %w[condition ambient darkAmbient fog panels flicker glow]
           assert_empty extra, "room #{r} variant sets other keys"
+          assert r == 'door_steps' || !v.key?('glow'), "room #{r} variant sets glows"
+          assert_operator Array(v['glow']).size, :<=, 32, "room #{r} variant has too many glows"
         end
       end
     end

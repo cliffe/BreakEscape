@@ -107,6 +107,10 @@ def helpdesk_desk_errors(json_data, desks, accounts, err)
     if desk.key?('maxTries') && !(desk['maxTries'].is_a?(Integer) && desk['maxTries'].between?(1, 9))
       err.call("#{at}: maxTries must be a whole number from 1 to 9.")
     end
+    range = hm::MIN_STOP_SECONDS..hm::DESK_STOP_SECONDS
+    if desk.key?('stopSeconds') && !(desk['stopSeconds'].is_a?(Integer) && range.cover?(desk['stopSeconds']))
+      err.call("#{at}: stopSeconds must be a whole number from #{range.min} to #{range.max}.")
+    end
     helpdesk_question_errors(at, desk, err)
     helpdesk_on_fail_global_errors(json_data, at, desk, err)
     helpdesk_last_try_warning_errors(at, desk, err)

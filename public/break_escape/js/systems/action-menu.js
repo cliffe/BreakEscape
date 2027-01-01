@@ -14,6 +14,11 @@
  *     player carries an RFID cloner — "Copy it with the card copier" (the cloner's own
  *     name, as the inventory shows it; clone in place,
  *     the card stays) or "Take it" (the normal pickup).
+ *   - Built-in: an object with a fitting place beside it (a lead whose
+ *     affordance.busyBlocksFitting.of names it, with requiresItem, in the player's room)
+ *     offers "Use the PC" (or "Use the <its name>") with "Fit the <item>" while the player holds what the
+ *     lead takes, or "Take the <item> back" while a device of ours is fitted there. Both run
+ *     the lead's own normal interaction, so its confirm, refusals and records are unchanged.
  *   - Break and mend (NPC_NEEDS_SYSTEM 5.13): an object whose affordance has a `breakable`
  *     block offers its `spoil` entry while it works and, if `mend.by` includes "player", its
  *     `mend` entry while it is spoiled. Labels, result lines and the missing-item reason come
@@ -60,6 +65,57 @@ export function clonerLabel() {
         return window.clonerNameInSentence(items);
     }
     return 'card copier';
+}
+
+/** An item name inside a sentence, capitalised as clonerNameInSentence has it. A name that starts
+ *  with an owner ("Mira's keyboard lead") keeps its capital and takes no article. */
+function inSentence(name) {
+    if (/^\S+['’]s\s/.test(name)) return name;
+    return `the ${/^[A-Z][a-z]/.test(name) ? name[0].toLowerCase() + name.slice(1) : name}`;
+}
+
+/** The objects of the player's room, or none when `sprite` is not one of them. */
+function roomMates(sprite) {
+    const objects = Object.values((typeof window !== 'undefined' && window.rooms?.[window.currentPlayerRoom]?.objects) || {});
+    return objects.includes(sprite) ? objects : [];
+}
+
+/** True when a lead is there to be used: not removed, hidden or still waiting for its reveal. */
+function isShown(lead) {
+    if (!lead || lead.active === false || lead.visible === false) return false;
+    const g = lead.scenarioData?.revealOnGlobal || lead.revealOnGlobal;
+    return !g || window.gameState?.globalVariables?.[g] === true;
+}
+
+/**
+ * The menu entry for a fitting place beside this object, or null. A fitted device (take it back)
+ * comes before an item in the bag (fit it). Selecting it runs the lead's own interaction.
+ */
+function fittingAction(sprite, data) {
+    // A plant point itself keeps its own tap
+    if (!data.id || data.requiresItem || data.affordance?.busyBlocksFitting?.of) return null;
+    const leads = roomMates(sprite).filter(o => o !== sprite && o?.scenarioData?.requiresItem
+        && o.scenarioData.affordance?.busyBlocksFitting?.of === data.id && isShown(o));
+    for (const lead of leads) {
+        const leadId = lead.scenarioData.id || lead.objectId;
+        const itemId = window.takeBack?.fittedItemFor?.(leadId);
+        if (!itemId) continue;
+        const name = text(window.takeBack.names?.get(itemId)) || itemName(itemId);
+        return { label: `Take ${inSentence(name)} back`, icon: takeIcon(), onSelect: () => runDefaultInteraction(lead) };
+    }
+    for (const lead of leads) {
+        const req = lead.scenarioData.requiresItem;
+        const wanted = Array.isArray(req) ? req : [req];
+        const held = (window.inventory?.items || []).find(it => {
+            const d = it?.scenarioData;
+            return !!d && (wanted.includes(d.type) || wanted.includes(d.id) || wanted.includes(d.name));
+        });
+        if (!held) continue;
+        const d = held.scenarioData;
+        const name = text(d.name) || itemName(d.id || d.type);
+        return { label: `Fit ${inSentence(name)}`, onSelect: () => runDefaultInteraction(lead) };
+    }
+    return null;
 }
 
 /** True when this sprite is an inventory copy, not a world object. */
@@ -166,6 +222,17 @@ export function objectActions(sprite) {
             icon: takeIcon(),
             onSelect: () => { try { window.dispensers.use(sprite); } catch (e) { console.error('[ActionMenu] dispense failed:', e); } }
         });
+    }
+
+    // Built-in: a fitting place beside this object (a keylogger lead behind a PC)
+    const fitting = isCarried(sprite) ? null : fittingAction(sprite, data);
+    if (fitting) {
+        if (!hasNormal) {
+            const isPc = data.type === 'pc' || data.lockType === 'login';
+            actions.unshift({ label: isPc ? 'Use the PC' : (text(data.name) ? `Use ${inSentence(text(data.name))}` : 'Use it'), onSelect: () => runDefaultInteraction(sprite) });
+            hasNormal = true;
+        }
+        actions.push(fitting);
     }
 
     // Break and mend: the spoil or mend entry, plus the object's normal interaction beside it

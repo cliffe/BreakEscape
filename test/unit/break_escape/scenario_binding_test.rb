@@ -82,5 +82,75 @@ module BreakEscape
       second = JSON.parse(ScenarioBinding.render('{ "pin": <%= json(random_pin) %> }'))['pin']
       assert_equal first, second
     end
+
+    # unused_in_mission: a dealt code that is no other number in the mission's text.
+    def drawing(text, values)
+      left = values.dup
+      b = ScenarioBinding.new({})
+      b.reading(text, 'test_mission')
+      b.define_singleton_method(:next_value) { left.size > 1 ? left.shift : left.first }
+      b
+    end
+
+    def test_unused_in_mission_draws_again_while_the_value_is_in_the_text
+      b = drawing('"delay": 1234, "colour": "#ab5678", "ms": "9012ms"', %w[1234 5678 9012 3456])
+      assert_equal '3456', b.unused_in_mission { b.next_value }
+    end
+
+    def test_unused_in_mission_ignores_part_of_a_longer_number
+      b = drawing('"at": 912345', %w[1234 9999])
+      assert_equal '1234', b.unused_in_mission { b.next_value }
+    end
+
+    def test_unused_in_mission_works_from_a_rendered_template
+      text = '<% n = (1..3).map { |i| i * 11 }; v = unused_in_mission { n.shift } %>{ "a": 11, "b": "22", "code": <%= v %> }'
+      assert_equal 33, JSON.parse(ScenarioBinding.render(text))['code']
+    end
+
+    def test_unused_in_mission_stops_at_its_limit
+      assert_equal ScenarioBinding::UNUSED_DRAWS, count_draws('1') { '1' }
+    end
+
+    def test_unused_in_mission_gives_up_safely_and_never_logs_the_value
+      logged = StringIO.new
+      old = Rails.logger
+      Rails.logger = Logger.new(logged)
+      b = drawing('7777', %w[7777])
+      assert_equal '7777', b.unused_in_mission { b.next_value }
+      assert_includes logged.string, 'test_mission'
+      assert_equal 1, logged.string.lines.size
+      assert_not_includes logged.string, '7777'
+    ensure
+      Rails.logger = old
+    end
+
+    def count_draws(text, &block)
+      b = drawing(text, ['x'])
+      draws = 0
+      old = Rails.logger
+      Rails.logger = Logger.new(IO::NULL)
+      b.unused_in_mission do
+        draws += 1
+        block.call
+      end
+      draws
+    ensure
+      Rails.logger = old
+    end
+
+    def test_unused_in_mission_without_a_template_draws_once
+      draws = 0
+      assert_equal 1234, ScenarioBinding.new({}).unused_in_mission { draws += 1; 1234 }
+      assert_equal 1, draws
+    end
+
+    # A template that never calls it renders byte for byte as plain ERB over the same binding.
+    def test_a_template_that_does_not_call_it_is_unchanged
+      text = %({ "pin": <%= json(random_pin) %>, "n": <%= rand(10**9) %>, "flags": <%= flags_for_vm('a', ['f']) %> }\n)
+      srand(99)
+      plain = ERB.new(text).result(ScenarioBinding.new({}).get_binding)
+      srand(99)
+      assert_equal plain, ScenarioBinding.render(text, {}, 'test_mission')
+    end
   end
 end

@@ -22,6 +22,10 @@ const countChoices = (node) => {
 // the player walks out there (room_entered:foredeck), so nobody reopens a hub through them. Their choices only leave.
 const foredeck = (who) => who === 'kit' ? [] : ['won_speech', 'helped_bow', ...(who === 'beatrix' ? ['twist'] : [])];
 
+// Allowed by name: the yes or no to a favour, asked straight after the person explains it. Hub holds the same answers
+// for a chat that was closed on the question.
+const favour = (who) => who === 'kit' ? [] : ['doing_choice'];
+
 // One knot of the ink source, without comment lines. The failure messages never quote it.
 const knotSource = (source, name) => source.split(/^(?=\s*===)/m)
     .find((block) => new RegExp(`^\\s*===\\s*${name}\\b`).test(block))
@@ -35,7 +39,7 @@ for (const who of ['dev', 'joan', 'conor', 'luis', 'beatrix', 'kit']) {
         const knots = story.root[story.root.length - 1];
         const owners = Object.keys(knots).filter((name) => countChoices(knots[name]) > 0);
         assert.ok(owners.includes('hub'), 'hub holds choices');
-        const allowed = ['hub', 'start', ...foredeck(who)];
+        const allowed = ['hub', 'start', ...favour(who), ...foredeck(who)];
         assert.deepEqual(owners.filter((name) => !allowed.includes(name)), []);
     });
 

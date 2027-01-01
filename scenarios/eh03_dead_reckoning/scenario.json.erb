@@ -19,17 +19,20 @@ v_beatrix_login = v_word.call
 # scanner_pc: the desk sticker and the captain's comms sheet.
 v_scanner_login = v_word.call
 # dev_phone PIN: his certificate date, day and month (DDMM), on the crew list in the key cabinet.
-v_dev_pin       = format('%02d%02d', 1 + v_rng.rand(28), 1 + v_rng.rand(12))
+# unused_in_mission draws again if the code is also some other number in this file.
+v_dev_pin       = unused_in_mission { format('%02d%02d', 1 + v_rng.rand(28), 1 + v_rng.rand(12)) }
 v_cabinet_pins  = v_pins.call  # key_cabinet, cabinet_key (Kit)
 v_toolbox_pins  = v_pins.call  # conor_toolbox, conor_toolbox_key (hook board)
 # Clue slice 3 (relics): the captain's display case (its key in the key cabinet; pickable) and the radio spares
 # locker (PIN, written only on the autopilot PC's maintenance page, which the browser gets once that PC is opened).
 v_case_pins     = v_pins.call  # display_case, display_case_key (key cabinet)
-v_spares_pin    = v_digits.call(4) # spares_locker
+# Never ends in 0: round timings worked out while rendering are not in the text to be found.
+v_plain_pin     = -> { unused_in_mission { v_digits.call(3) + (1 + v_rng.rand(9)).to_s } }
+v_spares_pin    = v_plain_pin.call # spares_locker
 # Slice 5: Beatrix's camera bag, a year (19 and two other different digits), so dusting leaves two orders. Written nowhere.
-v_bag_pin       = "19#{([0, 2, 3, 4, 5, 6, 7, 8].sample(2, random: v_rng)).join}" # beatrix_camera_bag
+v_bag_pin       = unused_in_mission { "19#{([0, 2, 3, 4, 5, 6, 7, 8].sample(2, random: v_rng)).join}" } # beatrix_camera_bag
 # Slice 5: Luis's cash tin. Written only in one of the galley tablet's notes, which the server serves after a session there.
-v_tin_pin       = v_digits.call(4) # luis_cash_tin
+v_tin_pin       = v_plain_pin.call # luis_cash_tin
 # Slice 5: the galley tablet's sign-in (Luis's galley account; its sticky note is served only at the tablet's keyboard)
 # and the account on Joan's laptop (written nowhere: only the missing-updates technique opens it).
 v_galley_login  = v_word.call
@@ -125,7 +128,7 @@ v_fav_plain = {
              { 'type' => 'hint', 'title' => 'Engine room', 'message' => 'The lights dip. The engine keeps its steady beat.' }],
   'conor' => [{ 'type' => 'lighting_dip', 'level' => 0.6, 'ms' => 800 },
               { 'type' => 'hint', 'title' => 'Radio room', 'message' => 'The lights flicker. The radio stays on sixteen.' }],
-  'luis' => [{ 'type' => 'hint', 'title' => 'Mess', 'message' => 'The stern light is still burning. Nothing looks in at the window.' }],
+  'luis' => [{ 'type' => 'hint', 'title' => 'Mess', 'message' => 'The stern light is still burning. The window stays dark.' }],
   'beatrix' => [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 1500 },
                 { 'type' => 'hint', 'title' => 'Kit', 'message' => 'Lights dipped. No boat out there, though.' }]
 }
@@ -896,6 +899,7 @@ v_case = {
       # Off Course: the defaults build a sentence from the label, which reads badly here.
       'askCostLine' => 'Each question pushes us a little further off course.',
       'stayedNoProof' => 'You had no proof on <name>, so we stay off course.',
+      'lastMistakeEnds' => 'ends the voyage',
       'logPickFound' => 'Where <name> was: <found>.',
       'askNoOpener' => "Find something of <name>'s first: look at their things, or search their cabin.",
       'askHeardOnly' => "You've only heard talk about <name>. Find something of <name>'s first: look at their things, or search their cabin.",
@@ -1103,7 +1107,7 @@ v_objs = {
                   'observations' => "The spare master card. #{v_sleeve}" },
                 { 'type' => 'notes', 'id' => 'crew_list', 'name' => 'Crew list', 'takeable' => false, 'readable' => true,
                   'noticeStyle' => 'paper', 'text' => v_crew_list, 'observations' => 'The crew list, with certificate dates.' },
-                v_key.call('display_case_key', 'Display case key', v_case_pins, "A small brass key with a tag: Captain's display case."),
+                v_key.call('display_case_key', 'Glass case key', v_case_pins, "A small brass key with a tag: Captain's glass case."),
                 # Kits: finds (plan 2). The copier sets s_has_copier when picked up, so Kit's copy choice shows for any role.
                 # Favours (FB3): the prints kit find went; Conor gives one after his hand-in.
                 { 'type' => 'rfid_cloner', 'id' => 's_found_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
@@ -1116,7 +1120,8 @@ v_objs = {
     # Relics: an open bookcase, and a display case with a key lock (its key in the key cabinet; a pick set opens it too).
     v_box.call('safe', 'captain_bookcase', "Captain's bookcase", 'bookcase', 5.4, 5.0, "The captain's bookcase. It has no lock.",
                [v_relic.call('relic_village', 'Map of the drowned villages', 'A folded map of a coast, with villages the sea has taken marked in red.')]),
-    v_box.call('safe', 'display_case', 'Display case', 'hce_display_case1', 3.4, 5.6, 'A glass display case with a small key lock.',
+    # Named without "display": a container whose name holds a computer word opens as a PC desktop.
+    v_box.call('safe', 'display_case', 'Glass case', 'hce_display_case1', 3.4, 5.6, 'A glass case with a small key lock.',
                [v_relic.call('relic_bell', 'Bell from a drowned chapel', 'A small green bell. A label says it came up from a drowned chapel.'),
                 v_relic.call('relic_bottle_ship', 'Ship in a bottle', 'A tiny three-master in a bottle, rigging and all.')],
                v_key_lock.call('display_case_key', v_case_pins).merge('pickable' => true))
@@ -1219,6 +1224,7 @@ v_objs = {
                                             'value' => 'Your keylogger is on the lead, out of sight. Tap the lead again to take it back.' }],
                 'requiresItem' => 'keylogger', 'consumesItem' => true,
                 'takeBack' => { 'clearGlobal' => 's_mess_pc_bugged' },
+                'affordance' => { 'busyBlocksFitting' => { 'of' => 'mess_pc' } },
                 'requiresItemHint' => 'Just the keyboard lead.',
                 'requiresItemCondition' => 'globalVars.s_mess_pc_bugged !== true',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',

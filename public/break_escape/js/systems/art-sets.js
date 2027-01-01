@@ -928,6 +928,22 @@ export const ART_SETS = {
             image('room_eh04g_door_steps', 'art_holding/eh04e/rooms/room_eh04g_door_steps.png'),
         ],
     },
+    // eh04 door_steps with the Door that moves (tools/rlyeh_door_states.py); the set above stays for the art gallery
+    eh04m_door_steps: {
+        note: 'eh04 steps to the great door, moving leaves and steps collision; used by scenarios/eh04_rlyeh',
+        files: [
+            tilemapTiledJSON('room_eh04m_door_steps', 'rooms/room_eh04m_door_steps.json'),
+            image('room_eh04m_door_steps', 'art_holding/eh04e/rooms/room_eh04m_door_steps.png'),
+            image('rlyeh_door_left_shut', 'objects/rlyeh_door_left_shut.png'),
+            image('rlyeh_door_left_ajar', 'objects/rlyeh_door_left_ajar.png'),
+            image('rlyeh_door_left_opening', 'objects/rlyeh_door_left_opening.png'),
+            image('rlyeh_door_left_gaping', 'objects/rlyeh_door_left_gaping.png'),
+            image('rlyeh_door_right_shut', 'objects/rlyeh_door_right_shut.png'),
+            image('rlyeh_door_right_ajar', 'objects/rlyeh_door_right_ajar.png'),
+            image('rlyeh_door_right_opening', 'objects/rlyeh_door_right_opening.png'),
+            image('rlyeh_door_right_gaping', 'objects/rlyeh_door_right_gaping.png'),
+        ],
+    },
     eh04_square: {
         note: 'eh04 square (outdoor); gallery scenarios/test_art_rlyeh',
         sprites: [],
@@ -943,6 +959,26 @@ export const ART_SETS = {
             image('eh04a_shack', 'art_holding/eh04/objects/eh04a_shack.png'),
             image('eh04a_washing', 'art_holding/eh04/objects/eh04a_washing.png'),
             image('room_eh04j_square', 'art_holding/eh04j/room_eh04j_square.png'),
+        ],
+    },
+    // eh04 square with the camp painted into the sheet; the set above stays for the art gallery. The object pictures
+    // are still loaded, as the square's scenario objects may name them.
+    eh04m_square: {
+        note: 'eh04 square with the painted camp and pool; used by scenarios/eh04_rlyeh',
+        sprites: [],
+        files: [
+            tilemapTiledJSON('room_eh04m_square', 'rooms/room_eh04m_square.json'),
+            image('eh03a_captain_bucket', 'art_holding/eh03a/objects/eh03a_captain_bucket.png'),
+            image('eh03a_captain_seaboots', 'art_holding/eh03a/objects/eh03a_captain_seaboots.png'),
+            image('eh04a_camptable', 'art_holding/eh04/objects/eh04a_camptable.png'),
+            image('eh04a_comms', 'art_holding/eh04/objects/eh04a_comms.png'),
+            image('eh04a_crates', 'art_holding/eh04/objects/eh04a_crates.png'),
+            image('eh04a_labhut', 'art_holding/eh04/objects/eh04a_labhut.png'),
+            image('eh04a_lantern', 'art_holding/eh04/objects/eh04a_lantern.png'),
+            image('eh04a_shack', 'art_holding/eh04/objects/eh04a_shack.png'),
+            image('eh04a_washing', 'art_holding/eh04/objects/eh04a_washing.png'),
+            image('eh04_key_box', 'art_holding/eh04/objects/eh04_key_box.png'),   // hut_key_box, on the wall by the hut
+            image('room_eh04m_square', 'art_holding/eh04m/room_eh04m_square.png'),
         ],
     },
     eh04_lab_hut: {

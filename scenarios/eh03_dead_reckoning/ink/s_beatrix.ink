@@ -210,7 +210,7 @@ Beatrix Lund: Hello, dear. Beatrix Lund. I'm the only passenger, so everyone's v
     Beatrix Lund: You posted my little map, dear! Now everyone who matters knows where we'll be at high water.
     Beatrix Lund: Their boats are already out, dear. Isn't it exciting?
 - else:
-    Beatrix Lund: You didn't post my map, dear. Never mind. It comes up tonight all the same.
+    Beatrix Lund: You didn't post my map, dear. Never mind. What's down there comes up tonight anyway.
     Beatrix Lund: Isn't it exciting, dear?
 }
 ~ beatrix_found_seen = true
@@ -266,7 +266,7 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 - (answers)
 + [I'll post it for you. #kind:say] -> beatrix_yes
 + [I'd rather not post where the ship is. #kind:say] -> beatrix_no
-+ {not pq_beatrix_ready and not beatrix_fought()} [Where should I look for it?]
++ {not pq_beatrix_ready and not beatrix_fought() and not beatrix_where} [Where should I look for it?]
     -> beatrix_where ->
     -> answers
 
@@ -275,7 +275,7 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 {
 - pq_beatrix_wants == "key_bells": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
 - pq_beatrix_wants == "key_towns": Beatrix Lund: Try the captain's cabin. That's where I last saw it.
-- pq_beatrix_wants == "int_diving": Beatrix Lund: Look out on the deck. That's where I last saw it.
+- pq_beatrix_wants == "int_diving": Beatrix Lund: Look on the open deck. That's where I last saw it.
 - pq_beatrix_wants == "int_finds": Beatrix Lund: Try the radio room. That's where I last saw it.
 - pq_beatrix_wants == "int_songs": Beatrix Lund: Try the mess. That's where I last saw it.
 - pq_beatrix_wants == "int_bottles": Beatrix Lund: Try the captain's cabin. That's where I last saw it.

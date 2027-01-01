@@ -232,13 +232,13 @@
     },
     {
       "id": "weak_bell_laptop_remote_old_remote",
-      "label": "Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium<br/>fixed if lap_bell_laptop_shut",
+      "label": "Survey laptop<br/>Remote desktop :5900<br/>unpatched / medium",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "weak_bridge_pc_remote_shared_login",
-      "label": "Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium<br/>fixed if lap_bridge_pc_shut",
+      "label": "Bridge PC<br/>Remote desktop :3389<br/>weak_auth / medium",
       "kind": "lock",
       "optional": false
     },
@@ -340,7 +340,7 @@
     },
     {
       "id": "tech_default_logins",
-      "label": "Default logins",
+      "label": "Default account sign-in",
       "kind": "key",
       "optional": false
     },
@@ -352,7 +352,7 @@
     },
     {
       "id": "tech_shared_accounts",
-      "label": "Shared accounts",
+      "label": "Shared-account sign-in",
       "kind": "key",
       "optional": false
     },
@@ -364,7 +364,7 @@
     },
     {
       "id": "tech_missing_updates",
-      "label": "Missing updates",
+      "label": "Remote exploit",
       "kind": "key",
       "optional": false
     },
@@ -394,7 +394,7 @@
     },
     {
       "id": "tech_borrowed_authority",
-      "label": "Borrowed authority",
+      "label": "Authority impersonation",
       "kind": "key",
       "optional": false
     },
