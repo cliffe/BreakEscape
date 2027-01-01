@@ -52,7 +52,7 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Does**: ring somebody in the building from the phone and talk them round in a short chat that uses what the player found online. The person is seen stopping, answering and hanging up. Text messages to the same person work the same way. Teaches that a caller who knows a few public facts sounds like they belong.
 - **Use / skip**: suits the Con Artist. Give each person who can be called a spot where the player sees them and they can't see the player. Somebody who is knocked out or gone gives no answer.
 - **Rules**: approved with all its features (1 Jan, evening). Quick, human, not a long conversation. A call never reveals more than a chat with that person would. It gives notes and codes, not facts that count for the case. A failed call never closes anything. Who falls for it is fixed and says nothing about guilt. Any role can call (1 Jan). The player can't ring somebody who can see them.
-- **Set**: a phone contact with `inRoom` (the room NPC's id) and `call: { "knot": ... }`, placed in a room's `npcs` (a top-level one never loads); `when` on the call entry. Research-gated lines are a pair of `+` choices on the fact's global, the locked one tagged `#needs:` and `#needs_reason:`. Replies in the contact's `home` knot work as messages. README, "Calling people in the building"; example `test_phone_suspect` (on the branch).
+- **Set**: a phone contact with `inRoom` (the room NPC's id) and `call: { "knot": ... }`, placed in a room's `npcs` (a top-level one never loads); `when` on the call entry. Research-gated lines are a pair of `+` choices on the fact's global, the locked one tagged `#needs:` and `#needs_reason:`. Replies in the contact's `home` knot work as messages. README, "Calling people in the building"; example `test_phone_suspect` (on the branch). In the call knot use `+`, never `*`, so that ringing back offers everything again. One contact per person, each with its own `call` entry.
 - **Status**: built, landing (#1474), not on main yet.
 
 ### T4 People reading email
@@ -79,7 +79,7 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Status**: on main.
 
 ### O2 Posts and pages that hide
-- **Does**: a post, block, page or profile disappears once something has happened (for example, a person who notices they're being researched makes their profile private). Facts already noted and tasks already ticked stay. Replies to a hidden post go too, and it stays hidden after a reload. Teaches that what is online can be taken down, so note what matters when you see it.
+- **Does**: a post, block, page or profile disappears once something has happened (for example, a person who notices they're being researched makes their profile private). Facts already noted and tasks already ticked stay. Replies to a hidden post go too, and it stays hidden after a reload. If a whole profile is hidden, replies to its posts can still show, so put `hideIf` on those posts as well. Teaches that what is online can be taken down, so note what matters when you see it.
 - **Use / skip**: to show a person reacting. Never to close a route: their clues must have other routes, and the opening clue must never be hidden before the player has it.
 - **Rules**: a disappearing post goes for the same stated reason in every game and leaves each person at least one post, so that it never hints at guilt (1 Jan).
 - **Set**: `hideIf` (a global name, or a list that must all be true) on OSINT blocks, pages, profiles and single feed posts. Emails have no `hideIf`. README, OSINT.
@@ -96,14 +96,14 @@ A setting that is only on a branch says so. Check `scripts/scenario-schema.json`
 - **Does**: each person reacts to a miss in their own fixed way (ignores it, asks, rings to check, questions it, reports it), and a sign-in page built for one person doesn't work on somebody else.
 - **Use / skip**: every mission with phishing. A reported email is the defence the lesson is about.
 - **Rules**: a miss never closes phishing on that person (31 Dec). Anybody who is rushed or careful has at least one clue to it that the player can find before sending, such as a board post; without one, failing is the only way to learn it (1 Jan).
-- **Set**: page for one person: #1433. Miss habits: `onMiss` (`habit`, `line`, `setGlobal`) on a phish target (#1449). Busy and careful people: `rushed`, `gates` under urgency (#1452).
+- **Set**: page for one person: #1433. Miss habits: `replies.onMiss` (`habit`, `line`, `setGlobal`) on a phish target (#1449). Busy or careful people: `urgency.rushed` or `urgency.gates`, never both on one person, with `urgency.clue`, a writer's note of where the player can find it out (the validator warns without one) (#1452). Example `test_se_reactions`.
 - **Status**: miss habits on main (#1449); busy and careful people landing (#1452), not on main yet.
 
 ### S3 A page that nearly works
 - **Does**: a fake sign-in page that is close but not good enough: the person gets as far as the password box and backs out, with a reply that says so.
 - **Use / skip**: tells the player they're close, so they improve the page instead of giving up.
-- **Set**: `nearThreshold` on a phish target, under each page's `linkThreshold`. Branch `se1/near-page`.
-- **Status**: built, landing (branch `se1/near-page`, waits on S2's PR).
+- **Set**: `nearThreshold` on a phish target, under each page's `linkThreshold`, and `replies.missWeakPage`, the person's line for it. README, "nearThreshold".
+- **Status**: on main (#1450).
 
 ### S4 Attachments that take over a computer
 - **Does**: a phishing email with an attachment, judged good by the server, takes over that person's computer: it shows compromised on the network map and the player can open it.
