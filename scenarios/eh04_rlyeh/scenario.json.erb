@@ -1319,7 +1319,10 @@ v_objs = {
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],
                v_key_lock.call('captain_key', v_lifejacket_pins)),
-    v_box.call('safe', 'deck_display', 'Display box', 'hce_display_case1', 2.4, 1.6,'A glass-topped display box.',
+    # FL6 B: named "Glass case", not "Display box": the container opens as a computer desktop when its name, type or
+    # sprite name holds a word such as "display" (utils/computer-keywords.js); the sprite name is not read here, the
+    # object's name is (rooms.js applyScenarioProperties).
+    v_box.call('safe', 'deck_display', 'Glass case', 'hce_display_case1', 2.4, 1.6,'A glass-topped case for old finds.',
                [v_relic.call('relic_helmet', 'Diving helmet', 'An old brass diving helmet, heavier than it looks.')]),
     # CR6A: Hamid's sea chest, beside his post, below the deck's door-to-door lane (y 2-3.5), between the winch and the
     # bollard and well east of the gangway door. No item supplies its key: picks only.
