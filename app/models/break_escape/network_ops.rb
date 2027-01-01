@@ -453,7 +453,7 @@ module BreakEscape
       return nil unless technique_finding_used?(found[:finding_id])
 
       record = found[:local] ? ops_local_record(found[:host_id]) : NetworkModel.hosts_on_all(scenario_data).find { |rec| rec[:id] == found[:host_id] }
-      record && ops_grant_of(found[:entry], record)&.fetch(:kind)
+      record && ops_grant_of(found[:entry], record, local: found[:local])&.fetch(:kind)
     end
 
     def ops_used_with
@@ -795,7 +795,7 @@ module BreakEscape
       return refuse.call(:forbidden, 'not_responding') if ops_host_off?(record)
 
       entry = found[:entry]
-      grant = ops_grant_of(entry, record)
+      grant = ops_grant_of(entry, record, local: found[:local])
       # H7b L1: a session granted at a local finding keeps the route of the session held there
       route = ops_grant_route(found, foothold_id)
       repeat = ops_technique_repeat(grant, route, finding_id, record[:id])
@@ -840,8 +840,9 @@ module BreakEscape
 
     # The grant a weakness carries, or nil when it has none that can be given: a record (the use is
     # written down and nothing is opened, for a machine with no accounts), a session on a host with
-    # a sign-in for an account the scenario holds, or a credential the registry names.
-    def ops_grant_of(entry, record)
+    # a sign-in for an account the scenario holds, or a credential the registry names. At a local
+    # finding (`local`) the account named must be that PC's own account-only administrator.
+    def ops_grant_of(entry, record, local: false)
       grants = entry['grants']
       return nil unless grants.is_a?(Hash)
       return { kind: 'record' } if grants['record'] == true
@@ -853,13 +854,27 @@ module BreakEscape
         return nil unless record[:kind] == 'pc' && npc && %w[user admin].include?(level)
         # The PC must admit the account as its own sign-in would (kind first, then the access list).
         return nil unless CredentialModel.pc_admits_account?(record[:object], npc)
+        return nil if local && !ops_local_admin?(npc, record)
 
         return { kind: 'session', npc: npc, access: level }
       end
       cred = grants['credential']
       return nil unless cred.is_a?(String) && CredentialModel.registry(scenario_data)[cred].is_a?(Hash)
 
+      if local
+        account = CredentialModel.registry(scenario_data)[cred]['account']
+        return nil unless ops_local_admin?(account_npcs.find { |n| n['id'].to_s == account.to_s }, record)
+      end
+
       { kind: 'credential', id: cred }
+    end
+
+    # The only account a local way up may end in: account-only (no person behind it), an
+    # administrator at this PC, and naming this PC in its localTo. The validator asks the same of
+    # the author.
+    def ops_local_admin?(npc, record)
+      AccessIdentities.account_only?(npc) && account_admin_at?(npc, record[:object]) &&
+        Array(npc['creds']['localTo']).include?(record[:id])
     end
 
     # Why a card does not fit a finding's service: wrong_class, wrong_family, wrong_product,
@@ -1079,6 +1094,8 @@ module BreakEscape
     # unconfirmed, a settings-file mistake (foundBy config) confirmed and used at once, so the keyring
     # serves its password. A wrong look, or a look at a clean PC, answers exactly as a clean PC does.
     def look_round!(pc_id, vias, hint: nil)
+      # a mission with no local service has no looking round: nothing is written
+      return ops_not_found unless ops_local_mission?
       return ops_not_found unless pc_id.is_a?(String) && ops_local_session_live?(pc_id)
 
       changed = false
@@ -1135,13 +1152,15 @@ module BreakEscape
       ops_need_session(pc_id, 'user')['met'] == true
     end
 
-    # The host record of a sign-in PC with a local service, or nil.
-    def ops_local_record(pc_id)
-      info = pc_id.is_a?(String) ? find_login_pc(pc_id) : nil
-      pc = info && info[:object]
-      return nil unless pc && pc['id'].to_s == pc_id && NetworkModel.local_services_of(pc).any?
+    # Whether this mission has looking round at all.
+    def ops_local_mission?
+      NetworkModel.local_hosts(scenario_data).any?
+    end
 
-      { id: pc_id, kind: 'pc', object: pc, network: object_network(pc), services: NetworkModel.services_of(pc) }
+    # The host record of a sign-in PC with a local service, or nil. local_hosts is the one source, so a
+    # PC inside a container (which nothing else could confirm or use a finding on) is simply clean.
+    def ops_local_record(pc_id)
+      NetworkModel.local_hosts(scenario_data).find { |rec| rec[:id] == pc_id }
     end
 
     # The shape of a local weakness (its family, or `settings` for a settings-file mistake), or nil when
@@ -1179,11 +1198,16 @@ module BreakEscape
     # What a session answer at a PC gains: `look`, `looked` and `localFindings`, each only when it has
     # something. A PC with no local service gains `looked` alone, and only once a look was made there.
     def ops_local_session_fields(pc_id)
+      return {} unless ops_local_mission?
+
       pc_id = pc_id.to_s
       out = {}
       record = ops_local_record(pc_id)
       if record
-        look = NetworkModel.local_findings_of(pc_id, record).filter_map { |found| ops_look_entry(found[:entry]) }
+        globals = frustration_globals
+        look = NetworkModel.local_findings_of(pc_id, record).filter_map do |found|
+          ops_look_entry(found[:entry]) unless ops_fixed?(found[:entry], globals)
+        end
         out['look'] = look if look.any?
       end
       looked = ops_looked(pc_id)

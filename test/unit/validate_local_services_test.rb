@@ -84,6 +84,15 @@ class ValidateLocalServicesTest < ActiveSupport::TestCase
     end
   end
 
+  test 'a PC inside a container takes no local service' do
+    assert_issue('a PC inside a container takes no `local` service') do |s|
+      desk = pc(s)
+      objects = s['rooms']['front_office']['objects']
+      objects.delete(desk)
+      objects << { 'id' => 'desk_drawer', 'type' => 'safe', 'name' => 'Drawer', 'contents' => [desk] }
+    end
+  end
+
   test 'a file server takes no local service' do
     [{ 'host' => 'FD-DESK-01' }, { 'object' => 'fd_desk_01' }].each do |where|
       assert_issue('a file server takes no `local` service') do |s|

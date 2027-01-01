@@ -376,6 +376,7 @@ end
 def network_ops_check_local(json_data, carriers, err, warn)
   shares = BreakEscape::NetworkModel.resources(json_data).values.grep(Hash).select { |res| res['kind'] == 'file_share' }
   ways_up = []
+  contained = BreakEscape::NetworkModel.room_objects(json_data).filter_map { |e| e[:object] if e[:container] }
   carriers.each do |label, _path, host, network, device|
     services = Array(host['services']).grep(Hash)
     services.each do |svc|
@@ -384,6 +385,9 @@ def network_ops_check_local(json_data, carriers, err, warn)
       next err.call("#{where}: `local` must be true (or left out)") unless svc['local'] == true
 
       err.call("#{where}: `local` is only for a sign-in PC (lockType \"login\"), not a `hosts` entry") if device
+      if contained.any? { |obj| obj.equal?(host) }
+        err.call("#{where}: a PC inside a container takes no `local` service; put the PC in the room")
+      end
       names = [host['host'], host['name']].grep(String)
       if !device && shares.any? { |res| names.include?(res['host']) || (res['object'] && res['object'] == host['id']) }
         err.call("#{where}: a file server takes no `local` service; admin there would reach many people's files")
