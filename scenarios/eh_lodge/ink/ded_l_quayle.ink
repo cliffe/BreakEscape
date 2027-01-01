@@ -180,7 +180,7 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
     { pq_ded_l_quayle_ready:
         Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now hand me the piece and {player_role == "con_artist":the whole strip's yours|the cards are yours}.
     - else:
-        Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now bring me {fav_piece_name(pq_ded_l_quayle_wants)} and {player_role == "con_artist":the whole strip's yours|the cards are yours}.
+        Prof. Harriet Quayle: You read the words for me. Thank you, dear. Now bring me the piece and{player_role == "con_artist":the whole strip's yours|the cards are yours}.
     }
 - ded_l_quayle_wary and ded_l_quayle_influence < -10:
     { not quayle_cool_noted:
@@ -235,19 +235,18 @@ Prof. Harriet Quayle: Good evening. Harriet Quayle, chair of the Athenaeum. You'
 === quayle_where ===
 {
 - pq_ded_l_quayle_wants == "key_bells":
-    Prof. Harriet Quayle: Last I heard, it was in the Great Hall.
+    Prof. Harriet Quayle: Last I heard, it was in the Great Hall. It's locked away, so you'll want a key or picks.
 - pq_ded_l_quayle_wants == "key_towns" or pq_ded_l_quayle_wants == "int_diving":
-    Prof. Harriet Quayle: Last I heard, it was in the foyer.
+    Prof. Harriet Quayle: Last I heard, it was in the foyer. It's locked away with a number lock. Gwen looks after the collection, so ask her.
 - pq_ded_l_quayle_wants == "int_charts":
     Prof. Harriet Quayle: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_quayle_wants == "int_songs" or pq_ded_l_quayle_wants == "int_finds":
-    Prof. Harriet Quayle: Last I heard, it was in the vestry.
+    Prof. Harriet Quayle: Last I heard, it was in the vestry. The vestry door reads fingerprints, so you'll want a print kit, and there's a number lock too.
 - pq_ded_l_quayle_wants == "int_bottles":
-    Prof. Harriet Quayle: Last I heard, it was in the cloakroom.
+    Prof. Harriet Quayle: Last I heard, it was in the cloakroom. The cloakroom door has a key lock, so you'll want a key or picks.
 - pq_ded_l_quayle_wants == "int_lighthouses":
-    Prof. Harriet Quayle: Last I heard, Siobhan had it in the office.
+    Prof. Harriet Quayle: Last I heard, Siobhan had it in the office. The office door needs a staff card; there's a spare in the key safe, which wants a PIN.
 }
-<> {fav_lock_clause(pq_ded_l_quayle_wants)}
 { lodge_fav_quayle_no and not lodge_fav_quayle_yes: -> quayle_after_all }
 -> hub.topics
 
@@ -543,7 +542,7 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === quayle_fav_offer ===
 ~ quayle_fav_heard = true
-Prof. Harriet Quayle: Bring me {fav_piece_name(pq_ded_l_quayle_wants)}. And one thing more: read the old words on the library lectern aloud, so I can record them for the archive.
+Prof. Harriet Quayle: Bring me that if you find it. And one thing more: read the old words on the library lectern aloud, so I can record them for the archive.
 Prof. Harriet Quayle: My voice shakes too much these days. Take my recorder to the lectern, and bring it back to me.
 { player_role == "con_artist":
     Prof. Harriet Quayle: Do that, and when you bring me the piece, my whole unsold strip of raffle cards is yours. More cards than you've got.

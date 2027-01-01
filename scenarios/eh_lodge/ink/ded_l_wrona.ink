@@ -185,7 +185,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
     { pq_ded_l_wrona_ready:
         Tomasz Wrona: The storm bar moves again. Thank you. Give me the piece now, and {player_role == "examiner":the flask is yours|the picks are yours}.
     - else:
-        Tomasz Wrona: The storm bar moves again. Thank you. Bring me {fav_piece_name(pq_ded_l_wrona_wants)}, and {player_role == "examiner":the flask is yours|the picks are yours}.
+        Tomasz Wrona: The storm bar moves again. Thank you. Bring me the piece, and{player_role == "examiner":the flask is yours|the picks are yours}.
     }
 - ded_l_wrona_wary and ded_l_wrona_influence < -10:
     { not wrona_cool_noted:
@@ -237,19 +237,18 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 === wrona_where ===
 {
 - pq_ded_l_wrona_wants == "key_bells":
-    Tomasz Wrona: Last I heard, it was in the Great Hall.
+    Tomasz Wrona: Last I heard, it was in the Great Hall. It's locked away, so you'll want a key or picks.
 - pq_ded_l_wrona_wants == "key_towns" or pq_ded_l_wrona_wants == "int_diving":
-    Tomasz Wrona: Last I heard, it was in the foyer.
+    Tomasz Wrona: Last I heard, it was in the foyer. It's locked away with a number lock. Gwen looks after the collection, so ask her.
 - pq_ded_l_wrona_wants == "int_charts":
     Tomasz Wrona: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_wrona_wants == "int_songs" or pq_ded_l_wrona_wants == "int_finds":
-    Tomasz Wrona: Last I heard, it was in the vestry.
+    Tomasz Wrona: Last I heard, it was in the vestry. The vestry door reads fingerprints, so you'll want a print kit, and there's a number lock too.
 - pq_ded_l_wrona_wants == "int_bottles":
-    Tomasz Wrona: Last I heard, it was in the cloakroom.
+    Tomasz Wrona: Last I heard, it was in the cloakroom. The cloakroom door has a key lock, so you'll want a key or picks.
 - pq_ded_l_wrona_wants == "int_lighthouses":
-    Tomasz Wrona: Last I heard, Siobhan had it in the office.
+    Tomasz Wrona: Last I heard, Siobhan had it in the office. The office door needs a staff card; there's a spare in the key safe, which wants a PIN.
 }
-<> {fav_lock_clause(pq_ded_l_wrona_wants)}
 { lodge_fav_wrona_no and not lodge_fav_wrona_yes: -> wrona_after_all }
 -> hub.topics
 
@@ -587,7 +586,6 @@ Tomasz Wrona: If a boat is in trouble, I go down those steps. I cannot shift it 
 - else:
     Tomasz Wrona: Do that, and my lock picks are yours when you bring me the piece. They were my father's.
 }
-Tomasz Wrona: It's {fav_piece_name(pq_ded_l_wrona_wants)} I'm after.
 -> wrona_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About the sea door bar."
