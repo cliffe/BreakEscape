@@ -208,25 +208,25 @@
     },
     {
       "id": "weak_colin_finder_screen_finder_screen",
-      "label": "Colin's fish-finder<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_colin_finder_shut",
+      "label": "Colin's fish-finder<br/>Remote screen :5900<br/>misconfig / medium",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "weak_grace_laptop_screen_screen_open",
-      "label": "Lounge laptop<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_grace_laptop_shut",
+      "label": "Lounge laptop<br/>Remote screen :5900<br/>misconfig / medium",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "weak_rhys_camera_camera_web_cam_login",
-      "label": "Rhys's camera<br/>Camera web page :80<br/>default_creds / medium<br/>fixed if lap_rhys_camera_shut",
+      "label": "Rhys's camera<br/>Camera web page :80<br/>default_creds / medium",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "weak_samira_mail_remote_support_support_login",
-      "label": "Guest PC<br/>Remote support :5900<br/>default_creds / medium<br/>fixed if lap_samira_mail_shut",
+      "label": "Guest PC<br/>Remote support :5900<br/>default_creds / medium",
       "kind": "lock",
       "optional": false
     },

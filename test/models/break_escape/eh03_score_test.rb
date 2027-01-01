@@ -326,14 +326,17 @@ module BreakEscape
       end
     end
 
-    # SB3: each footlocker holds the owner's note and their bunk drawer key, unlocked, so it is a container now.
-    test 'each footlocker is an unlocked container holding the bunk drawer key' do
+    # SB3, CB2: every footlocker is an unlocked container. Three hold the bunk drawer's key; Joan leaves her drawer
+    # unlocked and Conor keeps his key in the key box on his wall.
+    test 'each footlocker is unlocked and every bunk drawer can be opened from inside the cabin' do
+      key_at = { 'joan' => nil, 'conor' => 'key_hooks_conor' }
       @sc['rooms'].select { |id, _| id.start_with?('cabin_') }.each do |rid, room|
         s = rid.delete_prefix('cabin_')
-        locker = Array(room['objects']).find { |o| o['id'] == "footlocker_#{s}" }
-        assert locker, rid
-        assert_equal false, locker['locked'], rid
-        assert_includes Array(locker['contents']).map { |c| c['id'] }, "drawer_key_#{s}", rid
+        objects = Array(room['objects']).index_by { |o| o['id'] }
+        assert_equal false, objects.fetch("footlocker_#{s}")['locked'], rid
+        holders = objects.values.select { |o| Array(o['contents']).any? { |c| c['id'] == "drawer_key_#{s}" } }
+        assert_equal [key_at.fetch(s, "footlocker_#{s}")].compact, holders.pluck('id'), rid
+        assert_equal s != 'joan', objects.fetch("bunk_drawer_#{s}")['locked'] == true, rid
       end
     end
 

@@ -1458,6 +1458,18 @@ export function preload() {
     this.load.image('mini_fridge1', 'objects/mini_fridge1.png');
     this.load.image('wilted_plant1', 'objects/wilted_plant1.png');
     this.load.image('coffee_cups1', 'objects/coffee_cups1.png');
+    // Eldritch Hacker favour rewards and keepsakes
+    this.load.image('biscuit_tin1', 'objects/biscuit_tin1.png');
+    this.load.image('coffee_thermos1', 'objects/coffee_thermos1.png');
+    this.load.image('mythos_token1', 'objects/mythos_token1.png');
+    this.load.image('supper_plate1', 'objects/supper_plate1.png');
+    this.load.image('eh_relic_armring', 'objects/eh_relic_armring.png');
+    this.load.image('eh_relic_armring_close', 'objects/eh_relic_armring_close.png');
+    this.load.image('eh_relic_stone', 'objects/eh_relic_stone.png');
+    this.load.image('eh_relic_stone_close', 'objects/eh_relic_stone_close.png');
+    this.load.image('eh_relic_cthulhu', 'objects/eh_relic_cthulhu.png');
+    this.load.image('eh_relic_cthulhu_close', 'objects/eh_relic_cthulhu_close.png');
+    this.load.image('eh_ship_sea_boots_close', 'objects/eh_ship_sea_boots_close.png');
     this.load.image('cable_tangle1', 'objects/cable_tangle1.png');
     this.load.image('book_pile1', 'objects/book_pile1.png');
     this.load.image('zds_desk1', 'objects/zds_desk1.png');
