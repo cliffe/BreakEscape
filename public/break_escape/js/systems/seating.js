@@ -2740,6 +2740,8 @@ export function needsStop(ns) {
     // call (pose_phone) even by a chair, and sits again when it ends. Only an NPC with phone frames:
     // one without stays seated for a call, exactly as before the pose
     if ((ns.call || (ns.mode === 'job' && ns.job?.phone && ns.job.phase === 'using')) && window.npcPoses?.hasPhonePose?.(ns.npcId)) return null;
+    // A phone moment freezes them but moves nobody: a seated person stays in the seat they had
+    if (ns.mode === 'frozen' && ns.momentHeld) return needsStop({ ...ns, mode: ns.prevMode, call: null, momentHeld: false });
     // Own-desk work never leaves the post (npc-needs _atOwnPost): the home stop in every phase
     // (start, goto_target, using) and on the one `returning` tick after it, so the key never
     // changes and the NPC stays seated (OFFICE_LIFE_PLAN 2.11)
@@ -3061,7 +3063,7 @@ function updateNeedsSeat(behavior, ns, playerPos) {
         const sys = window.npcNeedsSystem;
         const chatting = sys?.world?.inChatWith?.(behavior.npcId);
         // (a call no longer seats an NPC with phone frames; `call` still holds the swivel for one without)
-        const held = idleMotionHeld({ call: !!ns.call, paired: !!sys?._chatPartner?.(behavior.npcId),
+        const held = idleMotionHeld({ call: !!ns.call || !!ns.deskRead, paired: !!sys?._chatPartner?.(behavior.npcId),
             talking: !!sys?._talking?.(behavior.npcId), typing: isTyping(ns), chatting: !!chatting });
         if (st.seat.kind === 'swivel') {
             let want = st.homeFacing, reason = null;

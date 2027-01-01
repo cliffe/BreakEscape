@@ -1,0 +1,13 @@
+{
+  "key": "a4328c79c8e912d795eb3937a46d75b6",
+  "npc": "luis",
+  "text": "Come in, come in.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:56Z"
+}

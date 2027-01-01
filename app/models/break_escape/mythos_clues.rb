@@ -26,7 +26,7 @@ module BreakEscape
     REFUSED = { granted: false, facts: {} }.freeze
     FRAME = "Mythos read %<name>s's feed: %<label>s"
     FRAME_ABOUT = "Mythos read %<name>s's feed, about %<about>s: %<label>s"
-    REVEAL = "Mythos got %<name>s's %<slot>s wrong."
+    REVEAL = "Mythos was wrong about %<name>s: %<slot>s."
 
     class << self
       # The draw, replaceable in tests (rand -> Float in [0, 1), rand(n) -> Integer in [0, n)).
@@ -87,7 +87,7 @@ module BreakEscape
       filtered
     end
 
-    # Reveal-only: { fact id => "Mythos got {name}'s {slot} wrong." } for each wrong pick.
+    # Reveal-only: { fact id => "Mythos was wrong about {name}: {slot}." } for each wrong pick.
     def mythos_reveal_lines
       return {} unless mythos_people_enabled?
 

@@ -339,6 +339,7 @@ export class MailClientMinigame extends SocialOverlayScene {
         this.composer?.destroy?.();
         this.composer = null;
         this.reader?.destroy?.();
+        window.mailReaders?.onMailClosed(); // whoever was sent mail reads it now (mail-readers.js)
         super.cleanup();
     }
 
@@ -1105,6 +1106,12 @@ export class MailClientMinigame extends SocialOverlayScene {
             console.error('mail send failed:', err);
         }
         if (sendInfo && !sendInfo.lockedOut) {
+            // A person in the building is seen reading it. Only the target and the message id go
+            // in, never the result, so the read looks the same whether or not the email worked.
+            if (sendInfo.target) {
+                try { window.mailReaders?.onSent({ target: sendInfo.target, msgId: sendInfo.record?.id }); }
+                catch (err) { console.warn('mail reader failed:', err); }
+            }
             // A serverJudge target (lure judge port): the server judges the send and writes the landed
             // global; the client shows its own checklist and reply as before and never sets the global.
             if (sendInfo.target && sendInfo.target.serverJudge === true) this._sendLure(message, sendInfo);

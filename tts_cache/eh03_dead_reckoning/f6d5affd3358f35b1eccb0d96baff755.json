@@ -1,0 +1,13 @@
+{
+  "key": "f6d5affd3358f35b1eccb0d96baff755",
+  "npc": "dev",
+  "text": "A few hours saved isn't worth two degrees over that water.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:39:39Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "e5a699df28e9f5be4d3e08b3cc12fdcf",
+  "npc": "ito",
+  "text": "Thank you for the concertina, I'm grateful.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:20:19Z"
+}

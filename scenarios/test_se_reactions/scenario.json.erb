@@ -1,5 +1,5 @@
 {
-  "scenario_brief": "TEST: SE reactions\n\nSix people at a print shop each get an odd email from you. Each deals with it in their own way. Everyone here is invented.",
+  "scenario_brief": "TEST: SE reactions\n\nEight people at a print shop each get an odd email from you. Each deals with it in their own way. Everyone here is invented.",
   "endGoal": "Test only: send each person an email that they open but do not fall for, and see what they do.",
   "startRoom": "office",
   "startPosition": {
@@ -28,7 +28,14 @@
     "phish_ivy_mail_attempts": 0,
     "sr_ivy_landed": false,
     "sr_ivy_missed": false,
-    "se_intel_ivy_rota": false
+    "se_intel_ivy_rota": false,
+    "phish_jo_mail_attempts": 0,
+    "sr_jo_landed": false,
+    "sr_jo_missed": false,
+    "se_intel_jo_bay": false,
+    "phish_kamal_mail_attempts": 0,
+    "sr_kamal_landed": false,
+    "sr_kamal_missed": false
   },
   "objectives": [
     {
@@ -71,6 +78,18 @@
         {
           "taskId": "sr_see_ivy",
           "title": "See what Ivy does with a page that nearly works",
+          "type": "custom",
+          "status": "active"
+        },
+        {
+          "taskId": "sr_rush_jo",
+          "title": "See what pressure does to Jo, who is always busy",
+          "type": "custom",
+          "status": "active"
+        },
+        {
+          "taskId": "sr_rush_kamal",
+          "title": "See what Kamal does with an email he doesn't trust",
           "type": "custom",
           "status": "active"
         }
@@ -205,6 +224,24 @@
         }
       },
       {
+        "id": "jo",
+        "kind": "cast",
+        "address": "jo@kestrel-print.example",
+        "forms": {
+          "first": "Jo",
+          "full": "Jo Kowalski"
+        }
+      },
+      {
+        "id": "kamal",
+        "kind": "cast",
+        "address": "kamal@kestrel-print.example",
+        "forms": {
+          "first": "Kamal",
+          "full": "Kamal Reddy"
+        }
+      },
+      {
         "id": "facilities",
         "kind": "sender",
         "address": "facilities@kestrel-print.example",
@@ -280,6 +317,19 @@
             "kind": "distinctive"
           }
         ]
+      },
+      "jo_bay": {
+        "text": "Jo Kowalski parks in bay 14 and is waiting on the parking permit form.",
+        "subject": "jo",
+        "source": "post_bay",
+        "provides": [
+          {
+            "type": "place",
+            "value": "jo_bay_14",
+            "label": "bay 14",
+            "kind": "distinctive"
+          }
+        ]
       }
     },
     "osint": {
@@ -321,6 +371,17 @@
                   "id": "post_rota",
                   "text": "Still waiting on Facilities for the link to the new rota. Can't swap shifts until I can sign in.",
                   "fact": "ivy_rota"
+                }
+              ]
+            },
+            {
+              "person": "jo",
+              "handle": "@jo_k",
+              "posts": [
+                {
+                  "id": "post_bay",
+                  "text": "Three vans out, two drivers off sick, and the permit form still isn't done. If anyone parks in bay 14 again I'm having them towed.",
+                  "fact": "jo_bay"
                 }
               ]
             }
@@ -387,6 +448,28 @@
         "part": "ask",
         "text": "Please sign in through the link.",
         "urgency": "low",
+        "slots": []
+      },
+      "pretext_permit": {
+        "part": "pretext",
+        "text": "Here is {document} for {bay}.",
+        "urgency": "low",
+        "slots": [
+          {
+            "id": "document",
+            "type": "document"
+          },
+          {
+            "id": "bay",
+            "type": "place"
+          }
+        ]
+      },
+      "ask_noon": {
+        "part": "ask",
+        "text": "Please fill it in today, before noon, or the space goes to someone else.",
+        "urgency": "high",
+        "urgencyFlag": "Says the parking space goes unless it's done before noon",
         "slots": []
       }
     },
@@ -785,6 +868,151 @@
             "sr_ivy_landed": true
           }
         }
+      },
+      {
+        "id": "jo_mail",
+        "address": "jo@kestrel-print.example",
+        "displayName": "Jo Kowalski",
+        "subjects": [
+          {
+            "id": "s_parking",
+            "text": "Parking permit form",
+            "topic": "parking"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "parking"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "parking_form",
+            "jo_bay_14"
+          ],
+          "minDistinct": 2,
+          "trusts": [
+            "facilities"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_permit",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_fill",
+            "ask_noon"
+          ]
+        },
+        "replies": {
+          "landed": "Jo: Done, form's back to you. Sorry, mad morning.",
+          "onMiss": {
+            "habit": "question",
+            "setGlobal": "sr_jo_missed",
+            "line": "Jo: Which form is this? I've had three today."
+          }
+        },
+        "outcome": {
+          "setGlobal": {
+            "sr_jo_landed": true
+          }
+        },
+        "urgency": {
+          "_note": "SE-C: Jo is always rushed. A push before noon stands in for one missing detail (the bay).",
+          "rushed": true
+        }
+      },
+      {
+        "id": "kamal_mail",
+        "address": "kamal@kestrel-print.example",
+        "displayName": "Kamal Reddy",
+        "subjects": [
+          {
+            "id": "s_parking",
+            "text": "Parking permit form",
+            "topic": "parking"
+          },
+          {
+            "id": "s_quick",
+            "text": "Quick one",
+            "topic": "general"
+          }
+        ],
+        "interests": {
+          "topics": [
+            "parking"
+          ]
+        },
+        "primedFor": {
+          "distinctiveValues": [
+            "parking_form"
+          ],
+          "minDistinct": 1,
+          "trusts": [
+            "facilities"
+          ]
+        },
+        "requiredFactors": [
+          "senderTrust",
+          "pretextRelevant"
+        ],
+        "templateSets": {
+          "from": [
+            "from_named"
+          ],
+          "greeting": [
+            "greet_generic"
+          ],
+          "pretext": [
+            "pretext_doc",
+            "pretext_move"
+          ],
+          "ask": [
+            "ask_fill",
+            "ask_noon"
+          ]
+        },
+        "replies": {
+          "landed": "Kamal: Thanks, I'll fill it in this afternoon.",
+          "onMiss": {
+            "habit": "ring",
+            "setGlobal": "sr_kamal_missed",
+            "line": "Kamal: That didn't sound like Facilities, so I rang them. They never sent it."
+          }
+        },
+        "outcome": {
+          "setGlobal": {
+            "sr_kamal_landed": true
+          }
+        },
+        "urgency": {
+          "_note": "SE-C: Kamal is careful. A push past medium makes him check first.",
+          "advisoryMax": "medium",
+          "gates": true
+        },
+        "factorStrings": {
+          "urgencyCalibrated": {
+            "fail": "Before noon or I lose my space? Facilities never rush anyone like that.",
+            "redFlag": null
+          }
+        }
       }
     ],
     "mailClient": {
@@ -864,6 +1092,26 @@
           ],
           "role": "Print shop staff",
           "targetId": "ivy_mail"
+        },
+        {
+          "id": "jo",
+          "person": "jo",
+          "name": "Jo Kowalski",
+          "addresses": [
+            "jo@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "targetId": "jo_mail"
+        },
+        {
+          "id": "kamal",
+          "person": "kamal",
+          "name": "Kamal Reddy",
+          "addresses": [
+            "kamal@kestrel-print.example"
+          ],
+          "role": "Print shop staff",
+          "targetId": "kamal_mail"
         }
       ],
       "payloadKit": [
@@ -1016,6 +1264,13 @@
               "onceOnly": true,
               "cooldown": 0,
               "completeTask": "sr_see_ivy"
+            },
+            {
+              "eventPattern": "global_variable_changed:sr_kamal_missed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "sr_rush_kamal"
             }
           ]
         },
@@ -1073,6 +1328,20 @@
               "onceOnly": true,
               "cooldown": 0,
               "completeTask": "sr_land_ivy"
+            },
+            {
+              "eventPattern": "global_variable_changed:sr_jo_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "sr_rush_jo"
+            },
+            {
+              "eventPattern": "global_variable_changed:sr_kamal_landed",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "sr_land_any"
             }
           ]
         }

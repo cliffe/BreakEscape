@@ -1,0 +1,13 @@
+{
+  "key": "60d7b3cdba7c4c0a63309d0e66b5fb30",
+  "npc": "solheim",
+  "text": "Nobody ties anything to that wheel tonight.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:16:51Z"
+}

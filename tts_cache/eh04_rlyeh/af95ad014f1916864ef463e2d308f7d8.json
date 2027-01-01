@@ -1,0 +1,13 @@
+{
+  "key": "af95ad014f1916864ef463e2d308f7d8",
+  "npc": "captain_run",
+  "text": "Take the wheel. Head straight at him. Full ahead when he's low, not while he's up.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:39:18Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "f594f3cd95b59db9edb091905b3c7fae",
+  "npc": "brooks",
+  "text": "You've a PIN cracker already, so have the first-aid kit.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:36Z"
+}
