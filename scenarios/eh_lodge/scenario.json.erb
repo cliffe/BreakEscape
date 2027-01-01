@@ -190,7 +190,7 @@
 %>
 {
   "noticeStyle": "aged",
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "Something in the building may teach you." },
   "titleScreenName": "Eldritch Hacker: Cthulhu Below",
   "titleScreenSubtitle": "The Lodge",
   "validSprites": ["@spy_starters"],
@@ -5762,7 +5762,7 @@
             {
               "name": "forum_web", "label": "Forum", "port": 443, "product": "Threadmill Forum", "version": "2.1",
               "weaknesses": [
-                { "id": "old_build", "class": "unpatched", "severity": "high", "summary": "The forum is an old build with a published admin-reset fault.",
+                { "id": "old_build", "class": "unpatched", "severity": "high", "summary": "The forum is an old build with a published admin-reset vulnerability.",
                   "grants": { "session": { "account": "ded_l_secretary", "access": "user" } } }
               ]
             }
