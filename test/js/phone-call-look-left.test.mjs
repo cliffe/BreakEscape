@@ -61,6 +61,7 @@ function phone(extra = {}) {
         _resetSkip() {}, _flushPendingMessages() {}, _endSocialRun() {}, _emitConversationClosed() {},
         _resetAfterRingerCall() {}, _callUnfinishedNow: () => false, _tellRingerStoryDone() {},
         _completeRingerCallWithBeat() { this.completed = true; },
+        _registerWithRinger() { this.registeredAs = this.params.voiced; },
         closeConversation,
     };
     return mg;
@@ -90,6 +91,7 @@ test('after End, another contact opens as an ordinary thread', async () => {
     assert.equal(/\bcall-/.test(ui.elements.conversationView.className), false);
     assert.equal(ui.elements.messagesContainer.hasAttribute('aria-live'), false);
     assert.ok($('#back-button'), 'the back arrow is there');
+    assert.equal(mg.registeredAs, false, 'a call that comes in now rings inside this phone, as in one opened from the HUD');
     assert.equal(mg.params.voiced, false, 'the thread is not voiced, and the phone no longer counts as on a call');
 
     await ui.addMessage('npc', 'Old text from Vector.', false);
@@ -115,6 +117,7 @@ test('a ringer call keeps its call screen for the "Call ended" beat', () => {
     ui.showConversation('hax');
     mg.closeConversation();
     assert.equal(mg.completed, true);
+    assert.equal(mg.registeredAs, undefined);
     assert.equal(ui.isCallMode, true);
     assert.ok($('#call-status-bar'));
     assert.equal(mg.params.voiced, true);

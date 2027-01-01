@@ -4075,6 +4075,7 @@ export class PhoneChatMinigame extends MinigameScene {
         if (this.ui.isCallMode) {
             this.params.voiced = false;
             this.ui.leaveCallMode?.();
+            this._registerWithRinger();   // skipped when it opened as a call: a call now rings inside it
         }
 
         // Show contact list
