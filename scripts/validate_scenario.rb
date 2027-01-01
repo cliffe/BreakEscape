@@ -4023,7 +4023,8 @@ def lock_ignored_reasons(node)
   end
   # handleObjectInteraction, before every typed branch: hasTriggerOnInteract is Array.isArray, so
   # any array (even an empty one) fires and returns, locked or not.
-  reasons << 'a triggerOnInteract array' if node['triggerOnInteract'].is_a?(Array)
+  # interactions.js runs a password lock before the object's actions (lockedPasswordTrigger)
+  reasons << 'a triggerOnInteract array' if node['triggerOnInteract'].is_a?(Array) && node['lockType'] != 'password'
   reasons
 end
 

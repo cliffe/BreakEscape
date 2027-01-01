@@ -39,6 +39,7 @@ module BreakEscape
         'lock:lodge_robing_chest',
         'lock:lodge_siobhan_pc',
         'lock:lodge_till',
+        'lock:lodge_till_screen',
         'lock:wrona_tablet'
       ],
       'holders' => {
@@ -95,10 +96,12 @@ module BreakEscape
         'account:ded_l_quayle.password',
         'account:ded_l_steward.password',
         'account:ded_l_wrona.password',
-        'account:lodge_doorctl_admin.password'
+        'account:lodge_doorctl_admin.password',
+        'lock:lodge_till_screen'
       ],
       'ink' => [],
       'shared' => [
+        ['account:ded_l_barman.password', 'lock:lodge_till_screen'],
         ['account:ded_l_menon.password', 'lock:lodge_av_laptop'],
         ['account:ded_l_secretary.password', 'lock:lodge_siobhan_pc']
       ],
@@ -169,6 +172,7 @@ module BreakEscape
         'lodge_robing_chest' => 403,
         'lodge_siobhan_pc' => 403,
         'lodge_till' => 403,
+        'lodge_till_screen' => 404,
         'lodge_wrona_duffel' => 403,
         'wrona_tablet' => 403,
         'wrona_tablet_case' => 403

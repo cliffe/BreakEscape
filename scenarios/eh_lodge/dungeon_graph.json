@@ -213,6 +213,12 @@
       "optional": false
     },
     {
+      "id": "lock_lodge_till_screen",
+      "label": "Till screen<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "sherry_glass",
       "label": "Sherry glass",
       "kind": "item",
@@ -935,6 +941,11 @@
     {
       "from": "lodge_bar",
       "to": "lock_lodge_till",
+      "soft": false
+    },
+    {
+      "from": "lodge_bar",
+      "to": "lock_lodge_till_screen",
       "soft": false
     },
     {
