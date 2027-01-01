@@ -216,7 +216,7 @@ export const MYTHOS_LINES = Object.freeze({
     askFeed: "Have {name} read {persons} feed? {post} tokens a post, up to {posts}, so at most {most}. Posts it has already read are free: if there's nothing new, it costs nothing. You have {left}.",
     needComputer: 'You need a computer with {their} feed and your mail.',
     needComputerFeed: 'You need a computer with {their} feed.',
-    needsMore: "An email to {person} needs more than words: a page or a check {name} can't do. You can still do it yourself. Nothing sent.",
+    needsMore: "{name} only writes words, and an email to {person} needs more: a page, or a check {name} can't do. You can still do it yourself. Nothing sent.",
     notPerson: 'Nothing there for {name} to work on.',
     helpHints: `At a locked door or object it can give one pointer for ${HINT} tokens, and it asks first.`,
     helpPeople: `On a person, each post it reads costs ${PEOPLE_COSTS.post} tokens (up to ${PEOPLE_COSTS.maxPosts}) and each message it tries ${PEOPLE_COSTS.draft} (up to ${PEOPLE_COSTS.maxDrafts}). Sending is free.`,

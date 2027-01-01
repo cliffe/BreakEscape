@@ -292,7 +292,7 @@ test('nobody convincing: every sender tried, said once, nothing sent', async () 
     assert.equal(out2.ended, 'unopened');
     assert.equal(out2.drafts, 3, 'guest own, Sam/Sam, freemail');
     // The part that failed and where to look, with Ruth's authored answer to it (her factorStrings line)
-    assert.equal(stripText(), 'None of the senders you hold is someone Ruth trusts. You need the name and address of someone they deal with. Ruth: "Sorry, who\'s this?" Nothing sent.');
+    assert.equal(stripText(), 'None of the senders you hold is someone Ruth trusts. Someone they deal with might do better, but some people check every mail. Ruth: "Sorry, who\'s this?" Nothing sent.');
     assert.equal(sentCount(), 0);
     const again = await cast();
     assert.equal(again.spent, 0, 'nothing new: free');
@@ -457,7 +457,7 @@ test('server-judged person: one paid try, then the section 7 line; a recast is f
     const out = await cast();
     assert.equal(out.ended, 'needs-more');
     assert.equal(out.spent, 100);
-    assert.equal(stripText(), "An email to Ruth needs more than words: a page or a check Mythos can't do. You can still do it yourself. Nothing sent.");
+    assert.equal(stripText(), "Mythos only writes words, and an email to Ruth needs more: a page, or a check Mythos can't do. You can still do it yourself. Nothing sent.");
     assert.equal(sentCount(), 0);
     close();
     const again = await cast();
@@ -875,7 +875,7 @@ test('parts list at a failed ending: what passed, what failed and what was never
     assert.equal(out.ended, 'unopened');
     assert.equal(partsTitle(), 'What passed:');
     const rows = partRows();
-    assert.equal(rows[0], 'From: none that fit yet');
+    assert.equal(rows[0], 'From: no one Ruth trusts yet');
     assert.equal(rows.length, 4);
     assert.equal(rows[1], 'Greeting: the email failed before this counted');
     close();
@@ -1613,7 +1613,7 @@ test('parts list: a part in a judged draft that was never judged says so; one in
     // Every sender fails (Colm)
     setup({ s: { trusts: [], names: ['sam'] } });
     await cast();
-    assert.deepEqual(partRows(), ['From: none that fit yet', `Greeting: ${NOT_COUNTED}`, `Reason: ${NOT_COUNTED}`, `Request: ${NOT_COUNTED}`]);
+    assert.deepEqual(partRows(), ['From: no one Ruth trusts yet', `Greeting: ${NOT_COUNTED}`, `Reason: ${NOT_COUNTED}`, `Request: ${NOT_COUNTED}`]);
     close();
     // The link fails first (Petrov)
     setup({ s: { target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } } });
@@ -1820,4 +1820,122 @@ test('the summary is read from the top of the parts, and only the parts scroll: 
     const upright = css.match(/grid-template-areas: "who buttons" "tokens buttons" "line line" "parts parts"/g) || [];
     assert.equal(upright.length, 2, 'the narrow screen and the phone layout');
     assert.equal((css.match(/--mail-mythos-h: 232px/g) || []).length, 2);
+});
+
+// ── what Mythos says about a mail: which clue it cites, and the failed-step words ──────────────
+
+const post = (fact, date) => ({ id: `${fact}_${date}`, text: 'News.', date, fact });
+// Ruth's posts, plus posts by other people, on the one site
+const withPosts = (byPerson) => {
+    const profiles = Object.entries(byPerson).map(([person, posts]) => ({ person, handle: `@${person}`, posts }));
+    window.gameScenario.social.osint = { sites: [{ id: 'ff', type: 'social', url: 'ff.example', name: 'friendface', profiles }] };
+};
+// More held clues; `first` puts them ahead of the fixture's own in the order the composer lists them
+const addFacts = (facts, first = false) => {
+    const s = window.gameScenario.social;
+    s.intelFacts = first ? { ...facts, ...s.intelFacts } : { ...s.intelFacts, ...facts };
+    for (const id of Object.keys(facts)) g()[`se_intel_${id}`] = true;
+};
+const the10k = (subject = null) => ({ text: 'The 10k is on.', subject, provides: [{ type: 'event', value: 'charity_10k', label: 'the 10k' }] });
+const ran = async () => {
+    const lines = watchLines();
+    const out = await cast();
+    await new Promise((r) => setTimeout(r, 0));
+    const reason = lines.find((l) => l.startsWith('Reason: '));
+    close();
+    return { out, lines, reason, last: lines.at(-1) };
+};
+const REASON = (src) => `Reason: the 10k${src ? `, from ${src}` : ''}. Subject: "Sponsorship"`;
+const REST = " Mythos can't say where you learnt the rest.";
+
+test('one value from two clues: their own post is cited, whichever clue comes first', async () => {
+    for (const first of [false, true]) {
+        setup();
+        addFacts({ other_10k: the10k() }, first);
+        withPosts({ ruth: [post('ruth_10k', '3 May')], sam: [post('other_10k', '4 May')] });
+        const { reason, last } = await ran();
+        assert.equal(reason, REASON("Ruth Dale's post of 3 May"));
+        assert.ok(last.endsWith(` The details came from Ruth Dale's post of 3 May.${REST}`), last);
+    }
+});
+
+test('one value from two clues, neither in their post: the clue about them before one that is not', async () => {
+    setup();
+    addFacts({ other_10k: the10k() }, true);
+    withPosts({ sam: [post('other_10k', '4 May')], decoy: [post('ruth_10k', '5 May')] });
+    assert.equal((await ran()).reason, REASON("Dee Coy's post of 5 May"));
+});
+
+test('one fact in several posts: theirs is cited; only another\'s, that one; two others\', none', async () => {
+    const cases = [
+        [{ ruth: [post('ruth_10k', '3 May')], sam: [post('ruth_10k', '4 May')] }, "Ruth Dale's post of 3 May"],
+        [{ sam: [post('ruth_10k', '4 May')] }, "Sam Okoro's post of 4 May"],
+        [{ sam: [post('ruth_10k', '4 May')], decoy: [post('ruth_10k', '5 May')] }, null]
+    ];
+    for (const [posts, src] of cases) {
+        setup();
+        withPosts(posts);
+        assert.equal((await ran()).reason, REASON(src));
+    }
+});
+
+test('narrowing to their posts: the feed read too; an item as well as a post still names none', async () => {
+    const { clueSourceOf } = await imp('systems/mythos-people.js');
+    setup();
+    withPosts({ ruth: [{ ...post('ruth_10k', '3 May'), fromFeed: true }], sam: [{ ...post('ruth_10k', '4 May'), fromFeed: true }] });
+    g().se_feed_read_ruth_10k = true;
+    assert.equal(clueSourceOf('ruth_10k'), null, 'nobody named: two posts');
+    assert.equal(clueSourceOf('ruth_10k', 'ruth'), "Ruth Dale's post of 3 May");
+    setup();
+    withPosts({ ruth: [post('ruth_10k', '3 May')], sam: [post('ruth_10k', '4 May')] });
+    window.gameScenario.social.intelFacts.ruth_10k.source = 'ruth_note';
+    window.gameScenario.rooms = { office: { objects: [{ id: 'ruth_note', type: 'notes', name: 'Note taped to the printer' }] } };
+    assert.equal(clueSourceOf('ruth_10k', 'ruth'), null);
+    delete window.gameScenario.rooms;
+});
+
+test('two values in one part: the source that is their own post first', async () => {
+    setup();
+    const t = window.gameScenario.social.templates.pretext_event;
+    t.text = 'About {thing} and {event}.';
+    t.slots = [{ id: 'thing', type: 'topic' }, ...t.slots];
+    addFacts({ kit: { text: 'New kit.', subject: null, provides: [{ type: 'topic', value: 'kit', label: 'the kit' }] } });
+    withPosts({ ruth: [post('ruth_10k', '3 May')], sam: [post('kit', '4 May')] });
+    const { reason } = await ran();
+    assert.ok(reason?.startsWith("Reason: the kit and the 10k, from Ruth Dale's post of 3 May."), reason);
+});
+
+test('learning line: every detail sourced, from one place or two', async () => {
+    const both = (a, b) => ({ ruth: [post('ruth_name', a), post('ruth_10k', b)] });
+    setup();
+    withPosts(both('1 May', '3 May'));
+    let { last } = await ran();
+    assert.ok(last.endsWith(" The details came from Ruth Dale's post of 1 May and Ruth Dale's post of 3 May."), last);
+    // The same source for both: said once
+    setup();
+    withPosts(both('3 May', '3 May'));
+    ({ last } = await ran());
+    assert.ok(last.endsWith(" The details came from Ruth Dale's post of 3 May."), last);
+});
+
+test('the list after a failed sender, with and without the draft staying', async () => {
+    const s = { trusts: [], target: { requiredFactors: ['senderTrust', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } };
+    for (const [own, want] of [[false, 'From: in the draft, but not someone Ruth trusts'], [true, 'From: no one Ruth trusts yet']]) {
+        setup({ s });
+        if (own) scheduler.setDraft('guest', { ...PLAYER_DRAFT });
+        await cast();
+        assert.equal(partRows()[0], want);
+        close();
+    }
+});
+
+test('the list after another failed step, with and without the draft staying', async () => {
+    const s = { trusts: ['*'], target: { addressedAs: ['nobody'], requiredFactors: ['senderTrust', 'addressedTo', 'linkCredible'], expectedLink: { realDomain: 'ledger.example' } } };
+    for (const [own, want] of [[false, "Greeting: in the draft, but it doesn't fit yet"], [true, 'Greeting: none that fit yet']]) {
+        setup({ s });
+        if (own) scheduler.setDraft('guest', { ...PLAYER_DRAFT });
+        await cast();
+        assert.equal(partRows()[1], want, partRows().join(' | '));
+        close();
+    }
 });

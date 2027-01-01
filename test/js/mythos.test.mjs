@@ -140,7 +140,7 @@ test('the lines at a person', () => {
     assert.equal(m.fillLine('onlyPeople', v), 'Your Mythos only works on people. You can still hack it yourself.');
     assert.equal(m.fillLine('needComputer'), 'You need a computer with their feed and your mail.');
     assert.equal(m.fillLine('needComputerFeed'), 'You need a computer with their feed.');
-    assert.equal(m.fillLine('needsMore', v), "An email to Ruth needs more than words: a page or a check Mythos can't do. You can still do it yourself. Nothing sent.");
+    assert.equal(m.fillLine('needsMore', v), "Mythos only writes words, and an email to Ruth needs more: a page, or a check Mythos can't do. You can still do it yourself. Nothing sent.");
     assert.equal(m.fillLine('notPerson', v), 'Nothing there for Mythos to work on.');
     assert.equal(m.MYTHOS_LINES.helpPeople, 'On a person, each post it reads costs 100 tokens (up to 8) and each message it tries 100 (up to 10). Sending is free.');
 });

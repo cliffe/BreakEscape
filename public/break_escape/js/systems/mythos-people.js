@@ -516,7 +516,8 @@ function openingOf(text) {
 /**
  * Every post that carries the fact, authored and the feed's revealed ones: [{ feed, text }], text as the strip
  * names it ("Priya's post of 3 May": the poster's first name where the people data has one, the date as the post
- * shows it; null when the poster has no name). `feed`: a feed post, whose read the game records.
+ * shows it; null when the poster has no name). `feed`: a feed post, whose read the game records. `person`: who
+ * posted it.
  */
 function postsCarrying(factId) {
     const w = typeof window !== 'undefined' ? window : null;
@@ -539,7 +540,7 @@ function postsCarrying(factId) {
                 const date = typeof post.date === 'string' && post.date.trim() && post.date.length <= 24 ? ` of ${post.date.trim()}` : '';
                 const text = name ? `${possessive(name.trim().slice(0, 60))} post${date}` : null;
                 // `full`: which post, where this person has several and it shows no date
-                out.push({ feed, text, full: text && !date && several ? `${text}${openingOf(post.text)}` : text });
+                out.push({ feed, person: prof.person, text, full: text && !date && several ? `${text}${openingOf(post.text)}` : text });
             }
         }
     }
@@ -590,13 +591,15 @@ function itemPhrase(name, people) {
  * the fact. Otherwise the one possible origin among the authored posts that carry it and the item the fact names
  * as its `source`; with more than one possible, none is named. With none at all, the Notebook entry grantFact
  * wrote for it (its title, as the Notebook shows it). Null when nothing can be named: then nothing is said.
+ * With `person` (who is being mailed), where any of the posts carrying the fact are theirs, only those count.
  */
-export function clueSourceOf(factId) {
-    const src = sourceOf(factId);
+export function clueSourceOf(factId, person = null) {
+    const src = sourceOf(factId, person);
     return src ? src.text : null;
 }
 
-function sourceOf(factId) {
+/** clueSourceOf with what kind of origin it is; `own`: a post by `person`. */
+function sourceOf(factId, person = null) {
     if (typeof factId !== 'string' || !factId) return null;
     const w = typeof window !== 'undefined' ? window : null;
     const scenario = w?.gameScenario || {};
@@ -607,14 +610,20 @@ function sourceOf(factId) {
         const names = [...new Set(list.map((x) => x.text))];
         if (names.length !== 1 || !names[0]) return null;
         const full = [...new Set(list.map((x) => x.full))];
-        return { kind: 'post', text: full.length === 1 ? full[0] : names[0] };
+        const own = !!person && list.every((x) => x.person === person);
+        return { kind: 'post', text: full.length === 1 ? full[0] : names[0], own };
+    };
+    // Their own posts before anybody else's
+    const narrow = (list) => {
+        const theirs = person ? list.filter((p) => p.person === person) : [];
+        return theirs.length ? theirs : list;
     };
     if (globalsNow()[FEED_READ_PREFIX + bare] === true) {
         const feed = posts.filter((p) => p.feed);
-        if (feed.length) return one(feed);
+        if (feed.length) return one(narrow(feed));
     }
     const fact = isObj(social.intelFacts) ? social.intelFacts[bare] : null;
-    const authored = posts.filter((p) => !p.feed);
+    const authored = narrow(posts.filter((p) => !p.feed));
     let item = null;
     if (isObj(fact) && typeof fact.source === 'string' && fact.source) {
         const o = scenarioObjects(scenario).find((x) => x.id === fact.source && x.name.trim());
@@ -882,7 +891,7 @@ async function mailRun(run, state) {
         settleDrafts();
         if (line) show(line);
         if (listed) {
-            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : failed.has(st) ? 'none that fit yet'
+            strip.parts('What passed:', STEPS.map((st) => ({ label: PART_LABEL[st], text: good[st] ? partText(st, good[st]) : failed.has(st) ? failedText(st)
                     : judged.has(st) ? `${draftStays ? 'in the draft, but ' : ''}the email failed before this counted` : 'not tried yet' })));
         }
         strip.done();
@@ -919,7 +928,7 @@ async function mailRun(run, state) {
         optionsFor: (slot) => composer.optionsFor(slot),
         heldIds: composer.heldIds,
         payloadKit: client.config?.payloadKit,
-        aboutValue: (v) => arr(composer.entries).some((e) => e && e.value === v && intel[e.factId]?.subject === person)
+        aboutValue
     });
 
     // Fill one combination into the real composer. False when its sender can't write to this person.
@@ -979,7 +988,7 @@ async function mailRun(run, state) {
     };
     if (needsMore) {
         let pageNeedsWork = false;
-        const line7 = `An email to ${name} needs more than words: a page or a check Mythos can't do. You can still do it yourself. Nothing sent.`;
+        const line7 = `Mythos only writes words, and an email to ${name} needs more: a page, or a check Mythos can't do. You can still do it yourself. Nothing sent.`;
         plan = createMailPlan(options, { maxTries: 1 });
         listed = true;
         const step = plan.next();
@@ -1048,7 +1057,7 @@ async function mailRun(run, state) {
         const at = part || (why === 'unopened' ? 'sender' : STEPS[Math.min(settled.length, 3)]);
         failed.add(at);
         const look = {
-            sender: `None of the senders you hold is someone ${name} trusts. You need the name and address of someone they deal with.`,
+            sender: `None of the senders you hold is someone ${name} trusts. Someone they deal with might do better, but some people check every mail.`,
             greeting: `None of the greetings you hold is how ${name} expects to be addressed. Find out what they are called.`,
             pretext: `None of the reasons you hold is something ${name} is expecting. Find out what is going on in their work.`,
             ask: `None of the requests you hold is something ${name} would do. Find out what they are usually asked for.`
@@ -1139,6 +1148,24 @@ async function mailRun(run, state) {
         return true;
     }
 
+    // The list's words for a step a try has been shown failing on
+    function failedText(st) {
+        if (st === 'sender') return draftStays ? `in the draft, but not someone ${name} trusts` : `no one ${name} trusts yet`;
+        return draftStays ? "in the draft, but it doesn't fit yet" : 'none that fit yet';
+    }
+
+    function aboutValue(v) {
+        return arr(composer?.entries).some((e) => e && e.value === v && intel[e.factId]?.subject === person);
+    }
+
+    // Where a value came from, when several held clues give it: their own post, then a clue about them, then as held
+    function sourceForValue(val) {
+        const found = arr(composer?.entries).filter((e) => e && e.value === val)
+            .map((e) => ({ src: sourceOf(e.factId, person), aboutThem: intel[e.factId]?.subject === person }))
+            .filter((x) => x.src);
+        return (found.find((x) => x.src.own) || found.find((x) => x.aboutThem) || found[0])?.src || null;
+    }
+
     // "From: Tom Reid, named in Priya's post of 3 May"; "Reason: the new rota, from Priya's post of 3 May".
     // A source is named only for a clue the player holds that came from a post.
     function partLine(st, opt) { return `${PART_LABEL[st]}: ${partText(st, opt)}`; }
@@ -1146,8 +1173,8 @@ async function mailRun(run, state) {
     function partText(st, opt) {
         const values = Object.values(isObj(opt?.slots) ? opt.slots : {});
         const entryOf = (val) => arr(composer?.entries).find((e) => e && e.value === val) || null;
-        let src = null;
-        for (const val of values) { const e = entryOf(val); src = e ? clueSourceOf(e.factId) : null; if (src) break; }
+        const sources = values.map(sourceForValue).filter(Boolean);
+        const src = (sources.find((x) => x.own) || sources[0])?.text || null;
         const text = typeof opt?.label === 'string' ? opt.label : '';
         if (st === 'sender') return `${text || 'this account'}${src ? `, named in ${src}` : ''}.`;
         const from = src ? `, from ${src}` : '';
@@ -1271,6 +1298,16 @@ async function mailRun(run, state) {
         if (parts.ask?.attachment && passed('attachmentPlausible')) bits.push('carried a file that fits the story');
         const about = STEPS.some((s) => parts[s]?.about);
         const why = bits.length ? `It worked because it ${andList(bits)}.` : `It worked: the draft fitted ${name}.`;
-        return `Sent. ${why}${about ? ` The details came from what you found out about ${P.them}.` : ''}`;
+        return `Sent. ${why}${about ? ` ${detailsFrom(parts)}` : ''}`;
+    }
+
+    // Where the details about them came from, as far as that can be named
+    function detailsFrom(parts) {
+        const values = STEPS.flatMap((s) => Object.values(isObj(parts[s]?.slots) ? parts[s].slots : {}));
+        const sources = [...new Set(values)].filter(aboutValue).map((v) => sourceForValue(v)?.text || null);
+        const known = [...new Set(sources.filter(Boolean))];
+        if (!known.length) return `The details came from what you found out about ${P.them}.`;
+        const rest = sources.includes(null) ? " Mythos can't say where you learnt the rest." : '';
+        return `The details came from ${andList(known)}.${rest}`;
     }
 }
