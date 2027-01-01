@@ -116,6 +116,7 @@ export class TakeBack {
             try { win().showServerItem?.(item); } catch (e) { console.warn('[takeBack] tray add failed:', e); }
         }
         this._clearGlobal(objectData);
+        win().spotChanged?.(objectData);
         win().eventDispatcher?.emit?.(`item_taken_back:${on}`, { objectId: on, itemId });
         return { action: 'retrieved' };
     }

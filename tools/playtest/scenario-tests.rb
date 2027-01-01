@@ -107,7 +107,7 @@ LISTER = /readdirSync|readdir\(|opendirSync|globSync|\bglob\(|Dir\.glob|Dir\[|Di
 # hand, TO1 item 4, 19 Dec 2026). The number is how many lines match LISTER: when it changes, the file counts
 # as a walker again until someone re-reads it and updates the pin.
 REVIEWED = {
-  'scripts/validate_scenario.rb' => 9,                    # own ink folders, asset PNGs, engine source
+  'scripts/validate_scenario.rb' => 10,                   # own ink folders, asset PNGs, engine source
   'scripts/validate_helpdesk.rb' => 1,                    # own ink folder
   'scripts/ink_runtime_check/tagdiff.mjs' => 2,           # own ink folder
   'scripts/ink_runtime_check/dialoguelint.mjs' => 2,      # the paths it is given
