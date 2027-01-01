@@ -211,8 +211,25 @@ export function normaliseGate(raw) {
         deniedText: typeof raw.deniedText === 'string' && raw.deniedText.trim() ? raw.deniedText.trim() : null,
         // The open sound: undefined plays the door release when the door has an RFID lock,
         // a string plays that sound key, false silences the gate
-        sound: raw.sound === false ? false : (typeof raw.sound === 'string' && raw.sound ? raw.sound : undefined)
+        sound: raw.sound === false ? false : (typeof raw.sound === 'string' && raw.sound ? raw.sound : undefined),
+        // An own room (a bedroom, a private office): the openFor people pass to use it, the
+        // player never tailgates them; he earns it once by the room's own lock (key, pick,
+        // password, PIN, card) and may then come and go. serves: the needs the room meets
+        // for its guests (npc-own-rooms.js reads them), [] when none are named
+        ownRoom: raw.ownRoom === true,
+        serves: Array.isArray(raw.serves) ? raw.serves.filter(x => (typeof x === 'string' && x)
+            || (x && typeof x === 'object' && !Array.isArray(x))) : [],
+        // An own room's knock (BRIEF_CALLOUT): { event: true, label } adds a Knock to the shut
+        // door's lock screen or refusal toast, calling the owner out (npc-own-rooms.js)
+        knock: raw.ownRoom === true && raw.knock && typeof raw.knock === 'object' && raw.knock.event === true
+            ? { label: typeof raw.knock.label === 'string' && raw.knock.label.trim() ? raw.knock.label.trim() : 'Knock' } : null
     };
+}
+
+/** Whether the scenario records the room as open to the player (unlocked by him, or never locked). */
+function roomUnlockedInScenario(roomId) {
+    const room = roomId && W().gameScenario?.rooms?.[roomId];
+    return !!room && room.locked === false;
 }
 
 // The door release a gate plays when it opens (section 2 of
@@ -382,7 +399,10 @@ export class DoorGates {
                 // The room the gate guards: the connectedRoom of the door entry carrying the
                 // config (the validator puts it on the entry into the locked room). Fixed here
                 // and never read from `locked`, so it means the same after a reload.
-                securedRoom: props.connectedRoom
+                securedRoom: props.connectedRoom,
+                // An own room the player has opened by its lock (doors.js markEarned), or one the
+                // scenario already records as unlocked (a reload after he earned it)
+                playerEarned: false
             };
             this.groups.set(key, g);
         } else if (cfg && !g.cfg) {
@@ -436,6 +456,7 @@ export class DoorGates {
         // And the locked room's door sign (a sprite's door_sign is the room it leads into),
         // which titles the refusal toast: taken from the sprite that carries the lock
         if (!g.doorSign && props.requires != null && typeof props.door_sign === 'string' && props.door_sign) g.doorSign = props.door_sign;
+        if (g.cfg?.ownRoom && !g.playerEarned && roomUnlockedInScenario(g.securedRoom)) g.playerEarned = true;
         g.sprites.add(sprite);
         props.gate = g.cfg;
         props.gateKey = key;
@@ -542,8 +563,61 @@ export class DoorGates {
             direction: g.direction, sprites: g.sprites.size, forcedUntil: g.forcedUntil,
             playerHoldUntil: g.playerHoldUntil || 0, requires: g.requires ?? null,
             securedRoom: g.securedRoom ?? null, exitHoldUntil: g.exitHoldUntil || 0, bodyOff: !!g.bodyOff,
-            lastGuards: [...(g.lastGuards || [])], careful: this.careful(g)
+            lastGuards: [...(g.lastGuards || [])], careful: this.careful(g),
+            ownRoom: !!g.cfg?.ownRoom, playerEarned: !!g.playerEarned
         }));
+    }
+
+    /**
+     * Whether `roomId` is the secured room of an own-room gate. Reads the registered gates,
+     * then (the doorway not built yet: the room is not loaded) the scenario's door entries.
+     */
+    isOwnRoom(roomId) {
+        if (!roomId) return false;
+        for (const g of this.groups.values()) {
+            if (g.securedRoom === roomId && g.cfg?.ownRoom) return true;
+        }
+        return this._scenarioOwnRooms().has(roomId);
+    }
+
+    /**
+     * The own-room ids named by the scenario's door entries, read once per loaded scenario (the
+     * needs world asks for every candidate object). A new `rooms` object starts a new set.
+     */
+    _scenarioOwnRooms() {
+        const rooms = W().gameScenario?.rooms;
+        if (this._ownRoomsFrom === rooms && this._ownRoomIds) return this._ownRoomIds;
+        const ids = new Set();
+        for (const room of rooms && typeof rooms === 'object' ? Object.values(rooms) : []) {
+            for (const d of Array.isArray(room?.doors) ? room.doors : []) {
+                if (d?.connectedRoom && d.gate && typeof d.gate === 'object'
+                    && d.gate.enabled !== false && d.gate.ownRoom === true) ids.add(d.connectedRoom);
+            }
+        }
+        this._ownRoomsFrom = rooms;
+        this._ownRoomIds = ids;
+        return ids;
+    }
+
+    /** Whether the player has earned the own room `roomId` (always true for a room that is not one). */
+    isEarned(roomId) {
+        if (!this.isOwnRoom(roomId)) return true;
+        for (const g of this.groups.values()) {
+            if (g.securedRoom === roomId && g.cfg?.ownRoom && g.playerEarned) return true;
+        }
+        return roomUnlockedInScenario(roomId);
+    }
+
+    /** The player opened the own room `roomId` by its lock: he may come and go from now on. */
+    markEarned(roomId) {
+        let any = false;
+        // Recorded as a reload would record it, so every own gate of the room (built or not yet) sees it
+        const recorded = W().gameScenario?.rooms?.[roomId];
+        if (recorded && this.isOwnRoom(roomId)) recorded.locked = false;
+        for (const g of this.groups.values()) {
+            if (g.securedRoom === roomId && g.cfg?.ownRoom) { g.playerEarned = true; any = true; }
+        }
+        return any;
     }
 
     _prune(g) {
@@ -678,6 +752,8 @@ export class DoorGates {
         // Before the body rule below reads it: who this open period belongs to
         g.lastGuards = new Set(this.nearGuardIds(g));
         for (const s of g.sprites) this._applySprite(s, true);
+        // When the leaf has finished swinging: the longest open animation among its sprites
+        g.openSettledAt = now + this._openAnimMs(g);
         // The body rule before it returns: solid at once for a player it does not let through
         this._applyBodies(g, now);
         const pm = W().pathfindingManager;
@@ -802,6 +878,8 @@ export class DoorGates {
         if (!g?.open) return false;
         if (this.isInert(g)) return true;   // outside its live window a gate is an ordinary door
         if (now < (g.playerHoldUntil || 0)) return true;
+        // An own room: a guest passing never lets the player in; once he has earned it, it is his too
+        if (g.cfg?.ownRoom && !g.cfg.playerMayPassIf) return !!g.playerEarned;
         const name = g.cfg?.playerMayPassIf;
         if (name) return !!W().gameState?.globalVariables?.[name];
         // A careful guard's open period (noHold) is not open to the player
@@ -899,6 +977,61 @@ export class DoorGates {
         return true;
     }
 
+    /** How long the gate's open animation runs (ms): frames / frameRate, the longest sprite; 0 with none. */
+    _openAnimMs(g) {
+        let ms = 0;
+        for (const s of g.sprites || []) {
+            const a = s?.anims?.currentAnim;
+            const n = a?.frames?.length, rate = a?.frameRate;
+            if (n > 0 && rate > 0) ms = Math.max(ms, (n * 1000) / rate);
+        }
+        return ms;
+    }
+
+    /**
+     * When the open leaf is fully swung (Date.now() clock). A shut gate, or one opened before this
+     * was recorded, counts as settled at 0, so a caller never waits on it.
+     */
+    openSettledAt(g) {
+        return g?.open ? (g.openSettledAt || 0) : 0;
+    }
+
+    /**
+     * Shut the gate at once behind an own-room guest who has just stepped through (in or out),
+     * instead of holding it holdMs. `npcId` is marked as turned back WITHOUT the event, so her
+     * standing in the radius does not reopen it; _pruneTurnedBack frees her once she leaves the
+     * radius (or wants to cross again). Never shuts on a player crossing or a guard in the doorway.
+     * @returns {boolean} whether it shut
+     */
+    /**
+     * Keep an open gate open until `until` (Date.now() clock) whoever is near: an own-room guest
+     * stepping through from outside the radius (npc-own-rooms.js). shutBehind ends it.
+     */
+    holdOpenUntil(g, until) {
+        if (!g || !Number.isFinite(until)) return;
+        g.npcHoldUntil = Math.max(g.npcHoldUntil || 0, until);
+    }
+
+    shutBehind(g, npcId, now = Date.now()) {
+        if (!g) return false;
+        // Marked first: if it cannot shut now (someone in the doorway), her standing by must
+        // not hold it open afterwards
+        if (npcId) (g.turnedBack ||= new Set()).add(npcId);
+        if (!g.open) return false;
+        g.npcHoldUntil = 0;
+        if (this.playerHoldsDoorway(g)) return false;
+        if (now < (g.playerHoldUntil || 0) || now < (g.exitHoldUntil || 0)) return false;
+        if (this.npcInDoorway(g)) return false;
+        return this.close(g, now);
+    }
+
+    /** An urgent call_out: every own-room gate `npcId` opens is shut behind them, and stays shut. */
+    shutOut(npcId, now = Date.now()) {
+        for (const g of this.groups.values()) {
+            if (g.cfg?.ownRoom && g.cfg.openFor.includes(npcId)) this.shutBehind(g, npcId, now);
+        }
+    }
+
     close(g, now = Date.now()) {
         if (!g.open) return false;
         this._prune(g);
@@ -961,14 +1094,31 @@ export class DoorGates {
      * follow a guard who is still walking towards it.
      */
     npcInDoorway(g) {
+        return !!this._doorwayNpc(g);
+    }
+
+    /** Who holds an open gate: the openFor NPC in the doorway, else one near enough to keep it open. */
+    holderOf(g) {
+        if (!g?.open || !g.cfg) return null;
+        return this._doorwayNpc(g) || this._openers(g)[0] || null;
+    }
+
+    /** holderOf for a door sprite, on an own-room gate only. */
+    ownRoomHolder(doorSprite) {
+        const key = doorSprite?.doorProperties?.gateKey;
+        const g = key ? this.groups.get(key) : null;
+        return g?.cfg?.ownRoom ? this.holderOf(g) : null;
+    }
+
+    _doorwayNpc(g) {
         const rect = doorRect(g);
         for (const id of g.cfg.openFor) {
             const s = npcSprite(id);
             if (!s || s.visible === false) continue;
             const c = centreOf(s);
-            if (c.x >= rect.left && c.x <= rect.right && c.y >= rect.top && c.y <= rect.bottom) return true;
+            if (c.x >= rect.left && c.x <= rect.right && c.y >= rect.top && c.y <= rect.bottom) return id;
         }
-        return false;
+        return null;
     }
 
     _gateInfo(g) {
@@ -1370,7 +1520,8 @@ export class DoorGates {
             this._prune(g);
             if (!g.sprites.size || !g.cfg) continue;
             this._pruneTurnedBack(g);
-            const npcNear = this._npcNear(g);
+            // An own-room door: a guest it was shut behind does not hold it open by standing there
+            const npcNear = g.cfg.ownRoom ? this._openers(g).length > 0 : this._npcNear(g);
             if (npcNear) g.lastNpcNear = now;
             if (g.open) for (const id of this.nearGuardIds(g)) g.lastGuards.add(id);
             // Once per tick; both branches below read this one value
@@ -1402,6 +1553,7 @@ export class DoorGates {
             if (this.playerHoldsDoorway(g)) continue;      // never shut on a player crossing
             if (now < (g.playerHoldUntil || 0)) continue;  // clone-as-entry: hold open through the window
             if (now < (g.exitHoldUntil || 0)) continue;    // leaving by a click: likewise
+            if (now < (g.npcHoldUntil || 0) && !barred) continue;   // an own-room guest mid step (holdOpenUntil)
             if (this.npcInDoorway(g)) continue;            // never shut on a guard mid-crossing
             if (barred) { this.close(g, now); continue; }  // barred player: shut at once
             if (npcNear) continue;

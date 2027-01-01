@@ -1099,7 +1099,7 @@ export default class NPCManager {
       if (!this.eventListeners.has(npcId)) {
         this.eventListeners.set(npcId, []);
       }
-      this.eventListeners.get(npcId).push({ pattern: eventPattern, listener });
+      this.eventListeners.get(npcId).push({ pattern: eventPattern, listener, config });
       if (this._isKnotBark(npcId, config)) this._preloadKnotBark(npcId);
     }
 
@@ -2673,6 +2673,20 @@ export default class NPCManager {
     if (!mapping) return null;
     const config = this._buildMappingConfig(mapping, idx);
     return () => this._handleEventMapping(npcId, eventPattern, config, { _endingConfirmed: true });
+  }
+
+  /**
+   * Would any NPC's eventMapping run for this event now? Ask before emitting it: firing spends a
+   * once-only or cooldown mapping. No side effects.
+   */
+  wouldReact(eventName, eventData) {
+    for (const [npcId, list] of this.eventListeners) {
+      for (const { pattern, config } of list) {
+        const match = pattern === eventName || (pattern.endsWith('*') && eventName.startsWith(pattern.slice(0, -1)));
+        if (match && config && this._mappingWouldFire(npcId, pattern, config, eventData).fire) return true;
+      }
+    }
+    return false;
   }
 
   /**

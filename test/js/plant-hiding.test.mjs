@@ -385,13 +385,14 @@ test('a 5xx twice leaves the item and toasts to try again', async () => {
     assert.equal(inventory.items.length, 1);
 });
 
-test('already_hidden with an entry drops the tray item, draws on the named spot, no onHidden', async () => {
+test('already_hidden with an entry keeps the tray item, draws on the named spot, no onHidden', async () => {
     const w = world({ held: true });
     const other = 'reception_plant-large11-top-ani1_76';
     stubFetch(() => jsonResp(422, { success: false, reason: 'already_hidden', message: 'x', hidden: { item: KIT, on: other, room: 'reception' } }));
     const r = await w.ph.interact(w.p77);
     assert.deepEqual(r, { action: 'refused', reason: 'already_hidden' });
-    assert.equal(inventory.items.length, 0);
+    assert.equal(inventory.items.length, 1);
+    assert.equal(w.removed.length, 0);
     assert.equal(w.actions.length, 0);
     assert.equal(w.toasts[0][0], 'It is already hidden.');
     assert.equal(w.scene.made.length, 1);
