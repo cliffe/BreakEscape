@@ -120,7 +120,7 @@ test('a machine not yet looked over: the price of each step, and what the player
     const h = await open(b);
     await press(h);
     assert.equal(asked.length, 1);
-    assert.equal(asked[0].text, 'Use Mythos on Web gateway? 400 tokens to look it over, 800 for the first attack, then 200 for each one after. It stops as soon as one works. You have 12,000.');
+    assert.equal(asked[0].text, 'Use Mythos on Web gateway? 400 tokens to look it over, 800 for the first attack, then 200 for each one after. It stops as soon as one works. Trying all 3 of your attacks once comes to 1,600, or more if one fits two vulnerabilities. You have 12,000.');
     await answer(0, false);
     assert.equal(uses(h).length, 0);
     assert.equal(sent(h).length, 0, 'no scan before the yes');
@@ -145,5 +145,21 @@ test('a press that cannot spend anything asks nothing', async () => {
     assert.equal(asked.length, 0);
     assert.equal(uses(h).length, 0);
     assert.equal(left(h), 100);
+    h.end();
+});
+
+test('several findings, the last attack on the last one works: the run gets in at or under the figure asked', async () => {
+    // One run tries every held attack on each finding, so it can pay for the same card twice
+    const b = body(3);
+    for (const r of webRows(b)) r.findings.push({ ...r.findings[0], id: 'web.web.second', alias: 'f2', summary: 'Summary for f2.' });
+    const h = await open(b);
+    await press(h);
+    assert.equal(asked[0].text, 'Use Mythos on Web gateway? Up to 1,800 tokens. You have 12,000.');
+    await answer(0, true);
+    for (let i = 0; i < 5; i++) await step(h, WRONG);
+    assert.equal(uses(h).length, 6, 'all six pairs tried, none stopped by the cap');
+    await step(h, { success: true, grant: 'session', session: { pcId: 'web' }, finding: null });
+    assert.ok(12000 - left(h) <= 1800, `spent ${12000 - left(h)}`);
+    assert.doesNotMatch(statusText(h) ?? '', /Stopped/);
     h.end();
 });

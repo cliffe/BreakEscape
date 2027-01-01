@@ -29,6 +29,8 @@ module BreakEscape
         'account:ded_l_secretary.password',
         'account:ded_l_steward.password',
         'account:ded_l_wrona.password',
+        'account:lodge_doorctl_admin.password',
+        'account:lodge_saltgate_maint.password',
         'lock:lodge_av_cupboard',
         'lock:lodge_av_laptop',
         'lock:lodge_hargreaves_phone',
@@ -37,6 +39,7 @@ module BreakEscape
         'lock:lodge_robing_chest',
         'lock:lodge_siobhan_pc',
         'lock:lodge_till',
+        'lock:lodge_till_screen',
         'lock:wrona_tablet'
       ],
       'holders' => {
@@ -49,6 +52,9 @@ module BreakEscape
         'account:ded_l_secretary.password' => [
           'rooms.lodge_office.objects[lodge_siobhan_drawer].contents[lodge_siobhan_note].text',
           'rooms.lodge_office.objects[lodge_siobhan_postit].text'
+        ],
+        'account:lodge_saltgate_maint.password' => [
+          'rooms.lodge_bar.objects[lodge_bar_pc].contents[lodge_saltgate_visit_sheet].text'
         ],
         'lock:lodge_av_cupboard' => [
           'rooms.lodge_foyer.npcs[ded_l_steward].itemsHeld[lodge_note_store_code].text',
@@ -89,15 +95,19 @@ module BreakEscape
         'account:ded_l_oduya.password',
         'account:ded_l_quayle.password',
         'account:ded_l_steward.password',
-        'account:ded_l_wrona.password'
+        'account:ded_l_wrona.password',
+        'account:lodge_doorctl_admin.password',
+        'lock:lodge_till_screen'
       ],
       'ink' => [],
       'shared' => [
+        ['account:ded_l_barman.password', 'lock:lodge_till_screen'],
         ['account:ded_l_menon.password', 'lock:lodge_av_laptop'],
         ['account:ded_l_secretary.password', 'lock:lodge_siobhan_pc']
       ],
       'login_accepts' => {
-        'lodge_doorctl_pc' => ['ded_l_secretary'],
+        'lodge_bar_pc' => ['ded_l_barman'],
+        'lodge_doorctl_pc' => ['ded_l_secretary', 'lodge_doorctl_admin', 'lodge_saltgate_maint'],
         'lodge_forum_pc' => ['ded_l_menon', 'ded_l_secretary'],
         'lodge_portal_pc' => ['ded_l_hargreaves', 'ded_l_menon', 'ded_l_oduya', 'ded_l_quayle', 'ded_l_wrona']
       },
@@ -142,6 +152,7 @@ module BreakEscape
         'lectern_laptop' => 403,
         'lodge_av_cupboard' => 403,
         'lodge_av_laptop' => 403,
+        'lodge_bar_pc' => 403,
         'lodge_display_case' => 403,
         'lodge_door_log' => 404,
         'lodge_doorctl_pc' => 403,
@@ -161,6 +172,7 @@ module BreakEscape
         'lodge_robing_chest' => 403,
         'lodge_siobhan_pc' => 403,
         'lodge_till' => 403,
+        'lodge_till_screen' => 404,
         'lodge_wrona_duffel' => 403,
         'wrona_tablet' => 403,
         'wrona_tablet_case' => 403

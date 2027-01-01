@@ -1076,21 +1076,26 @@
     "beatrix_bow",
     "beatrix_bow_helped",
     "beatrix_bow_twist",
+    "beatrix_crew",
     "bridge_watch",
     "captain",
     "captain_bow",
     "conor_bow",
     "conor_bow_helped",
+    "conor_crew",
     "dev_bow",
     "dev_bow_helped",
+    "dev_crew",
     "engine_laptop",
     "handler",
     "handler_quay",
     "joan_bow",
     "joan_bow_helped",
+    "joan_crew",
     "kit",
     "luis_bow",
     "luis_bow_helped",
+    "luis_crew",
     "s_deep_1",
     "s_deep_2",
     "ship_watch"
@@ -1419,6 +1424,33 @@
      "openAfterSwingMs": 700,
      "glanceFloor": null
     },
+    "ded_l_menon_deep": {
+     "chaseSpeed": 55,
+     "fleeSpeed": 180,
+     "aggroDistance": 140,
+     "chaseRange": 400,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": "slugger",
+     "maxHP": 16,
+     "currentHP": 16,
+     "startHP": null,
+     "attackDamage": 3,
+     "attackRange": 32,
+     "attackCooldown": 2600,
+     "attackDamageResolved": 3,
+     "bystander": false,
+     "poise": 30,
+     "staggerMs": 1000,
+     "guardReactivity": 0,
+     "guardBreakAt": 30,
+     "restMs": 950,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    },
     "ded_l_quayle": {
      "chaseSpeed": 90,
      "fleeSpeed": 180,
@@ -1681,7 +1713,8 @@
       "windUpMs": 2000,
       "damage": 10,
       "cooldownMs": 6000,
-      "hitMessage": "Get out of the ring, or hit back!"
+      "tell": "stomp",
+      "cracks": "vfx/stomp_cracks.png"
      },
      "byDifficulty": {
       "story": {
@@ -1728,7 +1761,8 @@
       "windUpMs": 2000,
       "damage": 12,
       "cooldownMs": 9000,
-      "hitMessage": "Get out of the ring, or hit back!"
+      "tell": "stomp",
+      "cracks": "vfx/stomp_cracks.png"
      },
      "phases": [
       {
@@ -1786,7 +1820,8 @@
       "windUpMs": 2000,
       "damage": 12,
       "cooldownMs": 7000,
-      "hitMessage": "Get out of the ring, or hit back!"
+      "tell": "stomp",
+      "cracks": "vfx/stomp_cracks.png"
      },
      "phases": [
       {
@@ -1853,7 +1888,8 @@
       "damage": 15,
       "cooldownMs": 6000,
       "rings": 1,
-      "hitMessage": "Get out of the ring, or hit back!"
+      "tell": "stomp",
+      "cracks": "vfx/stomp_cracks.png"
      },
      "phases": [
       {
@@ -1935,6 +1971,8 @@
     "ded_l_secretary_line",
     "ded_l_steward",
     "ded_l_tide_caller",
+    "lodge_doorctl_admin",
+    "lodge_saltgate_maint",
     "tide_guest_townsman_a",
     "tide_guest_townsman_b",
     "tide_guest_tregear",
@@ -7033,6 +7071,7 @@
     "t_ded_l_manifest_stands",
     "t_ded_l_manifest_waking",
     "t_ded_l_menon",
+    "t_ded_l_menon_deep",
     "t_ded_l_netmender",
     "t_ded_l_oduya",
     "t_ded_l_opening_handler",
@@ -8577,6 +8616,19 @@
     "dana"
    ]
   },
+  "test_ops_machines": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "door_user",
+    "nas_user",
+    "office_admin",
+    "office_user",
+    "till_admin",
+    "till_user",
+    "web_user"
+   ]
+  },
   "test_ops_mfa": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8621,6 +8673,13 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_outdoor_load_ahead": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "quay_guide"
+   ]
   },
   "test_outdoor_open_rooms": {
    "fightDifficulty": "standard",
@@ -8681,6 +8740,14 @@
    "hostile": {},
    "defaultNpcs": [
     "pcret_sam"
+   ]
+  },
+  "test_phish_foothold": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "gareth",
+    "priya"
    ]
   },
   "test_phish_two_pages": {

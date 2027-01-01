@@ -1,0 +1,13 @@
+{
+  "key": "dfe9b7532c030b1e923929fe2f61e0a6",
+  "npc": "luis",
+  "text": "The pail's still at the rail, my friend. Tip it first, then I'll take that.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:47:56Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "bc3e729cb107fb41eaf7b56674aa3dfa",
+  "npc": "bell",
+  "text": "You said no to the steps. Of course. Do bring it anyway, if you find it.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:30:34Z"
+}

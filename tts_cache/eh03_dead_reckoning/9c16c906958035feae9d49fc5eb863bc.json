@@ -1,0 +1,13 @@
+{
+  "key": "9c16c906958035feae9d49fc5eb863bc",
+  "npc": "conor",
+  "text": "It's calling it up from down there. And if anything goes wrong now, nobody's listening for us.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:01Z"
+}

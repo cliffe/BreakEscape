@@ -1,0 +1,13 @@
+{
+  "key": "ea3aea659b68cb20afd39f00364acf21",
+  "npc": "joan",
+  "text": "If you see the map of the drowned villages, I want it.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:49Z"
+}

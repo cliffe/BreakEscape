@@ -1,0 +1,13 @@
+{
+  "key": "aed02e5c4cbfdd689f61ca083d5aefc1",
+  "npc": "karimi",
+  "text": "Go away.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:34:01Z"
+}

@@ -1383,6 +1383,10 @@ export function preload() {
     this.load.image('lecture_ledge1', 'objects/lecture_ledge1.png');
     this.load.image('lecture_ledge2', 'objects/lecture_ledge2.png');
     this.load.image('alarm_panel2', 'objects/alarm_panel2.png');
+    this.load.image('alarm_panel2_off', 'objects/alarm_panel2_off.png');
+    // Lodge favours (Wrona): the sea steps door's storm bar, in its brackets and leaning on the wall
+    this.load.image('lodge_storm_bar_shut', 'objects/lodge_storm_bar_shut.png');
+    this.load.image('lodge_storm_bar_open', 'objects/lodge_storm_bar_open.png');
     this.load.image('pegboard_tools1', 'objects/pegboard_tools1.png');
     this.load.image('lectern1', 'objects/lectern1.png');
     this.load.image('book_trolley1', 'objects/book_trolley1.png');
@@ -1905,6 +1909,7 @@ export function preload() {
     this.load.image('eh_lodge_ladder_stub', 'objects/eh_lodge_ladder_stub.png');
     this.load.image('eh_lodge_storm_lantern', 'objects/eh_lodge_storm_lantern.png'); // animated, flame sheet in PROP_ANIMATIONS
     this.load.image('eh_lodge_caged_lantern', 'objects/eh_lodge_caged_lantern.png');
+    this.load.image('eh_lodge_caged_lantern_out', 'objects/eh_lodge_caged_lantern_out.png');
     this.load.image('eh_lodge_net_stack', 'objects/eh_lodge_net_stack.png');
     this.load.image('eh_lodge_cask', 'objects/eh_lodge_cask.png');
     this.load.image('eh_lodge_stool', 'objects/eh_lodge_stool.png');

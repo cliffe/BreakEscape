@@ -1,0 +1,13 @@
+{
+  "key": "ca6e05346b5a87f1cda53a941959779f",
+  "npc": "luis",
+  "text": "What was that? Joan, are you all right?",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:12Z"
+}

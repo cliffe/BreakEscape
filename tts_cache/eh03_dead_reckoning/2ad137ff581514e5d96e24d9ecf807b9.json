@@ -1,0 +1,13 @@
+{
+  "key": "2ad137ff581514e5d96e24d9ecf807b9",
+  "npc": "beatrix",
+  "text": "It's quiet, the food is plentiful, and I can watch our little dot cross the map.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:48Z"
+}

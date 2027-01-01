@@ -1575,8 +1575,9 @@ export class PersonChatMinigame extends MinigameScene {
     }
 
     /**
-     * Show a short waiting note in the chat while `promise` is out: after firstMs (held back while a popup is
-     * open, then counted again from its close), then the later text. It goes when the promise settles.
+     * Show a short waiting note in the chat while `promise` is out: after firstMs, then the later text after laterMs.
+     * While a popup is open the wait is the player's, not the answer's: the note goes, and both are counted again
+     * from the popup's close. It goes when the promise settles.
      * @returns {Promise} the same promise
      */
     _waitNote(promise, { firstMs = 2000, laterMs = 20000 } = {}) {
@@ -1587,11 +1588,12 @@ export class PersonChatMinigame extends MinigameScene {
         const timers = new Set();
         const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); };
         const confirmOpen = () => { try { return window.gameConfirmOpen?.() === true; } catch (e) { return false; } };
+        const hide = () => { stage = 0; if (el) { el.remove(); el = null; } };
         const put = (n) => {
-            if (done || this._cleanedUp || n <= stage) return;
-            stage = n;
+            if (this._cleanedUp || n <= stage) return;
             const host = this.ui?.elements?.dialogueBox || this.ui?.elements?.root;
             if (!host || typeof document === 'undefined') return;
+            stage = n;
             if (!el) {
                 el = document.createElement('div');
                 el.className = 'person-chat-wait-note';
@@ -1600,21 +1602,27 @@ export class PersonChatMinigame extends MinigameScene {
             }
             el.textContent = n === 1 ? QUEST_WAIT_NOTE.first : QUEST_WAIT_NOTE.later;
         };
-        const arm = () => {
+        let from = Date.now();
+        const tick = () => {
             if (done) return;
-            if (confirmOpen()) { later(arm, 250); return; }
-            later(() => (confirmOpen() ? arm() : put(1)), firstMs);
-            later(() => put(2), laterMs);
+            if (confirmOpen()) {
+                from = Date.now();
+                hide();
+            } else {
+                const waited = Date.now() - from;
+                if (waited >= laterMs) put(2); else if (waited >= firstMs) put(1);
+            }
+            later(tick, Math.min(250, firstMs));
         };
         const clear = () => {
             done = true;
             for (const id of timers) clearTimeout(id);
             timers.clear();
-            if (el) { el.remove(); el = null; }
+            hide();
             this._waitNoteClears?.delete(clear);
         };
         (this._waitNoteClears = this._waitNoteClears || new Set()).add(clear);
-        arm();
+        tick();
         p.then(clear, clear);
         return p;
     }

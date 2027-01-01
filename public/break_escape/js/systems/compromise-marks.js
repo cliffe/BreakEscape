@@ -18,7 +18,18 @@
  * writes nothing and the player sees and hears nothing). No link held: no request. A failure is
  * silent and not retried; those marks wait until the map is opened.
  *
- * Which machines are marked is event driven (EVENTS, plus refresh() from the network view);
+ * Power and links. The server judges an outage or a host switched off from the globals, and the
+ * browser is not given the networks block, so it cannot tell which globals matter: any
+ * global_variable_changed counts, except one to a number (a counter that may tick all game), and
+ * only while a foothold is held. The change starts a round:
+ * stateSync (so the server has the new value), then the same quiet read of each held foothold's
+ * stored view, whose own refresh() updates the room. Rounds start at least ROUND_GAP_MS apart,
+ * and changes in between share one trailing round. A slow sync that lands later asks for another.
+ * No round while the network view is open (it refetches itself; one is owed when it closes) or
+ * once the mission is over. A failed read keeps the old marks.
+ *
+ * Which machines are marked is event driven (EVENTS, global changes as above, and refresh() from
+ * the network view and network-links.js);
  * syncRoom(roomId) does the sprites of a room just made (core/rooms.js). While anything is marked
  * one shared timer (CRACKLE_MS) moves the bolts on: only for sprites visible and on camera, it
  * also follows a sprite that moved and drops a destroyed one. Under prefers-reduced-motion the
@@ -45,6 +56,7 @@ import { downState } from '../minigames/network-view/view-controls.js';
 export const MARK_TINT = 0xff8a8a;
 export const BOLT_TEXTURE_KEY = 'compromise_bolts'; // loaded in core/game.js
 export const CRACKLE_MS = 125;
+export const ROUND_GAP_MS = 2000;
 /** Frames of the sheet over one second: three changes, ending on where the map's arcs settle (2). */
 export const CRACKLE = Object.freeze([2, 2, 2, 0, 0, 1, 1, 1]);
 const STILL = 2;
@@ -71,6 +83,11 @@ function sheetRow(sprite) {
     if (/printer/.test(type)) return SHEET_ROWS.printer;
     return /^pc|laptop|desktop|workstation|computer/.test(type) ? SHEET_ROWS.pc : SHEET_ROWS.device;
 }
+
+const heldLinks = () => { const l = win().networkLinks; return typeof l?.list === 'function' ? l.list() : []; };
+const missionOver = () => { const g = win().gameState?.globalVariables; return !!(g?.mission_complete || g?.mission_failed); };
+// The network view (the one screen with its own refetch loop)
+const viewOpen = () => typeof win().MinigameFramework?.currentMinigame?.startRefetchTimer === 'function';
 
 const reducedMotion = () => !!win().matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
 
@@ -117,12 +134,57 @@ export class CompromiseMarks {
         this._timer = null;
         this._tick = 0;
         this._viewsAsked = false;
+        this._loading = null; // fetchViews in flight or done
+        this._roundTimer = null;
+        this._roundStarted = -Infinity;
+        this._rounding = false;
+        this._again = false; // a change arrived while a round was running
+        this._owed = false; // a change arrived while the network view was open
+    }
+
+    /** A global changed: one round soon, no closer than ROUND_GAP_MS to the last. */
+    _changed() {
+        if (this._roundTimer !== null || missionOver() || !heldLinks().length) return;
+        const wait = Math.max(0, this._roundStarted + ROUND_GAP_MS - Date.now());
+        this._roundTimer = setTimeout(() => { this._roundTimer = null; this._round(); }, wait);
+        this._roundTimer?.unref?.();
+    }
+
+    /** Sync the globals, then read the stored views of the held links again, quietly. */
+    async _round() {
+        if (this._rounding) { this._again = true; return; }
+        if (missionOver() || !heldLinks().length) return;
+        if (viewOpen()) { this._owed = true; return; }
+        this._rounding = true;
+        this._roundStarted = Date.now();
+        try {
+            await this._loading; // a first load still in flight may predate the change
+            const links = win().networkLinks;
+            const sent = await links.sync?.();
+            if (sent?.timedOut) sent.run?.then(ok => { if (ok) this._changed(); });
+            for (const f of heldLinks()) {
+                if (missionOver()) return;
+                if (viewOpen()) { this._owed = true; return; }
+                if (!links.lastView?.(f.id) || !heldLinks().some(held => held.id === f.id)) continue;
+                await links.view(f.id, { sync: false }); // refreshes the marks itself
+            }
+        } catch (e) {
+            /* silent: the old marks stand */
+        } finally {
+            this._rounding = false;
+            if (this._again) { this._again = false; this._changed(); }
+        }
     }
 
     /** Once per page load: the views of held links the page has none for, one at a time. */
-    async fetchViews() {
-        if (this._viewsAsked) return;
+    fetchViews() {
+        if (this._viewsAsked) return Promise.resolve();
         this._viewsAsked = true;
+        this._loading = this._loadViews().catch(() => {});
+        return this._loading;
+    }
+
+    async _loadViews() {
         const links = win().networkLinks;
         const missing = (f) => !links.lastView?.(f.id);
         const wanted = (typeof links?.list === 'function' ? links.list() : []).filter(missing);
@@ -313,6 +375,10 @@ export class CompromiseMarks {
         if (dispatcher && typeof dispatcher.on === 'function' && this._listening !== dispatcher) {
             this._listening = dispatcher;
             for (const name of EVENTS) dispatcher.on(name, () => this.refresh());
+            // A number is a counter (tide, tokens, score), never a power or link switch
+            dispatcher.on('global_variable_changed:*', (data) => { if (typeof data?.value !== 'number') this._changed(); });
+            // The view refetched only its own link while it was open
+            dispatcher.on('network_view_closed', () => { if (this._owed) { this._owed = false; this._changed(); } });
         }
         this.refresh();
         // Installed after the start room was drawn, its syncRoom call has already gone by

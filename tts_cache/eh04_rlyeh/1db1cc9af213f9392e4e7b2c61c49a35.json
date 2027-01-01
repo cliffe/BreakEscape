@@ -1,0 +1,13 @@
+{
+  "key": "1db1cc9af213f9392e4e7b2c61c49a35",
+  "npc": "ito",
+  "text": "Could you tell them to stand off? I'm no good at saying no. And I'd hang that by the foghorn, if you find it.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:18:50Z"
+}

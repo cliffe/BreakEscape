@@ -1,0 +1,13 @@
+{
+  "key": "8404862f184d443de402df804e2f3889",
+  "npc": "ito",
+  "text": "Try the lab hut. That's where I last saw it.",
+  "voice": "Achird",
+  "style": "A young ship's radio officer. Easy and friendly, with half an ear on the set; a relaxed, quick pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:19:15Z"
+}

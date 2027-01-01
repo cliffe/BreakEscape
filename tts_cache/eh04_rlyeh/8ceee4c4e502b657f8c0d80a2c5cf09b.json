@@ -1,0 +1,13 @@
+{
+  "key": "8ceee4c4e502b657f8c0d80a2c5cf09b",
+  "npc": "brooks",
+  "text": "The diving helmet, no way, thank you!",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:26:52Z"
+}

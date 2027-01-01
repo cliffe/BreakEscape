@@ -114,7 +114,7 @@ const TERMINAL_ALLOWED = Object.freeze({
     'cli-gen/session-desktop.js': ['./clean-text.js'],
     'cli-gen/session-machine.js': ['./clean-text.js', './defaults.js'],
     'cli-gen/session-shell.js': ['./clean-text.js', '../terminal-grammar.js', './session-fs.js', './host-address.js', './session-tools.js', './pivot.js', './session-desktop.js'],
-    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js'],
+    'cli-gen/session-tools.js': ['./session-fs.js', './host-address.js', './pivot.js', './session-desktop.js'],
     'cli-gen/pivot.js': ['./host-address.js'],
     'cli-gen/msf-route.js': ['./host-address.js', '../terminal-grammar.js', './clean-text.js', './help-pages.js'],
     'cli-gen/host-address.js': ['../ops-model.js', './defaults.js'],
@@ -132,7 +132,7 @@ const TERMINAL_ALLOWED = Object.freeze({
         './terminal-format.js', './cli-gen/framework-console.js', './terminal-suggest.js', './terminal-log-lines.js',
         './cli-gen/session-shell.js', './cli-gen/session-fs.js', './cli-gen/host-address.js', './terminal-clock.js',
         // The desktop list and its read: the fetch lives in the util, the terminal itself names none
-        './cli-gen/session-desktop.js', '../../utils/desktop-answer.js', '../../utils/container-read.js'],
+        './cli-gen/session-desktop.js', './attack-order.js', '../../utils/desktop-answer.js', '../../utils/container-read.js'],
     'terminal-log-lines.js': [],
     'terminal-log-panel.js': ['./terminal-format.js', './terminal-log-lines.js']
 });

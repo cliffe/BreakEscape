@@ -1,0 +1,13 @@
+{
+  "key": "0f1e1bb02743bfec56a62d287dada5d9",
+  "npc": "joan_bow",
+  "text": "I kept the engines turning for it all night. It'll be glad of me.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:47Z"
+}

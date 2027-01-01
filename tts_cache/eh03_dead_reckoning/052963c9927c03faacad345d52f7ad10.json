@@ -1,0 +1,13 @@
+{
+  "key": "052963c9927c03faacad345d52f7ad10",
+  "npc": "conor",
+  "text": "I'm scared of what's coming. I'm going out to meet it anyway.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:13Z"
+}
