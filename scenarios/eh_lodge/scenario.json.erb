@@ -356,10 +356,10 @@
         { "type": "technique_card", "id": "card_fixed", "name": "Technique: Missing updates", "technique_card": "missing_updates", "sprite": "wall_clock1", "takeable": true, "observations": "A known fault stays open on a machine until it is patched. Do that as soon as the update is out." },
         { "type": "technique_card", "id": "card_leftover", "name": "Technique: Left-behind accounts", "technique_card": "leftover_accounts", "sprite": "technique_icon_pc-user-silhouette", "takeable": true, "observations": "A machine left signed in lets anyone at it act as that person. Sign out or lock the screen." },
         { "type": "rogue_ap", "id": "lodge_rogue_ap", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false, "onePerType": true,
-          "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant in the bar, the library or the hall, then set it up from its console.",
+          "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant, then tap the plant to set it up. It needs a room where people sit with their phones: the bar or the library.",
           "hideable": { "rooms": ["lodge_bar", "lodge_library", "lodge_hall"], "spots": "plants", "device": "planted_rogue_ap",
             "overlay": { "sprite": "rogue_ap_tucked" }, "confirm": "Hide the pocket access point in this plant?", "retrievable": true, "roomGlobal": "ap_room",
-            "onHidden": [ { "type": "hint", "title": "", "message": "Access point hidden. Watch for who joins it.", "condition": "globalVars.pq_last_bell !== true" } ] } }
+            "onHidden": [ { "type": "hint", "title": "", "message": "Access point hidden. Watch for who joins it.", "condition": "globalVars.pq_last_bell !== true && globalVars.ap_room !== 'lodge_hall'" }, { "type": "hint", "title": "", "message": "It isn't copying a network yet. Tap the plant again to set it up.", "condition": "globalVars.pq_last_bell !== true && globalVars.ap_room !== 'lodge_hall' && globalVars.ap_clone_guest !== true" }, { "type": "hint", "title": "", "message": "Access point hidden, but nobody will join it here: people only pass through the hall. Try the bar or the library.", "condition": "globalVars.pq_last_bell !== true && globalVars.ap_room === 'lodge_hall'" }, { "type": "set_global", "key": "ap_hall_told", "value": true, "condition": "globalVars.pq_last_bell !== true && globalVars.ap_room === 'lodge_hall'" } ] } }
       ]
     },
     {
@@ -2434,7 +2434,7 @@
              {"_comment": "Slice 3A: the keylogger on the Taproom PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_bar_pc", "condition": "data.npcId === \"ded_l_menon\" && globalVars.lodge_bar_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_bar_pc_menon", "roleLabel": "Webmaster and AV", "kind": "credential", "address": "r.menon", "host": "Taproom PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
              {"_comment": "Slice 3A: the keylogger on the Catalogue PC records this member's portal sign-in. Appended last so mapping indices stay stable.", "eventPattern": "npc_used:lodge_catalogue_pc", "condition": "data.npcId === \"ded_l_menon\" && globalVars.lodge_catalogue_pc_set === true", "onceOnly": true, "cooldown": 0, "addCapture": {"targetId": "lodge_catalogue_pc_menon", "roleLabel": "Webmaster and AV", "kind": "credential", "address": "r.menon", "host": "Catalogue PC", "note": "Recorded by your keylogger as they signed in to the members' portal."}, "actions": [{"type": "hint", "title": "Keylogger", "message": "Your keylogger caught a sign-in. It is in Catches."}]},
              {"_comment": "Pocket access point hidden in the hall: it catches nobody, so say what the player would notice. Two triggers: copied here, or moved here with the copy up. Appended last.", "eventPattern": "global_variable_changed:ap_clone_guest", "condition": "data.value === true && globalVars.ap_room === 'lodge_hall' && !globalVars.ap_hall_told && !globalVars.pq_last_bell", "fireOnlyWhenLoaded": true, "onceOnly": true, "cooldown": 0, "setGlobal": {"ap_hall_told": true}, "actions": [{"type": "hint", "title": "Access point", "message": "People only pass through the hall. In the bar and the library they sit down with their phones."}]},
-             {"_comment": "As above, for the copy moved into the hall.", "eventPattern": "global_variable_changed:ap_room", "condition": "data.value === 'lodge_hall' && globalVars.ap_clone_guest === true && !globalVars.ap_hall_told && !globalVars.pq_last_bell", "fireOnlyWhenLoaded": true, "onceOnly": true, "cooldown": 0, "setGlobal": {"ap_hall_told": true}, "actions": [{"type": "hint", "title": "Access point", "message": "People only pass through the hall. In the bar and the library they sit down with their phones."}]}
+             {"_comment": "Retired: the hideable's onHidden says this on every hide in the hall. Keeps mapping index.", "eventPattern": "ap_hall_moved_retired:ded_l_menon","condition": "data.value === 'lodge_hall' && globalVars.ap_clone_guest === true && !globalVars.ap_hall_told && !globalVars.pq_last_bell", "fireOnlyWhenLoaded": true, "onceOnly": true, "cooldown": 0, "setGlobal": {"ap_hall_told": true}, "actions": [{"type": "hint", "title": "Access point", "message": "People only pass through the hall. In the bar and the library they sit down with their phones."}]}
           ],
           "globalVarOnKO": "ded_l_menon_down"
         }
@@ -3162,7 +3162,7 @@
             "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 76, "jitterPct": 12 },
             "thirst": { "decayPerMin": 6, "urgentAt": 40, "initial": 64, "jitterPct": 12 },
             "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 60.5, "jitterPct": 12 },
-            "online": { "decayPerMin": 8, "urgentAt": 40, "initial": 55, "jitterPct": 0 }
+            "online": { "decayPerMin": 16, "urgentAt": 40, "initial": 55, "jitterPct": 0 }
           },
           "socialPhoneOnly": true,
           "socialUse": { "restores": 30, "useSeconds": 20 },
@@ -4353,7 +4353,7 @@
             "hunger": { "decayPerMin": 4, "urgentAt": 35, "initial": 51.5, "jitterPct": 12 },
             "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 84, "jitterPct": 12 },
             "look": { "decayPerMin": 5, "urgentAt": 40, "initial": 76.5, "jitterPct": 12 },
-            "online": { "decayPerMin": 8, "urgentAt": 40, "initial": 55, "jitterPct": 0 }
+            "online": { "decayPerMin": 16, "urgentAt": 40, "initial": 55, "jitterPct": 0 }
           },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
           "needsRooms": [
@@ -4535,7 +4535,7 @@
             "hunger": { "decayPerMin": 5, "urgentAt": 35, "initial": 94.5, "jitterPct": 12 },
             "rest": { "decayPerMin": 4, "urgentAt": 40, "initial": 68.5, "jitterPct": 12 },
             "look": { "decayPerMin": 5, "urgentAt": 40, "initial": 91.5, "jitterPct": 12 },
-            "online": { "decayPerMin": 8, "urgentAt": 40, "initial": 55, "jitterPct": 0 }
+            "online": { "decayPerMin": 16, "urgentAt": 40, "initial": 55, "jitterPct": 0 }
           },
           "socialUse": { "restores": 18, "useSeconds": 20 },
           "awayTiming": { "minSeconds": 20, "warnLeadSeconds": 5 },
@@ -5762,10 +5762,10 @@
               "observations": "A murder-mystery kit. The powder's still good."
             },
             { "type": "rogue_ap", "id": "lodge_rogue_ap", "name": "Pocket access point", "sprite": "rogue_ap", "takeable": true, "droppable": false, "onePerType": true,
-              "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant in the bar, the library or the hall, then set it up from its console.",
+              "observations": "A pocket Wi-Fi box that copies a network's name. Hide it in a plant, then tap the plant to set it up. It needs a room where people sit with their phones: the bar or the library.",
               "hideable": { "rooms": ["lodge_bar", "lodge_library", "lodge_hall"], "spots": "plants", "device": "planted_rogue_ap",
                 "overlay": { "sprite": "rogue_ap_tucked" }, "confirm": "Hide the pocket access point in this plant?", "retrievable": true, "roomGlobal": "ap_room",
-                "onHidden": [ { "type": "hint", "title": "", "message": "Access point hidden. Watch for who joins it.", "condition": "globalVars.pq_last_bell !== true" } ] } },
+                "onHidden": [ { "type": "hint", "title": "", "message": "Access point hidden. Watch for who joins it.", "condition": "globalVars.pq_last_bell !== true && globalVars.ap_room !== 'lodge_hall'" }, { "type": "hint", "title": "", "message": "It isn't copying a network yet. Tap the plant again to set it up.", "condition": "globalVars.pq_last_bell !== true && globalVars.ap_room !== 'lodge_hall' && globalVars.ap_clone_guest !== true" }, { "type": "hint", "title": "", "message": "Access point hidden, but nobody will join it here: people only pass through the hall. Try the bar or the library.", "condition": "globalVars.pq_last_bell !== true && globalVars.ap_room === 'lodge_hall'" }, { "type": "set_global", "key": "ap_hall_told", "value": true, "condition": "globalVars.pq_last_bell !== true && globalVars.ap_room === 'lodge_hall'" } ] } },
             {
               "type": "relic_bottle_ship",
               "id": "relic_bottle_ship",
