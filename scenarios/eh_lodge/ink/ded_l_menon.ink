@@ -196,7 +196,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 * {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
 * {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold} [What's in the laptop bag? #kind:ask] -> menon_bag
 + {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
-+ {not menon_done() and not pq_finale and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
++ {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and not pq_ded_l_menon_handed and not lodge_fav_menon_yes and not lodge_fav_menon_no} [About that photo at the rail. #kind:help] -> menon_fav_back
 + {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants != "" and pq_ded_l_menon_ready and not pq_ded_l_menon_handed and (lodge_fav_menon_yes or lodge_fav_menon_no)} [I've found what you asked for. #kind:show] -> menon_relic_give

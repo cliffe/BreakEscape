@@ -212,7 +212,7 @@ Tomasz Wrona: Tomasz. Harbour pilot. I bring the big ships in when the sea says 
 * {not wrona_done() and not wrona_pipe_heard and wrona_job_heard and wrona_night_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [Is that a pipe in your pocket? #kind:ask] -> wrona_talk_pipe
 * {not wrona_done() and not wrona_bag_asked and wrona_job_heard and wrona_night_heard and wrona_pipe_heard and not ded_l_wrona_cold and not wrona_went_cold and not wrona_eddie_due()} [What's in the duffel? #kind:ask] -> wrona_bag
 + {not wrona_done() and not ded_l_wrona_cold and not wrona_went_cold} [Ask about... #kind:ask #ask_about] -> wrona_ask_t
-+ {not wrona_done() and not pq_finale and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
++ {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> wrona_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
 + {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants != "" and not pq_ded_l_wrona_handed and not lodge_fav_wrona_yes and not lodge_fav_wrona_no} [About the sea door bar. #kind:help] -> wrona_fav_back
 + {not wrona_done() and not pq_finale and not lodge_fav_wrona_off and pq_ded_l_wrona_wants != "" and pq_ded_l_wrona_ready and not pq_ded_l_wrona_handed and (lodge_fav_wrona_yes or lodge_fav_wrona_no)} [I've found what you asked for. #kind:show] -> wrona_relic_give

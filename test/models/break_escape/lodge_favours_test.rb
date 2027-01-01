@@ -323,20 +323,50 @@ module BreakEscape
       assert scored.empty?, 'no favour aim is scored'
     end
 
-    test 'a finished fight closes that guest\'s asked and unpaid favour, worded alike for all five' do
+    test 'a finished fight closes that guest\'s unpaid favour, asked or not, worded alike for all five' do
       game = new_game
       shapes = GUESTS.map do |s|
         id = "ded_l_#{s}"
         row = Array(guest_npc(game, s)['eventMappings']).last
         assert row['eventPattern'] == 'npc_hostile_state_changed', "#{s}: the last mapping waits for the fight to end"
         terms = row['condition'].split('&&').map(&:strip)
-        assert terms == ["data.npcId === \"#{id}\"", 'data.isHostile === false', "globalVars.pq_#{id}_wants",
-                         "!globalVars.pq_#{id}_handed"], "#{s}: own calm, asked for, not handed in"
+        assert terms == ["data.npcId === \"#{id}\"", 'data.isHostile === false', "!globalVars.pq_#{id}_handed"],
+               "#{s}: own calm, not handed in"
         assert row['setGlobal'] == { "lodge_fav_#{s}_off" => true }, "#{s}: closes its own favour"
         assert row['onceOnly'] == false && row['cooldown'] == 0, "#{s}: every fight counts"
         row.except('condition', 'setGlobal')
       end
       assert shapes.uniq.length == 1, 'the five mappings differ only by guest'
+    end
+
+    # Closing a favour nobody asked for stays silent only while its aim can't be opened without the offer.
+    test 'a guest\'s favour aim opens only once the favour has been asked for' do
+      data = JSON.parse(LodgeFavours.rendered)
+      GUESTS.each do |s|
+        ref = /"lodge_fav_#{s}_(aim|task)"/
+        gates = []
+        walk = lambda do |node, gate|
+          case node
+          when Hash
+            gate = node if node.key?('eventPattern') || node.key?('condition') || node.key?('trigger')
+            own = node.reject { |_, v| v.is_a?(Hash) || (v.is_a?(Array) && v.any?(Hash)) }.to_json
+            gates << gate.to_json if own.match?(/unlock/i) && own.match?(ref)
+            node.each_value { |v| walk.call(v, gate) }
+          when Array then node.each { |v| walk.call(v, gate) }
+          end
+        end
+        walk.call(data, nil)
+        # With no unlock at all, the aim opens only when its task moves, which is the hand-in itself.
+        assert gates.all? { |g| g.match?(/pq_ded_l_#{s}_wants|lodge_fav_#{s}_yes/) }, "#{s}: every unlock waits for the ask"
+        task = Array(data['objectives']).flat_map { |a| Array(a['tasks']) }.find { |t| t['taskId'] == "lodge_fav_#{s}_task" }
+        assert !task['type'].to_s.start_with?('collect'), "#{s}: holding the piece alone moves no favour task"
+        aim = Array(data['objectives']).find { |a| a['aimId'] == "lodge_fav_#{s}_aim" }
+        gate = aim.dig('unlockCondition', 'globalVariable').to_s
+        assert gate.match?(/\A(pq_ded_l_#{s}_wants|lodge_fav_#{s}_yes)\z/),
+               "#{s}: the aim's own condition waits for the ask"
+        compiled = File.read(Engine.root.join("scenarios/eh_lodge/ink/ded_l_#{s}.json"))
+        assert !compiled.match?(/unlock_(aim|task):lodge_fav_/), "#{s}: the chat opens no favour aim itself"
+      end
     end
 
     # Mythos: the assistant keeps its count in mythos_tokens, 3200 at the start, 6000 for The Hacker, and the
