@@ -93,8 +93,15 @@ Luis Ferreira: You can smell it from there? Then I've done it right! Now, what c
 
 = ask
 { s_phone_luis_beatrix and s_phone_luis_soup: -> told }
+{ not s_phone_luis_soup: -> not_met }
 #exit_conversation
-Luis Ferreira: My stores? I hardly know you yet, my friend. Spend some time in the mess, then ring me again.
+Luis Ferreira: My stores? I hardly know you yet, my friend. Get to know the others in the mess, then ring me again.
+-> DONE
+
+// Only Beatrix's line held: he hasn't met the player himself.
+= not_met
+#exit_conversation
+Luis Ferreira: My stores? We haven't met properly, my friend. Come and say hello in the mess, then ring me again.
 -> DONE
 
 // Both researched lines held: the pointer (kept out of braces, where ink reads "|" as an alternative).

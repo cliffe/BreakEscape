@@ -86,8 +86,15 @@ Kit: Never. Last thing I lend anyone, that was. Go on, what is it?
 
 = ask
 { s_phone_kit_stern_light and s_phone_kit_picks: -> told }
+{ not s_phone_kit_stern_light: -> who }
 #exit_conversation
 Kit: We've barely said two words, mate. Come and have a chat in the mess, then ring me back.
+-> DONE
+
+// Only his own answer held: he wants something from somebody else aboard.
+= who
+#exit_conversation
+Kit: How do I know who this is, mate? Anyone in the mess could tell you what I'm on with tonight.
 -> DONE
 
 // Both researched lines held: the pointer (kept out of braces, where ink reads "|" as an alternative).
