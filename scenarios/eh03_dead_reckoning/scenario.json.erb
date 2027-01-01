@@ -595,6 +595,7 @@ v_ot_rows = v_s.flat_map do |s|
    ["keepsake_#{s}", "tc_#{s}_belongings_1", 'drawer', 'text', "#{f}'s bunk drawer", false]]
 end
 v_ot_rows << ['papers_dev', 'tc_dev_belongings_1', 'papers', 'text', "Dev's document case", false]
+v_ot_rows << ['papers_conor', 'tc_conor_belongings_1', 'papers', 'text', "Conor's document case", false]
 v_tc['objectTexts'] = v_ot_rows.to_h do |id, cell, set, field, place, seen|
   [id, { 'cell' => cell, 'field' => field, 'place' => place, 'texts' => v_ot_sets.fetch(set) }.merge(seen ? { 'inSight' => true } : {})]
 end
@@ -1129,6 +1130,16 @@ v_objs['cabin_dev'] << v_box.call('safe', 'case_dev', "Dev's document case", 'br
                                      'readable' => true, 'noticeStyle' => 'paper',
                                      'observations' => 'His papers, in a neat stack.', 'text' => 'Officer papers.' }],
                                   v_key_lock.call('case_key_dev', v_dev_case_pins))
+# Approaches (PAGE_eh03 change 5): Conor's document case, shut with a Bluetooth padlock, a second way to his belongings
+# cell (the bunk drawer stays the first). The captain's scanner opens it. Over 1.75 tiles from his footlocker and drawer.
+v_conor_case_mac = 'C4:7D:4F:2A:91:0E'
+v_objs['cabin_conor'] << v_box.call('safe', 'case_conor', "Conor's document case", 'briefcase1', 3.9, 5.15,
+                                    "Conor's document case, shut with a Bluetooth padlock: no keyhole, no dial. It opens from a phone or a scanner held close.",
+                                    [{ 'type' => 'notes', 'id' => 'papers_conor', 'name' => 'Papers', 'takeable' => false,
+                                       'readable' => true, 'noticeStyle' => 'paper',
+                                       'observations' => 'His papers, in a folder.', 'text' => 'Officer papers.' }],
+                                    { 'lockType' => 'bluetooth', 'mac' => v_conor_case_mac, 'requires' => v_conor_case_mac,
+                                      'lockedHint' => 'A Bluetooth padlock. It opens from a phone or a scanner held close.' })
 # Beatrix's camera bag code (a year): her photo by the bunk.
 v_objs['cabin_beatrix'] << v_note.call('first_camera_photo', 'Photo by the bunk', "Me with my first camera, summer of #{v_bag_pin}.",
                                        'An old photo of a girl with a camera, in a frame by the bunk.', 3.6, 3.2, 'hce_phd_frame1')
@@ -1426,7 +1437,10 @@ end
               "observations": <%= "The captain's master card. #{v_sleeve}".to_json %> },
             { "type": "notes", "id": "captain_login", "name": "Ship login", "takeable": true, "readable": true, "withholdTextUntilGiven": true,
               "noticeStyle": "paper", "observations": "The login the captain gave you.",
-              "text": <%= "Ship login, bridge and engine PCs: #{v_ship_login}".to_json %> }
+              "text": <%= "Ship login, bridge and engine PCs: #{v_ship_login}".to_json %> },
+<%# Approaches (PAGE_eh03 change 5): given with her card (s_captain.ink, card). Only Conor's document case answers it. %>
+            { "type": "bluetooth_scanner", "id": "cap_bt_scanner", "name": "Bluetooth scanner", "takeable": true,
+              "observations": "A handheld Bluetooth scanner. Held close to a Bluetooth lock, it can open it." }
           ] }
       ],
       "objects": <%= v_objs['captain_cabin'].to_json %>

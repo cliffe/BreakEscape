@@ -50,4 +50,6 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
 #give_item:notes:captain_login
 Captain: Take my master card. It opens engine control.
 Captain: The ship login's on this note. It works on the bridge and engine PCs.
+#give_item:bluetooth_scanner:cap_bt_scanner
+Captain: And this scanner. Hold it close to a Bluetooth lock and it can open it.
 -> hub
