@@ -799,7 +799,7 @@ v_osint = {
             { 'id' => 'hl_l3', 'date' => 'Thu', 'text' => 'Storm shutters up on the sea side tonight. Lounge stays open till late.' }
           ] },
         { 'person' => 'v_grace', 'npc' => 'v_grace', 'name' => 'Grace Adeyemi', 'handle' => '@graceonthecoast',
-          'bio' => 'Chemist on holiday. Cliff paths, rock pools, bad coffee.',
+          'bio' => 'Water scientist. Cliff paths, rock pools, bad coffee.',
           'posts' => [
             { 'id' => 'hl_g1', 'date' => 'Mon', 'fact' => 'hl_grace_walks',
               'text' => 'Walked the cliff path to the old coastguard hut and back before breakfast. Nine miles, one seal.' },
@@ -952,9 +952,11 @@ v_mail_targets = [
     'templateSets' => v_plain_sets,
     'factorStrings' => {
       'senderTrust' => { 'fail' => "Rhys: Who's this? I don't work for people I haven't heard of." },
-      'pretextRelevant' => { 'fail' => "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it." }
+      'pretextRelevant' => { 'fail' => "Rhys: Not sure what this is about. I'm waiting on one thing this week, and this isn't it." },
+      'urgencyCalibrated' => { 'fail' => "Rhys: Within the hour? Nobody I work for talks like that." }
     },
-    'replies' => { 'landed' => "Rhys: At last, cheers. I'll check it against my notes. They're under the lid of my bag in 16." },
+    'urgency' => { 'gates' => true, 'advisoryMax' => 'low' },
+    'replies' => { 'landed' => "Rhys: At last, cheers. I'll check it against what I've written inside the lid of my camera bag in 16." },
     'outcome' => { 'setGlobal' => { 'v_phish_rhys_landed' => true } } },
   { 'id' => 'lorna_mail', 'address' => v_mail_addr['lorna'], 'displayName' => 'Lorna Petrie',
     'subjects' => [{ 'id' => 's_system', 'text' => 'Booking system update', 'topic' => 'bookings' },
@@ -965,9 +967,11 @@ v_mail_targets = [
     'templateSets' => v_plain_sets,
     'factorStrings' => {
       'senderTrust' => { 'fail' => "Lorna: I don't know this sender. Hotel business comes from our own suppliers." },
-      'pretextRelevant' => { 'fail' => "Lorna: I don't know what this refers to. If it's a booking, ring the desk." }
+      'pretextRelevant' => { 'fail' => "Lorna: I don't know what this refers to. If it's a booking, ring the desk." },
+      'urgencyCalibrated' => { 'fail' => "Lorna: Our suppliers don't rush me like that. I'll leave it." }
     },
-    'replies' => { 'landed' => "Lorna: Thanks, I'll do it after close. If your engineer needs the staff locker, the spare key's on the office board." },
+    'urgency' => { 'gates' => true, 'advisoryMax' => 'low' },
+    'replies' => { 'landed' => "Lorna: Thanks, I'll put the update on after close. If your engineer needs to leave kit, the spare staff locker key's on the office board." },
     'outcome' => { 'setGlobal' => { 'v_phish_lorna_landed' => true } } }
 ]
 v_mail_client = {
@@ -1544,7 +1548,7 @@ v_objs = {
                                         'needs' => { 'session' => 'user' },
                                         'grants' => { 'session' => { 'account' => 'v_booking_admin', 'access' => 'admin' } } }] }
                  ] })
-      .merge('emptyText' => 'Bookings for the spring, and a folder of invoices.'),
+      .merge('emptyText' => "Bookings for the spring, and a folder of invoices. Now you're signed in, your laptop can look round this machine over the hotel Wi-Fi."),
     v_box.call('pc', 'stills_pc', 'Camera recorder', 'comms_cabinet1', 8.6, 2.2, 'It records the camera by the back way out. It wants a password.',
                [{ 'type' => 'ops_log_terminal', 'id' => 'v_stills_view', 'name' => 'Camera stills', 'takeable' => false,
                   'minigameData' => { 'logSource' => 'camera_stills' } }],

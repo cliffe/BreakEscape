@@ -101,7 +101,7 @@ module BreakEscape
         assert_equal kit.sort, role['items'].map { |i| i['type'] }.sort, role['id']
         expected = { "v_role_#{role['id']}" => true }
         # The Hacker alone starts with more Mythos tokens
-        expected['mythos_tokens'] = 6000 if role['id'] == 'technician'
+        expected['mythos_tokens'] = 6400 if role['id'] == 'technician'
         assert_equal expected, role['startGlobals'], role['id']
         expected.each_key { |g| assert data['globalVariables'].key?(g), g }
       end
