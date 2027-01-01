@@ -63,7 +63,7 @@ VAR lodge_reset_burned = false // Synced scenario global: set on the desk line w
 { lodge_desk_code_given:
     Siobhan Doyle: Saltgate's engineer, are you? I hope the loop test went well.
 }
-Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen in the foyer. She'll point you.
+Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen. She's usually in the foyer.
 // A first meeting that follows a cascade goes straight to the greeting; otherwise straight to the topics.
 ~ siobhan_met = true
 // A first meeting after the scare: the after-the-scare line lapses (R1 m4)

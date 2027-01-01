@@ -2136,7 +2136,10 @@ export function handleUnlock(lockable, type, opts = {}) {
                     if (lockHasSecondStep(lockable) && !serverResponse?.success) return;
                     playRfidUnlockSound();
                     unlockTarget(lockable, type, lockable.layer, serverResponse);
-                    window.gameAlert(`${lockable.scenarioData?.type === 'ops_log_terminal' ? 'Terminal' : 'Door'} opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
+                    const sayOpened = () => window.gameAlert(`${lockable.scenarioData?.type === 'ops_log_terminal' ? 'Terminal' : 'Door'} opened with ${cardName}`, 'success', 'Access Granted', 3000, { kind: 'feedback', immediate: true, itemId: lockItemId(lockable) });
+                    // A door says so only once the room behind it has loaded
+                    if (type === 'door' && window.whenDoorRoomShown) window.whenDoorRoomShown(lockable, sayOpened);
+                    else sayOpened();
                 }).catch(error => {
                     console.error('RFID unlock failed:', error);
                     window.gameAlert('Access denied', 'error', doorRefusalTitle(lockable, 'Error'), lockedHintDuration(lockable, 3000, 'Access denied'), refusalOptions(lockable));
@@ -2411,6 +2414,33 @@ export function containerOpenDelayMs(lockable) {
 // and falls back to the lock's own type when the caller does not say.
 // Returns true when something is still to open; opts.onOpenDone is then called once it has
 // (or could not). Otherwise returns nothing and never calls it.
+/**
+ * A keypad's yes that lands after the pad was closed: the server has unlocked it, so the world
+ * follows and the player is told. Nothing pops open: they have left the pad. A refusal says nothing.
+ * With a new pad already open on the same lock, that pad succeeds as it normally would instead.
+ */
+export function applyLatePadUnlock(lockable, type, response, label) {
+    if (!response?.success) return;
+    // Already open (a second pad got there first): no second unlock
+    const state = type === 'door' ? lockable.doorProperties : (lockable.scenarioData || lockable);
+    if (state?.locked === false) return;
+    // Locked containers arrive with their contents stripped: set them first, so unlockTarget
+    // sees a container and emits item_unlocked
+    if (response.hasContents && response.contents && lockable.scenarioData) {
+        lockable.scenarioData.contents = response.contents;
+    }
+    const open = window.MinigameFramework?.currentMinigame;
+    if (open?.acceptLateYes && (open.params?.lockable || open.params?.sprite) === lockable) {
+        open.acceptLateYes(response);
+        return;
+    }
+    unlockTarget(lockable, type, lockable.layer, response, { autoOpen: false });
+    // A cryptex's own success line says no "Correct ...!"
+    const said = label === 'cryptex' ? 'Cryptex Unlocked! The end cap slides free.' : `Correct ${label}! The ${type} is now unlocked.`;
+    window.gameAlert?.(said, 'success', 'Access Granted', 4000, { kind: 'feedback', itemId: lockItemId(lockable) });
+}
+if (typeof window !== 'undefined') window.applyLatePadUnlock = applyLatePadUnlock;
+
 export function unlockTarget(lockable, type, layer, serverResponse, { autoOpen = true, method, onOpenDone } = {}) {
     let opening = false;
     // S8c: a cancelled second step opens nothing and says nothing (no item_unlocked, no door_unlocked)

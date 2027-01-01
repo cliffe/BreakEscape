@@ -22,6 +22,7 @@
 import { COMPASS8, facingPointFrom } from './compass8.js';
 import { isGone } from '../utils/phaser-alive.js';
 import { foundNotePictureKey } from './found-note-sprite.js';
+import { departWaits, noteDepartSend } from './npc-needs-depart-limit.js';
 
 export const NEEDS_TICK_MS = 250;
 const MAX_FRAME_MS = 1000;
@@ -1760,6 +1761,7 @@ export class NPCNeedsSystem {
                     if (s.parked[name]) this._unpark(s, name, 'set');
                     s.levels[name] = clamp(Number(v), 0, 100);
                     this._log(npcId, 'level_set', { need: name, level: round2(s.levels[name]) });
+                    noteDepartSend(s, name);   // needsDepartLimit: a send set urgent never waits
                     // A scripted send: a need set urgent does not wait out needsMinHomeS
                     if (s.homeHold && s.levels[name] <= s.needs[name].urgentAt) { (s.homeSkip || (s.homeSkip = new Set())).add(name); s.selectRetryAt = 0; }
                     // A tempted walk to a magnet ends quietly when the level is set above its tempt band
@@ -2275,6 +2277,7 @@ export class NPCNeedsSystem {
         }
         this._selectSearched = false;
         const pick = this._select(s, pos, null, held);
+        if (departWaits(this, s, pick)) return;   // needsDepartLimit: too many just set off, wait a moment
         if (pick) {
             s.selectRetryAt = 0;
             s.returnAbandon = null;   // a job moves it on; its walk home is a fresh return
@@ -6188,14 +6191,14 @@ export class NPCNeedsSystem {
      * gaps. A line is voiced (through _speak, overheard) only with the player in earshot, checked
      * line by line; otherwise it shows as the phone picture and the knot stays unplayed. Through a
      * gap the lock is held only while the player is in earshot. A chat with the speaker hangs up
-     * (`player`); KO, hostile, hidden, script-suspended or a lost answer job hangs up (`unavailable`).
+     * (`player`); KO, hostile, hidden, script-suspended, sent home to hold or a lost answer job hangs up (`unavailable`).
      */
     _tickCalls() {
         for (const id of [...this._calls.keys()].sort()) {
             const c = this._calls.get(id);
             const s = this.states.get(c.speakerId);
             const st = this.world.npcStatus(c.speakerId) || {};
-            if (!s || st.ko || st.hostile || st.hidden || st.dormant || s.scriptSuspended || s.blocked
+            if (!s || st.ko || st.hostile || st.hidden || st.dormant || s.scriptSuspended || s.holdPending || s.blocked
                 || (c.kind === 'colleague' && !(s.job?.phone && s.job.targetId === id))) { this._hangUp(c, 'unavailable'); continue; }
             if (this.world.inChatWith(c.speakerId)) { this._hangUp(c, 'player'); continue; }
             if (c.current && this.clockMs >= c.current.until) c.current = null;

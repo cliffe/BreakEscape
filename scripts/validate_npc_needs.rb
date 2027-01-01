@@ -68,6 +68,7 @@ module ValidateNpcNeeds
     check_breakable(json, npcs, objs, issues)
     check_phones(json, npcs, objs, issues)
     check_room_tone(json, objs, issues)
+    check_depart_limit(json, npcs, issues)
     issues
   end
 
@@ -1616,6 +1617,34 @@ module ValidateNpcNeeds
   # Slice 22: revealOutput or a print command's producer as a list of non-empty id strings.
   def self.printer_list(v)
     (v.is_a?(Array) ? v : [v]).select { |x| x.is_a?(String) && !x.empty? }
+  end
+
+  # needsDepartLimit (scenario level): { count, windowS }, how many needs NPCs may leave their posts
+  # together before the next own-routine leaver waits (systems/npc-needs-depart-limit.js). The engine
+  # treats a bad shape as off, so it is an error here.
+  DEPART_LIMIT_KEYS = %w[count windowS].freeze
+
+  def self.check_depart_limit(json, npcs, issues)
+    return unless json.key?('needsDepartLimit')
+
+    v = json['needsDepartLimit']
+    unless v.is_a?(Hash)
+      issues << "❌ ERROR: needsDepartLimit must be an object { \"count\": 1-50, \"windowS\": seconds above 0, at most 600 }."
+      return
+    end
+    extra = v.keys.reject { |k| DEPART_LIMIT_KEYS.include?(k) || k.start_with?('_') }
+    issues << "❌ ERROR: needsDepartLimit has unknown field(s) #{extra.join(', ')}; only count and windowS." unless extra.empty?
+    c = v['count']
+    unless c.is_a?(Integer) && c.between?(1, 50)
+      issues << '❌ ERROR: needsDepartLimit.count must be a whole number from 1 to 50.'
+    end
+    w = v['windowS']
+    unless w.is_a?(Numeric) && w.positive? && w <= 600
+      issues << '❌ ERROR: needsDepartLimit.windowS must be a number of seconds above 0, at most 600.'
+    end
+    return if npcs.any? { |_room, n| n['needs'].is_a?(Hash) && !n['needs'].empty? }
+
+    issues << '⚠️ WARNING: needsDepartLimit is set but no NPC has needs, so it does nothing.'
   end
 
   # needsMinHomeS: a stay at home between a job and the next need pick (seconds of the needs clock).

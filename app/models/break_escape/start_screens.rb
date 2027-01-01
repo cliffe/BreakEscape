@@ -52,9 +52,10 @@ module BreakEscape
 
       player_state[DIFFICULTY_KEY] = value
       save!
-      # "Show techniques that fit" (TechniqueHints), only where the mission has it: off on Tough, on
-      # otherwise. The player can still switch it in the Menu.
-      set_technique_hints!(value != 'tough') if technique_hints_default
+      # "Show techniques that fit" (TechniqueHints), only where the mission has it: on for Easy, off for
+      # Tough, and the mission's own setting for Normal. The player can still switch it in the Menu.
+      hints = technique_hints_default
+      set_technique_hints!(value == 'easy' || (value == 'normal' && hints == 'show')) if hints
       { status: :ok, body: { success: true, difficulty: value } }
     end
 

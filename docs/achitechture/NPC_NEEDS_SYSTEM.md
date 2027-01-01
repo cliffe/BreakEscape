@@ -308,6 +308,20 @@ visitor's rooms, or when only some of those rooms are.
 
 `needsDebugOverlay`: boolean, default false. Turns on the need-bar debug overlay (section 4.1).
 
+`needsDepartLimit`: `{ "count": 1–50, "windowS": >0–600 }`, default unset (no limit). Keeps a room
+lively without everyone standing up at once: once `count` needs NPCs have left their posts within
+the last `windowS` seconds of the needs clock, the next one who would leave for an urgent (or
+starved) need of their own, picked at their post, waits 3 s and tries again, at most 15 s in all,
+then goes. Every departure from a post counts, whatever started it, and so does anyone winding up
+to leave. Never held: a lure (a magnet or tempted pick), a sent visit, a borrow, a mapping's `set`
+that makes a need urgent (marked at the send by `noteDepartSend`), a phone at the seat, a use of the
+NPC's own post object, interests and print errands, and every job started outside the idle tick
+(visits, exchanges, call-outs, mends, phone answers, walks home). Nothing is saved or synced: a
+reload starts the count again, and who waits depends only on timing, never on role or dealt data.
+The log shows `depart_wait {need, setOff, waitedMs}` and `depart_wait_over`. Code:
+`systems/npc-needs-depart-limit.js` (import-free; harnesses that copy `npc-needs.js` copy it too).
+The validator errors on a bad shape (the engine treats one as off) and warns when no NPC has needs.
+
 `ttsPregenerateChatter`: boolean, default false. Lets `TtsLineExtractor` list chatter lines for batch
 voice generation (5.6a).
 
