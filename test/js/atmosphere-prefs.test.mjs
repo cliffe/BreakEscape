@@ -22,7 +22,7 @@ test('defaults: level full, nothing switched off, existing defaults unchanged', 
     assert.equal(ds.DEFAULTS.atmosphereLevel, 'full');
     assert.deepEqual(ds.DEFAULTS.atmosphereOff, []);
     assert.deepEqual({ ...ds.DEFAULTS, atmosphereLevel: 0, atmosphereOff: 0 },
-        { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 0, atmosphereOff: 0, textAdvance: 'auto', roomLighting: 'full', passwordHints: false, shadowStyle: 'gradient' });
+        { theme: null, hudStep: 0, zoomStep: 0, healthStyle: 'hearts', storyMode: false, atmosphereLevel: 0, atmosphereOff: 0, textAdvance: 'auto', roomLighting: 'full', passwordHints: false, shadowStyle: 'gradient', torch: null });
     assert.deepEqual(ds.ATMOSPHERE_LEVELS.map(l => l.value), ['full', 'reduced', 'off']);
 });
 
@@ -77,4 +77,30 @@ test('shadow style: gradient by default, checkered on request, published as wind
     assert.equal(JSON.parse(store.be_display_settings).shadowStyle, 'checkered');
     ds.updateDisplaySettings({ shadowStyle: 'gradient' });
     assert.equal(globalThis.window.beShadowStyle, 'gradient');
+});
+
+test('torch: not chosen (null) by default, kept per game in be_torch (old games tidied), published as window.bePlayerTorch', async () => {
+    assert.equal(ds.torchSetting(undefined), null);
+    assert.equal(ds.torchSetting('on'), null);
+    assert.equal(globalThis.window.bePlayerTorch, null);
+    let loads = 0;   // a data: URL is cached by its text, so each load needs its own
+    const load = (gameId) => {
+        globalThis.window.breakEscapeConfig = { gameId };
+        return import('data:text/javascript;base64,' + Buffer.from(read(join(js, 'ui/display-settings.js')) + `\n// ${gameId} ${loads++}`).toString('base64'));
+    };
+    const a = await load('A');
+    a.updateDisplaySettings({ torch: false });
+    assert.equal(globalThis.window.bePlayerTorch, false);
+    assert.equal(events.at(-1).type, 'be:display-settings-changed');
+    assert.equal(JSON.parse(store.be_display_settings || '{}').torch, undefined, 'never browser-wide');
+    await load('B');
+    assert.equal(globalThis.window.bePlayerTorch, null, 'another game has no choice yet');
+    const again = await load('A');
+    assert.equal(globalThis.window.bePlayerTorch, false, 'kept across a reload');
+    again.updateDisplaySettings({ ...again.DEFAULTS });
+    assert.equal(globalThis.window.bePlayerTorch, null, 'the menu Reset forgets it');
+    for (let i = 0; i < 25; i++) (await load(`g${i}`)).updateDisplaySettings({ torch: true });
+    assert.equal(JSON.parse(store.be_torch).length, 20);
+    assert.equal(JSON.parse(store.be_torch).at(-1)[0], 'g24');
+    delete globalThis.window.breakEscapeConfig;
 });

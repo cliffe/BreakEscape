@@ -25,7 +25,7 @@ globalThis.inkjs = createRequire(import.meta.url)(join(root, 'public/break_escap
 // ending-check.js in a temp dir with its one import, so it registers window.endingCheck
 const dir = mkdtempSync(join(tmpdir(), 'ending-check-choice-'));
 writeFileSync(join(dir, 'package.json'), '{"type":"module"}\n');
-for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js']) {
+for (const rel of ['systems/ending-check.js', 'utils/display-dashes.js', 'utils/aim-closed-by-skip.js']) {
     mkdirSync(dirname(join(dir, rel)), { recursive: true });
     writeFileSync(join(dir, rel), readFileSync(join(js, rel), 'utf8'));
 }

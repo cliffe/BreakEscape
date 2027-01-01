@@ -191,6 +191,23 @@ test('the tray counts a stack of blanks and marks a written card with its member
     assert.equal(blankCardTrayRule({ scenarioData: { id: 'c', type: 'qr_card' } }, w), null);
 });
 
+test('extra blanks: the tray counts each id, and a used extra leaves while other blanks stay', () => {
+    const main = { scenarioData: { id: 'b', type: 'blank_card' } };
+    const extra = { scenarioData: { id: 'x1', type: 'blank_card' } };
+    const gone = [];
+    const w = {
+        inventory: { items: [main, extra] },
+        removeFromInventory: (i) => gone.push(i.scenarioData.id),
+        refreshInventoryTray: () => {}
+    };
+    applyMadeCard({ added: [], removed: ['b'], blanksLeft: 3, blankCounts: { b: 2, x1: 1 } }, w);
+    assert.deepEqual(gone, [], 'the main stack still holds two');
+    assert.deepEqual(blankCardTrayRule(main, w), { badge: 2 }, 'the main stack counts its own id only');
+    assert.equal(blankCardTrayRule(extra, w), null, 'one extra needs no count');
+    applyMadeCard({ added: [], removed: ['x1'], blanksLeft: 2, blankCounts: { b: 2 } }, w);
+    assert.deepEqual(gone, ['x1'], 'the used extra leaves the tray although blanks remain');
+});
+
 test('a repeat capture is sent only for a scenario that asks, and a flawed card is a notice', () => {
     let part;
     let syncs = 0;
