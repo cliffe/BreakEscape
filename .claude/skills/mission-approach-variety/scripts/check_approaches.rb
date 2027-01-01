@@ -17,6 +17,7 @@ KINDS = {
 GUILT = /\b(guilty|guilt|cultist|culprit|innocent)\b/i
 QUEST_KINDS = %w[fetch find_out fix message cover skill].freeze
 STAKES = %w[minds danger side doubt].freeze
+ENEMY_FIELDS = %w[helps_enemy risk_line if_guilty].freeze
 TOKENS = 'tokens'
 
 path = ARGV[0]
@@ -136,6 +137,21 @@ if quests || finds
     end
     error "#{who}: every role starts with #{reward}, so it opens nothing new." if kits.any? && kits.values.all? { |kit| Array(kit).include?(reward) }
   end
+  if data['hidden_enemy'] == true
+    parts = []
+    quests.each do |quest|
+      quest = quest.to_h
+      parts << quest['helps_enemy'].to_s.downcase.gsub(/[^a-z0-9]+/, ' ').strip
+      next unless suspects.key?(quest['person'])
+
+      ENEMY_FIELDS.each do |key|
+        error "#{quest['person']}: with a hidden enemy, the quest needs '#{key}'." if quest[key].to_s.strip.empty?
+      end
+    end
+    parts.reject(&:empty?).tally.each do |part, used|
+      error "#{used} quests have the same helps_enemy: #{part}." if used > 1
+    end
+  end
   finds.each_with_index do |find, index|
     find = find.is_a?(Hash) ? find : {}
     name = find['what'] || "find #{index + 1}"
@@ -175,7 +191,7 @@ if quests || finds
   people.tally.each { |who, held| error "#{who}: has #{held} side quests; give them one." if held > 1 && !suspects.key?(who) }
   rewards = quests.map { |quest| quest.to_h['reward'].to_s }
   rewards.reject { |reward| reward == TOKENS }.tally.each do |tool, held|
-    error "#{tool}: comes from #{held} people; no tool should come from more than 2." if held > 2
+    error "#{tool}: given by #{held} people; no tool is given by two people in one mission." if held > 1
   end
   kinds = quests.map { |quest| quest.to_h['kind'] }.compact
   kinds.tally.each { |kind, used| error "#{kind}: used by #{used} quests; use each kind at most twice." if used > 2 }

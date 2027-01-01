@@ -13,7 +13,7 @@ A good favour makes the player weigh all three.
 ## The rules
 
 1. Every suspect has exactly one, and the tool is the reward for it. Never add a second errand beside a favour they already ask. Other people get one where it suits them.
-2. The reward is a tool some role starts with, or tokens. Across the mission, rewards cover most of the roles' tools, and no tool comes from more than two people. A suspect's tool works on at least two other suspects, since the favour has already given their own clues.
+2. The reward is a tool some role starts with, or tokens. Across the mission, rewards cover most of the roles' tools, and no tool is given by two people in one mission (everyone who gives one counts, suspect or not). A suspect's tool works on at least two other suspects, since the favour has already given their own clues.
 3. The player hears the reward before agreeing: one plain line from the person, and the task shows "Reward: <item>".
 4. The person holds the item from the start and hands it over when the quest is done. If the player accuses them and knocks them out, they drop it with everything else.
 5. Until the hand-over, nothing changes with guilt: same quest, same promised reward, same lines in every deal. What happens afterwards may differ.
@@ -23,14 +23,34 @@ A good favour makes the player weigh all three.
 
 ## Something at stake
 
+Which rules apply depends on whether the mission has a hidden enemy (a cult, say, with members among the suspects).
+
+### Without a hidden enemy
+
 "Fetch my book from the next room" is a chore. Give most quests at least one of these:
 
 - **Somebody minds.** The thing belongs to another person, or is in their keeping, and the player has to take it, trick them or talk them round. They notice afterwards and say so.
 - **Something is in the way.** A monster, a flooded room, a guard, a light that fails.
 - **A side to take.** Two people want different things, and the player can only please one.
-- **Doubt about who is being helped.** In a mission with a hidden enemy, the person asking could be one of them. Let the player see what the thing could be used for before they agree. The doubt is the same whoever the person turns out to be.
+- **Doubt about what it's for.** Let the player see what the thing could be used for before they agree.
 
-Then show what it led to, a while later: the robbed person's remark, a changed scene, a line in the epilogue. Until the player hands the thing over, nothing may differ between a guilty person and an innocent one. What follows the hand-over may: helping a guilty person can unmask them and make things worse, which is what makes the favour a gamble. Saying no is a real choice, and sometimes the wise one.
+Then show what it led to, a while later: the robbed person's remark, a changed scene, a line in the epilogue.
+
+### With a hidden enemy
+
+Every favour hands over something the enemy's plan needs tonight. An innocent person wants it for an honest reason, a guilty one wants it for the plan, and the player can't tell which. In the cult example, the keepsakes are wanted for the rite.
+
+- **A different part for each.** One calls something, one opens something, one wakes something, one is the piece that stops it. The player can learn the part from something they read or hear, as well as from the line before the yes.
+- **The risk, said before the yes.** One plain line of what goes wrong if they've picked the wrong person: "If Menon's one of them, I'll be showing it the way in." The same words in every deal.
+- **A cost of its own in the doing.** Danger, a door left open to the sea, a protection taken down, someone put at risk. A lie or a broken promise counts when it puts somebody in danger. Embarrassment, paperwork and being told off aren't enough.
+- **Saying no costs the tool, never the clue.** There is always another way to the clue.
+
+#### The hand-over
+
+Nothing before the hand-over differs between a guilty person and an innocent one.
+
+- **Guilty.** They keep their word and give the tool first. Then they drop the act: three to five short lines in their own voice saying what the player has just given them and what it will do tonight, and they go. Plain meaning, no riddles. Each suspect's speech is different: proud, tender, bored, frightened but sure. The world visibly answers at the same moment: the tide jumps, the lights dip, something knocks under the floor.
+- **Innocent.** The player hears that it mattered too: the thing is now out of the enemy's reach, and the person is relieved or shaken to know it. Don't say how many suspects are left.
 
 ## Kinds of errand
 
@@ -73,6 +93,8 @@ At most one quest and one find per mission give tokens, the same amount each (in
 - **A quest the ending depends on.** If the case can't be finished without it, it isn't a side quest. Move the clue elsewhere.
 - **A second errand.** The person already asks for something, and now they ask for something else. Put the tool on the first.
 - **A chore.** Nobody minds, nothing is in the way, and nothing comes of it.
+- **Trivial stakes.** With a hidden enemy, the worst that can happen is a red face, a form or a telling-off.
+- **A villain's speech that is a riddle, or the same as another's.** The player should understand at once what they've done, and hear who did it to them.
 - **Two alike.** Two fetches across the same room feel like one quest done twice.
 - **A reward that opens nothing new.** Every role already has it, or it works on nobody left to investigate by the time the player earns it.
 - **A reward the player only hears about afterwards.** They can't choose a quest they don't know the value of.
@@ -91,13 +113,17 @@ Read "A tool as the thank-you" and "Relic quests" in `README_scenario_design.md`
 ## In the table
 
 ```yaml
+hidden_enemy: true   # top level; leave out if the mission has none
 quests:
   - person: bram
     kind: message
-    errand: Tell the café owner that tonight's band has cancelled.
-    stake: side
-    stake_how: The owner asks who cancelled, and the player can cover for Bram or not.
-    later: The owner is short with Bram, or with the player, for the rest of the night.
+    errand: Tell the lookout on the slipway that tonight's watch is off.
+    stake: danger
+    stake_how: Night swimmers are still in the water, and nobody else is watching them.
+    later: A swimmer has to be pulled out, and the lookout asks who sent them home.
+    helps_enemy: Nobody watching the water when the boat comes in.
+    risk_line: "If Bram's with them, you'll have sent the only lookout home."
+    if_guilty: Proud. Thanks the player for clearing the shore and says the boat lands there tonight. A light answers from out at sea.
     reward: hack
     told: "Pass that on and the old club laptop is yours. It's got all the network tools on it."
     has_it: "Already got a laptop like that? Then have the tokens from the raffle."
@@ -107,5 +133,7 @@ finds:
     where: The harbour office PC, once the player is in
     reward: tokens
 ```
+
+`hidden_enemy: true` makes three fields required on every suspect's quest: `helps_enemy` (which part of the plan it serves), `risk_line` (the line before the yes) and `if_guilty` (the gist of the speech and what visibly happens). No two quests may have the same `helps_enemy`. Without a hidden enemy they're optional.
 
 `stake` is `minds`, `danger`, `side` or `doubt`, as in "Something at stake". `later` is what it leads to. The checker refuses a set where fewer than half have a stake beyond doubt, and warns about each one with nothing at stake or nothing later. `has_it` can be left out of a token quest. `example.yml` has a full set.

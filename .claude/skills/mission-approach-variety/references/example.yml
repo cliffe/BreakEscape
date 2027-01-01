@@ -2,10 +2,11 @@
 mission: example_harbour
 topics: [location, interests, belongings]   # the kinds of clue in this case
 enough: 2                                   # topics needed to decide about someone
+hidden_enemy: true                          # a smuggling crew means to land a boat tonight, with help ashore
 kits:                                       # what each role starts with (approach ids)
   Technician: [hack]
   Con artist: [phish]
-  Locksmith: [locks]
+  Locksmith: [locks, rfid]
 everyone: [talk, osint, logs, written]      # approaches that need no special kit
 suspects:
   ash:
@@ -18,6 +19,7 @@ suspects:
     phish:   { result: "no", why: Nothing online to make it convincing, tell: No profile, refusal: You've got the wrong person }
     locks:   { result: "no", why: The door has a PIN lock, tell: Keypad in plain sight, refusal: Nothing to pick }
     hack:    { result: "yes", gives: [interests, belongings] }
+    rfid:    { result: "yes", gives: [location] }
   bram:
     careless: Posts everything.
     careful: Updates the laptop every night.
@@ -28,6 +30,7 @@ suspects:
     phish:   { result: "yes", gives: [location, interests] }
     locks:   { result: "yes", gives: [belongings] }
     hack:    { result: "no", why: Patched, tell: Updated last night, refusal: The scan finds no vulnerability }
+    rfid:    { result: "yes", gives: [location] }
   cole:
     careless: Leaves the locker key on a hook.
     careful: Rings back before trusting a message.
@@ -38,6 +41,7 @@ suspects:
     phish:   { result: "no", why: Checks who sent it, tell: Tells a story about a scam, refusal: I rang them and they didn't send this }
     locks:   { result: "yes", gives: [belongings, interests] }
     hack:    { result: "no", why: No computer aboard, tell: Keeps a paper diary, refusal: Not in the scan }
+    rfid:    { result: "no", why: Carries no pass card, tell: Signs the gate book by hand, refusal: No card in range }
   dara:
     careless: Clicks first and reads later.
     careful: Carries their bag everywhere.
@@ -48,59 +52,75 @@ suspects:
     phish:   { result: "yes", gives: [belongings, location] }
     locks:   { result: "no", why: The bag never leaves them, tell: It's always on their shoulder, refusal: There's nothing here to open }
     hack:    { result: "yes", gives: [interests, belongings] }
+    rfid:    { result: "yes", gives: [belongings] }
 # Side quests: optional. One per suspect; others where it suits them. See references/side-quests.md.
 # stake: minds (somebody does), danger, side (to take) or doubt. later: what it leads to.
+# With hidden_enemy, each suspect's quest also needs helps_enemy, risk_line and if_guilty.
 # kind: fetch, find_out, fix, message, cover or skill. reward: an approach id some role starts with, or tokens.
 quests:
   - person: ash
     kind: fix
-    errand: Get the ticket printer in the harbour office working again.
+    errand: Get the old radio in the flooded harbour office working and bring it to Ash.
     stake: danger
-    stake_how: The office floor is flooded and the lights are failing.
-    later: The harbour office has printed tickets on its counter next time.
+    stake_how: The radio sits on the flooded floor beside a live socket, and the lights are failing.
+    later: The harbour office stays dark and wet, with its power cut for the night.
+    helps_enemy: A radio to call the boat in.
+    risk_line: "If Ash is with them, that radio brings the boat in tonight."
+    if_guilty: Proud. Says they've waited all week to make this call, and makes it. A voice answers and a light shows out at sea.
     reward: locks
-    told: "Fix that printer and you can have my old lock picks. I haven't touched them in years."
+    told: "Fix that radio and you can have my old lock picks. I haven't touched them in years."
     has_it: "If you carry picks already, I'll give you the tokens from the tips jar."
     held_as: Worked for a locksmith before the harbour job and kept the picks.
   - person: bram
     kind: message
-    errand: Tell the café owner that tonight's band has cancelled.
-    stake: side
-    stake_how: The owner asks who cancelled, and the player can cover for Bram or not.
-    later: The owner is short with Bram, or with the player, for the rest of the night.
+    errand: Tell the lookout on the slipway that tonight's watch is off.
+    stake: danger
+    stake_how: Night swimmers are still in the water, and nobody else is watching them.
+    later: A swimmer has to be pulled out, and the lookout asks who sent them home.
+    helps_enemy: Nobody watching the shore.
+    risk_line: "If Bram's with them, you'll have sent the only lookout home."
+    if_guilty: Bored. Says the shore is empty now and the crates come up it at midnight. The slipway lamp goes out.
     reward: hack
     told: "Pass that on and the old club laptop is yours. It's got all the network tools on it."
     has_it: "Already got a laptop like that? Then have the tokens from the raffle."
     held_as: Cleared out the sailing club's IT cupboard last week.
   - person: cole
     kind: cover
-    errand: Mind the ticket booth for two minutes while they take a call.
-    stake: doubt
-    stake_how: The booth has the boat sign-out book in it, and Cole asks the player not to look.
-    later: Cole asks what they saw in the book.
+    errand: Cover for Cole at the light switch and put the harbour light out for their bulb check.
+    stake: danger
+    stake_how: A fishing boat is still out and steers home by that light.
+    later: The fishing boat comes in late with a split hull.
+    helps_enemy: A dark harbour mouth.
+    risk_line: "If Cole's one of them, you'll be hiding their boat for them."
+    if_guilty: Frightened but sure. Says the boat can now get in unseen, that they owe the crew too much to stop, and runs. An engine starts beyond the wall.
     reward: phish
-    told: "Keep the booth for me and I'll lend you the newsletter's mailing-list login."
+    told: "Do that for me and I'll lend you the newsletter's mailing-list login."
     has_it: "Got your own mailing list? Take the tokens in the cash tin instead."
     held_as: Runs the harbour newsletter.
   - person: dara
     kind: find_out
-    errand: Find out who keeps parking in their space.
-    stake: minds
-    stake_how: It's the café owner, who asks the player to keep quiet.
-    later: Dara and the café owner aren't speaking, or the owner slips the player a coffee.
+    errand: Find out when the customs launch goes off patrol tonight.
+    stake: danger
+    stake_how: The patrol board is in the boathouse, across a broken jetty at high water.
+    later: The customs officer finds wet footprints and locks the boathouse.
+    helps_enemy: The hour when nobody is on patrol.
+    risk_line: "If Dara's with them, you'll have told them when to move."
+    if_guilty: Tender. Says this gets their brother's boat home safe with its load, thanks the player and leaves. A horn sounds twice across the water.
     reward: tokens
-    told: "Tell me who it is and the tokens in my coat pocket are yours."
+    told: "Tell me the time and the tokens in my coat pocket are yours."
     held_as: Keeps the tokens from selling raffle tickets.
   - person: eryl            # the harbour master, not a suspect
     kind: fetch
     errand: Bring back the tide tables left at the lighthouse.
-    stake: minds
-    stake_how: The keeper is still using them and won't lend them.
-    later: The keeper grumbles at the player about the missing tables.
-    reward: phish
-    told: "Fetch those and you can have the spare login for the port's email list."
+    stake: danger
+    stake_how: The keeper is using them to guide a boat in, and has to manage without.
+    later: The keeper's boat runs aground, and they blame the player.
+    helps_enemy: Knowing when the channel is deep enough.
+    risk_line: "If the wrong person reads these, they'll know when the channel will take their boat."
+    reward: rfid
+    told: "Fetch those and you can have the card copier from the pass office."
     has_it: "You've got one? Then I'll pay you in tokens."
-    held_as: Sends the port's weekly notices.
+    held_as: Issues the port's gate passes.
 finds:                      # things taken from a place rather than given by a person
   - what: A file of tokens
     where: The harbour office PC, once the player is in

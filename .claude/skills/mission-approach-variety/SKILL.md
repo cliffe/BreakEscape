@@ -65,9 +65,9 @@ A favour changes the table twice: it gives that suspect's clues (the `errand` co
 
 - [ ] Who holds which tool. For each role's starting tools, pick one or two people who would plausibly own one. Every suspect holds something, or tokens.
 - [ ] What they want, and what earns the tool. Start from the favour the person already asks, if the mission has one. A different kind for each, showing something about the person.
-- [ ] What's at stake in getting it: somebody minds, something is in the way, a side to take, or a doubt about what it's for. Then what it leads to later.
+- [ ] What's at stake in getting it: somebody minds, something is in the way, a side to take, or a doubt about what it's for. Then what it leads to later. With a hidden enemy, each favour also hands over a different part of the enemy's plan, and doing it has a cost that matters (not embarrassment, paperwork or a telling-off).
 - [ ] What the tool is good for. The favour has already given that person's clues, so the tool must work on at least two of the others. Put the most useful tools behind the favours a player can do early.
-- [ ] The gamble. Where a suspect may be one of the enemy, doing their favour can unmask them and make things worse. Say what happens in each case, and keep everything before the hand-over the same.
+- [ ] The gamble. With a hidden enemy, the player hears the risk in one plain line before agreeing. A guilty person gives the tool, then drops the act in three to five short lines and the world answers; an innocent one shows it mattered. Keep everything before the hand-over the same.
 - [ ] Write the line that names the reward before the player agrees, and what a role that already has the tool gets instead.
 - [ ] Check again with the rewards. For each role, its starting kit plus any one reward must still leave no single approach that settles every suspect. If a reward breaks that, move it to another person or give tokens.
 - [ ] Add `quests:` and, for a token file on a PC, `finds:` to the table. The checker prints what each role starts with and what it can earn.
@@ -93,7 +93,7 @@ One page: the table before and after, each changed cell with its reason, tell an
 - [ ] A one-trick run: a tester uses one approach on everybody and reports how far they get and whether it felt like a choice or a wall. Do it for the approach the checker says reaches furthest.
 - [ ] A changing run: a tester who hasn't seen the table plays normally and says which approaches they used, on whom, and why they switched. Good sign: they switched because of something they noticed.
 - [ ] The two runs use different deals, and nothing about who was hard to reach differed with guilt.
-- [ ] In a mission with a hidden enemy, one favour done for an innocent person and one for an enemy: same request and promise, the tool is given both times, and it's kept after closing the chat early and after a reload.
+- [ ] In a mission with a hidden enemy, one favour done for an innocent person and one for an enemy: same request, risk line and promise, the tool is given both times, and it's kept after closing the chat early and after a reload. The tester says whether the risk felt real, whether the speech was clear, and what they saw change.
 - [ ] The reward is used: a tester earns a tool by a favour and gets a clue about somebody else with it. Ask whether the favour felt like a chore, a risk or a good trade.
 - [ ] One quest per kind played through: the reward is named before agreeing, is handed over, and opens something. One giver knocked out first: the item drops.
 

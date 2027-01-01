@@ -38,7 +38,7 @@ class CheckApproachesTest < Minitest::Test
     out, code = run_checker(File.read(EXAMPLE))
     assert_equal 0, code, out
     assert_includes out, 'tools it can earn'
-    assert_match(/^Technician\s+hack\s+locks, phish$/, out)
+    assert_match(/^Technician\s+hack\s+locks, phish, rfid$/, out)
   end
 
   def test_without_quests_the_output_is_unchanged
@@ -83,8 +83,8 @@ class CheckApproachesTest < Minitest::Test
 
   def test_a_reward_no_role_starts_with
     data = example
-    quest(data, 'ash')['reward'] = 'rfid'
-    assert_refused data, 'ash: the reward rfid is not a tool any role starts with'
+    quest(data, 'ash')['reward'] = 'bluetooth'
+    assert_refused data, 'ash: the reward bluetooth is not a tool any role starts with'
   end
 
   def test_missing_told_has_it_and_held_as
@@ -103,10 +103,47 @@ class CheckApproachesTest < Minitest::Test
     refute_includes out, 'dara: say what'
   end
 
-  def test_a_tool_from_three_people
+  def test_a_tool_from_two_people
     data = example
-    quest(data, 'bram')['reward'] = 'phish'
-    assert_refused data, 'phish: comes from 3 people'
+    quest(data, 'eryl')['reward'] = 'phish'
+    assert_refused data, 'phish: given by 2 people; no tool is given by two people in one mission'
+  end
+
+  def test_a_hidden_enemy_needs_all_three_fields_on_each_suspects_quest
+    %w[helps_enemy risk_line if_guilty].each do |key|
+      data = example
+      quest(data, 'cole').delete(key)
+      assert_refused data, "cole: with a hidden enemy, the quest needs '#{key}'"
+    end
+  end
+
+  def test_someone_who_is_not_a_suspect_needs_none_of_them
+    data = example
+    %w[helps_enemy risk_line].each { |key| quest(data, 'eryl').delete(key) }
+    out, code = run_checker(data)
+    assert_equal 0, code, out
+  end
+
+  def test_two_quests_serving_the_same_part_of_the_plan
+    data = example
+    quest(data, 'eryl')['helps_enemy'] = "#{quest(data, 'ash')['helps_enemy'].upcase}!"
+    assert_refused data, '2 quests have the same helps_enemy'
+  end
+
+  def test_without_a_hidden_enemy_the_fields_are_optional
+    data = example
+    data.delete('hidden_enemy')
+    data['quests'].each { |entry| %w[helps_enemy risk_line if_guilty].each { |key| entry.delete(key) } }
+    out, code = run_checker(data)
+    assert_equal 0, code, out
+  end
+
+  def test_without_a_hidden_enemy_repeated_parts_are_allowed
+    data = example
+    data.delete('hidden_enemy')
+    data['quests'].each { |entry| entry['helps_enemy'] = 'The same' }
+    out, code = run_checker(data)
+    assert_equal 0, code, out
   end
 
   def test_a_kind_used_three_times
@@ -180,7 +217,7 @@ class CheckApproachesTest < Minitest::Test
 
   def test_mostly_doubt_is_not_enough
     data = example
-    %w[ash bram dara].each { |who| quest(data, who)['stake'] = 'doubt' }
+    %w[ash bram cole dara].each { |who| quest(data, who)['stake'] = 'doubt' }
     assert_refused(data, 'Only 1 of 5 quests have something in the way')
   end
 
