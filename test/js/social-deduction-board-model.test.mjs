@@ -222,7 +222,7 @@ test('A\'s strings: each of A\'s twelve overridable rows returns A\'s text; ever
     // 182: the Ask about list when only hearsay is held about someone (askHeardOnly)
     // 188: the Key tab's six (bookToKey, bookKeyBack, bookKeyOnLine, bookKeyOnLines, bookKeyOnNone, bookKeySaysNo)
     // 189: the person page's usual place line (bookUsualPlace)
-    assert.equal(STR.OVERRIDABLE_KEYS.length, 189, 'a new overridable row updates this count');
+    assert.equal(STR.OVERRIDABLE_KEYS.length, 191, 'a new overridable row updates this count');
     const base = STR.deductionStrings({});
     const a = STR.deductionStrings(FX.A.deduction.strings);
     for (const k of Object.keys(FX.A.deduction.strings)) assert.ok(STR.OVERRIDABLE_KEYS.includes(k), k);

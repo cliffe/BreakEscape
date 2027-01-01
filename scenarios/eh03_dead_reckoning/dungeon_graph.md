@@ -11,7 +11,7 @@ A night crossing on a small cargo ship. Someone aboard is pushing her off course
 | Story aims | 5 |
 | Total tasks | 13 (2 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 27 |
+| Physical locks | 26 |
 | AND-gate convergences | 0 |
 | Rooms | 14 |
 | Puzzle graph nodes / edges | 69 / 93 |
@@ -98,7 +98,6 @@ flowchart TD
   lock_joan_laptop["Joan's laptop<br/>Sign-in"]
   lock_bunk_drawer_dev["Dev's bunk drawer<br/>Key lock"]
   lock_case_dev["Dev's document case<br/>Key lock"]
-  lock_bunk_drawer_joan["Joan's bunk drawer<br/>Key lock"]
   lock_bunk_drawer_conor["Conor's bunk drawer<br/>Key lock"]
   lock_bunk_drawer_luis["Luis's bunk drawer<br/>Key lock"]
   lock_bunk_drawer_beatrix["Beatrix's bunk drawer<br/>Key lock"]
@@ -110,10 +109,10 @@ flowchart TD
   signin_luis{"Luis Ferreira sign-in<br/>(galley)"}
   signin_engine_laptop{"Engine laptop sign-in<br/>(jkettering)"}
   net_crew_wifi("Crew Wi-Fi<br/>Network<br/>(sweep to list)")
-  weak_autopilot_pc_maintenance_maker_login["Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium<br/>fixed if lap_autopilot_pc_shut"]
-  weak_galley_tablet_screen_tablet_screen["Galley tablet<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_galley_tablet_shut"]
+  weak_autopilot_pc_maintenance_maker_login["Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium"]
+  weak_galley_tablet_screen_tablet_screen["Galley tablet<br/>Remote screen :5900<br/>misconfig / medium"]
   weak_joan_laptop_files_old_share["Joan's laptop<br/>File sharing :445<br/>unpatched / medium"]
-  weak_satlink_terminal_signin_crew_login["Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium<br/>fixed if lap_satlink_terminal_shut"]
+  weak_satlink_terminal_signin_crew_login["Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium"]
   wifiap_crew_ap["Crew Wi-Fi box<br/>Wi-Fi access point"]
   captain_cabin("Captain")
   crew_corridor("Crew corridor")
@@ -167,7 +166,6 @@ flowchart TD
   engine_control --> lock_engine_pc
   cabin_dev --> lock_bunk_drawer_dev
   cabin_dev --> lock_case_dev
-  cabin_joan --> lock_bunk_drawer_joan
   cabin_conor --> lock_bunk_drawer_conor
   cabin_luis --> lock_bunk_drawer_luis
   cabin_beatrix --> lock_bunk_drawer_beatrix
@@ -237,7 +235,7 @@ flowchart TD
   weak_joan_laptop_files_old_share -->|grants session| lock_joan_laptop
   weak_satlink_terminal_signin_crew_login -->|grants session| lock_satlink_terminal
 
-  class door_engine_control,door_foredeck,lock_conor_toolbox,lock_display_case,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_spares_locker,lock_mess_pc,lock_beatrix_camera_bag,lock_galley_tablet,lock_luis_cash_tin,lock_engine_pc,lock_joan_laptop,lock_bunk_drawer_dev,lock_case_dev,lock_bunk_drawer_joan,lock_bunk_drawer_conor,lock_bunk_drawer_luis,lock_bunk_drawer_beatrix,weak_autopilot_pc_maintenance_maker_login,weak_galley_tablet_screen_tablet_screen,weak_joan_laptop_files_old_share,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
+  class door_engine_control,door_foredeck,lock_conor_toolbox,lock_display_case,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_spares_locker,lock_mess_pc,lock_beatrix_camera_bag,lock_galley_tablet,lock_luis_cash_tin,lock_engine_pc,lock_joan_laptop,lock_bunk_drawer_dev,lock_case_dev,lock_bunk_drawer_conor,lock_bunk_drawer_luis,lock_bunk_drawer_beatrix,weak_autopilot_pc_maintenance_maker_login,weak_galley_tablet_screen_tablet_screen,weak_joan_laptop_files_old_share,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
   class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
   class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class grant_mess_pc_log,reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
@@ -328,7 +326,6 @@ flowchart TD
   lock_joan_laptop["Joan's laptop<br/>Sign-in"]
   lock_bunk_drawer_dev["Dev's bunk drawer<br/>Key lock"]
   lock_case_dev["Dev's document case<br/>Key lock"]
-  lock_bunk_drawer_joan["Joan's bunk drawer<br/>Key lock"]
   lock_bunk_drawer_conor["Conor's bunk drawer<br/>Key lock"]
   lock_bunk_drawer_luis["Luis's bunk drawer<br/>Key lock"]
   lock_bunk_drawer_beatrix["Beatrix's bunk drawer<br/>Key lock"]
@@ -340,10 +337,10 @@ flowchart TD
   signin_luis{"Luis Ferreira sign-in<br/>(galley)"}
   signin_engine_laptop{"Engine laptop sign-in<br/>(jkettering)"}
   net_crew_wifi("Crew Wi-Fi<br/>Network<br/>(sweep to list)")
-  weak_autopilot_pc_maintenance_maker_login["Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium<br/>fixed if lap_autopilot_pc_shut"]
-  weak_galley_tablet_screen_tablet_screen["Galley tablet<br/>Remote screen :5900<br/>misconfig / medium<br/>fixed if lap_galley_tablet_shut"]
+  weak_autopilot_pc_maintenance_maker_login["Autopilot PC<br/>Maintenance page :8080<br/>default_creds / medium"]
+  weak_galley_tablet_screen_tablet_screen["Galley tablet<br/>Remote screen :5900<br/>misconfig / medium"]
   weak_joan_laptop_files_old_share["Joan's laptop<br/>File sharing :445<br/>unpatched / medium"]
-  weak_satlink_terminal_signin_crew_login["Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium<br/>fixed if lap_satlink_terminal_shut"]
+  weak_satlink_terminal_signin_crew_login["Sat-link terminal<br/>Remote sign-in :3389<br/>weak_auth / medium"]
   wifiap_crew_ap["Crew Wi-Fi box<br/>Wi-Fi access point"]
   captain_cabin("Captain")
   crew_corridor("Crew corridor")
@@ -402,7 +399,6 @@ flowchart TD
   engine_control --> lock_engine_pc
   cabin_dev --> lock_bunk_drawer_dev
   cabin_dev --> lock_case_dev
-  cabin_joan --> lock_bunk_drawer_joan
   cabin_conor --> lock_bunk_drawer_conor
   cabin_luis --> lock_bunk_drawer_luis
   cabin_beatrix --> lock_bunk_drawer_beatrix
@@ -473,7 +469,7 @@ flowchart TD
   weak_satlink_terminal_signin_crew_login -->|grants session| lock_satlink_terminal
   door_foredeck -.-> aim_s_deck
 
-  class door_engine_control,door_foredeck,lock_conor_toolbox,lock_display_case,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_spares_locker,lock_mess_pc,lock_beatrix_camera_bag,lock_galley_tablet,lock_luis_cash_tin,lock_engine_pc,lock_joan_laptop,lock_bunk_drawer_dev,lock_case_dev,lock_bunk_drawer_joan,lock_bunk_drawer_conor,lock_bunk_drawer_luis,lock_bunk_drawer_beatrix,weak_autopilot_pc_maintenance_maker_login,weak_galley_tablet_screen_tablet_screen,weak_joan_laptop_files_old_share,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
+  class door_engine_control,door_foredeck,lock_conor_toolbox,lock_display_case,lock_autopilot_pc,lock_dev_phone,lock_key_cabinet,lock_scanner_pc,lock_satlink_terminal,lock_spares_locker,lock_mess_pc,lock_beatrix_camera_bag,lock_galley_tablet,lock_luis_cash_tin,lock_engine_pc,lock_joan_laptop,lock_bunk_drawer_dev,lock_case_dev,lock_bunk_drawer_conor,lock_bunk_drawer_luis,lock_bunk_drawer_beatrix,weak_autopilot_pc_maintenance_maker_login,weak_galley_tablet_screen_tablet_screen,weak_joan_laptop_files_old_share,weak_satlink_terminal_signin_crew_login,wifiap_crew_ap lock
   class engine_control,foredeck,bridge,mess,radio_room,net_crew_wifi,captain_cabin,crew_corridor,open_deck,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix room
   class pick_set_the_forensic_examiner_only,npc_beatrix_lund,small_pick_set,card_ship_eng_02,signin_ship_watch,signin_bridge_watch,signin_luis,signin_engine_laptop,tech_no_password,tech_default_logins,tech_shared_accounts,tech_missing_updates,tech_favour,tech_borrowed_authority key
   class grant_mess_pc_log,reader_satlink_stills,reader_mess_orders,reader_engine_door_log,cred_src_card_no_password,cred_src_card_default_logins,cred_src_card_shared_accounts,cred_src_card_missing_updates_found,cred_src_card_missing_updates,cred_src_card_favour,cred_src_card_borrowed_authority item
