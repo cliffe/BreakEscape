@@ -326,9 +326,11 @@ export async function runHail(scene, rowId) {
         scene.redraw();
         return 'already';
     }
-    if (assistant && !canStart(wallet.left(), { looking: owesLooking(assistant, rowId, rowAtStart) })) {
-        scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine(outKey(wallet.left()), { name: assistant.name }) };
-        say(scene, outKey(wallet.left()));
+    const looking = !!assistant && owesLooking(assistant, rowId, rowAtStart);
+    if (assistant && !canStart(wallet.left(), { looking })) {
+        const short = { left: wallet.left(), need: largestCost(1, { started: !looking }) };
+        scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine(outKey(short.left), { name: assistant.name, ...short }) };
+        say(scene, outKey(short.left), short);
         blink();
         scene.redraw();
         return 'out';
@@ -340,6 +342,7 @@ export async function runHail(scene, rowId) {
     scene.redraw();
     drawMeter(scene);
     let why = null;
+    let need = 0;   // what the attack the tokens would not pay for costs
     let wonOn = null;
     let grant = null;
     let ending = '';
@@ -384,7 +387,7 @@ export async function runHail(scene, rowId) {
             queue = queue.filter(r => open.has(key(r)));
             const next = queue.shift();
             if (!next) { why = 'end'; break; }
-            if (assistant && !canAttack(wallet.left(), { made })) { why = 'out'; blink(); break; }
+            if (assistant && !canAttack(wallet.left(), { made })) { why = 'out'; need = attackCost(made + 1); blink(); break; }
             const offer = scene.currentOffers().find(o => o.action === 'use'
                 && o.ids?.findingId === next.findingId && o.ids?.techniqueId === next.attackId);
             if (!offer) continue;
@@ -427,7 +430,7 @@ export async function runHail(scene, rowId) {
         const tried = h.tried;
         const won = grant === 'credential' ? 'wonSignIn' : grant === 'record' ? 'wonRecord' : 'won';
         const line = { won, end: 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: wallet.left() > 0 ? 'short' : 'out' }[why];
-        if (line) say(scene, why === 'stopped' && !tried ? 'stoppedLooking' : line, { machine: machineName(row), tried });
+        if (line) say(scene, why === 'stopped' && !tried ? 'stoppedLooking' : line, { machine: machineName(row), tried, left: wallet.left(), need });
         if (spent) say(scene, why === 'won' ? 'spentWon' : 'spent', { spent, left: wallet.left() });
     }
     if (scene.hail !== h) return why;
@@ -439,7 +442,7 @@ export async function runHail(scene, rowId) {
         : why === 'refused' ? refusalText(last?.answer?.reason)
         : why === 'failed' ? (last?.sent && !last.answer ? refusalText('no_answer') : h.tried || !assistant ? 'The attack could not be sent.' : 'The request could not be sent.')
         : 'The link is not ready.';
-    h.message = why === 'out' ? fillLine(outKey(wallet.left()), { name: assistant.name })
+    h.message = why === 'out' ? fillLine(outKey(wallet.left()), { name: assistant.name, left: wallet.left(), need })
         : why === 'absent' || why === 'already' || why === 'none' ? ending
             : `${said} ${tried}`;
     // With no assistant to say it in the log, a run stopped from the console ends with the button's words there

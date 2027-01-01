@@ -132,7 +132,13 @@ OLD_ATTACK_NAMES_IF_QUOTED = {
   'Borrowed authority' => 'borrowed_authority'
 }.freeze
 
+# Current names that begin with an old one ("Urgency pressure"): taken out of a text before the old names are sought
+NEW_NAMES_OVER_OLD = JSON.parse(File.read(ATTACK_NAMES_FILE, encoding: 'UTF-8'))['techniques'].values
+                         .flat_map { |e| [e['name'], e['nameWithoutProduct']].compact }
+                         .select { |n| OLD_ATTACK_NAMES_IF_QUOTED.keys.any? { |old| n.start_with?("#{old} ") } }.freeze
+
 def old_attack_names_in(text, whole_name: false)
+  text = NEW_NAMES_OVER_OLD.reduce(text) { |t, name| t.gsub(name, '') }
   found = OLD_ATTACK_NAMES.select { |old, _| text.include?(old) }
   quoted = OLD_ATTACK_NAMES_IF_QUOTED.select do |old, _|
     name = Regexp.escape(old)

@@ -297,3 +297,25 @@ body:has(.game-display-overlay:not([data-call-aside])):not(:has(.game-confirm-ov
 body:has(#scenario-success-screen, #scenario-end-screen, #bv-credits-overlay.bv-cr-active) #phone-ring-layer.ring-held {
   display: none;
 }
+
+/* ---- Phones: a ringing or waiting call leaves the open window's name, tabs and X clear ---------- */
+
+/* A person chat: hud-lanes.js (makeRingRoom) sets --ring-clear to the foot of the banner or pill, and
+   the chat and its X move down by it. The call itself does not change. */
+body.ring-over-chat .minigame-container[data-minigame="person-chat"] {
+  padding-top: var(--ring-clear);
+}
+body.ring-over-chat .minigame-container[data-minigame="person-chat"] > .minigame-close-button {
+  top: calc(15px + var(--ring-clear));
+}
+
+/* The bag held sideways is the right-hand column: the banner or pill takes the free left side. */
+body:has(#bag-panel.bag-mode-side:not([hidden])) #phone-ring-layer:not(.under-tutorial) {
+  left: 4px;
+  transform: none;
+}
+
+/* Hang up is a full finger's size on a phone */
+@media (max-height: 500px), (max-width: 599.98px) {
+  #phone-ring-layer .incoming-call-hold button { min-height: 40px; }
+}
