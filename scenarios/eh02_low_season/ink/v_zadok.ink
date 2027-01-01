@@ -24,6 +24,9 @@ VAR pq_last_bell = false
 // closes (scenario eventMappings) and leaves his book on the stool.
 VAR v_sq_colin_yes = false
 VAR v_sq_colin_done = false
+// An innocent Colin fetched him back: he's stopping, so no second goodbye.
+VAR v_sq_colin_fixed = false // Synced scenario global
+VAR zadok_back_said = false
 
 === start ===
 {not zadok_met and not lore_z_stop:
@@ -35,10 +38,14 @@ VAR v_sq_colin_done = false
 // A talk closed by Goodbye reopens here, at the top of hub (the chat re-runs the knot its choices rest in),
 // so Z6 and a stop cut short by a reload are checked here. Within one talk the turns return to the choices.
 === hub ===
-{lore_z_3 and not lore_z_stop: -> z_stop}
+{lore_z_3 and not lore_z_stop and not v_sq_colin_fixed: -> z_stop}
 // Return line after a goodbye. Once he has told the whole story, the next talk opens with his "whole story" line,
 // said once (after a goodbye or not); talks after that open with no line.
 {
+- v_sq_colin_fixed and not zadok_back_said:
+    ~ zadok_back_said = true
+    ~ back = 0
+    Zadok Allen: Colin came after me. I'm stopping in tonight.
 - lore_z_stop:
     ~ back = 0
     {not zadok_whole_said:
@@ -51,7 +58,7 @@ VAR v_sq_colin_done = false
 - back == 1:
     ~ back = 2
 }
-{doom_threshold_rain and not doom_threshold_squall and not v_zadok_rain_said:
+{doom_threshold_rain and not doom_threshold_squall and not v_zadok_rain_said and not v_sq_colin_fixed:
     ~ v_zadok_rain_said = true
     Zadok Allen: If this gets any worse I'm off home.
 }
@@ -94,6 +101,7 @@ Zadok Allen: The Esoteric Order of Sunken Stars. That's the families that signed
 Zadok Allen: There aren't enough locals left to pay. So they bring strangers in and give them the water.
 Zadok Allen: At the Homecoming they sing them down to the reef, to Father Dagon and the Mother.
 ~ lore_z_3 = true
+{v_sq_colin_fixed: -> hub.choices}
 -> z_stop
 
 === z_tonight ===
