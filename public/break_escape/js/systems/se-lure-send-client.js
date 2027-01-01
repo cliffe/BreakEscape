@@ -63,7 +63,7 @@ function windowOf(deps) {
 
 /**
  * Post one lure send. Resolves to a normalised answer:
- *   { ok: true,  landed, serverGlobals, hint }       judged (landed or a miss)
+ *   { ok: true,  landed, serverGlobals, hint, compromised? }  judged (landed or a miss)
  *   { ok: false, refused: true, reason, message }    the server declined to judge it
  *   { ok: false, offline: true }                     no server reached
  * `deps` ({ fetch, window }) is for tests.
@@ -94,12 +94,36 @@ export async function postLureSend({ message, targetId }, deps = {}) {
                  message: typeof json.message === 'string' ? json.message : '' };
     }
     const sg = json.serverGlobals;
-    return {
+    const out = {
         ok: true,
         landed: json.landed === true,
         serverGlobals: (sg && typeof sg === 'object' && !Array.isArray(sg)) ? sg : {},
         hint: typeof json.hint === 'string' ? json.hint : '',
     };
+    const taken = compromisedOf(json);
+    if (taken) out.compromised = taken;
+    return out;
+}
+
+/**
+ * The machine a landed attachment took, from the server's answer: { pcId, host, line, already } with
+ * `session`, `endedPcIds` and `capture` when the server sent them, or null. The server decides it; the
+ * network map learns it from its own next view fetch. Pure.
+ */
+export function compromisedOf(json) {
+    const c = json && json.landed === true ? json.compromised : null;
+    if (!c || typeof c !== 'object' || typeof c.pcId !== 'string' || !c.pcId) return null;
+    const out = {
+        pcId: c.pcId,
+        host: typeof c.host === 'string' ? c.host : '',
+        line: typeof c.line === 'string' ? c.line : '',
+        already: c.already === true,
+    };
+    const isObject = v => !!v && typeof v === 'object' && !Array.isArray(v);
+    if (isObject(c.session) && typeof c.session.npcId === 'string' && c.session.npcId) out.session = c.session;
+    if (Array.isArray(c.endedPcIds)) out.endedPcIds = c.endedPcIds.filter(id => typeof id === 'string' && id);
+    if (isObject(c.capture)) out.capture = c.capture;
+    return out;
 }
 
 /**

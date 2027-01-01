@@ -87,6 +87,8 @@ export const MAP_TEXT = Object.freeze({
     hailTrying: (i, n, name) => `Trying ${i} of ${n}: ${name}`,
     worked: 'Worked',
     failed: 'Did not work',
+    // A Run whose check found the finding false: the finding's own status word, not an attack that failed
+    falseFound: 'False positive',
     through: (host) => `through ${host}`
 });
 
@@ -1145,7 +1147,7 @@ export class MapRenderer extends PanelsRenderer {
         const open = r.ok && r.grant === 'session' && row.kind === 'pc' && hostAction(row) === 'open'
             ? `<button type="button" class="minigame-button network-row-action nv-result-open" data-action="open">${escapeHtml(this.controlText('open', row.id).text)} ${escapeHtml(row.host || row.name || '')}</button>` : '';
         return `<div class="nv-result nv-result-${r.ok ? 'ok' : 'fail'}" data-result="${r.ok ? 'ok' : 'fail'}">`
-            + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : MAP_TEXT.failed}</p>`
+            + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : r.falseFound ? MAP_TEXT.falseFound : MAP_TEXT.failed}</p>`
             + (r.bare && this.allTried(row, f) ? [r.bare, NONE_FIT_TEXT] : r.lines).filter(Boolean).map(l => `<p class="nv-result-line">${escapeHtml(l)}</p>`).join('')
             + open + '</div>';
     }
@@ -1240,10 +1242,11 @@ export class MapRenderer extends PanelsRenderer {
         if (action === 'confirm') {
             // A test that passed says nothing here (the Run goes on); a test that failed is the Run's answer
             if (answer && answer.success !== false && answer.finding?.status !== 'false') { this.results.delete(findingId); return; }
-            const lines = answer?.finding?.status === 'false'
+            const falseFound = answer?.finding?.status === 'false';
+            const lines = falseFound
                 ? [refusalLine({ success: false, reason: 'false_positive', falseBecause: answer.finding.falseBecause ?? answer.falseBecause }, seen, findingId)]
                 : [refusalLine(answer, seen, findingId)];
-            this.results.set(findingId, { ok: false, lines });
+            this.results.set(findingId, { ok: false, falseFound, lines });
             return;
         }
         if (answer && answer.success !== false) {
