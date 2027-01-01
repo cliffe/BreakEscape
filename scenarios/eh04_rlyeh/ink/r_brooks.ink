@@ -89,13 +89,15 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. L
 // the story mark (greyed until found), the job (once), the exit.
 = topics
 + {not brooks_done()} [Ask about... #kind:ask #ask_about] -> hub
-+ {brooks_reward_told and brooks_doing_done and not brooks_gift_taken and not pq_brooks_beaten and not pq_brooks_wronged} [Weren't you giving me something? #kind:help]
++ {pq_brooks_handed and brooks_doing_done and not brooks_gift_taken and not pq_brooks_beaten and not pq_brooks_wronged} [Weren't you giving me something? #kind:help]
     -> brooks_gift ->
     -> topics
 + {relic_open() and pq_brooks_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
 // A chat closed before the favour was answered: the two answers wait here.
 + {relic_open() and pq_brooks_wants != "" and not brooks_doing_yes and not brooks_doing_no and not brooks_doing_done} [I'll reset the fuse for you. #kind:help] -> doing_yes
 + {relic_open() and pq_brooks_wants != "" and not brooks_doing_yes and not brooks_doing_no and not brooks_doing_done} [I'm not going down there in the dark. #kind:say] -> doing_no
+// After a no, until the hand-in: one way to change their mind.
++ {relic_open() and pq_brooks_wants != "" and brooks_doing_no and not brooks_doing_done} [I'll reset the fuse for you. #kind:help] -> change_mind
 + {pq_brooks_ready and pq_brooks_wants == "key_bells" and relic_open()} [Here's the bell from a drowned chapel. #kind:show] -> hand_in
 + {pq_brooks_ready and pq_brooks_wants == "key_towns" and relic_open()} [Here's the print of a drowned town. #kind:show] -> hand_in
 + {pq_brooks_ready and pq_brooks_wants == "int_diving" and relic_open()} [Here's the old brass diving helmet. #kind:show] -> hand_in
@@ -172,6 +174,23 @@ If Aaliyah's one of them, that goes on the engine and the ship loses its power t
 Aaliyah Brooks: Ta. It's the box with the green light. Can't miss it.
 -> hub.topics
 
+=== change_mind ===
+#set_global:brooks_doing_no:false
+~ brooks_doing_no = false
+-> doing_yes
+
+// A yes they can't or won't carry out: take it back and hand over with no gift.
+=== doing_stuck ===
++ [I'll come back when it's done. #kind:say] -> hub.topics
++ [I'm not going down there. Take it anyway. #kind:say] -> take_anyway
+
+=== take_anyway ===
+#set_global:brooks_doing_yes:false
+#set_global:brooks_doing_no:true
+~ brooks_doing_yes = false
+~ brooks_doing_no = true
+-> hand_in
+
 === doing_no ===
 #set_global:brooks_doing_no:true
 ~ brooks_doing_no = true
@@ -186,7 +205,7 @@ Aaliyah Brooks: Fair enough. Still want the other thing, if you find it.
     -> doing_choice
 - brooks_doing_yes and not brooks_doing_done:
     Aaliyah Brooks: Fuse first, then I'll take it. The box with the green light.
-    -> hub.topics
+    -> doing_stuck
 }
 Aaliyah Brooks: Let's have a look. #quest:brooks
 {
@@ -211,8 +230,10 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
     - pq_brooks_wants == "int_charts": Aaliyah Brooks: The old chart, brilliant, I owe you!
     }
     -> errand_done
-- else:
+- pq_brooks_refused == "kept":
     Aaliyah Brooks: Hang on to it for now.
+- else:
+    Narrator: The hand-over didn't go through. Try again in a moment.
 }
 -> hub.topics
 
@@ -236,13 +257,14 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
 -> hub.topics
 
 // FB4 gift: her PIN cracker, or the first-aid kit for the Examiner, who already holds a cracker.
+// The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
 === brooks_gift ===
-~ brooks_gift_taken = true
 { r_role_examiner:
     Aaliyah Brooks: You've got one. Have the first-aid kit instead. #give_item:first_aid_kit:brooks_first_aid
 - else:
     Aaliyah Brooks: Here, my PIN cracker. Keep it. #give_item:pin-cracker:brooks_pin_cracker
 }
+~ brooks_gift_taken = true
 ->->
 
 === after_beaten ===
