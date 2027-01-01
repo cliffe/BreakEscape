@@ -22,10 +22,10 @@
  * a line with one opens its note under it, and a second tap, or a tap on another line, closes it. With the
  * log focused, Up and Down pick such a line, "?" or Enter opens or closes its note, Escape closes it. One
  * note at a time; it is page-only (never in the log's lines) and goes with its line, on reset and on destroy.
- * A picked or opened line carries aria-expanded (and aria-describedby while open). A double click selects
- * text, so the note its first click opened is closed again; a mouse click scrolls to its note only once a second
- * click can no longer come, so the word stays under the pointer. A touch tap goes to the row under the finger's
- * own point (touchstart), and leaves the focus (and the phone keyboard) where it was, so that row does not move under it.
+ * A picked or opened line carries aria-expanded (and aria-describedby while open). A mouse click opens or closes
+ * its note only after CLICK_DELAY, and a second press in that time cancels it, so no line moves before the browser
+ * has selected a double-clicked word. Touch and keys act at once. A touch tap goes to the row under the finger's
+ * own point (touchstart), and leaves the focus (and the phone keyboard) where it was, so that row does not move.
  */
 import { explain as explainLine, explainWeight } from './cli-gen/explain.js';
 import { hintWanted, hintDone } from './explain-hint.js';
@@ -63,8 +63,8 @@ export const NOTE_CLASS = 'network-term-explain';
 /** The once-per-game line under the first "?", gone for good when any note is opened. */
 export const HINT_CLASS = 'network-term-explain-hint';
 export const HINT_TEXT = 'Lines marked ? have an explanation. Tap one to read it.';
-/** How long a mouse click waits before scrolling to its note: a double click's second press comes sooner. */
-export const REVEAL_DELAY = 500;
+/** How long a mouse click waits before it opens or closes a note: a double click's second press comes sooner. */
+export const CLICK_DELAY = 250;
 /** A press that moves further than this many pixels is a scroll or a drag, not a tap. */
 const TAP_SLACK = 8;
 /** What in a line is its own control: a press on it is that control's, never the note's. */
@@ -83,12 +83,10 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
     // The line picked with Up and Down (an entry of drawn), or null
     let picked = null;
     let press = null;
-    // The note the last single click opened, so that a double click can take it back
-    let tapped = null;
-    // The line showing the "?" (an entry of drawn), the hint under it, and a scroll to a note still to come
+    // The line showing the "?" (an entry of drawn), the hint, and a mouse click's action still to come
     let marked = null;
     let hintEl = null;
-    let revealTimer = null;
+    let clickTimer = null;
     const notes = typeof explain === 'function';
     const doc = box.ownerDocument;
     const win = doc.defaultView;
@@ -176,14 +174,13 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         marked?.el.classList.add(EXPLAIN_LAST_CLASS);
     }
 
-    function cancelReveal() {
-        if (revealTimer === null) return;
-        win?.clearTimeout(revealTimer);
-        revealTimer = null;
+    function cancelClick() {
+        if (clickTimer === null) return;
+        win?.clearTimeout(clickTimer);
+        clickTimer = null;
     }
 
     function close() {
-        cancelReveal();
         if (!open) return;
         open.el.remove();
         open.entry.el.classList.remove('network-term-explain-open');
@@ -201,7 +198,7 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         else if (r.top < b.top) box.scrollTop -= b.top - r.top;
     }
 
-    function openFor(entry, later = false) {
+    function openFor(entry) {
         close();
         const text = sentenceOf(entry);
         if (!text || !entry.el.isConnected) return;
@@ -218,12 +215,11 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         entry.el.setAttribute('aria-expanded', 'true');
         entry.el.setAttribute('aria-describedby', el.id);
         open = { entry, el };
-        if (later && win) revealTimer = win.setTimeout(() => { revealTimer = null; reveal(el); }, REVEAL_DELAY);
-        else reveal(el);
+        reveal(el);
     }
 
-    function toggle(entry, later = false) {
-        if (open?.entry === entry) close(); else openFor(entry, later);
+    function toggle(entry) {
+        if (open?.entry === entry) close(); else openFor(entry);
     }
 
     function pick(entry) {
@@ -243,6 +239,7 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
     }
 
     function reset() {
+        cancelClick();
         close();
         picked = null;
         marked = null;
@@ -293,7 +290,6 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
     }
 
     function onPointerDown(e) {
-        cancelReveal();
         press = {
             x: e.clientX, y: e.clientY, top: box.scrollTop, left: box.scrollLeft, target: e.target,
             touch: e.pointerType === 'touch' || e.pointerType === 'pen', mouse: e.pointerType === 'mouse'
@@ -321,6 +317,8 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
      * and the tap lands on another row, or none. Stopping the mousedown keeps the focus; mouse selection is not touched.
      */
     function onMouseDown(e) {
+        // A second press inside CLICK_DELAY: a double click, which selects a word and moves nothing
+        cancelClick();
         if (!press?.touch || !doc.activeElement?.matches?.('input, textarea')) return;
         const lines = `.network-term-line-out, .${NOTE_CLASS}, .${HINT_CLASS}`;
         if ((press.spot || press.target)?.closest?.(lines)) e.preventDefault();
@@ -330,12 +328,8 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         const p = press;
         press = null;
         if (e.defaultPrevented || e.button > 0) return;
-        // The second click of a double click: take back the note the first one opened
-        if (e.detail > 1) {
-            if (open && open === tapped) close();
-            return;
-        }
-        tapped = null;
+        // The second click of a mouse's double click does nothing (a second tap is a tap)
+        if (!p?.touch && e.detail > 1) { cancelClick(); return; }
         if (p?.many) return;
         // A touch tap goes by the finger's own point; with no touchstart (a pen), by where the press landed
         const spot = p?.spot ?? p?.target;
@@ -345,18 +339,30 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         if (p && ((!p.touch && (Math.abs(e.clientX - p.x) > TAP_SLACK || Math.abs(e.clientY - p.y) > TAP_SLACK))
             || box.scrollTop !== p.top || box.scrollLeft !== p.left)) return;
         if (selecting()) return;
-        if (open && target?.closest?.(`.${NOTE_CLASS}`)) { close(); return; }
-        const entry = entryOf(target);
+        const onNote = !!target?.closest?.(`.${NOTE_CLASS}`);
+        const entry = onNote ? null : entryOf(target);
+        if (!p?.mouse || !win) { act(entry); return; }
+        cancelClick();
+        clickTimer = win.setTimeout(() => {
+            clickTimer = null;
+            // The line may have left the log meanwhile, or text been chosen
+            if ((entry && !(drawn.includes(entry) && entry.el.isConnected)) || selecting()) return;
+            act(entry);
+        }, CLICK_DELAY);
+    }
+
+    /** What a click does: opens or closes the line's note; anywhere else (the note, a line with none) closes. */
+    function act(entry) {
         if (!entry || !entry.note) { close(); return; }
         if (picked && picked !== entry) picked.el.removeAttribute('tabindex');
         picked = entry;
-        toggle(entry, p?.mouse === true);
-        tapped = open;
+        toggle(entry);
     }
 
     function onKey(e) {
         if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
         const list = explainable();
+        if (['Escape', 'ArrowUp', 'ArrowDown', '?', 'Enter'].includes(e.key)) cancelClick();
         if (e.key === 'Escape') {
             if (!open) return;
             e.preventDefault();
@@ -422,8 +428,9 @@ export function createLineView(box, { decorate = null, explain = explainLine, we
         drawn: () => drawn.map(d => d.spans),
         /** The open note's sentence, or null. */
         openNote: () => (open ? open.el.textContent : null),
-        closeNote: close,
+        closeNote() { cancelClick(); close(); },
         destroy() {
+            cancelClick();
             close();
             removeHint();
             box.removeEventListener('scroll', noteScroll);

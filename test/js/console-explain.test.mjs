@@ -863,29 +863,6 @@ test('drawer: a picked or opened line says whether its note is open, and the log
     assert.equal(named.hasAttribute('aria-description'), false);
 });
 
-test('drawer: a double click, made to select a word, leaves no note behind', () => {
-    const s = setup([UP(), OPEN()]);
-    const [up, port] = s.rows();
-    const click = (el, detail) => { s.mouse(el, 'pointerdown', { detail }); s.mouse(el, 'click', { detail }); };
-    click(up, 1);
-    click(up, 2);
-    assert.equal(s.view.openNote(), null);
-    click(up, 3);
-    assert.equal(s.view.openNote(), null);
-    // The second click may land on whatever moved under the pointer
-    click(port, 1);
-    click(s.box, 2);
-    assert.equal(s.view.openNote(), null);
-    // A note opened before the double click is not its doing
-    s.key('Enter');
-    click(up, 2);
-    assert.equal(s.view.openNote(), sentence(OPEN()));
-    s.view.destroy();
-});
-
-// ---------------------------------------------------------------------------------------------
-// Which line gets the "?", the once-per-game hint, touch taps and double clicks
-// ---------------------------------------------------------------------------------------------
 const lineLog = { ...await imp('minigames/network-view/terminal-log-lines.js'), ...await imp('minigames/network-view/explain-hint.js') };
 const MAC = () => plain('MAC Address: 02:DA:67:CE:97:40 (Unknown)');
 const markedText = (s) => [...s.box.querySelectorAll(`.${EXPLAIN_LAST_CLASS}`)].map(e => e.textContent);
@@ -1029,33 +1006,56 @@ test('drawer: a touch tap keeps the prompt focused and opens the row the finger 
     s.view.destroy();
 });
 
-test('drawer: a mouse click scrolls to its note only after a double click can come; a tap at once', async () => {
+test('drawer: a mouse click acts after a double click can come; a tap and the keys at once', async () => {
     const s = setup([UP(), OPEN()]);
     const [up, port] = s.rows();
-    // A log 100px high with the note below its foot
-    s.box.getBoundingClientRect = () => ({ top: 0, bottom: 100, height: 100 });
-    const real = window.Element.prototype.getBoundingClientRect;
-    window.Element.prototype.getBoundingClientRect = function () {
-        return this.classList.contains(NOTE_CLASS) ? { top: 90, bottom: 130, height: 40 } : { top: 0, bottom: 20, height: 20 };
-    };
-    const click = (el, type, detail = 1) => { press(s, el, type); s.mouse(el, 'click', { detail }); };
-    const wait = () => new Promise(r => setTimeout(r, lineLog.REVEAL_DELAY + 100));
-    try {
-        click(up, 'touch');
-        assert.equal(s.box.scrollTop, 30);
-        click(up, 'touch');
-        s.box.scrollTop = 0;
-        click(port, 'mouse');
-        assert.equal(s.view.openNote(), sentence(OPEN()));
-        assert.equal(s.box.scrollTop, 0, 'nothing moved yet');
-        click(port, 'mouse', 2);
-        await wait();
-        assert.equal(s.box.scrollTop, 0, 'a double click never scrolls');
-        click(port, 'mouse');
-        await wait();
-        assert.equal(s.box.scrollTop, 30);
-    } finally { window.Element.prototype.getBoundingClientRect = real; }
+    const click = (el, type, detail = 1) => { press(s, el, type); press(s, el, type, 'mousedown'); s.mouse(el, 'click', { detail }); };
+    const wait = () => new Promise(r => setTimeout(r, lineLog.CLICK_DELAY + 100));
+    click(up, 'touch');
+    assert.equal(s.view.openNote(), sentence(UP()));
+    // A quick second tap is a tap
+    click(up, 'touch', 2);
+    assert.equal(s.view.openNote(), null);
+    // One mouse click: nothing yet, then the note; another closes it, again after the wait
+    click(port, 'mouse');
+    assert.equal(s.view.openNote(), null);
+    await wait();
+    assert.equal(s.view.openNote(), sentence(OPEN()));
+    click(port, 'mouse');
+    assert.equal(s.view.openNote(), sentence(OPEN()), 'no line moves before a second click can come');
+    await wait();
+    assert.equal(s.view.openNote(), null);
+    // A double click opens nothing, and leaves an open note as it was
+    click(port, 'mouse');
+    click(port, 'mouse', 2);
+    await wait();
+    assert.equal(s.view.openNote(), null);
+    s.tap(up);
+    click(port, 'mouse');
+    click(port, 'mouse', 2);
+    await wait();
+    assert.equal(s.view.openNote(), sentence(UP()));
+    s.view.closeNote();
+    // Text selected when the time is up: nothing
+    click(port, 'mouse');
+    window.getSelection().selectAllChildren(port);
+    await wait();
+    assert.equal(s.view.openNote(), null);
+    window.getSelection().removeAllRanges();
+    // The line gone, a reset, and destroy
+    click(up, 'mouse');
+    s.view.draw([s.view.drawn()[1]]);
+    await wait();
+    assert.equal(s.view.openNote(), null);
+    click(s.rows()[0], 'mouse');
+    s.view.reset();
+    await wait();
+    assert.equal(s.notes().length, 0);
+    s.view.draw([UP()]);
+    click(s.rows()[0], 'mouse');
     s.view.destroy();
+    await wait();
+    assert.equal(s.notes().length, 0);
 });
 
 test('css: the mark is a badge after the text that takes no room; the keyboard-up console keeps three lines', () => {
