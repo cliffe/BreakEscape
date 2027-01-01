@@ -16,12 +16,12 @@
 
 import { hailMaryRuns, stopReason } from './hail-mary.js';
 import {
-    findTechnique, rowFindings, isWrongPick, refusalText, rowServices, checkTarget, findingNeeds, needLine, isFixed, workedOn, maskKinds
+    findTechnique, rowFindings, isWrongPick, refusalText, rowServices, checkTarget, parseCheckTarget, findingNeeds, needLine, isFixed, workedOn, maskKinds
 } from './ops-model.js';
 import { appendLine, logFor } from './terminal-format.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import {
-    TOKEN_COSTS, attackCost, tokensLeft, afterCharge, largestCost, canStart, canAttack, consoleLine, vulnsWord, fitsWord, fillLine, outKey
+    TOKEN_COSTS, attackCost, tokensLeft, afterCharge, largestCost, canStart, canAttack, consoleLine, vulnsWord, fitsWord, fillLine, outKey, priceQuestion, tokensText
 } from './mythos.js';
 
 // Tokens of an assistant with no global to keep them in: this page only, by name
@@ -50,6 +50,10 @@ export function assistantWallet(settings) {
 const PAID = new Set();
 // How often each line has been said, so its wordings are taken in turn
 const TURNS = new Map();
+// Goes up whenever a paid, got or looked mark is added or the memory is cleared, so work read from them can be kept until then
+let STAMP = 0;
+/** A number that changes whenever the assistant's paid, got or looked marks change. */
+export const assistantStamp = () => STAMP;
 const paidKey = (settings, hostId) => `mythos-looked:${(typeof window !== 'undefined' && window.breakEscapeConfig?.gameId) || ''}:${settings.name}:${hostId}`;
 const stored = () => (typeof window !== 'undefined' && window.breakEscapeConfig?.gameId ? window.localStorage : null);
 function lookedPaid(settings, hostId) {
@@ -59,12 +63,14 @@ function lookedPaid(settings, hostId) {
 function markPaid(settings, hostId) {
     const k = paidKey(settings, hostId);
     PAID.add(k);
+    STAMP += 1;
     try { stored()?.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
 }
 
-// A sign-in (or record) taken from a vulnerability is remembered under the paid mark's key, so a Restart
-// clears it too. The server answers success to any card on a used one, and a finding row only says it
-// was used in missions that keep the knack.
+// A sign-in (or record) taken from a vulnerability, and a service looked at, are remembered under the
+// paid mark's key (its own suffix each), so a Restart clears them too (ui/session-restart-confirm.js).
+// The server answers success to any card on a used one; the finding row says it was used
+// (workedWith/workedGrant) only once the view is fetched again, so the got mark covers the time between.
 const gotKey = (settings, hostId, findingId) => `${paidKey(settings, hostId)}:got:${findingId}`;
 function hasGot(settings, hostId, findingId) {
     const k = gotKey(settings, hostId, findingId);
@@ -73,7 +79,33 @@ function hasGot(settings, hostId, findingId) {
 function markGot(settings, hostId, findingId) {
     const k = gotKey(settings, hostId, findingId);
     PAID.add(k);
+    STAMP += 1;
     try { stored()?.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
+}
+
+// A service looked at: a check on it answered (the player's, typed or pressed, or the assistant's). A
+// refused or unanswered check sets nothing. With no mark (another device, storage cleared) the service
+// counts as not looked at, so the assistant never says there is nothing left when there may be.
+const lookedKey = (settings, hostId, service) => `${paidKey(settings, hostId)}:seen:${service}`;
+export function lookedAt(settings, hostId, service) {
+    if (!settings || typeof hostId !== 'string' || typeof service !== 'string' || !service) return false;
+    const k = lookedKey(settings, hostId, service);
+    try { return PAID.has(k) || stored()?.getItem(k) === '1'; } catch (e) { return false; }
+}
+export function markLooked(settings, hostId, service) {
+    if (!settings || typeof hostId !== 'string' || !hostId || typeof service !== 'string' || !service) return;
+    const k = lookedKey(settings, hostId, service);
+    if (PAID.has(k)) return;
+    PAID.add(k);
+    STAMP += 1;
+    try { stored()?.setItem(k, '1'); } catch (e) { /* storage full or blocked: this page still knows */ }
+}
+
+/** After any answered check (`target` is check's "host/service"): mark that service looked at. */
+export function noteChecked(settings, target, answer) {
+    if (!settings || !answer || answer.success === false || !Array.isArray(answer.findings)) return;
+    const t = parseCheckTarget(target);
+    if (t) markLooked(settings, t.hostId, t.service);
 }
 
 /**
@@ -88,25 +120,119 @@ export function seenMachine(view, hostId, kindShown = null) {
 }
 
 /**
- * Whether something was taken from this machine and no attack is left to run on it. `view` and `row`
- * are the masked ones (seenMachine).
+ * What the screen does not show yet about a machine: 'scan' (not scanned), 'service' (a service with
+ * no finding listed: never checked, or checked and clean, which the screen cannot tell apart),
+ * 'untested' (a finding not confirmed yet), or null when all of it is known. `checked(service)` says a
+ * service with no finding was looked at (whatLeft passes the saved looked marks).
  */
-export function nothingLeft(settings, view, row, workedBy = null, kindShown = null) {
-    if (!settings || !row || !rowFindings(row).some(f => hasGot(settings, row.id, f.id))) return false;
-    return !owesLooking(settings, row.id, row)
-        && hailMaryRuns(view, row, { workedBy, kindShown }).every(r => hasGot(settings, row.id, r.findingId));
+export function stillUnknown(row, checked = null) {
+    if (!row || row.scanned !== true) return 'scan';
+    const looked = (s) => rowFindings(row, s.name).length || (typeof checked === 'function' && checked(s.name) === true);
+    if (!rowServices(row).every(looked)) return 'service';
+    if (rowFindings(row).some(f => f.status === 'unconfirmed')) return 'untested';
+    return null;
 }
 
-/** Whether a run on this machine would have the looking to pay: not paid before, and something left to look at. */
+/**
+ * What is left for the assistant on this machine: the one answer behind the panel's button and line,
+ * the room's glow, the tap's reply, the price and the run's opening. `{ state, unknown, open }`:
+ *   'session'   a session is held: nothing to buy ("Already in"), whatever else is open there
+ *   'scan', 'service', 'untested'   something not known yet (stillUnknown, with the looked marks)
+ *   'open'      a vulnerability still open with an attack held, nothing taken from it yet
+ *   'nothing'   all known, and nothing open with an attack held: no button, no glow, no question
+ *   'waits'     as 'nothing', but a confirmed vulnerability with an attack held waits on an unmet
+ *               need; `need` is that need's line as the panel shows it, '' when it has no text
+ * `unknown` is the first of those three, or null; `open` counts the confirmed vulnerabilities in
+ * 'open'. `view` and `row` are the masked ones (seenMachine); a null row is a machine not seen yet.
+ * No win is needed for 'nothing', and an attack learnt later (a new view) brings the machine back.
+ */
+export function whatLeft(settings, view, row, { workedBy = null, kindShown = null } = {}) {
+    if (row?.session) return { state: 'session', unknown: null, open: 0 };
+    const unknown = unknownOn(settings, row);
+    const ids = settings && row ? openLeftIds(settings, view, row, { workedBy, kindShown }) : [];
+    const open = ids.filter(id => rowFindings(row).find(f => f.id === id)?.status === 'confirmed').length;
+    const state = unknown || (ids.length ? 'open' : 'nothing');
+    const need = state === 'nothing' ? waitingNeed(settings, view, row, { workedBy, kindShown }) : null;
+    return need === null ? { state, unknown, open } : { state: 'waits', unknown, open, need };
+}
+
+/** The first unmet need holding back a vulnerability that would be open with it met (openLeftIds), else null. */
+function waitingNeed(settings, view, row, opts) {
+    const unmet = (f) => findingNeeds(f).find(n => n.met !== true);
+    const held = rowFindings(row).filter(unmet);
+    if (!settings || !held.length) return null;
+    const met = { ...row, findings: rowFindings(row).map(f => (unmet(f) ? { ...f, needs: [] } : f)) };
+    const ids = openLeftIds(settings, view, met, opts);
+    const first = held.find(f => ids.includes(f.id));
+    if (!first) return null;
+    const need = unmet(first);
+    return need.label.trim() ? needLine(need) : '';
+}
+
+/** What is not known yet about a machine, reading the saved looked marks (stillUnknown). */
+function unknownOn(settings, row) {
+    return stillUnknown(row, settings && row ? (svc) => lookedAt(settings, row.id, svc) : null);
+}
+
+/** Whether a whatLeft state leaves the assistant nothing to do now. */
+const idle = (state) => state === 'nothing' || state === 'waits';
+
+/** The console line for a 'waits' state's need. */
+const waitsKey = (need) => (need ? 'waits' : 'waitsBare');
+
+/** Whether there is nothing the assistant can do on this machine now (whatLeft's 'nothing' or 'waits'). */
+export function nothingLeft(settings, view, row, workedBy = null, kindShown = null) {
+    return !!settings && !!row && idle(whatLeft(settings, view, row, { workedBy, kindShown }).state);
+}
+
+/**
+ * How many vulnerabilities on this machine the assistant could still run an attack on: those still
+ * open with an attack held for them, less any it has already taken something from. `view` and `row`
+ * are the masked ones (seenMachine).
+ */
+export function openLeft(settings, view, row, opts = {}) {
+    return openLeftIds(settings, view, row, opts).length;
+}
+
+/** The ids openLeft counts, each once. */
+export function openLeftIds(settings, view, row, { workedBy = null, kindShown = null } = {}) {
+    if (!settings || !row) return [];
+    const open = new Set(hailMaryRuns(view, row, { workedBy, kindShown }).map(r => r.findingId));
+    return [...open].filter(id => !hasGot(settings, row.id, id));
+}
+
+/**
+ * What pressing for a run on this machine can cost: null when the press costs nothing (a session
+ * open, nothing left to take, too few tokens to begin, or no looking owed and no attack to run),
+ * else `{ most, left }`. `row` is the masked one (seenMachine), or null for a machine not seen yet.
+ *
+ * `most` is a ceiling that holds for the whole run. With the looking still owed, the scan and checks
+ * may turn up any number of vulnerabilities, and every attack held may be tried on each, so no count
+ * known now bounds it: the balance does, since a run never starts an attack it cannot pay for. The
+ * same holds while any service is unchecked or any finding untested. Once all of it is known the runs
+ * are those the panel already counts, so the ceiling is their price (never above the balance).
+ */
+export function runPrice(settings, view, row, hostId, { workedBy = null, kindShown = null } = {}) {
+    if (!settings) return null;
+    const left = assistantWallet(settings).left();
+    const now = whatLeft(settings, view, row, { workedBy, kindShown });
+    if (now.state === 'session' || idle(now.state)) return null;
+    const looking = owesLooking(settings, hostId, row);
+    if (!canStart(left, { looking })) return null;
+    if (now.unknown) return { most: left, left };
+    const runs = hailMaryRuns(view, row, { workedBy, kindShown }).filter(r => !hasGot(settings, hostId, r.findingId)).length;
+    if (!runs) return null;
+    return { most: Math.min(left, largestCost(runs, { started: true })), left };
+}
+
+/** Whether a run on this machine would have the looking to pay: not paid before, and something not known yet (whatLeft). */
 export function owesLooking(settings, hostId, row) {
     if (!settings || lookedPaid(settings, hostId)) return false;
-    return !(row && row.scanned === true
-        && rowServices(row).every(s => rowFindings(row, s.name).length)
-        && rowFindings(row).every(f => f.status !== 'unconfirmed'));
+    return unknownOn(settings, row) !== null;
 }
 
 /** For tests: forget the in-memory counts. */
-export function forgetAssistantMemory() { MEMORY.clear(); PAID.clear(); TURNS.clear(); }
+export function forgetAssistantMemory() { MEMORY.clear(); PAID.clear(); TURNS.clear(); STAMP += 1; }
 
 // A cast waiting for the view it opens: { footholdId, hostId }, taken once by the view's starter
 let queuedCast = null;
@@ -118,7 +244,7 @@ export function takeCast(footholdId) {
 }
 
 // A machine not found yet has no name to show: its id is the mission's, and may say what it is
-const machineName = (row) => row?.name || row?.hostname || 'that machine';
+export const machineName = (row) => row?.name || row?.hostname || 'that machine';
 
 /** The scene's run is over when the screen is closing or no longer live. */
 const goneFor = (scene) => () => !!(scene._reported || scene._ending || !scene.gameState?.isActive || scene.status !== 'ready');
@@ -169,10 +295,31 @@ function pause(scene, h) {
     });
 }
 
-/** The button: start on this machine, or stop the one running. */
-export function hailPress(scene, rowId) {
+/**
+ * Ask once what a run on this machine can cost, through the game's own yes/no (window.gameConfirm,
+ * focus on the safe answer). Resolves true to go on: at once when the press costs nothing, and on a
+ * page with no such dialog (the test pages); false on a no. Nothing is sent or spent before it.
+ */
+export async function askPrice(settings, { machine, price, unseen = false, w = (typeof window !== 'undefined' ? window : {}) } = {}) {
+    if (!settings || !price || typeof w.gameConfirm !== 'function') return true;
+    const q = priceQuestion({ name: settings.name, machine, most: price.most, left: price.left, unseen: unseen === true });
+    try { return (await w.gameConfirm(q.text, q.yes, q.no, { armMs: 300 })) === true; } catch (e) { return false; }
+}
+
+/** The price of pressing for a run on this scene's machine (runPrice), from what the screen shows. */
+export function scenePrice(scene, rowId) {
+    if (!scene.assistant) return null;
+    const { view, row } = seenMachine(scene.terminalView(), rowId, scene.kindShown);
+    return runPrice(scene.assistant, view, row, rowId, { workedBy: scene.workedBy, kindShown: scene.kindShown });
+}
+
+/**
+ * The button: start on this machine, or stop the one running. `cap` is the most the player agreed to
+ * spend (askPrice's figure), or null when nothing was asked.
+ */
+export function hailPress(scene, rowId, { cap = null } = {}) {
     if (scene.hail?.running) { stopHail(scene); return; }
-    runHail(scene, rowId);
+    runHail(scene, rowId, { cap });
 }
 
 /** No run after this one. The one already out still gets its answer. */
@@ -239,6 +386,7 @@ async function lookOver(scene, rowId, h, spend) {
         const out = h.last = await scene.dispatch(offer, undefined, own(scene, h));
         if (!reached(out)) return unreached(scene, h);
         spend.start();
+        if (action === 'check') noteChecked(scene.assistant, target, out.answer);
         if (out.answer?.success === false) return 'refused';
         await pause(scene, h);
         return null;
@@ -247,7 +395,8 @@ async function lookOver(scene, rowId, h, spend) {
     if (!row) return 'failed';
     const machine = machineName(row);
     for (const service of rowServices(row)) {
-        if (rowFindings(rowNow(), service.name).length) continue;
+        // A service already looked at, by anyone, is not checked (or paid for) again
+        if (rowFindings(rowNow(), service.name).length || lookedAt(scene.assistant, rowId, service.name)) continue;
         const why = await send('check', checkTarget(rowId, service.name), 'check', { service: service.label, machine });
         if (why) return why;
     }
@@ -277,9 +426,11 @@ function saySkipped(scene, row, queue) {
 /**
  * Every matching attack on one machine, one at a time, each through the Run button's own path
  * (`dispatch`). Resolves the reason it ended: 'won', 'stopped', 'failed', 'refused', 'end',
- * 'out' (no tokens left), 'absent' (not on a network held), 'already', 'none' (nothing to attack).
+ * 'out' (no tokens left, or the next attack would go past `cap`), 'absent' (not on a network held),
+ * 'already', 'none' (nothing to attack). `cap`, when set, is the most the player agreed to spend: no
+ * attack starts that would take the run's spending past it.
  */
-export async function runHail(scene, rowId) {
+export async function runHail(scene, rowId, { cap = null } = {}) {
     const gone = goneFor(scene);
     const assistant = scene.assistant || null;
     // One run at a time, and none while another request is still out
@@ -315,12 +466,13 @@ export async function runHail(scene, rowId) {
             .filter(r => !skip.has(r.findingId) && !(assistant && hasGot(assistant, rowId, r.findingId)));
     };
     const key = (r) => JSON.stringify([r.findingId, r.attackId]);
-    // Already in comes before the tokens: there is nothing to buy
+    // Already in, or nothing left (whatLeft), comes before the tokens: there is nothing to buy
     const start = assistant && !rowAtStart?.session ? seenNow() : null;
-    const taken = !!start && nothingLeft(assistant, start.view, start.row, scene.workedBy, scene.kindShown);
+    const before = start?.row ? whatLeft(assistant, start.view, start.row, { workedBy: scene.workedBy, kindShown: scene.kindShown }) : null;
+    const taken = !!before && idle(before.state);
     if (assistant && (rowAtStart?.session || taken)) {
-        const vars = { machine: machineName(rowAtStart) };
-        const said = taken ? 'taken' : 'already';
+        const vars = { machine: machineName(rowAtStart), need: before?.need };
+        const said = !taken ? 'already' : before.state === 'waits' ? waitsKey(before.need) : 'taken';
         scene.hail = { rowId, running: false, stopped: false, tried: 0, total: 0, name: '', message: fillLine(said, vars) };
         say(scene, said, vars);
         scene.redraw();
@@ -343,6 +495,7 @@ export async function runHail(scene, rowId) {
     drawMeter(scene);
     let why = null;
     let need = 0;   // what the attack the tokens would not pay for costs
+    let capped = false;   // the run ended at the figure the player agreed to
     let wonOn = null;
     let grant = null;
     let ending = '';
@@ -360,7 +513,14 @@ export async function runHail(scene, rowId) {
                 const row = scene.allRows().find(r => r.id === rowId);
                 const findings = rowFindings(row);
                 saySkipped(scene, row, queue);
-                if (!queue.length && findings.some(f => hasGot(assistant, rowId, f.id))) {
+                // "Nothing spent" is only said when this run spent nothing
+                const after = !queue.length && !spent ? whatLeft(assistant, seenNow().view, seenNow().row, { workedBy: scene.workedBy, kindShown: scene.kindShown }) : null;
+                if (after?.state === 'waits') {
+                    const key = waitsKey(after.need);
+                    say(scene, key, { need: after.need });
+                    ending = fillLine(key, { need: after.need });
+                    why = 'already';
+                } else if (!queue.length && !spent && findings.some(f => hasGot(assistant, rowId, f.id))) {
                     const vars = { machine: machineName(row) };
                     say(scene, 'taken', vars);
                     ending = fillLine('taken', vars);
@@ -388,6 +548,7 @@ export async function runHail(scene, rowId) {
             const next = queue.shift();
             if (!next) { why = 'end'; break; }
             if (assistant && !canAttack(wallet.left(), { made })) { why = 'out'; need = attackCost(made + 1); blink(); break; }
+            if (assistant && Number.isFinite(cap) && spent + attackCost(made + 1) > cap) { why = 'out'; capped = true; break; }
             const offer = scene.currentOffers().find(o => o.action === 'use'
                 && o.ids?.findingId === next.findingId && o.ids?.techniqueId === next.attackId);
             if (!offer) continue;
@@ -409,8 +570,12 @@ export async function runHail(scene, rowId) {
                 if (assistant && out.answer.grant !== 'session') markGot(assistant, rowId, next.findingId);
                 if (again) {
                     why = 'already';
-                    ending = fillLine('taken', { machine: machineName(scene.allRows().find(r => r.id === rowId)) });
-                    say(scene, 'taken', { machine: machineName(scene.allRows().find(r => r.id === rowId)) });
+                    // "Nothing spent" only when this run spent nothing (its looking may have cost tokens)
+                    const row = scene.allRows().find(r => r.id === rowId);
+                    const finding = rowFindings(row).find(f => f.id === next.findingId)?.alias ?? 'That vulnerability';
+                    const [k, vars] = spent ? ['used', { finding }] : ['taken', { machine: machineName(row) }];
+                    ending = fillLine(k, vars);
+                    say(scene, k, vars);
                 }
             }
             if (!why && assistant && isWrongPick(out?.answer)) say(scene, 'wrongPick');
@@ -425,24 +590,28 @@ export async function runHail(scene, rowId) {
     h.running = false;
     h.wake = null;
     drawMeter(scene);
+    // Something taken from this machine before (a record, a sign-in, a session since lost): an ending
+    // with no win then says nothing more got in, never that nothing did
+    const rowAtEnd = scene.allRows().find(r => r.id === rowId) || rowAtStart;
+    const hadBefore = rowFindings(rowAtEnd).some(f => (assistant && hasGot(assistant, rowId, f.id)) || workedOn(scene.view, f, scene.workedBy));
     if (assistant) {
-        const row = scene.allRows().find(r => r.id === rowId);
+        const row = rowAtEnd;
         const tried = h.tried;
         const won = grant === 'credential' ? 'wonSignIn' : grant === 'record' ? 'wonRecord' : 'won';
-        const line = { won, end: 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: wallet.left() > 0 ? 'short' : 'out' }[why];
-        if (line) say(scene, why === 'stopped' && !tried ? 'stoppedLooking' : line, { machine: machineName(row), tried, left: wallet.left(), need });
+        const line = { won, end: hadBefore ? 'nothingMore' : 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: capped ? 'capped' : wallet.left() > 0 ? 'short' : 'out' }[why];
+        if (line) say(scene, why === 'stopped' && !tried ? 'stoppedLooking' : line, { machine: machineName(row), tried, left: wallet.left(), need, most: tokensText(cap) });
         if (spent) say(scene, why === 'won' ? 'spentWon' : 'spent', { spent, left: wallet.left() });
     }
     if (scene.hail !== h) return why;
     const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;
     // "Stopped." is the player's own Stop; any other ending says what happened
     const last = h.last;
-    const said = why === 'end' ? 'Not compromised.'
+    const said = why === 'end' ? (hadBefore ? 'Nothing more got in.' : 'Not compromised.')
         : why === 'stopped' ? 'Stopped.'
         : why === 'refused' ? refusalText(last?.answer?.reason)
         : why === 'failed' ? (last?.sent && !last.answer ? refusalText('no_answer') : h.tried || !assistant ? 'The attack could not be sent.' : 'The request could not be sent.')
         : 'The link is not ready.';
-    h.message = why === 'out' ? fillLine(outKey(wallet.left()), { name: assistant.name, left: wallet.left(), need })
+    h.message = why === 'out' ? (capped ? fillLine('capped', { most: tokensText(cap) }) : fillLine(outKey(wallet.left()), { name: assistant.name, left: wallet.left(), need }))
         : why === 'absent' || why === 'already' || why === 'none' ? ending
             : `${said} ${tried}`;
     // With no assistant to say it in the log, a run stopped from the console ends with the button's words there
