@@ -124,8 +124,9 @@ Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I dri
 + {pq_bell_ready and pq_bell_wants == "int_charts" and relic_open()} [Here's the old chart of these waters. #kind:show] -> hand_in
 + {not bell_done()} [{tc_mark_bell: About your survey plot|About something you found} #kind:show #needs:tc_mark_bell] -> mark_talk
 * {not bell_pw_given} [Could I get into your laptop? #kind:ask] -> password
-* {not bell_done() and not bell_job_heard} [What are you surveying? #kind:ask] -> job
-* {r_role_con_artist and (bell_pw_given or bell_job_heard) and not bell_done() and not pq_bell_lost and not pq_finale} [The captain wants the chart-table locker checked. What's the code? #kind:trick] -> locker_code
+// The job waits for the laptop (or for a wanted thing to be none), and the locker ask for a free place: six at most.
+* {not bell_done() and not bell_job_heard and (bell_pw_given or pq_bell_wants == "")} [What are you surveying? #kind:ask] -> job
+* {r_role_con_artist and (bell_pw_given or bell_job_heard) and not (relic_open() and pq_bell_wants != "" and not bell_doing_yes and not bell_doing_done and not (bell_pw_given and bell_job_heard)) and not bell_done() and not pq_bell_lost and not pq_finale} [The captain wants the chart-table locker checked. What's the code? #kind:trick] -> locker_code
 + [I'll leave you to it. #kind:leave]
     {
     - bell_done():
@@ -215,7 +216,7 @@ If Marcus is one of them, I'll have held it up to the Door for him. Alone, on th
 {
 - pq_bell_wants == "key_bells": Dr Marcus Bell: Try the captain's cabin. That's where I last saw it.
 - pq_bell_wants == "key_towns": Dr Marcus Bell: Try the engine room. That's where I last saw it.
-- pq_bell_wants == "int_diving": Dr Marcus Bell: Try out on the open deck. That's where I last saw it.
+- pq_bell_wants == "int_diving": Dr Marcus Bell: Look out on the open deck. That's where I last saw it.
 - pq_bell_wants == "int_songs": Dr Marcus Bell: Try the mess. That's where I last saw it.
 - pq_bell_wants == "int_finds": Dr Marcus Bell: Try down in the basin. That's where I last saw it.
 - pq_bell_wants == "int_bottles": Dr Marcus Bell: Try the captain's cabin. That's where I last saw it.
@@ -278,10 +279,13 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
 }
 -> hub.topics
 
-// The hand-in speech: thanks, then the gift (only once the doing is done), then the rest. Each mark is set with the
-// line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
+// The hand-in speech: the gift first (only once the doing is done), then the thanks and the rest. Each mark is set with
+// the line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
 // second thank-you or gift.
 === speech ===
+{ bell_doing_done and not bell_gift_taken:
+    -> bell_gift ->
+}
 { not bell_reward_told:
     ~ bell_reward_told = true
     {
@@ -294,9 +298,6 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
     - pq_bell_wants == "int_lighthouses": Dr Marcus Bell: The lighthouse model, how lovely, thank you.
     - pq_bell_wants == "int_charts": Dr Marcus Bell: The old chart, what a treasure, thank you.
     }
-}
-{ bell_doing_done and not bell_gift_taken:
-    -> bell_gift ->
 }
 -> errand_done
 
