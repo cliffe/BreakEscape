@@ -163,3 +163,29 @@ test('the stylesheet: 2px borders, no rounded corners', () => {
     assert.ok(part.includes('border: 2px solid'));
     assert.ok(!/border-radius:\s*[1-9]/.test(part));
 });
+
+test('an unread settings file: its paths and Read the file; busy while reading; none once read', () => {
+    const unread = ['/etc/desk/desk.conf', '/etc/other/other.conf'];
+    const read = () => li().querySelector('[data-action="read-settings"]');
+    draw(viewWith({ looks: { done: true, busy: false, entries: [], unread } }));
+    assert.equal(lines()[3].textContent, `Settings files: ${unread.join('; ')}`);
+    assert.equal(read().textContent, 'Read the file');
+    assert.equal(lines()[3].nextElementSibling, read());
+    assert.equal(read().className, button().className);
+    const sent = [];
+    const send = renderer._send;
+    renderer._send = (offer) => sent.push([offer.action, offer.target]);
+    read().click();
+    renderer._send = send;
+    assert.deepEqual(sent, [['read-settings', ID]]);
+    draw(viewWith({ looks: { done: true, busy: false, entries: [], unread, reading: true } }));
+    assert.equal(read().textContent, 'Reading the file...');
+    assert.equal(read().disabled, true);
+    draw(viewWith({ looks: { ...done(), unread: [] } }));
+    assert.equal(read(), null);
+    // A find made from the Console, before the round: as before, with no button
+    draw(viewWith({ looks: { done: false, busy: false, entries: [], unread: [] },
+        row: { findings: [finding({ status: 'confirmed', lines: ['password = tulip'] })] } }));
+    assert.equal(read(), null);
+    assert.ok(li().querySelector('.network-finding-file'));
+});
