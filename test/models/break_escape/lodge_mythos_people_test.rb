@@ -195,12 +195,20 @@ module BreakEscape
       assert !story.include?('Did Gwen mention me?'), 'no choice for the guest who sees through the mail'
     end
 
-    # Hargreaves is left out: that story holds no grant tag until the Gwen choice is in it.
+    test 'the four guests who can be persuaded each have the Gwen choice and its grant tag' do
+      PERSUADED.each do |s|
+        story = Engine.root.join("scenarios/eh_lodge/ink/ded_l_#{s}.ink").read
+        assert story.include?('[Did Gwen mention me? #kind:ask]'), "#{s}: holds the choice"
+        assert story.include?("#grant_fact:lodge_ask_ded_l_#{s}"), "#{s}: holds the grant tag"
+        assert story.include?("VAR lodge_mythos_#{s}_landed = false"), "#{s}: reads the landed global"
+      end
+    end
+
     test 'an opener claimed the way a conversation does is held, where the story grants it' do
       game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
                           scenario_data: JSON.parse(self.class.rendered))
       game.deal_topic_clues!(seed: 1, strict: true)
-      (PERSUADED - %w[hargreaves]).each do |s|
+      PERSUADED.each do |s|
         npc = "ded_l_#{s}"
         game.player_state['encounteredNPCs'] = Array(game.player_state['encounteredNPCs']) | [npc]
         game.save!
