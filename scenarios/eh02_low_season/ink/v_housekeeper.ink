@@ -41,6 +41,7 @@ VAR v_hk_squall_said = false
 VAR v_hk_door_asked = false
 VAR v_hk_door_checked = false
 VAR v_hk_logger_given = false
+VAR hk_door_result_asked = false
 // A role with no capture log gets one with the keylogger, unless Samira has given one already (one log per bag).
 VAR v_role_technician = false
 VAR v_log_given = false // Synced scenario global
@@ -62,6 +63,11 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 === hub ===
 // On a return visit, her round struck off is on her mind before anything else (once).
 {
+// The door she asked about is shut: she asks once, so a chat closed early never reopens on her old request.
+- v_hk_door_checked and not v_hk_logger_given and not v_sq_rhys_open and not hk_door_result_asked:
+    ~ back = 0
+    ~ hk_door_result_asked = true
+    Housekeeper: Well? Is that fire door shut?
 - back == 2 and v_sq_samira_done and not v_sq_samira_fixed and not hk_off_talked:
     ~ back = 0
     ~ hk_off_talked = true
