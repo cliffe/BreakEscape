@@ -353,7 +353,7 @@ Prof. Harriet Quayle: My handbag is my own affair, and the committee's at a pinc
 // thanks if the words were never read.
 === quayle_reveal ===
 { not lodge_fav_quayle_done:
-    Prof. Harriet Quayle: Thank you, dear. It means more than you know.
+    Prof. Harriet Quayle: It means more than you know.
 }
 -> quayle_fav_tool_line ->
 { lodge_fav_quayle_done:
@@ -400,6 +400,8 @@ Prof. Harriet Quayle: Who did you have in mind?
     -> hub.topics
 }
 -> quayle_relic_want ->
+// No answer from the engine: no offer, and the ask stays on the hub for another go.
+{ pq_ded_l_quayle_wants == "": -> hub.topics }
 -> quayle_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.
@@ -463,6 +465,10 @@ Narrator: You go to hand it over. #quest:ded_l_quayle
     Prof. Harriet Quayle: Thank you. That's just what I wanted.
 }
 // Favours v4: her old spoken tip (the vestry door log) is gone; the raffle cards replace it (WORDS_V4 s10 open 3).
+// Words not read: a pointer instead of the cards, the same for both roles.
+{ pq_ded_l_quayle_handed and not lodge_fav_quayle_done:
+    Prof. Harriet Quayle: There's a card reader in the vestry. It keeps a log of who goes through. Worth a look.
+}
 { pq_ded_l_quayle_revealed:
     -> quayle_reveal
 }

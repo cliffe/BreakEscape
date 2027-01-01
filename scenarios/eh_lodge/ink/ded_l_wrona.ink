@@ -416,6 +416,8 @@ Tomasz Wrona: Which of them?
     -> hub.topics
 }
 -> wrona_relic_want ->
+// No answer from the engine: no offer, and the ask stays on the hub for another go.
+{ pq_ded_l_wrona_wants == "": -> hub.topics }
 -> wrona_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.

@@ -365,7 +365,7 @@ Delphine Oduya: My briefcase? Stock and paperwork. Not for browsing, I'm afraid.
 // close if the alarm was never silenced.
 === oduya_reveal ===
 { not lodge_fav_oduya_done:
-    Delphine Oduya: Thank you. Our business is done.
+    Delphine Oduya: Our business is done.
 }
 // The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
 -> oduya_catch_up ->
@@ -411,6 +411,8 @@ Delphine Oduya: Who's caught your eye?
     -> hub.topics
 }
 -> oduya_relic_want ->
+// No answer from the engine: no offer, and the ask stays on the hub for another go.
+{ pq_ded_l_oduya_wants == "": -> hub.topics }
 -> oduya_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.

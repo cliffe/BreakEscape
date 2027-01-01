@@ -303,6 +303,8 @@ Ravi Menon: Who are you thinking of?
     -> hub.topics
 }
 -> menon_relic_want ->
+// No answer from the engine: no offer, and the ask stays on the hub for another go.
+{ pq_ded_l_menon_wants == "": -> hub.topics }
 -> menon_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.

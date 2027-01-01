@@ -296,6 +296,8 @@ Mei Lin Hargreaves: Ooh. Who are you curious about?
     -> hub.topics
 }
 -> hargreaves_relic_want ->
+// No answer from the engine: no offer, and the ask stays on the hub for another go.
+{ pq_ded_l_hargreaves_wants == "": -> hub.topics }
 -> hargreaves_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.
