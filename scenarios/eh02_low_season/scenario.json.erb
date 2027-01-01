@@ -328,7 +328,9 @@ end
   <%# The picture over a guest's head while they walk to go online (the rogue AP's catches). %>
   "actionIcons": { "online": "icon:wifi" },
   <%# Mythos tokens are what the assistant spends. %>
-  "networkView": { "assistant": { "tokensGlobal": "mythos_tokens" } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" } },
+  <%# Owner: a wrong password or attack never closes an approach in this mission. %>
+  "unlimitedTries": true,
   <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
       casebook or cards. Each kit gives at most one shortcut, and every tool can also be found in play. %>
 <%
