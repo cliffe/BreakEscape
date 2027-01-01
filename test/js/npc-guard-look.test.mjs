@@ -108,11 +108,11 @@ const mark = () => look.marks.get('n');
 // ---- pure ------------------------------------------------------------------
 
 test('pure: the clink rises a little with each punch on one guard and stops at a cap', () => {
-  assert.equal(L.clinkRate(1), 1);
+  assert.equal(L.clinkRate(1), L.CLINK_BASE_RATE);
   assert.ok(L.clinkRate(2) > L.clinkRate(1) && L.clinkRate(3) > L.clinkRate(2));
   assert.ok(L.clinkRate(2) - L.clinkRate(1) <= 0.1, 'a little');
   assert.equal(L.clinkRate(50), L.CLINK_MAX_RATE);
-  assert.equal(L.clinkRate(undefined), 1);
+  assert.equal(L.clinkRate(undefined), L.CLINK_BASE_RATE);
 });
 
 test('pure: the shield and cracked shield are small pixel maps with a black outline, the size of the "!" mark', () => {
@@ -140,7 +140,7 @@ test('guard up: a grey shield over the head, the "!" spot, held and following th
   assert.equal(m.g.x, Math.round(140 - m.w / 2), 'follows');
   scene.tick(1500);
   assert.equal(mark(), m, 'held for the whole guard');
-  dispatcher.emit(E.NPC_GUARD_DROPPED, { npcId: 'n', reason: 'time', counter: true });
+  dispatcher.emit(E.NPC_GUARD_DROPPED, { npcId: 'n', reason: 'time', counter: false });
   assert.equal(mark(), undefined);
   assert.equal(m.g.destroyed, true, 'gone at once');
 });
@@ -417,4 +417,115 @@ test('real engine: crosses into a guarded fighter clink, then break with the cra
   sc.tick(200);
   assert.equal(look.marks.size, 0);
   assert.equal(look.sparks.size, 0);
+});
+
+// ---- review round 1 ----------------------------------------------------------
+
+test('the clink cannot be mistaken for the empty revolver (lockpick_click at rate 1)', () => {
+  assert.notEqual(L.CLINK_SOUND, 'lockpick_click');
+  assert.ok(L.clinkRate(1) >= 1.4, 'the files are identical, so the pitch has to differ clearly');
+});
+
+test('the red shield differs in shape as well as colour, at the same size', () => {
+  assert.equal(L.SHIELD_OWED.length, L.SHIELD.length);
+  for (const row of L.SHIELD_OWED) assert.equal(row.length, L.SHIELD[0].length);
+  const silhouette = (rows) => rows.map((r) => r.replace(/[^.]/g, 'x'));
+  assert.notDeepEqual(silhouette(L.SHIELD_OWED), silhouette(L.SHIELD));
+});
+
+test('no tip with hints off, and another game on the same browser gets its own', () => {
+  const win = setup();
+  win.beHintLayers = false;
+  hitEv(1);
+  assert.equal(tips.length, 0);
+  win.beHintLayers = true;
+  win.breakEscapeConfig = { gameId: 1 };
+  hitEv(1); hitEv(2);
+  assert.equal(tips.length, 1);
+  win.breakEscapeConfig = { gameId: 2 };
+  hitEv(1);
+  assert.equal(tips.length, 2);
+});
+
+/** The real engine and look: one brawler, punched until covered up. */
+function realFight(difficulty = 'standard') {
+  setup();
+  const combat = new NPCCombat(scene);
+  const sp = { npcId: 'n', x: 100, y: 100, active: true, visible: true, scene, anims: { isPlaying: false, stop() {}, timeScale: 1 },
+    play() {}, once() {}, off() {}, body: { setVelocity() {}, velocity: { x: 0, y: 0 } } };
+  sprite = sp;
+  const world = { moving: false, combat, sprite: sp };
+  const state = { isHostile: true, isKO: false, attackRange: 40, attackCooldown: 2000, attackDamage: 10, bystander: false };
+  Object.assign(globalThis, {
+    eventDispatcher: dispatcher, npcCombat: combat, player: { x: 110, y: 100 }, rooms: {}, playerCombat: {},
+    playerHealth: { damage() {}, isKO: () => false }, npcHostileSystem: { getState: () => state, isNPCKO: () => false, fightDifficulty: () => difficulty },
+    npcBehaviorManager: { getBehavior: () => ({ direction: 'down', isMoving: world.moving, sprite: sp, config: { hostile: {} } }) },
+    npcManager: { getNPC: () => ({ displayName: 'N' }) }, npcAreaAttacks: null, attackTelegraph: null, gameScenario: {}, spriteEffects: null
+  });
+  look.win.npcCombat = combat;
+  world.punch = () => combat.guardIntake('n', 'jab');
+  for (let i = 0; i < 3 && !combat.reactiveGuardActive('n'); i++) world.punch();
+  assert.ok(mark(), 'covered up');
+  return world;
+}
+const red = () => mark()?.g.rects.some((r) => r.c === L.COLOURS.owed) === true;
+
+test('real engine: grey until punched into, then red through the drop until the counter starts', () => {
+  const w = realFight();
+  scene.tick(16);
+  assert.equal(red(), false);
+  w.punch();
+  assert.equal(red(), true, 'at once');
+  scene.tick(COMBAT_CONFIG.npcGuard.standard.holdMs + 100); // dropped, out of reach: only the look's frame update runs
+  assert.equal(w.combat.reactiveGuardUntil.has('n'), false);
+  assert.equal(red(), true);
+  w.combat.attemptAttack('n', w.sprite);
+  assert.equal(w.combat.attackRecord('n')?.kind, 'counter');
+  scene.tick(16);
+  assert.equal(mark(), undefined, 'thrown');
+});
+
+test('real engine: red goes when the counter is forgotten, and on a break', () => {
+  let w = realFight();
+  w.punch();
+  w.combat.tickReactiveGuard('n');
+  scene.tick(700); // dropped
+  assert.equal(red(), true);
+  scene.tick(COMBAT_CONFIG.npc.counterWindowMs + 16);
+  assert.equal(mark(), undefined, 'cancelled');
+  w = realFight();
+  w.punch();
+  w.combat.breakGuard('n');
+  assert.equal(mark().kind, 'broken');
+});
+
+test('real engine: the grey shield goes the moment the guard drops, also while the fighter chases', () => {
+  let w = realFight();
+  scene.tick(COMBAT_CONFIG.npcGuard.standard.holdMs - 16);
+  assert.ok(mark());
+  scene.tick(32); // nothing calls attemptAttack
+  assert.equal(mark(), undefined, 'time');
+  w = realFight();
+  w.punch();
+  w.moving = true;
+  scene.tick(16);
+  assert.equal(mark(), undefined, 'walking off cancels it, red or not');
+});
+
+test('real engine: on Story the shield stays grey', () => {
+  const w = realFight('story');
+  w.punch();
+  scene.tick(16);
+  assert.ok(mark());
+  assert.equal(red(), false);
+});
+
+test('a queued punch carries its press time to the guard', () => {
+  setup();
+  const pc = new PlayerCombat(scene);
+  Object.assign(globalThis, { player: { x: 0, y: 0 }, npcCombat: null, npcHostileSystem: null, rooms: {} });
+  scene.time.now = 100;
+  pc.notePress();
+  scene.time.now = 900;
+  assert.equal(pc.makeThrow(0, false).pressedAt, 100);
 });

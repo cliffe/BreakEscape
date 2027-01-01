@@ -409,7 +409,8 @@ export class PlayerCombat {
     }
     const { carry, carryOpen } = nextCarry(this.comboCarry, { step, fresh, openIds: [...snapshotOpen], length: PUNCH_COMBO.length });
     this.comboCarry = carry;
-    return { fresh, snapshot, snapshotOpen, thrownAt: this.sceneNow(), carryOpen };
+    // pressedAt: the latest real press behind this throw (a queued punch was pressed before it is thrown)
+    return { fresh, snapshot, snapshotOpen, thrownAt: this.sceneNow(), carryOpen, pressedAt: this.pressLog?.at(-1)?.t };
   }
 
   /**
@@ -435,7 +436,7 @@ export class PlayerCombat {
       const unguarded = !npcCombat.isGuarding(h.npcId) && !npcCombat.inPhaseBeat?.(h.npcId);
       const closed = !open && unguarded;
       if (closed) closedCount++;
-      out.set(h.npcId, { open, closed });
+      out.set(h.npcId, { open, closed, pressedAt: rec?.pressedAt });
     }
     const split = cleaveSplit(closedCount);
     for (const info of out.values()) { info.cleaveSplit = split && info.closed; delete info.closed; }
@@ -1374,7 +1375,7 @@ export class PlayerCombat {
     if (exact) {
       // the round goes through the guard untouched
     } else if (authored && npcCombat.guardIntake) {
-      const g = npcCombat.guardIntake(npcId, punchKind, { open: info?.open === true });
+      const g = npcCombat.guardIntake(npcId, punchKind, { open: info?.open === true, pressedAt: info?.pressedAt });
       // The guard look (npc-guard-look.js) has already played the clink or the break from the guard events
       looked = window.npcGuardLook?.take?.(npcId) || null;
       guarded = g.guarded;

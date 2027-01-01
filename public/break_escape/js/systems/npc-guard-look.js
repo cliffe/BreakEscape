@@ -3,13 +3,15 @@
  * shows the player what the guard did:
  *  - up: a small grey shield over the fighter's head for as long as the guard holds (the pose itself is
  *    npc-behavior.js showGuardPose, polled each frame while isGuarding)
- *  - hit: a clink (a lockpick click, a little higher with each punch on the same guard) and a small spark
+ *  - counter owed: the shield is red, with spikes and a "!", from the first punch into a guard that will counter until
+ *    the counter's wind-up starts or it is called off (npcCombat.counterOwed); grey means none is owed
+ *  - hit: a clink (a lockpick sound pitched well up, higher with each punch on the same guard) and a small spark
  *    where the fist met the guard; no blood, no hurt flash, no shake (the number is left to player-combat.js)
  *  - broken: a white flash and a shake (neither with reduced motion), a heavier knock, and an amber cracked
  *    shield held for the stagger, the still sign that shows with reduced motion too
- *  - the first blocked punch in this browser: one fight tip
+ *  - the first blocked punch of a game in this browser: one fight tip, unless hints are off
  * Sounds go through soundManager.play, so mute and the volume settings apply. Marks go on a KO, the fighter
- * turning calm or hiding, a room change, the sprite going, or the engine's guard record going. Nothing runs
+ * turning calm or hiding, a room change, the sprite going, or the guard dropping with no counter owed. Nothing runs
  * per frame while no mark is up.
  */
 
@@ -20,18 +22,20 @@ import { overheadLift } from '../utils/constants.js';
 export const GUARD_TIP_KEY = 'guard_tip_shown';
 export const GUARD_TIP_TEXT = 'Blocked. Wait for their swing, then hit back.';
 export const GUARD_TIP_MS = 5000;
-export const CLINK_SOUND = 'lockpick_click';
-// All eight lockpick_* files are the same click; a second name lets the break's low click overlap a clink
+// All eight lockpick_* files are the same click. The revolver's empty chamber is that click at rate 1, so the clink is pitched
+// far above it; a second name lets the break's low click overlap a clink
+export const CLINK_SOUND = 'lockpick_binding';
+export const CLINK_BASE_RATE = 1.6;
 export const BREAK_CLICK_SOUND = 'lockpick_set';
 export const BREAK_CLICK_RATE = 0.55;
 export const CLINK_STEP = 0.08;
-export const CLINK_MAX_RATE = 1.5;
+export const CLINK_MAX_RATE = 2.1;
 export const MARK_CELL = 2;          // world px per mark pixel (the shield is 20 px tall, like the 21 px "!")
 export const MARK_LIFT = 50;         // the "!" mark's height over the sprite's centre
 export const MARK_DEPTH = 900;
 export const SPARK_MS = 90;
 export const MARK_SAFETY_MS = 4000;  // a shield nothing hid goes anyway
-export const COLOURS = { outline: 0x000000, shield: 0xd8d8d8, shine: 0xffffff, broken: 0xffc233, crack: 0x000000, spark: 0xffffff, sparkTip: 0xffe066 };
+export const COLOURS = { outline: 0x000000, shield: 0xd8d8d8, shine: 0xffffff, owed: 0xe8302c, broken: 0xffc233, crack: 0x000000, spark: 0xffffff, sparkTip: 0xffe066 };
 
 // '#' outline, 'o' fill, 'h' shine, '.' clear
 export const SHIELD = [
@@ -42,6 +46,19 @@ export const SHIELD = [
   '#ohooooo#',
   '.#ooooo#.',
   '.#ooooo#.',
+  '..#ooo#..',
+  '...#o#...',
+  '....#....'
+];
+// A counter is owed: red, and another shape for those who can't tell by colour (spiked top, a white "!")
+export const SHIELD_OWED = [
+  '#..###..#',
+  '##oohoo##',
+  '#ooohooo#',
+  '#ooohooo#',
+  '#ooohooo#',
+  '.#ooooo#.',
+  '.#oohoo#.',
   '..#ooo#..',
   '...#o#...',
   '....#....'
@@ -66,10 +83,10 @@ export const SPARK = [
   '..t..'
 ];
 
-/** Pure: the playback rate of the clink for the `count`-th punch on one guard (1 for the first). */
+/** Pure: the playback rate of the clink for the `count`-th punch on one guard. */
 export function clinkRate(count) {
   const n = Math.max(1, Math.floor(Number(count) || 1));
-  return Math.min(CLINK_MAX_RATE, 1 + CLINK_STEP * (n - 1));
+  return Math.min(CLINK_MAX_RATE, CLINK_BASE_RATE + CLINK_STEP * (n - 1));
 }
 
 /** Does the player ask for reduced motion? */
@@ -90,6 +107,7 @@ export function markCells(rows, palette) {
 }
 
 const SHIELD_PALETTE = { '#': COLOURS.outline, o: COLOURS.shield, h: COLOURS.shine };
+const OWED_PALETTE = { '#': COLOURS.outline, o: COLOURS.owed, h: COLOURS.shine };
 const BROKEN_PALETTE = { '#': COLOURS.crack, o: COLOURS.broken, h: COLOURS.shine };
 const SPARK_PALETTE = { s: COLOURS.spark, t: COLOURS.sparkTip };
 
@@ -119,7 +137,7 @@ export class NPCGuardLook {
     };
     on(CombatEvents.NPC_GUARD_UP, (d) => this.onUp(d));
     on(CombatEvents.NPC_GUARD_HIT, (d) => this.onHit(d));
-    on(CombatEvents.NPC_GUARD_DROPPED, (d) => this.clear(d?.npcId, 'guard'));
+    on(CombatEvents.NPC_GUARD_DROPPED, (d) => this.onDropped(d));
     on(CombatEvents.NPC_GUARD_BROKEN, (d) => this.onBroken(d));
     on(CombatEvents.NPC_KO, (d) => this.clear(d?.npcId));
     on(CombatEvents.NPC_HOSTILE_CHANGED, (d) => { if (d?.isHostile === false) this.clear(d.npcId); });
@@ -151,7 +169,32 @@ export class NPCGuardLook {
     this.win?.soundManager?.play?.(CLINK_SOUND, { rate: clinkRate(d.count) });
     const sprite = this.spriteOf(npcId);
     if (sprite && sprite.active !== false) this.spark(sprite);
+    const mark = this.marks.get(npcId);
+    if (mark?.kind === 'guard') this.redraw(npcId, mark, this.owed(npcId));
     this.maybeTip();
+  }
+
+  /** The guard dropped: its shield goes, unless a counter is owed, when it stays red until the counter starts. */
+  onDropped(d) {
+    const mark = d?.counter === true && this.marks.get(d.npcId);
+    if (!mark) { this.clear(d?.npcId, 'guard'); return; }
+    if (mark.kind !== 'guard') return;
+    mark.until = this.now() + MARK_SAFETY_MS;
+    this.redraw(d.npcId, mark, true);
+  }
+
+  owed(npcId) {
+    return this.win?.npcCombat?.counterOwed?.(npcId) === true;
+  }
+
+  redraw(npcId, mark, owed) {
+    if (mark.owed === owed) return;
+    const g = this.drawMap(owed ? SHIELD_OWED : SHIELD, owed ? OWED_PALETTE : SHIELD_PALETTE);
+    if (!g) return;
+    mark.g.destroy?.();
+    mark.g = g;
+    mark.owed = owed;
+    this.place(npcId, mark);
   }
 
   onBroken(d) {
@@ -175,16 +218,19 @@ export class NPCGuardLook {
     this.showMark(npcId, sprite, 'broken', COMBAT_CONFIG.npc.guardBreakStaggerMs);
   }
 
-  /** The first blocked punch ever (in this browser): one short tip in the fight-tip spot. */
+  /** The first blocked punch of a game (in this browser): one short tip in the fight-tip spot. Not with hints off. */
   maybeTip() {
+    if (this.win?.beHintLayers === false) return;
+    // A game belongs to one player, so on a shared PC each of them sees it
+    const key = `${GUARD_TIP_KEY}:${this.win?.breakEscapeConfig?.gameId ?? 'local'}`;
     const store = storage(this.win);
-    try { if (store?.getItem?.(GUARD_TIP_KEY)) return; } catch (e) { return; }
+    try { if (store?.getItem?.(key)) return; } catch (e) { return; }
     const show = this.win?.showFightTip;
     if (typeof show !== 'function') return;
     // Another tip (a boss's) is up: leave it; the next blocked punch tries again
     if (this.win?.document?.getElementById?.('fight-tip')) return;
     show(GUARD_TIP_TEXT, GUARD_TIP_MS);
-    try { store?.setItem?.(GUARD_TIP_KEY, '1'); } catch (e) { /* private mode: it may show again next load */ }
+    try { store?.setItem?.(key, '1'); } catch (e) { /* private mode: it may show again next load */ }
   }
 
   drawMap(rows, palette) {
@@ -200,10 +246,11 @@ export class NPCGuardLook {
 
   showMark(npcId, sprite, kind, ms = MARK_SAFETY_MS) {
     this.clear(npcId);
-    const rows = kind === 'broken' ? SHIELD_BROKEN : SHIELD;
-    const g = this.drawMap(rows, kind === 'broken' ? BROKEN_PALETTE : SHIELD_PALETTE);
+    const owed = kind === 'guard' && this.owed(npcId);
+    const rows = kind === 'broken' ? SHIELD_BROKEN : (owed ? SHIELD_OWED : SHIELD);
+    const g = this.drawMap(rows, kind === 'broken' ? BROKEN_PALETTE : (owed ? OWED_PALETTE : SHIELD_PALETTE));
     if (!g) return;
-    const mark = { g, sprite, kind, until: this.now() + ms, w: rows[0].length * MARK_CELL, h: rows.length * MARK_CELL };
+    const mark = { g, sprite, kind, owed, until: this.now() + ms, w: rows[0].length * MARK_CELL, h: rows.length * MARK_CELL };
     this.marks.set(npcId, mark);
     this.place(npcId, mark);
   }
@@ -251,13 +298,22 @@ export class NPCGuardLook {
   update() {
     if (this.marks.size === 0) return;
     const now = this.now();
-    const guardMap = this.win?.npcCombat?.reactiveGuardUntil;
-    for (const [npcId, mark] of [...this.marks]) {
+    const combat = this.win?.npcCombat;
+    for (const id of [...this.marks.keys()]) {
+      if (this.marks.get(id)?.kind === 'guard') combat?.settleGuard?.(id); // a guard out of reach drops on its time too
+      const mark = this.marks.get(id);
+      if (!mark) continue;
       const s = mark.sprite;
       const gone = !s || s.active === false || s.destroyed === true || !s.scene;
-      const stale = now >= mark.until || (mark.kind === 'guard' && guardMap?.has && !guardMap.has(npcId));
-      if (gone || stale) { this.clear(npcId); continue; }
-      this.place(npcId, mark);
+      let stale = now >= mark.until;
+      if (!gone && !stale && mark.kind === 'guard') {
+        const owed = this.owed(id);
+        const held = combat?.reactiveGuardUntil?.has ? combat.reactiveGuardUntil.has(id) : true;
+        stale = !owed && !held;
+        if (!stale) this.redraw(id, mark, owed);
+      }
+      if (gone || stale) { this.clear(id); continue; }
+      this.place(id, mark);
     }
   }
 

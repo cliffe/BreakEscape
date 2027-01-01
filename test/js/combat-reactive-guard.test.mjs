@@ -230,7 +230,7 @@ test('a raised guard holds the ordinary swing back, so it ends in the counter-ja
   assert.equal(combat.attackRecord('n').kind, 'counter');
 });
 
-test('after the guard drops the NPC counter-jabs: 400 ms wind-up, jab animation, its counterDamageScale of its damage, skipping the rest', () => {
+test('after the guard drops the NPC counter-jabs: 500 ms wind-up, jab animation, its counterDamageScale of its damage, skipping the rest', () => {
   setup();
   state.attackDamage = 10;
   hit('jab'); hit('jab'); hit('jab'); // the third punches into the guard: a counter is owed
@@ -240,10 +240,10 @@ test('after the guard drops the NPC counter-jabs: 400 ms wind-up, jab animation,
   const rec = combat.attackRecord('n');
   assert.equal(rec.kind, 'counter');
   assert.equal(rec.phase, 'windup');
-  scene.tick(399);
+  scene.tick(499);
   assert.equal(combat.attackRecord('n').phase, 'windup');
   scene.tick(2);
-  assert.equal(combat.attackRecord('n').phase, 'swing', 'the swing starts after 400 ms');
+  assert.equal(combat.attackRecord('n').phase, 'swing', 'the swing starts after 500 ms');
   assert.ok(sprite.played.includes('npc-n-jab-down'), 'the jab animation');
   sprite.complete('npc-n-jab-down');
   assert.deepEqual(dmg, [Math.round(10 * COMBAT_CONFIG.npcGuard.standard.counterDamageScale)], 'the row\'s counterDamageScale x 10');

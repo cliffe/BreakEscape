@@ -14,7 +14,7 @@ export const CombatEvents = {
   // 'attack' | 'stagger' | 'moved' | 'parry' | 'beat' | 'rest' | 'reset', counter } (counter: a counter-jab is owed), broken { npcId, caught }
   // (caught: a cross landed in the counter-jab's wind-up)
   NPC_GUARD_UP: 'npc_guard_up',
-  NPC_GUARD_HIT: 'npc_guard_hit',
+  NPC_GUARD_HIT: 'npc_guard_hit', // not sent for the punch that breaks the guard
   NPC_GUARD_DROPPED: 'npc_guard_dropped',
   NPC_GUARD_BROKEN: 'npc_guard_broken'
 };

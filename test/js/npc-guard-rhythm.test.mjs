@@ -419,3 +419,134 @@ test('a fight that ends mid-guard leaves nothing stuck, and the next fight cover
   exchange(2);
   assert.equal(raised(), 2);
 });
+
+// ---- review round 1 ----------------------------------------------------------
+
+const hits = () => events.filter(([e]) => e === 'npc_guard_hit');
+
+test('a counter is owed from the first punch into a cover-up until the counter starts; never on Story or a guard left alone', () => {
+  for (const difficulty of ['standard', 'hard']) {
+    setup({ difficulty });
+    exchange(2);
+    assert.equal(combat.counterOwed(N), false, 'up and left alone');
+    hit('jab');
+    assert.equal(combat.counterOwed(N), true, 'punched into');
+    run(G[difficulty].holdMs + G[difficulty].extendMs);
+    assert.equal(up(), false);
+    assert.equal(combat.counterOwed(N), true, 'dropped, not yet thrown');
+    combat.attemptAttack(N, fighters[N].sprite);
+    assert.equal(combat.attackRecord(N).kind, 'counter');
+    assert.equal(combat.attackRecord(N).windupMs, difficulty === 'hard' ? 450 : 500);
+    assert.equal(combat.counterOwed(N), false, 'thrown');
+  }
+  setup({ difficulty: 'story' });
+  jabs(G.light.afterHits);
+  hit('jab');
+  assert.equal(up(), true);
+  assert.equal(combat.counterOwed(N), false, 'Story');
+});
+
+test('an owed counter is called off by a break, by running, and by time', () => {
+  const owed = () => { setup(); coldRaise(); hit('jab'); assert.equal(combat.counterOwed(N), true); };
+  owed();
+  hit('cross'); hit('cross');
+  assert.equal(combat.counterOwed(N), false, 'broken');
+  owed();
+  window.npcBehaviorManager = { getBehavior: () => ({ isMoving: true, config: { hostile: {} } }) };
+  assert.equal(combat.counterOwed(N), false, 'running');
+  owed();
+  scene.tick(G.standard.holdMaxMs + cfg.counterWindowMs);
+  assert.equal(combat.counterOwed(N), false, 'out of reach too long');
+});
+
+test('a punch pressed before the shield rose earns no counter', () => {
+  setup();
+  exchange(2);
+  const raisedAt = combat.guardRaisedAt.get(N);
+  combat.guardIntake(N, 'jab', { pressedAt: raisedAt - 100 });
+  assert.equal(combat.counterOwed(N), false);
+  run(G.standard.holdMaxMs);
+  assert.equal(combat.counterDueAt.has(N), false);
+  setup();
+  exchange(2);
+  combat.guardIntake(N, 'jab', { pressedAt: combat.guardRaisedAt.get(N) + 10 });
+  assert.equal(combat.counterOwed(N), true);
+});
+
+test('a guarded fighter with no guardBreakAt breaks to jab, jab, cross on every difficulty; its own setting still wins', () => {
+  for (const difficulty of ['story', 'standard', 'hard']) {
+    setup({ difficulty, npcs: { [N]: { style: 'guarded' } } });
+    hit('jab'); scene.tick(200); hit('jab'); scene.tick(200); hit('cross');
+    assert.equal(combat.eventsFor(N).guardBreaks, 1, difficulty);
+  }
+  setup({ npcs: { [N]: { style: 'guarded', hostile: { guardBreakAt: 70 } } } });
+  hit('jab'); scene.tick(200); hit('jab'); scene.tick(200); hit('cross');
+  assert.equal(combat.eventsFor(N).guardBreaks, 0);
+});
+
+test('the punch that breaks a guard is not also a guard hit', () => {
+  setup({ npcs: { [N]: { hostile: { guardBreakAt: 30 } } } });
+  coldRaise();
+  hit('jab');
+  assert.equal(hits().length, 2, 'the raising punch and one into it');
+  hit('jab');
+  assert.equal(combat.eventsFor(N).guardBreaks, 1);
+  assert.equal(hits().length, 2);
+});
+
+test('a knocked-out or calmed fighter no longer stops the group covering up', () => {
+  for (const out of [{ isKO: true }, { isHostile: false }]) {
+    setup({ npcs: { a: {}, [N]: {} } });
+    coldRaise('a');
+    Object.assign(fighters.a.state, out);
+    jabs(G.standard.afterHits);
+    assert.equal(raised(N), 1, JSON.stringify(out));
+  }
+});
+
+test('a fighter waiting for an attack token gets past a skip cycle', () => {
+  setup();
+  combat.needsToken = () => true;
+  combat.tokenFree = () => false;
+  const row = G.standard;
+  const skipCycle = [0, 1, 2, 3].find((c) => coverUpSkipped(N, c, row.skipEvery));
+  combat.swingCycle.set(N, skipCycle);
+  jabs(row.afterHits);
+  assert.equal(raised(), 0, 'skipped');
+  scene.tick(row.cycleMaxMs);
+  jabs(row.afterHits);
+  assert.equal(raised(), 1);
+});
+
+test('a window-end cover-up noticed late is dropped, not made on arrival', () => {
+  setup();
+  swing();
+  jabs(2);
+  scene.tick(5000); // out of reach: nothing ticks
+  combat.tickReactiveGuard(N);
+  assert.equal(raised(), 0);
+});
+
+test('a guard noticed late is stamped when it dropped, so there is no fresh caught window', () => {
+  setup();
+  exchange(2);
+  scene.tick(3000);
+  combat.tickReactiveGuard(N);
+  hit('cross');
+  assert.equal(combat.isStaggered(N), false);
+});
+
+test('the guard row follows the dial the fighter was set up with, not a toggle mid-fight', () => {
+  setup();
+  fighters[N].state.guardDial = 'story';
+  assert.equal(combat.guardRowFor(N), G.light);
+  fighters[N].state.guardDial = 'hard';
+  dial = 'story';
+  assert.equal(combat.guardRowFor(N), G.hard);
+});
+
+test('Tough lets less through the guard than Normal and holds it at least as long', () => {
+  assert.equal(G.hard.guardDamageScale, 0.10);
+  assert.ok(G.hard.guardDamageScale < G.standard.guardDamageScale);
+  for (const k of ['holdMs', 'extendMs', 'holdMaxMs']) assert.ok(G.hard[k] >= G.standard[k], k);
+});

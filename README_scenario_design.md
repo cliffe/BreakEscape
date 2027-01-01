@@ -2100,13 +2100,14 @@ When the player is knocked out and presses Respawn, the page reloads with their 
 An ordinary fighter does not stand and take a run of quick punches. The pattern the player learns:
 
 1. Punch once. It lands as usual.
-2. Punch again straight away while the fighter is not open, and they cover up.
-3. Keep punching into the guard and they hold it longer.
-4. Then they counter.
+2. Land a combo while the fighter is open (after their swing). It lands in full, and when the opening closes they cover up. This is where the guard mostly rises.
+3. Punch twice quickly while they are not open, and they cover up there and then.
+4. Punch into the guard and the shield turns red (with spikes and a "!"): a counter is coming. Quick jabs hold the guard up longer; a slower punch may find it already dropped.
+5. Then they counter. Leave the guard alone (grey shield) and no counter follows.
 
 A fighter is open while staggered, winding up a ring attack or pausing after their own swing. They don't cover up then, so a player who waits for the opening gets their full combo in. In a group, only one fighter covers up at a time.
 
-The `brawler` (default) and `guarded` styles cover up. `slugger` and `cower` don't, nor does anyone the player can't really fight (`koImmune`, `nonCombatant`, `"bystander": true`). A `guarded` fighter also keeps the standing guard of its style.
+The `brawler` (default) and `guarded` styles cover up. `slugger` and `cower` don't, nor does anyone the player can't really fight (`koImmune`, `nonCombatant`, `"bystander": true`). A `guarded` fighter also keeps the standing guard of its style, which breaks at 50 strain (jab, jab, cross) on every difficulty unless `guardBreakAt` says otherwise.
 
 Set it for the whole scenario:
 
@@ -2121,9 +2122,9 @@ Set it for the whole scenario:
 
 | Difficulty | What the player meets |
 |---|---|
-| Story | Covers up later (the third quick punch), briefly, with no longer hold and no counter |
+| Story | Covers up later (the third quick punch), briefly, with no longer hold and no counter; the shield stays grey |
 | Normal | Covers up on the second quick punch, holds longer with each punch into it, then counters |
-| Tough | As Normal, with a longer hold and a quicker counter |
+| Tough | As Normal, but less damage gets through the guard, it can be held longer, and the counter is quicker and hits harder |
 
 For one fighter, `behavior.hostile.guardReactivity: 0` turns covering up off. Any value above 0 turns it on, including for a style that doesn't do it by itself. The size of the number makes no difference. A value other than `"off"`, `"light"` or `"full"` is a validator error. `scenarios/test_combat_arena` has each kind of fight in its own room.
 

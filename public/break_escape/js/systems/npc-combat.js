@@ -20,6 +20,7 @@ import { isGone } from '../utils/phaser-alive.js';
 const HOLD_FRESH_MS = 400;   // a waiter or a spot claim not renewed for this long is forgotten
 const HOLD_LET_IN_MS = 1500; // a waiter let in that has not swung by now stops holding the queue
 const HOLD_SPACING_PX = 26;  // waiters keep this far from each other's hold spots
+const COVER_UP_LATE_MS = 200; // a window-end cover-up noticed later than this is dropped
 
 const HIT_COMPASS = {
   'down': 'south', 'up': 'north', 'left': 'west', 'right': 'east',
@@ -422,9 +423,13 @@ export class NPCCombat {
     return resolveGuardReactivity(this.styleFor(npcId), this.hostileConfigFor(npcId), scale);
   }
 
-  /** The COMBAT_CONFIG.npcGuard mode for now: 'off', 'light', 'standard' or 'hard' (the scenario's combat.npcGuard and the live dial). */
-  guardMode() {
-    return npcGuardMode(window.npcHostileSystem?.fightDifficulty?.() || 'standard', window.gameScenario?.combat?.npcGuard);
+  /**
+   * The COMBAT_CONFIG.npcGuard mode of this NPC: 'off', 'light', 'standard' or 'hard', from the scenario's combat.npcGuard and
+   * the fight difficulty its state was set up with (room load, respawn, as poise), so a menu toggle never changes it mid-fight.
+   */
+  guardMode(npcId) {
+    const dial = window.npcHostileSystem?.getState?.(npcId)?.guardDial || window.npcHostileSystem?.fightDifficulty?.() || 'standard';
+    return npcGuardMode(dial, window.gameScenario?.combat?.npcGuard);
   }
 
   /**
@@ -432,7 +437,7 @@ export class NPCCombat {
    * colleague (nonCombatant), koImmune, or its style or own guardReactivity is 0 (slugger, cower).
    */
   guardRowFor(npcId) {
-    const mode = this.guardMode();
+    const mode = this.guardMode(npcId);
     if (mode === 'off') return null;
     if (this.isBystander(npcId)) return null;
     if (window.npcHostileSystem?.isNPCNonCombatant?.(npcId) === true) return null;
@@ -449,11 +454,13 @@ export class NPCCombat {
   /** Drop a reactive guard now: the record goes, strain clears (unless the style guards on its own), and the look hears why. */
   dropReactiveGuard(npcId, reason, counter) {
     if (!this.reactiveGuardUntil.has(npcId)) return;
+    // When it really dropped (its time, or the player going idle), which may be before anything noticed
+    const droppedAt = Math.min(this.sceneNow(), this.reactiveGuardUntil.get(npcId), this.guardIdleAt(npcId));
     this.reactiveGuardUntil.delete(npcId);
     this.guardRaisedAt.delete(npcId);
     this.guardHits.delete(npcId);
     this.guardHitsBase.delete(npcId);
-    if (reason === 'time' || reason === 'idle') this.guardDroppedAt.set(npcId, this.sceneNow());
+    if (reason === 'time' || reason === 'idle') this.guardDroppedAt.set(npcId, droppedAt);
     if (!this.styleFor(npcId).guards) this.strain.delete(npcId);
     this.emitGuard(CombatEvents.NPC_GUARD_DROPPED, { npcId, reason, counter: counter === true });
   }
@@ -502,18 +509,21 @@ export class NPCCombat {
     const scale = own ? style.guardDamageScale : (row?.guardDamageScale ?? cfg.reactiveGuardDamageScale);
     const add = cfg.guardStrain[kind] ?? cfg.guardStrain.jab;
     const value = this.strainValue(npcId) + add;
-    // The break point: the fighter's own guardBreakAt, else the npcGuard row's, else (guarding off) the npc block's
-    const points = row ? { guardBreakAtReactive: row.breakAtReactive, guardBreakAtGuarded: row.breakAtGuarded } : cfg;
+    // The break point: the fighter's own guardBreakAt, else for its style's own guard the npc block's, else the npcGuard row's
+    const points = row ? { guardBreakAtReactive: row.breakAtReactive, guardBreakAtGuarded: cfg.guardBreakAtGuarded } : cfg;
     const limit = resolveGuardBreakAt(style, this.hostileConfigFor(npcId), points, own);
     const count = reactive ? (this.guardHits.get(npcId) || 0) + 1 : 1;
     if (reactive) this.guardHits.set(npcId, count);
-    this.emitGuard(CombatEvents.NPC_GUARD_HIT, { npcId, count, kind, strain: Math.min(value, limit), breakAt: limit });
+    // A punch pressed before the shield rose (a queued one) was never a choice to punch into it: it earns no counter
+    if (reactive && !raised && opts.pressedAt < this.guardRaisedAt.get(npcId)) this.guardHitsBase.set(npcId, (this.guardHitsBase.get(npcId) || 0) + 1);
     if (value >= limit) {
       this.strain.delete(npcId);
       this.breakGuard(npcId);
       return { guarded: true, scale, broke: true, raised };
     }
     this.strain.set(npcId, { value, lastAddAt: now });
+    // Only a guard that holds: a break has its own event
+    this.emitGuard(CombatEvents.NPC_GUARD_HIT, { npcId, count, kind, strain: value, breakAt: limit });
     return { guarded: true, scale, broke: false, raised };
   }
 
@@ -535,6 +545,8 @@ export class NPCCombat {
   /** Is another fighter covered up now? Only one in a group covers up at a time. */
   anotherGuardUp(npcId) {
     for (const other of this.reactiveGuardUntil.keys()) {
+      const state = window.npcHostileSystem?.getState?.(other);
+      if (state && (state.isKO || !state.isHostile)) continue; // knocked out or calmed: its guard holds nobody back
       if (other !== npcId && this.reactiveGuardActive(other)) return true;
     }
     return false;
@@ -580,14 +592,16 @@ export class NPCCombat {
 
   /**
    * The swing cycle a cover-up now would belong to: ordinary swings started. A fighter held back by the attack tokens (it
-   * waits its turn in a group) starts a new one cycleMaxMs after its last cover-up.
+   * waits its turn in a group) starts a new one every cycleMaxMs after its last cover-up or skip; `virtual` counts those
+   * too, and is what the skip pattern is asked about.
    */
   coverCycleNow(npcId, now, row) {
     const cycle = this.swingCycle.get(npcId) || 0;
     const last = this.coverCycle.get(npcId);
+    if (!last || last.cycle !== cycle) return { cycle, virtual: cycle, fresh: true };
     const waiting = this.needsToken(npcId) && !this.tokenFree(npcId);
-    if (last && last.cycle === cycle && waiting && now - last.at >= row.cycleMaxMs) return { cycle, fresh: true };
-    return { cycle, fresh: !last || last.cycle !== cycle };
+    const periods = waiting ? Math.floor((now - last.at) / row.cycleMaxMs) : 0;
+    return { cycle, virtual: last.virtual + periods, fresh: periods > 0 };
   }
 
   /**
@@ -602,10 +616,10 @@ export class NPCCombat {
     if (this.reactiveGuardUntil.has(npcId) && this.reactiveGuardActive(npcId)) return false;
     if (this.anotherGuardUp(npcId)) return false;
     if (now < (this.reactiveGuardCooldownUntil.get(npcId) || 0)) return false;
-    const { cycle, fresh } = this.coverCycleNow(npcId, now, row);
+    const { cycle, virtual, fresh } = this.coverCycleNow(npcId, now, row);
     if (!fresh) return false;
-    if (coverUpSkipped(npcId, cycle, row.skipEvery)) return false;
-    this.coverCycle.set(npcId, { cycle, at: now });
+    this.coverCycle.set(npcId, { cycle, virtual, at: now }); // a skipped cycle is remembered too, for a waiter's next one
+    if (coverUpSkipped(npcId, virtual, row.skipEvery)) return false;
     this.reactiveGuardUntil.set(npcId, now + row.holdMs);
     this.guardRaisedAt.set(npcId, now);
     this.guardHits.set(npcId, 0);
@@ -629,8 +643,11 @@ export class NPCCombat {
     const win = this.punishWindowFor(npcId);
     if (!win) return;
     const now = this.sceneNow();
-    if (now < Math.max(win.until, this.openCarryUntil.get(npcId) ?? -Infinity)) return;
+    const due = Math.max(win.until, this.openCarryUntil.get(npcId) ?? -Infinity);
+    if (now < due) return;
     this.coverChecked.set(npcId, endedAt);
+    // Noticed late (the fighter was out of reach): that moment has passed, so no cover-up on arrival
+    if (now - due > COVER_UP_LATE_MS) return;
     if ((this.hitsSinceSwing.get(npcId) || 0) < row.afterHits) return;
     this.raiseCoverUp(npcId, now, row, 0);
   }
@@ -672,9 +689,33 @@ export class NPCCombat {
     return this.sceneNow() < until;
   }
 
-  /** If the reactive guard has just dropped, owe a counter-jab; drop the record. Called from attemptAttack each tick. */
+  /** The guard's clock, from attemptAttack each tick: cover up at the end of an open window, then settle a guard that has dropped. */
   tickReactiveGuard(npcId) {
     this.tickCoverUp(npcId);
+    this.settleGuard(npcId);
+  }
+
+  /**
+   * Is a counter-jab owed: punched into a covered-up guard that will counter (or has just dropped and not yet thrown it)?
+   * The shield is red for as long as this is true.
+   */
+  counterOwed(npcId) {
+    const now = this.sceneNow();
+    const windowMs = COMBAT_CONFIG.npc.counterWindowMs;
+    const due = this.counterDueAt.get(npcId);
+    if (due !== undefined) return now - due <= windowMs;
+    const until = this.reactiveGuardUntil.get(npcId);
+    if (until === undefined) return false;
+    if (window.npcBehaviorManager?.getBehavior?.(npcId)?.isMoving === true) return false;
+    if (this.guardRowFor(npcId)?.counter !== true || !((this.guardHits.get(npcId) || 0) > (this.guardHitsBase.get(npcId) || 0))) return false;
+    return now - Math.min(until, this.guardIdleAt(npcId)) <= windowMs;
+  }
+
+  /**
+   * If the reactive guard has just dropped, owe a counter-jab; drop the record. Also called each frame by the look
+   * (npc-guard-look.js), so the shield goes the moment the guard does while the fighter chases, out of reach of attemptAttack.
+   */
+  settleGuard(npcId) {
     const until = this.reactiveGuardUntil.get(npcId);
     if (until === undefined) return;
     // A guard dropped by walking owes no counter: read isMoving before reactiveGuardActive deletes the record (S3 R2 m1)
