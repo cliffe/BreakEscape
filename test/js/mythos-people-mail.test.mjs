@@ -1504,3 +1504,60 @@ test('17: a draft Mythos left is put back as the earlier draft, a player\'s own 
     assert.equal(own.line, 'Out of tokens. Your own draft is back.');
     close();
 });
+
+// ── 18b: a sign-in page Mythos can't fix (the judge faked to carry linkCause) ──
+
+const PAGE_LINE = "The sign-in page needs work, and Mythos can't change a page. You can change it yourself and try again. Nothing sent.";
+// Every draft's link fails for `cause`, as the other session's dry judge will report it
+function withPageCause(cause, fn) {
+    const judge = MailClientMinigame.prototype.judgeDraft;
+    MailClientMinigame.prototype.judgeDraft = function (m) {
+        const r = judge.call(this, m);
+        return { ...r, landed: false, linkCause: cause, factors: [...r.factors, { id: 'linkCredible', mode: 'required', pass: false, state: 'fail' }] };
+    };
+    return fn().finally(() => { MailClientMinigame.prototype.judgeDraft = judge; });
+}
+
+test('18b: a page that needs work: one paid try, the plain page line, nothing sent; a recast is free', async () => {
+    for (const cause of ['wrongAddress', 'wrongService', 'wrongPerson', 'weakPage']) {
+        setup();
+        await withPageCause(cause, async () => {
+            const out = await cast();
+            assert.equal(out.ended, 'page', cause);
+            assert.equal(out.drafts, 1);
+            assert.equal(g()[TOKENS], 6400 - PEOPLE_COSTS.draft);
+            assert.equal(out.line, PAGE_LINE);
+            assert.equal(sentCount(), 0);
+            close();
+            const again = await cast();
+            assert.equal(again.spent, 0, 'the same page is not paid for again');
+            assert.equal(again.ended, 'page');
+            assert.match(again.line, /The sign-in page needs work/);
+            close();
+        });
+    }
+});
+
+test('18b: guilty or innocent, the same words and the same cost', async () => {
+    const run = async (target) => {
+        setup({ s: { target } });
+        const out = await withPageCause('weakPage', () => cast());
+        close();
+        return [out.line, out.drafts, 6400 - g()[TOKENS]];
+    };
+    assert.deepEqual(await run({ outcome: { setGlobal: { phish_ruth_landed: true, ruth_paid_the_cult: true } } }), await run({}));
+});
+
+test('18b: section 7 person: the one paid try ends on the page line when the page is the cause', async () => {
+    setup({ s: { target: { requiredFactors: ['senderTrust', 'addressedTo', 'pretextRelevant', 'linkCredible'] } } });
+    const out = await withPageCause('wrongService', () => cast());
+    assert.equal(out.ended, 'page');
+    assert.equal(out.line, PAGE_LINE);
+    assert.equal(out.drafts, 1);
+    close();
+    // With no cause the section 7 line stays as it was
+    setup({ s: { target: { requiredFactors: ['senderTrust', 'addressedTo', 'pretextRelevant', 'linkCredible'] } } });
+    const plain = await withPageCause(undefined, () => cast());
+    assert.equal(plain.ended, 'needs-more');
+    close();
+});

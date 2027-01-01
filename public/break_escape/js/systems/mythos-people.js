@@ -795,7 +795,21 @@ async function mailRun(run, state) {
     };
     // A person whose mail needs a page or the server's own check (MYTHOS_PEOPLE.md section 7): one paid try, then stop
     const needsMore = target.serverJudge === true || !!target.expectedLink || arr(target.requiredFactors).includes('linkCredible');
+    // A sign-in page that failed for a cause only the page decides (PAGE_CAUSES): the same words for everyone
+    const pageLine = `The sign-in page needs work, and Mythos can't change a page. You can change it yourself and try again. Nothing sent.`;
+    // The page attached now: its link and what the saved page holds, so a page changed since reads as a new one
+    const pageNow = () => {
+        const c = client.composer;
+        const id = c && typeof c.link === 'string' ? c.link : '';
+        if (!id) return '';
+        const kit = arr(client.config?.payloadKit).find((k) => k && k.id === id);
+        const pages = (c.globals && typeof c.globals === 'object' ? c.globals : globalsNow()).se_landing_pages;
+        const rec = kit && typeof kit.landingPageId === 'string' && isObj(pages) ? pages[kit.landingPageId] : null;
+        const norm = (x) => (Array.isArray(x) ? x.map(norm) : isObj(x) ? Object.keys(x).sort().reduce((o, k) => { o[k] = norm(x[k]); return o; }, {}) : x);
+        return `${id}|${JSON.stringify(norm(isObj(rec) ? { choices: rec.choices, credibility: rec.credibility, meetsThreshold: rec.meetsThreshold } : null))}`;
+    };
     if (needsMore) {
+        let pageNeedsWork = false;
         const line7 = `An email to ${name} needs more than words: a page or a check Mythos can't do. You can still do it yourself. Nothing sent.`;
         plan = createMailPlan(options, { maxTries: 1 });
         listed = true;
@@ -814,6 +828,7 @@ async function mailRun(run, state) {
         if (target.serverJudge === true) show(`Filled in a draft to ${name}. Mythos can't test this one.`);
         else {
             const r = client.judgeDraft(composer.buildMessage());
+            pageNeedsWork = !!verdictOf(r)?.linkCause;
             const f = arr(r?.factors).find((x) => x && x.mode === 'required' && !x.pass);
             if (f && OWNER[f.id]) failed.add(OWNER[f.id]);
             show(f ? `Tried a draft to ${name}: ${L.fail(f)}.` : `Tried a draft to ${name}.`);
@@ -822,6 +837,7 @@ async function mailRun(run, state) {
         if (byHand()) { end('by-hand', stoppedLine()); return; }
         // With no draft of their own, the player carries on from Mythos's; with one, theirs comes back
         keepTry = !hadOwn;
+        if (pageNeedsWork) { end('page', pageLine); return; }
         end('needs-more', line7);
         return;
     }
@@ -845,6 +861,11 @@ async function mailRun(run, state) {
     const isBad = { sender: (v) => v.sender === 'bad' || (v.sender === 'weak' && !v.opened), greeting: (v) => v.greeting === false, pretext: (v) => v.pretext === false };
     const noneIs = { sender: `is someone ${name} knows`, greeting: `uses ${name}'s name`, pretext: `gives ${name} a reason to read on` };
     const stopLine = (why, settled) => {
+        if (why === 'page') return pageLine;
+        if (why === 'unopened-subject') {
+            failed.add('pretext');
+            return `None of the subjects you tried would get ${name} to open it, and none of your senders is someone they trust. Find out what they care about. Nothing sent.`;
+        }
         if (why === 'cap') {
             const found = settled.map((s) => STEP_WORD[s]);
             const next = STEP_WORD[STEPS[Math.min(settled.length, 3)]];
@@ -872,10 +893,12 @@ async function mailRun(run, state) {
 
     for (;;) {
         if (over()) { end(byHand() ? 'by-hand' : stopped ? 'stopped' : 'closed', stoppedLine()); return; }
+        if (client.composeOpen && client.composer) plan.page(pageNow());
         const step = plan.next();
         if (step.kind === 'stop') {
             const fresh = !plan.tries && known.length && step.why !== 'cap';
-            end(step.why, fresh ? `Nothing new to try on ${name}. ${stopLine(step.why, step.settled)}` : stopLine(step.why, step.settled));
+            const why = step.subjectFault ? 'unopened-subject' : step.why;
+            end(step.why, fresh ? `Nothing new to try on ${name}. ${stopLine(why, step.settled)}` : stopLine(why, step.settled));
             return;
         }
         if (step.kind === 'send') { await sendIt(step.parts); return; }
@@ -891,11 +914,14 @@ async function mailRun(run, state) {
             plan.record({ sender: step.parts.sender }, { sender: 'bad' }, { paid: false });
             continue;
         }
+        // The page this request goes out with already needs work: not paid for again (the plan stops or moves on)
+        if (plan.page(pageNow(), step.parts.ask)) continue;
         if (over()) continue;
         // Judged, marked and charged once, with the whole draft standing
         const result = client.judgeDraft(composer.buildMessage());
         const v = verdictOf(result);
         if (!v) { end('failed', 'The mail program could not judge this draft. Nothing sent.'); return; }
+        if (v.linkCause) v.page = pageNow();
         // Marked first, then charged: a reload between the two never charges this try twice
         const m = readMarks(settings, person);
         m[step.key] = { keys: keysOf(step.parts), verdict: v };

@@ -35,6 +35,10 @@ export function comboKey(parts) {
  * sender: 'strong' (gets it opened and its checks pass), 'weak' (checks pass, does not open it), 'bad'.
  * subjectOpens: true / false when the subject's pull was seen, null when the sender opened it.
  */
+/** Why a sign-in page failed that Mythos cannot mend: phish-rules.js linkCauseOf reads only the page and the
+ *  person's own expected link for these, never the sender, greeting or reason. Any other cause (or none) is as before. */
+export const PAGE_CAUSES = Object.freeze(['wrongAddress', 'wrongService', 'wrongPerson', 'weakPage']);
+
 export function verdictOf(result) {
     if (!isObj(result)) return null;
     const factors = arr(result.factors);
@@ -55,7 +59,9 @@ export function verdictOf(result) {
         greeting: !failsRequired('addressedTo'),
         pretext: !failsRequired('pretextRelevant'),
         subjectOpens: via === 'subject' ? true : (via === 'none' ? false : null),
-        attachment: att ? att.state : 'none'
+        attachment: att ? att.state : 'none',
+        // The page needs work: only changing the page can help (the runner adds `page`, the page it was judged with)
+        linkCause: failsRequired('linkCredible') && PAGE_CAUSES.includes(result.linkCause) ? result.linkCause : null
     };
 }
 
@@ -80,7 +86,7 @@ function consistent(chosen) {
  *                                  only when all four keys are set)
  * @param {number} [opts.maxTries]  paid tries this cast (PEOPLE_COSTS.maxDrafts)
  */
-export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
+export function createMailPlan(options, { known = [], maxTries = 10, page = null } = {}) {
     const lists = {};
     for (const s of STEPS) {
         const l = arr(options && options[s]).filter((o) => o && typeof o.key === 'string');
@@ -93,6 +99,14 @@ export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
     // when it passed its checks but did not get the mail opened (only a subject that opens it can save it)
     const whoOf = (key) => { const o = byKey.sender.get(key); return o && typeof o.who === 'string' ? o.who : key; };
     const senderFailed = new Map();
+    // Pages that failed for a cause only the page can mend, by `page` (the link and what the page held then):
+    // a request going out with one of these is not paid for again. A changed page is a new one.
+    const stuckPages = new Set();
+    let curPage = typeof page === 'string' ? page : null; // the page attached now, as the runner last saw it ('' none; null not seen yet)
+    const linkOf = (o) => (o && typeof o.link === 'string' ? o.link : curPage);
+    const askStuck = (o) => { const l = linkOf(o); return typeof l === 'string' && stuckPages.has(l); };
+    const subjectClosed = new Set(); // subject ids seen not to open the mail
+    const closedSubject = (o) => typeof o.subject === 'string' && subjectClosed.has(o.subject);
     const tried = new Set();
     const landedKeys = [];
     let tries = 0;
@@ -101,6 +115,9 @@ export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
     function learn(keys, v, { tried: wasTried = true } = {}) {
         if (!v || !isObj(keys)) return;
         if (v.opened) everOpened = true;
+        // A page failure never marks the draft tried: once the page changes the same words are judged afresh
+        const pageFail = typeof v.linkCause === 'string' && typeof v.page === 'string';
+        if (pageFail) { stuckPages.add(v.page); wasTried = false; }
         if (typeof keys.sender === 'string') {
             memo.sender.set(keys.sender, v.sender);
             const failedAs = v.sender === 'bad' ? 'bad' : v.sender === 'weak' && !v.opened ? 'weak' : null;
@@ -111,6 +128,9 @@ export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
         if (typeof keys.pretext === 'string') {
             memo.pretext.set(keys.pretext, v.pretext);
             if (v.subjectOpens !== null && v.subjectOpens !== undefined) memo.subject.set(keys.pretext, v.subjectOpens);
+            // The open turns on the subject line alone (phish-rules.js): one that did not open it is out for everyone
+            const subj = byKey.pretext.get(keys.pretext)?.subject;
+            if (v.subjectOpens === false && typeof subj === 'string') subjectClosed.add(subj);
         }
         if (STEPS.every((s) => typeof keys[s] === 'string')) {
             const k = JSON.stringify(STEPS.map((s) => keys[s]));
@@ -126,12 +146,14 @@ export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
     // request. The one exception the judge itself showed: a sender that only lacked the open, once some
     // subject has got the mail opened without help from the sender.
     const subjectOpens = () => [...memo.subject.values()].some((x) => x === true);
+    // The judge said nobody opened it (not that the sender failed): a subject not tried yet may still open it
+    const subjectUntried = () => lists.pretext.some((o) => o !== NONE && !memo.subject.has(o.key) && !closedSubject(o));
     const rankSender = (o) => {
         const own = memo.sender.get(o.key);
         if (own === 'strong') return 0;
         if (own === 'bad') return 9;
         const f = senderFailed.get(whoOf(o.key));
-        if (f === 'bad' || (f === 'weak' && !subjectOpens())) return 9;
+        if (f === 'bad' || (f === 'weak' && !subjectOpens() && !subjectUntried())) return 9;
         return own === 'weak' || f === 'weak' ? 2 : 1;
     };
     const rankGood = (m, o) => (m.has(o.key) ? (m.get(o.key) ? 0 : 9) : 1);
@@ -142,10 +164,11 @@ export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
         const senders = sorted('sender', rankSender);
         const greetings = sorted('greeting', (o) => rankGood(memo.greeting, o));
         for (const s of senders) {
-            const weak = memo.sender.get(s.key) === 'weak';
+            const weak = memo.sender.get(s.key) === 'weak' || senderFailed.get(whoOf(s.key)) === 'weak';
             const pretexts = sorted('pretext', (o) => {
                 const r = rankGood(memo.pretext, o);
                 if (!weak || r >= 9) return r;
+                if (closedSubject(o)) return 9;
                 const sub = rankGood(memo.subject, o);
                 return sub >= 9 ? 9 : r + sub;
             });
@@ -154,6 +177,7 @@ export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
                 for (const p of pretexts) {
                     if (!consistent([s, g, p])) continue;
                     for (const a of lists.ask) {
+                        if (askStuck(a)) continue;
                         if (!consistent([s, g, p, a])) continue;
                         const parts = { sender: s, greeting: g, pretext: p, ask: a };
                         const key = comboKey(parts);
@@ -194,8 +218,19 @@ export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
         record(parts, verdict, { paid = true } = {}) {
             const keys = {};
             for (const s of STEPS) if (parts && parts[s] && typeof parts[s].key === 'string') keys[s] = parts[s].key;
-            learn(keys, verdict);
+            let v = verdict;
+            if (isObj(v) && typeof v.linkCause === 'string' && typeof v.page !== 'string') {
+                const l = linkOf(parts && parts.ask);
+                v = { ...v, page: typeof l === 'string' ? l : '' };
+            }
+            learn(keys, v);
             if (paid) tries += 1;
+        },
+        /** The page attached now ('' none), as the runner sees it; true when the request `ask` would go out with a
+         *  page already known to need work */
+        page(p, ask) {
+            curPage = typeof p === 'string' ? p : null;
+            return ask !== undefined && askStuck(ask);
         },
         /** { kind: 'try', parts, key } | { kind: 'send', parts, key } | { kind: 'stop', why, settled } */
         next() {
@@ -203,9 +238,13 @@ export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
                 const parts = partsOf(k);
                 if (parts) return { kind: 'send', parts, key: k };
             }
+            // Every request goes out with a page that needs work: only the player can change it
+            if (lists.ask.length && lists.ask.every(askStuck)) return { kind: 'stop', why: 'page', settled: settled() };
             const c = firstCandidate();
             // Every sender failed: no candidate is left, so this is the sender ending (settled() is empty)
-            if (!c) return { kind: 'stop', why: everOpened ? 'unconvincing' : 'unopened', settled: settled() };
+            // Nobody opened it though some sender passed its checks: the subject was the trouble, not only the sender
+            const subjectFault = [...memo.sender.values()].includes('weak');
+            if (!c) return { kind: 'stop', why: everOpened ? 'unconvincing' : 'unopened', subjectFault: !everOpened && subjectFault, settled: settled() };
             if (tries >= maxTries) return { kind: 'stop', why: 'cap', settled: settled() };
             return { kind: 'try', parts: c.parts, key: c.key };
         }
@@ -216,8 +255,8 @@ export function createMailPlan(options, { known = [], maxTries = 10 } = {}) {
  * The whole plan in one go, for tests and dry runs: judge(parts) -> evaluateMessage result.
  * Returns { kind: 'send' | 'stop', why?, parts?, tries, keys: [every combination judged] }.
  */
-export function planRun(options, judge, { known = [], maxTries = 10 } = {}) {
-    const plan = createMailPlan(options, { known, maxTries });
+export function planRun(options, judge, { known = [], maxTries = 10, page = null } = {}) {
+    const plan = createMailPlan(options, { known, maxTries, page });
     const keys = [];
     for (;;) {
         const step = plan.next();
