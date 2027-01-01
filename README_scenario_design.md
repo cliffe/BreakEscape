@@ -4244,6 +4244,8 @@ The object that opens it, placed on a desk PC in a room:
 
 The sprite `assets/objects/mail_terminal.png` must exist (a missing one is a social lint error). `mailboxes[]` here has no `owner` because the guest inbox belongs to no `social.people` person; set `owner` only to a `social.people` id. This client has no `contacts[]` or `seededMessages[]` — both are optional. A composed email still needs a `social.templates` set and at least one `social.phishTargets` entry whose `address` the player sends to (next sections).
 
+**On a carried laptop** the same client is an app: an item in a `laptopDesktop` laptop's `contents` with `"laptopApp": { "kind": "mail" }` and the same `minigameData` as a `mail_terminal` (`accountIds` required, each a real account; `defaultAccount`, `maxSends`, `layout`, `readOnly` as above). For example `{ "id": "lap_mail", "type": "notes", "name": "Mail", "laptopApp": { "kind": "mail" }, "minigameData": { "accountIds": ["guest"], "defaultAccount": "guest" } }`.
+
 ### The composer templates (`social.templates`)
 
 The composer builds an email body from four named fragments — a `from` line, a `greeting`, a `pretext` and an `ask`. These scored parts always decide the send. `social.templates` is a map keyed by template id (an id starting with `_` is ignored by the schema). Each phishing target's `templateSets` lists which template ids are offered for each part, so different targets expose different wording. When `mailClient.bodyMode` is `"freeText"` (or `freeTextFlavour` is true) the composer also shows one free-text box; its text is shown in the sent mail but is never judged and never read by the ink, so it is flavour on top of the templated parts.

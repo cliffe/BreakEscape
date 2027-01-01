@@ -1,0 +1,13 @@
+{
+  "key": "51f9d9bcfeedfd626868ccb93fde9e8e",
+  "npc": "beatrix",
+  "text": "Do I? I just get up and hope it forgets me. I'd better learn to sign out.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:07Z"
+}

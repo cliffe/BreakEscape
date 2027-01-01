@@ -1,0 +1,13 @@
+{
+  "key": "f83b00e90d45dd34ffb8325127b10e6c",
+  "npc": "joan",
+  "text": "Every turn of that shaft knocks on the water, and that wakes what's been sleeping down there.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:57:07Z"
+}

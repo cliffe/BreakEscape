@@ -1,0 +1,13 @@
+{
+  "key": "345895e566401531e4e3e8f533b669c0",
+  "npc": "beatrix",
+  "text": "You didn't post my map, dear. Never mind. What's down there comes up tonight anyway.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:52:48Z"
+}

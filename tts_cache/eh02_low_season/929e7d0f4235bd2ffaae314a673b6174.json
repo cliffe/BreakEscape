@@ -1,0 +1,14 @@
+{
+  "key": "929e7d0f4235bd2ffaae314a673b6174",
+  "npc": "v_grace",
+  "text": "The hotel's bottled water; I test what's in the crates.",
+  "delivery": "precise",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:13Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "612a0cd7c8fcd3b3379b0aa0810cecc9",
+  "npc": "conor",
+  "text": "Cheers. See you about.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:43:12Z"
+}

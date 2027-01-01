@@ -1,0 +1,13 @@
+{
+  "key": "d5e755d8b63f22afa479decf853e3655",
+  "npc": "v_samira",
+  "text": "Stay away from me and my party.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:54Z"
+}

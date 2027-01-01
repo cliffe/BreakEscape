@@ -1,0 +1,13 @@
+{
+  "key": "b21b9d766ce042582cc99ce8deaa2d79",
+  "npc": "v_zadok",
+  "text": "You've had the whole story. Get some sleep, if you can.",
+  "voice": "Algenib",
+  "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:06:01Z"
+}

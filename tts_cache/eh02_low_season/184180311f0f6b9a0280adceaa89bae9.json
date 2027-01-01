@@ -1,0 +1,13 @@
+{
+  "key": "184180311f0f6b9a0280adceaa89bae9",
+  "npc": "v_lorna",
+  "text": "That's the rain on. The lights always play up when it rains like this.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:10:18Z"
+}

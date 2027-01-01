@@ -373,7 +373,9 @@ export function performSend(scene, message) {
     if (linkKit) {
         const pageDef = findLandingPage(social, linkKit.landingPageId);
         const rec = landingRecord(globals, linkKit.landingPageId);
-        message.linkInfo = linkInfoFor(rec, pageDef, linkKit.id);
+        // With the mail's target, so a page built for somebody else is judged not credible,
+        // as the server judges that send (pageBuiltForSomeoneElse).
+        message.linkInfo = linkInfoFor(rec, pageDef, linkKit.id, target.id);
     }
 
     const metrics = (mailState && mailState.metrics) || (mailState.metrics = {});
@@ -408,7 +410,10 @@ export function performSend(scene, message) {
     // betterVictim), so the "noticed" outcome and the step-6 Inspect are reachable even
     // after an "attach anyway" send. The first time the outcome becomes submitted, the
     // capture note is added once.
-    if (linkKit) {
+    // A page built for somebody else (linkInfo.wrongPerson) is an ordinary miss that leaves no
+    // victim outcome, note or capture behind: the page was never meant for this person.
+    const wrongPerson = isObject(message.linkInfo) && message.linkInfo.wrongPerson === true;
+    if (linkKit && !wrongPerson) {
         const pages = isObject(globals.se_landing_pages) ? globals.se_landing_pages : null;
         const rec = pages && isObject(pages[linkKit.landingPageId]) ? pages[linkKit.landingPageId] : null;
         if (rec && rec.built === true) {

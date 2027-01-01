@@ -1,0 +1,13 @@
+{
+  "key": "d4542c10bbd791d3c175f4a4871e3e47",
+  "npc": "joan",
+  "text": "Out of my sight.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:24Z"
+}

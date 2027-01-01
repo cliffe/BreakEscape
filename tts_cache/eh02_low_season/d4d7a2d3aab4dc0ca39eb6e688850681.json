@@ -1,0 +1,13 @@
+{
+  "key": "d4d7a2d3aab4dc0ca39eb6e688850681",
+  "npc": "v_samira",
+  "text": "Oh, a real seabed pot, barnacles and all, thank you!",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:44Z"
+}

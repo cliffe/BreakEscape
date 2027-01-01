@@ -1,0 +1,13 @@
+{
+  "key": "b478626a0287eb99fdedc2a3ed88d571",
+  "npc": "v_lorna",
+  "text": "If the lifeboat station rings, tell them nobody from the hotel's on the water. They turn out for nothing otherwise.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:43:25Z"
+}

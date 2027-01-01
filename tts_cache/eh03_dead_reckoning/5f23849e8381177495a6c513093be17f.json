@@ -1,0 +1,13 @@
+{
+  "key": "5f23849e8381177495a6c513093be17f",
+  "npc": "luis",
+  "text": "There you go, 1,400 Mythos tokens. You've earned it.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:49:10Z"
+}
