@@ -1,9 +1,0 @@
-{
-  "display_name": "Test: Mythos hints",
-  "description": "Test of the assistant's pointer on a locked door or object: a few rooms of labelled locks, two people, and three roles. Everything is invented.",
-  "difficulty_level": 1,
-  "collection": "test_scenarios",
-  "estimated_duration_minutes": 15,
-  "test_type": "mythos_hints",
-  "test_objective": "Prove that a hint names the lock and one way to open it, says when there is more than one way, and gives nothing for hidden or excluded things"
-}

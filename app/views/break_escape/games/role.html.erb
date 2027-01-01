@@ -51,7 +51,6 @@
                 <span class="role-card-tag" aria-hidden="true"></span>
               </span>
               <span class="role-card-summary"><%= role['summary'] %></span>
-              <% if role['assistantLine'] %><span class="role-card-summary role-card-tokens"><%= role['assistantLine'] %></span><% end %>
               <span class="role-card-kit">
                 <% role['items'].each do |item| %>
                   <% src = art_path.call(item['art']) %>
@@ -76,7 +75,6 @@
         <div class="role-card selected role-card-readonly">
           <span class="role-card-head"><span class="role-card-name"><%= @chosen_role['name'] %></span></span>
           <span class="role-card-summary"><%= @chosen_role['summary'] %></span>
-          <% if @chosen_role['assistantLine'] %><span class="role-card-summary role-card-tokens"><%= @chosen_role['assistantLine'] %></span><% end %>
           <span class="role-card-kit">
             <% @chosen_role['items'].each do |item| %>
               <% src = art_path.call(item['art']) %>
