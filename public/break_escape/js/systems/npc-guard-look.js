@@ -30,6 +30,7 @@ export const BREAK_CLICK_SOUND = 'lockpick_set';
 export const BREAK_CLICK_RATE = 0.55;
 export const CLINK_STEP = 0.08;
 export const CLINK_MAX_RATE = 2.1;
+export const CLINK_VOLUME = 0.3;    // quieter than a punch that lands (hit_impact plays at 0.35)
 export const MARK_CELL = 2;          // world px per mark pixel (the shield is 20 px tall, like the 21 px "!")
 export const MARK_LIFT = 50;         // the "!" mark's height over the sprite's centre
 export const MARK_DEPTH = 900;
@@ -166,7 +167,7 @@ export class NPCGuardLook {
     const npcId = d?.npcId;
     if (!npcId) return;
     this.handled.set(npcId, 'hit');
-    this.win?.soundManager?.play?.(CLINK_SOUND, { rate: clinkRate(d.count) });
+    this.win?.soundManager?.play?.(CLINK_SOUND, { rate: clinkRate(d.count), volume: CLINK_VOLUME });
     const sprite = this.spriteOf(npcId);
     if (sprite && sprite.active !== false) this.spark(sprite);
     const mark = this.marks.get(npcId);

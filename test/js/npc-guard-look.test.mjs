@@ -163,6 +163,7 @@ test('a punch on the guard: a lockpick clink, higher each time, a spark that goe
   up();
   hitEv(1); hitEv(2); hitEv(3);
   const clinks = played.filter(([n]) => n === L.CLINK_SOUND);
+  assert.ok(clinks.every(([, o]) => o.volume < 0.35), 'a blocked punch is quieter than one that lands');
   assert.equal(clinks.length, 3);
   assert.ok(clinks[1][1] > clinks[0][1] && clinks[2][1] > clinks[1][1], 'rising pitch');
   assert.equal(played.some(([n]) => n === 'hit_impact'), false, 'no thud');
