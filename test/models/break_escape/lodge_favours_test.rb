@@ -292,10 +292,10 @@ module BreakEscape
     end
 
     # Favour aims: one locked, optional, unscored aim per favour, a task with a reward, closed on the person's knock-out
-    # (not Gwen, who can't be knocked out), and a trigger that completes the task when the thank-you is given.
+    # (not Gwen or Kwame, who can't be knocked out), and a trigger that completes the task when the thank-you is given.
     test 'every favour has an unscored aim, a reward task and a trigger' do
       data = JSON.parse(LodgeFavours.rendered)
-      favours = GUESTS.to_h { |s| [s, "ded_l_#{s}"] }.merge('gwen' => nil, 'kwame' => 'ded_l_barman')
+      favours = GUESTS.to_h { |s| [s, "ded_l_#{s}"] }.merge('gwen' => nil, 'kwame' => nil)
       aims = Array(data['objectives']).to_h { |a| [a['aimId'], a] }
       triggers = Array(data['triggers'])
       favours.each do |s, ko_npc|

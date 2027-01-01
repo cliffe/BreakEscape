@@ -10082,7 +10082,7 @@ CREDITS
     },
     <%# Favours (side quests): one optional, unscored aim per favour, opened by the player's yes and completed by the trigger that
         fires when the thank-you is really given (t_lodge_fav_*_paid, last in the triggers). A guest's task closes as no longer needed
-        if they are knocked out, leave (revealed), or are fought and beaten. Gwen cannot be knocked out. %>
+        if they are knocked out, leave (revealed), or are fought and beaten. Gwen and Kwame cannot be knocked out. %>
     { "aimId": "lodge_fav_menon_aim", "title": "Ravi Menon's keepsake", "description": "Ravi Menon wants something back.", "status": "locked", "order": 6, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "lodge_fav_menon_yes" },
       "tasks": [ { "taskId": "lodge_fav_menon_task", "title": "Ravi Menon wants something back", "type": "manual", "status": "active", "optional": true, "scored": false,
@@ -10115,7 +10115,7 @@ CREDITS
     { "aimId": "lodge_fav_kwame_aim", "title": "Kwame's till", "description": "Get Kwame back into the till's admin screen.", "status": "locked", "order": 12, "optional": true, "scored": false,
       "unlockCondition": { "globalVariable": "pq_ded_l_barman_taken" },
       "tasks": [ { "taskId": "lodge_fav_kwame_task", "title": "Get Kwame back into the till's admin screen", "type": "manual", "status": "active", "optional": true, "scored": false,
-        "reward": "Keylogger, or a network box", "lostWhenKO": "ded_l_barman" } ] }
+        "reward": "Keylogger, or a network box" } ] }
   ],
   "triggers": [
     <%# T5 tide event "lights fail" (S11): the cost, the town's fix, and the fix before the blackout. The saved path sets tide_lights_saved,
