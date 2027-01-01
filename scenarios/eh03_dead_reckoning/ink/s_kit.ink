@@ -13,6 +13,12 @@ VAR kit_card_copied = false
 // Start screens: the Con Artist asks in the captain's name. No choice after the last bell.
 VAR s_role_con_artist = false
 VAR pq_finale = false
+// Favour (FB3, mission globals): Luis's pail went over the side (done); at an innocent hand-in he sent Kit back (fixed).
+VAR s_fav_luis_done = false
+VAR s_fav_luis_fixed = false
+// Each of the two stern-light lines is said once.
+VAR kit_clear_said = false
+VAR kit_back_said = false
 
 === start ===
 { kit_met: -> hub }
@@ -27,6 +33,15 @@ Kit: All right? Kit Barlow, bosun. I'm meant to be checking the lashings before 
     Kit: {&Back again?|Need something?|What can I do for you?}
 - back == 1:
     ~ back = 2
+}
+// Luis's pail: the stern light is out until an innocent Luis sends him back to it. Each line once.
+{
+- s_fav_luis_fixed and not kit_back_said:
+    ~ kit_back_said = true
+    Kit: Luis says no more scraps over the side. I've been out and got the stern light going again.
+- s_fav_luis_done and not s_fav_luis_fixed and not kit_clear_said:
+    ~ kit_clear_said = true
+    Kit: Something came up in the wake, and now the stern light's out. I'm not going near that rail.
 }
 * {not kit_asked_cabins} [Do you keep an eye on the cabins? #kind:ask] -> cabins
 * {kit_asked_cabins and not kit_key_given and cap_range_told} [Can I look in the key cabinet? #kind:ask] -> key
