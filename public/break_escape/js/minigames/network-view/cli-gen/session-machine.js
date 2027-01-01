@@ -707,6 +707,15 @@ function kindLines(isoOf, now) {
 const RECEIPT_DAY0 = daysFrom(2025, 1, 1);
 const RECEIPT_SPAN = 3650;
 
+/** The number a till's name, else its hostname, ends in (`Front till 2`, `till-02`), as its lane; null for none from 1 to 99. */
+const laneOf = (names) => {
+    for (const v of names) {
+        const n = Number(/(?:^|\D)(\d{1,2})\s*$/.exec(str(v))?.[1]);
+        if (n >= 1) return n;
+    }
+    return null;
+};
+
 /**
  * What a dressed kind takes from the scan: the programs whose product is the kind's own (`folder`, or a longer
  * name starting with it, as `programs` names them: tallowgate, tallowgate-pos). The kind then shows that product
@@ -714,12 +723,15 @@ const RECEIPT_SPAN = 3650;
  * ports belong to the kind's own `main` process. With no match, or no version in the scan, the made-up one stands;
  * the caller draws it first either way.
  */
-function ownProduct(programs, { folder, main, config, log }, madeProduct, madeVersion) {
+function ownProduct(programs, { folder, main, config, log, port }, madeProduct, madeVersion) {
     const mine = programs.filter(p => !p.ssh && !p.builtin && `${slugOf(p.product)}-`.startsWith(`${folder}-`));
-    const shown = mine.find(p => p.version) || mine[0];
+    // The one on the kind's own port (`port`), else the shortest name; another's version only if it has none
+    const own = (p) => (p.ports.some(x => x.port === port) ? 0 : 1);
+    mine.sort((a, b) => own(a) - own(b) || a.product.length - b.product.length);
+    const shown = mine[0];
     return {
         product: shown ? shown.product.replace(/[:,\\]/g, ' ').trim() : madeProduct,
-        version: shown?.version || madeVersion,
+        version: mine.find(p => p.version)?.version || madeVersion,
         scan: { programs: mine, main, config, log }
     };
 }
@@ -730,12 +742,13 @@ function ownProduct(programs, { folder, main, config, log }, madeProduct, madeVe
  * list count agree with each other; a Sunday or bank holiday opens 10:00 to 16:00, other days 08:30 to 17:00, and
  * 25 December not at all.
  */
-function tillDress({ R, now, clock, programs }) {
+function tillDress({ f, name, R, now, clock, programs }) {
     const r = R('kind:till');
     const { product, version, scan } = ownProduct(programs, { folder: 'tallowgate', main: 'posd',
         config: ['etc', 'tallowgate', 'lane.conf'], log: ['var', 'log', 'tallowgate', 'posd.log'] },
     'Tallowgate POS', `4.${r.int(2, 6)}.${r.int(0, 9)}`);
-    const lane = r.int(1, 4);
+    const drawn = r.int(1, 4);
+    const lane = laneOf([name, f.host]) ?? drawn;
     const float = r.pick([100, 150, 200]);
     const interval = r.pick([300, 600, 900]);
     let code = 1000;
@@ -855,7 +868,7 @@ function tillDress({ R, now, clock, programs }) {
  */
 function nasDress({ R, now, clock, f, programs }) {
     const r = R('kind:nas');
-    const { product, version, scan } = ownProduct(programs, { folder: 'cobblestack', main: 'volmgrd',
+    const { product, version, scan } = ownProduct(programs, { folder: 'cobblestack', port: 445, main: 'volmgrd',
         config: ['etc', 'cobblestack', 'volumes.conf'], log: ['var', 'log', 'cobblestack', 'volmgrd.log'] },
     'Cobblestack', `2.${r.int(1, 8)}.${r.int(0, 12)}`);
     const blocks = r.pick([976630464, 1953381376, 3906886464]);
@@ -1031,7 +1044,7 @@ function doorDress({ R, now, clock, programs }) {
                 // Door 1: unlocked at 08:30, or when the panel starts if that is later in office hours
                 const open = Math.max(at(abs, 8, 30), start + 3);
                 if (open < at(abs, 17, 30)) daemon.add(open, 'doorwardd', T.door.daemon[4]);
-                daemon.add(at(abs, 17, 30), 'doorwardd', T.door.daemon[5]);
+                if (after(at(abs, 17, 30))) daemon.add(at(abs, 17, 30), 'doorwardd', T.door.daemon[5]);
                 const day = [];
                 // One event a door a minute at most, as a door takes a while to close behind each person
                 const ev = (t, text) => {
@@ -1116,7 +1129,7 @@ function linuxMachine(ctx) {
     const groups = isRoot ? ['root'] : [account, ...kindGroups, ...member];
     if (!SYSTEM_USERS.some(u => u[0] === account)) {
         const gecos = plainText(f.displayName, 40).replace(/[:,\\]/g, ' ').trim();
-        passwd.push(fill(T.passwd, { name: account, uid, gid, gecos: `${gecos},,,`, home, shell: '/bin/bash' }));
+        passwd.push(fill(T.passwd, { name: account, uid, gid, gecos: asUser ? asUser[3] : `${gecos},,,`, home, shell: '/bin/bash' }));
     }
     const groupLines = [...SYSTEM_GROUPS, ...extraUsers.map(u => [u[0], u[2]])].map(([g, gid]) =>
         fill(T.group, { name: g, gid, members: !isRoot && kindGroups.includes(g) ? account : '' }));
@@ -1272,6 +1285,9 @@ function linuxMachine(ctx) {
     for (const p of programs) for (const x of p.ports) {
         sockets.push({ proto: x.proto, address: '0.0.0.0', port: x.port, state: x.proto === 'udp' ? 'UNCONN' : 'LISTEN', pid: p.pid, program: p.daemon });
     }
+    // Several listeners on the kind's one main process: a descriptor each
+    const held = sockets.filter(s => programs.some(p => absorbed.has(p) && p.pid === s.pid));
+    if (held.length > 1) held.forEach((s, i) => { s.fd = 3 + i; });
     // A scanned row listens only where its scan showed a port open: a sign-in it never saw keeps its connection alone
     if (sshProg?.implied && !ctx.scanned) sockets.push({ proto: 'tcp', address: '0.0.0.0', port: 22, state: 'LISTEN', pid: sshProg.pid, program: 'sshd' });
     const ephemeral = linkEnd(f, rs.int(40000, 60999));
@@ -1751,7 +1767,7 @@ export function machineFor(row, f, opts = {}, names = {}) {
     const lport = Number.isInteger(opts?.session?.lport) && opts.session.lport > 0 && opts.session.lport < 65536 ? opts.session.lport : 4444;
     const scanned = row?.scanned === true;
     const remoteFiltered = row?.kind === 'pc' && row?.remoteSignIn === false;
-    const ctx = { f, R, now, clock, kind, programs, opened, lport, scanned, remoteFiltered, os: names.os || '', osVersion: names.version || '', kernel: names.kernel || '' };
+    const ctx = { f, name: str([row?.name].flat()[0]), R, now, clock, kind, programs, opened, lport, scanned, remoteFiltered, os: names.os || '', osVersion: names.version || '', kernel: names.kernel || '' };
     const m = f.system === 'windows' ? windowsMachine(ctx) : linuxMachine(ctx);
     const facts = {};
     for (const [k, v] of Object.entries(m.facts)) facts[k] = Array.isArray(v) ? freezeList(v) : v;

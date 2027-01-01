@@ -1,0 +1,248 @@
+{
+  "scenario": "test_staff_desk",
+  "start_room": "front_office",
+  "nodes": [
+    {
+      "id": "lock_fd_desk",
+      "label": "Front desk PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_bo_desk",
+      "label": "Back office PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "signin_ines",
+      "label": "Ines Moreau sign-in<br/>(imoreau)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "front_office",
+      "label": "Front office",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "signin_frontoffice",
+      "label": "Front office account sign-in<br/>(frontoffice)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_deskadmin",
+      "label": "Desk administrator sign-in<br/>(deskadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "device_laptop_kit",
+      "label": "Your laptop<br/>(rogue device)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "jack_office_port",
+      "label": "Wall network socket<br/>Network jack",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "net_guest_house_lan",
+      "label": "Guest house network<br/>Network<br/>(sweep to list)",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_fd_desk_keydesk_missed_update",
+      "label": "Front desk PC<br/>keydesk :8090<br/>unpatched / high",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "cred_fd_desk_frontoffice",
+      "label": "Front office account hash<br/>(frontoffice)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "crackpw_frontoffice",
+      "label": "Front office account password",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "tech_missing_updates",
+      "label": "Remote exploit",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_updates",
+      "label": "Remote exploit",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "tech_default_logins",
+      "label": "Default account sign-in",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "cred_src_card_defaults",
+      "label": "Default account sign-in",
+      "kind": "item",
+      "optional": false
+    },
+    {
+      "id": "admin@fd_desk",
+      "label": "Front desk PC<br/>Administrator session",
+      "kind": "key",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "front_office",
+      "to": "lock_fd_desk",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "lock_bo_desk",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "signin_ines",
+      "soft": false
+    },
+    {
+      "from": "signin_ines",
+      "to": "lock_fd_desk",
+      "soft": false
+    },
+    {
+      "from": "signin_ines",
+      "to": "lock_bo_desk",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "signin_frontoffice",
+      "soft": false
+    },
+    {
+      "from": "signin_frontoffice",
+      "to": "lock_fd_desk",
+      "soft": false
+    },
+    {
+      "from": "signin_frontoffice",
+      "to": "lock_bo_desk",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "signin_deskadmin",
+      "soft": false
+    },
+    {
+      "from": "signin_deskadmin",
+      "to": "lock_fd_desk",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "device_laptop_kit",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "jack_office_port",
+      "soft": false
+    },
+    {
+      "from": "device_laptop_kit",
+      "to": "jack_office_port",
+      "soft": false
+    },
+    {
+      "from": "jack_office_port",
+      "to": "net_guest_house_lan",
+      "soft": false
+    },
+    {
+      "from": "net_guest_house_lan",
+      "to": "lock_bo_desk",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_guest_house_lan",
+      "to": "lock_fd_desk",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_guest_house_lan",
+      "to": "weak_fd_desk_keydesk_missed_update",
+      "soft": false,
+      "label": "keydesk"
+    },
+    {
+      "from": "cred_fd_desk_frontoffice",
+      "to": "crackpw_frontoffice",
+      "soft": false,
+      "label": "crack"
+    },
+    {
+      "from": "cred_src_card_updates",
+      "to": "tech_missing_updates",
+      "soft": false
+    },
+    {
+      "from": "tech_missing_updates",
+      "to": "weak_fd_desk_keydesk_missed_update",
+      "soft": false
+    },
+    {
+      "from": "cred_src_card_defaults",
+      "to": "tech_default_logins",
+      "soft": false
+    },
+    {
+      "from": "weak_fd_desk_keydesk_missed_update",
+      "to": "lock_fd_desk",
+      "soft": false,
+      "label": "grants session"
+    },
+    {
+      "from": "signin_deskadmin",
+      "to": "admin@fd_desk",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_fd_desk_keydesk_missed_update",
+      "to": "admin@fd_desk",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "admin@fd_desk",
+      "to": "cred_fd_desk_frontoffice",
+      "soft": false,
+      "label": "collect"
+    },
+    {
+      "from": "lock_fd_desk",
+      "to": "weak_fd_desk_keydesk_missed_update",
+      "soft": false
+    }
+  ]
+}

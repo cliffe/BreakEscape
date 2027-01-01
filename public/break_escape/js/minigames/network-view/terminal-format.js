@@ -228,9 +228,17 @@ export function listedGame() {
     } catch (e) { return null; }
 }
 
-/** A span with its control characters replaced and a class kept only when it is one of CLASSES. */
-function cleanSpan(s) {
-    const out = { text: cleanText(isObj(s) ? s.text : s) };
+/** A tab as a terminal shows it: spaces to the next multiple of eight, counted from `col`, the column the text starts at. */
+function untab(text, col) {
+    if (!text.includes('\t')) return text;
+    let out = '';
+    text.split('\t').forEach((part, i) => { out += (i ? ' '.repeat(8 - ((col + out.length) % 8)) : '') + part; });
+    return out;
+}
+
+/** A span with its tabs as spaces, its control characters replaced and a class kept only when it is one of CLASSES. */
+function cleanSpan(s, col = 0) {
+    const out = { text: cleanText(untab(String((isObj(s) ? s.text : s) ?? ''), col)) };
     if (isObj(s) && CLASSES.includes(s.cls)) out.cls = s.cls;
     if (isObj(s) && Number.isInteger(s.w) && s.w >= 1 && s.w <= MAX_CELL_WIDTH) out.w = s.w;
     return out;
@@ -239,7 +247,12 @@ function cleanSpan(s) {
 /** Add one line (an array of spans) to a log: cleaned, and the oldest lines dropped past the cap. */
 export function appendLine(log, spans) {
     if (!alive(log) || !Array.isArray(spans)) return false;
-    const line = spans.map(cleanSpan);
+    let col = 0;
+    const line = spans.map(s => {
+        const out = cleanSpan(s, col);
+        col += Math.max(out.text.length, out.w || 0);
+        return out;
+    });
     log.lines.push(line);
     // An echo (a line that starts with the prompt mark) is where the newest command begins
     if (line[0] && line[0].cls === 'prompt') log.lastEcho = line;

@@ -15,6 +15,7 @@
 import { resolvePath, nodeAt, displayPath, KERNEL } from './session-fs.js';
 import { ipv4 } from './host-address.js';
 import * as pivot from './pivot.js';
+import { sawFile, permTest, writableBy } from './local-look.js';
 
 export const MAX_STAGES = 8;
 export const MAX_LINES = 500;
@@ -552,6 +553,7 @@ export function expandGlob(fs, cwd, word) {
     const abs = word.pat.startsWith('/');
     const segs = word.pat.split('/').filter(s => s !== '');
     let found = [{ path: abs ? [] : [...cwd], shown: abs ? '/' : '' }];
+    const who = { fs, facts: factsOf(fs) };
     for (const seg of segs) {
         const next = [];
         for (const f of found) {
@@ -562,9 +564,11 @@ export function expandGlob(fs, cwd, word) {
             if (!hasGlob(seg)) {
                 const name = seg.replace(/\\(.)/g, '$1');
                 const child = node.children.find(c => c.name === name);
-                if (child) next.push({ path: [...f.path, child.name], shown: join(child.name) });
+                if (child && canEnter(who, node)) next.push({ path: [...f.path, child.name], shown: join(child.name) });
                 continue;
             }
+            // As bash: a folder the account can't list matches nothing, and the word stays as typed
+            if (!canRead(who, node) || !canEnter(who, node)) continue;
             const dots = seg.startsWith('.') || seg.startsWith('\\.');
             for (const c of node.children) {
                 if (c.name.startsWith('.') && !dots) continue;
@@ -839,6 +843,7 @@ function openFile(c, cmd, arg) {
     if (!canRead(c, hit.node)) return { err: fill(E.denied, { cmd, path }) };
     if (isOther(hit.node)) return { lines: [], node: hit.node, other: true };
     opened(c, hit.node);
+    sawFile(c.fs, hit.node, hit.path);
     return { lines: hit.node.lines, node: hit.node };
 }
 
@@ -1255,6 +1260,7 @@ function grep(c, args, input) {
                 if (s.node.deny === 'shadow') { items.push(SHADOW); continue; }
                 lines = s.node.lines;
                 opened(c, s.node);
+                sawFile(c.fs, s.node);
             }
             let count = 0;
             for (let k = 0; k < lines.length; k++) {
@@ -1303,6 +1309,13 @@ function find(c, args) {
             if (a === '-maxdepth') maxdepth = Number(val); else mindepth = Number(val);
             i++;
             continue;
+        } else if (c.fs.look && a === '-writable') t = (x) => writableBy(x.node, c.fs.user, c.facts.groups);
+        else if (c.fs.look && a === '-perm') {
+            t = permTest(val);
+            if (!t) return R([e(fill(E.findPred, { x: clip(a) }))], 1);
+            const bits = t;
+            t = (x) => bits(x.node);
+            i++;
         } else if (a === '-readable') t = (x) => canRead(c, x.node);
         else if (a === '-empty') t = (x) => (x.node.dir ? !x.node.children.length : !x.node.lines.length);
         else return R([e(fill(E.findPred, { x: clip(a) }))], 1);
@@ -1465,7 +1478,7 @@ function sockets(c) {
         const pid = Math.floor(num(s.pid));
         const listen = ['LISTEN', 'UNCONN', 'LISTENING'].includes(state);
         const peer = listen ? null : peerOf(s);
-        return { proto, state, address, port: Math.floor(num(s.port)), pid, program: txt(s.program) || '-', owner: byPid.get(pid)?.user ?? 'root', listen, peer };
+        return { proto, state, address, port: Math.floor(num(s.port)), pid, program: txt(s.program) || '-', owner: byPid.get(pid)?.user ?? 'root', listen, peer, fd: Math.floor(num(s.fd)) };
     }).filter(s => s.listen || s.peer);
 }
 const portName = (p, numeric) => (numeric || !has(PORT_NAMES, p) ? String(p) : PORT_NAMES[p]);
@@ -1495,7 +1508,7 @@ function ss(c, args) {
     const cells = rows.map(s => ({
         netid: s.proto, state: s.state === 'LISTENING' ? 'LISTEN' : s.state === 'ESTABLISHED' ? 'ESTAB' : s.state, rq: '0', sq: s.state === 'LISTEN' ? '128' : '0',
         la: showAddr(s.address), lp: portName(s.port, flags.has('n')), pa: s.peer ? showAddr(s.peer.address) : wildPeer(s.address),
-        pp: s.peer ? String(s.peer.port) : '*', proc: flags.has('p') && see(s) && s.pid ? `users:(("${s.program}",pid=${s.pid},fd=${3 + (s.port % 5)}))` : ''
+        pp: s.peer ? String(s.peer.port) : '*', proc: flags.has('p') && see(s) && s.pid ? `users:(("${s.program}",pid=${s.pid},fd=${s.fd || 3 + (s.port % 5)}))` : ''
     }));
     const w = (k, head) => Math.max(head.length, ...cells.map(x => x[k].length));
     const wLa = w('la', 'Local Address');
@@ -1836,6 +1849,7 @@ function winOpen(c, arg) {
     if (hit.node.dir || shut(c, hit.node)) return { err: WE.denied, dir: hit.node.dir };
     if (isOther(hit.node)) return { lines: [], other: true, node: hit.node };
     opened(c, hit.node);
+    sawFile(c.fs, hit.node, hit.path);
     return { lines: hit.node.lines, node: hit.node };
 }
 

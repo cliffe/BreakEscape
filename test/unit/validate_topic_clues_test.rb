@@ -702,4 +702,98 @@ class ValidateTopicCluesTest < ActiveSupport::TestCase
       assert_equal 1, errors(errands('ash' => extra), 'DL62').size, extra.inspect
     end
   end
+
+  # TC28: staff desks. `desk` and `desk2` are sign-in PCs owned by a receptionist who is no suspect.
+  def staffed(entry = {})
+    json = example
+    room = json['rooms']['harbour_office']
+    %w[desk desk2 desk3].each do |id|
+      room['objects'] << { 'type' => 'pc', 'id' => id, 'name' => id, 'lockType' => 'login', 'locked' => true,
+                           'owner' => 'mo', 'contents' => [] }
+    end
+    room['npcs'] << { 'id' => 'mo', 'displayName' => 'Mo', 'npcType' => 'person', 'accountOnly' => true,
+                      'creds' => { 'username' => 'mo', 'password' => 'Mo-1' } }
+    tc(json)['staffRecords'] = [{ 'pc' => 'desk', 'name' => 'the desk records' }.merge(entry)]
+    json
+  end
+
+  def assert_tc28(part, json)
+    found = errors(json, 'TC28')
+    assert found.any? { |e| e.include?(part) }, "expected TC28 '#{part}', got:\n#{found.join("\n")}"
+  end
+
+  test 'TC28: one desk, or two, with every optional field is accepted' do
+    assert_empty errors(staffed, 'TC28')
+    json = staffed('topics' => %w[location], 'lines' => { 'done' => "Logged. You've been noted.", 'again' => 'No.', 'empty' => 'None.' })
+    tc(json)['staffRecords'] << { 'pc' => 'desk2', 'name' => 'the back records' }
+    assert_empty errors(json, 'TC28')
+  end
+
+  test 'TC28: the shape of the list and of an entry' do
+    ['x', {}, []].each do |bad|
+      json = staffed
+      tc(json)['staffRecords'] = bad
+      assert_tc28('must be a list', json)
+    end
+    json = staffed
+    tc(json)['staffRecords'] = ['desk']
+    assert_tc28('must be { pc, name }', json)
+    assert_tc28('name must be non-empty', staffed('name' => ''))
+    assert_tc28('name must be non-empty', staffed('name' => 'x' * 61))
+    assert_tc28('topics must be', staffed('topics' => []))
+    assert_tc28('topics must be', staffed('topics' => %w[motive]))
+    assert_tc28('topics must be', staffed('topics' => %w[location location]))
+    assert_tc28('lines must be {', staffed('lines' => 'x'))
+    assert_tc28("unknown key 'colour'", staffed('colour' => 'red'))
+    assert_tc28("lines has an unknown key 'extra'", staffed('lines' => { 'extra' => 'x' }))
+  end
+
+  test 'TC28: lines are plain text of a sensible length' do
+    ['', 'x' * 161, '<b>x</b>', 'a > b', "a\nb", "a\tb", "a\u0007b", 5].each do |bad|
+      %w[done again empty].each { |k| assert_tc28("lines.#{k} must be plain text", staffed('lines' => { k => bad })) }
+    end
+  end
+
+  test 'TC28: at most two desks, each a sign-in PC listed once' do
+    json = staffed
+    tc(json)['staffRecords'] += [{ 'pc' => 'desk2', 'name' => 'b' }, { 'pc' => 'desk3', 'name' => 'c' }]
+    assert_tc28('at most 2', json)
+    json = staffed
+    tc(json)['staffRecords'] << { 'pc' => 'desk', 'name' => 'again' }
+    assert_tc28('is listed twice', json)
+    assert_tc28('is not a sign-in PC', staffed('pc' => 'ash_locker'))
+    assert_tc28('is not a sign-in PC', staffed('pc' => 'nowhere'))
+    assert_equal 1, errors(staffed('pc' => 'nowhere'), 'TC28').size, 'reported once, not by both checks'
+  end
+
+  test 'TC28: no suspect may own a staff desk (reported once)' do
+    json = staffed
+    json['rooms']['harbour_office']['objects'].find { |o| o['id'] == 'desk' }['owner'] = 'ash'
+    found = errors(json, 'TC28').grep(/owns/)
+    assert_equal 1, found.size, errors(json, 'TC28').join("\n")
+    assert_includes found.first, "suspect 'ash' owns staff machine 'desk'"
+  end
+
+  test 'TC28: no suspect may sign in to a staff desk; an access list keeps them out' do
+    json = staffed
+    json['rooms']['harbour_office']['npcs'].find { |n| n['id'] == 'ash' }['creds'] = { 'username' => 'ash', 'password' => 'Ash-1' }
+    assert_tc28("suspect 'ash' can sign in to staff machine 'desk'", json)
+    json['rooms']['harbour_office']['objects'].find { |o| o['id'] == 'desk' }['access'] = { 'people' => ['mo'] }
+    assert_empty errors(json, 'TC28')
+  end
+
+  test 'TC28: doomSource names a source of the mission doom block' do
+    assert_tc28('must be a doom.sources id', staffed('doomSource' => 5))
+    assert_tc28("'nope' is not in doom.sources", staffed('doomSource' => 'nope').tap { |j| j['doom'] = { 'sources' => { 'export' => [5, 1, 'x'] } } })
+    assert_tc28('needs the mission\'s doom block', staffed('doomSource' => 'export').tap { |j| j.delete('doom') })
+    assert_empty errors(staffed('doomSource' => 'export').tap { |j| j['doom'] = { 'sources' => { 'export' => [5, 1, 'x'] } } }, 'TC28')
+  end
+
+  test 'TC28: a mission without staffRecords gives the same output as with the rule switched off' do
+    json = example
+    with = check(json)
+    without = TCV.stub(:tc28, []) { check(json) }
+    assert_equal without, with
+    ValidateAdminReach.stub(:staff_errors, ->(*) { flunk 'no staffRecords, no reach check' }) { check(json) }
+  end
 end

@@ -951,3 +951,58 @@ for (const [kind, o] of Object.entries(OWN)) {
         assert.equal(other.facts.sockets.find(s => s.port === o.port).program, 'marsh-share');
     });
 }
+
+test('a till whose name or hostname ends in a number is that lane in every file and in ps', () => {
+    const laneIn = (over) => {
+        const fs = FS.fsFor(kindRow('till', 2, over), null, VARIANTS[Object.keys(VARIANTS)[0]]);
+        const said = new Set();
+        for (const { path, node } of files(fs.root)) {
+            if (!path.join('/').includes('tallowgate')) continue;
+            for (const l of node.lines || []) for (const m of l.matchAll(/(?:\blane |^number = |--lane )(\d+)/gi)) said.add(m[1]);
+        }
+        for (const p of fs.facts.processes) for (const m of String(p.command ?? p.cmd ?? '').matchAll(/--lane (\d+)/g)) said.add(m[1]);
+        return [...said];
+    };
+    assert.deepEqual(laneIn({ name: 'Front till 2', host: 'till-07' }), ['2'], 'the name wins');
+    assert.deepEqual(laneIn({ name: 'Front till', host: 'till-07' }), ['7'], 'else the hostname');
+    const drawn = laneIn({ name: 'Front till', host: 'till' });
+    assert.ok(drawn.length === 1 && +drawn[0] >= 1 && +drawn[0] <= 4, 'else a made-up one');
+});
+
+const nasRow = (services, over = {}) => ({ id: 'nas_r', kind: 'device', name: 'Office NAS', host: 'nas-01', scanned: true, services,
+    session: { username: 'sam', via: 'technique' }, ...over });
+
+test('a scanned product naming Windows or Microsoft makes a NAS-named row Windows, as the scan says', () => {
+    for (const product of ['Windows file sharing', 'Microsoft file sharing']) {
+        assert.equal(FS.systemOf(nasRow([{ name: 'smb', port: 445, product }], { name: 'Network storage' })), 'windows', product);
+    }
+    assert.equal(FS.systemOf(nasRow([{ name: 'smb', port: 445, product: 'Cobblestack' }])), 'linux');
+});
+
+const TWO = [{ name: 'ssh', port: 22 }, { name: 'http', port: 5000, product: 'Cobblestack Web', version: '2.6' }, { name: 'smb', port: 445, product: 'Cobblestack NAS' }];
+
+test('two listeners of the kind\'s own product each have their own descriptor', () => {
+    const row = nasRow(TWO, { session: { username: 'sam', access: 'admin' } });
+    const out = SH.run('ss -tlnp', SH.enter(row, null).state, row, null, NIGHT).lines.map(l => l.map(x => x.text).join('')).join('\n');
+    const held = [...out.matchAll(/"volmgrd",pid=(\d+),fd=(\d+)/g)].map(m => `${m[1]} ${m[2]}`);
+    assert.equal(held.length, 2, out);
+    assert.equal(new Set(held).size, 2, out);
+});
+
+test('with two matches the NAS takes the one on 445, the others the shortest name', () => {
+    // The 445 product has no version: its name stands, with the other's version
+    assert.equal(versionFile(FS.fsFor(nasRow(TWO), null, NIGHT), 'nas'), 'Cobblestack NAS 2.6');
+    const door = ownRow('door_controller', 'Doorward Web Panel', '2.6');
+    door.services.push({ name: 'api', port: 9000, product: 'Doorward', version: '3.9' });
+    assert.equal(versionFile(FS.fsFor(door, null, NIGHT), 'door_controller'), 'Doorward 3.9');
+});
+
+test('a glob does not look inside a folder the account can\'t read', () => {
+    const row = ownRow('door_controller', 'Doorward', '1.8', { session: { username: 'doorop' } });
+    const state = SH.enter(row, null).state;
+    for (const line of ['ls /var/lib/doorward/*', 'cat /var/lib/doorward/*', 'cat /var/lib/*/cards.db']) {
+        const out = SH.run(line, state, row, null, NIGHT).lines.map(l => l.map(x => x.text).join('')).join('\n');
+        assert.equal((out.match(/cards\.db/g) || []).length, (line.match(/cards\.db/g) || []).length, `${line}\n${out}`);
+    }
+    assert.match(SH.run('ls /opt/doorward/*', state, row, null, NIGHT).lines.map(l => l.map(x => x.text).join('')).join('\n'), /doorwardd/);
+});
