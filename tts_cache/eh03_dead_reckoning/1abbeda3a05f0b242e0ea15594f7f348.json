@@ -1,0 +1,13 @@
+{
+  "key": "1abbeda3a05f0b242e0ea15594f7f348",
+  "npc": "conor",
+  "text": "You found the village map, you absolute star.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:20Z"
+}

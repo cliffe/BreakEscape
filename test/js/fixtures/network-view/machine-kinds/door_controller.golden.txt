@@ -1,0 +1,607 @@
+kind door_controller, system linux, user jo, groups jo
+
+drwxr-xr-x root:root /bin
+drwxr-xr-x root:root /boot
+drwxr-xr-x root:root /dev
+drwxr-xr-x root:root /etc
+-rw-r--r-- root:root /etc/crontab
+drwxr-xr-x root:root /etc/doorward
+-rw-r--r-- root:root /etc/doorward/doors.conf
+-rw-r--r-- root:root /etc/doorward/doorward.conf
+-rw-r--r-- root:root /etc/doorward/holidays.conf
+-rw-r--r-- root:root /etc/doorward/schedules.conf
+-rw-r--r-- root:root /etc/fstab
+-rw-r--r-- root:root /etc/group
+-rw-r----- root:shadow (shadow) /etc/gshadow
+-rw-r--r-- root:root /etc/hostname
+-rw-r--r-- root:root /etc/hosts
+-rw-r--r-- root:root /etc/issue
+-rw-r--r-- root:root /etc/motd
+-rw-r--r-- root:root /etc/os-release
+-rw-r--r-- root:root /etc/passwd
+-rw-r--r-- root:root /etc/resolv.conf
+-rw-r----- root:shadow (shadow) /etc/shadow
+drwxr-xr-x root:root /etc/ssh
+-rw-r--r-- root:root /etc/ssh/sshd_config
+-r--r----- root:root (admin) /etc/sudoers
+-rw-r--r-- root:root /etc/timezone
+drwxr-xr-x root:root /home
+drwxr-xr-x root:root /lib
+drwxr-xr-x root:root /opt
+drwxr-xr-x root:root /opt/doorward
+-rw-r--r-- root:root /opt/doorward/VERSION
+drwxr-xr-x root:root /opt/doorward/bin
+dr-xr-xr-x root:root /proc
+drwx------ root:root (admin) /root
+drwxr-xr-x root:root /run
+drwxr-xr-x root:root /run/lock
+drwxr-xr-x root:root /run/user
+drwxr-xr-x root:root /sbin
+drwxr-xr-x root:root /srv
+drwxr-xr-x root:root /sys
+drwxrwxrwt root:root /tmp
+drwxr-xr-x root:root /usr
+drwxr-xr-x root:root /var
+drwxr-xr-x root:root /var/lib
+drwx------ doorward:doorward (admin) /var/lib/doorward
+-rw------- doorward:doorward (admin) /var/lib/doorward/cards.db
+drwxrwxr-x root:syslog /var/log
+drwxr-xr-x root:root /var/log/apt
+-rw-r--r-- root:root /var/log/apt/history.log
+-rw-r----- syslog:adm (admin) /var/log/auth.log
+drwxr-xr-x doorward:adm /var/log/doorward
+-rw-r--r-- doorward:adm /var/log/doorward/doorwardd.log
+-rw-r--r-- doorward:adm /var/log/doorward/events.log
+-rw-r--r-- root:adm /var/log/dpkg.log
+-rw-r----- syslog:adm (admin) /var/log/kern.log
+-rw-r----- syslog:adm (admin) /var/log/syslog
+
+--- /etc/doorward/doors.conf
+# One section a door: its reader, the relay that frees the strike and the inputs it watches
+
+[door 1]
+name = Front entrance
+reader = 1
+strike_relay = 1
+door_contact = input 1
+exit_button = input 2
+unlock_seconds = 5
+held_open_after = 30
+
+[door 2]
+name = Inner corridor
+reader = 2
+strike_relay = 2
+door_contact = input 3
+exit_button = input 4
+unlock_seconds = 5
+held_open_after = 30
+
+[door 3]
+name = Rear exit
+reader = 3
+strike_relay = 3
+door_contact = input 5
+exit_button = input 6
+unlock_seconds = 5
+held_open_after = 30
+
+[door 4]
+name = Stairwell
+reader = 4
+strike_relay = 4
+door_contact = input 7
+exit_button = input 8
+unlock_seconds = 5
+held_open_after = 30
+
+
+--- /etc/doorward/doorward.conf
+# Doorward 3.2.4: panel settings
+
+[panel]
+id = panel-b
+doors = 4
+reader_bus = /dev/ttyS1
+cards = /var/lib/doorward/cards.db
+doors_file = /etc/doorward/doors.conf
+schedules = /etc/doorward/schedules.conf
+holidays = /etc/doorward/holidays.conf
+
+[events]
+file = /var/log/doorward/events.log
+keep_days = 90
+
+[logging]
+file = /var/log/doorward/doorwardd.log
+level = info
+
+--- /etc/doorward/holidays.conf
+# Bank holidays in England and Wales: office hours do not apply on these days
+# date        name
+2026-01-01  New Year's Day
+2026-04-03  Good Friday
+2026-04-06  Easter Monday
+2026-05-04  Early May bank holiday
+2026-05-25  Spring bank holiday
+2026-08-31  Summer bank holiday
+2026-12-25  Christmas Day
+2026-12-28  Boxing Day (substitute day)
+2027-01-01  New Year's Day
+2027-03-26  Good Friday
+2027-03-29  Easter Monday
+2027-05-03  Early May bank holiday
+2027-05-31  Spring bank holiday
+2027-08-30  Summer bank holiday
+2027-12-27  Christmas Day (substitute day)
+2027-12-28  Boxing Day (substitute day)
+
+--- /etc/doorward/schedules.conf
+# When a door stays unlocked without a card. Outside these times every door needs one.
+
+[office hours]
+days = Mon-Fri
+from = 08:30
+to = 17:30
+doors = 1
+except = holidays
+
+--- /etc/fstab
+# /etc/fstab: the disks mounted at boot
+#
+# device  mount point  type  options  dump  pass
+/dev/sda1  /  ext4  errors=remount-ro  0  1
+
+--- /etc/group
+root:x:0:
+daemon:x:1:
+bin:x:2:
+sys:x:3:
+adm:x:4:
+tty:x:5:
+lp:x:7:
+www-data:x:33:
+shadow:x:42:
+disk:x:6:
+cdrom:x:24:
+sudo:x:27:
+audio:x:29:
+video:x:44:
+plugdev:x:46:
+staff:x:50:
+users:x:100:
+nogroup:x:65534:
+systemd-journal:x:999:
+systemd-network:x:998:
+systemd-timesync:x:997:
+netdev:x:106:
+messagebus:x:107:
+dialout:x:20:doorward
+gpio:x:109:doorward
+doorward:x:108:
+jo:x:1012:
+
+--- /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
+messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
+sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
+doorward:x:108:108:Doorward:/var/lib/doorward:/usr/sbin/nologin
+jo:x:1012:1012:Jo Vale,,,:/home/jo:/bin/bash
+
+--- /opt/doorward/VERSION
+Doorward 3.2.4
+
+--- /opt/doorward/bin/doorio
+ELF
+
+--- /opt/doorward/bin/doorwardd
+ELF
+
+--- /opt/doorward/bin/readerbus
+ELF
+
+--- /proc/mounts
+/dev/sda1 / ext4 rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
+
+--- /var/lib/doorward/cards.db
+
+--- /var/log/doorward/doorwardd.log
+2026-12-25 12:00:32 doorwardd: clock checked against the time server
+2026-12-26 12:00:34 doorwardd: clock checked against the time server
+2026-12-27 12:00:37 doorwardd: clock checked against the time server
+2026-12-28 12:00:40 doorwardd: clock checked against the time server
+2026-12-29 08:30:00 doorwardd: office hours began: door 1 unlocked
+2026-12-29 12:00:14 doorwardd: clock checked against the time server
+2026-12-29 17:30:00 doorwardd: office hours ended: door 1 locked
+2026-12-30 08:30:00 doorwardd: office hours began: door 1 unlocked
+2026-12-30 12:00:16 doorwardd: clock checked against the time server
+2026-12-30 17:30:00 doorwardd: office hours ended: door 1 locked
+2026-12-31 08:30:00 doorwardd: office hours began: door 1 unlocked
+2026-12-31 12:00:37 doorwardd: clock checked against the time server
+2026-12-31 17:30:00 doorwardd: office hours ended: door 1 locked
+
+--- /var/log/doorward/events.log
+2026-12-30 08:07:42 panel-b: door 1 opened by card at reader 1
+2026-12-30 08:11:58 panel-b: door 1 opened by card at reader 1
+2026-12-30 08:16:20 panel-b: door 2 opened by card at reader 2
+2026-12-30 09:04:08 panel-b: door 3 opened by card at reader 3
+2026-12-30 10:17:53 panel-b: door 4 opened by card at reader 4
+2026-12-30 10:29:21 panel-b: door 3 opened by card at reader 3
+2026-12-30 10:53:01 panel-b: door 3 opened by card at reader 3
+2026-12-30 11:32:42 panel-b: door 2 opened by card at reader 2
+2026-12-30 12:45:01 panel-b: door 2 opened by card at reader 2
+2026-12-30 12:52:28 panel-b: door 4 opened by exit button
+2026-12-30 12:53:04 panel-b: door 4 held open 36 s, now closed
+2026-12-30 13:37:09 panel-b: door 3 opened by exit button
+2026-12-30 13:38:12 panel-b: door 3 held open 63 s, now closed
+2026-12-30 13:55:34 panel-b: door 4 opened by card at reader 4
+2026-12-30 14:34:11 panel-b: door 4 opened by exit button
+2026-12-30 15:13:38 panel-b: door 2 opened by card at reader 2
+2026-12-30 15:35:04 panel-b: door 3 opened by card at reader 3
+2026-12-30 16:04:38 panel-b: door 2 opened by card at reader 2
+2026-12-30 16:58:21 panel-b: door 3 opened by exit button
+2026-12-31 08:00:40 panel-b: door 2 opened by card at reader 2
+2026-12-31 08:01:49 panel-b: door 1 opened by card at reader 1
+2026-12-31 08:08:52 panel-b: door 1 opened by card at reader 1
+2026-12-31 08:15:00 panel-b: door 1 opened by card at reader 1
+2026-12-31 08:16:43 panel-b: door 1 opened by card at reader 1
+2026-12-31 08:53:36 panel-b: door 3 opened by card at reader 3
+2026-12-31 09:22:02 panel-b: door 4 opened by card at reader 4
+2026-12-31 10:18:54 panel-b: door 4 opened by card at reader 4
+2026-12-31 11:09:04 panel-b: door 2 opened by card at reader 2
+2026-12-31 11:18:40 panel-b: door 2 opened by card at reader 2
+2026-12-31 11:38:35 panel-b: door 3 opened by card at reader 3
+2026-12-31 12:06:21 panel-b: door 2 opened by exit button
+2026-12-31 12:09:50 panel-b: door 3 opened by card at reader 3
+2026-12-31 12:24:47 panel-b: door 3 opened by card at reader 3
+2026-12-31 14:20:58 panel-b: door 2 opened by card at reader 2
+2026-12-31 15:02:49 panel-b: door 4 opened by card at reader 4
+2026-12-31 15:10:04 panel-b: door 3 opened by card at reader 3
+2026-12-31 15:32:22 panel-b: door 4 opened by card at reader 4
+2026-12-31 16:03:52 panel-b: door 3 opened by exit button
+2026-12-31 16:04:34 panel-b: door 3 held open 42 s, now closed
+2026-12-31 17:22:54 panel-b: door 4 opened by card at reader 4
+
+--- ps
+1 0 root Dec24 /sbin/init
+2 0 root Dec24 [kthreadd]
+3 2 root Dec24 [rcu_gp]
+4 2 root Dec24 [kworker/0:1-events]
+212 1 root Dec24 /lib/systemd/systemd-journald
+252 1 systemd-timesync Dec24 /lib/systemd/systemd-timesyncd
+278 1 root Dec24 /usr/sbin/cron -f
+281 1 root Dec24 /usr/sbin/rsyslogd -n -iNONE
+303 1 root Dec24 /lib/systemd/systemd-logind
+309 1 messagebus Dec24 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+326 1 root Dec24 /sbin/agetty -o -p -- \u --noclear - linux
+731 1 root Dec24 /usr/sbin/sshd -D
+1672 1 doorward Dec24 /opt/doorward/bin/doorio --chip /dev/gpiochip0
+2092 1 doorward Dec24 /opt/doorward/bin/doorwardd --config /etc/doorward/doorward.conf
+2472 1 doorward Dec24 /opt/doorward/bin/readerbus --port /dev/ttyS1
+4992 1 jo 21:49 bash
+
+--- sockets
+tcp 0.0.0.0:22 LISTEN sshd/731
+
+--- mounts
+/dev/sda1 / 50%
+tmpfs /run 1%
+tmpfs /dev/shm 0%
+
+=====
+
+kind door_controller, system linux, user jo, groups jo
+
+drwxr-xr-x root:root /bin
+drwxr-xr-x root:root /boot
+drwxr-xr-x root:root /dev
+drwxr-xr-x root:root /etc
+-rw-r--r-- root:root /etc/crontab
+drwxr-xr-x root:root /etc/doorward
+-rw-r--r-- root:root /etc/doorward/doors.conf
+-rw-r--r-- root:root /etc/doorward/doorward.conf
+-rw-r--r-- root:root /etc/doorward/holidays.conf
+-rw-r--r-- root:root /etc/doorward/schedules.conf
+-rw-r--r-- root:root /etc/fstab
+-rw-r--r-- root:root /etc/group
+-rw-r----- root:shadow (shadow) /etc/gshadow
+-rw-r--r-- root:root /etc/hostname
+-rw-r--r-- root:root /etc/hosts
+-rw-r--r-- root:root /etc/issue
+-rw-r--r-- root:root /etc/motd
+-rw-r--r-- root:root /etc/os-release
+-rw-r--r-- root:root /etc/passwd
+-rw-r--r-- root:root /etc/resolv.conf
+-rw-r----- root:shadow (shadow) /etc/shadow
+drwxr-xr-x root:root /etc/ssh
+-rw-r--r-- root:root /etc/ssh/sshd_config
+-r--r----- root:root (admin) /etc/sudoers
+-rw-r--r-- root:root /etc/timezone
+drwxr-xr-x root:root /home
+drwxr-xr-x root:root /lib
+drwxr-xr-x root:root /opt
+drwxr-xr-x root:root /opt/doorward
+-rw-r--r-- root:root /opt/doorward/VERSION
+drwxr-xr-x root:root /opt/doorward/bin
+dr-xr-xr-x root:root /proc
+drwx------ root:root (admin) /root
+drwxr-xr-x root:root /run
+drwxr-xr-x root:root /run/lock
+drwxr-xr-x root:root /run/user
+drwxr-xr-x root:root /sbin
+drwxr-xr-x root:root /srv
+drwxr-xr-x root:root /sys
+drwxrwxrwt root:root /tmp
+drwxr-xr-x root:root /usr
+drwxr-xr-x root:root /var
+drwxr-xr-x root:root /var/lib
+drwx------ doorward:doorward (admin) /var/lib/doorward
+-rw------- doorward:doorward (admin) /var/lib/doorward/cards.db
+drwxrwxr-x root:syslog /var/log
+drwxr-xr-x root:root /var/log/apt
+-rw-r--r-- root:root /var/log/apt/history.log
+-rw-r----- syslog:adm (admin) /var/log/auth.log
+drwxr-xr-x doorward:adm /var/log/doorward
+-rw-r--r-- doorward:adm /var/log/doorward/doorwardd.log
+-rw-r--r-- doorward:adm /var/log/doorward/events.log
+-rw-r--r-- root:adm /var/log/dpkg.log
+-rw-r----- syslog:adm (admin) /var/log/kern.log
+-rw-r----- syslog:adm (admin) /var/log/syslog
+
+--- /etc/doorward/doors.conf
+# One section a door: its reader, the relay that frees the strike and the inputs it watches
+
+[door 1]
+name = Front entrance
+reader = 1
+strike_relay = 1
+door_contact = input 1
+exit_button = input 2
+unlock_seconds = 5
+held_open_after = 30
+
+[door 2]
+name = Inner corridor
+reader = 2
+strike_relay = 2
+door_contact = input 3
+exit_button = input 4
+unlock_seconds = 5
+held_open_after = 30
+
+[door 3]
+name = Rear exit
+reader = 3
+strike_relay = 3
+door_contact = input 5
+exit_button = input 6
+unlock_seconds = 5
+held_open_after = 30
+
+[door 4]
+name = Stairwell
+reader = 4
+strike_relay = 4
+door_contact = input 7
+exit_button = input 8
+unlock_seconds = 5
+held_open_after = 30
+
+
+--- /etc/doorward/doorward.conf
+# Doorward 3.2.4: panel settings
+
+[panel]
+id = panel-b
+doors = 4
+reader_bus = /dev/ttyS1
+cards = /var/lib/doorward/cards.db
+doors_file = /etc/doorward/doors.conf
+schedules = /etc/doorward/schedules.conf
+holidays = /etc/doorward/holidays.conf
+
+[events]
+file = /var/log/doorward/events.log
+keep_days = 90
+
+[logging]
+file = /var/log/doorward/doorwardd.log
+level = info
+
+--- /etc/doorward/holidays.conf
+# Bank holidays in England and Wales: office hours do not apply on these days
+# date        name
+2027-01-01  New Year's Day
+2027-03-26  Good Friday
+2027-03-29  Easter Monday
+2027-05-03  Early May bank holiday
+2027-05-31  Spring bank holiday
+2027-08-30  Summer bank holiday
+2027-12-27  Christmas Day (substitute day)
+2027-12-28  Boxing Day (substitute day)
+2028-01-03  New Year's Day (substitute day)
+2028-04-14  Good Friday
+2028-04-17  Easter Monday
+2028-05-01  Early May bank holiday
+2028-05-29  Spring bank holiday
+2028-08-28  Summer bank holiday
+2028-12-25  Christmas Day
+2028-12-26  Boxing Day
+
+--- /etc/doorward/schedules.conf
+# When a door stays unlocked without a card. Outside these times every door needs one.
+
+[office hours]
+days = Mon-Fri
+from = 08:30
+to = 17:30
+doors = 1
+except = holidays
+
+--- /etc/fstab
+# /etc/fstab: the disks mounted at boot
+#
+# device  mount point  type  options  dump  pass
+/dev/sda1  /  ext4  errors=remount-ro  0  1
+
+--- /etc/group
+root:x:0:
+daemon:x:1:
+bin:x:2:
+sys:x:3:
+adm:x:4:
+tty:x:5:
+lp:x:7:
+www-data:x:33:
+shadow:x:42:
+disk:x:6:
+cdrom:x:24:
+sudo:x:27:
+audio:x:29:
+video:x:44:
+plugdev:x:46:
+staff:x:50:
+users:x:100:
+nogroup:x:65534:
+systemd-journal:x:999:
+systemd-network:x:998:
+systemd-timesync:x:997:
+netdev:x:106:
+messagebus:x:107:
+dialout:x:20:doorward
+gpio:x:109:doorward
+doorward:x:108:
+jo:x:1012:
+
+--- /etc/passwd
+root:x:0:0:root:/root:/bin/bash
+daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin
+bin:x:2:2:bin:/bin:/usr/sbin/nologin
+sys:x:3:3:sys:/dev:/usr/sbin/nologin
+man:x:6:12:man:/var/cache/man:/usr/sbin/nologin
+lp:x:7:7:lp:/var/spool/lpd:/usr/sbin/nologin
+www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin
+_apt:x:42:65534::/nonexistent:/usr/sbin/nologin
+nobody:x:65534:65534:nobody:/nonexistent:/usr/sbin/nologin
+systemd-network:x:998:998:systemd Network Management:/:/usr/sbin/nologin
+systemd-timesync:x:997:997:systemd Time Synchronization:/:/usr/sbin/nologin
+messagebus:x:100:107::/nonexistent:/usr/sbin/nologin
+sshd:x:101:65534::/run/sshd:/usr/sbin/nologin
+doorward:x:108:108:Doorward:/var/lib/doorward:/usr/sbin/nologin
+jo:x:1012:1012:Jo Vale,,,:/home/jo:/bin/bash
+
+--- /opt/doorward/VERSION
+Doorward 3.2.4
+
+--- /opt/doorward/bin/doorio
+ELF
+
+--- /opt/doorward/bin/doorwardd
+ELF
+
+--- /opt/doorward/bin/readerbus
+ELF
+
+--- /proc/mounts
+/dev/sda1 / ext4 rw,relatime 0 0
+tmpfs /run tmpfs rw,nosuid,nodev 0 0
+tmpfs /dev/shm tmpfs rw,nosuid,nodev 0 0
+
+--- /var/lib/doorward/cards.db
+
+--- /var/log/doorward/doorwardd.log
+2026-12-26 12:00:34 doorwardd: clock checked against the time server
+2026-12-27 12:00:37 doorwardd: clock checked against the time server
+2026-12-28 12:00:40 doorwardd: clock checked against the time server
+2026-12-29 08:30:00 doorwardd: office hours began: door 1 unlocked
+2026-12-29 12:00:14 doorwardd: clock checked against the time server
+2026-12-29 17:30:00 doorwardd: office hours ended: door 1 locked
+2026-12-30 08:30:00 doorwardd: office hours began: door 1 unlocked
+2026-12-30 12:00:16 doorwardd: clock checked against the time server
+2026-12-30 17:30:00 doorwardd: office hours ended: door 1 locked
+2026-12-31 08:30:00 doorwardd: office hours began: door 1 unlocked
+2026-12-31 12:00:37 doorwardd: clock checked against the time server
+2026-12-31 17:30:00 doorwardd: office hours ended: door 1 locked
+
+--- /var/log/doorward/events.log
+2026-12-30 08:07:42 panel-b: door 1 opened by card at reader 1
+2026-12-30 08:11:58 panel-b: door 1 opened by card at reader 1
+2026-12-30 08:16:20 panel-b: door 2 opened by card at reader 2
+2026-12-30 09:04:08 panel-b: door 3 opened by card at reader 3
+2026-12-30 10:17:53 panel-b: door 4 opened by card at reader 4
+2026-12-30 10:29:21 panel-b: door 3 opened by card at reader 3
+2026-12-30 10:53:01 panel-b: door 3 opened by card at reader 3
+2026-12-30 11:32:42 panel-b: door 2 opened by card at reader 2
+2026-12-30 12:45:01 panel-b: door 2 opened by card at reader 2
+2026-12-30 12:52:28 panel-b: door 4 opened by exit button
+2026-12-30 12:53:04 panel-b: door 4 held open 36 s, now closed
+2026-12-30 13:37:09 panel-b: door 3 opened by exit button
+2026-12-30 13:38:12 panel-b: door 3 held open 63 s, now closed
+2026-12-30 13:55:34 panel-b: door 4 opened by card at reader 4
+2026-12-30 14:34:11 panel-b: door 4 opened by exit button
+2026-12-30 15:13:38 panel-b: door 2 opened by card at reader 2
+2026-12-30 15:35:04 panel-b: door 3 opened by card at reader 3
+2026-12-30 16:04:38 panel-b: door 2 opened by card at reader 2
+2026-12-30 16:58:21 panel-b: door 3 opened by exit button
+2026-12-31 08:00:40 panel-b: door 2 opened by card at reader 2
+2026-12-31 08:01:49 panel-b: door 1 opened by card at reader 1
+2026-12-31 08:08:52 panel-b: door 1 opened by card at reader 1
+2026-12-31 08:15:00 panel-b: door 1 opened by card at reader 1
+2026-12-31 08:16:43 panel-b: door 1 opened by card at reader 1
+2026-12-31 08:53:36 panel-b: door 3 opened by card at reader 3
+2026-12-31 09:22:02 panel-b: door 4 opened by card at reader 4
+2026-12-31 10:18:54 panel-b: door 4 opened by card at reader 4
+2026-12-31 11:09:04 panel-b: door 2 opened by card at reader 2
+2026-12-31 11:18:40 panel-b: door 2 opened by card at reader 2
+2026-12-31 11:38:35 panel-b: door 3 opened by card at reader 3
+2026-12-31 12:06:21 panel-b: door 2 opened by exit button
+2026-12-31 12:09:50 panel-b: door 3 opened by card at reader 3
+2026-12-31 12:24:47 panel-b: door 3 opened by card at reader 3
+2026-12-31 14:20:58 panel-b: door 2 opened by card at reader 2
+2026-12-31 15:02:49 panel-b: door 4 opened by card at reader 4
+2026-12-31 15:10:04 panel-b: door 3 opened by card at reader 3
+2026-12-31 15:32:22 panel-b: door 4 opened by card at reader 4
+2026-12-31 16:03:52 panel-b: door 3 opened by exit button
+2026-12-31 16:04:34 panel-b: door 3 held open 42 s, now closed
+2026-12-31 17:22:54 panel-b: door 4 opened by card at reader 4
+
+--- ps
+1 0 root Dec24 /sbin/init
+2 0 root Dec24 [kthreadd]
+3 2 root Dec24 [rcu_gp]
+4 2 root Dec24 [kworker/0:1-events]
+212 1 root Dec24 /lib/systemd/systemd-journald
+252 1 systemd-timesync Dec24 /lib/systemd/systemd-timesyncd
+278 1 root Dec24 /usr/sbin/cron -f
+281 1 root Dec24 /usr/sbin/rsyslogd -n -iNONE
+303 1 root Dec24 /lib/systemd/systemd-logind
+309 1 messagebus Dec24 /usr/bin/dbus-daemon --system --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
+326 1 root Dec24 /sbin/agetty -o -p -- \u --noclear - linux
+731 1 root Dec24 /usr/sbin/sshd -D
+1672 1 doorward Dec24 /opt/doorward/bin/doorio --chip /dev/gpiochip0
+2092 1 doorward Dec24 /opt/doorward/bin/doorwardd --config /etc/doorward/doorward.conf
+2472 1 doorward Dec24 /opt/doorward/bin/readerbus --port /dev/ttyS1
+4992 731 root 10:17 sshd: jo [priv]
+4993 4992 jo 10:17 sshd: jo@pts/0
+4994 4993 jo 10:17 -bash
+
+--- sockets
+tcp 0.0.0.0:22 LISTEN sshd/731
+tcp 10.30.0.20:22 ESTABLISHED sshd/4993
+
+--- mounts
+/dev/sda1 / 50%
+tmpfs /run 1%
+tmpfs /dev/shm 0%

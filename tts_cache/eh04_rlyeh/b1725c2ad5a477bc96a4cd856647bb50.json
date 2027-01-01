@@ -1,0 +1,13 @@
+{
+  "key": "b1725c2ad5a477bc96a4cd856647bb50",
+  "npc": "karimi",
+  "text": "Ta for the lighthouse.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:37:13Z"
+}

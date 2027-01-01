@@ -24,6 +24,9 @@ const { evaluateMessage, dataOnlyReply } = await import(
 const { performSend, dataOnlyText } = await import(
     pathToFileURL(join(root, 'public/break_escape/js/minigames/mail-client/mail-bridge.js')));
 
+const { MailReaders } = await import(
+    pathToFileURL(join(root, 'public/break_escape/js/systems/mail-readers.js')));
+
 const scenario = JSON.parse(readFileSync(join(root, 'scenarios/test_phish_two_pages/scenario.json.erb'), 'utf8'));
 const social = scenario.social;
 const target = (id) => social.phishTargets.find((t) => t.id === id);
@@ -112,4 +115,30 @@ if (process.argv.includes('--write')) {
     for (const [name] of CASES) {
         test(`no onMiss, unchanged: ${name}`, () => assert.deepEqual(now[name], base[name]));
     }
+
+    // Mail readers: linking a person (inRoom) changes no job, and without the link the
+    // shared phone moment is never called.
+    for (const [name, tf, mf, prior] of CASES) {
+        test(`inRoom changes no job: ${name}`, () => {
+            const t = { ...tf(), inRoom: 'someone' };
+            for (const timing of ['onSend', 'withReply']) {
+                const key = timing === 'onSend' ? 'onSend' : 'withReply';
+                assert.deepEqual(JSON.parse(JSON.stringify(sendThrough(t, mf(), prior, timing))), base[name][key]);
+            }
+        });
+    }
+    test('no inRoom: the phone moment is never called', () => {
+        const calls = [];
+        const called = (what) => () => { calls.push(what); return { state: 'free' }; };
+        let clock = 0;
+        const readers = new MailReaders({
+            scheduler: { replyDelayMs: called('delay'), hastenReplies: called('hasten') },
+            phoneMoment: { stateOf: called('stateOf'), buzz: called('buzz'), start: called('start'), end: called('end') },
+            lookup: called('lookup'), now: () => clock
+        });
+        for (const [, tf] of CASES) readers.onSent({ target: tf(), msgId: 'm1' });
+        readers.onMailClosed();
+        for (let i = 0; i < 30; i++) { clock += 1000; readers.check(); }
+        assert.deepEqual(calls, []);
+    });
 }

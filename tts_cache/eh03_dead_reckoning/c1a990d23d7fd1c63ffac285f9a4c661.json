@@ -1,0 +1,13 @@
+{
+  "key": "c1a990d23d7fd1c63ffac285f9a4c661",
+  "npc": "conor_bow",
+  "text": "Nobody got a warning out on my radio. It'll remember that.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:51Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "cffd0e6b52d6fbf01232209228af713e",
+  "npc": "bell",
+  "text": "Yes? What is it?",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:28:21Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "2f302f67e681b04705271ecaa56ceafb",
+  "npc": "kit",
+  "text": "Not without the captain's say-so. Have a word with her first. She's in her cabin.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:53:50Z"
+}

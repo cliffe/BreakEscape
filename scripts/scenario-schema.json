@@ -92,6 +92,11 @@
       "default": false,
       "description": "Opt in to room preload: rooms the player has not entered are fetched read-only (GET room?preview=1) and built ahead of time, so NPCs that need them can act there whatever order the player walked in. Off by default; ?nopreload=1 forces it off and ?preload=1 forces it on (non-production proofs). Rooms are built asleep and wake when the player, a door or an NPC reaches them; the validator checks eventMappings of NPCs outside the start room against that (README_scenario_design.md, Room preload)."
     },
+    "outdoorLoadAhead": {
+      "type": "boolean",
+      "default": false,
+      "description": "Outdoor rooms load one open join further ahead of the player, capped at 6 unvisited rooms. Off by default."
+    },
     "runWhilePreviewed": {
       "type": "boolean",
       "default": false,
@@ -806,6 +811,10 @@
           "sprite": { "type": "string", "minLength": 1, "description": "Optional: a PNG name in public/break_escape/assets/objects/ (as an item's type), drawn as the row icon. The validator checks the file exists." },
           "offWhen": { "oneOf": [ { "type": "string", "minLength": 1 }, {"x-id-map": true,  "type": "object", "minProperties": 1 } ], "description": "The outage condition in the requireGlobal form, as on an object: while it holds the host is powered down. Read server-side." },
           "services": { "type": "array", "maxItems": 8, "items": { "$ref": "#/definitions/service" }, "description": "The services this host runs, shown after a host scan. At most 8; names unique on the host (the validator checks that)." },
+          "machineKind": {
+            "$ref": "#/definitions/machineKind",
+            "description": "What kind of machine a session on it finds (its files, processes and groups). Left out, the console guesses from the name and the scanned ports."
+          },
           "_comment": { "type": "string" }
         },
         "required": ["name", "network"]
@@ -2411,6 +2420,7 @@
     "phoneNPCs": {"type": "array", "items": {"$ref": "#/definitions/npc"}, "description": "Legacy and wrong: the validator reports an ERROR for it. Put phone NPCs in rooms[*].npcs with npcType phone."}
   },
   "definitions": {
+    "machineKind": { "type": "string", "enum": ["printer", "camera", "router", "door_controller", "database", "till", "web_server", "nas", "file_server", "office_pc"] },
     "wallTop": {
       "description": "Wall-top material (systems/wall-tops.js): a material id, or { material, tint }. Top level, or on a room (a room's value wins). tint is #rrggbb, multiplied over the material's palette. Only the room's own sheet (named like its type) is painted. A material the engine does not draw yet falls back to stone; the validator warns.",
       "oneOf": [
@@ -4137,6 +4147,8 @@
         "firstName": {"type": "string"},
         "role": {"type": "string"},
         "character": {"type": "string"},
+        "inRoom": {"type": "string", "description": "A person NPC in a room: they are seen reading what the player sends, and the reply comes when they finish, never later than emailReplyDelay (systems/mail-readers.js)"},
+        "readOn": {"type": "string", "enum": ["phone"], "description": "With inRoom: this person always reads on their phone, never at a desk computer"},
         "emailReplyDelay": {"type": "number", "minimum": 0},
         "serverJudge": {"type": "boolean", "description": "True: the server judges this target's sends (POST se/lure_send) and writes the landed global (BreakEscape::LureJudge; one narrow target shape). Absent: the browser judges"},
         "ticksOnSend": {"type": "boolean", "description": "True when the task this target feeds completes at Send, not when the reply arrives: the result panel then leaves out the 'This step ticks off when it arrives' sentence."},
@@ -4251,7 +4263,11 @@
         },
         "urgency": {
           "type": "object",
-          "properties": {"advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]}},
+          "properties": {
+            "advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]},
+            "rushed": {"type": "boolean", "description": "SE-C: a busy person. High urgency stands in for ONE missing distinctive detail in pretextRelevant (never all of them, never the sender or the page). Needs pretextRelevant required and primedFor.minDistinct 2 or more. Not with gates or serverJudge. Checked by validate_social/mail.rb."},
+            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."}
+          },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
@@ -9325,6 +9341,10 @@
           }
         },
         "headless": { "type": "boolean", "description": "Networks 3.4: a sign-in object with no screen or keyboard (a door controller, a file server in a rack), signed in to only over the network through a foothold. A click shows its observations only. Unrelated to headless NPC records and headless browser runs." },
+        "machineKind": {
+          "$ref": "#/definitions/machineKind",
+          "description": "On a sign-in PC (lockType login) only. What kind of machine a session on it finds (its files, processes and groups). Left out, the console guesses from the name and the scanned ports."
+        },
         "networkJack": { "type": "boolean", "description": "Networks 3.3: this room object is a jack; a rogue device planted in it gives a foothold on its network. Takes no triggerOnInteract, requiresItem, lock or lockType." },
         "jackConfirm": { "type": "string", "description": "Networks 3.3: the confirm text before a plant. Default: Plug <device name> into <jack name>?" },
         "plantedSprite": { "type": "string", "description": "Networks 3.3: the jack's texture while a device is in it." },

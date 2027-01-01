@@ -1,0 +1,13 @@
+{
+  "key": "11f1ee92ecc3cab36ea88cea83da2dd1",
+  "npc": "bell",
+  "text": "Oh dear, too late, I'm afraid. The muster's been called.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:30:45Z"
+}

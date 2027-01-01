@@ -1,0 +1,13 @@
+{
+  "key": "e2f6b4abe1922ec424bc89928842536b",
+  "npc": "brooks",
+  "text": "Seven people asked me for that login. I complained twice. Nobody listens to the engineer.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:24:45Z"
+}

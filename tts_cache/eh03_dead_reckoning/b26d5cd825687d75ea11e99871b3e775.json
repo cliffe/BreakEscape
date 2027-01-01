@@ -1,0 +1,13 @@
+{
+  "key": "b26d5cd825687d75ea11e99871b3e775",
+  "npc": "dev",
+  "text": "Of course, hold on to it if you'd rather.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:38:58Z"
+}

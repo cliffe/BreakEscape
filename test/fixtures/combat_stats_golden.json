@@ -1076,21 +1076,26 @@
     "beatrix_bow",
     "beatrix_bow_helped",
     "beatrix_bow_twist",
+    "beatrix_crew",
     "bridge_watch",
     "captain",
     "captain_bow",
     "conor_bow",
     "conor_bow_helped",
+    "conor_crew",
     "dev_bow",
     "dev_bow_helped",
+    "dev_crew",
     "engine_laptop",
     "handler",
     "handler_quay",
     "joan_bow",
     "joan_bow_helped",
+    "joan_crew",
     "kit",
     "luis_bow",
     "luis_bow_helped",
+    "luis_crew",
     "s_deep_1",
     "s_deep_2",
     "ship_watch"
@@ -8026,6 +8031,17 @@
     "victoria_sterling"
    ]
   },
+  "test_mail_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "dana",
+    "eli",
+    "fay",
+    "gus",
+    "hana"
+   ]
+  },
   "test_missing_knot": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8640,6 +8656,19 @@
     "dana"
    ]
   },
+  "test_ops_machines": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "door_user",
+    "nas_user",
+    "office_admin",
+    "office_user",
+    "till_admin",
+    "till_user",
+    "web_user"
+   ]
+  },
   "test_ops_mfa": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8684,6 +8713,13 @@
    "fightDifficulty": "story",
    "hostile": {},
    "defaultNpcs": []
+  },
+  "test_outdoor_load_ahead": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "quay_guide"
+   ]
   },
   "test_outdoor_open_rooms": {
    "fightDifficulty": "standard",
