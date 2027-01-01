@@ -272,7 +272,7 @@ test('ask-about: a tip with source ask_about granted by an ink tag passes; one g
 
 // ASK_ABOUT_PLAN 5: the real eh_lodge scenario prints no award-path error or warning for its ten lead tips.
 test('eh_lodge: the real validator run prints no DL18 or DL39 line for the lodge_lead_* facts', { skip }, () => {
-  const r = rubySync([join(root, 'scripts/validate_scenario.rb'), join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8', env });
+  const r = rubySync([join(root, 'scripts/validate_scenario.rb'), '--no-graph', join(root, 'scenarios/eh_lodge/scenario.json.erb')], { encoding: 'utf8', env });
   const out = `${r.stdout}\n${r.stderr}`;
   // errors are printed well above the tail of a long run and also set the exit status, so name them in both messages
   const errors = out.split('\n').filter((l) => l.includes('❌'));
