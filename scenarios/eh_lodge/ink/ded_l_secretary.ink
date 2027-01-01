@@ -51,7 +51,12 @@ VAR lodge_vestry_print = "" // Synced scenario global (c3r1 n4)
 VAR doom_threshold_stirs = false // Synced scenario global (c3r1 J1)
 VAR lodge_desk_code_given = false // Synced scenario global: set on the desk line when the key-safe code is given (m7)
 VAR lodge_reset_burned = false // Synced scenario global: set on the desk line when a password-reset call gets an answer wrong
+VAR siobhan_noticed_said = false // NPC-local, saved: her after-the-badge-copy line was said (once)
 
+// After her badge was copied: what she noticed, once, on a LATER talk (siobhan_clone_shown is true for the rest
+// of the chat the copy was made in). Takes the small-talk slot. Same words in every deal.
+=== function siobhan_noticed_due() ===
+~ return lodge_siobhan_clone_done and not siobhan_trick_done and not siobhan_clone_shown and not siobhan_noticed_said and not ded_l_secretary_cold and not siobhan_went_cold
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -165,9 +170,10 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen. She's usua
 -> topics
 
 = topics
-* {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Busy night for the office? #kind:ask] -> siobhan_talk_night
++ {siobhan_noticed_due()} [Getting through the minutes all right? #kind:ask] -> siobhan_noticed
+* {not siobhan_night_heard and not ded_l_secretary_cold and not siobhan_went_cold and not siobhan_noticed_due()} [Busy night for the office? #kind:ask] -> siobhan_talk_night
 + {lodge_door_log_tried and not lodge_door_log_done and lodge_card_copier_held and siobhan_night_heard and not lodge_siobhan_clone_done and not siobhan_clone_shown and not ded_l_secretary_cold and not siobhan_went_cold} [The office reader says my card isn't enrolled. Could I borrow yours for a second? #kind:trick] -> siobhan_trick
-* {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold} [Do people here reuse passwords? #kind:ask] -> siobhan_reuse
+* {not siobhan_reuse_heard and not ded_l_secretary_cold and not siobhan_went_cold and not siobhan_noticed_due()} [Do people here reuse passwords? #kind:ask] -> siobhan_reuse
 + [Can you reset someone's password? #kind:ask] -> siobhan_reset
 + [Where is the door controller? #kind:ask] -> siobhan_doorctl
 + [I'll let you get back to it. #kind:leave] -> siobhan_leave
@@ -180,6 +186,13 @@ Siobhan Doyle: Secretary's office. If you're after the loo, ask Gwen. She's usua
 Siobhan Doyle: One door system, and a volunteer who installed it himself.
 Siobhan Doyle: Gwen's doing the raffle, and the forum password hasn't changed since dial-up. It's a normal Members' Night.
 Siobhan Doyle: My badge stays on its lanyard all night. It's what opens the door log in the office.
+-> hub.topics
+
+// After the badge copy: what she noticed, nothing more. No influence, no grant, no global. Voiced: needs TTS.
+=== siobhan_noticed ===
+~ siobhan_noticed_said = true
+Siobhan Doyle: Getting there. I was reading on my break that door cards like mine can be copied in a second, just by holding something close to them.
+Siobhan Doyle: So mine's going in a shielded sleeve, and I'm done handing it across the desk for anyone's reader.
 -> hub.topics
 
 === siobhan_reuse ===
