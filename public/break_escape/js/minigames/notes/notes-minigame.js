@@ -1272,6 +1272,18 @@ export function addReadNoteToNotepad(scenarioData, noteContent, observationText 
         const parts = String(existing.text ?? '').split('\n\nObservation:');
         return { note: existing, observation: parts.length > 1 ? parts.slice(1).join('\n\nObservation:').trim() : null };
     }
+    // A saved chat that has grown: the same thread saved again rewrites its note, and the player's own
+    // observation stays. Another thread under the same name, or a cut one, starts differently: a new note.
+    const grows = scenarioData?.updatesNoteFrom;
+    const earlier = typeof grows === 'string' && grows
+        ? notes.findLast(note => note && note.title === title && String(note.text ?? '').startsWith(grows)) : null;
+    if (earlier) {
+        const [, ...kept] = String(earlier.text).split('\n\nObservation:');
+        const observation = kept.length ? kept.join('\n\nObservation:') : null;
+        earlier.text = noteContent + (observation === null ? '' : `\n\nObservation:${observation}`);
+        earlier.timestamp = new Date();
+        return { note: earlier, observation: observation === null ? null : observation.trim() };
+    }
     const text = noteContent + (observationText ? `\n\nObservation: ${observationText}` : '');
     const note = window.addNote(title, text, scenarioData?.important || false, scenarioData?.noticeStyle);
     if (note && scenarioData?.noObservations === true) note.noObservations = true;

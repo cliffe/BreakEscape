@@ -4203,6 +4203,7 @@ export class PhoneChatMinigame extends MinigameScene {
         const npcName = this._shownName(npc);
         let content = `CONVERSATION WITH ${npcName.toUpperCase()}\n`;
         content += `${'='.repeat(30)}\n\n`;
+        let opening = '';   // the heading and the first line: what makes a later save the same thread
         
         messages.forEach(original => {
             const message = { ...original, ...displayPhoneLine(original.type, original.text, npc) };
@@ -4214,7 +4215,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 content += `[${message.text}]\n\n`;
             } else if (message.type === 'choice') {
                 content += `> ${message.text}\n\n`;
-            }
+            } else return;
+            opening = opening || content;
         });
         
         content += `${'='.repeat(30)}${this.noteFooter()}`;
@@ -4233,7 +4235,8 @@ export class PhoneChatMinigame extends MinigameScene {
                 type: 'note',
                 name: `Chat: ${npcName}`,
                 text: content,
-                observations: `Conversation history with ${npcName}.`
+                observations: `Conversation history with ${npcName}.`,
+                updatesNoteFrom: opening
             }
         };
         

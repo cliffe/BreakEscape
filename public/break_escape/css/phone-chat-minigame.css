@@ -2906,8 +2906,12 @@
 /* Topic clues (plan B 5.3): a greyed reply keeps its label and its click (aria-disabled), with its reason
    on the button (VT323, smaller than the label; it wraps, never clipped); a hidden one stays in the DOM so the number labels keep their place. */
 .choice-button[data-greyed="true"] { opacity: 0.6; filter: grayscale(1); cursor: help; }
-.choice-button[data-reason] { opacity: 0.6; filter: grayscale(1); }
-.choice-button[data-reason]::after { content: attr(data-reason); display: block; font-family: 'VT323', monospace; font-size: 16px; line-height: 16px; }
+/* With a reason the fade is on the label's colour, not the whole button, so the reason reads at full strength */
+.choice-button[data-reason] { --greyed-ink: #000; opacity: 1; filter: grayscale(1); color: color-mix(in srgb, var(--greyed-ink) 60%, transparent); border-color: color-mix(in srgb, var(--greyed-ink) 60%, transparent); }
+.phone-social-theme .choice-button[data-reason] { --greyed-ink: var(--dm-ink); }
+.phone-terminal-theme .choice-button[data-reason] { --greyed-ink: #00ff41; border-color: rgba(0, 255, 65, 0.15); }
+.choice-button[data-reason] .choice-kind-slot { opacity: 0.6; }
+.choice-button[data-reason]::after { content: attr(data-reason); display: block; color: var(--greyed-ink); opacity: 1; font-family: 'VT323', monospace; font-size: 18px; line-height: 18px; }
 /* a kind row is a flex row: the reason takes a row of its own under the icon and label */
 .choice-button.choice-kind-row[data-reason] { flex-wrap: wrap; row-gap: 2px; }
 .choice-button.choice-kind-row[data-reason]::after { content: attr(data-reason); flex: 1 0 100%; }

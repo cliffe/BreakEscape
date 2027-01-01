@@ -1101,6 +1101,13 @@ export class MailClientMinigame extends SocialOverlayScene {
             this._syncCap();
         }
         try { this.params.onSend?.(message, composer, this, sendInfo); } catch (err) { console.error('mail onSend hook failed:', err); }
+        // Nobody judges or answers this one: close and say it went, or it looks as if Send did nothing
+        if (sendInfo && !sendInfo.target && this.composeOpen) {
+            this._clearDraft();
+            this.closeCompose(false);
+            this.notice = plainLabels(this.config).sentNote;
+            this._refresh();
+        }
     }
 
     // ── server-judged lure (lure judge port, LJ-C) ─────────────────────────────

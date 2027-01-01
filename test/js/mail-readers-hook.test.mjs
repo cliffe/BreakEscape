@@ -147,6 +147,21 @@ test('a throwing mailReaders does not stop the send', () => {
     } finally { delete window.mailReaders; }
 });
 
+test('a send to a contact nobody judges closes the composer and says it went; a judged one is as before', () => {
+    clock = 0;
+    const { scene, scheduler } = openClient();
+    scene.openCompose();
+    assert.equal(scene.composeOpen, true);
+    scene._handleComposeSend(message({ targetId: null, to: 'nobody@ledgerwell.example' }));
+    assert.equal(scheduler.state.mailboxes.guest.messages.filter(m => m.folder === 'sent').length, 1);
+    assert.equal(scene.composeOpen, false);
+    assert.equal(scene.noticeEl.textContent, 'Message sent.');
+    scene.openCompose();
+    scene._handleComposeSend(message());
+    assert.equal(scene.composeOpen, true, 'the checklist sits on the open composer');
+    scene.cleanup();
+});
+
 // ── the same read for every result ──────────────────────────────────────────
 
 const OUTCOMES = {
