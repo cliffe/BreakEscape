@@ -147,15 +147,28 @@ module BreakEscape
 
     test "Conor holds his toolbox key and Kit the spares note, ungated, for the Con Artist's ask" do
       CON_GIFTS.each do |giver, (id, type)|
-        found = placed.select { |item, _| item['id'] == id }
-        assert_includes found.map(&:last), giver, id
         # The toolbox key also hangs on the hook board, with the same id (any role can take that copy).
-        found.reject { |_, holder| holder == 'hook_board' }.each do |item, holder|
-          assert_match(/\A#{giver}(_bow(_helped)?)?\z/, holder, id)
+        found = placed.select { |item, _| item['id'] == id }.reject { |_, holder| holder == 'hook_board' }
+        # Conor also has three stand-ins on the foredeck (at the bow, helped innocent by the door, other innocent by the
+        # door). They share his ink, so they carry what he carries. Nobody else may hold either gift.
+        figures = giver == 'conor' ? %w[conor_bow conor_bow_helped conor_crew] : []
+        assert_equal [giver, *figures].sort, found.map(&:last).sort, id
+        found.each do |item, _|
           assert_equal type, item['type'], id
           assert_nil item['giveRequires'], id
         end
+        # A stand-in is no second source: it cannot be knocked out, and only shows on the foredeck, which opens after the
+        # finale, when the ask below is gone.
+        figures.each do |figure_id|
+          figure = data.dig('rooms', 'foredeck', 'npcs').find { |n| n['id'] == figure_id } || flunk("no figure #{figure_id}")
+          assert_equal true, figure['nonCombatant'], figure_id
+          assert_equal true, figure.dig('behavior', 'initiallyHidden'), figure_id
+          shows = figure['eventMappings'].select { |m| m['setVisible'] }
+          assert_equal %w[room_entered:foredeck], shows.map { |m| m['eventPattern'] }.uniq, figure_id
+        end
       end
+      assert_equal({ 'name' => 'pq_finale', 'equals' => true },
+                   data.dig('rooms', 'foredeck', 'npcUnlockRequires', 'serverGlobal'))
       assert_equal 'conor_toolbox_key', object('conor_toolbox_key')['opens_lock']
       # Compared without printing: pins and codes are secrets.
       assert(object('conor_toolbox_key')['keyPins'] == object('conor_toolbox')['keyPins'], 'the key does not fit the toolbox')
@@ -167,6 +180,7 @@ module BreakEscape
         assert_ink(/^VAR s_role_con_artist = false$/, src)
         assert_ink(/^\* \{s_role_con_artist and [^}]*not pq_finale[^}]*\} \[Captain Owusu [^\]]+#kind:trick\]\n(?:[ \t]+[^\n]*\n)*?[ \t]+#give_item:\w+:#{give}$/,
                    src)
+        assert_equal 1, src.scan(/#give_item:\w+:#{give}\b/).size, "#{file} gives #{give} in more than the gated ask"
       end
       assert_ink(/^\* \{s_role_con_artist and[^}]*not conor_fought\(\)/, ink('s_conor'))
     end
@@ -323,7 +337,10 @@ module BreakEscape
       assert_equal 'globalVars.s_mess_pc_log_taken === true', again['condition']
       assert_ink(/\{s_mess_pc_bugged and not s_mess_pc_captured and not beatrix_done\(\) and not beatrix_fought\(\)\} \[[^\]]+\] -> check_posts/,
                  ink('s_beatrix'))
-      assert_ink(/=== check_posts ===\n~ s_mess_pc_captured = true/, ink('s_beatrix'))
+      # The keylogger can be taken back off the lead, so the login is caught only while it is still on it.
+      assert_equal({ 'clearGlobal' => 's_mess_pc_bugged' }, spot['takeBack'])
+      assert_ink(/=== check_posts ===\n\{ s_mess_pc_bugged:\n[ \t]+~ s_mess_pc_captured = true\n\}\nBeatrix Lund: /, ink('s_beatrix'))
+      assert_equal 1, ink('s_beatrix').scan('~ s_mess_pc_captured = true').size, 'the capture is set somewhere else too'
       placed.each do |item, _|
         next unless Array(item['requiresItem']).include?('keylogger')
 
@@ -343,7 +360,12 @@ module BreakEscape
       assert_includes close['condition'], 's_call_answered'
       assert_equal [{ 'type' => 'set_global', 'key' => 's_fight_hold', 'value' => false }], close['actions']
       # The foredeck call's reload rings (CS19A) are game_loaded rows too; they open a call and never touch the hold.
-      loads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && !m.key?('conversationMode') }
+      reloads = handler_maps.select { |m| m['eventPattern'] == 'game_loaded' && !m.key?('conversationMode') }
+      loads, others = reloads.partition { |m| m['setGlobal']&.key?('s_fight_hold') }
+      # The only other reload rows restart the rogue AP's two timed Log lines (Conor, Dev) and settle the foredeck lights
+      # after a reload part-way through. None of them may reach the hold by any key.
+      assert_equal [%w[s_ap_conor_left], %w[s_ap_miss_dev], %w[s_fore_dark]], others.map { |m| m['setGlobal'].to_h.keys }
+      others.each { |m| assert_not m.to_json.include?('s_fight_hold'), m['setGlobal'].to_h.keys.join(' ') }
       assert_equal 2, loads.size
       assert_equal [%w[s_call_answered], %w[s_briefing_done]],
                    loads.map { |m| m['condition'].scan(/s_call_answered|s_briefing_done/) }
