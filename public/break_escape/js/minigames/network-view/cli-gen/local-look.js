@@ -9,9 +9,27 @@
 export const VIAS = Object.freeze(['sudo', 'cron', 'perms', 'config']);
 export const LOOK_NOTE = '(Something here looks out of place. It is on the list for this machine now.)';
 
-const SHAPES = Object.freeze({ sudo: ['sudo_rule'], cron: ['root_job'], perms: ['service_perms', 'root_job'], config: ['settings'] });
+export const SHAPES = Object.freeze({ sudo: ['sudo_rule'], cron: ['root_job'], perms: ['service_perms', 'root_job'], config: ['settings'] });
 const MAX_LINES = 8;
 const MAX_TEXT = 200;
+
+// What the Console says when a look finds nothing of its kind wrong: why that thing is fine
+export const LOOK_FINE = Object.freeze({
+    sudo: '(This account has no admin rules, which is how it should be.)',
+    cron: '(The timed jobs are set up properly: only admin can change the scripts they run.)',
+    perms: '(These are set up properly: only admin can change the programs that run as admin.)',
+    config: '(This settings file is set up properly: there is no password in it.)'
+});
+
+/**
+ * The LOOK_FINE lines for one answered look: `vias` the kinds it asked for, `doneBefore` those already looked at on
+ * this PC, `looks` the session's `look` (its planted mistakes). Admin rules are a Linux look.
+ */
+export function fineLines(system, vias, doneBefore, looks) {
+    const planted = cleanLooks(looks).map(l => l.shape);
+    return VIAS.filter(v => vias.includes(v) && !doneBefore.includes(v) && !(v === 'sudo' && system === 'windows')
+        && !SHAPES[v].some(shape => planted.includes(shape))).map(v => LOOK_FINE[v]);
+}
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 /** One line of plain text: no control, bidi or zero-width characters. */

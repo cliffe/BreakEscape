@@ -230,7 +230,7 @@ export function performLocal(offer, echo, ctx) {
 }
 
 /**
- * Post a look: `{ ok, added, keyringChanged? }`, `added` when it put a finding on the list that was not there,
+ * Post a look: `{ ok, added, before?, keyringChanged? }`, `before` the vias already looked at when it answered, `added` when it put a finding on the list that was not there,
  * `gone` on a 404. Any other failed post changes nothing, so the next look sends it again.
  */
 export async function postLook(row, via) {
@@ -246,10 +246,11 @@ export async function postLook(row, via) {
     const known = new Set(localFindingsOf(row).map(f => f.id));
     const added = list(body.findings).some(f => typeof f?.id === 'string' && !known.has(f.id));
     const looked = list(body.looked).length ? body.looked : via;
+    const before = lookedOf(row);
     learn(row.id, { findings: body.findings, looked });
     // The map reads the looks done from pcSessions
     window.pcSessions?.noteLooked?.(row.id, looked);
     const keyringChanged = body.keyringChanged === true;
     if (keyringChanged) refreshKeyring();
-    return { ok: true, added, keyringChanged };
+    return { ok: true, added, before, keyringChanged };
 }

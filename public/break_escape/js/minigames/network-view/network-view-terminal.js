@@ -58,7 +58,7 @@ import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
 import { fetchDesktopAnswer, noteDesktopRefused } from '../../utils/desktop-answer.js';
 import { readInShell, warningUnanswered } from '../../utils/container-read.js';
 import { lookOn, withLocal, addLocalOffers, isLocalOffer, performLocal, postLook, lookOf, lookedOf, localLinesOf, loadRecords, NO_SESSION_TEXT, watchSessionEnd } from './local-console.js';
-import { LOOK_NOTE } from './cli-gen/local-look.js';
+import { LOOK_NOTE, fineLines } from './cli-gen/local-look.js';
 
 export const HISTORY_MAX = 50;
 export const BACK_LABEL = 'Back to all commands';
@@ -1851,6 +1851,8 @@ export class TerminalRenderer {
         delete sh.rec.lookSkip;
         const lookNote = sh.rec.lookNote === true;
         delete sh.rec.lookNote;
+        const lookFine = sh.rec.lookFine || [];
+        delete sh.rec.lookFine;
         sh.rec.state = keepMasked(out.state);
         // An error line that quotes a hidden password back shows it masked (an answer to a question has none)
         if (!secret && Array.isArray(out.lines) && maskLine(text) !== text) {
@@ -1861,6 +1863,7 @@ export class TerminalRenderer {
         // The session stays open after `exit`: never the framework's "closed" line; our note says so once
         this._putLines(exit ? (out.lines || []).filter(l => !(Array.isArray(l) && CLOSED_LINE.test(l.map(x => x?.text ?? '').join('')))) : this._deskNoteOnce(this._pivotNoteOnce(out.lines)));
         if (Array.isArray(out.reads)) this._applyDeskReads(sh, out.reads);
+        this._putLines(lookFine.map(l => [span(l, 'note')]));
         if (lookNote) this._putLines([[span(LOOK_NOTE, 'note')]]);
         if (exit && !EXIT_NOTED.has(this._logKey ?? '')) {
             EXIT_NOTED.add(this._logKey ?? '');
@@ -2023,6 +2026,7 @@ export class TerminalRenderer {
             // job file printed without its look would be read uncounted: either way the line fails
             if (!answer.ok && (request.via.includes('config') || request.via.includes('cron'))) return false;
             if (answer.added) sh.rec.lookNote = true;
+            if (answer.ok) sh.rec.lookFine = [...(sh.rec.lookFine || []), ...fineLines(sh.rec.system, request.via, answer.before, lookOf(sh.row))];
             if (!answer.ok) sh.rec.lookSkip = request.via;
             return true;
         }

@@ -23,7 +23,7 @@ process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
 for (const rel of ['utils/escape-html.js', 'utils/compromise-bolt.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'minigames/network-view/attack-order.js',
     'minigames/network-view/view-texts.js', 'minigames/network-view/view-controls.js',
-    'minigames/network-view/network-view-panels.js']) {
+    'minigames/network-view/network-view-panels.js', 'minigames/network-view/cli-gen/local-look.js']) {
     mkdirSync(dirname(join(tmp, rel)), { recursive: true });
     writeFileSync(join(tmp, rel), readFileSync(join(js, rel), 'utf8'));
 }
@@ -39,7 +39,8 @@ const ALLOWED = Object.freeze({
     'view-controls.js': ['./ops-model.js', './view-texts.js'],
     'network-view-panels.js': [
         '../../utils/escape-html.js', '../../utils/compromise-bolt.js',
-        './ops-model.js', './view-texts.js', './view-controls.js', './attack-fit.js', './attack-words.js'
+        './ops-model.js', './view-texts.js', './view-controls.js', './attack-fit.js', './attack-words.js',
+        './cli-gen/local-look.js'
     ]
 });
 
