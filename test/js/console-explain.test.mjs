@@ -227,7 +227,7 @@ const SKIP = {
 "Name"
 `),
     ambiguous: lines(String.raw`
-"Possible weakness"
+"Possible vulnerability"
 "<path>>"
 "<n>  <line>"
 `),
@@ -548,14 +548,14 @@ const SAMPLES = {
         [`fail-${code}`, v => [tool('[-]', ` Exploit aborted due to failure: ${code}: ${v.addr}:${v.port} - ${v.name} is not affected.`)]])),
     'aux-done': () => [tool('[*]', ' Auxiliary module execution completed')],
     'check-vulnerable': v => [tool('[+]', ` ${v.addr}:${v.port} - The target is vulnerable.`)],
-    'check-not': v => [tool('[-]', ` ${v.addr}:${v.port} - The target is not exploitable. ${v.name} has been patched.`)],
+    'check-not': v => [tool('[-]', ` ${v.addr}:${v.port} - The target is not exploitable. ${v.name} has been patched.`), tool('[*]', ' The target is not exploitable. That vulnerability has been fixed.')],
     rhosts: v => [plain(`  RHOSTS  ${v.addr}       yes       The target host(s), see the module guide`), plain('  RHOSTS                    yes       The target host(s), see the module guide')],
     'options-head': () => [plain('  Name    Current Setting  Required  Description')],
     'search-head': () => [plain('   #  Name             Disclosure Date  Rank    Check  Description')],
     'sessions-head': () => [plain('   Id  Name  Type           Information                   Connection')],
     'mark-info': v => [tool('[*]', ` ${v.addr}:${v.port} - Running ${v.name}`)],
     'mark-good': v => [tool('[+]', ` ${v.addr}:${v.port} - f1 is real.`)],
-    'mark-bad': v => [tool('[-]', ` ${v.addr}:${v.port} - Connection timed out`), tool('[-]', ' Exploit failed: target does not have this weakness.')],
+    'mark-bad': v => [tool('[-]', ` ${v.addr}:${v.port} - Connection timed out`), tool('[-]', ' Exploit failed: wrong variant.')],
     'prompt-user': v => [typed(`${v.user}@${v.host}:~$`, `cat ${v.name}`), typed(`${v.user}@${v.host}:/srv/otter$`)],
     'prompt-root': v => [typed(`root@${v.host}:~#`, `cat ${v.name}`)],
     background: v => [typed(`Background session ${v.n}? [y/N]`, 'y')],
@@ -942,7 +942,7 @@ test('drawer: one hint per game at the end of the log, until a note is opened', 
     const before = JSON.stringify(lines);
     const s = setup(lines);
     assert.equal(hintsIn(s.box).length, 1);
-    assert.equal(hintsIn(s.box)[0].textContent, 'Lines marked ? have an explanation. Tap one to read it.');
+    assert.equal(hintsIn(s.box)[0].textContent, 'Lines marked ? have an explanation. Tap or click one to read it.');
     assert.equal(s.box.lastElementChild, hintsIn(s.box)[0]);
     assert.equal(s.view.drawn().length, 2);
     assert.equal(JSON.stringify(lines), before);
@@ -1181,8 +1181,16 @@ test('drawer: toNewest chooses again in a shorter log, never while the player ha
         s.view.toNewest();
         assert.equal(s.box.scrollTop, 0);
         assert.equal(MARKED(s), 2, 'scrolled up: left alone');
-        s.view.draw([...lines, UP()]);
+        const more = [...lines, UP()];
+        s.view.draw(more);
         assert.equal(MARKED(s), 2, 'nor by new lines');
+        // A new answer while scrolled up, then back at the end: the "?" moves to it
+        s.view.draw([...more, [{ text: '$ ', cls: 'prompt' }], OPEN(), NONE()]);
+        assert.equal(MARKED(s), 2);
+        g.size.h = 200;
+        s.box.scrollTop = 999;
+        s.box.dispatchEvent(new window.Event('scroll'));
+        assert.equal(MARKED(s), 6, 'back at the end');
     } finally { g.restore(); }
     s.view.destroy();
 });
@@ -1272,12 +1280,27 @@ test('drawer: the hint stays in view as the last line when the box shrinks', inG
     });
 })));
 
+test('drawer: a slow double click takes back the note its first click opened', async () => {
+    const s = setup([OPEN()]);
+    const [row] = s.rows();
+    const wait = () => new Promise(done => setTimeout(done, lineLog.CLICK_DELAY + 60));
+    press(s, row, 'mouse');
+    s.mouse(row, 'click', { detail: 1 });
+    await wait();
+    assert.equal(s.view.openNote(), sentence(OPEN()));
+    press(s, row, 'mouse');
+    s.mouse(row, 'click', { detail: 2 });
+    assert.equal(s.view.openNote(), null);
+    s.view.destroy();
+});
+
 test('drawer: the hint is the last thing in the log, beside the prompt', inGame('hint-end', () => {
     const lines = [OPEN(), UP(), NONE()];
     const s = setup(lines);
     assert.equal(s.box.lastElementChild.className, lineLog.HINT_CLASS);
     s.view.draw([...lines, NONE(), MAC()]);
     assert.equal(hintsIn(s.box).length, 1);
+    assert.equal(hintsIn(s.box)[0].getAttribute('aria-hidden'), 'true', 'not read out after every answer');
     assert.equal(s.box.lastElementChild.className, lineLog.HINT_CLASS);
     assert.equal(s.box.children.length, 6);
     s.view.destroy();

@@ -37,6 +37,9 @@ for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cu
     'minigames/network-view/terminal-addresses.js',
     'minigames/network-view/explain-hint.js',
     'minigames/network-view/terminal-clock.js',
+    'minigames/network-view/cli-gen/reveal.js',
+    'minigames/network-view/cli-gen/range-scan.js',
+    'minigames/network-view/cli-gen/run-lands.js',
     'minigames/network-view/cli-gen/clean-text.js',
     'minigames/network-view/cli-gen/explain.js',
     'minigames/network-view/terminal-log-panel.js',
@@ -1684,7 +1687,7 @@ async function openCli() {
     await settle();
 }
 
-test('console: a Run that opens a session stays at the prompt; sessions -i <n>, typed before the refetch lands, opens it once', async () => {
+test('console: a Run that opens a session lands in it; desktop, typed before the refetch lands, opens it once', async () => {
     {
         setup(ENTRY({}, { id: 'desk_pc', kind: 'pc', host: 'LAB-01', name: 'Desk PC', sprite: undefined }));
         const desk = { ...PC, scanned: true, services: [SVC], findings: [mkFinding({ hostId: 'desk_pc', id: 'desk_pc.web.factory_login' })] };
@@ -1714,21 +1717,21 @@ test('console: a Run that opens a session stays at the prompt; sessions -i <n>, 
         await type('run');
         assert.equal(calls.filter(c => c[0] === 'technique').length, 1, 'the Run was sent');
         assert.deepEqual(opened, [], 'a win opens no desktop by itself');
-        assert.match(logText(), /Type sessions -i 1 to use it\./);
+        assert.match(logText(), /You now hold a session on LAB-01/);
+        assert.doesNotMatch(logText(), /Type sessions -i 1 to use it/, 'the console enters it by itself');
         assert.equal(document.activeElement, input, 'the prompt keeps the focus');
-        await type('sessions -i 1');
         await type('desktop');
         assert.deepEqual(opened, [], 'waits for the refetch');
         assert.doesNotMatch(logText(), /No session/);
         held = false;
         gate.resolve();
         await settle(12);
-        assert.deepEqual(opened, [['desk_pc', 'jack_a']], 'sessions -i 1 opens that host once');
+        assert.deepEqual(opened, [['desk_pc', 'jack_a']], 'desktop, typed ahead, runs in the session and opens that host once');
         assert.doesNotMatch(logText(), /No session/);
     }
 });
 
-test('console: a repeat session grant (already: true) also stays at the prompt and names the session number', async () => {
+test('console: a repeat session grant (already: true) also lands in the session', async () => {
     {
         setup(ENTRY({}, { id: 'desk_pc', kind: 'pc', host: 'LAB-01', name: 'Desk PC', sprite: undefined }));
         const session = { npcId: 'sam', username: 'sam', displayName: 'Sam', via: 'technique', remote: true, footholdId: 'jack_a', host: 'desk_pc' };
@@ -1751,8 +1754,7 @@ test('console: a repeat session grant (already: true) also stays at the prompt a
         await type('run');
         await settle(12);
         assert.deepEqual(opened, []);
-        assert.match(view().renderer.testState().log.join('\n'), /Type sessions -i 1 to use it\./);
-        await type('sessions -i 1');
+        assert.equal(view().renderer.testState().shell, 1);
         await type('desktop');
         await settle(12);
         assert.deepEqual(opened, [['desk_pc', 'jack_a']]);
