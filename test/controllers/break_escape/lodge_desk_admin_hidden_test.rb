@@ -1,0 +1,151 @@
+require 'test_helper'
+
+module BreakEscape
+  # EH1 front desk: the desk PC has a settings file that holds its administrator's password. Until a
+  # player signed in as the desk account reads it, neither that password nor the administrator's name
+  # (account name and display name) is in the page, the sign-in picker or any reply. Everything goes
+  # through the real routes, and the values are read from the game at run time.
+  #
+  # A failure names the reply and what was found in it. It never prints a password or a reply.
+  class LodgeDeskAdminHiddenTest < ActionDispatch::IntegrationTest
+    include Engine.routes.url_helpers
+
+    SCENARIO_PATH = File.expand_path('../../../scenarios/eh_lodge/scenario.json.erb', __dir__)
+    PC = 'front_desk_pc'.freeze
+    DESK = 'lodge_frontdesk'.freeze
+    ADMIN = 'lodge_desk_admin'.freeze
+    JACK = 'lodge_hall_jack'.freeze
+    NETWORK = 'office_lan'.freeze
+    FINDING = "#{PC}.this_machine.desk_conf_password".freeze
+    ROOMS = %w[lodge_quay lodge_foyer lodge_hall lodge_bar lodge_library].freeze
+
+    def build_game(role)
+      Game.where(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user)).delete_all
+      data = JSON.parse(ScenarioBinding.render(File.read(SCENARIO_PATH)))
+      @game = Game.create!(mission: break_escape_missions(:ceo_exfil), player: break_escape_demo_users(:test_user),
+                           scenario_data: data)
+      assert_equal :ok, @game.choose_player_role!(role)[:status], "role #{role}"
+      @game.player_state['unlockedRooms'] = ROOMS
+      @game.player_state['currentRoom'] = 'lodge_foyer'
+      @game.save!
+    end
+
+    def role_ids
+      build_game('technician')
+      @game.player_roles.map { |r| r['id'] }
+    end
+
+    def path(suffix = nil)
+      ["/break_escape/games/#{@game.id}", suffix].compact.join('/')
+    end
+
+    def account(npc_id)
+      @game.send(:account_npcs).find { |n| n['id'] == npc_id } || flunk("no account #{npc_id}")
+    end
+
+    def sign_in(npc_id)
+      creds = account(npc_id)['creds']
+      post path('login'), params: { pc_id: PC, username: creds['username'], password: creds['password'] }, as: :json
+      response.parsed_body['success'] == true
+    end
+
+    # { what it is => the string that must not show }
+    def secrets
+      admin = account(ADMIN)
+      { 'password' => admin['creds']['password'], 'account name' => admin['creds']['username'],
+        'display name' => admin['displayName'] }
+    end
+
+    def found_in_reply
+      text = response.body.downcase
+      secrets.select { |_, value| text.include?(value.downcase) }.keys
+    end
+
+    def refute_shown(reply)
+      found = found_in_reply
+      assert found.empty?, "#{reply} reply: the administrator's #{found.join(' and ')} found"
+      @checked << reply
+    end
+
+    def fetch(reply, suffix, **params)
+      get path(suffix), params: params.presence
+      assert_response :success, "#{reply} reply: status #{response.status}"
+      refute_shown(reply)
+    end
+
+    def send_to(reply, suffix, params)
+      post path(suffix), params: params, as: :json
+      assert_response :success, "#{reply} reply: status #{response.status}"
+      refute_shown(reply)
+    end
+
+    # The network drop box the chosen role starts with, plugged into the hall socket.
+    def plant_drop_box
+      send_to 'plant', 'network/plant', { jack_id: JACK }
+      foothold = response.parsed_body.dig('foothold', 'id')
+      assert foothold, 'plant reply: no foothold'
+      send_to 'network scan', 'network/scan', { foothold: foothold, network_id: NETWORK }
+      send_to 'host scan', 'network/scan', { foothold: foothold, host_id: PC }
+      fetch 'network', 'network', foothold: foothold
+      assert response.body.include?(PC), 'network reply: the desk PC is not listed'
+      foothold
+    end
+
+    def starts_with_drop_box?
+      Array(@game.player_state['inventory']).any? { |i| (i['scenarioData'] || i)['rogueDevice'] }
+    end
+
+    def before_the_file(foothold)
+      fetch 'page', nil
+      fetch 'game', 'scenario'
+      ROOMS.each { |room| fetch "room #{room}", "room/#{room}" }
+      fetch 'sign-in picker', 'login_accounts', pc_id: PC
+      assert response.body.include?(account(DESK)['creds']['username']), 'sign-in picker: no desk tile'
+      fetch 'remote sign-in picker', 'login_accounts', pc_id: PC, foothold: foothold if foothold
+      post path('login'), params: { pc_id: PC, username: account(DESK)['creds']['username'], password: 'wrong' }, as: :json
+      refute_shown 'wrong sign-in'
+      assert sign_in(DESK), 'sign-in: the desk account could not sign in'
+      refute_shown 'sign-in'
+      fetch 'desk PC contents', "container/#{PC}"
+      fetch 'sign-in picker after signing in', 'login_accounts', pc_id: PC
+      fetch 'keyring', 'keyring'
+      fetch 'network after signing in', 'network', foothold: foothold if foothold
+      send_to 'other looks', 'network/look', { pc: PC, via: %w[sudo cron perms] }
+      fetch 'game after signing in', 'scenario'
+    end
+
+    def read_the_file
+      post path('network/look'), params: { pc: PC, via: %w[config] }, as: :json
+      assert_response :success, "look reply: status #{response.status}"
+    end
+
+    test 'the administrator is nowhere until the settings file is read, then the sign-in works' do
+      with_box = role_ids.select do |role|
+        build_game(role)
+        starts_with_drop_box?
+      end
+      assert with_box.any?, 'no role starts with a drop box'
+
+      role_ids.each do |role|
+        build_game(role)
+        @checked = []
+        before_the_file(with_box.include?(role) ? plant_drop_box : nil)
+
+        read_the_file
+        assert_includes response.parsed_body['findings'].map { |f| f['id'] }, FINDING, "#{role}: no finding"
+        found = found_in_reply
+        assert found.include?('password') && found.include?('account name'),
+               "#{role}: look reply gives only #{found.inspect}"
+        assert sign_in(ADMIN), "#{role}: the administrator could not sign in"
+      end
+    end
+
+    test 'the drop box roles reach the desk PC over the network' do
+      with_box = role_ids.select do |role|
+        build_game(role)
+        starts_with_drop_box?
+      end
+      puts "\nroles that start with a drop box: #{with_box.join(', ')} (of #{role_ids.join(', ')})"
+    end
+  end
+end

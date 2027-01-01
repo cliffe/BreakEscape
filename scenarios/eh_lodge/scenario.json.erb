@@ -1843,7 +1843,20 @@
             {
               "name": "this_machine",
               "local": true,
-              "weaknesses": []
+              "weaknesses": [
+                {
+                  "id": "desk_conf_password",
+                  "class": "misconfig",
+                  "severity": "high",
+                  "foundBy": "config",
+                  "look": {
+                    "file": "C:\\ProgramData\\DeskLink\\desklink.ini",
+                    "lines": ["[Sync]", "server = ATHENAEUM-DESK", "admin_user = deskadmin", "admin_password = Vq7-hR3m-Tz9k-Wd2p"]
+                  },
+                  "summary": "The administrator's password is written in a settings file the desk account can read. Fix: take it out of the file, let only administrators read the file, and change the password.",
+                  "grants": { "credential": "lodge_desk_admin_password" }
+                }
+              ]
             }
           ],
           "position": {
@@ -9477,6 +9490,12 @@ CREDITS
       "label": "Stored record: till admin",
       "proof": { "held": "lodge_till_slip" },
       "crack": { "password": "common", "difficulty": "easy" }
+    },
+    "lodge_desk_admin_password": {
+      "kind": "password",
+      "account": "lodge_desk_admin",
+      "foundIn": "Front-desk PC settings file",
+      "proof": { "technique_card": "front_desk_pc.this_machine.desk_conf_password" }
     }
   },
   "policies": {
