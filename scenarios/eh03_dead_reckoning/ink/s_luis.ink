@@ -37,7 +37,7 @@ VAR luis_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR luis_lost_seen = false
-// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just after the give.
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR luis_reward_told = false
 VAR luis_gift_taken = false
 
@@ -331,14 +331,15 @@ Luis Ferreira: You found it? #quest:luis
 }
 -> hub.topics
 
-// The reward, once: taken is set on the line after the give, never before. Tokens or cake by s_favour_mythos.
+// The reward, once: taken is set directly before the give line, so the mark and the line run in one step and a chat
+// closed on the line can't give twice. Tokens or cake by s_favour_mythos.
 === luis_gift ===
+~ luis_gift_taken = true
 { s_favour_mythos:
     Luis Ferreira: There you go, 1,400 Mythos tokens. You've earned it. #give_item:notes:gift_mythos_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 - else:
     Luis Ferreira: There you go, as promised. You've earned it. #give_item:cake1:gift_cake_luis #unlock_task:s_favour_luis #complete_task:s_favour_luis
 }
-~ luis_gift_taken = true
 ->->
 
 === after_beaten ===

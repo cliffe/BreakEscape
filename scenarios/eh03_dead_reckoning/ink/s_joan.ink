@@ -32,7 +32,7 @@ VAR joan_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR joan_lost_seen = false
-// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just after the give.
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR joan_reward_told = false
 VAR joan_gift_taken = false
 
@@ -310,15 +310,15 @@ Joan Kettering: Let's have a look. #quest:joan
 }
 -> hub.topics
 
-// The thank-you, once: taken is set on the line after the give, never before. The Hacker starts with keyloggers, so
-// gets the first-aid kit instead.
+// The thank-you, once: taken is set directly before the give line, so the mark and the line run in one step and a chat
+// closed on the line can't give twice. The Hacker starts with keyloggers, so gets the first-aid kit instead.
 === joan_gift ===
+~ joan_gift_taken = true
 { s_role_technician:
     Joan Kettering: You've got one. Have the engine room's first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:gift_first_aid_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 - else:
     Joan Kettering: Have this keylogger. It came in a box of spares from port, and I've no use for it. #give_item:keylogger:gift_logger_joan #unlock_task:s_favour_joan #complete_task:s_favour_joan
 }
-~ joan_gift_taken = true
 ->->
 
 === after_beaten ===

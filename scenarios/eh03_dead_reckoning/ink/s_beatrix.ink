@@ -42,7 +42,7 @@ VAR beatrix_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR beatrix_lost_seen = false
-// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just after the give.
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR beatrix_reward_told = false
 VAR beatrix_gift_taken = false
 
@@ -338,14 +338,15 @@ Beatrix Lund: I'm not complaining about the food. Luis would hear.
 Beatrix Lund: The crew let me on their Wi-Fi, so my phone stays here sending my photos home.
 -> hub.topics
 
-// The "gift given" mark is set after the give tag's line, never before.
+// The "gift given" mark is set directly before the give line, so the mark and the line run in one step and a chat
+// closed on the line can't give twice.
 === beatrix_gift ===
+~ beatrix_gift_taken = true
 {s_role_examiner:
     Beatrix Lund: You've got picks, dear, so have my pizza. Eat it if you get hurt. #give_item:pizza_boxes1:gift_pizza_beatrix #unlock_task:s_favour_beatrix #complete_task:s_favour_beatrix
 - else:
     Beatrix Lund: Have my lock picks, dear. I've no use for them. #give_item:lockpick:gift_pick #unlock_task:s_favour_beatrix #complete_task:s_favour_beatrix
 }
-~ beatrix_gift_taken = true
 ->->
 
 === after_beaten ===

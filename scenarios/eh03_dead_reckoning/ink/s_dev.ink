@@ -32,7 +32,7 @@ VAR dev_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR dev_lost_seen = false
-// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just after the give.
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR dev_reward_told = false
 VAR dev_gift_taken = false
 
@@ -311,15 +311,15 @@ Dev Raman: May I see? #quest:dev
 }
 -> hub.topics
 
-// The thank-you, once: taken is set on the line after the give, never before. The Examiner starts with a PIN cracker,
-// so gets his flask instead.
+// The thank-you, once: taken is set directly before the give line, so the mark and the line run in one step and a chat
+// closed on the line can't give twice. The Examiner starts with a PIN cracker, so gets his flask instead.
 === dev_gift ===
+~ dev_gift_taken = true
 { s_role_examiner:
     Dev Raman: Have my flask, with my thanks. Drink it if you're hurt. #give_item:drink_can_flask:drink_can_flask #unlock_task:s_favour_dev #complete_task:s_favour_dev
 - else:
     Dev Raman: Have the PIN cracker, with my thanks. I've no need of it on watch. #give_item:pin-cracker:gift_pin_cracker_dev #unlock_task:s_favour_dev #complete_task:s_favour_dev
 }
-~ dev_gift_taken = true
 ->->
 
 === after_beaten ===

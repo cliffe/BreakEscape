@@ -38,7 +38,7 @@ VAR conor_won_seen = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 VAR conor_lost_seen = false
-// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just after the give.
+// SB5: a chat closed mid-thanks keeps the thank-you. reward_told is set as the thanks shows; gift_taken just before the give line.
 VAR conor_reward_told = false
 VAR conor_gift_taken = false
 
@@ -319,15 +319,16 @@ Conor Devlin: Ah, is that it? #quest:conor
 }
 -> hub.topics
 
-// The thank-you, once: taken is set on the line after the give, never before. The Examiner and the Private Eye start
-// with a prints kit, so they get his Wi-Fi test box instead (id kit_rogue_ap, FAV_RULINGS 1).
+// The thank-you, once: taken is set directly before the give line, so the mark and the line run in one step and a chat
+// closed on the line can't give twice. The Examiner and the Private Eye start with a prints kit, so they get his Wi-Fi
+// test box instead (id kit_rogue_ap, FAV_RULINGS 1).
 === conor_gift ===
+~ conor_gift_taken = true
 {s_role_examiner or s_role_private_eye:
     Conor Devlin: Here, have my Wi-Fi test box. It's more use to you than me. #give_item:rogue_ap:kit_rogue_ap #unlock_task:s_favour_conor #complete_task:s_favour_conor
 - else:
     Conor Devlin: Here, have my prints kit. It's more use to you than me. #give_item:fingerprint_kit:gift_prints #unlock_task:s_favour_conor #complete_task:s_favour_conor
 }
-~ conor_gift_taken = true
 ->->
 
 === after_beaten ===
