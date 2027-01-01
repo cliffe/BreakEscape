@@ -19,11 +19,11 @@ import { NPCNeedsSystem, NEEDS_TICK_MS, requiredGlobalsHold } from '../../public
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 // Only the error class and the missing name ever leave ruby: a backtrace or source line would show mission text.
-const RENDER = 'begin; srand(1); puts ERB.new(STDIN.read).result(binding); rescue Exception => e; '
+const RENDER = 'begin; srand(1); puts BreakEscape::ScenarioBinding.render(STDIN.read); rescue Exception => e; '
     + 'warn "eh03-render #{e.class} #{e.name if e.is_a?(NameError)}"; exit 1; end';
 
 function render() {
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-rjson', '-e', RENDER],
+    const r = spawnSync('/usr/bin/ruby', [`-r${join(root, 'lib/break_escape/scenario_binding')}`, '-e', RENDER],
         { input: readFileSync(join(root, 'scenarios/eh03_dead_reckoning/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 64 * 1024 * 1024 });
     if (r.status !== 0) throw new Error(`eh03 does not render: ${r.stderr.match(/^eh03-render .*$/m)?.[0] || `ruby status ${r.status}`}`);
     try { return JSON.parse(r.stdout); } catch { throw new Error('the eh03 render is not JSON'); }

@@ -15,11 +15,11 @@ import { plainRubyEnv } from './helpers/plain-ruby-env.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 
 // Only the error class and the missing name ever leave ruby: a backtrace or source line would show mission text.
-const RENDER = 'begin; srand(1); puts ERB.new(STDIN.read).result(binding); rescue Exception => e; '
+const RENDER = 'begin; srand(1); puts BreakEscape::ScenarioBinding.render(STDIN.read); rescue Exception => e; '
     + 'warn "eh03-render #{e.class} #{e.name if e.is_a?(NameError)}"; exit 1; end';
 
 function render() {
-    const r = spawnSync('/usr/bin/ruby', ['-rerb', '-rjson', '-e', RENDER],
+    const r = spawnSync('/usr/bin/ruby', [`-r${join(root, 'lib/break_escape/scenario_binding')}`, '-e', RENDER],
         { input: readFileSync(join(root, 'scenarios/eh03_dead_reckoning/scenario.json.erb'), 'utf8'), encoding: 'utf8', env: plainRubyEnv(), maxBuffer: 64 * 1024 * 1024 });
     if (r.status !== 0) throw new Error(`eh03 does not render: ${r.stderr.match(/^eh03-render .*$/m)?.[0] || `ruby status ${r.status}`}`);
     try { return JSON.parse(r.stdout); } catch { throw new Error('the eh03 render is not JSON'); }
@@ -31,14 +31,15 @@ const CABIN_OWNERS = ['dev', 'joan', 'conor', 'luis', 'beatrix'];   // Kit has n
 const AVOID = ['foredeck'];
 
 // decayPerMin and urgentAt are the same for everyone (OLB3_REPORT "Need rates").
-const RATES = { thirst: [5, 40], rest: [2, 40], chores: [4, 40] };
+// online: Luis and Beatrix go online on their own device in the mess, in every game.
+const RATES = { thirst: [5, 40], rest: [2, 40], chores: [4, 40], online: [45, 40] };
 // need: [starting level, jitterPct]
 const PEOPLE = {
     dev: { room: 'bridge', needs: { thirst: [55, 0], rest: [90, 12] }, knows: { mess: ['thirst'] } },
     joan: { room: 'engine_control', needs: { thirst: [46, 0], rest: [90, 12], chores: [70, 12] } },
     conor: { room: 'radio_room', needs: { thirst: [45, 0], rest: [88, 12] }, knows: { mess: ['thirst'] } },
-    luis: { room: 'mess', needs: { thirst: [90, 12], rest: [86, 12] } },
-    beatrix: { room: 'mess', needs: { thirst: [52, 0], rest: [92, 12] } },
+    luis: { room: 'mess', needs: { thirst: [90, 12], rest: [86, 12], online: [62, 12] } },
+    beatrix: { room: 'mess', needs: { thirst: [52, 0], rest: [92, 12], online: [50, 12] } },
     kit: { room: 'mess', needs: { thirst: [87, 12], rest: [94, 12], chores: [48, 0] }, position: [13.7, 4.6] }
 };
 // The objects office life added: [room, need, the one person it is private to or null].
@@ -50,7 +51,8 @@ const PROPS = {
     ...Object.fromEntries(CABIN_OWNERS.map((id) => [`bunk_${id}`, [`cabin_${id}`, 'rest', id]]))
 };
 // Older objects that gained an affordance. They keep their own words.
-const OLD_OBJECTS = { galley_counter: ['mess', 'thirst', null], bosun_locker: ['mess', 'chores', null], engine_clipboard: ['engine_control', 'chores', null] };
+const OLD_OBJECTS = { galley_counter: ['mess', 'thirst', null], bosun_locker: ['mess', 'chores', null], engine_clipboard: ['engine_control', 'chores', null],
+    galley_tablet: ['mess', 'online', null], mess_pc: ['mess', 'online', null] };
 
 const npcsOf = (s) => {
     const out = {};
@@ -63,10 +65,11 @@ const meets = (o, need) => !!(o.affordance?.satisfies || []).includes(need);
 const privateTo = (s, roomId) => s.rooms[roomId]?.needsPrivateTo;
 const ownersOf = (o) => [o.owner].flat().filter(Boolean);
 const terms = (c) => String(c || '').split('&&').map((t) => t.trim()).filter(Boolean).sort();
+// From the first needs row to the last. New rows are only ever appended (the Wi-Fi catch, the favours), so others may follow.
 const needsRows = (n) => {
-    const rows = n.eventMappings || [];
-    const first = rows.findIndex((m) => m.needs !== undefined);
-    return first < 0 ? [] : rows.slice(first);
+    const rows = n.eventMappings || [], isNeeds = (m) => m.needs !== undefined;
+    const first = rows.findIndex(isNeeds);
+    return first < 0 ? [] : rows.slice(first, rows.findLastIndex(isNeeds) + 1);
 };
 
 /** The objects a person can get to that meet a need: not an avoided room, somebody else's room or somebody else's thing. */
@@ -175,13 +178,13 @@ const RULES = {
         },
         break: (s) => { objectById(s, 'mess_cot').o.affordance.restores += 1; }
     },
-    'needs rows follow all older rows, in the listed order, each with its condition': {
+    'needs rows are one block, in the listed order, each with its condition': {
         check(s) {
             const out = [], npcs = npcsOf(s);
             for (const id of WALKERS) {
                 const mine = needsRows(npcs[id].n);
                 if (!mine.length) { out.push(`${id} has no needs rows`); continue; }
-                if (mine.some((m) => m.needs === undefined)) out.push(`${id} a row without needs follows the needs rows`);
+                if (mine.some((m) => m.needs === undefined)) out.push(`${id} a row without needs sits among the needs rows`);
                 const want = wantedRows(id);
                 if (mine.length !== want.length) out.push(`${id} number of needs rows`);
                 want.forEach((w, i) => {
@@ -198,7 +201,7 @@ const RULES = {
             }
             return out;
         },
-        break: (s) => { needsRows(npcsOf(s).conor.n).reverse(); npcsOf(s).conor.n.eventMappings.pop(); }
+        break: (s) => { const rows = npcsOf(s).conor.n.eventMappings; rows.splice(rows.findIndex((m) => m.needs !== undefined) + 1, 0, { eventPattern: 'x' }); }
     },
     'set comes before resume, and every reload or room-entry resume checks last bell and both forward flags': {
         check(s) {

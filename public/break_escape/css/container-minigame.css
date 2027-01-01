@@ -1943,15 +1943,16 @@ button.laptop-net:focus-visible { outline: 2px solid #00ff00; outline-offset: 2p
     text-align: center;
     font: 16px/18px 'GNF', monospace;
     color: #a9bcc0;
-    text-shadow: 2px 2px 0 #000;
+    /* The name's dark backing: with only a shadow the line was lost over a pale wallpaper */
+    background: #101820;
     overflow: hidden;
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow-wrap: anywhere;
 }
-/* State lines read as plain text over the wallpaper, not a black block */
-.laptop-home .laptop-app-state { background: transparent; text-shadow: 2px 2px 0 #000; }
+/* State lines have the same backing */
+.laptop-home .laptop-app-state { background: #101820; }
 .laptop-home .laptop-desk {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
