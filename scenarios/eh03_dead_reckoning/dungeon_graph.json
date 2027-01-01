@@ -177,12 +177,6 @@
       "optional": false
     },
     {
-      "id": "grant_mess_pc_log",
-      "label": "Keylogger capture<br/>(granted)",
-      "kind": "item",
-      "optional": false
-    },
-    {
       "id": "card_ship_eng_02",
       "label": "Engine room card<br/>(Kit Barlow)",
       "kind": "key",
@@ -637,11 +631,6 @@
       "from": "small_pick_set",
       "to": "lock_conor_toolbox",
       "soft": false
-    },
-    {
-      "from": "mess",
-      "to": "grant_mess_pc_log",
-      "soft": true
     },
     {
       "from": "mess",
