@@ -376,8 +376,8 @@
     },
     "sideWallDoorway": {
       "type": "string",
-      "enum": ["through"],
-      "description": "Sloped (sd2) side doors: 'through' runs the wall top unbroken over the doorway and over anyone in it, with black between the slants while the door is open. Absent: the doorway is cut out of the wall top."
+      "enum": ["through", "cut"],
+      "description": "Sloped (sd2) side doors. Absent: the wall top runs unbroken over the doorway (shut or open) and over anyone in it, with black between the slants while the door is open; nothing fades. 'through': the same, plus a see-through crossing fade and the shared column's object rules (no authored object or dropped item on it). 'cut': the old look, the doorway cut out of the wall top."
     },
     "doorStyle": { "$ref": "#/definitions/doorStyle" },
     "wallTop": { "$ref": "#/definitions/wallTop" },
