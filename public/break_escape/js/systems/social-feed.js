@@ -43,11 +43,16 @@ export const POST_RUN_FRESH_MS = 1000;
 export const REACTION_KEYS = ['like', 'laugh', 'sad', 'angry'];
 export const REACTION_LABELS = { like: 'Like', laugh: 'Laugh', sad: 'Sad', angry: 'Angry' };
 
-/** A post block as the browser renders it: string fields only, an id required; else null. */
+/**
+ * A post block as the browser renders it: string fields only (and `hideIf`, a name or a list of
+ * names, as social_feed.rb serves it), an id required; else null.
+ */
 export function cleanPost(raw) {
     if (!raw || typeof raw !== 'object' || !isStr(raw.id)) return null;
     const out = {};
     for (const k of POST_FIELDS) if (typeof raw[k] === 'string') out[k] = raw[k];
+    const hideIf = Array.isArray(raw.hideIf) ? raw.hideIf.filter(isStr) : raw.hideIf;
+    if ((isStr(hideIf) || Array.isArray(hideIf)) && hideIf.length) out.hideIf = hideIf;
     if (Array.isArray(raw.mentionsTechniques)) out.mentionsTechniques = raw.mentionsTechniques.filter((id) => typeof id === 'string');
     return out;
 }

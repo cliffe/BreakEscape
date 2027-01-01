@@ -499,3 +499,9 @@ test('liveDeps: a hideIf list holds only when all are true, for a profile and fo
     assert.equal(d.profileShown('ff', 'jake'), false);
     assert.equal(d.postShown({ hideIf: ['a', 'b'] }), false);
 });
+
+test('cleanPost keeps hideIf: a name, or a list cut to its names; dropped when nothing is left', () => {
+    assert.equal(cleanPost({ id: 'p', hideIf: 'a' }).hideIf, 'a');
+    assert.deepEqual(cleanPost({ id: 'p', hideIf: ['a', 5, '', 'b'] }).hideIf, ['a', 'b']);
+    for (const hideIf of ['', [], [5], 5, { a: 1 }, true]) assert.equal('hideIf' in cleanPost({ id: 'p', hideIf }), false, JSON.stringify(hideIf));
+});

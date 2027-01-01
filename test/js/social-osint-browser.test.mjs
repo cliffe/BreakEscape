@@ -1308,3 +1308,56 @@ test('hideIf on one post: only it goes, authored or live, and the others stay in
     assert.match(text(s), /Still here\./);
     assert.match(text(s), /Live and kept\./);
 });
+
+// The real SocialFeed with its live deps (the toast goes to w.gameAlert), so hideIf has to survive
+// the feed's own copy of the post
+const { liveDeps } = await import(pathToFileURL(join(js, 'systems/social-feed.js')));
+function realFeed() {
+    const toasts = [];
+    const w = {
+        gameScenario: window.gameScenario, gameState: window.gameState,
+        gameAlert: (message) => toasts.push(message)
+    };
+    const feed = new SocialFeed(liveDeps({}, w));
+    return { feed, toasts };
+}
+const item = (index, post, extra = {}) => ({ index, site: 'social', person: 'pierce', post, fact: null, ...extra });
+function openPierce(feed) {
+    const s = open({ feed });
+    click(siteButton(s, 'social'));
+    click(linkTo(s, 'Melanie Pierce'));
+    return s;
+}
+
+for (const way of ['apply', 'restore']) {
+    for (const [kind, hideIf] of [['string', 'private'], ['list', ['noted', 'private']]]) {
+        test(`hideIf through the real feed (${way}, ${kind}): kept, hidden while it holds, back when it stops`, () => {
+            setGlobals();
+            const { feed, toasts } = realFeed();
+            const send = (index, id, extra) => {
+                const it = item(index, { id, text: `Text of ${id}.`, ...extra });
+                if (way === 'apply') feed.apply('pierce', it);
+                else feed.restore({ pierce: { site: 'social', person: 'pierce', posts: [it] } });
+            };
+            send(0, 'live_kept');
+            send(1, 'live_gone', { hideIf });
+            assert.deepEqual(feed.postsFor('social', 'pierce').map((p) => p.hideIf), [hideIf, undefined]);
+            const s = openPierce(feed);
+            assert.match(text(s), /Text of live_gone\./, 'false');
+            window.gameState.globalVariables.noted = true;
+            window.gameState.globalVariables.private = true;
+            s._renderMain();
+            assert.doesNotMatch(text(s), /Text of live_gone\./, 'true');
+            assert.match(text(s), /Text of live_kept\./);
+            const before = toasts.length;
+            send(2, 'live_while', { hideIf });
+            assert.equal(toasts.length, before, 'no toast while it holds');
+            window.gameState.globalVariables.private = false;
+            window.gameState.globalVariables.noted = false;
+            s._renderMain();
+            assert.match(text(s), /Text of live_gone\./, 'false again');
+            send(3, 'live_after', { hideIf });
+            assert.equal(toasts.length, way === 'apply' ? before + 1 : 0);
+        });
+    }
+}
