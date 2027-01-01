@@ -16,7 +16,7 @@ import { setHudLabel, clearHudLabel } from './info-label.js';
 import { attacksDisabled } from '../systems/player-combat.js';
 import { isAppWindow, appHomeUrl, safeShellUrl } from '../utils/desktop-app.js';
 import {
-    UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, TEXT_ADVANCE_MODES, ROOM_LIGHTING_MODES, DEFAULTS, textAdvanceMode, roomLightingMode, getDisplaySettings, updateDisplaySettings, missionTheme,
+    UI_THEMES, SIZE_STEPS, HEALTH_STYLES, ATMOSPHERE_LEVELS, TEXT_ADVANCE_MODES, ROOM_LIGHTING_MODES, SHADOW_STYLES, DEFAULTS, textAdvanceMode, roomLightingMode, shadowStyleMode, getDisplaySettings, updateDisplaySettings, missionTheme,
     hasGameSettings, resetGameSettings,
 } from './display-settings.js';
 import { mountTechniqueHintsSetting } from './technique-hints-setting.js';
@@ -241,6 +241,10 @@ export class GameMenu {
                 <span>Room lighting</span>
                 <select data-setting="roomLighting">${optionList(ROOM_LIGHTING_MODES, roomLightingMode(s.roomLighting))}</select>
             </label>
+            <label class="game-menu-field">
+                <span>Shadows</span>
+                <select data-setting="shadowStyle">${optionList(SHADOW_STYLES, shadowStyleMode(s.shadowStyle))}</select>
+            </label>
             <label class="game-menu-field game-menu-atmosphere-level">
                 <span>Atmosphere effects</span>
                 <select data-setting="atmosphereLevel">${optionList(ATMOSPHERE_LEVELS, s.atmosphereLevel)}</select>
@@ -266,7 +270,7 @@ export class GameMenu {
             sel.addEventListener('change', () => {
                 const key = sel.dataset.setting;
                 const value = key === 'theme' ? (sel.value || null)
-                    : (key === 'roomLighting' || key === 'healthStyle' || key === 'atmosphereLevel' || key === 'textAdvance') ? sel.value
+                    : (key === 'roomLighting' || key === 'shadowStyle' || key === 'healthStyle' || key === 'atmosphereLevel' || key === 'textAdvance') ? sel.value
                     : parseInt(sel.value, 10);
                 updateDisplaySettings({ [key]: value });
                 if (key === 'atmosphereLevel') this._syncAtmosphereRows();
@@ -299,6 +303,7 @@ export class GameMenu {
         // The level select stays: it also gates the scenario's existing fog, shimmer, flames and colour grade.
         this._atmoNotes = document.createElement('div');
         this._atmoLabels = [];
+        this._shadowSelect = page.querySelector('select[data-setting="shadowStyle"]');
         host.appendChild(this._atmoNotes);
         const off = new Set(s.atmosphereOff || []);
         for (const row of rows) {
@@ -317,6 +322,7 @@ export class GameMenu {
                 const now = new Set(getDisplaySettings().atmosphereOff || []);
                 if (box.checked) now.delete(row.id); else now.add(row.id);
                 updateDisplaySettings({ atmosphereOff: [...now] });
+                this._syncAtmosphereRows();
             });
             label.append(span, box);
             host.appendChild(label);
@@ -353,6 +359,12 @@ export class GameMenu {
                 const base = LEVEL_LABELS[opt.value] || opt.textContent;
                 opt.textContent = lowered && opt.value === chosen ? `${base} (lowered to ${LEVEL_LABELS[level]})` : base;
             }
+        }
+        // The shadow finish does nothing while no drop shadows are drawn
+        if (this._shadowSelect) {
+            const rows = this._atmoLabels || [];
+            this._shadowSelect.disabled = level === 'off' || (getDisplaySettings().atmosphereOff || []).includes('dropShadows')
+                || (rows.length > 0 && !rows.some(l => l.dataset.effect === 'dropShadows'));
         }
         let dimmed = 0;
         let outHere = 0;

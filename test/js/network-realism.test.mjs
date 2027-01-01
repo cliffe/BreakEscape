@@ -15,7 +15,7 @@ const tmp = mkdtempSync(join(tmpdir(), 'network-realism-'));
 process.on('exit', () => rmSync(tmp, { recursive: true, force: true }));
 cpSync(dir, tmp, { recursive: true });
 writeFileSync(join(tmp, 'package.json'), '{"type":"module"}\n');
-const { realismFor, realismIds, fill, SESSION_OPTION, FALLBACKS } = await import(pathToFileURL(join(tmp, 'index.js')).href);
+const { realismFor, realismIds, fill, FALLBACKS } = await import(pathToFileURL(join(tmp, 'index.js')).href);
 
 const REFUSALS = ['not_found', 'not_responding', 'not_confirmed', 'false_positive', 'no_grant', 'fixed',
     'wrong_class', 'wrong_family', 'wrong_product', 'wrong_version', 'need_unmet', 'no_answer'];
@@ -27,7 +27,7 @@ function strings(value, out = []) {
     else if (value && typeof value === 'object') Object.values(value).forEach(v => strings(v, out));
     return out;
 }
-const allStrings = () => strings([...realismIds().map(realismFor), SESSION_OPTION, FALLBACKS]);
+const allStrings = () => strings([...realismIds().map(realismFor), FALLBACKS]);
 
 test('every technique id in attack_names.json has an entry, and no other', () => {
     assert.deepEqual(realismIds().sort(), Object.keys(names.techniques).sort());

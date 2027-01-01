@@ -22,16 +22,18 @@ const text = (v) => (typeof v === 'string' && v.trim() ? v.trim() : null);
 /** A refused pick: the reply, and where to look again when the question says. */
 const refusalLines = (body) => ({ said: text(body?.reply) || text(body?.error) || FAILED_TEXT, look: text(body?.lookAgain) });
 
-export const EMPTY_TEXT = 'Nothing in here yet. Techniques turn up in notes, on machines and from people.';
+export const EMPTY_TEXT = 'Techniques you learn go here. They turn up in notes, on machines and from people.';
 export const KNACK_TEXT = 'You have the knack: a check now settles what this fits.';
 export const TALK_TEXT = 'For talking to people';
-/** The one line over the tree: its lines group, they do not chain. */
-export const TREE_NOTE = 'Lines only group the cards by what they work on. Nothing here unlocks anything else.';
-const MACHINES_SUB = 'Used from the laptop.';
+/** The one line over the tree: what techniques are, and how the page reads. */
+export const TREE_NOTE = "Techniques are methods you've learned. Each one says what it does and where it can be used.";
+export const MACHINES_SUB = "Use these on machines, once you're on their network.";
+/** Said instead only when the player holds a laptop with the Networks app. */
+export const MACHINES_LAPTOP_SUB = "Use these on machines, from your laptop's Networks app.";
 /** The key at the foot: what the star gives (NetworkOps ops_knack_settle!). */
 export const KNACK_KEY_TEXT = 'the knack: a check confirms what it fits, on its own';
-const PEOPLE_SUB = 'Offered in conversation.';
-export const HEARD_TEXT = "You've heard of this, but can't use it yet.";
+export const PEOPLE_SUB = 'Use these when you talk to people, by what you choose to say.';
+export const HEARD_TEXT = 'Heard of. Find its card to use it.';
 const FAILED_TEXT = "That didn't go through. Try again.";
 
 /** Technique cards held, one per technique, in the order they were picked up. */
@@ -47,6 +49,16 @@ export function heldTechniques(w = win()) {
         out.push({ key, card: d });
     }
     return out;
+}
+
+/** MACHINES_SUB, or the laptop's line when the player has that app. */
+export function machinesSub(w = win()) {
+    const laptop = (Array.isArray(w.inventory?.items) ? w.inventory.items : []).some((item) => {
+        const d = item?.scenarioData;
+        return d?.laptopDesktop === true && Array.isArray(d.contents)
+            && d.contents.some((app) => app?.laptopApp?.kind === 'networks');
+    });
+    return laptop ? MACHINES_LAPTOP_SUB : MACHINES_SUB;
 }
 
 /** How far a technique has got, from its GET /network row; null when the server says nothing. */
@@ -90,7 +102,7 @@ export class LaptopNotebookMinigame extends MinigameScene {
     static consoleWindowFill = true;
 
     constructor(container, params) {
-        super(container, { title: 'Notebook', cancelText: 'Close', ...params });
+        super(container, { title: params?.from === 'hud' ? 'Techniques' : 'Notebook', cancelText: 'Close', ...params });
         // 'hud' (the Techniques button) or the laptop desktop; either way it opens on Techniques.
         // The notebook arms no way back itself: the laptop desktop does, before it starts it.
         this.from = params?.from === 'hud' ? 'hud' : 'laptop';
@@ -104,8 +116,9 @@ export class LaptopNotebookMinigame extends MinigameScene {
         this.closed = false;
     }
 
+    // Titled as it was opened: the Techniques button, or the laptop's Notebook icon
     consoleTitle() {
-        return 'Notebook';
+        return this.from === 'hud' ? 'Techniques' : 'Notebook';
     }
 
     init() {
@@ -310,7 +323,7 @@ export class LaptopNotebookMinigame extends MinigameScene {
             const knackAt = held.map((t) => this.rowFor(t.key)?.knackAt).filter(Number.isInteger);
             const same = knackAt.length && knackAt.every((n) => n === knackAt[0]) ? knackAt[0] : null;
             const more = same ? ` ${same} machines each for the knack.` : '';
-            branches.push({ id: 'machines', name: 'On machines', sub: MACHINES_SUB, more, groups: groups.length > 1 ? groups : null, list: groups.length > 1 ? null : groups[0].list });
+            branches.push({ id: 'machines', name: 'On machines', sub: machinesSub(), more, groups: groups.length > 1 ? groups : null, list: groups.length > 1 ? null : groups[0].list });
         }
         if (people.length) branches.push({ id: 'people', name: 'With people', sub: PEOPLE_SUB, list: people });
 
@@ -451,7 +464,7 @@ export function openNotebook(opts = {}) {
     const w = win();
     if (!MinigameFramework.mainGameScene && w.game) MinigameFramework.init(w.game);
     const params = { title: 'Notebook' };
-    if (opts?.from === 'hud') params.from = 'hud';
+    if (opts?.from === 'hud') Object.assign(params, { title: 'Techniques', from: 'hud' });
     MinigameFramework.startMinigame(SCENE_TYPE, null, params);
     return true;
 }

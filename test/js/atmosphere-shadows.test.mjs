@@ -12,7 +12,7 @@ import {
     SHAPED_SIDE, SHAPED_UP, LEAN_MAX, LIGHT_WEAKEN, LIGHT_SHORTEN, LIT_STRENGTH, DARK_FLOOR_BOOST,
     lampOn, lightsForProp, darkFloorBoost, floorLuma, fitLean, baseWidth,
     LEAN_DOWN_MAX, TALL_BASE_WIDTH, PERSON_LEAN_X, PERSON_LEAN_Y, DARK_ROOM_K, LIT_ALPHA_MAX,
-    PERSON_LEAN_GAIN, TELEPORT_PX, baseTilt, FEET_LIFT, LARGE_FEET_LIFT, LEGACY_FEET_DROP, PERSON_FLOOR_NUDGE, personRow,
+    PERSON_LEAN_GAIN, TELEPORT_PX, baseTilt, finishOf, FINISHES, DEFAULT_FINISH, shadowTextureKey, checkerMask, FEET_LIFT, LARGE_FEET_LIFT, LEGACY_FEET_DROP, PERSON_FLOOR_NUDGE, personRow,
 } from '../../public/break_escape/js/systems/atmosphere/shadows.js';
 import { LIGHT_DEPTH } from '../../public/break_escape/js/utils/constants.js';
 
@@ -24,6 +24,7 @@ function fakeImage(log) {
         setOrigin() { return this; }, setDepth(d) { this.depth = d; return this; }, setAlpha(a) { this.alpha = a; return this; },
         setVisible(v) { this.visible = v; return this; }, setPosition(x, y) { this.x = x; this.y = y; return this; },
         setScale(x, y) { this.scaleX = x; this.scaleY = y; return this; },
+        setTexture(k) { this.texKey = k; return this; },
         destroy() { this.destroyed = true; },
     };
     log.images.push(img);
@@ -379,7 +380,7 @@ test('roomLights and lightSig read lighting.js room state: panels by level, extr
     assert.deepEqual(roomLights(null), []);
 });
 
-test('style shaped: a desk gets a band texture, a plant a smooth oval; dither rooms keep today\'s textures', () => {
+test('style shaped: a desk gets a band texture, a plant a smooth oval; a dither room takes the player\'s finish', () => {
     const objects = { desk: prop({ texture: { key: 'desk' }, displayWidth: 96, displayHeight: 64 }), plant: prop({ x: 200, texture: { key: 'plant' } }) };
     const w1 = world({ objects });
     const ctx = { scene: w1.scene, track: () => true, trackTexture: (k) => k };
@@ -390,7 +391,63 @@ test('style shaped: a desk gets a band texture, a plant a smooth oval; dither ro
     assert.ok(keys.includes('atmo_shadow_a_s32'), keys.join());
     const w2 = world({ objects });
     dropShadowsEffect.build('a', {}, { scene: w2.scene, track: () => true, trackTexture: (k) => k });
-    assert.deepEqual(w2.log.created.map(c => c.k).sort(), ['atmo_shadow_a_32', 'atmo_shadow_a_96']);
+    assert.deepEqual(w2.log.created.map(c => c.k).sort(), ['atmo_shadow_a_s32', 'atmo_shadow_a_s96']);   // gradient by default
+    const w3 = world({ objects });
+    globalThis.window.beShadowStyle = 'checkered';
+    dropShadowsEffect.build('a', {}, { scene: w3.scene, track: () => true, trackTexture: (k) => k });
+    assert.deepEqual(w3.log.created.map(c => c.k).sort(), ['atmo_shadow_a_32', 'atmo_shadow_a_96']);   // the old dither
+});
+
+test('finish: gradient unless checkered is asked for; keys differ by finish and keep the atmo_shadow_ prefix', () => {
+    assert.equal(DEFAULT_FINISH, 'gradient');
+    assert.deepEqual(FINISHES, ['gradient', 'checkered']);
+    assert.equal(finishOf({}), 'gradient');
+    assert.equal(finishOf({ beShadowStyle: 'checkered' }), 'checkered');
+    assert.equal(finishOf({ beShadowStyle: 'dither' }), 'gradient');
+    assert.equal(finishOf(null), 'gradient');
+    const keys = [shadowTextureKey('r', 32, 'gradient'), shadowTextureKey('r', 32, 'checkered'),
+        shadowTextureKey('r', 48, 'gradient', 'band', 8), shadowTextureKey('r', 48, 'checkered', 'band', 8)];
+    assert.equal(new Set(keys).size, 4);
+    for (const k of keys) assert.ok(k.startsWith('atmo_shadow_r_'), k);
+});
+
+test('checkerMask: three steps by alpha, and the band in checkered keeps its solid base line', () => {
+    const m = checkerMask(Float32Array.from([1, 0.7, 0.5, 0.5, 0.2, 0.2, 0.05, 0]), 2, 4);
+    assert.deepEqual([...m], [1, 1, 0, 1, 1, 0, 0, 0]);   // (0,1) and (1,1) are one checker apart
+    const w = 48, down = 8, tw = w + 2 * SHAPED_SIDE, th = SHAPED_UP + down;
+    const band = checkerMask(shapedShadowAlpha(w, down), tw, th);
+    const base = band.slice(SHAPED_UP * tw, (SHAPED_UP + 1) * tw);
+    assert.equal(base[tw / 2], 1);
+    assert.equal(band[(th - 1) * tw + tw / 2], 0);   // clear at the end of the fall-off
+});
+
+test('finish switch: every shadow swaps texture on the next tick, without a rebuild or a move', () => {
+    const objects = { desk: prop({ texture: { key: 'desk' }, displayWidth: 96, displayHeight: 64 }), crate: prop({ x: 200 }) };
+    const player = { x: 150, y: 200, displayHeight: 80, height: 80, originY: 0.5, depth: 220, scene: {}, active: true, visible: true, alpha: 1, isAtlas: true };
+    const w1 = world({ objects, player });
+    globalThis.window.beShadowStyle = 'gradient';
+    w1.reg.loadScenario?.({ atmosphere: { dropShadows: { style: 'shaped' } } });
+    const ctx = { scene: w1.scene, track: () => true, trackTexture: (k) => k, untrack() {} };
+    const st = dropShadowsEffect.build('a', { style: 'shaped' }, ctx);
+    const rooms = new Map([['a', { state: st, ctx }]]);
+    dropShadowsEffect.update(1000, 34, rooms);
+    assert.ok(st.player, 'player shadow made');
+    const before = [...st.props.map(p => [p.img.x, p.img.y, p.img.texKey]), [st.player.img.texKey]];
+    assert.deepEqual(before.map(b => b.at(-1)), [undefined, undefined, undefined]);   // made with their first texture
+    const made = w1.log.created.length;
+    globalThis.window.beShadowStyle = 'checkered';
+    dropShadowsEffect.update(1034, 34, rooms);
+    assert.equal(st.finish, 'checkered');
+    assert.deepEqual(st.props.map(p => p.img.texKey).sort(), ['atmo_shadow_a_32', 'atmo_shadow_a_bc96x12']);
+    assert.equal(st.player.img.texKey, 'atmo_shadow_a_32');
+    st.props.forEach((p, i) => assert.deepEqual([p.img.x, p.img.y], before[i].slice(0, 2)));
+    assert.equal(w1.log.created.length, made + 2);   // two new shapes; the player's 32 oval is shared with the crate
+    globalThis.window.beShadowStyle = 'gradient';
+    dropShadowsEffect.update(1068, 34, rooms);
+    assert.equal(w1.log.created.length, made + 2);   // back again reuses the first textures
+    assert.equal(st.player.img.texKey, 'atmo_shadow_a_s32');
+    dropShadowsEffect.update(1102, 34, rooms);   // no change: nothing swapped
+    assert.equal(st.finish, 'gradient');
 });
 
 test('style lit: props are placed at build and re-placed only when the room lights change', () => {
@@ -654,7 +711,7 @@ test('lit: a tall plant is sized by its pot, not its leaves; other styles and wi
     assert.equal(baseWidth({ ...plant(), body: { width: 20 } }), 20);
     assert.equal(baseWidth(prop({ texture: { key: 'server_rack' }, displayWidth: 32, displayHeight: 64 })), 32);
     assert.equal(baseWidth(prop({ texture: { key: 'plant' }, displayWidth: 32, displayHeight: 32 })), 32);
-    for (const [style, key] of [['lit', 'atmo_shadow_a_s24'], ['shaped', 'atmo_shadow_a_s48'], ['dither', 'atmo_shadow_a_48']]) {
+    for (const [style, key] of [['lit', 'atmo_shadow_a_s24'], ['shaped', 'atmo_shadow_a_s48'], ['dither', 'atmo_shadow_a_s48']]) {
         const w1 = world({ objects: { plant: plant() } });
         dropShadowsEffect.build('a', { style }, litCtx(w1));
         assert.deepEqual(w1.log.created.map(c => c.k), [key], style);
@@ -1098,4 +1155,64 @@ test('lit FIX8: a prop by a side wall keeps its shadow on the floor; others and 
     const plain = dropShadowsEffect.build('a', { style: 'shaped' }, litCtx(w2));
     assert.equal(plain.props[0].img.x, 285);
     assert.equal(plain.props[0].img.scaleX, undefined);
+});
+
+const withPlayer = () => ({ x: 150, y: 200, displayHeight: 80, height: 80, originY: 0.5, depth: 220, scene: {}, active: true, visible: true, alpha: 1, isAtlas: true });
+const finishCtx = (w1) => ({ scene: w1.scene, track: () => true, trackTexture: (k) => k, untrack() {} });
+
+test('lit, checkered: the dither is never scaled and stays off the side walls; soft takes the lit scale back', () => {
+    const objects = { crate: prop({ x: 26, y: 96 }) };   // over the left side wall, under a light
+    const w1 = world({ objects, player: withPlayer() });
+    const light = { x: 90, y: 150, radius: 128, level: 1 };
+    globalThis.window.lightingSystem = { rooms: new Map([['a', { on: true, level: 1, panels: [light, { x: 150, y: 215, radius: 128, level: 1 }], extraLights: [] }]]) };
+    globalThis.window.beShadowStyle = 'gradient';
+    const ctx = finishCtx(w1);
+    const st = dropShadowsEffect.build('a', { style: 'lit' }, ctx);
+    const rooms = new Map([['a', { state: st, ctx }]]);
+    dropShadowsEffect.update(1000, 34, rooms);
+    const soft = [st.props[0].img.scaleX, st.props[0].img.scaleY, st.player.img.scaleY];
+    assert.ok(soft.every(v => v < 1), `soft scales ${soft}`);
+    const unscaled = () => {
+        for (const img of [st.props[0].img, st.player.img]) assert.deepEqual([img.scaleX, img.scaleY], [1, 1]);
+        assert.ok(st.props[0].img.x - 16 >= st.xMin, `x ${st.props[0].img.x}`);
+    };
+    globalThis.window.beShadowStyle = 'checkered';
+    dropShadowsEffect.redraw(rooms);   // the paused menu: no tick
+    unscaled();
+    dropShadowsEffect.update(1034, 34, rooms);
+    unscaled();
+    globalThis.window.beShadowStyle = 'gradient';
+    dropShadowsEffect.redraw(rooms);
+    assert.deepEqual([st.props[0].img.scaleX, st.props[0].img.scaleY, st.player.img.scaleY], soft);
+});
+
+test('finish switch: the player\'s room and rooms on screen swap at once, an off-screen room when next shown', () => {
+    const w1 = world({ objects: { crate: prop() } });
+    w1.rooms.far = { ...w1.rooms.a, position: { x: 2000, y: 0 }, objects: { crate: prop({ x: 2064 }) } };
+    globalThis.window.beShadowStyle = 'gradient';
+    const rooms = new Map(['a', 'far'].map(id => { const ctx = finishCtx(w1); return [id, { state: dropShadowsEffect.build(id, {}, ctx), ctx }]; }));
+    const far = rooms.get('far').state;
+    globalThis.window.beShadowStyle = 'checkered';
+    const made = w1.log.created.length;
+    dropShadowsEffect.redraw(rooms);
+    assert.equal(rooms.get('a').state.finish, 'checkered');
+    assert.equal(far.finish, 'gradient');
+    assert.equal(w1.log.created.length, made + 1);
+    dropShadowsEffect.update(1000, 34, rooms);
+    assert.equal(far.finish, 'gradient', 'still off screen');
+    w1.scene.cameras.main.worldView = { x: 1900, y: 0, right: 2540, bottom: 480 };
+    dropShadowsEffect.update(1034, 34, rooms);
+    assert.equal(far.props[0].img.texKey, 'atmo_shadow_far_32');
+});
+
+test('a settings change redraws through the registry, without a tick', () => {
+    const w1 = world({ objects: { crate: prop() } });
+    globalThis.window.beShadowStyle = 'gradient';
+    tick(w1.reg);
+    const img = w1.log.images[0];
+    globalThis.window.beShadowStyle = 'checkered';
+    w1.reg.redraw();
+    assert.equal(img.texKey, 'atmo_shadow_a_32');
+    const src = readFileSync(new URL('../../public/break_escape/js/systems/atmosphere/index.js', import.meta.url), 'utf8');
+    assert.match(src, /'be:display-settings-changed',[^}]*registry\.redraw\(\)/);
 });

@@ -160,7 +160,12 @@ async function typeLine(h, line) {
 function panelsSelect(h, offer, how) {
     const st = h.view();
     const alias = aliasOf(st.view, offer.ids.findingId);
-    if (st.selectedTechnique !== offer.ids.techniqueId) activate(q(h, `[data-technique="${offer.ids.techniqueId}"] [data-action="select-technique"]`));
+    // The map lists the cards under each finding: press the one under this finding. A finding with no list (false or
+    // fixed) can only be named, after picking the card elsewhere
+    const card = `[data-technique="${offer.ids.techniqueId}"] [data-action="select-technique"]`;
+    if (st.selectedTechnique !== offer.ids.techniqueId || st.selectedFinding !== offer.ids.findingId) {
+        activate(q(h, `[data-finding="${alias}"] ${card}`) || q(h, card));
+    }
     if (st.selectedFinding !== offer.ids.findingId) activate(q(h, `[data-finding="${alias}"] [data-action="select-finding"]`));
     return activate(q(h, '[data-techniques] [data-action="use"]'), how);
 }
@@ -407,6 +412,8 @@ test('4 use: two cards and four findings, eight pairs, each by every use path, e
     const pairs = uses.map(o => ({ tech: o.ids.techniqueId, finding: o.ids.findingId, item: o.ids.itemId }));
     for (const p of pairs) {
         const results = {};
+        // The map neither offers Run nor takes a drop on a false or fixed finding; the Terminal still asks, and the server refuses
+        const dead = ['false', 'confirmed+fixed'].includes(FOUR.filter(f => f.id === p.finding).map(f => `${f.status}${f.fixed ? '+fixed' : ''}`)[0]);
         for (const path of ['select:pointer', 'select:keyboard', 'drag', 'typed:command', 'typed:verb', 'typed:framework', 'quick']) {
             const h = await mount(richBody(), { params: { skin: skinOfPath(path) }, hold: true });
             const offer = findOffer(h, `use|${p.tech}|${p.finding}`);
@@ -415,6 +422,12 @@ test('4 use: two cards and four findings, eight pairs, each by every use path, e
             const found = MODEL.findFinding(h.view().view, p.finding).finding;
             const untested = found.status === 'unconfirmed';
             await press(h, offer, path);
+            if (dead && (path.startsWith('select:') || path === 'drag')) {
+                assert.equal(q(h, '[data-techniques] [data-action="use"]')?.disabled ?? true, true, `${p.finding}: Run is not offered`);
+                assert.equal(h.calls.length, 0, `${p.finding} by ${path}: nothing sent`);
+                h.end();
+                continue;
+            }
             if (untested) await h.release({ success: true, finding: { ...found, status: 'confirmed' } });
             await h.release();
             await settle(2);
@@ -425,7 +438,8 @@ test('4 use: two cards and four findings, eight pairs, each by every use path, e
             assert.equal(p.item, CARDS[p.tech].itemId);
             h.end();
         }
-        for (const [path, rec] of Object.entries(results)) same(rec, results['select:pointer'], `${p.tech} on ${p.finding}: ${path} differs`, path, 'select:pointer');
+        const ref = dead ? 'typed:command' : 'select:pointer';
+        for (const [path, rec] of Object.entries(results)) same(rec, results[ref], `${p.tech} on ${p.finding}: ${path} differs`, path, ref);
     }
 });
 
@@ -443,13 +457,15 @@ test('5 each refusal code reads the same in both skins, with one request', async
     for (const code of REFUSAL_CODES) {
         const answer = { success: false, reason: code };
         for (const [name, pick] of moves) {
-            const sentence = name === 'use' ? MODEL.refusalLine(answer) : MODEL.refusalText(code);
+            let sentence = MODEL.refusalText(code);
             assert.ok(sentence && sentence !== MODEL.UNKNOWN_REFUSAL_TEXT, `${code} has words`);
             const seen = {};
             for (const skin of ['gui', 'cli']) {
                 const h = await mount(richBody(), { params: { skin }, hold: true });
                 const offer = offersOf(h).find(pick);
                 assert.ok(offer, `${name} is offered`);
+                // The line for an attack may name what it is for and what the scan found
+                if (name === 'use') sentence = MODEL.refusalLine(answer, h.view().view, offer.target);
                 await press(h, offer, skin === 'gui' ? (name === 'use' ? 'select' : 'button') : 'typed');
                 await settle(2);
                 assert.equal(h.calls.length, 1, `${skin} ${name} ${code}: one request`);
@@ -528,7 +544,8 @@ function script(body) {
             after: () => eachList(l => { const f = l.find(r => r.id === 'print01').findings[0]; f.status = 'confirmed'; f.needs = []; }) },
         { name: 'use', find: (o) => o.action === 'use' && o.ids.techniqueId === 'phish' && o.ids.findingId.endsWith('old_banner'),
             answer: () => ({ success: true, grant: 'credential', keyringChanged: false }), after: () => {} },
-        { name: 'refused', find: (o) => o.action === 'use' && o.ids.techniqueId === 'phish_sms' && o.ids.findingId.endsWith('old_banner'),
+        // On another finding: once an attack has worked on one, the map lists no more for it
+        { name: 'refused', find: (o) => o.action === 'use' && o.ids.techniqueId === 'phish_sms' && o.ids.findingId.endsWith('factory_login'),
             answer: () => ({ success: false, reason: 'wrong_class' }), after: () => {} },
         { name: 'open', find: (o) => o.action === 'sign-in' && o.ids.hostId === 'desk_pc', answer: null, after: () => {} }
     ];
@@ -569,7 +586,7 @@ test('7 one scripted sequence emits the same eight events, with their <name>:<id
 // 8: a switch
 // ---------------------------------------------------------------------------------------------
 
-test('8 a switch mid-sequence records no call and no event, and a selection is not carried across', async () => {
+test('8 a switch mid-sequence records no call and no event, and the Panels pick comes back with it', async () => {
     const h = await mount(richBody(), { params: { skin: 'gui' } });
     const offer = findOffer(h, 'use|phish|print01.web.old_banner');
     activate(q(h, '[data-technique="phish"] [data-action="select-technique"]'));
@@ -585,9 +602,9 @@ test('8 a switch mid-sequence records no call and no event, and a selection is n
     q(h, '.network-term-input').value = 'scan pr';
     await switchTo(h);
     assert.equal(mountedSkin(h), 'gui');
-    assert.equal(h.view().selectedTechnique, null, 'no card carried to Panels');
-    assert.equal(h.view().selectedFinding, null, 'no finding carried to Panels');
-    assert.equal(q(h, '[data-techniques] [data-action="use"]').disabled, true, 'Use is not ready');
+    assert.equal(h.view().selectedTechnique, 'phish', 'the Panels pick is still there');
+    assert.ok(h.view().selectedFinding);
+    assert.equal(q(h, '[data-techniques] [data-action="use"]').disabled, false, 'Use is ready');
     await switchTo(h);
     assert.equal(q(h, '[data-technique][data-finding] [data-action="use"]'), null, 'the Terminal starts at the list');
     assert.equal(q(h, '.network-term-input').value, '', 'no half line carried');

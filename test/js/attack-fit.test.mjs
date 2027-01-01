@@ -142,33 +142,27 @@ const row = (findings) => ({
     findings
 });
 
-test('hostPlan lists each finding with the attacks worth listing, and each attack with its findings', () => {
+test('each finding lists the attacks worth listing for its service', () => {
     const r = row([{ id: 'h1.web.a', alias: 'f1', service: 'web' }, { id: 'h1.mysql.b', alias: 'f2', service: 'mysql' }]);
-    const plan = F.hostPlan(view('ask'), r);
-    assert.deepEqual(plan.findings.map(f => [f.id, f.attacks]), [
-        ['h1.web.a', ['default_logins', 'forum_module', 'read_in_clear']],
-        ['h1.mysql.b', ['default_logins']]
+    assert.deepEqual(r.findings.map(f => F.attacksFor(view('ask'), r, f)), [
+        ['default_logins', 'forum_module', 'read_in_clear'],
+        ['default_logins']
     ]);
-    assert.deepEqual(plan.attacks.map(a => a.id), ['default_logins', 'forum_module', 'read_in_clear']);
-    assert.equal(plan.attacks[0].defence, 'd');
-    assert.ok(plan.attacks.every(a => !('fits' in a)), 'ask mode carries no fits');
 });
 
-test('ask mode: the plan does not change with the finding class or family (nothing new is learned)', () => {
-    const base = F.hostPlan(view('ask'), row([{ id: 'h1.web.a', alias: 'f1', service: 'web', kindHidden: true }]));
+test('ask mode: the list does not change with the finding class or family (nothing new is learned)', () => {
+    const list = (f) => F.attacksFor(view('ask'), row([f]), f);
+    const base = list({ id: 'h1.web.a', alias: 'f1', service: 'web', kindHidden: true });
     for (const cls of CLASSES) {
         for (const fam of FAMILIES) {
-            const f = { id: 'h1.web.a', alias: 'f1', service: 'web', class: cls, ...(fam ? { family: fam } : {}) };
-            assert.deepEqual(F.hostPlan(view('ask'), row([f])), base, `${cls}/${fam}`);
+            assert.deepEqual(list({ id: 'h1.web.a', alias: 'f1', service: 'web', class: cls, ...(fam ? { family: fam } : {}) }), base, `${cls}/${fam}`);
         }
     }
 });
 
-test('show mode: fits are carried and always listed, even a talk card the server says fits', () => {
+test('show mode: a fit is always listed, even a talk card the server says fits', () => {
     const r = row([{ id: 'h1.mysql.b', alias: 'f2', service: 'mysql', fits: ['urgency', 'default_logins'] }]);
-    const plan = F.hostPlan(view('show'), r);
-    assert.deepEqual(plan.findings[0].attacks, ['default_logins', 'urgency']);
-    assert.deepEqual(plan.attacks.find(a => a.id === 'urgency').fits, ['h1.mysql.b']);
+    assert.deepEqual(F.attacksFor(view('show'), r, r.findings[0]), ['default_logins', 'urgency']);
 });
 
 test('attack-words imports nothing; attack-fit imports only ops-model; no DOM in either', () => {

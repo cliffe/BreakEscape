@@ -450,7 +450,12 @@ test('a win box too tall for the room keeps its Open button clear of the Run bar
     h.end();
 });
 
-const times = (h, sentence) => root(h).textContent.split(sentence).length - 1;
+// What is on screen: the screen reader's own copy is not a second showing
+const times = (h, sentence) => {
+    const seen = root(h).cloneNode(true);
+    for (const el of seen.querySelectorAll('.nv-sr-only')) el.remove();
+    return seen.textContent.split(sentence).length - 1;
+};
 
 test('a refusal is said once, in the result box, not in the notice too', async () => {
     const h = await mount(loadFixture('techniques'));

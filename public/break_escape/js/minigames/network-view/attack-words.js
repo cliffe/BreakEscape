@@ -43,6 +43,9 @@ export const TRY_NEXT = Object.freeze({
     no_answer: ''
 });
 
+/** In place of a try-next line once every matching attack held has been tried on a finding. */
+export const NONE_FIT_TEXT = 'None of the attacks you hold fits this one. Another machine, or another way in, may work.';
+
 /** The try-next line for a refusal code, or '' for a code with none. */
 export function tryNextText(reason) {
     return typeof reason === 'string' && Object.prototype.hasOwnProperty.call(TRY_NEXT, reason) ? TRY_NEXT[reason] : '';

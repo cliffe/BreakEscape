@@ -16,7 +16,7 @@
 
 import { hailMaryRuns, stopReason } from './hail-mary.js';
 import {
-    findTechnique, rowFindings, isWrongPick, rowServices, checkTarget, findingNeeds, needLine, isFixed, workedOn
+    findTechnique, rowFindings, isWrongPick, refusalText, rowServices, checkTarget, findingNeeds, needLine, isFixed, workedOn
 } from './ops-model.js';
 import { appendLine, logFor } from './terminal-format.js';
 import { writeGlobal } from '../../systems/global-writer.js';
@@ -86,6 +86,12 @@ const machineName = (row) => row?.name || row?.hostname || 'that machine';
 /** The scene's run is over when the screen is closing or no longer live. */
 const goneFor = (scene) => () => !!(scene._reported || scene._ending || !scene.gameState?.isActive || scene.status !== 'ready');
 
+/** The run's own moves carry `halted`: the scene turns away any other while a run is on. */
+const own = (scene, h) => { const gone = goneFor(scene); return { halted: () => h.stopped || gone() }; };
+
+/** A move that went wrong: the player's Stop, a link no longer ready, or a request that failed. */
+const unreached = (scene, h) => (h.stopped ? 'stopped' : goneFor(scene)() ? 'inactive' : 'failed');
+
 /** A line the assistant says, into this foothold's log (the console and the friendly view's log panel). */
 function say(scene, key, vars = {}) {
     if (!scene.assistant || scene._reported || scene._ending) return;
@@ -139,8 +145,8 @@ async function findAndScan(scene, rowId, h, spend) {
         tried.add(sweep.target);
         const block = scene.networkBlocks?.().find(b => b.id === sweep.target);
         say(scene, 'sweep', { network: block?.name || scene.view?.network?.name || sweep.target });
-        const out = await scene.dispatch(sweep, undefined);
-        if (!reached(out)) return { why: out?.sent === false ? 'stopped' : 'failed' };
+        const out = h.last = await scene.dispatch(sweep, undefined, own(scene, h));
+        if (!reached(out)) return { why: unreached(scene, h) };
         if (rowNow()) spend.start();
         await pause(scene, h);
     }
@@ -150,8 +156,8 @@ async function findAndScan(scene, rowId, h, spend) {
     if (scan && row.scanned !== true) {
         if (h.stopped || gone()) return { why: 'stopped' };
         say(scene, 'scan', { machine: machineName(row) });
-        const out = await scene.dispatch(scan, undefined);
-        if (!reached(out)) return { why: out?.sent === false ? 'stopped' : 'failed' };
+        const out = h.last = await scene.dispatch(scan, undefined, own(scene, h));
+        if (!reached(out)) return { why: unreached(scene, h) };
         spend.start();
         if (out.answer?.success === false) return { why: 'refused' };
         await pause(scene, h);
@@ -172,8 +178,8 @@ async function lookOver(scene, rowId, h, spend) {
         if (!offer) return null;
         say(scene, key, vars);
         scene.redraw();
-        const out = await scene.dispatch(offer, undefined);
-        if (!reached(out)) return out?.sent === false ? 'stopped' : 'failed';
+        const out = h.last = await scene.dispatch(offer, undefined, own(scene, h));
+        if (!reached(out)) return unreached(scene, h);
         spend.start();
         if (out.answer?.success === false) return 'refused';
         await pause(scene, h);
@@ -217,7 +223,8 @@ function saySkipped(scene, row, queue) {
 export async function runHail(scene, rowId) {
     const gone = goneFor(scene);
     const assistant = scene.assistant || null;
-    if (!(assistant || scene.hailMary) || scene.hail?.running || gone()) return null;
+    // One run at a time, and none while another request is still out
+    if (!(assistant || scene.hailMary) || scene.hail?.running || scene.pending?.size || scene.running || gone()) return null;
     const wallet = assistant ? (scene.mythosWallet ??= assistantWallet(assistant)) : null;
     let spent = 0;
     const rowAtStart = scene.allRows().find(r => r.id === rowId) || null;
@@ -261,9 +268,13 @@ export async function runHail(scene, rowId) {
     let why = null;
     let wonOn = null;
     let ending = '';
+    // A machine that leaves the view once it has been listed ends the run
+    const listed = () => scene.allRows().some(r => r.id === rowId);
+    let seen = !!rowAtStart;
     try {
         if (assistant) {
             const found = await findAndScan(scene, rowId, h, spend);
+            seen ||= listed();
             why = found.why || await lookOver(scene, rowId, h, spend);
             if (!why) {
                 queue = runsNow();
@@ -286,7 +297,8 @@ export async function runHail(scene, rowId) {
             }
         }
         while (!why) {
-            if (h.stopped || gone()) { why = 'stopped'; break; }
+            if (h.stopped || gone()) { why = h.stopped ? 'stopped' : 'inactive'; break; }
+            if (!listed()) { why = 'gone'; break; }
             const open = new Set(runsNow().map(key));
             queue = queue.filter(r => open.has(key(r)));
             const next = queue.shift();
@@ -300,7 +312,7 @@ export async function runHail(scene, rowId) {
             h.name = findTechnique(scene.view, next.attackId)?.name ?? '';
             if (assistant) say(scene, 'trying', { attack: h.name || next.attackId });
             scene.redraw();
-            const out = await scene.dispatch(offer, undefined, { halted: () => h.stopped || gone() });
+            const out = h.last = await scene.dispatch(offer, undefined, own(scene, h));
             if (!out?.sent) h.tried -= 1;
             if (assistant && reached(out)) spend.attack();
             if (out?.answer?.reason === 'need_unmet') skip.add(next.findingId);
@@ -326,13 +338,24 @@ export async function runHail(scene, rowId) {
     }
     if (scene.hail !== h) return why;
     const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;
+    // "Stopped." is the player's own Stop; any other ending says what happened
+    const last = h.last;
+    const said = why === 'end' ? 'Nothing got in.'
+        : why === 'stopped' ? 'Stopped.'
+        : why === 'refused' ? refusalText(last?.answer?.reason)
+        : why === 'failed' ? (last?.sent && !last.answer ? refusalText('no_answer') : h.tried || !assistant ? 'The attack could not be sent.' : 'The request could not be sent.')
+        : 'The link is not ready.';
     h.message = why === 'out' ? fillLine('out', { name: assistant.name })
         : why === 'absent' || why === 'already' || why === 'none' ? ending
-            : `${why === 'end' ? 'Nothing got in.' : 'Stopped.'} ${tried}`;
+            : `${said} ${tried}`;
     // A win says itself in its own box; a machine with nothing to run leaves no line
     if (why === 'won' || !h.message) scene.hail = null;
     if (scene._reported || scene._ending) return why;
+    // The machine's panel has gone with it: the view's own notice says so
+    const lost = seen && why !== 'won' && !listed();
+    if (lost) scene.hail = null;
     scene.redraw();
+    if (lost) scene.showNotice?.(`That machine is no longer listed. ${tried}`);
     if (wonOn && scene.mounted === 'gui') scene.renderer.focusWin?.(wonOn);
     return why;
 }

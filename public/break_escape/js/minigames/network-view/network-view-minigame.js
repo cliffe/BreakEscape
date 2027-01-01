@@ -88,7 +88,7 @@ import {
     pendingKey, applyOpsAnswer, applyConfirmAnswer, isOpsBlock, offersSweep, offersScan, rowServices,
     offersCheck, offersConfirm, rowFindings, findingSummary, falseReason, findingNeeds, isFixed,
     parseCheckTarget, findFinding, techniqueList, techniqueItemId, accessTag, isTechniqueSession,
-    parseUseTarget, findTechnique, refusalLine, isWrongPick, opensKind, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
+    parseUseTarget, findTechnique, refusalText, refusalLine, isWrongPick, opensKind, keepKinds, hintMode, sessionWho, unplugNoticeText, maskKinds, maskAnswer
 } from './ops-model.js';
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, printCardsText, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
@@ -295,6 +295,7 @@ export class NetworkViewMinigame extends MinigameScene {
             showKind: (findingId) => this.showKind(findingId),
             hailPress: (rowId) => this.hailPress(rowId),
             hailClear: () => this.hailClear(),
+            say: (text) => this.showNotice(text),
             // `render` is handed the raw view: a layout that names a finding's class reads this one
             maskedView: () => this.terminalView(),
             // The map layout's details panel: the console's own log, read-only, and whether the console can open
@@ -716,6 +717,7 @@ export class NetworkViewMinigame extends MinigameScene {
             hint: this.unplugHint(),
             lastGrant: this.lastGrant,
             ...(this.hailMary ? { hailMary: true, hail: this.hail } : {}),
+            failed: this.failed,
             // The assistant's button in the friendly view: its name and the tokens left now
             ...(this.assistant ? { assistant: { name: this.assistant.name, tokens: (this.mythosWallet ??= assistantWallet(this.assistant)).left() }, hail: this.hail } : {}),
             footholdId: this.footholdId
@@ -794,6 +796,12 @@ export class NetworkViewMinigame extends MinigameScene {
         if (want === this.mounted || !this.gameContainer) return;
         // The machine open on the map is the player's place, not a pick: it is still open on the way back
         if (this.renderer.chosen) this.openMachine = this.renderer.chosen;
+        // What the map's Runs left, and the lists the player opened or asked about, come back with it
+        if (this.renderer.results) {
+            const { results, hintFitsBy, hintError, moreOpen, moreHost, panelOpen, selectedFinding, selectedTechnique } = this.renderer;
+            this.mapMemory = { results, hintFitsBy, hintError, moreOpen, moreHost, panelOpen, selectedFinding, selectedTechnique,
+                restoreScroll: this.renderer.scrollPlace() };
+        }
         this.renderer.unmount();
         if (want === 'cli') {
             // Panels' header lines (status, message, stale, hint, Unplug) are not the Terminal's
@@ -805,6 +813,7 @@ export class NetworkViewMinigame extends MinigameScene {
         } else {
             this.renderer = this.newPanels();
             this.renderer.chosen = this.openMachine ?? null;
+            Object.assign(this.renderer, this.mapMemory);
             this.renderer.mount(this.gameContainer, this.rendererCtx());
         }
         this.mounted = want;
@@ -934,10 +943,12 @@ export class NetworkViewMinigame extends MinigameScene {
      * `null` when the request threw or gave no reply. It writes no DOM: the renderer draws the
      * pending state (`redraw`) and the result (`showResult`).
      */
-    async perform(offer, { echo } = {}) {
+    async perform(offer, { echo, hail = false } = {}) {
         const action = offer?.action;
         const target = offer?.target;
         const key = pendingKey(action, target);
+        // While a Hail Mary runs only its own requests (and Unplug) go out, however the move was made
+        if (this.hail?.running && !hail && action !== 'unplug') return { sent: false };
         // The guard: a key already out, no such control, or a screen that is not live
         if (this.pending.has(key) || !this.gameState?.isActive || !this._canPerform(action, target)) return { sent: false };
         this.clearResult(action, target, key);
@@ -954,6 +965,7 @@ export class NetworkViewMinigame extends MinigameScene {
             } catch (err) {
                 answer = null;
             }
+            if (action === 'use' && isWrongPick(answer)) this.noteFailed(target);
             // The tail, on every ending: the hook, the key gone and the control redrawn, the result drawn
             this._runHook('onEnded', offer, answer);
         } finally {
@@ -963,6 +975,15 @@ export class NetworkViewMinigame extends MinigameScene {
         this._safely('showResult', () => this.showResult(offer, answer));
         await this.afterAnswer(offer, answer, offerHostId);
         return { sent: true, answer };
+    }
+
+    /** An attack tried on a finding that did not fit it, kept while the window is open. */
+    noteFailed(target) {
+        const use = parseUseTarget(target);
+        const id = findFinding(this.view, use?.finding)?.finding.id;
+        if (!id) return;
+        this.failed ??= new Map();
+        this.failed.set(id, (this.failed.get(id) ?? new Set()).add(use.card));
     }
 
     /** A redraw or a result that throws is logged; the key is already gone and the move goes on. */
@@ -1215,6 +1236,8 @@ export class NetworkViewMinigame extends MinigameScene {
     dispatch(offer, echo, { halted = null } = {}) {
         const action = offer?.action;
         if (action === 'unplug') return this.unplugBox({ echo });
+        // A Hail Mary's own moves carry `halted`; nothing else is started while one runs
+        if (this.hail?.running && !halted) return Promise.resolve({ sent: false });
         if (action === 'use') {
             // Run tests first, then runs (view-controls.js runAttack): the typed line is echoed once, on the first request
             this.noteActivity();
@@ -1225,7 +1248,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // `halted`: a Hail Mary stopped while the check was out sends no attack after it
             const send = (o, i) => (i > 0 && halted?.()
                 ? Promise.resolve({ sent: false, halted: true })
-                : this.perform(o, { echo: i === 0 ? said : '' }));
+                : this.perform(o, { echo: i === 0 ? said : '', hail: !!halted }));
             return runAttack(offer, this.currentOffers(), this.view, send)
                 .then((out) => {
                     this.running = null;
@@ -1235,7 +1258,7 @@ export class NetworkViewMinigame extends MinigameScene {
         }
         if (OPS_ACTIONS.includes(action)) {
             this.noteActivity();
-            return this.perform(offer, { echo });
+            return this.perform(offer, { echo, hail: !!halted });
         }
         const row = this.allRows().find(r => r.id === offer?.target);
         if (!row) return false;

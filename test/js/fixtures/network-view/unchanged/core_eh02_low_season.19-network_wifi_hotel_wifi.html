@@ -12,20 +12,20 @@ Access point: Hotel Wi-Fi box, Landing">
                 <div class="network-view-header"><div class="network-view-header-body">
                     <p class="network-view-status"><img class="network-view-title-icon" src="/break_escape/assets/icons/wifi.png" alt=""><span>Joined. Reaches 0 hosts.</span></p>
                     
-                    </div></div><div class="minigame-game-container console-body pixel-scroll">
-            <div class="network-view network-view-wifi">
+                    </div><p class="network-view-unplug-notice" aria-live="polite"></p></div><div class="minigame-game-container console-body pixel-scroll nv-game">
+            <div class="network-view nv-layout network-view-wifi" data-layout="map" data-panel-open="false">
                 
-                <div class="network-block network-block-own" data-network-id="hotel_wifi">
-                    <h5 class="network-block-title">Reachable</h5><div class="network-block-ops"><button type="button" class="minigame-button network-row-action network-sweep" data-action="sweep">Sweep</button></div>
-                    <ul class="network-view-rows">
-                    <li class="network-row-empty">Nothing is listed here yet. Sweep to see what answers.</li>
-                    </ul>
+                <nav class="nv-map pixel-scroll" aria-label="Network map">
+                    <section class="nv-net" data-network-id="hotel_wifi">
+                    <h5 class="network-block-title nv-net-title">Reachable</h5><div class="network-block-ops"><button type="button" class="minigame-button network-row-action network-sweep" data-action="sweep">Find machines</button></div><p class="nv-net-empty">Nothing is listed here yet. Sweep to see what answers.</p>
+                </section>
+                </nav>
+                <div class="nv-target pixel-scroll">
+                    <section class="nv-panel nv-panel-empty"><p class="nv-next">Choose a machine on the map.</p></section>
+                    <div class="network-view-notice"></div>
                 </div>
-                
-                
-                <div class="network-view-notice" aria-live="polite"></div>
             </div></div><div class="network-view-more" hidden="" aria-hidden="true" style="pointer-events: auto; cursor: pointer;"><span class="network-view-more-arrow"></span><span>More below</span></div>
                 <div class="minigame-message-container"></div>
                 
-            </div>
+            <div class="nv-sr-only nv-said" aria-live="polite"></div><div class="nv-details" data-open="false"><div class="nv-details-bar"><button type="button" class="nv-details-toggle" data-details-toggle="" aria-expanded="false" aria-controls="nv-details-log">Commands ▲</button><button type="button" class="nv-details-console" data-details-console="" hidden="">Open the full console</button><button type="button" class="nv-details-close" data-details-close="" aria-label="Close commands" hidden="">×</button></div><div class="nv-details-log" id="nv-details-log" role="region" aria-label="Commands this screen runs" hidden=""></div></div></div>
         

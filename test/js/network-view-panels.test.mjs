@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mount, loadFixture, settle, FIXTURE_DIR } from './support/network-view-harness.mjs';
+import { mount, loadFixture, settle, FIXTURE_DIR, VARIANTS } from './support/network-view-harness.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const CSS = readFileSync(join(here, '../../public/break_escape/css/network-view-minigame.css'), 'utf8');
@@ -139,19 +139,19 @@ test('CSS: 2px square border, no radius, pixel font, stepped fill, a static bar 
     assert.match(m[1], /width:\s*100%/);
 });
 
-// The re-recorded held states differ from the old ones by the bar and aria-busy and nothing else.
-test('the re-recorded held sweep and scan DOMs equal the old ones once the bar and aria-busy are removed', () => {
-    const olds = JSON.parse(readFileSync(join(FIXTURE_DIR, 'panels-before/scan-bar-old-pending.json'), 'utf8'));
-    assert.equal(olds.length, 5);
-    const stripBar = (s) => s
-        .replace(/<span class="network-scan-bar"[^>]*><span class="network-scan-bar-text">Scanning<\/span><span class="network-scan-bar-fill"><\/span><\/span>/g, '')
-        .replace(/ aria-busy="true"/g, '');
-    for (const o of olds) {
-        const saved = JSON.parse(readFileSync(join(FIXTURE_DIR, `panels-before/${o.variant}.json`), 'utf8'));
-        const now = saved.controls[o.control].pendingDom;
-        assert.ok(now.includes('network-scan-bar'), `${o.variant} #${o.control} holds the bar`);
-        assert.equal(stripBar(now), o.old, `${o.variant} #${o.control}`);
+// The saved held states: a sweep or scan that is waiting for its answer shows the bar and is marked busy.
+test('every saved held sweep and scan shows the bar and aria-busy, and no other press does', () => {
+    let held = 0;
+    for (const variant of VARIANTS) {
+        const saved = JSON.parse(readFileSync(join(FIXTURE_DIR, `panels-before/${variant.name}.json`), 'utf8'));
+        for (const c of saved.controls) {
+            if (c.disabled || !c.pendingDom) continue;
+            const waits = /data-action="(sweep|scan)"[^>]*disabled[^>]*>(Sweeping|Scanning)/.test(c.pendingDom);
+            assert.equal(c.pendingDom.includes('class="network-scan-bar"'), waits, `${variant.name} #${c.index}: the bar`);
+            if (waits) { assert.match(c.pendingDom, /aria-busy="true"/); held++; }
+        }
     }
+    assert.ok(held >= 5, `${held} held sweeps and scans`);
 });
 
 // A host with several services shows several Check buttons: each names the service it checks.

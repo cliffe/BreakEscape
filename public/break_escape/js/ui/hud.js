@@ -455,6 +455,10 @@ export function createPlayerHUD(scene) {
   Promise.all([import('../systems/mythos-run.js'), import('./mythos-button.js')]).then(([api, m]) => {
     if (typeof document !== 'undefined') m.startMythosButton({ api, scene, doc: document, w: window });
   }).catch(e => console.debug('[mythos] not started:', e));
+  // #show_item:<item> in ink: the item's icon over the conversation for a moment
+  import('./item-flash.js').then(m => {
+    if (typeof document !== 'undefined') m.startItemFlash(document, window);
+  }).catch(e => console.debug('[item-flash] not started:', e));
 
   // A click on a HUD control leaves focus where it was, so Space still jumps (hud-pointer-focus.js)
   import('./hud-pointer-focus.js').then(m => {

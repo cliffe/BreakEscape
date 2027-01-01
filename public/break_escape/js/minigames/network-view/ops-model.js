@@ -31,8 +31,8 @@ export const REFUSAL_TEXT = Object.freeze({
     false_positive: 'That finding turned out to be false.',
     no_grant: 'This finding gives nothing to use.',
     fixed: 'That vulnerability has been fixed.',
-    wrong_class: 'This attack is for another kind of vulnerability.',
-    wrong_family: 'Right kind of vulnerability, but this attack is for another variant.',
+    wrong_class: 'This attack is for a different kind of vulnerability from the one on this service.',
+    wrong_family: 'Right kind of vulnerability, but not the variant this attack is made for.',
     wrong_product: 'This attack is made for a different product.',
     wrong_version: 'This attack does not work on this version.',
     need_unmet: 'Something this needs is still missing.',
@@ -557,6 +557,30 @@ function whyLine(view, target, findingShown = false) {
     return findingShown ? why : `${why} This one: ${words}.`;
 }
 
+/**
+ * The wrong_class or wrong_family line with names in it: what the card says it works on, against what
+ * the scan found on the finding's service. Never the finding's own class or family, which an ask game
+ * may not have shown. '' when a name is missing or the line would be too long to read at a glance.
+ */
+function namedRefusal(reason, view, target) {
+    const use = parseUseTarget(target);
+    const card = use ? view?.techniques?.[use.card] : null;
+    const at = use ? findFinding(view, use.finding) : null;
+    const service = at ? rowServices(at.row).find(s => s.name === at.finding.service) : null;
+    const found = service ? service.product || service.label : '';
+    if (!found) return '';
+    let line = '';
+    if (reason === 'wrong_class') {
+        const kind = card?.worksOn?.class ? classWord(card.worksOn.class) : '';
+        if (kind) line = `This attack is for “${kind}”. The vulnerability on ${found} is another kind.`;
+    } else if (reason === 'wrong_family') {
+        const names = (Array.isArray(card?.families) ? card.families : [])
+            .map(f => f?.name).filter(n => typeof n === 'string' && n);
+        if (names.length) line = `This attack is for “${names.join('” or “')}”. The one on ${found} is another variant.`;
+    }
+    return line.length <= 110 ? line : '';
+}
+
 /** The refusals that say a technique was the wrong one for a finding. */
 const WRONG_PICKS = ['wrong_class', 'wrong_family', 'wrong_product', 'wrong_version'];
 export const isWrongPick = (answer) => answer?.success === false && WRONG_PICKS.includes(answer.reason);
@@ -622,12 +646,12 @@ function familyLine(view, target) {
  * The words for a refusal body: `REFUSAL_TEXT` for its code, and for `need_unmet` the unmet
  * need by name when the server sent `need.label`. For `wrong_class` and `wrong_family`, given the view
  * and the `use` target, why the card didn't fit (`whyLine`); failing that, for `wrong_family`, both
- * kinds by name when the view holds them. No other part of a body is drawn.
+ * kinds by name when the view holds them; failing that, `namedRefusal`. No other part of a body is drawn.
  */
 export function refusalLine(body, view = null, target = null, opts = {}) {
     const line = refusalWords(body, view, target, opts);
     // What to try next (attack-words.js TRY_NEXT): a step to take, never the attack that works
-    const next = tryNextText(body ? body.reason : 'no_answer');
+    const next = opts.next === false ? '' : tryNextText(body ? body.reason : 'no_answer');
     return next ? `${line}${/[.!?]$/.test(line) ? '' : '.'} ${next}` : line;
 }
 
@@ -636,6 +660,8 @@ function refusalWords(body, view, target, { findingShown = false } = {}) {
     if (why) return why;
     const kinds = body && body.reason === 'wrong_family' ? familyLine(view, target) : '';
     if (kinds) return kinds;
+    const named = body ? namedRefusal(body.reason, view, target) : '';
+    if (named) return named;
     const base = refusalText(body ? body.reason : 'no_answer');
     const label = body && body.reason === 'need_unmet' && typeof body.need?.label === 'string' ? body.need.label : '';
     return label ? `${base} Missing: ${label}` : base;

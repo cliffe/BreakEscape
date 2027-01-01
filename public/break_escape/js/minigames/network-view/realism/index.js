@@ -16,9 +16,6 @@ import borrowedAuthority from './borrowed-authority.js';
 
 export { fill, slug, FALLBACKS } from './fill.js';
 
-/** The extra option of a module run through a session already held (a step up). */
-export const SESSION_OPTION = Object.freeze({ name: 'SESSION', value: '{session}', required: 'yes', description: 'Session to run in' });
-
 const ENTRIES = new Map([
     defaultLogins, missingUpdates, sharedAccounts, leftoverAccounts, readInClear, forumModule, fakePage, urgency, coverStory, borrowedAuthority
 ].map(entry => [entry.id, Object.freeze({ ...entry, failures: Object.freeze({ ...FAILURES, ...entry.failures }) })]));

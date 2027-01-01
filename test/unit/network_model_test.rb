@@ -494,6 +494,9 @@ class NetworkModelTest < ActiveSupport::TestCase
     assert_equal 'Technique: Missing updates', data['techniques']['missing_updates']['name'], 'the scenario data is not changed'
     bare = NM.techniques({ 'techniques' => { 'forum_module' => { 'name' => 'x', 'worksOn' => { 'class' => 'unpatched' } } } })
     assert_equal 'Password-reset bypass', bare['forum_module']['name']
+    slashed = 'Acme\\0 \\& Box'
+    odd = NM.techniques({ 'techniques' => { 'forum_module' => { 'name' => 'x', 'worksOn' => { 'class' => 'unpatched', 'product' => slashed } } } })
+    assert_equal "Password-reset bypass: #{slashed}", odd['forum_module']['name'], 'a backslash is not a back-reference'
   end
 
   test 'knack_scenario? is opted in by any of the four family or knack keys and nothing else' do

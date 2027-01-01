@@ -37,6 +37,7 @@ require_relative 'validate_laptop_apps'
 require_relative 'validate_tray_pins'
 require_relative 'validate_heard_techniques'
 require_relative 'validate_attack_fit'
+require_relative 'validate_show_item'
 require_relative 'validate_log_rows'
 require_relative 'validate_network_ops'
 require_relative 'validate_assistant'
@@ -2370,6 +2371,7 @@ def check_ink_files(json_data, base_dir, scenario_dir = nil)
         issues.concat(check_ink_set_tags(ink_lines, source_ink_path))
         issues.concat(check_ink_heard_tags(ink_lines, source_ink_path, json_data))
         issues.concat(check_ink_old_attack_names(ink_lines, source_ink_path))
+        issues.concat(check_ink_show_item_tags(ink_lines, source_ink_path, json_data))
         issues.concat(realism_skin_ink_wording(ink_lines, source_ink_path)) if realism_skin_uses_services?(json_data)
       rescue => e
         # Non-fatal — file was already compiled successfully above
@@ -13280,6 +13282,25 @@ def carried_record_clash_issues(json_data, block)
   end
 end
 
+# validSprites: an entry starting with @ must be a named set PlayerPreference::STARTER_SETS knows
+# (read from the model's source, so the list cannot drift); the server would otherwise match nothing.
+def check_valid_sprite_sets(json_data, base_dir)
+  return [] unless json_data.is_a?(Hash) && json_data['validSprites'].is_a?(Array)
+
+  names = json_data['validSprites'].grep(/\A@/)
+  return [] if names.empty?
+
+  model = File.join(base_dir, 'app', 'models', 'break_escape', 'player_preference.rb')
+  unless File.exist?(model)
+    return ["⚠️ WARNING: 'validSprites' names #{names.join(', ')}, but the named sets cannot be checked: #{model} is missing."]
+  end
+
+  known = File.read(model)[/STARTER_SETS = \{([^}]*)\}/, 1].to_s.scan(/'(@[a-z_]+)'/).flatten
+  names.reject { |name| known.include?(name) }.map do |name|
+    "❌ ERROR: 'validSprites' names the set '#{name}', which is not one of #{known.join(', ')}."
+  end
+end
+
 # EH1 playerRoles: what the schema cannot say (the schema has the shapes and size limits).
 # Unique role ids; a unique id on any role item that has one, against the shared start items too (a
 # game holds both); startGlobals names declared and never player_role, which the server writes.
@@ -13736,6 +13757,7 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
   player_role_issues += role_reach_issues
   player_role_issues += report.run_check('common', 'check_carried_record') { check_carried_record(json_data) }
   player_role_issues += report.run_check('common', 'check_start_screens') { StartScreensCheck.check(json_data, repo_root) }
+  sprite_set_issues = report.run_check('common', 'check_valid_sprite_sets') { check_valid_sprite_sets(json_data, repo_root) }
   # Only for the "is this item known" checks: any one role's kit may be in the game.
   report.run_check('common', 'fold_in_player_role_items', fallback: nil) { fold_in_player_role_items!(json_data) }
   writable_card_issues = report.run_check('common', 'check_writable_cards') { check_writable_cards(json_data) }
@@ -13801,6 +13823,10 @@ def run_validation(report, erb_path, schema_path, repo_root, options)
                                                  warning_header: 'Found %d player role warning(s):', ok_line: '✓ Player roles valid')
   end
   role_reach_lines.each { |line| puts line }
+  if sprite_set_issues.any?
+    print_issue_list(report, sprite_set_issues, error_header: 'Named sprite set check failed with',
+                                                warning_header: 'Found %d sprite set warning(s):', ok_line: '✓ Sprite sets valid')
+  end
 
   puts "Checking desktop users (q94)..."
   desktop_user_issues = report.run_check('common', 'check_desktop_users') { check_desktop_users(json_data) }

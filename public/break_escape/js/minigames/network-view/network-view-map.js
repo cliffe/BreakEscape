@@ -27,7 +27,7 @@ import { PanelsRenderer, PENDING_LABELS } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
     techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
-    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines
+    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick
 } from './ops-model.js';
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
@@ -36,6 +36,7 @@ import { orderedAttacks } from './attack-order.js';
 import { hailMaryRuns } from './hail-mary.js';
 import { MYTHOS_LINES, fillLine, largestCost, canStart } from './mythos.js';
 import { owesLooking } from './hail-runner.js';
+import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
@@ -192,12 +193,17 @@ export class MapRenderer extends PanelsRenderer {
         super.mount(root, ctx);
         if (!root) return;
         root.classList?.add('nv-game');
+        this.live = this.buildLive('nv-said');
+        // A held Enter repeats: the second would land on the Stop that has just taken the focus
+        this._on(root, 'keydown', (e) => { if (e.repeat && e.target?.closest?.('[data-hail]')) e.preventDefault?.(); });
         this.buildDetails();
     }
 
     unmount() {
         this.hailLive?.remove?.();
         this.hailLive = null;
+        this.live?.remove?.();
+        this.live = null;
         this.game?.classList?.remove('nv-game');
         this.closeLog();
         if (this.details?.parentNode) this.details.parentNode.removeChild(this.details);
@@ -364,16 +370,69 @@ export class MapRenderer extends PanelsRenderer {
 
     hailRunning() { return this.scene?.hail?.running === true; }
 
+    /** A drag does nothing while a Hail Mary runs: no pick, no request. */
+    _onDragStart(e) {
+        if (this.hailRunning()) { e.preventDefault?.(); return; }
+        super._onDragStart(e);
+    }
+
+    async dropCard(cardId, findingAlias) {
+        if (this.hailRunning()) return { sent: false };
+        // A false, fixed or worked finding has no attacks to pick, so no Run: a drop says what Run does there
+        const hit = findFinding(this.view, findingAlias);
+        if (hit && !this.offersAttacks(hit.row, hit.finding)) {
+            this.ctx?.say?.(MAP_TEXT.pickAttack);
+            return { sent: false };
+        }
+        return super.dropCard(cardId, findingAlias);
+    }
+
+    /** Whether every held attack listed for this finding has been tried on it without fitting. */
+    allTried(row, f) {
+        const failed = this.scene?.failed?.get(f.id);
+        if (!failed) return false;
+        const held = techniqueList(this.view);
+        const ids = orderedAttacks(this.view, row, f, { limit: Infinity }).shown
+            .filter(id => held.find(t => t.id === id)?.itemId);
+        return ids.length > 0 && ids.every(id => failed.has(id));
+    }
+
     /** The status a screen reader hears: outside the redrawn markup, so it is always on the page. */
     buildHailLive() {
         if (this.hailLive || !this.scene?.assistant) return;
+        this.hailLive = this.buildLive('nv-hail-live');
+    }
+
+    buildLive(name) {
         const host = this.frame && this.frame !== this.game ? this.frame : this.game?.parentNode;
-        if (!host) return;
+        if (!host) return null;
         const live = (host.ownerDocument || document).createElement('div');
-        live.className = 'nv-sr-only nv-hail-live';
+        live.className = `nv-sr-only ${name}`;
         live.setAttribute('aria-live', 'polite');
         host.appendChild(live);
-        this.hailLive = live;
+        return live;
+    }
+
+    /**
+     * The result box, the next-step line and the notice are drawn afresh each time, so a screen reader
+     * would miss them: what changed in any of them is written into one region that stays on the page.
+     */
+    announce() {
+        if (!this.live) return;
+        const panel = this.panelElement(this.chosen);
+        const box = this.findingElement(findFinding(this.view, this.lastResultId)?.finding.alias)?.querySelector?.('.nv-result');
+        const text = (el) => (el ? [...(el.children.length ? el.children : [el])].map(c => c.textContent.trim()).filter(Boolean).join(' ') : '');
+        const now = {
+            result: text(box),
+            next: text(panel?.querySelector?.('.nv-next')),
+            notice: text(this.game?.querySelector?.('.network-view-notice'))
+        };
+        const said = this._said;
+        this._said = now;
+        if (!said) return;
+        const news = Object.keys(now).filter(k => now[k] && now[k] !== said[k]).map(k => now[k]).join(' ');
+        // The same words again (the same attack failing twice) need a change to be heard
+        if (news) this.live.textContent = this.live.textContent === news ? `${news}\u00a0` : news;
     }
 
     hailStatus(h) {
@@ -398,6 +457,7 @@ export class MapRenderer extends PanelsRenderer {
         // Focus on Unplug, the switch or X is the player's own: left there
         const lost = !ae || ae === document.body || !!this.game?.contains?.(ae);
         if (had || (running && (!wasRunning || lost))) this.panelElement(this.chosen)?.querySelector?.('[data-hail]')?.focus?.();
+        this.announce();
     }
 
     /**
@@ -455,6 +515,7 @@ export class MapRenderer extends PanelsRenderer {
         for (const b of this.game.querySelectorAll?.('.nv-map button, .nv-target button') || []) {
             if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug') && !b.hasAttribute('data-assistant-help')) b.disabled = true;
         }
+        for (const card of this.game.querySelectorAll?.('[draggable]') || []) card.removeAttribute('draggable');
     }
 
     /** The ids listed for a weak spot, and those still behind "Show N more". */
@@ -470,6 +531,7 @@ export class MapRenderer extends PanelsRenderer {
 
     /** Ask mode: "Need a hint?" asks the server which held attacks fit, then marks them (and the kind opens). */
     async askHintFor(alias) {
+        if (this.hailRunning()) return;
         const id = findFinding(this.view, alias)?.finding.id;
         if (!id || this.hintFitsBy.has(id) || this.hintAsking.has(id)) return;
         this.hintAsking.add(id);
@@ -536,7 +598,9 @@ export class MapRenderer extends PanelsRenderer {
         const panels = blocks.filter(m => !m.down).flatMap(m => displayOrder(m.rows).map(r => this.panelHtml(r, m.block)));
         const empty = !panels.length ? `<section class="nv-panel nv-panel-empty"><p class="nv-next">${escapeHtml(MAP_TEXT.chooseHint)}</p></section>` : '';
         // Each column scrolls itself and is drawn afresh: keep where the player had scrolled to
-        const kept = ['.nv-map', '.nv-target'].map(sel => this.game.querySelector?.(sel)?.scrollTop || 0);
+        // (`restoreScroll`: where they were before a switch to the console)
+        const kept = this.restoreScroll || this.scrollPlace();
+        this.restoreScroll = null;
         this.game.innerHTML = `
             <div class="network-view nv-layout${v.via ? ` network-view-${escapeHtml(v.via)}` : ''}" data-layout="map" data-panel-open="${this.panelOpen ? 'true' : 'false'}">
                 ${inList ? `<div class="network-view-header">${headerHtml}${this.unplugHtml()}</div>` : ''}
@@ -545,7 +609,7 @@ export class MapRenderer extends PanelsRenderer {
                 </nav>
                 <div class="nv-target pixel-scroll">
                     ${panels.join('')}${empty}
-                    <div class="network-view-notice" aria-live="polite">${escapeHtml(s.notice || '')}</div>
+                    <div class="network-view-notice">${escapeHtml(s.notice || '')}</div>
                 </div>
             </div>`;
         ['.nv-map', '.nv-target'].forEach((sel, i) => { const el = this.game.querySelector?.(sel); if (el && kept[i]) el.scrollTop = kept[i]; });
@@ -555,6 +619,11 @@ export class MapRenderer extends PanelsRenderer {
         this.fillAssistant();
         this.applyPendingStep();
         this.updateDetails();
+    }
+
+    /** How far each of the two columns is scrolled. */
+    scrollPlace() {
+        return ['.nv-map', '.nv-target'].map(sel => this.game?.querySelector?.(sel)?.scrollTop || 0);
     }
 
     /** A step that waits for its markup (a Look for weak spots whose findings arrive with the next view). */
@@ -620,6 +689,7 @@ export class MapRenderer extends PanelsRenderer {
             return;
         }
         super.noteChange(scene, part);
+        if (part === 'notice') this.announce();
     }
 
     /**
@@ -734,7 +804,7 @@ export class MapRenderer extends PanelsRenderer {
                         <button type="button" class="minigame-button nv-back" data-back>${MAP_TEXT.back}</button>
                         <h5 class="nv-panel-title" id="${titleId}" tabindex="-1"><span class="nv-pic nv-pic-${this.pictureOf(row)}" aria-hidden="true"></span><span>${escapeHtml(name)}</span></h5>
                     </div>
-                    <p class="nv-next" role="status">${escapeHtml(next)}</p>
+                    <p class="nv-next">${escapeHtml(next)}</p>
                     <ul class="network-view-rows nv-panel-rows">${this.rowHtml(row, { block })}</ul>
                     ${runbar}
                 </section>`;
@@ -829,9 +899,9 @@ export class MapRenderer extends PanelsRenderer {
         // Only the win that opened the machine offers to open it
         const open = r.ok && r.grant === 'session' && row.kind === 'pc' && hostAction(row) === 'open'
             ? `<button type="button" class="minigame-button network-row-action nv-result-open" data-action="open">${escapeHtml(this.controlText('open', row.id).text)} ${escapeHtml(row.host || row.name || '')}</button>` : '';
-        return `<div class="nv-result nv-result-${r.ok ? 'ok' : 'fail'}" role="status" data-result="${r.ok ? 'ok' : 'fail'}">`
+        return `<div class="nv-result nv-result-${r.ok ? 'ok' : 'fail'}" data-result="${r.ok ? 'ok' : 'fail'}">`
             + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : MAP_TEXT.failed}</p>`
-            + r.lines.filter(Boolean).map(l => `<p class="nv-result-line">${escapeHtml(l)}</p>`).join('')
+            + (r.bare && this.allTried(row, f) ? [r.bare, NONE_FIT_TEXT] : r.lines).filter(Boolean).map(l => `<p class="nv-result-line">${escapeHtml(l)}</p>`).join('')
             + open + '</div>';
     }
 
@@ -920,6 +990,7 @@ export class MapRenderer extends PanelsRenderer {
 
     /** A Run's answer, kept under its finding: what it got and what next, or why not and what to try. */
     noteRunResult(action, offer, answer, findingId, seen) {
+        if (this._said) this._said.result = '';
         const hostId = findFinding(this.view, findingId)?.row.id ?? null;
         if (action === 'confirm') {
             // A test that passed says nothing here (the Run goes on); a test that failed is the Run's answer
@@ -937,7 +1008,9 @@ export class MapRenderer extends PanelsRenderer {
             this.wonAt = Date.now();
             return;
         }
-        this.results.set(findingId, { ok: false, lines: [refusalLine(answer, seen, offer.target, { findingShown: true })] });
+        // `bare`: a wrong pick's line without its try-next, for when no other attack is left to try
+        const bare = isWrongPick(answer) ? refusalLine(answer, seen, offer.target, { findingShown: true, next: false }) : '';
+        this.results.set(findingId, { ok: false, bare, lines: [refusalLine(answer, seen, offer.target, { findingShown: true })] });
     }
 
     // -----------------------------------------------------------------------------------------

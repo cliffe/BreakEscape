@@ -122,7 +122,7 @@ test('a refusal writes its words and no table', () => {
             // A check or an attack also gets the console's own line first; the line both views share is last
             const most = ['confirm', 'use'].includes(offer.action) ? 2 : 1;
             assert.ok(added.length >= 1 && added.length <= most, `${offer.action} ${code}: ${added.join(' / ')}`);
-            assert.ok(added.join('\n').includes(OM.refusalText(code)), `${offer.action} ${code}: ${added.join(' / ')}`);
+            assert.ok(added.join('\n').includes(OM.refusalLine({ reason: code }, states, offer.target)), `${offer.action} ${code}: ${added.join(' / ')}`);
         }
     }
     const log = fresh();
