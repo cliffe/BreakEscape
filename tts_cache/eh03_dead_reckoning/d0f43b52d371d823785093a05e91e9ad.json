@@ -1,0 +1,13 @@
+{
+  "key": "d0f43b52d371d823785093a05e91e9ad",
+  "npc": "joan_phone",
+  "text": "The bridge has its own voice, and that's not it. I decide the revs. Night, love.",
+  "voice": "Kore",
+  "style": "A ship's chief engineer in later middle age. Blunt, practical and self-assured, with little patience for fuss; a firm, even pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T20:33:37Z"
+}
