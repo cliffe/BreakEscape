@@ -1000,8 +1000,10 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_bug', 'name' => 'Guest PC keyboard lead', 'sprite' => 'cable', 'takeable' => false,
                 'observations' => "The guest PC's keyboard lead, running down behind the desk. A keylogger plugged in here would record what's typed on this PC.",
                 'observationVariants' => [{ 'condition' => 'globalVars.v_samira_mail_bugged === true',
-                                            'value' => 'Your keylogger is on the lead, out of sight.' }],
+                                            'value' => 'Your keylogger is on the lead, out of sight. Tap the lead again to take it back.' }],
                 'requiresItem' => 'keylogger', 'consumesItem' => true,
+                # Take-back: the planted global is this lead's own, so clearing it stops any later catch here.
+                'takeBack' => { 'clearGlobal' => 'v_samira_mail_bugged' },
                 'requiresItemHint' => "Just the keyboard lead.",
                 'requiresItemCondition' => 'globalVars.v_samira_mail_bugged !== true',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
@@ -1012,7 +1014,10 @@ v_objs = {
     v_at.call({ 'type' => 'notes', 'id' => 'samira_mail_capture', 'name' => 'Your keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
                 'revealOnGlobal' => 'v_samira_mail_captured',
                 'observations' => 'Your keylogger, on the guest PC lead. It has caught a sign-in.',
-                'observationVariants' => [{ 'condition' => 'globalVars.v_samira_mail_log_taken === true',
+                # After a take-back what it caught stays readable here.
+                'observationVariants' => [{ 'condition' => 'globalVars.v_samira_mail_bugged !== true',
+                                            'value' => 'Where your keylogger was. What it caught is still yours to read.' },
+                                          { 'condition' => 'globalVars.v_samira_mail_log_taken === true',
                                             'value' => 'Your keylogger, still on the lead. You have a copy of what it caught.' }],
                 'triggerOnInteract' => [
                   { 'type' => 'give_item', 'condition' => '!globalVars.v_samira_mail_log_taken',
