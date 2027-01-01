@@ -1,0 +1,13 @@
+{
+  "key": "cb8cfc7f1b1c5a28e79eaf3c84b1e382",
+  "npc": "luis",
+  "text": "Look out on the deck. That's where I last saw it.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:47:33Z"
+}

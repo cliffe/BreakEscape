@@ -1,0 +1,13 @@
+{
+  "key": "b57341e1c2611fb8a3eb981b7942030c",
+  "npc": "luis",
+  "text": "You've knocked Beatrix out! What for?",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:16Z"
+}

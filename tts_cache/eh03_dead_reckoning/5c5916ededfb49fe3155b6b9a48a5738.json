@@ -1,0 +1,13 @@
+{
+  "key": "5c5916ededfb49fe3155b6b9a48a5738",
+  "npc": "conor",
+  "text": "You never moved the set. I'll send the tone myself tonight.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:05Z"
+}

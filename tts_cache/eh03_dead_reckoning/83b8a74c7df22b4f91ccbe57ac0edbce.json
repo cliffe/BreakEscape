@@ -1,0 +1,13 @@
+{
+  "key": "83b8a74c7df22b4f91ccbe57ac0edbce",
+  "npc": "dev",
+  "text": "I'd like the old chart of the approaches, if you happen on it.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:37:06Z"
+}

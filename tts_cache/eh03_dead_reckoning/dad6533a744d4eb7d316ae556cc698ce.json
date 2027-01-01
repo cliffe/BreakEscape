@@ -1,0 +1,13 @@
+{
+  "key": "dad6533a744d4eb7d316ae556cc698ce",
+  "npc": "beatrix",
+  "text": "Thank you, dear. It's on the table here. It's the button under the photo.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:52Z"
+}

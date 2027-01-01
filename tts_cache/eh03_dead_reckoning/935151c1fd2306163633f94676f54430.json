@@ -1,0 +1,13 @@
+{
+  "key": "935151c1fd2306163633f94676f54430",
+  "npc": "conor",
+  "text": "All right, the Wi-Fi's mine. A little earner on the side, and the captain doesn't need the details.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:43:16Z"
+}
