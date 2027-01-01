@@ -243,9 +243,9 @@ flowchart TD
   net_bridge_lan -->|console| weak_scanner_pc_console_scanner_maker
   radio_room --> wifiap_crew_ap
   wifiap_crew_ap --> net_crew_wifi
-  bridge --> captain_cabin
   bridge --> radio_room
   bridge --> mess
+  captain_cabin --> open_deck
   mess --> crew_corridor
   mess --> open_deck
   crew_corridor --> cabin_dev
@@ -525,9 +525,9 @@ flowchart TD
   net_bridge_lan -->|console| weak_scanner_pc_console_scanner_maker
   radio_room --> wifiap_crew_ap
   wifiap_crew_ap --> net_crew_wifi
-  bridge --> captain_cabin
   bridge --> radio_room
   bridge --> mess
+  captain_cabin --> open_deck
   mess --> crew_corridor
   mess --> open_deck
   crew_corridor --> cabin_dev
@@ -613,9 +613,10 @@ flowchart TD
   open_deck("Open deck")
   foredeck["Foredeck<br/>(locked)"]
 
-  bridge --> captain_cabin
+  bridge --> foredeck
   bridge --> radio_room
   bridge --> mess
+  captain_cabin --> open_deck
   mess --> crew_corridor
   mess --> open_deck
   engine_control --> crew_corridor
@@ -624,7 +625,6 @@ flowchart TD
   crew_corridor --> cabin_conor
   crew_corridor --> cabin_luis
   crew_corridor --> cabin_beatrix
-  open_deck --> foredeck
 
   class bridge,captain_cabin,radio_room,mess,crew_corridor,cabin_dev,cabin_joan,cabin_conor,cabin_luis,cabin_beatrix,open_deck room
   class engine_control,foredeck lock
@@ -889,9 +889,10 @@ flowchart TD
   rc_gift_pizza_beatrix_218{"Boxed pizza"}
   rc_npc_captain_abena_owusu_219("Captain Abena Owusu")
 
-  bridge --> captain_cabin
+  bridge --> foredeck
   bridge --> radio_room
   bridge --> mess
+  captain_cabin --> open_deck
   mess --> crew_corridor
   mess --> open_deck
   engine_control --> crew_corridor
@@ -900,7 +901,6 @@ flowchart TD
   crew_corridor --> cabin_conor
   crew_corridor --> cabin_luis
   crew_corridor --> cabin_beatrix
-  open_deck --> foredeck
   bridge --> rc_autopilot_pc_1
   rc_autopilot_pc_1 --> rc_autopilot_maintenance_2
   rc_autopilot_pc_1 --> rc_autopilot_course_3

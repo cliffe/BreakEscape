@@ -943,17 +943,17 @@
     },
     {
       "from": "bridge",
-      "to": "captain_cabin",
-      "soft": false
-    },
-    {
-      "from": "bridge",
       "to": "radio_room",
       "soft": false
     },
     {
       "from": "bridge",
       "to": "mess",
+      "soft": false
+    },
+    {
+      "from": "captain_cabin",
+      "to": "open_deck",
       "soft": false
     },
     {

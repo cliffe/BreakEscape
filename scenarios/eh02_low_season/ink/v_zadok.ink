@@ -3,9 +3,10 @@
 // The scenario hides him once pq_last_bell is set (eventMappings, setVisible false).
 // Each lore_z_* global is set at the end of its turn, so a reload part-way through never loses the rest.
 
+// Synced scenario globals: his book on the stool (Colin's favour) sets the same three when read.
 VAR lore_z_1 = false
-VAR lore_z_2 = false
-VAR lore_z_3 = false
+VAR lore_z_2 = false // Synced scenario global
+VAR lore_z_3 = false // Synced scenario global
 VAR lore_z_lead = false
 VAR lore_z_stop = false
 VAR zadok_met = false
@@ -18,6 +19,14 @@ VAR back = 0
 VAR doom_threshold_rain = false
 VAR doom_threshold_squall = false
 VAR v_zadok_rain_said = false
+VAR pq_last_bell = false
+// Colin's favour (scenario globals): after a yes, the player can send Zadok home. Done, he goes when the chat
+// closes (scenario eventMappings) and leaves his book on the stool.
+VAR v_sq_colin_yes = false
+VAR v_sq_colin_done = false
+// An innocent Colin fetched him back: he's stopping, so no second goodbye.
+VAR v_sq_colin_fixed = false // Synced scenario global
+VAR zadok_back_said = false
 
 === start ===
 {not zadok_met and not lore_z_stop:
@@ -29,10 +38,14 @@ VAR v_zadok_rain_said = false
 // A talk closed by Goodbye reopens here, at the top of hub (the chat re-runs the knot its choices rest in),
 // so Z6 and a stop cut short by a reload are checked here. Within one talk the turns return to the choices.
 === hub ===
-{lore_z_3 and not lore_z_stop: -> z_stop}
+{lore_z_3 and not lore_z_stop and not v_sq_colin_fixed: -> z_stop}
 // Return line after a goodbye. Once he has told the whole story, the next talk opens with his "whole story" line,
 // said once (after a goodbye or not); talks after that open with no line.
 {
+- v_sq_colin_fixed and not zadok_back_said:
+    ~ zadok_back_said = true
+    ~ back = 0
+    Zadok Allen: Colin came after me. I'm stopping in tonight.
 - lore_z_stop:
     ~ back = 0
     {not zadok_whole_said:
@@ -45,7 +58,7 @@ VAR v_zadok_rain_said = false
 - back == 1:
     ~ back = 2
 }
-{doom_threshold_rain and not doom_threshold_squall and not v_zadok_rain_said:
+{doom_threshold_rain and not doom_threshold_squall and not v_zadok_rain_said and not v_sq_colin_fixed:
     ~ v_zadok_rain_said = true
     Zadok Allen: If this gets any worse I'm off home.
 }
@@ -61,6 +74,8 @@ VAR v_zadok_rain_said = false
     -> z_now
 * {not lore_z_stop and not lore_z_lead} [Anything I should know about tonight? #kind:ask]
     -> z_tonight
++ {v_sq_colin_yes and not v_sq_colin_done and not doom_threshold_squall and not pq_last_bell} [Colin says he'll watch the slipway. Go home. #kind:say]
+    -> z_go_home
 + [Goodbye. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -86,12 +101,26 @@ Zadok Allen: The Esoteric Order of Sunken Stars. That's the families that signed
 Zadok Allen: There aren't enough locals left to pay. So they bring strangers in and give them the water.
 Zadok Allen: At the Homecoming they sing them down to the reef, to Father Dagon and the Mother.
 ~ lore_z_3 = true
+{v_sq_colin_fixed: -> hub.choices}
 -> z_stop
 
 === z_tonight ===
 Zadok Allen: Stay away from the harbour, and bolt your door if it has a bolt.
 ~ lore_z_lead = true
 -> hub.choices
+
+// Colin's favour: the player's own thought of the cost, then send him or not. Sent, he leaves his book and goes
+// when the chat closes. The done flag is set first, so a cut chat still counts it.
+=== z_go_home ===
+Send Zadok home along the front in this storm? Nobody else watches the slipway. #speaker:player
++ [Send him home #kind:say]
+    ~ v_sq_colin_done = true
+    Zadok Allen: Colin said that? Then I'll go while the rain lets me.
+    Zadok Allen: I've left my book on the stool. Read it if you're stopping up.
+    Narrator: Zadok takes his coat off the hook and goes out the back door into the rain. #exit_conversation
+    -> END
++ [Not yet #kind:say]
+    -> hub.choices
 
 === z_stop ===
 ~ back = 0

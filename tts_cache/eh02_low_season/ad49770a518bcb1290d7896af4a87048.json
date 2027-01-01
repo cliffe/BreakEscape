@@ -1,0 +1,13 @@
+{
+  "key": "ad49770a518bcb1290d7896af4a87048",
+  "npc": "v_zadok",
+  "text": "The Esoteric Order of Sunken Stars. That's the families that signed, and anyone who's joined them since.",
+  "voice": "Algenib",
+  "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:06:53Z"
+}
