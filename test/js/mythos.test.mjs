@@ -130,7 +130,7 @@ test('the question about a person comes from PEOPLE_COSTS, with or without mail'
         yes: 'Use Mythos', no: 'Not now'
     });
     assert.equal(m.personQuestion({ name: 'Mythos', person: 'Ruth', left: 3200, mail: false }).text,
-        "Have Mythos read Ruth's feed? 100 tokens a post, up to 8, so at most 800. Posts it has already read are free. You have 3,200.");
+        "Have Mythos read Ruth's feed? 100 tokens a post, up to 8, so at most 800. Posts it has already read are free: if there's nothing new, it costs nothing. You have 3,200.");
 });
 
 test('the lines at a person', () => {
