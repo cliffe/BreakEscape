@@ -113,9 +113,11 @@ Kwame Mensah: Are you any good with tills? This one's thrown me out. Admin scree
     Kwame Mensah: Get me back into it and you can have the plug the alarm engineer left on the till. And I'll go through lost property with you.
     Narrator: It sounded like a keylogger, the same as the ones in your kit. A spare meant one more keyboard you could watch.
 - not kwame_keylogger_given and not lodge_keylogger_held:
-    Kwame Mensah: Get me back into it and you can have what the alarm engineer left: a little USB plug, and a box that puts a laptop on the network. And I'll go through lost property with you.
+    Kwame Mensah: Get me back into it and you can have what the alarm engineer left: a little USB plug, and a box that puts a laptop on the network.
+    Kwame Mensah: And I'll go through lost property with you.
 - else:
-    Kwame Mensah: Get me back into it and you can have the box the alarm engineer left in the cellar. It puts a laptop on the lodge network. And I'll go through lost property with you.
+    Kwame Mensah: Get me back into it and you can have the box the alarm engineer left in the cellar. It puts a laptop on the lodge network.
+    Kwame Mensah: And I'll go through lost property with you.
 }
 Kwame Mensah: Careful on the admin page. It runs the cellar pump too, and if that goes off, the cellar floods.
 Kwame Mensah: And once you're in, change the password, would you? Then it's not just anyone's.

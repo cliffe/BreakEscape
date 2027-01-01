@@ -167,7 +167,7 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
     { pq_ded_l_menon_ready:
         Ravi Menon: Great photo, that. Now hand me the piece and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
     - else:
-        Ravi Menon: Great photo, that. Now bring me {fav_piece_name(pq_ded_l_menon_wants)} and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
+        Ravi Menon: Great photo, that. Now bring me the piece and {player_role == "con_artist":I'll find you those two blank cards|the card copier's yours}.
     }
 - ded_l_menon_wary and ded_l_menon_influence < -10:
     { not menon_cool_noted:
@@ -348,19 +348,18 @@ Ravi Menon: Who are you thinking of?
 === menon_where ===
 {
 - pq_ded_l_menon_wants == "key_bells":
-    Ravi Menon: Last I heard, it was in the Great Hall.
+    Ravi Menon: Last I heard, it was in the Great Hall. It's locked away, so you'll want a key or picks.
 - pq_ded_l_menon_wants == "key_towns" or pq_ded_l_menon_wants == "int_diving":
-    Ravi Menon: Last I heard, it was in the foyer.
+    Ravi Menon: Last I heard, it was in the foyer. It's locked away with a number lock. Gwen looks after the collection, so ask her.
 - pq_ded_l_menon_wants == "int_charts":
     Ravi Menon: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_menon_wants == "int_songs" or pq_ded_l_menon_wants == "int_finds":
-    Ravi Menon: Last I heard, it was in the vestry.
+    Ravi Menon: Last I heard, it was in the vestry. The vestry door reads fingerprints, so you'll want a print kit, and there's a number lock too.
 - pq_ded_l_menon_wants == "int_bottles":
-    Ravi Menon: Last I heard, it was in the cloakroom.
+    Ravi Menon: Last I heard, it was in the cloakroom. The cloakroom door has a key lock, so you'll want a key or picks.
 - pq_ded_l_menon_wants == "int_lighthouses":
-    Ravi Menon: Last I heard, Siobhan had it in the office.
+    Ravi Menon: Last I heard, Siobhan had it in the office. The office door needs a staff card; there's a spare in the key safe, which wants a PIN.
 }
-<> {fav_lock_clause(pq_ded_l_menon_wants)}
 -> hub.topics
 
 // The hand-in. The questConfirm popup asks before the #quest tag sends; the tag sits on a Narrator line, so the
@@ -451,7 +450,7 @@ Narrator: You go to hand it over. #quest:ded_l_menon
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === menon_fav_offer ===
 ~ menon_fav_heard = true
-Ravi Menon: Bring me {fav_piece_name(pq_ded_l_menon_wants)}. And one favour: hold it up at the terrace rail first, so I can get a photo with the sea behind.
+Ravi Menon: Bring me that if you find it. And one favour: hold it up at the terrace rail first, so I can get a photo with the sea behind.
 { player_role == "con_artist":
     Ravi Menon: Do the photo, then hand it over, and I'll find you two more blank raffle cards. Your card copier can write to them.
 - else:
