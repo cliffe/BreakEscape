@@ -468,6 +468,28 @@ Delphine Oduya: Who's caught your eye?
     Delphine Oduya: You've brought it already. I'm still admiring it.
     -> hub.topics
 }
+// FIX7: said yes, alarm not silenced yet: say so plainly before anything is handed over. Sticky choices, so the
+// same two are there every time the player comes back with the alarm still on. Same words in every deal.
+{ lodge_fav_oduya_yes and not lodge_fav_oduya_done:
+    -> oduya_fav_undone
+}
+-> oduya_relic_hand
+
+=== oduya_fav_undone ===
+{ player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
+    Delphine Oduya: The flood alarm by the vestry door is still on. Silence it and the first-aid tin is yours.
+- else:
+    Delphine Oduya: The flood alarm by the vestry door is still on. Silence it and the print kit is yours.
+}
++ [I'll do that first. #kind:say]
+    Delphine Oduya: Good. I'll be here. #exit_conversation
+    -> hub.topics
++ {player_role == "examiner" or player_role == "private_eye" or player_role == "technician"} [Just take this. Keep the first-aid tin. #kind:show]
+    -> oduya_relic_hand
++ {not (player_role == "examiner" or player_role == "private_eye" or player_role == "technician")} [Just take this. Keep the print kit. #kind:show]
+    -> oduya_relic_hand
+
+=== oduya_relic_hand ===
 Narrator: You go to hand it over. #quest:ded_l_oduya
 { pq_ded_l_oduya_refused != "":
     -> oduya_relic_refused
@@ -516,13 +538,13 @@ Narrator: You go to hand it over. #quest:ded_l_oduya
 // Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
 === oduya_fav_offer ===
 ~ oduya_fav_heard = true
-{ player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
-    Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}, and you can have the first-aid tin from my bag. You may need it tonight.
-- else:
-    Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}, and you can have my fingerprint kit. The insurer sent it. I've never opened it.
-}
-Delphine Oduya: One more thing. I have a call to take, and the flood alarm by the vestry door keeps going off.
+Delphine Oduya: Bring me {fav_piece_name(pq_ded_l_oduya_wants)}. One more thing: I have a call to take, and the flood alarm by the vestry door keeps going off.
 Delphine Oduya: Silence it while I'm on the phone. Kwame's in and out of the cellar, mind. He listens for it.
+{ player_role == "examiner" or player_role == "private_eye" or player_role == "technician":
+    Delphine Oduya: Do that, and you can have the first-aid tin from my bag. You may need it tonight.
+- else:
+    Delphine Oduya: Do that, and you can have my fingerprint kit. The insurer sent it. I've never opened it.
+}
 -> oduya_fav_ask
 
 // The risk line, then yes, no or later. Later comes back through the hub's "About the flood alarm."
