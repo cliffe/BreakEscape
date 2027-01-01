@@ -8102,6 +8102,14 @@
    },
    "defaultNpcs": []
   },
+  "test_mythos_hints": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "aroha",
+    "mateusz"
+   ]
+  },
   "test_needs_attack": {
    "fightDifficulty": "standard",
    "hostile": {

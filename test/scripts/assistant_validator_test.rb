@@ -65,6 +65,31 @@ class AssistantValidatorTest < Minitest::Test
     end
   end
 
+  # Mythos hints (networkView.assistant.hintGivers): an NPC giver, playerRoles ids, a favours key, declared globals
+  def hint_json(givers)
+    json = scenario(assistant: { 'tokensGlobal' => 't', 'hintGivers' => givers }, globals: { 't' => 900, 'fought' => false })
+    json['rooms']['r']['npcs'] = [ { 'id' => 'maggie', 'npcType' => 'person' } ]
+    json['playerRoles'] = [ { 'id' => 'scholar' } ]
+    json['social'] = { 'deduction' => { 'favours' => { 'maggie' => {} } } }
+    json
+  end
+
+  def test_hint_givers_that_name_real_things_pass
+    giver = { 'giver' => 'maggie', 'item' => 'lockpick', 'how' => 'favour', 'roles' => [ 'scholar' ],
+              'closedBy' => 'fought', 'favour' => 'maggie' }
+    assert_empty check_assistant(hint_json([ giver ]))
+  end
+
+  def test_hint_givers_with_unknown_names_are_errors_and_undeclared_globals_warnings
+    giver = { 'giver' => 'nobody', 'item' => 'key', 'roles' => [ 'ghost' ], 'favour' => 'nope', 'openedBy' => [ 'later' ] }
+    out = check_assistant(hint_json([ giver ])).join("\n")
+    assert_match(/ERROR.*giver "nobody" is no NPC/, out)
+    assert_match(/ERROR.*"ghost", which is no playerRoles id/, out)
+    assert_match(/ERROR.*favour "nope"/, out)
+    assert_match(/WARNING.*openedBy global "later"/, out)
+    assert_match(/WARNING.*no opens list/, out)
+  end
+
   # The cast reads it from the room payload, so the server must not strip it
   def test_network_host_is_not_withheld_from_the_browser
     refute_includes BreakEscape::NetworkAccess::WITHHELD_OBJECT_FIELDS, 'networkHost'
