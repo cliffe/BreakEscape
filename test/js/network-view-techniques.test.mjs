@@ -1147,7 +1147,7 @@ hintsTest('the card shows families, machines and progress, and one line once ear
     const card = { ...CARD_A, families: [{ id: 'shared', name: 'Shared accounts' }], knackAt: 2, knack: false, machines: [{ hostId: 'h', name: 'Desk PC' }] };
     const lines = () => [...document.querySelectorAll('[data-finding="f1"] [data-technique="factory_defaults"] .network-technique-mastery')].map(e => e.textContent);
     await mount(ENTRY({ techniques: { factory_defaults: card } }));
-    assert.deepEqual(lines(), ['Worked on 1 of 2 machines: Desk PC'], 'the map leaves out Families');
+    assert.deepEqual(lines(), ["Worked on: Desk PC. One more machine and you'll have the knack: a check then confirms what it fits."], 'the map leaves out Families');
     await mount(ENTRY({ techniques: { factory_defaults: { ...card, knack: true, machines: [{ name: 'Desk PC' }, { name: 'Printer' }] } } }));
     assert.deepEqual(lines(), ['Worked on: Desk PC, Printer', 'Knack: a check now settles what this fits.']);
 });
@@ -1358,7 +1358,7 @@ hintsTest('a hinted card does not repeat its own name, and the map says nothing 
 hintsTest('a talk technique shows no machines count', 'ask', async () => {
     const at = (cls) => M.masteryLines({ techniques: { t: { knackAt: 2, machines: [], worksOn: { class: cls } } } }, 't');
     assert.deepEqual(at('talk'), []);
-    assert.deepEqual(at('unpatched'), ['Worked on 0 of 2 machines']);
+    assert.deepEqual(at('unpatched'), ["Get it to work on 2 machines and you'll have the knack: a check then confirms what it fits."]);
 });
 
 test('the Terminal names the kind after a wrong pick in ask mode only', async () => {

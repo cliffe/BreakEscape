@@ -34,7 +34,7 @@ import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks, kindMatched } from './attack-order.js';
 import { everyAttack } from './hail-mary.js';
-import { MYTHOS_LINES, fillLine, largestCost, canStart, outKey, tokensText } from './mythos.js';
+import { MYTHOS_LINES, fillLine, largestCost, canStart, outLine, withTopUps, tokensText } from './mythos.js';
 import { owesLooking, seenMachine, runPrice, whatLeft, lookedAt } from './hail-runner.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
@@ -206,6 +206,8 @@ export function nextStep(view, row, block, { checked = () => false, workedBy = n
     }
     if (row.kind === 'pc' && hostAction(row) === 'open' && (worked || isTechniqueSession(row.session))) return 'Next: you are in. Press Open to look around.';
     const open = findings.filter(f => f.status !== 'false' && !isFixed(f) && stillOpen(view, row, f, workedBy));
+    // Compromised already. The view doesn't know what an open one leads to, so this calls it neither needed nor optional
+    if (open.length && worked) return 'Next: try what is still open here, or choose another machine.';
     if (open.length && techniqueList(view).length) return 'Next: read about the vulnerability, pick the attack that matches it, then Run.';
     if (open.length) return 'Next: you have no attacks yet. Find one, then come back.';
     const unlooked = offersCheck(row) ? rowServices(row).find(s => !checked(s.name) && !rowFindings(row, s.name).length) : null;
@@ -600,7 +602,7 @@ export class MapRenderer extends PanelsRenderer {
         const most = price && price.most < price.left ? price.most : '';
         // The assistant does the looking itself, so any live machine can be handed to it
         const ready = running || (offered && paid);
-        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine(outKey(a.tokens), { name: a.name, left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : ''));
+        const status = h ? this.hailStatus(h) : (offered && !paid ? outLine(a, { left: a.tokens, need: largestCost(1, { started: !owes }) }) : (offered ? offerLeftLine(offer?.left) : ''));
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
@@ -623,7 +625,7 @@ export class MapRenderer extends PanelsRenderer {
         this.game.querySelectorAll('[data-assistant-meter]').forEach(el => {
             const most = Number(el.getAttribute('data-assistant-meter') || NaN);
             const left = tokensText(a.tokens);
-            set(el, most < a.tokens ? fillLine('meterMost', { left, most: tokensText(most) }) : fillLine('meter', { left }));
+            set(el, most < a.tokens ? fillLine('haveMost', { left, most: tokensText(most) }) : fillLine('have', { left }));
         });
         const open = this._assistantHelpOpen === true;
         this.game.querySelectorAll('[data-assistant-help]').forEach(el => {
@@ -631,7 +633,7 @@ export class MapRenderer extends PanelsRenderer {
             el.setAttribute('aria-label', fillLine('helpButton', { name: a.name }));
             el.title = fillLine('helpButton', { name: a.name });
         });
-        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, MYTHOS_LINES.help); el.hidden = !open; });
+        this.game.querySelectorAll('[data-assistant-about]').forEach(el => { set(el, withTopUps(a, MYTHOS_LINES.help)); el.hidden = !open; });
     }
 
     /** While it runs, only Stop (and Unplug, the switch and X) can be pressed. */

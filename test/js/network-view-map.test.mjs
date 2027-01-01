@@ -407,7 +407,7 @@ test('a card never used says nothing about progress, whatever kind it is; a used
     cards[other].machines = [{ hostId: 'web01', name: 'WEB01' }];
     h = await mount(body);
     assert.deepEqual(lines(talk), []);
-    assert.deepEqual(lines(other), ['Worked on 1 of 2 machines: WEB01']);
+    assert.deepEqual(lines(other), ["Worked on: WEB01. One more machine and you'll have the knack: a check then confirms what it fits."]);
     h.end();
 });
 
