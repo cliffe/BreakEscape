@@ -139,17 +139,18 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 + {pq_v_colin_handed and not colin_done() and favour_done() and not colin_reward_got} [What was it you wanted to give me? #kind:ask]
     -> colin_gift ->
     -> hub.topics
-+ {not colin_done() and pq_v_colin_wants == "" and not pq_v_colin_handed} [Anything I can find for you? #kind:help] -> relic_ask
+// After a lost fight nothing can be handed to him, so none of the asking or handing shows.
++ {not colin_done() and pq_v_colin_wants == "" and not pq_v_colin_handed and not pq_v_colin_lost} [Anything I can find for you? #kind:help] -> relic_ask
 // His favour, after the relic ask and before the hand-in, only before the squall and the last bell. Once the relic
 // is held the hand-in choice asks it instead.
-+ {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and not pq_v_colin_ready and not v_sq_colin_yes and not v_sq_colin_no and not zadok_gone()} [Anything you need doing? #kind:help] -> favour_ask
++ {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and not pq_v_colin_ready and not v_sq_colin_yes and not v_sq_colin_no and not zadok_gone() and not pq_v_colin_lost} [Anything you need doing? #kind:help] -> favour_ask
 // A no can be taken back until the hand-in, while Zadok is still in the kitchen.
-+ {not colin_done() and v_sq_colin_no and not v_sq_colin_yes and not pq_v_colin_handed and not zadok_gone() and not v_sq_colin_done} [I'll tell Zadok to go home. #kind:say]
++ {not colin_done() and v_sq_colin_no and not v_sq_colin_yes and not pq_v_colin_handed and not zadok_gone() and not v_sq_colin_done and not pq_v_colin_lost} [I'll tell Zadok to go home. #kind:say]
     ~ v_sq_colin_yes = true
     ~ v_sq_colin_no = false
     Colin Thwaite: Good. He's in the kitchen, by the window. #unlock_task:v_favour_colin
     -> hub.topics
-+ {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and pq_v_colin_ready} [I found your {relic_name()}. #kind:show] -> hand_in
++ {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and pq_v_colin_ready and not pq_v_colin_lost} [I found your {relic_name()}. #kind:show] -> hand_in
 * {not colin_done()} [{tc_mark_v_colin: About the key tag in your tackle box|About something you found} #kind:show #needs:tc_mark_v_colin] -> mark_talk
 * {not colin_done()} [Why Innsmouth, of all places? #kind:ask] -> job
 + [I'll let you get on. #kind:leave]
@@ -213,7 +214,7 @@ Colin Thwaite: Might be. #quest_ask:v_colin
 {not v_sq_colin_asked:
     ~ v_sq_colin_asked = true
     Colin Thwaite: Zadok sits up every night in the kitchen, watching the slipway. He's not young, and it's blowing a gale.
-    Colin Thwaite: Tell him he can go home, I'll watch it tonight. He won't take it from me. Then bring me the other thing.
+    Colin Thwaite: Tell him he can go home, I'll watch it tonight. He won't take it from me. Then bring me what I lost.
     Colin Thwaite: You can have my old pick set. If you've picks already, my flask of brandy. It'll see you right if you're hurt.
 }
 If Colin's one of them, I've sent the only man watching the slipway home through a storm, and nobody sees his boat go out at two. #speaker:player
@@ -222,13 +223,15 @@ If Colin's one of them, I've sent the only man watching the slipway home through
     Colin Thwaite: Good. He's in the kitchen, by the window. #unlock_task:v_favour_colin
 + [No. Zadok stays where he is. #kind:say]
     ~ v_sq_colin_no = true
-    Colin Thwaite: Suit yourself. Bring me the other thing if it turns up.
+    Colin Thwaite: Suit yourself. Bring it me anyway if it turns up.
 - -> hub.topics
 
 // The hand-in choice: his favour first if it was never answered (only before the squall and the last bell; after
 // them he just takes it), a nudge if Zadok is still in the kitchen, else the hand-in.
 === hand_in ===
 {
+- pq_v_colin_lost:
+    -> keep_it
 - not v_sq_colin_yes and not v_sq_colin_no and not zadok_gone():
     -> favour_ask
 - v_sq_colin_yes and not favour_done():
@@ -264,7 +267,12 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
         Colin Thwaite: This goes locked in the van.
         { favour_done():
             ~ v_sq_colin_fixed = true
-            Colin Thwaite: And I went after Zadok. I shouldn't have sent him out in that. He's in the back room, drying off.
+            // After the squall or the last bell he isn't put back in the kitchen.
+            { zadok_gone():
+                Colin Thwaite: And I went after Zadok. I shouldn't have sent him out in that. He's in the back room, drying off.
+            - else:
+                Colin Thwaite: And I went after Zadok. I shouldn't have sent him out in that. He's back by the kitchen window, drying off.
+            }
         }
     }
 - pq_v_colin_refused == "kept":
@@ -294,9 +302,9 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 // The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 === colin_gift ===
 {has_picks():
-    Colin Thwaite: You've a set. Have my flask instead. There's brandy in it. #give_item:drink_can_flask:drink_can_flask #complete_task:v_favour_colin
+    Colin Thwaite: You've a set. Have my flask instead. There's brandy in it. #give_item:drink_can_flask:drink_can_flask #unlock_task:v_favour_colin #complete_task:v_favour_colin
 - else:
-    Colin Thwaite: Take these picks. I'm forever locking my keys in the van. #give_item:lockpick:v_reward_pick #complete_task:v_favour_colin
+    Colin Thwaite: Take these picks. I'm forever locking my keys in the van. #give_item:lockpick:v_reward_pick #unlock_task:v_favour_colin #complete_task:v_favour_colin
 }
 ~ colin_reward_got = true
 ->->
@@ -309,8 +317,14 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 Colin Thwaite: Here, I never gave you anything for finding that.
 -> hub.topics
 
+// "accused": a fight was started with him, so the server takes nothing more. Anything else can be tried again.
 === refused ===
+{pq_v_colin_refused == "accused": -> keep_it}
 Narrator: That didn't go through. Try again in a moment.
+-> hub.topics
+
+=== keep_it ===
+Colin Thwaite: After that? Keep it.
 -> hub.topics
 
 === after_cleared ===
@@ -323,7 +337,11 @@ Colin Thwaite: If I catch anything tomorrow, you're having one.
 === later_fixed ===
 ~ back = 0
 ~ colin_fixed_said = true
-Colin Thwaite: Zadok's in the back room with a towel and a brew. I'll keep an eye on the slipway for him.
+{ zadok_gone():
+    Colin Thwaite: Zadok's in the back room with a towel and a brew. I'll keep an eye on the slipway for him.
+- else:
+    Colin Thwaite: Zadok's back at his window with a towel and a brew. I'll sit up with him a while.
+}
 -> hub.topics
 
 === after_found_out ===
@@ -364,7 +382,7 @@ Colin Thwaite: I heard about that. Keep your hands to yourself while we talk, eh
 
 // His speech once he is put down as a cultist (lore plan 6.4).
 === caught_speech ===
-Colin Thwaite: Twenty Novembers I've sung at the Homecoming. Tonight I was to lead it, down the slipway to Father Dagon.
+Colin Thwaite: Tonight I was to lead the Homecoming, down the slipway to Father Dagon.
 ->->
 
 // His speech after a hand-in that reveals him, about the favour the player did or refused (favours, LINES_eh02 4).
@@ -372,6 +390,9 @@ Colin Thwaite: Twenty Novembers I've sung at the Homecoming. Tonight I was to le
 === quest_speech ===
 {v_sq_colin_no:
     Colin Thwaite: You wouldn't send Zadok home. So he'll sit at his window and watch the boat go out, and he can't stop it.
+}
+{not v_sq_colin_no and not v_sq_colin_done and zadok_gone():
+    Colin Thwaite: The storm sent Zadok home for me. Nobody's watching the slipway now.
 }
 Colin Thwaite: This rides in my bow tonight. They'll walk out behind it, all the way to the reef.
 {v_sq_colin_done:
