@@ -289,7 +289,10 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
       "contents": [ { "type": "notes", "id": "app_networks", "name": "Networks", "takeable": false,
                       "observations": "Networks.", "laptopApp": { "kind": "networks" } },
                     { "type": "notes", "id": "app_osint", "name": "Web search", "takeable": false,
-                      "observations": "Web search.", "laptopApp": { "kind": "osint-browser" } } ] },
+                      "observations": "Web search.", "laptopApp": { "kind": "osint-browser" } },
+                    { "type": "notes", "id": "app_mail", "name": "Mail", "takeable": false,
+                      "observations": "Mail.", "laptopApp": { "kind": "mail" },
+                      "minigameData": { "accountIds": ["me"], "defaultAccount": "me" } } ] },
 <%# Remote exploit is the Hacker's (v_roles); every entry here is followed by the favour card, so each takes a comma. %>
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default account sign-in', 'technique_icon_password'],
     ['shared_accounts', 'Shared-account sign-in','technique_icon_pc-user-silhouette']].each do |(t, n, sp)| %>
@@ -812,8 +815,63 @@ v_sites = [
     ] }
 ]
 
+# MY4: the player's mail. Data-only targets: the reply is replies.landed or a factor line; no ink, no lockout.
+v_mail_templates = {
+  'from_named' => { 'part' => 'from', 'text' => '{sender_name} <{sender_address}>', 'slots' => [
+    { 'id' => 'sender_name', 'label' => 'Name', 'type' => 'name', 'about' => 'sender' },
+    { 'id' => 'sender_address', 'label' => 'Address', 'type' => 'address' }] },
+  'greet_generic' => { 'part' => 'greeting', 'text' => 'Hi,', 'slots' => [] },
+  'greet_named' => { 'part' => 'greeting', 'text' => 'Hi {name},', 'slots' => [
+    { 'id' => 'name', 'label' => 'Name', 'type' => 'name', 'about' => 'recipient' }] },
+  'pretext_doc' => { 'part' => 'pretext', 'text' => 'Here is {document} as promised.', 'urgency' => 'low', 'slots' => [
+    { 'id' => 'document', 'label' => 'Document', 'type' => 'document' }] },
+  'pretext_drill' => { 'part' => 'pretext', 'text' => 'Just checking you saw the note about the muster drill.', 'urgency' => 'low', 'slots' => [] },
+  'ask_click' => { 'part' => 'ask', 'text' => 'Can you open it and check it?', 'urgency' => 'low', 'slots' => [] }
+}
+v_mail_rows = {
+  # s => [trusts, document value, subject, topic, landed reply (the pointer), [refusal: sender, refusal: pretext]]
+  'solheim' => ['captain', 'watch_log', 'Watch log', 'bridge', nil,
+                ["Ingrid: Anything about my log comes from the captain, to my face. Not by email.",
+                 "Ingrid: Anything about my log comes from the captain, to my face. Not by email."]],
+  'brooks' => ['kit', 'spares_list', 'Spares list', 'engine',
+               "Aaliyah: Filter's on it, cheers. And ask the captain for the lifejacket locker key. I'm not climbing in there again.",
+               ["Aaliyah: I don't know who this is, so I'm not opening it.",
+                "Aaliyah: No idea what this is about. I've an engine to dry out."]],
+  'bell' => ['kit', 'deck_plan', 'Deck plan', 'survey',
+             "Marcus: Found the cable run, thank you. And yes, I'd still like to borrow your pick set. You said you lend it out.",
+             ["Marcus: I don't know you. I'm not opening a stranger's file out here.",
+              "Marcus: I don't know what this is about, so I'll leave it shut."]],
+  'ito' => ['clerk', 'weather_schedule', 'Weather schedule', 'radio',
+            "Jun: Got it, thanks. I'll stop ringing. If you ever need a part from our spares drawer, the key's on me.",
+            ["Jun: Who is this? I don't open mail from people I don't know.",
+             "Jun: I wasn't expecting this. I'm leaving it alone."]],
+  'karimi' => ['pilar', 'figurehead_photos', 'Figurehead photos', 'skerry',
+               "Hamid: That's her. Took me a winter. Someone asked about the kit bags in the brig. I said you had the key ring.",
+               ["Hamid: I don't know this name, and I don't open things from strangers.",
+                "Hamid: I don't know what this is for. I've left it closed."]]
+}
+v_targets = v_mail_rows.map do |s, (trusts, doc, subject, topic, landed, (no_sender, no_pretext))|
+  { 'id' => s, 'address' => v_mail[s], 'displayName' => v_full[s].delete_prefix('Dr '),
+    'subjects' => [{ 'id' => "s_#{doc}", 'text' => subject, 'topic' => topic }, { 'id' => 's_quick', 'text' => 'Quick one', 'topic' => 'general' }],
+    'interests' => { 'topics' => [topic] },
+    'primedFor' => { 'distinctiveValues' => [doc], 'minDistinct' => 1, 'trusts' => [trusts] },
+    'requiredFactors' => %w[senderTrust pretextRelevant],
+    'templateSets' => { 'from' => ['from_named'], 'greeting' => %w[greet_generic greet_named],
+                        'pretext' => %w[pretext_doc pretext_drill], 'ask' => ['ask_click'] },
+    'factorStrings' => { 'senderTrust' => { 'fail' => no_sender }, 'pretextRelevant' => { 'fail' => no_pretext } },
+    'outcome' => { 'setGlobal' => { "r_mail_#{s}_landed" => true } },
+    'replies' => landed ? { 'landed' => landed } : {} }
+end
+v_mail_client = {
+  'mailboxes' => [{ 'id' => 'me' }],
+  'accounts' => [{ 'id' => 'me', 'address' => 'relay@fieldkit.example', 'displayName' => 'Your relay', 'kind' => 'given',
+                   'person' => nil, 'mailbox' => 'me', 'spoofsFrom' => true }],
+  'contacts' => v_s.map { |s| { 'id' => s, 'person' => s, 'name' => v_full[s].delete_prefix('Dr '),
+                               'addresses' => [v_mail[s]], 'role' => v_role[s], 'targetId' => s } }
+}
+
 v_case = {
-  'people' => v_s.map { |s|
+  'people' =>v_s.map { |s|
                 { 'id' => s, 'name' => v_full[s], 'role' => v_role[s], 'kind' => 'cast', 'address' => v_mail[s],
                   'forms' => { 'first' => v_first[s], 'full' => v_full[s].delete_prefix('Dr ') } } } +
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
@@ -825,6 +883,7 @@ v_case = {
                  'address' => 'radio@supplyship.example', 'forms' => { 'full' => 'Supply ship radio' } }],
   'intelFacts' => v_facts,
   'osint' => { 'sites' => v_sites },
+  'templates' => v_mail_templates, 'phishTargets' => v_targets, 'mailClient' => v_mail_client,
   # RA3c: a capture's secret shows in the capture log (the rogue AP's catches).
   'captures' => { 'revealSecret' => true },
   'deduction' => {
