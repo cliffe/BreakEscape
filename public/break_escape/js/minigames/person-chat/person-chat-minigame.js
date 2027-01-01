@@ -1659,7 +1659,12 @@ export class PersonChatMinigame extends MinigameScene {
         // Held like the chat that sent it: leaving again during the wait must not settle past the hand-in line
         this._holdQuestTags(pending, [`quest:${this.npcId}`]);
         // The portrait holds black until the first line, which is behind this wait: show the background now
-        this.ui?.revealPortrait?.();
+        // Background only: the opening may be a scene shot, and the first line brings the person in
+        const portrait = this.ui?.portraitRenderer;
+        if (portrait) {
+            portrait._holdingForContent = false;
+            portrait.render();
+        }
         // Nothing else is on screen yet, so the note comes almost at once
         await this._waitNote(Promise.resolve(pending).catch(() => {}), { firstMs: 200 });
         if (this._cleanedUp) return false;
