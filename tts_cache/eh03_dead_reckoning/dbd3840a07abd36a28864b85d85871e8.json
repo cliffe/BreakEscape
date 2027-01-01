@@ -1,0 +1,13 @@
+{
+  "key": "dbd3840a07abd36a28864b85d85871e8",
+  "npc": "luis",
+  "text": "Tip it over the side before it stinks the mess out. Kit has the stern light to fix tonight, so leave him a clean deck.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:47:15Z"
+}

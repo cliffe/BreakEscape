@@ -1,0 +1,13 @@
+{
+  "key": "d89f915131488287948ed49080357adc",
+  "npc": "luis",
+  "text": "You left them hungry, my friend. I'll tip the pail for them myself.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:48:50Z"
+}

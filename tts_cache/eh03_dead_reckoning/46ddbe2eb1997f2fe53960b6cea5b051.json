@@ -1,0 +1,13 @@
+{
+  "key": "46ddbe2eb1997f2fe53960b6cea5b051",
+  "npc": "beatrix",
+  "text": "You've got picks, dear, so have my pizza. Eat it if you get hurt.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:57Z"
+}

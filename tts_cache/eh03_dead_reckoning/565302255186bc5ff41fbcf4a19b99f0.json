@@ -1,0 +1,13 @@
+{
+  "key": "565302255186bc5ff41fbcf4a19b99f0",
+  "npc": "dev",
+  "text": "As you wish. I'd still be grateful for what I asked, if it turns up.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:38:16Z"
+}

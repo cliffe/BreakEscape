@@ -1,0 +1,13 @@
+{
+  "key": "006632917ececbcff0139b0461286657",
+  "npc": "brooks",
+  "text": "You reset my fuse, so the engine's running. This goes on the controller and stops it dead.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:14Z"
+}

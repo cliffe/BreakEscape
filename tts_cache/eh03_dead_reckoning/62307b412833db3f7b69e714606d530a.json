@@ -1,0 +1,13 @@
+{
+  "key": "62307b412833db3f7b69e714606d530a",
+  "npc": "dev",
+  "text": "Thank you, that's the ship in a bottle I was after.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:38:47Z"
+}

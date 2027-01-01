@@ -1,0 +1,13 @@
+{
+  "key": "2189d0af21a190e762937d00c5d00912",
+  "npc": "captain_run",
+  "text": "We're still moored to the city, and he's dragging it under. Cut the line, or we go down with it.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:39:51Z"
+}

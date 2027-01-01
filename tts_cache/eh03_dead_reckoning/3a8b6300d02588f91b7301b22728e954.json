@@ -1,0 +1,13 @@
+{
+  "key": "3a8b6300d02588f91b7301b22728e954",
+  "npc": "beatrix",
+  "text": "Surely nobody cares about a cargo ship. Oh dear, I suppose some might. I'll wait till we're in port.",
+  "voice": "Vindemiatrix",
+  "style": "An elderly passenger on a cargo ship. Kind, gentle and chatty, with a soft, warm manner; a leisurely, clear pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:03Z"
+}

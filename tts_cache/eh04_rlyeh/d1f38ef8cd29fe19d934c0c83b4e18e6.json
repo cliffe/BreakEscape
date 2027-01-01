@@ -1,0 +1,13 @@
+{
+  "key": "d1f38ef8cd29fe19d934c0c83b4e18e6",
+  "npc": "solheim",
+  "text": "Thank you for the diving helmet, I am grateful.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:16:07Z"
+}

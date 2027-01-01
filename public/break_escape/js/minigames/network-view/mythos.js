@@ -21,6 +21,9 @@ export const TOKEN_COSTS = Object.freeze({ look: 400, firstAttack: 800, furtherA
 /** Prices for a run on a person: each post read, each message tried, and the one real send. The caps are the same for everyone. */
 export const PEOPLE_COSTS = Object.freeze({ post: 100, draft: 100, send: 0, maxPosts: 8, maxDrafts: 10 });
 
+/** The price of one hint at a locked door or object (systems/mythos-hints.js); the server has the same HINT_COST. */
+export const HINT = 100;
+
 /** The price of a run's nth attack (1 is the first). */
 export const attackCost = (nth) => (nth > 1 ? TOKEN_COSTS.furtherAttack : TOKEN_COSTS.firstAttack);
 
@@ -79,10 +82,11 @@ export const worksOnMachines = (a) => a?.people !== true || !Array.isArray(a.use
 
 /** The "?" words: where it works on people, their prices and what this role's tokens are for too. */
 export const helpText = (a) => {
-    if (a?.people !== true) return MYTHOS_LINES.help;
+    // Hints at locks are open to every role, so their sentence closes every help
+    if (a?.people !== true) return `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpHints}`;
     const people = !Array.isArray(a.uses) || a.uses.includes('people');
     // Each role sees the prices of what it can use
-    return [worksOnMachines(a) ? MYTHOS_LINES.help : HELP_ABOUT, people ? MYTHOS_LINES.helpPeople : '', usesLine(a)]
+    return [worksOnMachines(a) ? MYTHOS_LINES.help : HELP_ABOUT, people ? MYTHOS_LINES.helpPeople : '', usesLine(a), MYTHOS_LINES.helpHints]
         .filter(Boolean).join(' ');
 };
 
@@ -134,6 +138,7 @@ export const MYTHOS_LINES = Object.freeze({
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
     waits: 'Not yet: {need} Nothing spent.',
     waitsBare: 'Not yet. Nothing spent.',
+    mailUnread: "{name} can't read the mail there just now. Nothing spent.",
     // With the most the attacks can cost: one line where there were two
     plan: '{vulns}. {fits}. Up to {tokens} tokens, closest match first.',
     check: 'Checking {service} on {machine}. I miss very little.',
@@ -205,13 +210,14 @@ export const MYTHOS_LINES = Object.freeze({
     onlyMachines: 'Your {name} only hacks machines. You can still write to {them} yourself.',
     onlyMachinesTalk: 'Your {name} only hacks machines. You can still talk to {them} yourself.',
     onlyPeople: 'Your {name} only works on people. You can still hack it yourself.',
-    askPerson: 'Use {name} on {person}? {post} tokens a post it reads (up to {posts}) and {draft} a message it tries (up to {drafts}), so at most {most}. Sending is free. You have {left}.',
+    askPerson: 'Use {name} on {person}? {post} tokens a post it reads (up to {posts}) and {draft} a message it tries (up to {drafts}), so at most {most}. Sending is free, and so are posts it has already read. You have {left}.',
     // Someone with a feed and no mail contact
-    askFeed: "Have {name} read {person}'s feed? {post} tokens a post, up to {posts}, so at most {most}. You have {left}.",
+    askFeed: "Have {name} read {persons} feed? {post} tokens a post, up to {posts}, so at most {most}. Posts it has already read are free: if there's nothing new, it costs nothing. You have {left}.",
     needComputer: 'You need a computer with {their} feed and your mail.',
     needComputerFeed: 'You need a computer with {their} feed.',
     needsMore: "An email to {person} needs more than words: a page or a check {name} can't do. You can still do it yourself. Nothing sent.",
     notPerson: 'Nothing there for {name} to work on.',
+    helpHints: `At a locked door or object it can give one pointer for ${HINT} tokens, and it asks first.`,
     helpPeople: `On a person, each post it reads costs ${PEOPLE_COSTS.post} tokens (up to ${PEOPLE_COSTS.maxPosts}) and each message it tries ${PEOPLE_COSTS.draft} (up to ${PEOPLE_COSTS.maxDrafts}). Sending is free.`,
     // The starting count and what it is for, by role (`usesLine`)
     usesMachines: '{start} {name} tokens, for hacking machines only.',
@@ -339,6 +345,9 @@ export function usesLine({ name, start, uses }) {
     return fillLine(key, { name, start: tokensText(start) });
 }
 
+/** A name's possessive: one ending in s takes only the apostrophe. */
+export const possessive = (nm) => `${nm}${/s$/i.test(nm) ? "'" : "'s"}`;
+
 /** The most a run on a person can cost. `mail`: the player has a mail contact for them. */
 export const peopleMost = (mail) => PEOPLE_COSTS.maxPosts * PEOPLE_COSTS.post
     + (mail ? PEOPLE_COSTS.maxDrafts * PEOPLE_COSTS.draft + PEOPLE_COSTS.send : 0);
@@ -349,7 +358,7 @@ export const peopleMost = (mail) => PEOPLE_COSTS.maxPosts * PEOPLE_COSTS.post
  */
 export function personQuestion({ name, person, left, mail }) {
     const vars = {
-        name, person: person || 'them', left: tokensText(left), most: tokensText(peopleMost(mail)),
+        name, person: person || 'them', persons: person ? possessive(person) : 'their', left: tokensText(left), most: tokensText(peopleMost(mail)),
         post: tokensText(PEOPLE_COSTS.post), posts: PEOPLE_COSTS.maxPosts,
         draft: tokensText(PEOPLE_COSTS.draft), drafts: PEOPLE_COSTS.maxDrafts
     };

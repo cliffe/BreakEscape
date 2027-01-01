@@ -1,0 +1,13 @@
+{
+  "key": "d4cf05c1567eba4b4407df1966ca80b9",
+  "npc": "captain",
+  "text": "I've a ship to run. Be quick.",
+  "voice": "Gacrux",
+  "style": "A ship's captain in late middle age. Calm, direct and tired, with quiet authority; an even, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:41:42Z"
+}
