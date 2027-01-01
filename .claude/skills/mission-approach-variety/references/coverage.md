@@ -17,7 +17,7 @@ Aim: each mission teaches two or three features properly. A column full of "full
 | A5 | Account profiles | slight | planned | none | none |
 | A6 | Sessions | slight | full | planned | planned |
 | A7 | PC policies | slight | slight | planned | planned |
-| A8 | Workstation lock | slight | none | planned | planned |
+| A8 | Workstation lock | slight | planned | planned | planned |
 | A9 | Habits | slight | none | slight | planned |
 | A10 | Work resources | none | none | none | none |
 | A10b | USB policy | none | none | none | none |
@@ -64,17 +64,17 @@ Aim: each mission teaches two or three features properly. A column full of "full
 
 | Id | Feature | L | I | S | R |
 |---|---|---|---|---|---|
-| T2 | Use what you know | full | full | planned | planned |
+| T2 | Use what you know | full | planned | planned | planned |
 | O1 | OSINT browser | full | full | slight | slight |
-| A11 | Feeds | full | none | none | slight |
+| A11 | Feeds | full | planned | none | slight |
 | O2 | Parts that hide | planned | ? | ? | ? |
-| S1–S3 | Phishing, fitted to the person | ? | planned | ? | ? |
-| S4 | Attachment takeover | ? | ? | ? | ? |
-| M6 | Mythos at machines | full | ? | ? | ? |
-| M8 | Mythos at people | ? | ? | ? | ? |
-| M9 | Mythos hints | ? | ? | ? | ? |
+| S1–S3 | Phishing, fitted to the person | ? | planned | none | none |
+| S4 | Attachment takeover | ? | none | none | none |
+| M6 | Mythos at machines | full | full | full | full |
+| M8 | Mythos at people | ? | none | none | none |
+| M9 | Mythos hints | ? | none | none | none |
 | F1–F3 | Favours, rewards, drops | full | full | full | full |
-| F4 | Token file on a PC | full | ? | ? | ? |
+| F4 | Token file on a PC | full | none | none | none |
 | C1 | NPCs blocking | ? | ? | ? | ? |
 
 T3, T4, M10 and M11 are planned or unsettled, so no mission uses them yet.
@@ -83,7 +83,7 @@ T3, T4, M10 and M11 are planned or unsettled, so no mission uses them yet.
 
 - **A10 work resources**: guests on holiday and a ship's crew have no shared drive or printer to lose; also the costliest to write.
 - **A10b USB policy**: nobody carries or plugs in a stick, so a refusal would have nothing to refuse.
-- **A11 feeds (I, S)**: each already has one OSINT surface; a feed would repeat the same posts.
+- **A11 feeds (S)**: it already has one OSINT surface; a feed would repeat the same posts.
 - **A12 gated doors (I, S, R)**: guest doors or open doors; tailgating would repeat a master key.
 - **A13 disguises**: the player is an invited guest everywhere.
 - **A15 keyring (S, R)**: technique cards and the capture log already carry earned sign-ins.
@@ -95,3 +95,7 @@ T3, T4, M10 and M11 are planned or unsettled, so no mission uses them yet.
 - **N9, N11 (I, R)**: one patch panel in the game is enough, and the ship is where one belongs.
 - **N10 keystroke stick**: the drop box, Wi-Fi and access point already give footholds.
 - **N1 (I)**, **N3 (L, I)**, **A5 (S, R)**, **A20 (L, I)**: no place for it in that setting; revisit when the mission's favours are settled.
+- **S1–S3 phishing (S, R)**: nobody there can be emailed yet.
+- **S4 attachments (I, S, R)**, **M9 hints (I, S, R)**: for later; the feature hasn't landed.
+- **M8 Mythos at people (I, S, R)**: waits until the rule that Mythos's clues are hearsay (M10) is on main.
+- **F4 token file (I, S, R)**: tokens come as a favour's reward there.
