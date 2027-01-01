@@ -7,6 +7,8 @@
 // Relic quest: the hand-in (#quest:ded_l_hargreaves) is role-neutral up to the tag; the reveal/refused branch is read
 // only after it lands. Accusing is engine-driven, and the settle writes pq_ded_l_hargreaves_beaten or _wronged.
 // hargreaves_reveal_replay is opened by a scenario eventMapping. Resting point: hub.topics. The choices stay inside hub: a revisit re-enters the knot that owns them.
+// Favours v4 (CONTRACT_V4): the offer follows the request; Kwame fetches her notebook (his ink sets _done).
+INCLUDE lodge_favours_shared.ink
 EXTERNAL se_influence(delta, reason)
 VAR tide_deep_clear = false // Synced scenario global (tide slice 5: the Deep One is gone)
 VAR hargreaves_tide_said = false // NPC-local, saved with their variables: the after-the-scare line was said
@@ -58,6 +60,13 @@ VAR tc_mark_ded_l_hargreaves = false // Synced scenario global: the player has w
 VAR hargreaves_mark_heard = false // NPC-local, saved with her variables: the story mark was talked through
 VAR ded_l_hargreaves_heard = false // Synced scenario global (ask-about: set when another member's ask about this one failed; tone only)
 VAR hargreaves_heard_noted = false
+// Favours v4. Synced scenario globals (declared false in the scenario), except hargreaves_fav_heard.
+VAR player_role = "" // server-written role id (examiner has a PIN cracker already)
+VAR lodge_fav_hargreaves_yes = false // the player agreed to ask Kwame
+VAR lodge_fav_hargreaves_no = false // the player said no: no tool tonight, the hand-in stays
+VAR lodge_fav_hargreaves_done = false // Kwame came back with the notebook (set in Kwame's ink, only before the hand-in)
+VAR lodge_fav_hargreaves_tool = false // her tool was given (set on the give line)
+VAR hargreaves_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -175,7 +184,10 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 * {not hargreaves_done() and not hargreaves_bag_asked and hargreaves_thesis_heard and hargreaves_joining_heard and hargreaves_lodge_heard and not ded_l_hargreaves_cold} [What's in the tote? #kind:ask] -> hargreaves_bag
 + {not hargreaves_done() and not ded_l_hargreaves_cold} [Ask about... #kind:ask #ask_about] -> hargreaves_ask_t
 + {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> hargreaves_relic_ask
-+ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
+// The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
++ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants != "" and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_no} [About your field notebook. #kind:help] -> hargreaves_fav_back
++ {not hargreaves_done() and not pq_finale and pq_ded_l_hargreaves_wants != "" and pq_ded_l_hargreaves_ready and not pq_ded_l_hargreaves_handed and (lodge_fav_hargreaves_yes or lodge_fav_hargreaves_no)} [I've found what you asked for. #kind:show] -> hargreaves_relic_give
++ {not hargreaves_done() and pq_ded_l_hargreaves_handed and lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool} [Did you have something for me? #kind:ask] -> hargreaves_fav_tool
 + {not hargreaves_done() and not hargreaves_mark_heard} [{tc_mark_ded_l_hargreaves: I could tell where your photo was taken, just from the picture.|About something you found} #kind:show #needs:tc_mark_ded_l_hargreaves #needs_reason:needs_mark] -> hargreaves_mark
 + [I'll let you get back to it. #kind:leave]
     Mei Lin Hargreaves: Bye! If you find the toilets, leave a trail of breadcrumbs. #exit_conversation
@@ -230,10 +242,18 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 
 // --- Hand-in to a cultist: the reveal (read only after #quest: has landed, L7). ---
 // The relic hand-in has already said thank you, and the tote stays (her gift key opens it).
+// Favours v4: one line per click, no choices. Line one is the tool (skipped on a replay once given), or the plain
+// thanks if Kwame never fetched the notebook.
 === hargreaves_reveal ===
-Mei Lin Hargreaves: And that's it! It's really happening tonight.
-Mei Lin Hargreaves: I copied the Codex a page at a time. Tonight it reads whole again.
-Mei Lin Hargreaves: Stay up here. Once the Codex is whole, Father Dagon wakes, and I'll be right there to see it.
+{ not lodge_fav_hargreaves_done:
+    Mei Lin Hargreaves: Thank you. I really mean it.
+}
+-> hargreaves_fav_tool_line ->
+{ lodge_fav_hargreaves_done:
+    Mei Lin Hargreaves: The sea wanted someone who isn't one of us. And you sent him.
+}
+-> hargreaves_piece_line ->
+Mei Lin Hargreaves: I'm sorry. I didn't want it to be me.
 Narrator: She makes for the vestry stairs. #set_global:pq_ded_l_hargreaves_seen:true
 -> END
 
@@ -270,7 +290,7 @@ Mei Lin Hargreaves: Ooh. Who are you curious about?
     -> hub.topics
 }
 -> hargreaves_relic_want ->
--> hub.topics
+-> hargreaves_fav_offer
 
 // One request per interest. Requests are always true, so the same lines serve every deal and both roles.
 === hargreaves_relic_want ===
@@ -335,7 +355,90 @@ Narrator: You go to hand it over. #quest:ded_l_hargreaves
 { pq_ded_l_hargreaves_revealed:
     -> hargreaves_reveal
 }
+{ pq_ded_l_hargreaves_handed:
+    -> hargreaves_innocent
+}
 -> hub.topics
+
+// Favours v4: the offer, straight after the request. Same words in every deal; the role picks the reward.
+=== hargreaves_fav_offer ===
+~ hargreaves_fav_heard = true
+{ player_role == "examiner":
+    Mei Lin Hargreaves: You've got a PIN cracker already, haven't you? Then bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and have my brandy.
+- else:
+    Mei Lin Hargreaves: Bring me {fav_piece_name(pq_ded_l_hargreaves_wants)} and you can have my PIN cracker. My supervisor lent it me and I never worked it out.
+}
+Mei Lin Hargreaves: Also, um. I dropped my field notebook on the quay steps, and I am not going back down there.
+Mei Lin Hargreaves: Could you get Kwame to fetch it? He won't go near the water tonight without a good reason.
+-> hargreaves_fav_ask
+
+// The risk line, then yes, no or later. Later comes back through the hub's "About your field notebook."
+=== hargreaves_fav_ask ===
+-> fav_risk_piece(pq_ded_l_hargreaves_wants) ->
+Narrator: If Hargreaves is one of them, you'll have sent Kwame down to the sea for her.
+* [I'll ask Kwame for you. #kind:help]
+    ~ lodge_fav_hargreaves_yes = true
+    Mei Lin Hargreaves: Thank you! Sorry. Thank you. #set_global:lodge_fav_hargreaves_yes:true
+* [No, leave Kwame out of it. #kind:say]
+    ~ lodge_fav_hargreaves_no = true
+    Mei Lin Hargreaves: No, you're right, forget the notebook. I do still want the piece, though! #set_global:lodge_fav_hargreaves_no:true
++ [Let me think about it. #kind:say]
+    Mei Lin Hargreaves: Okay! I'll be in the library. Not on the quay.
+- -> hub.topics
+
+=== hargreaves_fav_back ===
+{ not hargreaves_fav_heard: -> hargreaves_fav_offer }
+Mei Lin Hargreaves: Oh! Will you ask Kwame about my field notebook, then?
+-> hargreaves_fav_ask
+
+// The tool line (A: PIN cracker, B: the Examiner's brandy). Only if Kwame fetched the notebook before the hand-in;
+// once only. The give tag and the global sit on the one line, so an early close after it keeps the gift.
+=== hargreaves_fav_tool_line ===
+{ lodge_fav_hargreaves_done and not lodge_fav_hargreaves_tool:
+    ~ lodge_fav_hargreaves_tool = true
+    { player_role == "examiner":
+        Mei Lin Hargreaves: Here, the brandy. You'll want it. #give_item:drink_can_brandy:lodge_brandy_hargreaves #set_global:lodge_fav_hargreaves_tool:true
+    - else:
+        Mei Lin Hargreaves: Here, the PIN cracker. Take it, it's yours. #give_item:pin-cracker:lodge_cracker_hargreaves #set_global:lodge_fav_hargreaves_tool:true
+    }
+}
+->->
+
+// The hub's come-back for a tool the early close missed (innocent; a cultist's reveal replays instead).
+=== hargreaves_fav_tool ===
+-> hargreaves_fav_tool_line ->
+-> hub.topics
+
+// Innocent hand-in: the tool, then where the piece goes.
+=== hargreaves_innocent ===
+-> hargreaves_fav_tool_line ->
+{ lodge_fav_hargreaves_done:
+    Mei Lin Hargreaves: Kwame went down there for me? Tell him to stay inside tonight. Please.
+}
+Mei Lin Hargreaves: This stays in my tote, on my knee, where nobody can get at it. I feel better already.
+-> hub.topics
+
+// The cultist speech's piece line: the same words for every guest (WORDS_V4 0.3).
+=== hargreaves_piece_line ===
+{ pq_ded_l_hargreaves_wants:
+- "key_bells":
+    Mei Lin Hargreaves: Someone will ring that bell at the font tonight, and Father Dagon will come up.
+- "int_charts":
+    Mei Lin Hargreaves: That rock on the chart is Father Dagon, asleep.
+- "key_towns":
+    Mei Lin Hargreaves: The old street still runs under the sand, right to our door. Father Dagon walks in by it.
+- "int_diving":
+    Mei Lin Hargreaves: Father Dagon looks up through that window. Tonight he will see us.
+- "int_songs":
+    Mei Lin Hargreaves: It keeps every voice on the same note. Father Dagon only answers to that.
+- "int_finds":
+    Mei Lin Hargreaves: That jar filled Father Dagon's font once. It will fill it again.
+- "int_bottles":
+    Mei Lin Hargreaves: While that was sealed, Father Dagon stayed under. We will open it tonight.
+- "int_lighthouses":
+    Mei Lin Hargreaves: Those are the keepers' notes on turning Father Dagon back. Nobody will read them now.
+}
+->->
 
 === hargreaves_relic_refused ===
 {
