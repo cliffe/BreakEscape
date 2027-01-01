@@ -1,0 +1,47 @@
+{
+  "scenario": "test_rogue_wifi",
+  "start_room": "lounge",
+  "nodes": [
+    {
+      "id": "lock_mira_pc",
+      "label": "Mira's PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lock_tom_pc",
+      "label": "Tom's PC<br/>Password lock",
+      "kind": "lock",
+      "optional": false
+    },
+    {
+      "id": "lounge",
+      "label": "Lounge",
+      "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "cafe",
+      "label": "Cafe",
+      "kind": "room",
+      "optional": false
+    }
+  ],
+  "edges": [
+    {
+      "from": "lounge",
+      "to": "lock_mira_pc",
+      "soft": false
+    },
+    {
+      "from": "cafe",
+      "to": "lock_tom_pc",
+      "soft": false
+    },
+    {
+      "from": "lounge",
+      "to": "cafe",
+      "soft": false
+    }
+  ]
+}
