@@ -162,9 +162,11 @@ v_favour_rows = lambda do |g|
            ["globalVars.v_sq_#{g}_no === true", back]]
   if g == 'colin'
     # The squall or the last bell sends Zadok home: after a yes, the doing then counts as done.
+    # The cases never overlap (done; no; yes before the storm; yes after the squall; yes after the last bell alone),
+    # so one toast at most.
     cases << ["#{open} && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true", "#{asked} #{v_favour_left[g]}"]
-    cases << ["#{yes} && globalVars.doom_threshold_squall === true", back]
-    cases << ["#{yes} && globalVars.pq_last_bell === true", back]
+    cases << ["#{open} && globalVars.doom_threshold_squall === true", back]
+    cases << ["#{open} && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell === true", back]
   elsif v_favour_left[g]
     cases << [open, "#{asked} #{v_favour_left[g]}"]
   end
@@ -1280,7 +1282,25 @@ v_objs = {
                                             'value' => "Zadok's seat is empty. He's gone home." },
                                           # The squall (55): he has gone home early.
                                           { 'condition' => 'globalVars.doom_threshold_squall === true',
-                                            'value' => "Zadok's seat is empty. He's gone home." }] }, 8, 4.6)
+                                            'value' => "Zadok's seat is empty. He's gone home." },
+                                          # Colin's favour: the player sent him home.
+                                          { 'condition' => 'globalVars.v_sq_colin_done === true && globalVars.v_sq_colin_fixed !== true',
+                                            'value' => "Zadok's stool. Empty. His tea has gone cold on the windowsill." }],
+                # Colin's favour: once Zadok is sent home his book lies on the stool, and stays there. It holds his
+                # three stories, so reading it counts as hearing them (every role, whether or not he comes back).
+                'text' => '',
+                'textVariants' => [{ 'condition' => 'globalVars.v_sq_colin_done === true',
+                                     'value' => "A fisherman's tide book, the covers soft with damp. The last pages are in Zadok's hand.\n\n" \
+                                                "He writes: All my life. When my grandad was young the fish ran out, and the boats came back empty for years. " \
+                                                "A captain called Marsh rowed out to the reef and came back with a deal. " \
+                                                "After that the nets came up full, with gold in them. Strange gold. Nobody in this town ever made it.\n\n" \
+                                                "He writes: People. Strangers came first, the ones nobody would miss. " \
+                                                "When that wasn't enough, the families who'd signed gave up their own children. They were raised on water from the reef and sent down to it once they were grown. " \
+                                                "Everyone knew. Everyone ate the fish.\n\n" \
+                                                "He writes: The Esoteric Order of Sunken Stars. That's the families that signed, and anyone who's joined them since. " \
+                                                "There aren't enough locals left to pay. So they bring strangers in and give them the water. " \
+                                                "At the Homecoming they sing them down to the reef, to Father Dagon and the Mother." }],
+                'onRead' => { 'setVariable' => { 'lore_z_1' => true, 'lore_z_2' => true, 'lore_z_3' => true } } }, 8, 4.6)
   ],
   'laundry' => [
     v_lantern.call('lantern_laundry_e', 'to the Kitchen', 8.15, 3.6),
@@ -1445,7 +1465,12 @@ end
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true", "onceOnly": true, "setGlobal": { "v_ap_nobody_left": true } },
             { "eventPattern": "global_variable_changed:pq_finale", "condition": "value === true", "onceOnly": true, "setGlobal": { "v_ap_nobody_left": true } },
             { "eventPattern": "game_loaded", "condition": "globalVars.pq_last_bell === true && globalVars.v_ap_nobody_left !== true", "setGlobal": { "v_ap_nobody_left": true } },
-            { "eventPattern": "game_loaded", "condition": "globalVars.pq_finale === true && globalVars.v_ap_nobody_left !== true", "setGlobal": { "v_ap_nobody_left": true } }
+            { "eventPattern": "game_loaded", "condition": "globalVars.pq_finale === true && globalVars.v_ap_nobody_left !== true", "setGlobal": { "v_ap_nobody_left": true } },
+            <%# Colin's favour (every deal): Zadok sent home by the player, then fetched back by an innocent Colin. %>
+            { "eventPattern": "global_variable_changed:v_sq_colin_done", "condition": "value === true && globalVars.v_sq_colin_fixed !== true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Zadok's gone. Nobody's watching the slipway." } },
+            { "eventPattern": "global_variable_changed:v_sq_colin_fixed", "condition": "value === true", "onceOnly": true,
+              "sendTimedMessage": { "delay": 1500, "message": "Zadok's back indoors. Colin has the slipway." } }
           ] },
         <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
         <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>
@@ -1513,7 +1538,13 @@ end
             <%# The squall (55): he goes home, never in the middle of a chat. He goes when a chat with him closes, or before %>
             <%# the player's next visit to the kitchen. Standing in the kitchen with no chat open at 55, he stays until they come back. %>
             { "eventPattern": "conversation_closed:v_zadok", "condition": "globalVars.doom_threshold_squall === true", "setVisible": false },
-            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.doom_threshold_squall === true", "setVisible": false }
+            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.doom_threshold_squall === true", "setVisible": false },
+            <%# Colin's favour: told to go home, he goes when that chat closes. An innocent Colin puts it right and he comes %>
+            <%# back, unless the squall or the last bell has come. His book stays on the stool either way. %>
+            { "eventPattern": "conversation_closed:v_zadok", "condition": "globalVars.v_sq_colin_done === true && globalVars.v_sq_colin_fixed !== true", "setVisible": false },
+            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.v_sq_colin_done === true && globalVars.v_sq_colin_fixed !== true", "setVisible": false },
+            { "eventPattern": "global_variable_changed:v_sq_colin_fixed", "condition": "value === true && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true", "setVisible": true },
+            { "eventPattern": "room_entered:kitchen", "condition": "globalVars.v_sq_colin_fixed === true && globalVars.doom_threshold_squall !== true && globalVars.pq_last_bell !== true", "setVisible": true }
           ] }
       ],
       "objects": <%= v_objs['kitchen'].to_json %>

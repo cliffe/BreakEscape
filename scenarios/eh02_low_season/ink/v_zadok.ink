@@ -3,9 +3,10 @@
 // The scenario hides him once pq_last_bell is set (eventMappings, setVisible false).
 // Each lore_z_* global is set at the end of its turn, so a reload part-way through never loses the rest.
 
+// Synced scenario globals: his book on the stool (Colin's favour) sets the same three when read.
 VAR lore_z_1 = false
-VAR lore_z_2 = false
-VAR lore_z_3 = false
+VAR lore_z_2 = false // Synced scenario global
+VAR lore_z_3 = false // Synced scenario global
 VAR lore_z_lead = false
 VAR lore_z_stop = false
 VAR zadok_met = false
@@ -18,6 +19,11 @@ VAR back = 0
 VAR doom_threshold_rain = false
 VAR doom_threshold_squall = false
 VAR v_zadok_rain_said = false
+VAR pq_last_bell = false
+// Colin's favour (scenario globals): after a yes, the player can send Zadok home. Done, he goes when the chat
+// closes (scenario eventMappings) and leaves his book on the stool.
+VAR v_sq_colin_yes = false
+VAR v_sq_colin_done = false
 
 === start ===
 {not zadok_met and not lore_z_stop:
@@ -61,6 +67,8 @@ VAR v_zadok_rain_said = false
     -> z_now
 * {not lore_z_stop and not lore_z_lead} [Anything I should know about tonight? #kind:ask]
     -> z_tonight
++ {v_sq_colin_yes and not v_sq_colin_done and not doom_threshold_squall and not pq_last_bell} [Colin says he'll watch the slipway. Go home. #kind:say]
+    -> z_go_home
 + [Goodbye. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -92,6 +100,19 @@ Zadok Allen: At the Homecoming they sing them down to the reef, to Father Dagon 
 Zadok Allen: Stay away from the harbour, and bolt your door if it has a bolt.
 ~ lore_z_lead = true
 -> hub.choices
+
+// Colin's favour: the player's own thought of the cost, then send him or not. Sent, he leaves his book and goes
+// when the chat closes. The done flag is set first, so a cut chat still counts it.
+=== z_go_home ===
+Send Zadok home along the front in this storm? Nobody else watches the slipway. #speaker:player
++ [Send him home #kind:say]
+    ~ v_sq_colin_done = true
+    Zadok Allen: Colin said that? Then I'll go while the rain lets me.
+    Zadok Allen: I've left my book on the stool. Read it if you're stopping up.
+    Narrator: Zadok takes his coat off the hook and goes out the back door into the rain. #exit_conversation
+    -> END
++ [Not yet #kind:say]
+    -> hub.choices
 
 === z_stop ===
 ~ back = 0
