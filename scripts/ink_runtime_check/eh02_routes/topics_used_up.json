@@ -61,7 +61,7 @@
   {"talk":"colin","picks":["let you get on"],"cutAfter":1},
   {"talk":"colin"},
   {"choiceCount":4},
-  {"set":{"pq_v_colin_wants":"int_diving","pq_v_colin_ready":true}},
+  {"set":{"pq_v_colin_wants":"int_diving","pq_v_colin_ready":true,"v_sq_colin_no":true}},
   {"talk":"colin"},
   {"choiceCount":4},
   {"offered":["I found your","let you get on"]},
