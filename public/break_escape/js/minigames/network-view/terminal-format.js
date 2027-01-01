@@ -15,7 +15,7 @@
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, sessionWho, isTechniqueSession,
-    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines, workedOn
+    techniqueList, openWho, refusalLine, opensKind, kindLine, parseUseTarget, findFinding, refusalText, unplugNoticeText, masteryLines, workedOn, pendingKey
 } from './ops-model.js';
 import {
     REQUEST_FAILED_TEXT, STALE_TEXT, OWN_HEADING, SWEEP_HINT_TEXT, SHARE_LOCKED_TEXT, SHARE_LOCKED_LABEL, HOST_LOCKED_LABEL,
@@ -285,7 +285,7 @@ function echoLine(text) {
 
 // Per log, per action and target: when the request went out and the network its line named
 const SENT = new WeakMap();
-const sentKey = (offer) => `${offer?.action ?? ''}\u0000${offer?.target ?? ''}`;
+const sentKey = (offer) => pendingKey(offer?.action, offer?.target);
 
 // What the typed scanner line asked the scanner to print (`-p`, versions), for the one request being sent now
 let TYPED = null;

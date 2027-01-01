@@ -685,6 +685,11 @@ const localHost = (view, env = null) => str(env?.book?.player || playerWord(view
 const slots = (template, values) => template.replace(/<(\w+)>/g, (all, key) => str(values[key]));
 /** The aim of a run that reads like the real tool: a module with console text. Else it keeps the plain lines. */
 const isFramework = (aim) => Boolean(aim?.m?.module && aim.entry);
+/**
+ * An attack for a network service aimed at a PC's own mistake (no service, port or product to name): none of that
+ * attack's console lines are printed, only what was typed and the refusal.
+ */
+const strayOnLocal = (offer, aim) => offer?.action === 'use' && aim?.finding?.local === true && !aim.entry?.local;
 const isAuxiliary = (module) => str(module).startsWith('auxiliary/');
 const auxEnd = (module) => (isAuxiliary(module) ? AUX_END.map(l => bracketed(l)) : []);
 
@@ -710,6 +715,7 @@ export function started(offer, view, mode = null, env = null) {
         return [lineOf(span('[*]', 'note'), span(` ${target(aim)} - Checking whether ${str(aim.finding.alias)} is real`))];
     }
     if (offer.action === 'use') {
+        if (strayOnLocal(offer, aim)) return [];
         // An attack with no realism entry still says it is running
         if (!aim.entry) return [bracketed(`[*] ${target(aim)} - Running ${aim.m?.module || 'the attack'}`)];
         const lines = runningLines(aim).slice(0, -1);
@@ -874,8 +880,9 @@ function sharedRefusal(offer, answer, view, ...findings) {
 /** A refusal: the attack's console line for the code (realism failures), then the line both views share, unless it says the same. */
 function refusal(offer, answer, view, mode) {
     const aim = aimOf(offer, view, mode);
-    if (offer?.action === 'use' && isFramework(aim)) return runFailure(aim, offer, answer, view);
+    if (offer?.action === 'use' && isFramework(aim) && !strayOnLocal(offer, aim)) return runFailure(aim, offer, answer, view);
     const shared = findingText(aim?.finding, sharedRefusal(offer, answer, view, answer.finding, aim?.finding), advisoryOf(view));
+    if (strayOnLocal(offer, aim)) return [lineOf(span('[-]', 'bad'), span(` ${shared}`))];
     const reason = typeof answer.reason === 'string' ? answer.reason : 'no_answer';
     const table = aim?.entry?.failures || FAILURES;
     const template = Object.prototype.hasOwnProperty.call(table, reason) ? table[reason] : '';
