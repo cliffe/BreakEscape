@@ -39,7 +39,7 @@ import {
     statusWord, findingSummary, falseReason, severityClass, findingNeeds, needLine, needMark, isFixed,
     FIXED_TEXT, checkTarget, findFinding, techniqueList, accessTag, isTechniqueSession, useTarget,
     parseCheckTarget, parseUseTarget, openWho, workedHere, WORKED_HERE_TEXT, kindLine, kindOpen, workedOn,
-    sessionWho
+    sessionWho, rowFindings
 } from './ops-model.js';
 import {
     RECORD_GAINED_TEXT,
@@ -92,6 +92,22 @@ const UNPLUG_SELECTOR = `[${UNPLUG_HOOK}]`;
 const TECHNIQUES_FOCUS = '@techniques';
 const DEVICE_ICON = '/break_escape/assets/objects/network_rack1.png';
 const SPRITE_NAME = /^[A-Za-z0-9_-]{1,60}$/;
+
+// "Look round" on a signed-in PC: the button, then four lines, always these four in this order.
+// Each is filled from the session's look entries with that `via` (textContent, never markup).
+const LOOK_BUTTON_TEXT = 'Look round';
+const LOOKING_TEXT = 'Looking round...';
+const LOOK_HEADING = 'This machine';
+const said = (v) => (typeof v === 'string' ? v : '');
+const LOOK_LINES = Object.freeze([
+    { via: 'sudo', label: 'Admin rules for this account', none: 'none', value: (e) => said(e.rule) },
+    { via: 'cron', label: 'Timed jobs run as admin', none: 'none', value: (e) => said(e.job) },
+    { via: 'perms', label: 'Programs run as admin', none: 'none', value: (e) => [said(e.script) || said(e.path), said(e.mode) || said(e.acl)].filter(Boolean).join(' ') },
+    { via: 'config', label: 'Settings files', none: 'nothing to note', value: (e) => said(e.file) }
+]);
+
+/** The view's `looks` entry for a row: present only for a live PC session in a mission with the feature. */
+const lookOf = (view, id) => (view?.looks && Object.prototype.hasOwnProperty.call(view.looks, id) ? view.looks[id] : null);
 
 // The label a control wears while its request is out
 export const PENDING_LABELS = Object.freeze({
@@ -469,10 +485,12 @@ export class PanelsRenderer {
         this._hadFocus = !!this.focusedControl();
         const unplugFocused = typeof document !== 'undefined' && !!document.activeElement?.hasAttribute?.(UNPLUG_HOOK);
         this.draw(this.view);
+        this.fillLocal();
         this.game.scrollTop = top;
         this.restoreFocus(focus);
         // A control that is pending is disabled and cannot take focus back; the focus is kept for the redraw that ends the move
-        this._carry = (focus && !this.focusedControl() && this.offers.some(o => o.pending === true)) ? focus : null;
+        this._carry = (focus && !this.focusedControl() && (this.offers.some(o => o.pending === true)
+            || (focus.action === 'look-round' && lookOf(this.view, focus.id)?.busy === true))) ? focus : null;
         if (unplugFocused) this.frame?.querySelector?.(UNPLUG_SELECTOR)?.focus?.();
         try { this.game.dispatchEvent(new window.Event('network-view-drawn')); } catch (e) { /* a draw with no window has no one listening */ }
     }
@@ -571,6 +589,48 @@ export class PanelsRenderer {
         return `<ul class="network-service-tiles">${services.map(s => this.tileHtml(row, s)).join('')}</ul>`;
     }
 
+    /**
+     * "Look round" on a PC with a live session, and after a look the "This machine" block. Before a
+     * look nothing here depends on what the machine holds.
+     */
+    localHtml(row) {
+        const look = lookOf(this.view, row.id);
+        if (!look || hostAction(row) !== 'open' || downState(row).down) return '';
+        const busy = look.busy === true;
+        // A find is drawn as soon as it is held (the console can make one with a single look); the
+        // four lines wait until every look is done
+        const found = rowFindings(row).filter(f => f.local === true);
+        const list = found.length ? `<ul class="network-findings">${found.map(f => this.findingHtml(row, f)).join('')}</ul>` : '';
+        let block = list;
+        if (look.done === true) {
+            const lines = LOOK_LINES.map(l => `<p class="network-local-line" data-look-line="${l.via}"></p>`).join('');
+            block = `<div class="network-local-block"><p class="network-local-head">${LOOK_HEADING}</p>${lines}${list}</div>`;
+        }
+        return `<div class="network-local"><button type="button" class="minigame-button network-row-action network-look" data-action="look-round"${busy ? ' disabled' : ''}>${busy ? LOOKING_TEXT : LOOK_BUTTON_TEXT}</button>${block}</div>`;
+    }
+
+    /** The words from the data in the "This machine" blocks, put in as text after each draw. */
+    fillLocal() {
+        const rows = allRowsOf(this.view);
+        for (const li of this.game?.querySelectorAll?.('[data-host-id]') || []) {
+            if (!li.querySelector(':scope > .network-local')) continue;
+            const row = rows.find(r => r.id === li.dataset.hostId);
+            if (!row) continue;
+            const look = lookOf(this.view, row.id);
+            const entries = Array.isArray(look?.entries) ? look.entries : [];
+            for (const p of li.querySelectorAll('[data-look-line]')) {
+                const line = LOOK_LINES.find(l => l.via === p.dataset.lookLine);
+                const values = entries.filter(e => e?.via === line.via).map(e => line.value(e)).filter(Boolean);
+                p.textContent = `${line.label}: ${values.join('; ') || line.none}`;
+            }
+            for (const box of li.querySelectorAll('.network-finding-file')) {
+                const alias = box.closest('[data-finding]')?.dataset.finding;
+                const f = rowFindings(row).find(x => x.local === true && (x.alias ?? '') === alias);
+                box.textContent = (f?.lines || []).filter(l => typeof l === 'string').join('\n');
+            }
+        }
+    }
+
     /** One finding: alias, class, severity, status (Fixed on a confirmed one), the line, then Confirm, needs or the reason. */
     findingHtml(row, f) {
         const status = f.status === 'confirmed' || f.status === 'false' ? f.status : 'unconfirmed';
@@ -584,7 +644,8 @@ export class PanelsRenderer {
         if (needs.length) {
             body += `<ul class="network-finding-needs" aria-label="${NEEDS_HEADING}">${needs.map(n => `<li class="network-need network-need-${n.met ? 'met' : 'unmet'}" data-met="${n.met ? 'true' : 'false'}"><span class="network-need-mark" aria-hidden="true">${needMark(n)}</span> <span class="network-need-text">${escapeHtml(needLine(n))}</span></li>`).join('')}</ul>`;
         }
-        body += this.knownHtml(row, f);
+        // A found settings file is read, not attacked: its text (filled after the draw), and no attacks
+        body += f.local === true && Array.isArray(f.lines) ? '<div class="network-finding-file"></div>' : this.knownHtml(row, f);
         const reason = falseReason(f);
         if (reason) body += `<p class="network-finding-reason">${escapeHtml(reason)}</p>`;
         const worked = workedOn(this.view, f, this.scene?.workedBy);
@@ -724,7 +785,7 @@ export class PanelsRenderer {
                 <li class="network-row network-row-host${down}${tiles ? ' network-row-scanned' : ''}" data-host-id="${escapeHtml(row.id)}" data-kind="pc"${scanBusy ? ' aria-busy="true"' : ''}>
                     <img class="network-row-icon" src="${this.kindIcons.pc}" alt="">${this.boltHtml(row)}
                     ${this.labelHtml(row.host || row.id, row.name || '', ds)}
-                    ${control === null ? this.downControlHtml(ds) + (scan ? `<span class="network-row-control">${scan}</span>` : '') : `<span class="network-row-control${action === 'locked' ? ' network-row-control-locked' : ''}">${control}</span>`}${tiles}
+                    ${control === null ? this.downControlHtml(ds) + (scan ? `<span class="network-row-control">${scan}</span>` : '') : `<span class="network-row-control${action === 'locked' ? ' network-row-control-locked' : ''}">${control}</span>`}${tiles}${this.localHtml(row)}
                 </li>`;
         }
         const icon = this.kindIcons[row.kind] || this.kindIcons.file_share;

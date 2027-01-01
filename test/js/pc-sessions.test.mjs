@@ -1352,3 +1352,54 @@ test('an unplug event naming tokenExpiredPcIds ends that token session with the 
     assert.deepEqual(toastsSeen, [TOKEN_LINE, unplugEndedMessage(['HB-OPS-01'])]);
     delete window.gameAlert;
 });
+
+// Looking round a signed-in machine: `look` and `looked` are held with the session and read
+// with localOf(), never through get() or list().
+const LOOK = [{ via: 'sudo', shape: 'sudo_rule', rule: '(root) NOPASSWD: /opt/deskbook/bin/dbctl *' }];
+const SAM = { success: true, npcId: 'sam', username: 'sokafor', displayName: 'Sam Okafor', via: 'password' };
+const local = { look: LOOK, looked: ['sudo', 'cron'] };
+
+test('look and looked are held from every kind of session answer and kept out of publicSession', async () => {
+    const s = setup({ answer: () => ({ ...SAM, ...local, localFindings: [{ id: 'x' }] }) });
+    window.ApiClient.loginWithCredential = async () => ({ ...SAM, ...local });
+    const plain = { pcId: 'a', npcId: 'sam', username: 'sokafor', displayName: 'Sam Okafor', via: 'password' };
+    assert.deepEqual((await s.signIn('a', 'sokafor', 'right-sam')).session, plain);
+    assert.deepEqual(s.get('a'), plain);
+    assert.deepEqual(s.list(), [plain]);
+    assert.deepEqual(s.localOf('a'), local);
+    s.completeSecondStep('b', { ...SAM, ...local });
+    await s.signInWithCredential('c', 'cred1');
+    await s.claim('d');
+    s.noteTechniqueSession('e', { ...SAM, ...local });
+    for (const id of ['b', 'c', 'd', 'e']) assert.deepEqual(s.localOf(id), local, id);
+    s.load({ f: { ...SAM, ...local }, g: SAM });
+    assert.deepEqual(s.localOf('f'), local);
+    assert.deepEqual(s.localOf('g'), {});
+    assert.equal('look' in s.get('f'), false);
+    assert.equal(s.localOf('nowhere'), null);
+});
+
+test('without look in the answers the held entry has exactly the keys it had', async () => {
+    const s = setup({ answer: () => SAM });
+    await s.signIn('a', 'sokafor', 'right-sam');
+    assert.deepEqual(Object.keys(s.sessions.get('a')), ['remote', 'footholdId', 'host', 'npcId', 'username', 'displayName', 'via', 'restored', 'firstAtPc']);
+    s.load({ a: { ...SAM, look: [], looked: [] } });
+    assert.equal('look' in s.sessions.get('a'), false);
+    assert.equal('looked' in s.sessions.get('a'), false);
+});
+
+test('a repeat grant, a container answer and noteLooked all update what is held', () => {
+    const s = setup();
+    const tech = { ...SAM, via: 'technique' };
+    s.noteTechniqueSession('a', tech);
+    s.noteTechniqueSession('a', { ...tech, ...local });
+    assert.deepEqual(s.localOf('a'), local);
+    s.noteTechniqueSession('a', { ...tech, looked: ['sudo', 'cron', 'perms'] }, null, null, true);
+    assert.deepEqual(s.localOf('a').looked, ['sudo', 'cron', 'perms']);
+    s.settle('a', { ...tech, looked: ['sudo', 'cron', 'perms', 'config'] });
+    assert.equal(s.localOf('a').looked.length, 4);
+    assert.deepEqual(s.localOf('a').look, LOOK);
+    assert.equal(s.noteLooked('a', ['sudo']), true);
+    assert.deepEqual(s.localOf('a').looked, ['sudo']);
+    assert.equal(s.noteLooked('nowhere', ['sudo']), false);
+});

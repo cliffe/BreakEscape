@@ -1108,6 +1108,8 @@ export class MapRenderer extends PanelsRenderer {
 
     /** Whether a weak spot still lists attacks to pick: not false or fixed, and not already worked. */
     offersAttacks(row, f) {
+        // A found settings file has no Test or Run: its text is the whole of it
+        if (f.local === true && Array.isArray(f.lines)) return false;
         if (!canTryOn(this.view, row, f)) return false;
         const worked = workedOn(this.view, f, this.scene?.workedBy);
         return !worked || (worked.grant === 'session' && !isTechniqueSession(row.session));
