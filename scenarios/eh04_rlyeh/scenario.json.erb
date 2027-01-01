@@ -2,6 +2,8 @@
 # Rough eh04 (ROUGH_EH04.md, ids in D1_IDS.md). Every code here is dealt per game and drawn without reading roles.
 # Lambdas only (no def), v_ prefix, rendered with to_json, never in a spoken line.
 require 'securerandom'
+# Favours (FB4): Hamid pays 1,400 Mythos once the setting that pays it is in main. False: he gives ship's biscuits.
+v_favour_mythos = false
 v_rng = Random.new(SecureRandom.random_number(2**62))
 v_words = %w[sounding ballast hawser davit fathom swell shoal reef lantern tideway mooring gunwale]
 v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
@@ -390,7 +392,12 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "pq_<%= s %>_refused": "",
     "pq_<%= s %>_ready": false,
     "pq_<%= s %>_early": false,
+<%# Favours (FB4): the doing asked with the relic. yes/no is the player's answer, done is the doing itself. %>
+    "<%= s %>_doing_yes": false,
+    "<%= s %>_doing_no": false,
+    "<%= s %>_doing_done": false,
 <% end %>
+    "r_favour_mythos": <%= v_favour_mythos.to_json %>,
     "tc_openers": 0,
     "tc_breakins": 0,
     "tc_asked": 0,
@@ -1192,7 +1199,9 @@ v_objs = {
                   'saved_cards' => [], 'onePerType' => true, 'onPickup' => { 'setVariable' => { 'r_has_copier' => true } },
                   'observations' => 'A card copier, taken off a deckhand last season and never thrown out.' },
                 v_relic.call('relic_bell', 'Chapel bell', 'A small brass bell, green with salt, from a drowned chapel.')],
-               v_pin.call(v_safe_pin).merge('codeFoundIn' => %w[safe_pin_note incident_card])),
+               # FB4: dustable, so Marcus's prints kit and Aaliyah's PIN cracker have a third pad. The copier inside is
+               # worth having and no clue the player must have.
+               v_pin.call(v_safe_pin).merge('dustable' => true, 'codeFoundIn' => %w[safe_pin_note incident_card])),
     # Takes the Tiled-placed bookshelf in the cabin map (no position).
     { 'type' => 'eh04g_captain_books', 'id' => 'captain_shelf', 'name' => "Captain's shelf", 'takeable' => false, 'locked' => false,
       'observations' => "The captain's bookshelf.",
@@ -1201,9 +1210,8 @@ v_objs = {
     v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 6.86, 1.12, "Key lock. The captain's spare records are filed here.",
                [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}\nWatch locker: #{v_locker_pin}",
-                  'observations' => 'A card from the incident locker.' },
-                v_prints.merge('id' => 'r_found_prints', 'onePerType' => true,
-                               'observations' => 'A fingerprint kit, kept for thefts aboard. Dust a keypad and it shows which keys have been pressed.')],
+                  'observations' => 'A card from the incident locker.' }],
+               # FB4: the found prints kit is gone; Marcus gives one for his favour.
                v_key_lock.call('incident_key', v_incident_pins)
                  .merge('pickable' => false, 'wardedMessage' => 'A warded lock, too fine for picks. Only its own key will turn it.'))
   ],
@@ -1373,17 +1381,27 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
-                 # The thank-you, or the Con Artist's "the captain wants me on the bridge computer" (r_solheim.ink, con_login).
-                 'giveRequires' => { 'anyOf' => [{ 'serverGlobal' => 'pq_solheim_handed' }, { 'holding' => 'card_borrowed_authority' }] } }]))
+                 # Only the Con Artist's "the captain wants me on the bridge computer" (r_solheim.ink, con_login). FB4: no
+                 # longer her thank-you.
+                 'giveRequires' => { 'holding' => 'card_borrowed_authority' } },
+               # FB4 favour: the spare Wi-Fi point (the same box and console as the Hacker's), or for the Hacker, who
+               # already holds one, a thermos of hot coffee.
+               v_rogue_ap.merge('id' => 'solheim_rogue_ap', 'name' => 'Spare Wi-Fi point', 'koDrop' => true,
+                                'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
+               { 'type' => 'coffee_thermos', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee', 'sprite' => 'coffee_cups1',
+                 'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
+                 'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
+                 'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
               'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }) %>,
         <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
-               # Errand thank-you; skipped cleanly if the player already has a keylogger.
-               v_logger.merge('id' => 'ito_logger', 'onePerType' => true,
-                              'observations' => 'A keylogger from the radio spares. It records what is typed on a keyboard.',
-                              'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' })])),
+               # FB4 favour, every role: the last of the ship's cake. The spares drawer's keylogger stays a find.
+               { 'type' => 'cake_last', 'id' => 'ito_cake', 'name' => "The last of the ship's cake", 'sprite' => 'cake1',
+                 'takeable' => true, 'healAmount' => 30, 'koDrop' => true,
+                 'observations' => "The last of the ship's cake, wrapped in paper. Eat it if you get hurt.",
+                 'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' } }])),
               'bridge', 7.4, 5.5, { 'tea' => 72, 'fresh_air' => 84, 'rest' => 80 }) %>,
 <%# CR3C: the camera recorder's maker account. Account-only: no person, no tile, never in an answer about people. %>
         { "id": "recorder_svc", "displayName": "Recorder service", "npcType": "person", "accountOnly": true,
@@ -1609,8 +1627,16 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
 <%# RA3d: Aaliyah goes online at her charger socket in the mess (the engine room is card-locked and off her routine),
     about three tiles from where she starts. She holds no account, so her catch carries the engine login as its secret. %>
         <%= v_ap_catch.call(v_routine.call(v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
-              [{ 'type' => 'keycard', 'id' => 'brooks_engine_card', 'name' => 'Engine room card', 'card_id' => v_master_card, 'takeable' => true,
-                 'observations' => "Aaliyah's card for the engine room door, kept in a shielded sleeve. She lends it only to someone who has helped her.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
+              # FB4 favour: her PIN cracker, or for the Examiner, who starts with one, the engine room first-aid kit.
+              # Her engine room card is no longer a gift. The cracker works on the chart-table locker, Ingrid's watch
+              # locker, the captain's safe and the hut key box, on one person's things only; no role depends on it.
+              [{ 'type' => 'pin-cracker', 'id' => 'brooks_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true, 'koDrop' => true,
+                 'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.',
+                 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } },
+               { 'type' => 'first_aid_kit', 'id' => 'brooks_first_aid', 'name' => 'First-aid kit', 'sprite' => 'first_aid_kit1',
+                 'takeable' => true, 'healAmount' => 40, 'koDrop' => true,
+                 'observations' => 'The engine room first-aid kit. Use it if you get hurt.',
+                 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
               'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80, 'online' => 100 }, { 'fresh_air' => 6 }),
               'brooks_charger', 'Aaliyah', 'Aaliyah Brooks', 'engine',
               "Typed into your copy's crew Wi-Fi sign-in page. She uses the same password on the engine controller.", v_engine_login) %>,
@@ -1624,10 +1650,16 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
                { 'type' => 'notes', 'id' => 'bell_locker_note', 'name' => 'Chart-table locker code', 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The locker code Bell wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Chart-table locker: #{v_chart_locker_code}" },
-               # Errand thank-you; skipped cleanly if the player already has a print kit.
-               v_prints.merge('id' => 'bell_prints', 'onePerType' => true, 'name' => 'Sample brush and powder',
+               # FB4 favour: his sample brush and powder, or for the Examiner and Private Eye, who carry a kit, his flask
+               # of brandy. The kit works on the chart-table locker, Ingrid's watch locker and the captain's safe, on one
+               # person's things only; no role depends on it (BE0, 1 Jan).
+               v_prints.merge('id' => 'bell_prints', 'onePerType' => true, 'name' => 'Sample brush and powder', 'koDrop' => true,
                               'observations' => 'A soft brush and fine powder. Dust a keypad and it shows which keys have been pressed.',
-                              'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' })]))
+                              'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' }),
+               { 'type' => 'drink_can_flask', 'id' => 'bell_flask', 'name' => 'Hip flask of brandy', 'sprite' => 'eh_hip_flask',
+                 'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
+                 'observations' => "Marcus's flask of good brandy. Drink it if you get hurt.",
+                 'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' } }]))
                  .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)),
               'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 85 }),
               'bell_laptop', 'Marcus', 'Dr Marcus Bell', 'marcus',
@@ -1705,9 +1737,15 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
         <%= v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4.4, 3.6,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
                  'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' },
-               # Errand thank-you, given once the relic is handed over.
-               v_key.call('freeze_spray_spare', 'Freeze spray', v_hut_pins, 'A spare can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
-                 .merge('sprite' => 'energy_cans1', 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
+               # FB4 favour, every role: 1,400 Mythos tokens once v_favour_mythos is on, ship's biscuits until then. His
+               # spare freeze spray is no longer a gift (the workbench can stays a find).
+               (if v_favour_mythos
+                  { 'type' => 'notes', 'id' => 'karimi_mythos', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+                    'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
+                else
+                  { 'type' => 'biscuit_tin', 'id' => 'karimi_biscuits', 'name' => "Tin of ship's biscuits", 'sprite' => 'cake1',
+                    'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." }
+                end).merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
               'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 }) %>
       ],
       "objects": <%= v_objs["open_deck"].to_json %>
