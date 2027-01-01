@@ -17,7 +17,10 @@
  *     route         { foothold, from, relay }   (remote sign-in only)
  *     account()     sign-in only: the chosen account's username, or nothing. Sent with hints on, so
  *                   the badge speaks for that account. Call accountChanged() when it may have changed.
- *     pinLength     pin only: rows that are not exactly this many digits are not listed
+ *     pinLength     pin only: rows that are not exactly this many digits are not listed (the pad draws
+ *                   that many slots, so the length is already on screen). On 'pin' the button, list
+ *                   heading and accessible names say "Codes you've found", and the button is hidden
+ *                   until at least one code is listed. Nothing is compared with the lock's answer.
  *     panelHost     element the panel covers. Pass one that does not scroll (in monitor mode the
  *                   monitor's screen area). Default: host.
  *     over          element the panel is laid over where that element itself scrolls (the PIN pad's
@@ -30,7 +33,7 @@
  *                   that would open the soft keyboard on a phone.
  *     first(row)    true for rows to list before the others (the chosen account's). An order only.
  *     buttonClass   extra class(es) for the button, e.g. 'pc-os-btn'
- *     compact       label "Captured" instead of "Captured passwords" (accessible name unchanged)
+ *     compact       label "Captured" ("Codes" on 'pin') instead of the full name (accessible name unchanged)
  *     signal        AbortSignal; aborting it destroys the button
  *     deps          tests only: { ApiClient, stateSync, attachMoreBelowCue }
  *
@@ -64,6 +67,9 @@ const MAX_LABEL = 80;
 
 export const TITLE_TEXT = 'Captured passwords';
 export const SHORT_TEXT = 'Captured';
+// A pad that takes digits only lists only codes it could take, under its own name
+export const PIN_TITLE_TEXT = 'Codes you\'ve found';
+export const PIN_SHORT_TEXT = 'Codes';
 export const BADGE_TEXT = 'AVAILABLE';
 export const EMPTY_TEXT = 'None yet. Passwords you capture or find are listed here.';
 export const LOADING_TEXT = 'Loading…';
@@ -159,16 +165,23 @@ export function mountCapturedPasswordsButton(host, options = {}) {
 
     const hintsOn = () => win.bePasswordHints === true;
     const showingBadge = () => hintsOn() && askedHints && answerFor === accountNow() && available && status === 'ready';
+    const pinPad = screen === 'pin';
+    const title = pinPad ? PIN_TITLE_TEXT : TITLE_TEXT;
+    // A digits-only pad shows the button only once it has a code to list: none (or none loaded) shows nothing
+    const hiddenNow = () => pinPad && !(status === 'ready' && rows.length > 0);
 
     function paintButton() {
-        label.textContent = compact ? SHORT_TEXT : TITLE_TEXT;
+        label.textContent = compact ? (pinPad ? PIN_SHORT_TEXT : SHORT_TEXT) : title;
+        button.hidden = hiddenNow();
+        // The stylesheet's display beats [hidden], so the hide is said inline as well
+        button.style.display = button.hidden ? 'none' : '';
         const n = status === 'ready' ? String(rows.length) : status === 'loading' ? '…' : '?';
         count.textContent = `(${n})`;
         // With hints on the badge keeps its space while hidden, so the button never changes size
         button.classList.toggle('has-hints', hintsOn());
         button.classList.toggle('is-available', showingBadge());
         badge.setAttribute('aria-hidden', showingBadge() ? 'false' : 'true');
-        let name = TITLE_TEXT;
+        let name = title;
         if (status === 'loading') name += ', loading';
         else if (status === 'failed') name += ', not loaded';
         else name += `, ${rows.length} saved`;
@@ -256,7 +269,7 @@ export function mountCapturedPasswordsButton(host, options = {}) {
     }
 
     function open() {
-        if (destroyed || panel || button.disabled) return;
+        if (destroyed || panel || button.disabled || button.hidden) return;
         panel = el('div', 'captured-pw-panel');
         panel.dataset.screen = screen;
         panel.tabIndex = -1;   // a tap on blank space keeps focus, and so the keys, inside
@@ -265,13 +278,13 @@ export function mountCapturedPasswordsButton(host, options = {}) {
         const titleId = `captured-pw-title-${++panelSerial}`;
         panel.setAttribute('aria-labelledby', titleId);
         const header = el('div', 'captured-pw-header');
-        const title = el('h3', 'captured-pw-title', TITLE_TEXT);
-        title.id = titleId;
+        const heading = el('h3', 'captured-pw-title', title);
+        heading.id = titleId;
         const x = el('button', 'captured-pw-close', 'X');
         x.type = 'button';
-        x.setAttribute('aria-label', 'Close captured passwords');
+        x.setAttribute('aria-label', `Close ${pinPad ? title.toLowerCase() : 'captured passwords'}`);
         x.addEventListener('click', () => close());
-        header.append(title, x);
+        header.append(heading, x);
         list = el('div', 'captured-pw-list');
         panel.append(header, list);
         panel.addEventListener('keydown', onPanelKey);
@@ -364,6 +377,7 @@ export function mountCapturedPasswordsButton(host, options = {}) {
             if (status !== 'ready') status = 'failed';
         }
         paintButton();
+        if (button.hidden) removePanel();
         paintList();
     }
 
