@@ -324,14 +324,15 @@ Dr Marcus Bell: Oh, let me have a look. #quest:bell
 -> hub.topics
 
 // FB4 gift: his brush and powder, or the hip flask for the Examiner and Private Eye, who already carry a prints kit.
-// The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
+// The "given" mark comes straight before the give line, with nothing spoken between: ink sets it in the same step that
+// delivers the line and its tags, so a chat closed on the line before still gives it, and a reopened chat never repeats it.
 === bell_gift ===
+~ bell_gift_taken = true
 { r_role_examiner or r_role_private_eye:
     Dr Marcus Bell: You've a kit. Have my flask. It's good brandy. #give_item:drink_can_flask:drink_can_flask #unlock_task:r_favour_bell #complete_task:r_favour_bell
 - else:
     Dr Marcus Bell: The brush and powder. Take it, please. #give_item:fingerprint_kit:bell_prints #unlock_task:r_favour_bell #complete_task:r_favour_bell
 }
-~ bell_gift_taken = true
 ->->
 
 === after_beaten ===

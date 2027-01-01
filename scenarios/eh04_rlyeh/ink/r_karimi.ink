@@ -319,15 +319,16 @@ Hamid Karimi: Show me. #quest:karimi
 -> hub.topics
 
 // FB4 gift, every role: his pay. The Mythos setting picks what karimi_pay is (scenario, v_favour_mythos).
-// The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
+// The "given" mark comes straight before the give line, with nothing spoken between: ink sets it in the same step that
+// delivers the line and its tags, so a chat closed on the line before still gives it, and a reopened chat never repeats it.
 === karimi_gift ===
 // One give tag for both pays: the item's type and id are karimi_pay either way.
+~ karimi_gift_taken = true
 { r_favour_mythos:
     Hamid Karimi: There you go. 1,400 Mythos tokens, all yours. #give_item:karimi_pay:karimi_pay #unlock_task:r_favour_karimi #complete_task:r_favour_karimi
 - else:
     Hamid Karimi: There you go. That's yours. #give_item:karimi_pay:karimi_pay #unlock_task:r_favour_karimi #complete_task:r_favour_karimi
 }
-~ karimi_gift_taken = true
 ->->
 
 === after_beaten ===

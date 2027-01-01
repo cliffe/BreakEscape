@@ -294,14 +294,15 @@ Aaliyah Brooks: Let's have a look. #quest:brooks
 -> hub.topics
 
 // FB4 gift: her PIN cracker, or the first-aid kit for the Examiner, who already holds a cracker.
-// The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
+// The "given" mark comes straight before the give line, with nothing spoken between: ink sets it in the same step that
+// delivers the line and its tags, so a chat closed on the line before still gives it, and a reopened chat never repeats it.
 === brooks_gift ===
+~ brooks_gift_taken = true
 { r_role_examiner:
     Aaliyah Brooks: You've a PIN cracker already, so have the first-aid kit. #give_item:first_aid_kit:brooks_first_aid #unlock_task:r_favour_brooks #complete_task:r_favour_brooks
 - else:
     Aaliyah Brooks: Here, my PIN cracker. Keep it. #give_item:pin-cracker:brooks_pin_cracker #unlock_task:r_favour_brooks #complete_task:r_favour_brooks
 }
-~ brooks_gift_taken = true
 ->->
 
 === after_beaten ===

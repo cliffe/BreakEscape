@@ -306,14 +306,15 @@ Jun Ito: Oh, can I see? #quest:ito
 -> hub.topics
 
 // FB4 gift: the spare keylogger, or the first-aid kit for the Hacker, who holds two keyloggers already.
-// The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
+// The "given" mark comes straight before the give line, with nothing spoken between: ink sets it in the same step that
+// delivers the line and its tags, so a chat closed on the line before still gives it, and a reopened chat never repeats it.
 === ito_gift ===
+~ ito_gift_taken = true
 { r_role_technician:
     Jun Ito: You've got keyloggers already, so have the first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:ito_first_aid #unlock_task:r_favour_ito #complete_task:r_favour_ito
 - else:
     Jun Ito: Here's my spare keylogger. Plug it in behind a keyboard and it records every key pressed. #give_item:keylogger:ito_keylogger #unlock_task:r_favour_ito #complete_task:r_favour_ito
 }
-~ ito_gift_taken = true
 ->->
 
 === after_beaten ===

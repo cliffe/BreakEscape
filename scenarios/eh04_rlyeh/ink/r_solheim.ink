@@ -323,18 +323,20 @@ Ingrid Solheim: Let me see. #quest:solheim
 -> hub.topics
 
 // FB4 gift: the spare Wi-Fi point, or the thermos for the Hacker, who already holds one.
-// The "given" marks come after each give line, so a chat closed mid-speech can still be given the rest.
+// Each "given" mark comes straight before its give line, with nothing spoken between: ink sets it in the same step that
+// delivers the line and its tags, so a chat closed on the line before still gives it, and a reopened chat never repeats it.
 === solheim_gift ===
 { r_role_technician:
+    ~ solheim_gift_taken = true
     Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
 - else:
     { not solheim_box_given:
-        Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
         ~ solheim_box_given = true
+        Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:kit_rogue_ap
     }
+    ~ solheim_gift_taken = true
     Ingrid Solheim: And the log that goes with it. Anyone it catches shows up in there. #give_item:capture_log:capture_log #unlock_task:r_favour_solheim #complete_task:r_favour_solheim
 }
-~ solheim_gift_taken = true
 ->->
 
 === after_beaten ===
