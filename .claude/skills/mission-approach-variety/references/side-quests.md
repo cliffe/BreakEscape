@@ -8,7 +8,7 @@ A side quest is a small favour a person asks of the player. The reward is a tool
 2. The reward is a tool some role starts with, or tokens. Across the mission, rewards cover most of the roles' tools, and no tool comes from more than two people.
 3. The player hears the reward before agreeing: one plain line from the person, and the task shows "Reward: <item>".
 4. The person holds the item from the start and hands it over when the quest is done. If the player accuses them and knocks them out, they drop it with everything else.
-5. Nothing about the quest or the reward changes with guilt. Same quest, same reward, same lines in every deal.
+5. Until the hand-over, nothing changes with guilt: same quest, same promised reward, same lines in every deal. What happens afterwards may differ.
 6. Each takes 2 to 4 minutes, is optional, and never blocks the ending. It shows something about the person or the story.
 7. Keep favours the mission already has, and give them a fitting reward.
 
@@ -21,7 +21,7 @@ A side quest is a small favour a person asks of the player. The reward is a tool
 - **A side to take.** Two people want different things, and the player can only please one.
 - **Doubt about who is being helped.** In a mission with a hidden enemy, the person asking could be one of them. Let the player see what the thing could be used for before they agree. The doubt is the same whoever the person turns out to be.
 
-Then show what it led to, a while later: the robbed person's remark, a changed scene, a line in the epilogue. Nothing the player sees straight away may differ between a guilty person and an innocent one, or the quest becomes a test for guilt. Saying no is a real choice, and sometimes the wise one.
+Then show what it led to, a while later: the robbed person's remark, a changed scene, a line in the epilogue. Until the player hands the thing over, nothing may differ between a guilty person and an innocent one. What follows the hand-over may: helping a guilty person can unmask them and make things worse, which is what makes the favour a gamble. Saying no is a real choice, and sometimes the wise one.
 
 ## Kinds of errand
 
