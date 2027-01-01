@@ -2074,21 +2074,22 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
 <%# Open deck: walk-through between the mess and the locked foredeck, free to walk before the finale. %>
     "open_deck": {
       "type": "room_eh03_open_deck_v2", "door_sign": "Open deck",
-      "outdoor": { "openSides": ["south"] },
+      "outdoor": { "openSides": ["east"],
+                   "surround": [{ "image": "eh03_surround_open_deck", "x": -35, "y": -35, "parallax": 0 }] },
       "wallTop": { "material": "plank", "tint": "#8c9aa2" },
-      "lighting": {"mode": "on", "ambient": "#6c7294", "darkAmbient": "#4a5274", "panels": false, "lights": [{"x": 5.94, "y": 2.06, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 1.44, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 14.56, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 3.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 11.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 8, "y": 6, "color": "#7f98c0", "radius": 190, "intensity": 0.22}], "fog": {"color": "#7890a8", "alpha": 0.2, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[0, 9.1, 16, 0.9], [3.9, 5.5, 1.6, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 0, "y": 9.1, "w": 16, "h": 0.9, "tint": "#4a5668"}]}, "rain": {"intensity": 0.7, "spray": true}},
+      "lighting": {"mode": "on", "ambient": "#6c7294", "darkAmbient": "#4a5274", "panels": false, "lights": [{"x": 5.94, "y": 2.06, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 1.44, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 14.56, "y": 7.69, "color": "#ffc870", "radius": 92, "intensity": 0.8}, {"x": 3.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 11.25, "y": 1.1, "color": "#8fb0d0", "radius": 44, "intensity": 0.45}, {"x": 8, "y": 6, "color": "#7f98c0", "radius": 190, "intensity": 0.22}], "fog": {"color": "#7890a8", "alpha": 0.2, "speed": 10, "direction": 170, "rects": [[0, 7.5, 20, 2.5], [0, 2, 20, 6]]}, "shimmer": {"color": "#b8d0e8", "alpha": 0.2, "rects": [[19.1, 2, 0.9, 8], [3.9, 5.5, 1.6, 0.7]]}, "atmosphere": {"waterLap": {"rects": [{"x": 19.1, "y": 2, "w": 0.9, "h": 8, "tint": "#4a5668"}]}, "rain": {"intensity": 0.7, "spray": true}},
 <%# FB3 Luis: the stern lamp (1.44, 7.69) is out from the tip of the pail until an innocent Luis has it fixed. First match
     wins, so the stern-out variants come first, each carrying the sea state's fog too. %>
 <% v_stern_out = 'globalVars.s_fav_luis_done === true && globalVars.s_fav_luis_fixed !== true'
    v_stern_lights = [{"x" => 5.94, "y" => 2.06, "color" => "#ffc870", "radius" => 92, "intensity" => 0.8}, {"x" => 14.56, "y" => 7.69, "color" => "#ffc870", "radius" => 92, "intensity" => 0.8}, {"x" => 3.25, "y" => 1.1, "color" => "#8fb0d0", "radius" => 44, "intensity" => 0.45}, {"x" => 11.25, "y" => 1.1, "color" => "#8fb0d0", "radius" => 44, "intensity" => 0.45}, {"x" => 8, "y" => 6, "color" => "#7f98c0", "radius" => 190, "intensity" => 0.22}]
-   v_deck_fog = ->(a) { {"color" => "#7890a8", "alpha" => a, "speed" => 10, "direction" => 170, "rects" => [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]} } %>
+   v_deck_fog = ->(a) { {"color" => "#7890a8", "alpha" => a, "speed" => 10, "direction" => 170, "rects" => [[0, 7.5, 20, 2.5], [0, 2, 20, 6]]} } %>
         "variants": [
 <% [['s_sea_lost', 0.38], ['s_sea_fog', 0.38], ['s_sea_haze', 0.28], [nil, 0.2]].each do |(sea, a)| %>
           <%= { 'condition' => [v_stern_out, (sea && "globalVars.#{sea} === true")].compact.join(' && '), 'lights' => v_stern_lights, 'fog' => v_deck_fog.call(a) }.to_json %>,
 <% end %>
-          {"condition": "globalVars.s_sea_lost === true", "fog": {"color": "#7890a8", "alpha": 0.38, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}},
-          {"condition": "globalVars.s_sea_fog === true", "fog": {"color": "#7890a8", "alpha": 0.38, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}},
-          {"condition": "globalVars.s_sea_haze === true", "fog": {"color": "#7890a8", "alpha": 0.28, "speed": 10, "direction": 170, "rects": [[0, 7.5, 16, 2.5], [0, 2, 16, 6]]}}
+          {"condition": "globalVars.s_sea_lost === true", "fog": {"color": "#7890a8", "alpha": 0.38, "speed": 10, "direction": 170, "rects": [[0, 7.5, 20, 2.5], [0, 2, 20, 6]]}},
+          {"condition": "globalVars.s_sea_fog === true", "fog": {"color": "#7890a8", "alpha": 0.38, "speed": 10, "direction": 170, "rects": [[0, 7.5, 20, 2.5], [0, 2, 20, 6]]}},
+          {"condition": "globalVars.s_sea_haze === true", "fog": {"color": "#7890a8", "alpha": 0.28, "speed": 10, "direction": 170, "rects": [[0, 7.5, 20, 2.5], [0, 2, 20, 6]]}}
         ]},
       "connections": { "west": "mess", "north": "captain_cabin" },
       "npcs": [],
@@ -2096,7 +2097,8 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
     },
     "foredeck": {
       "type": "room_eh03d_foredeck_v2", "door_sign": "Foredeck",
-      "outdoor": { "openSides": ["north", "east", "south"] },
+      "outdoor": { "openSides": ["north", "west", "east"],
+                   "surround": [{ "image": "eh03_surround_foredeck", "x": -16, "y": -10, "parallax": 0 }] },
 <%# SA5: the lamps fail from the bow back as the player steps out, then settle by how the night went (v_fore_lighting, before the rooms). %>
       "lighting": <%= v_fore_lighting.to_json %>,
       "locked": true, "lockType": "story",
