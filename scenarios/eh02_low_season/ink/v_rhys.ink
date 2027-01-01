@@ -133,6 +133,9 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 // After a lost fight nothing can be handed to him, so none of the asking or handing shows.
 + {pq_v_rhys_wants == "" and not pq_v_rhys_handed and not pq_v_rhys_lost} [Anything I can find for you? #kind:help]
     -> relic_ask
++ {pq_v_rhys_wants != "" and not pq_v_rhys_handed and not pq_v_rhys_ready and not pq_v_rhys_lost} [Where should I look for it? #kind:ask]
+    -> relic_where ->
+    -> hub.topics
 // His favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
 + {pq_v_rhys_wants != "" and not pq_v_rhys_handed and not pq_v_rhys_ready and not v_sq_rhys_yes and not v_sq_rhys_no and not pq_v_rhys_lost} [Need a hand with anything? #kind:help]
     -> favour_ask
@@ -308,10 +311,10 @@ Rhys Morgan: Oh, I meant to give you something for finding it.
 // Where the thing he asked for was last seen (the relics never move).
 === relic_where ===
 {
-- pq_v_rhys_wants == "key_bells" or pq_v_rhys_wants == "key_towns": Rhys Morgan: Last I saw, it was in the glass case in the lobby.
-- pq_v_rhys_wants == "int_charts" or pq_v_rhys_wants == "int_finds": Rhys Morgan: It's in that bookcase over there, the one with glass doors.
-- pq_v_rhys_wants == "int_lighthouses" or pq_v_rhys_wants == "int_diving": Rhys Morgan: Lorna keeps old stuff like that in a cupboard in the laundry.
-- pq_v_rhys_wants == "int_bottles" or pq_v_rhys_wants == "int_songs": Rhys Morgan: Lorna's got it locked away in the back office, I think.
+- pq_v_rhys_wants == "key_bells" or pq_v_rhys_wants == "key_towns": Rhys Morgan: Try the lobby. That's where I last saw it.
+- pq_v_rhys_wants == "int_charts" or pq_v_rhys_wants == "int_finds": Rhys Morgan: Try the lounge. That's where I last saw it.
+- pq_v_rhys_wants == "int_lighthouses" or pq_v_rhys_wants == "int_diving": Rhys Morgan: Try the laundry. That's where I last saw it.
+- pq_v_rhys_wants == "int_bottles" or pq_v_rhys_wants == "int_songs": Rhys Morgan: Try the back office. That's where I last saw it.
 }
 ->->
 

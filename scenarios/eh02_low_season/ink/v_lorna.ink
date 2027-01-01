@@ -171,6 +171,9 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
     -> hub.topics
 // After a lost fight nothing can be handed to her, so none of the asking or handing shows.
 + {not lorna_done() and pq_v_lorna_wants == "" and not pq_v_lorna_handed and not pq_v_lorna_lost} [Anything I can find for you? #kind:help] -> relic_ask
++ {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and not pq_v_lorna_ready and not pq_v_lorna_lost} [Where should I look for it? #kind:ask]
+    -> relic_where ->
+    -> hub.topics
 // Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
 + {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and not pq_v_lorna_ready and not v_sq_lorna_yes and not v_sq_lorna_no and not pq_v_lorna_lost} [Can I help with anything? #kind:help] -> favour_ask
 // A no can be taken back until the hand-in.
@@ -256,10 +259,10 @@ Lorna Petrie: Since you ask. #quest_ask:v_lorna
 // Where the thing she asked for was last seen (the relics never move).
 === relic_where ===
 {
-- pq_v_lorna_wants == "key_bells" or pq_v_lorna_wants == "key_towns": Lorna Petrie: It's in the glass case here, but I can't leave the desk.
-- pq_v_lorna_wants == "int_charts" or pq_v_lorna_wants == "int_finds": Lorna Petrie: It's in the bookcase in the lounge.
-- pq_v_lorna_wants == "int_lighthouses" or pq_v_lorna_wants == "int_diving": Lorna Petrie: It went in the old cupboard in the laundry.
-- pq_v_lorna_wants == "int_bottles" or pq_v_lorna_wants == "int_songs": Lorna Petrie: It's in the cabinet in my back office. It's locked, and I can't leave the desk.
+- pq_v_lorna_wants == "key_bells" or pq_v_lorna_wants == "key_towns": Lorna Petrie: Try the lobby. That's where I last saw it.
+- pq_v_lorna_wants == "int_charts" or pq_v_lorna_wants == "int_finds": Lorna Petrie: Try the lounge. That's where I last saw it.
+- pq_v_lorna_wants == "int_lighthouses" or pq_v_lorna_wants == "int_diving": Lorna Petrie: Try the laundry. That's where I last saw it.
+- pq_v_lorna_wants == "int_bottles" or pq_v_lorna_wants == "int_songs": Lorna Petrie: Try the back office. That's where I last saw it.
 }
 ->->
 

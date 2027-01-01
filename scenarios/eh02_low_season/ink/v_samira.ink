@@ -147,6 +147,9 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 // After a lost fight nothing can be handed to her, so none of the asking or handing shows.
 + {pq_v_samira_wants == "" and not pq_v_samira_handed and not pq_v_samira_lost} [Anything I can find for you? #kind:help]
     -> relic_ask
++ {pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_lost} [Where should I look for it? #kind:ask]
+    -> relic_where ->
+    -> hub.topics
 // Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
 + {pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and not v_sq_samira_yes and not v_sq_samira_no and not round_gone() and not pq_v_samira_lost} [Anything else you need tonight? #kind:help]
     -> favour_ask
@@ -163,7 +166,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 * {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could you check your email for tomorrow's coach times? #kind:ask]
     -> check_mail
 // Held back while the change of mind and the hand-in are both showing, to keep the menu at six.
-* {not (v_sq_samira_no and pq_v_samira_ready and not pq_v_samira_handed)} [You run a tour? Here, this time of year? #kind:ask]
+* {not (v_sq_samira_no and pq_v_samira_ready and not pq_v_samira_handed) and not (pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and v_samira_mail_bugged and not v_samira_mail_captured)} [You run a tour? Here, this time of year? #kind:ask]
     -> job
 + [I'll leave you to it. #kind:leave]
     ~ back = 2
@@ -328,10 +331,10 @@ Samira Haddad: After that? Keep it, love. I want nothing from you now.
 // Where the thing she asked for was last seen (the relics never move).
 === relic_where ===
 {
-- pq_v_samira_wants == "key_bells" or pq_v_samira_wants == "key_towns": Samira Haddad: I saw it in the glass case in the lobby.
-- pq_v_samira_wants == "int_charts" or pq_v_samira_wants == "int_finds": Samira Haddad: It's in the bookcase in here, behind the glass.
-- pq_v_samira_wants == "int_lighthouses" or pq_v_samira_wants == "int_diving": Samira Haddad: Lorna says it's in the old cupboard in the laundry.
-- pq_v_samira_wants == "int_bottles" or pq_v_samira_wants == "int_songs": Samira Haddad: Lorna says it's locked in a cabinet in her back office.
+- pq_v_samira_wants == "key_bells" or pq_v_samira_wants == "key_towns": Samira Haddad: Try the lobby. That's where I last saw it.
+- pq_v_samira_wants == "int_charts" or pq_v_samira_wants == "int_finds": Samira Haddad: Try the lounge. That's where I last saw it.
+- pq_v_samira_wants == "int_lighthouses" or pq_v_samira_wants == "int_diving": Samira Haddad: Try the laundry. That's where I last saw it.
+- pq_v_samira_wants == "int_bottles" or pq_v_samira_wants == "int_songs": Samira Haddad: Try the back office. That's where I last saw it.
 }
 ->->
 

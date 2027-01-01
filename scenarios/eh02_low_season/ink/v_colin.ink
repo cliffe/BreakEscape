@@ -141,6 +141,9 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
     -> hub.topics
 // After a lost fight nothing can be handed to him, so none of the asking or handing shows.
 + {not colin_done() and pq_v_colin_wants == "" and not pq_v_colin_handed and not pq_v_colin_lost} [Anything I can find for you? #kind:help] -> relic_ask
++ {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and not pq_v_colin_ready and not pq_v_colin_lost} [Where should I look for it? #kind:ask]
+    -> relic_where ->
+    -> hub.topics
 // His favour, after the relic ask and before the hand-in, only before the squall and the last bell. Once the relic
 // is held the hand-in choice asks it instead.
 + {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and not pq_v_colin_ready and not v_sq_colin_yes and not v_sq_colin_no and not zadok_gone() and not pq_v_colin_lost} [Anything you need doing? #kind:help] -> favour_ask
@@ -201,10 +204,10 @@ Colin Thwaite: Might be. #quest_ask:v_colin
 // Where the thing he asked for was last seen (the relics never move).
 === relic_where ===
 {
-- pq_v_colin_wants == "key_bells" or pq_v_colin_wants == "key_towns": Colin Thwaite: It's in the glass case in the lobby.
-- pq_v_colin_wants == "int_charts" or pq_v_colin_wants == "int_finds": Colin Thwaite: Bookcase in here, behind the glass.
-- pq_v_colin_wants == "int_lighthouses" or pq_v_colin_wants == "int_diving": Colin Thwaite: Laundry cupboard, last I heard.
-- pq_v_colin_wants == "int_bottles" or pq_v_colin_wants == "int_songs": Colin Thwaite: Lorna keeps it locked in her back office.
+- pq_v_colin_wants == "key_bells" or pq_v_colin_wants == "key_towns": Colin Thwaite: Try the lobby. That's where I last saw it.
+- pq_v_colin_wants == "int_charts" or pq_v_colin_wants == "int_finds": Colin Thwaite: Try the lounge. That's where I last saw it.
+- pq_v_colin_wants == "int_lighthouses" or pq_v_colin_wants == "int_diving": Colin Thwaite: Try the laundry. That's where I last saw it.
+- pq_v_colin_wants == "int_bottles" or pq_v_colin_wants == "int_songs": Colin Thwaite: Try the back office. That's where I last saw it.
 }
 ->->
 

@@ -142,6 +142,9 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 // After a lost fight nothing can be handed to her, so none of the asking or handing shows.
 + {pq_v_grace_wants == "" and not pq_v_grace_handed and not pq_v_grace_lost} [Anything I can find for you? #kind:help]
     -> relic_ask
++ {pq_v_grace_wants != "" and not pq_v_grace_handed and not pq_v_grace_ready and not pq_v_grace_lost} [Where should I look for it? #kind:ask]
+    -> relic_where ->
+    -> hub.topics
 // Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
 + {pq_v_grace_wants != "" and not pq_v_grace_handed and not pq_v_grace_ready and not v_sq_grace_yes and not v_sq_grace_no and not pq_v_grace_lost} [Is there anything else you need? #kind:help]
     -> favour_ask
@@ -318,10 +321,10 @@ Grace Adeyemi: I didn't thank you properly for finding it. I've something for yo
 // Where the thing she asked for was last seen (the relics never move).
 === relic_where ===
 {
-- pq_v_grace_wants == "key_bells" or pq_v_grace_wants == "key_towns": Grace Adeyemi: It's in the glass case in the lobby.
-- pq_v_grace_wants == "int_charts" or pq_v_grace_wants == "int_finds": Grace Adeyemi: It's in this room, in the bookcase with glass doors.
-- pq_v_grace_wants == "int_lighthouses" or pq_v_grace_wants == "int_diving": Grace Adeyemi: I'm told it's in the old cupboard in the laundry.
-- pq_v_grace_wants == "int_bottles" or pq_v_grace_wants == "int_songs": Grace Adeyemi: I'm told it's in a locked cabinet in the back office.
+- pq_v_grace_wants == "key_bells" or pq_v_grace_wants == "key_towns": Grace Adeyemi: Try the lobby. That's where I last saw it.
+- pq_v_grace_wants == "int_charts" or pq_v_grace_wants == "int_finds": Grace Adeyemi: Try the lounge. That's where I last saw it.
+- pq_v_grace_wants == "int_lighthouses" or pq_v_grace_wants == "int_diving": Grace Adeyemi: Try the laundry. That's where I last saw it.
+- pq_v_grace_wants == "int_bottles" or pq_v_grace_wants == "int_songs": Grace Adeyemi: Try the back office. That's where I last saw it.
 }
 ->->
 

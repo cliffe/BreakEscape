@@ -270,5 +270,15 @@ module BreakEscape
       assert scores.any? { |s| s.to_json.include?('v_') }, 'the mission names the aims it scores'
       assert_no_match(/v_favour/, scores.to_json)
     end
+
+    test 'all five suspects say where to look, in the same words' do
+      answers = PEOPLE.to_h do |who|
+        json = File.read(PATH.dirname.join("ink/#{who}.json"), encoding: 'bom|utf-8')
+        assert_includes json, 'Where should I look for it?', who
+        [who, json.scan(/Try (?:the|my) [^."]+\. That's where I last saw it\./).map { |line| line.sub('Try my ', 'Try the ') }.uniq.sort]
+      end
+      assert_equal 4, answers.values.first.size, 'one sentence for each place'
+      assert_equal 1, answers.values.uniq.size, answers.inspect
+    end
   end
 end
