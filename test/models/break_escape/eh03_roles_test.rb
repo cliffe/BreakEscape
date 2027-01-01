@@ -11,7 +11,7 @@ module BreakEscape
     TOOLS = %w[lockpick fingerprint_kit keylogger revolver rfid_cloner].freeze
     ROLES = {
       'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit pin-cracker]],
-      'technician' => ['The Hacker', %w[keylogger keylogger rogue_ap technique_card]],
+      'technician' => ['The Hacker', %w[drop_box keylogger keylogger rogue_ap technique_card]],
       'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
@@ -273,7 +273,9 @@ module BreakEscape
       assert(npc('ship_watch').dig('creds', 'password').to_s != ship, 'the sat-link account takes the ship login')
       assert_equal 'password', object('mess_pc')['lockType']
       assert(object('mess_pc')['requires'].to_s != ship, 'the mess PC takes the ship login')
-      assert(object('engine_pc')['requires'].to_s == ship, 'the engine PC no longer takes the ship login')
+      # The engine PC is a sign-in for the bridge watch account, which is the ship login.
+      assert_equal 'login', object('engine_pc')['lockType']
+      assert_equal 'bridge_watch', object('engine_pc').dig('access', 'people')&.first
     end
 
     test 'the captain cannot be fought, and her first line tells the game the player has met her' do

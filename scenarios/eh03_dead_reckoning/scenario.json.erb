@@ -255,7 +255,7 @@ v_sleeve = "Card sleeve: Ship login, bridge and engine PCs: #{v_ship_login}"
   "networks": { "crew_wifi": { "name": "Crew Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } },
                 "bridge_lan": { "name": "Bridge network", "discovery": "scan" } },
 <%# The Mythos assistant: its token count lives in the mythos_tokens global. %>
-  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "Something aboard may teach you." },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens" }, "learnHint": "You can learn more attacks aboard." },
 <%# A wrong attack or password never closes an approach (the owner's rule for every Eldritch Hacker mission). %>
   "unlimitedTries": true,
 <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
@@ -283,9 +283,9 @@ v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_upd
                            'observations' => "One of your techniques. Use it from the laptop's Networks app." }
 # The drop box (S1): plugged into a live port in the corridor cabinet, it puts the laptop on that port's network.
 # A rogue device must never be droppable.
-v_drop_box = { 'type' => 'pc', 'name' => 'Drop box', 'sprite' => 'drop_box1', 'takeable' => true, 'rogueDevice' => true,
+v_drop_box = { 'type' => 'drop_box', 'name' => 'Drop box', 'sprite' => 'drop_box1', 'takeable' => true, 'rogueDevice' => true,
                'droppable' => false,
-               'observations' => 'A small network box. Plug it into a live port and your laptop can reach what is on the other end.' }
+               'observations' => 'A small network box. Plug it into a live port and you can reach what is on the other end.' }
 v_roles = [
   ['examiner', 'The Forensic Examiner', 'Evidence and locks: reads what people leave behind.',
    [v_pick.merge('id' => 's_role_pick', 'puzzle_graph_unlocks' => %w[conor_toolbox display_case]),
@@ -1475,26 +1475,26 @@ v_objs = {
                   { 'port' => 2, 'label' => 'ENG', 'desk' => 'Engine control', 'jack' => 'corridor_port_eng' },
                   { 'port' => 3, 'label' => 'RAD', 'desk' => 'Radio room', 'jack' => 'corridor_port_rad' },
                   { 'port' => 4, 'label' => 'WIF', 'desk' => 'Crew Wi-Fi box', 'jack' => 'corridor_port_wif' },
-                  { 'port' => 5, 'label' => 'MES', 'desk' => 'Mess' },
+                  { 'port' => 5, 'label' => 'GAL', 'desk' => 'Mess' },
                   { 'port' => 6, 'label' => 'CAB', 'desk' => 'Cabins' },
                   { 'port' => 12, 'label' => 'SPR', 'desk' => 'Spare, bridge switch', 'jack' => 'corridor_port_spare' }] }, 12.34, 0.24),
-    { 'type' => 'pc', 'id' => 'corridor_port_brg', 'name' => 'Bridge port', 'takeable' => false, 'networkJack' => true,
+    { 'type' => 'pc', 'id' => 'corridor_port_brg', 'name' => 'Bridge port', 'takeable' => false, 'networkJack' => true, 'affordance' => false,
       'panelOf' => 'corridor_panel', 'network' => 'bridge_lan', 'portSecurity' => true,
       'portSecurityMessage' => 'This port only talks to the machine on the bridge it was set up for. The switch shuts it to anything else.',
       'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'The port for the bridge.' },
-    { 'type' => 'pc', 'id' => 'corridor_port_eng', 'name' => 'Engine control port', 'takeable' => false, 'networkJack' => true,
+    { 'type' => 'pc', 'id' => 'corridor_port_eng', 'name' => 'Engine control port', 'takeable' => false, 'networkJack' => true, 'affordance' => false,
       'panelOf' => 'corridor_panel', 'network' => 'bridge_lan', 'portSecurity' => true,
       'portSecurityMessage' => 'This port only talks to the engine PC it was set up for. The switch shuts it to anything else.',
       'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'The port for engine control.' },
-    { 'type' => 'pc', 'id' => 'corridor_port_rad', 'name' => 'Radio room port', 'takeable' => false, 'networkJack' => true,
+    { 'type' => 'pc', 'id' => 'corridor_port_rad', 'name' => 'Radio room port', 'takeable' => false, 'networkJack' => true, 'affordance' => false,
       'panelOf' => 'corridor_panel', 'network' => 'bridge_lan', 'portSecurity' => true,
       'portSecurityMessage' => 'This port only talks to the scanner PC it was set up for. The switch shuts it to anything else.',
       'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'The port for the radio room.' },
-    { 'type' => 'pc', 'id' => 'corridor_port_wif', 'name' => 'Crew Wi-Fi port', 'takeable' => false, 'networkJack' => true,
+    { 'type' => 'pc', 'id' => 'corridor_port_wif', 'name' => 'Crew Wi-Fi port', 'takeable' => false, 'networkJack' => true, 'affordance' => false,
       'panelOf' => 'corridor_panel', 'network' => 'crew_wifi', 'portSecurity' => true,
       'portSecurityMessage' => 'This port only talks to the crew Wi-Fi box. The switch shuts it to anything else.',
       'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'The port for the crew Wi-Fi box.' },
-    { 'type' => 'pc', 'id' => 'corridor_port_spare', 'name' => 'Spare port', 'takeable' => false, 'networkJack' => true,
+    { 'type' => 'pc', 'id' => 'corridor_port_spare', 'name' => 'Spare port', 'takeable' => false, 'networkJack' => true, 'affordance' => false,
       'panelOf' => 'corridor_panel', 'network' => 'bridge_lan',
       'jackConfirm' => 'Plug the drop box into the spare port?', 'linkName' => 'Drop box: crew corridor',
       'requiresItemHint' => 'You have nothing to plug in here.', 'observations' => 'A spare port on the bridge switch.' }
