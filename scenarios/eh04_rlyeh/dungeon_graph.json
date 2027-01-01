@@ -178,7 +178,7 @@
     },
     {
       "id": "lock_mast_logger",
-      "label": "Mast logger<br/>Sign-in",
+      "label": "Camp logger<br/>Sign-in",
       "kind": "lock",
       "optional": false
     },
@@ -280,13 +280,13 @@
     },
     {
       "id": "weak_mast_logger_admin_maker_login",
-      "label": "Mast logger<br/>Logger admin page :80<br/>default_creds / high",
+      "label": "Camp logger<br/>Logger admin page :80<br/>default_creds / high",
       "kind": "lock",
       "optional": false
     },
     {
       "id": "weak_mast_logger_admin_old_admin",
-      "label": "Mast logger<br/>Logger admin page :80<br/>unpatched / medium",
+      "label": "Camp logger<br/>Logger admin page :80<br/>unpatched / medium",
       "kind": "lock",
       "optional": false
     },
