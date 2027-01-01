@@ -380,6 +380,8 @@ test('every served cli field is held as literal text in the log, with its contro
     const w = world((name) => `${HOSTILE}${name}`);
     const view = { ...clone(w.body.footholds[0]), techniques: clone(w.body.techniques) };
     const dev = view.hosts.find(r => r.id === 'dev_b');
+    // Only a software flaw has an advisory number, so the finding that carries the written ids is one
+    dev.findings[0].class = view.techniques.t1.worksOn.class = 'unpatched';
     const offers = {
         sweep: { action: 'sweep', target: 'lab_net', ids: { networkId: 'lab_net' } },
         scan: { action: 'scan', target: 'dev_b', ids: { hostId: 'dev_b' } },
@@ -397,15 +399,17 @@ test('every served cli field is held as literal text in the log, with its contro
     const log = FMT.logFor('hostile-cli', { create: true });
     for (const [k, offer] of Object.entries(offers)) { FMT.recordSent(log, offer, undefined, view); FMT.recordResult(log, offer, answers[k], view); }
     const mode = { prompt: 'msf', module: 'dev_b.web.one', technique: 't1' };
-    for (const lines of [FW.search(view), FW.info(view, mode), FW.showOptions(view, mode)]) for (const l of lines) FMT.appendLine(log, l);
+    for (const lines of [FW.search(view), FW.info(view, mode), FW.showOptions(view, mode), FW.services(view)]) for (const l of lines) FMT.appendLine(log, l);
     const spans = log.lines.flat();
     for (const sp of spans) assert.doesNotMatch(sp.text, CONTROL, `control character in ${JSON.stringify(sp.text)}`);
     const text = spans.map(sp => sp.text).join('\n');
     // A mission's own cli.module is not shown (the module is the held attack's), so it must be absent
     assert.ok(!text.includes('cliModule_f1'));
-    const want = ['cliTitle_f1', 'cliScript_f1', 'cliAdvisoryA_f1', 'cliAdvisoryB_f1', 'cliOutputA_f1', 'cliOutputB_f1', 'cliBanner_web', 'cliService_web', 'cliProtocol_web', 'addressB', 'cliRange'];
+    const want = ['cliTitle_f1', 'cliScript_f1', 'cliAdvisoryA_f1', 'cliAdvisoryB_f1', 'cliOutputA_f1', 'cliOutputB_f1', 'cliService_web', 'cliProtocol_web', 'cliBanner_web', 'cliRange'];
     const missing = want.filter(name => !text.includes(`${SAFE}${name}`));
     assert.deepEqual(missing, [], `fields never shown as literal text: ${missing.join(', ')}`);
+    // A served address that is not an address is replaced
+    for (const name of ['addressB']) assert.ok(!text.includes(name), `${name} is not printed`);
     FMT.dropLog('hostile-cli');
 });
 
@@ -430,7 +434,7 @@ test('R1-C6: the prompt (Tab completion, a picked technique) and the framework m
         const input = root.querySelector('.network-term-input');
         const mark = () => root.querySelector('.network-term-mark').textContent;
         await submit(h, 'msfconsole');
-        await submit(h, 'use 1');
+        await submit(h, 'use 0');
         assert.ok(mark().length > 'msf >'.length, `the mark names the module: ${JSON.stringify(mark())}`);
         assert.ok(!CONTROL.test(mark()), `control character in the mark: ${JSON.stringify(mark())}`);
         // Tab on a prefix of a module path built from the hostile product and attack id

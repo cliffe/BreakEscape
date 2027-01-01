@@ -1,3 +1,2 @@
-[head|Starting Nmap against print01]
-[note|Running vuln scripts on 80/tcp (web)]
+[head|Starting Nmap 7.95 ( https://nmap.org )]
 [bad|That host is not responding. Find out why it is switched off.]

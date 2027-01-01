@@ -1,4 +1,4 @@
-[prompt|msf > ]use 1; run
-[note|[*]] 10.20.0.10:445 (File server) - Running exploit/multi/smb/tarnwick_filehold_update_notes
-[ok|[+]] You now hold a session on FILES01 as Ian Okafor.
-[note|Type open files01 to look around.]
+[prompt|$ ]use update_notes on f1
+[note|[*]] 10.20.0.10:445 - Running exploit/multi/smb/tarnwick_filehold_update_notes
+[note|You now hold a session on FILES01 as Ian Okafor.]
+[note|Type open 10.20.0.10 to use it.]

@@ -108,12 +108,31 @@ module BreakEscape
       game.reload.player_state.except('inventory')
     end
 
+    # Why go below failed, for the failure message (it has answered 500 now and then in full-suite runs only). The log is
+    # public, so a server error gives its class and the first line of our own code in the trace, never its message.
+    def go_below_failure(game, body, raised)
+      return "go below raised #{raised.class.name} at #{own_trace_line(raised)}" if raised
+      return "go below failed: #{body.class.name} body" unless body.is_a?(Hash)
+
+      flags = game.reload.player_state.fetch('globalVariables', {}).slice('pq_seal', 'pq_last_bell', 'pq_finale')
+      "go below refused: #{body.slice('reason', 'error').transform_values { |v| v.to_s[0, 100] }} stored flags #{flags}"
+    end
+
+    def own_trace_line(raised)
+      ours = %r{\A#{Regexp.escape(Engine.root.to_s)}/((?:app|lib)/\S+?\.rb:\d+)}
+      Array(raised.backtrace).filter_map { |l| l[ours, 1] }.first || 'no line of ours'
+    end
+
     def ending(game)
       game.reload
       game.player_state['globalVariables'].merge!('pq_seal' => true, 'pq_last_bell' => true)
       game.save!
-      status, = json_post(deduction_go_below_game_url(game), {})
-      assert_equal 200, status
+      raised = nil
+      note = ->(*, payload) { raised = payload[:exception_object] }
+      status, body = ActiveSupport::Notifications.subscribed(note, 'process_action.action_controller') do
+        json_post(deduction_go_below_game_url(game), {})
+      end
+      assert_equal 200, status, -> { go_below_failure(game, body, raised) }
       assert game.reload.player_state.dig('deduction', 'finale').is_a?(Hash)
       without_bag(game)
     end

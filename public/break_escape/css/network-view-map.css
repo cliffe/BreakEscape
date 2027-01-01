@@ -470,7 +470,7 @@
     grid-column: 2;
 }
 
-.nv-attack > .nv-attack-summary {
+.nv-attack > .nv-attack-summary:not(.network-technique-mastery) {
     grid-row: 1;
 }
 
@@ -907,7 +907,7 @@
         grid-column: 1;
     }
 
-    .nv-attack > .nv-attack-summary {
+    .nv-attack > .nv-attack-summary:not(.network-technique-mastery) {
         grid-row: auto;
     }
 

@@ -731,6 +731,7 @@ export class OpsLogMinigame extends MinigameScene {
         this._runActions(this._completionActions);
         this._renderTable();
         this._renderDetail();
+        this._renderStatus(); // the cue to pick a row is finished with
         // Focus stays on the flagged row (the confirm button it replaced is gone)
         const tr = this._rowEls.get(rowId);
         if (tr && typeof tr.focus === 'function') tr.focus();

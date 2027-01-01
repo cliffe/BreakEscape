@@ -39,6 +39,35 @@ test('scrollTopToReveal: moves just far enough, and not at all when the block is
     assert.equal(ObjectivesPanel.scrollTopToReveal({ ...view, top: 400, height: 900 }), 400, 'taller than the view: show its top');
 });
 
+test('scrollTopToReveal: the block, wrapped reward line and all, ends above the "more below" fade', () => {
+    const fade = ObjectivesPanel.MORE_BELOW_FADE_PX;
+    // 244 px view; the last aim (title, task, two-line reward) is 110 px, with the list's 8 px padding under it
+    const view = { scrollTop: 0, viewHeight: 244, scrollHeight: 408, fade };
+    const at = ObjectivesPanel.scrollTopToReveal({ ...view, top: 290, height: 110 });
+    assert.equal(at, 408 - 244, 'to the very end: 8 px short of it the fade covered the second reward line');
+    assert.ok(!ObjectivesPanel.hasMoreBelow({ scrollTop: at, scrollHeight: 408, clientHeight: 244 }));
+    // More list below it: the fade stays, so the block stops above it
+    const mid = { ...view, scrollHeight: 700 };
+    const m = ObjectivesPanel.scrollTopToReveal({ ...mid, top: 290, height: 110 });
+    assert.equal(290 + 110, m + 244 - fade);
+    // Inside the view but under the fade: still moved
+    assert.equal(ObjectivesPanel.scrollTopToReveal({ ...mid, top: 120, height: 110 }), 120 + 110 - 244 + fade);
+    assert.equal(ObjectivesPanel.scrollTopToReveal({ ...mid, top: 20, height: 110 }), 0, 'clear of the fade: left alone');
+    // Taller than the room above the fade, or than the panel: its top
+    assert.equal(ObjectivesPanel.scrollTopToReveal({ ...mid, top: 290, height: 220 }), 290);
+    assert.equal(ObjectivesPanel.scrollTopToReveal({ ...mid, top: 290, height: 300 }), 290);
+    // The last aim nearly fills the view: at the end there is no fade, so all of it shows
+    assert.equal(ObjectivesPanel.scrollTopToReveal({ ...view, top: 170, height: 230 }), 408 - 244);
+});
+
+test('render: the new aim is placed clear of the fade, from the list\'s own height', () => {
+    const panel = panelWith({ debrief: { top: 690, height: 63 } });
+    panel.content.scrollHeight = 900;
+    panel.render([aim('keylogger'), aim('bonus')]);
+    panel.render([aim('keylogger'), aim('bonus'), aim('debrief')]);
+    assert.equal(panel.content.scrollTop, 193 + ObjectivesPanel.MORE_BELOW_FADE_PX);
+});
+
 function panelWith(layout) {
     const panel = Object.create(ObjectivesPanel.prototype);
     const content = {
