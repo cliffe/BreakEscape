@@ -177,6 +177,11 @@ function recordOf(box, id) {
     return Array.isArray(msgs) ? msgs.find((m) => m?.id === id) || null : null;
 }
 
+/** True when the machine has a mail device giving a usable account now (people on, machines side). No request. */
+export function mailDevice(host) {
+    return sideOk({ host }) && mailboxesOn(host).length > 0;
+}
+
 /** Unread messages on a machine by the mail program's own rule, less those Mythos read. No request. 0 where people is off or the side is wrong. */
 export function mailWaiting(host) {
     if (!sideOk({ host })) return 0;

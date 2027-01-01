@@ -6,6 +6,9 @@
  * people is off, so every path below is today's), mythosPersonGlance, mythosPersonLine,
  * mythosPersonReach, mythosPersonAsk and mythosPersonOpen. Every line about a person comes from the
  * api (minigames/network-view/mythos.js MYTHOS_LINES), so nothing here says who might fall for an email.
+ * Where the api has mythosOfferMail and mythosMailWaiting (systems/mythos-run.js, people on), a machine the
+ * player holds glows while it has unread mail, and a cast at it offers to read that mail first; a person
+ * whose account was opened gets the same offer through mythosPersonMail. An api without them is today's.
  * Where the api has mythosHint (systems/mythos-hints.js through mythos-run.js), a cast at a locked door
  * or object that is not a machine asks for a hint instead of the "nothing there" line, and the locks of
  * the room get a thin outline while armed. Without it every path is as before.
@@ -33,6 +36,8 @@ export const MYTHOS_ROOM_LINES = Object.freeze({
     notDevice: 'Nothing there for {name} to talk to.',
     notNow: 'Not now: {name} cannot be cast in the middle of this.',
     already: 'Already in. Nothing spent.',
+    // A held machine with a mail program and nothing unread (api.mythosMailDevice): said from page data, no request
+    mailEmpty: 'Nothing unread on {machine}. Nothing spent.',
     taken: 'Nothing left for me to try on {machine}. Nothing spent.',
     notYet: 'Not yet: {need} Nothing spent.',
     notYetBare: 'Not yet. Nothing spent.',
@@ -121,8 +126,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             w.gameAlert?.([text, config.more].filter(Boolean).join(' '), 'info', name, 8000, { whole: true });
             return;
         }
-        // 'already' comes as the device opens: a warning is not held until its screen closes
-        w.gameAlert?.(text, key === 'already' ? 'warning' : 'info', name, 4000);
+        // 'already' (and 'mailEmpty') comes as the device opens: a warning is not held until its screen closes
+        w.gameAlert?.(text, key === 'already' || key === 'mailEmpty' ? 'warning' : 'info', name, 4000);
     };
 
     // ---- the outlines and the pointer ----
@@ -179,7 +184,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         }
         // Only what Mythos could work on glows: not a machine no held link reaches, nor one already taken.
         // Read from the views already fetched (mythosGlance), so no request goes out per tick
-        const glows = (obj) => !api.mythosGlance || ['reach', 'maybe'].includes(api.mythosGlance(hostIdOf(obj)));
+        // A held machine with unread mail glows too (page data only; mail with and without clues alike)
+        const glows = (obj) => !api.mythosGlance || ['reach', 'maybe'].includes(api.mythosGlance(hostIdOf(obj)))
+            || (mailOn() && api.mythosMailWaiting(hostIdOf(obj), { held: held(obj) }) > 0);
         const want = new Set(armed && canMachines() ? allObjects().filter(o => isCastable(o) && glows(o)) : []);
         if (armed && canPeople()) for (const n of allPeople()) if (personGlance(n)) want.add(n);
         // Locks of the room the player is in, thinly: machines keep their own glow
@@ -254,6 +261,40 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
     const held = (obj) => w.pcSessions?.has?.(obj.scenarioData.id) === true
         || w.pcSessions?.has?.(hostIdOf(obj)) === true;
 
+    // ---- mail on a machine the player holds ----
+
+    const mailOn = () => typeof api.mythosOfferMail === 'function' && typeof api.mythosMailWaiting === 'function';
+    const machineName = (obj) => obj.scenarioData?.name || 'that machine';
+    /**
+     * A tap or key at a machine held by hand. Unread mail: Mythos takes it (`go` walks into reach and casts,
+     * and the cast offers the mail) and it is true. Else false, and the device opens as today: with a mail
+     * program it says nothing is unread, without one today's words.
+     */
+    function heldTap(obj, go) {
+        if (mailOn() && api.mythosMailWaiting(hostIdOf(obj), { held: true }) > 0) { go(); return true; }
+        if (mailOn() && api.mythosMailDevice?.(hostIdOf(obj)) === true) say('mailEmpty', { machine: machineName(obj) });
+        else say('already');
+        handle.disarm();
+        return false;
+    }
+    /**
+     * At a held machine after the signal. True when the mail took the cast (asked, said no, started, busy,
+     * or nothing unread and the machine opened); false goes on as today.
+     */
+    async function heldMail(obj, hostId) {
+        if (!mailOn()) return false;
+        if (api.mythosMailWaiting(hostId, { held: true }) > 0) {
+            const got = await api.mythosOfferMail({ host: hostId }, machineName(obj));
+            if (got === 'none') return false;
+            if (got === 'empty' && !interrupted()) w.handleObjectInteraction?.(obj);
+            return true;
+        }
+        if (api.mythosMailDevice?.(hostId) !== true) return false;
+        say('mailEmpty', { machine: machineName(obj) });
+        w.handleObjectInteraction?.(obj);
+        return true;
+    }
+
     async function cast(obj) {
         if (casting) return;
         const cfg = api.mythosConfig();
@@ -274,7 +315,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         let takeDown = null;
         try {
             const hostId = hostIdOf(obj);
-            const reaching = Promise.resolve().then(() => api.mythosReach(hostId))
+            // Held by hand (the mail offer walked here): no reach asked, as the player may have no network link
+            const byHand = mailOn() && held(obj);
+            const reaching = Promise.resolve().then(() => (byHand ? { ok: true, session: true, hand: true } : api.mythosReach(hostId)))
                 .catch((e) => { console.warn('[mythos] reach failed', e); return { ok: false, reason: 'no_route' }; });
             takeDown = cry(scene, player, cfg.cry);
             const down = takeDown;
@@ -295,7 +338,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             armed = false;   // one cast, then back to the hand (not disarm(): this cast goes on)
             changed();
             if (!reach?.ok) { if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.(); say({ no_tokens: api.mythosConfig()?.tokens > 0 ? 'fewTokens' : 'noTokens', slow: 'noAnswer' }[reach?.reason] ?? (reach?.network ? 'noRouteNamed' : obj.scenarioData.networkHost ? 'noRoute' : 'notOnMap'), { left: reach?.left, need: reach?.need, network: reach?.network }); return; }
-            // Already broken into: the device opens as it usually would
+            // Already broken into: unread mail is offered first (not where a step up is priced: that stays)
+            if (reach.session && (reach.hand || !reach.price) && await heldMail(obj, hostId)) return;
+            // Else the device opens as it usually would
             if (reach.session && w.handleObjectInteraction) { say('already'); w.handleObjectInteraction(obj); return; }
             // Taken, with nothing more to gain: the notice alone, and no console
             if (reach.taken) {
@@ -305,6 +350,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             }
             // A run that costs tokens asks once, with its most and the balance; a no leaves Mythos
             // mode (it was put away above, as after any cast) with nothing sent or spent
+            // One Mythos run at a time: the mail run may still be going
+            if (api.mythosBusyNow?.()) return;
             if (reach.price && api.mythosAsk && !(await api.mythosAsk({ machine: obj.scenarioData.name, price: reach.price, ...(reach.unseen ? { unseen: true } : {}) }))) return;
             if (interrupted()) { dropped(); return; }
             try { await api.mythosOpen({ hostId, footholdId: reach.footholdId, ...(reach.others ? { others: reach.others } : {}), ...(reach.price ? { cap: reach.price.most } : {}) }); }
@@ -397,10 +444,14 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             changed();
             // Every refusal before the question is free, and none says how they would take an email
             if (!reach?.ok) {
+                // Their email already worked: an account the player opened may have unread mail to offer
+                if (reach?.reason === 'already_landed' && typeof api.mythosPersonMail === 'function'
+                    && (await api.mythosPersonMail(npc.npcId)) !== 'none') return;
                 if (reach?.reason === 'no_tokens') w.healthUI?.blinkTokens?.();
                 sayText(reach?.text, { whole: reach?.reason === 'no_tokens' });
                 return;
             }
+            if (api.mythosBusyNow?.()) return;
             if (api.mythosPersonAsk && !(await api.mythosPersonAsk(reach))) return;
             if (interrupted()) { dropped(); return; }
             try { await api.mythosPersonOpen?.(reach.run); } catch (e) { console.warn('[mythos] person run failed', e); }
@@ -448,7 +499,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
                 // A role that works on people only: the machine is the player's own to hack, nothing spent.
                 // A networked lock is still a lock: that role gets the hint
                 if (!canMachines()) { if (!casting && !(isHintLock(obj) && hint(obj))) sayPerson('onlyPeople'); return true; }
-                if (held(obj)) { say('already'); handle.disarm(); return false; }
+                if (held(obj)) return heldTap(obj, () => aim(obj, { walk, inReach }));
                 aim(obj, { walk, inReach });
                 return true;
             }
@@ -514,7 +565,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
                 return true;
             }
             if (obj) {
-                if (held(obj)) { say('already'); handle.disarm(); return false; }
+                if (held(obj)) return heldTap(obj, () => castHere(obj));
                 castHere(obj);
                 return true;
             }
@@ -535,7 +586,7 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
         takeUse(obj) {
             if (!armed || !armedTap || !isCastable(obj)) return false;
             if (!canMachines()) { if (!casting && !(isHintLock(obj) && hint(obj))) sayPerson('onlyPeople'); return true; }
-            if (held(obj)) { say('already'); handle.disarm(); return false; }
+            if (held(obj)) return heldTap(obj, () => castHere(obj));
             castHere(obj);
             return true;
         },
