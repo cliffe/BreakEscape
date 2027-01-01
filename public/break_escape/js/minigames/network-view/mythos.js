@@ -21,7 +21,7 @@ export const TOKEN_COSTS = Object.freeze({ look: 400, firstAttack: 800, furtherA
 /** Prices for a run on a person: each post read, each message tried, and the one real send. The caps are the same for everyone. */
 export const PEOPLE_COSTS = Object.freeze({ post: 100, draft: 100, send: 0, maxPosts: 8, maxDrafts: 10 });
 
-/** The price of one hint at a locked door or object (systems/mythos-hints.js); the server's MythosHints::HINT_COST. */
+/** The price of one hint at a locked door or object (systems/mythos-hints.js); the server has the same HINT_COST. */
 export const HINT = 100;
 
 /** The price of a run's nth attack (1 is the first). */
