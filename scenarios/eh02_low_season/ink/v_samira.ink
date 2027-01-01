@@ -189,7 +189,7 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 * {not (v_sq_samira_no and pq_v_samira_ready and not pq_v_samira_handed) and not (pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and v_samira_mail_bugged and not v_samira_mail_captured)} [You run a tour? Here, this time of year? #kind:ask]
     -> job
 // Harbour Life: after the job question, in its place, with its guards. Same words every game.
-* {job and se_intel_hl_samira_coach and not pq_v_samira_lost and not (v_sq_samira_no and pq_v_samira_ready and not pq_v_samira_handed) and not (pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and v_samira_mail_bugged and not v_samira_mail_captured)} [Nine-fifteen sharp on Thursday, then lunch in Whitby? #kind:say]
+* {job and se_intel_hl_samira_coach and not pq_v_samira_lost and not (v_sq_samira_no and pq_v_samira_ready and not pq_v_samira_handed) and not (pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and v_samira_mail_bugged and not v_samira_mail_captured)} [I saw your coach page. Whitby on Thursday? #kind:say]
     -> coach_talk
 + [I'll leave you to it. #kind:leave]
     ~ back = 2
@@ -212,8 +212,8 @@ Samira Haddad: Coach tours, mostly retired folk who like a sea view and a set lu
 
 // Harbour Life: the player quotes her tour page. She warms up and over-shares where her spare bag key is (room 15 desk).
 === coach_talk ===
-Samira Haddad: You've seen our page! Doreen posts most of it. Same fish shop every year, or they'd riot. #delivery: warm
-Samira Haddad: I'm that scatty this trip, I've left the spare key to my bag in the desk in my room.
+Samira Haddad: You've seen our page! Same fish shop in Whitby every year, or they'd riot. #delivery: warm
+Samira Haddad: Packing for Thursday and I've lost track already. The spare key to my bag's sat in the desk in my room.
 -> hub.checks(false)
 
 // Kits: she signs in on the lounge guest PC, so the keylogger on its lead catches what she types.

@@ -184,7 +184,7 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 * {not colin_done()} [{tc_mark_v_colin: About the key tag in your tackle box|About something you found} #kind:show #needs:tc_mark_v_colin] -> mark_talk
 * {not colin_done()} [Why Innsmouth, of all places? #kind:ask] -> job
 // Harbour Life: after the job question, in its place. Same words every game.
-* {job and se_intel_hl_colin_catch and not colin_done() and not pq_v_colin_lost} [Nine pounds four off the harbour wall on Sunday? Good fish. #kind:say] -> catch_talk
+* {job and se_intel_hl_colin_catch and not colin_done() and not pq_v_colin_lost} [Nine pounds four on Sunday? Well done, that's a good fish. #kind:say] -> catch_talk
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -211,7 +211,7 @@ Colin Thwaite: Best bass fishing in November and nobody else wants it; my tackle
 // Harbour Life: the player quotes his club's report. He warms up and over-shares where his tackle box key is (room 18).
 === catch_talk ===
 Colin Thwaite: You've read the club page! Forty minutes to land her, and the lads still say I bought it at the market. #delivery: pleased
-Colin Thwaite: I'm no better with keys. The one for my tackle box is on a fishing swivel, lying about in my room.
+Colin Thwaite: Kept her in the cool box, mind. I've lost track of my tackle box key. It's on a fishing swivel, somewhere in my room.
 -> hub.topics
 
 // The story mark (key control). True whatever his role.
