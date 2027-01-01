@@ -1,7 +1,8 @@
 {"globals":{"lodge_topic_mode":true},
  "steps":[
  {"note":"quayle, topic mode: the hand-in is offered but the server refuses (relic not held): she says so, repeats the request, and the choice stays"},
- {"set":{"pq_ded_l_quayle_wants":"int_diving","pq_ded_l_quayle_ready":true}},
+ {"note":"favours v4: the hand-in shows once her favour has an answer (here a no)"},
+ {"set":{"pq_ded_l_quayle_wants":"int_diving","pq_ded_l_quayle_ready":true,"lodge_fav_quayle_no":true}},
  {"answer":{"quest":{"pq_ded_l_quayle_refused":"item not held"}}},
  {"talk":"quayle","knot":"hub","picks":["found what you asked for"]},
  {"said":["You go to hand it over.","don't seem to have it","faceplate of a brass diving helmet","[choice] I've found what you asked for."],"notSaid":["That should keep my audience awake","card reader"]},
