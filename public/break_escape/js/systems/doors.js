@@ -1630,6 +1630,8 @@ export function initializeDoors(gameInstance, roomsRef) {
     if (gameRef && gameRef !== gameInstance) disposeSlopedState();
     gameRef = gameInstance;
     rooms = roomsRef;
+    clearOpeningNotices();
+    try { gameInstance?.events?.once?.('shutdown', clearOpeningNotices); } catch (e) { /* no events (node harnesses) */ }
     // Scene restart or shutdown: destroy the sloped parts and remove their canvases (textures outlive the scene)
     try { gameInstance?.events?.once?.('shutdown', disposeSlopedState); } catch (e) { /* no events (node harnesses) */ }
 }
@@ -1950,6 +1952,13 @@ async function handleDoorInteraction(doorSprite) {
     // Begun here so its move-request count is the tap's; a gate takes its own path and drops it below.
     window.doorWalkBegin?.(doorSprite);
 
+    // Already opening, waiting on its far room: say so again, ask the server nothing
+    if (props.opening === true) {
+        window.doorWalkOpening?.(doorSprite);
+        showOpeningNotice(props);
+        return;
+    }
+
     // A gate door (door-gates.js). The player never reaches handleUnlock -> openDoor
     // (which would destroy the sprite for good) by clicking. A gate is a CLIENT-SIDE
     // access control: a bare click never opens it, even when the room has been
@@ -2011,20 +2020,31 @@ async function handleDoorInteraction(doorSprite) {
     // ordinary path and openDoor would destroy the gate's sprite for good.
     if (!props.gate && !gateGroup && props.locked !== true && props.connectedRoom &&
         !window.rooms?.[props.connectedRoom] && window.loadRoom) {
-        // A second click while the load is in flight does nothing (E1 R3 m3)
-        if (doorSprite._preLoadInFlight) return;
+        // A second click while the load is in flight starts nothing (E1 R3 m3)
+        if (doorSprite._preLoadInFlight) {
+            showOpeningNotice(props);
+            return;
+        }
         doorSprite._preLoadInFlight = true;
         let preP = null;
+        const endNotice = startOpeningNotice(props);
         try {
             // The click's feedback comes first; the load can take a while
             if (!clickSounded) { try { window.playUISound?.('lock'); } catch (e) { /* no audio */ } }
             preP = loadRoomBehindDoor(doorSprite, props.connectedRoom);
             if (opEntry) opEntry.preLoad = preP;
+            // Bounded: a stalled request leaves the door shut and says so
+            const waited = await waitForRoomReady(() => window.rooms?.[props.connectedRoom], preP);
+            if (waited.timedOut) {
+                failDoorOpen(doorSprite, true);
+                return;
+            }
             const pre = await preP;
             if (pre.sent) preHandshake = { response: pre.response };
             gateGroup = findGateGroup();
             preLoaded = true;
         } finally {
+            endNotice();
             doorSprite._preLoadInFlight = false;
             if (opEntry && opEntry.preLoad === preP) opEntry.preLoad = null;
             pruneDoorwayOps();
@@ -2436,12 +2456,23 @@ function openDoor(doorSprite, opts = {}) {
             });
             return;
         }
-        // Disable the door's physics body immediately so LOS checks stop seeing it
-        // right away, even before the sprite is destroyed asynchronously below.
-        if (doorSprite.body) doorSprite.body.enable = false;
+        // A far room still to load: the door stays shut and solid until it is built, or a slow load
+        // leaves a shut-looking door he can walk through into black. `opening` lets line of sight
+        // through it as before (npc-sight-occlusion doorBlocksSight); a second press waits for this one.
+        const needsLoading = !byNpc && (!window.rooms || !window.rooms[props.connectedRoom]);
+        if (needsLoading && props.opening === true) {
+            if (byPlayer) showOpeningNotice(props);
+            return;
+        }
+        // Far room built: the body goes now, as it always has (no delay at the doorway)
+        if (doorSprite.body && !needsLoading) doorSprite.body.enable = false;
+        const heldBody = needsLoading;
+        if (heldBody) {
+            props.opening = true;
+            if (byPlayer) props.endOpeningNotice = startOpeningNotice(props);
+        }
 
-        // East/West (side) doors use a teleport transition and sit inside the shared
-        // wall geometry.  Carve a walkable corridor through the grid right away so
+        // East/West (side) doors sit inside the shared wall geometry.  Carve a walkable corridor through the grid right away so
         // the player can path towards the door.  The corridor is re-applied
         // automatically after every future rebuildWorldGrid call.
         if (props.isSideDoor && window.pathfindingManager) {
@@ -2473,9 +2504,7 @@ function openDoor(doorSprite, opts = {}) {
             );
         }
         
-        // Load the connected room if it doesn't exist
-        // Use window.rooms to ensure we see the latest state
-        const needsLoading = !byNpc && (!window.rooms || !window.rooms[props.connectedRoom]);
+        // Load the connected room if it doesn't exist (needsLoading, above)
         let roomLoadPromise = null;
         if (needsLoading) {
             console.log(`Loading room: ${props.connectedRoom}`);
@@ -2492,6 +2521,14 @@ function openDoor(doorSprite, opts = {}) {
             // Another open finished while this one waited for the room
             if (props.open === true || doorSprite.active === false) return;
             console.log('Processing room doors after load');
+            props.opening = false;
+            props.endOpeningNotice?.();
+            if (heldBody) {
+                // The far room is built: the body held through the load goes now, and the near door
+                // tile's grid padding (blocked while the body stood) is copied again
+                if (doorSprite.body) doorSprite.body.enable = false;
+                window.pathfindingManager?.markDoorWalkable?.(props.roomId, props.worldX, props.worldY, props.direction);
+            }
 
             // The room just loaded may have adopted this sprite into a gate (it was an ordinary
             // door while pending). Destroying it, or the gate's sprite in the room, would leave
@@ -2606,7 +2643,10 @@ function openDoor(doorSprite, opts = {}) {
                 } else {
                     console.error(`Room ${props.connectedRoom} failed to fully initialize after ${waitedMs}ms${timedOut ? ' (timeout)' : ''}`);
                     console.error('Room state:', room);
-                    // Try anyway as a last resort
+                    // Opening anyway left a gap into nothing for the rest of the game: the door stays
+                    // shut and solid, and the next press tries again
+                    failDoorOpen(doorSprite, byPlayer);
+                    return;
                 }
                 processRoomDoors();
             });
@@ -2633,6 +2673,58 @@ function openDoor(doorSprite, opts = {}) {
         };
         waitForGameReady();
     }
+}
+
+// A player's open still waiting on its far room this long shows "Opening…" (a quick load shows nothing)
+export const DOOR_OPENING_NOTICE_MS = 600;
+const OPENING_NOTICE_SHOWN_MS = 1500;
+const openingNoticeTimers = new Set();
+
+// At most one "Opening…" on screen for a door
+function showOpeningNotice(props) {
+    if (Date.now() - (props.openingNoticeAt || 0) < OPENING_NOTICE_SHOWN_MS) return;
+    props.openingNoticeAt = Date.now();
+    window.gameAlert?.('Opening…', 'info', 'Door', OPENING_NOTICE_SHOWN_MS);
+}
+
+// Starts the delayed notice; the function returned ends it (success or failure)
+function startOpeningNotice(props) {
+    const timer = setTimeout(() => {
+        openingNoticeTimers.delete(timer);
+        showOpeningNotice(props);
+    }, DOOR_OPENING_NOTICE_MS);
+    openingNoticeTimers.add(timer);
+    return () => {
+        clearTimeout(timer);
+        openingNoticeTimers.delete(timer);
+    };
+}
+
+// Scene reset or shutdown: no notice from the old scene
+function clearOpeningNotices() {
+    openingNoticeTimers.forEach(clearTimeout);
+    openingNoticeTimers.clear();
+}
+
+// The far room did not load (refused, server error, dropped connection): the door stays shut with
+// its body on (openDoor held it), the doorway carved for the walk is filled in again, his walk through
+// is cancelled and he is told. The unlock stands, so his next press asks for the room again.
+function failDoorOpen(doorSprite, byPlayer) {
+    const props = doorSprite.doorProperties;
+    props.opening = false;
+    props.endOpeningNotice?.();
+    if (props.open === true || doorSprite.active === false) return;   // something else opened it meanwhile
+    const pm = window.pathfindingManager;
+    if (pm) {
+        pm.unmarkDoor?.(props.worldX, props.worldY, props.direction);
+        pm.rebuildWorldGrid?.();
+        // An unlocked shut door is listed as walkable again, as when the door was made
+        if (!props.locked) pm.markDoorWalkable?.(props.roomId, props.worldX, props.worldY, props.direction, true);
+    }
+    // A refusal remembered by the API client would make the next press fail without asking
+    try { window.ApiClient?.clearRoomRefusal?.(props.connectedRoom); } catch (e) { /* never block the door */ }
+    window.doorWalkCancel?.(doorSprite);
+    if (byPlayer) window.gameAlert?.("The door won't open just now. Try again.", 'error', 'Door', 3000);
 }
 
 /**
