@@ -1,8 +1,8 @@
 {
  "steps": [
-  {"note": "dev: lost while the item is in hand"},
+  {"note": "dev: lost while the item is in hand (favour already turned down, so a hand-in goes straight to the hand-over)"},
   {"talk": "dev"},
-  {"set": {"pq_dev_wants": "key_bells", "pq_dev_ready": true}},
+  {"set": {"pq_dev_wants": "key_bells", "pq_dev_ready": true, "s_fav_dev_refused": true}},
   {"talk": "dev"},
   {"offered": ["Here's"]},
   {"set": {"pq_finale": true}},
