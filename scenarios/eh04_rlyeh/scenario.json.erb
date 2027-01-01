@@ -122,7 +122,7 @@ v_steps = lambda do |s, name, sprite, x, y|
 end
 %>
 {
-  "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
+  "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a green stone idol. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
   "endGoal": "Find out which of the five are cultists, then sound the muster.",
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
@@ -524,7 +524,7 @@ v_tc_text = {
   'int_bottles' => ['Builds ships in bottles.', 'Builds ships in bottles, fiddly work.', 'I build ships in bottles.', 'building ships in bottles'],
   'int_lighthouses' => ['Builds models of old lighthouses.', 'Builds little models of old lighthouses.', 'I build models of old lighthouses.', 'building models of old lighthouses'],
   'int_charts' => ['Collects old sea charts.', 'Has boxes of old sea charts.', "I've boxes of old sea charts.", 'old sea charts'],
-  'key_pendant' => ['Keeps a pale-gold pendant out of sight.', 'Keeps a pale-gold pendant out of sight.', 'A pale-gold pendant.', 'a pale-gold pendant'],
+  'key_pendant' => ['Keeps a green stone idol out of sight.', 'Keeps a green stone idol out of sight.', 'A green stone idol.', 'a green stone idol'],
   'key_medal' => ['Has a lifeboat medal.', 'Has a lifeboat medal.', 'A lifeboat medal.', 'a lifeboat medal'],
   'key_tattoo' => ['Has a wave tattooed on one wrist.', 'Has a wave tattooed on one wrist.', 'This wave on my wrist, done years back.', 'a wave tattoo'],
   'bel_coin' => ['Carries an old coin from a wreck.', 'Carries an old wreck coin for luck.', 'An old wreck coin, for luck.', 'an old wreck coin'],
@@ -794,7 +794,7 @@ v_case = {
       'int_bottles' => { 'slot' => 'interests', 'label' => 'Ships in bottles', 'icon' => 'bottle-ship' },
       'int_lighthouses' => { 'slot' => 'interests', 'label' => 'Lighthouse models', 'icon' => 'lighthouse' },
       'int_charts' => { 'slot' => 'interests', 'label' => 'Old sea charts', 'icon' => 'sea-chart' },
-      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Pale-gold pendant', 'icon' => 'gold-pendant', 'count' => 1 },
+      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Green stone idol', 'icon' => 'eh_relic_cthulhu', 'count' => 1 },
       'key_medal' => { 'slot' => 'belongings', 'label' => 'Lifeboat medal', 'icon' => 'lifeboat-medal', 'count' => 3 },
       'key_tattoo' => { 'slot' => 'belongings', 'label' => 'Wave tattoo', 'icon' => 'relic-wave-tattoo', 'count' => 1 },
       'bel_coin' => { 'slot' => 'belongings', 'label' => 'Wreck coin', 'icon' => 'relic-coin' },
@@ -805,7 +805,7 @@ v_case = {
       'bel_whistle' => { 'slot' => 'belongings', 'label' => "Bosun's whistle", 'icon' => 'bosun-whistle' }
     },
     'profiles' => [
-      { 'id' => 'line1', 'label' => 'The gold', 'text' => 'Anyone with a pale-gold pendant.',
+      { 'id' => 'line1', 'label' => 'The idol', 'text' => 'Anyone with a green stone idol.',
         'rule' => { 'has' => 'key_pendant' } },
       { 'id' => 'line2', 'label' => 'The bells',
         'text' => 'Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.',
