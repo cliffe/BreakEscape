@@ -572,7 +572,9 @@ export class PlantHiding {
 
         this._busy = true;
         try {
-            return await this._hide(item, itemId, info);
+            const result = await this._hide(item, itemId, info);
+            if (result.action === 'hidden') win().spotChanged?.(sprite);
+            return result;
         } finally {
             this._busy = false;
         }
@@ -650,6 +652,7 @@ export class PlantHiding {
         const deviceId = def.device || `${itemId}_hidden`;
         const room = win().rooms?.[entry.room];
         const overlay = room?.objects?.[deviceId];
+        const host = overlay?._fadeOwner || room?.objects?.[entry.on];
         if (overlay?._plantOverlay) {
             overlay._fadeOwner?._fadeCompanions?.delete?.(overlay);
             overlay.destroy?.();
@@ -661,6 +664,7 @@ export class PlantHiding {
         this._setRoomGlobal(def, '');
         this._heldKey = this._heldIds().join('|');
         this._affectedRooms().forEach(r => this.applySpots(r));
+        win().spotChanged?.(host);
         this._emit('device_retrieved', { itemId, roomId: entry.room, deviceId: def.device || null }, itemId);
     }
 
