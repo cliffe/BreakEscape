@@ -93,6 +93,7 @@ copy('minigames/network-view/cli-gen/framework-console.js');
 copy('minigames/network-view/cli-gen/registry.js');
 copy('minigames/network-view/network-view-minigame.js');
 copy('utils/compromise-bolt.js');
+copy('minigames/network-view/compromised-host.js');
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });
 globalThis.window = dom.window;

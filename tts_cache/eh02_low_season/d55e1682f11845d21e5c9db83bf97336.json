@@ -1,0 +1,13 @@
+{
+  "key": "d55e1682f11845d21e5c9db83bf97336",
+  "npc": "v_colin",
+  "text": "Ship in a bottle somewhere here; fetch it if you're passing.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:02:26Z"
+}

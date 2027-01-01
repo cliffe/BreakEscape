@@ -109,6 +109,37 @@ test('onSaveSelection adds its control, and getState lists the highlight chips',
     r.destroy();
 });
 
+test('saving says what it did on the pinned line, never as a link destination', () => {
+    const r = readerWith({ onHighlight: () => {}, onSaveSelection: () => {} });
+    const line = () => r.linkStatus.textContent;
+    r.readPane.querySelector('.mail-save-selection').click(); // nothing selected
+    assert.equal(line(), 'Select some text in the message first.');
+    r.readPane.querySelector('.mail-highlight').click();
+    assert.equal(line(), 'Noted.');
+    r._showLink('portal.example');
+    assert.equal(line(), 'This would go to: portal.example');
+    r.destroy();
+});
+
+test('selecting a marked phrase and saving it counts as tapping it; other words are only a note', () => {
+    const got = [];
+    const notes = [];
+    const r = readerWith({ onHighlight: (h) => got.push(h.id), onSaveSelection: (text) => notes.push(text) });
+    const had = window.getSelection;
+    const save = (text) => { window.getSelection = () => text; r.readPane.querySelector('.mail-save-selection').click(); };
+    try {
+        save('Your portal password');
+        save('hun');
+        assert.deepEqual(got, []);
+        save('password is\n hunter2 for now');
+        save('hunter');
+        assert.deepEqual(got, ['h_pwd', 'h_pwd']);
+        assert.equal(notes.length, 4);
+        assert.equal(r.linkStatus.textContent, 'Saved to your notepad.');
+    } finally { window.getSelection = had; }
+    r.destroy();
+});
+
 test('with no onHighlight hook the body is plain text (triage/ordinary mail unchanged)', () => {
     const r = readerWith({});
     assert.equal(r.readPane.querySelectorAll('.mail-highlight').length, 0);

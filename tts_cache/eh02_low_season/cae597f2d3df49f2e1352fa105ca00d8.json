@@ -1,0 +1,13 @@
+{
+  "key": "cae597f2d3df49f2e1352fa105ca00d8",
+  "npc": "v_rhys",
+  "text": "Someone said there's an old lighthouse model in the hotel, and honestly, I'd love it.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:27Z"
+}

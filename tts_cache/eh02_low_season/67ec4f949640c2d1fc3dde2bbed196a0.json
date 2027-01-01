@@ -1,0 +1,13 @@
+{
+  "key": "67ec4f949640c2d1fc3dde2bbed196a0",
+  "npc": "v_housekeeper",
+  "text": "Here, you can keep it for tonight. Don't lose it.",
+  "voice": "Sulafat",
+  "style": "A housekeeper of about sixty on the last round of the night. Homely, warm and blunt, at an unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:10:00Z"
+}

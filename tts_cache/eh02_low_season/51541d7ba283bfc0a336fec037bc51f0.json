@@ -1,0 +1,13 @@
+{
+  "key": "51541d7ba283bfc0a336fec037bc51f0",
+  "npc": "v_lorna",
+  "text": "I've a guest out cold and no doctor till morning. Whatever that was about, not again in my hotel.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:13Z"
+}
