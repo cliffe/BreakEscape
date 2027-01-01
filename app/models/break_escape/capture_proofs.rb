@@ -567,6 +567,10 @@ module BreakEscape
       record = (player_state['seCaptures'] ||= {})
       return { result: :already, entry: record[target_id] } if record[target_id].is_a?(Hash)
 
+      # Attachment foothold (m6): the server records this target's foothold from its own landing only
+      if by == :client && kind == 'foothold' && server_phish_foothold_target?(scenario, target_id)
+        return { result: :refused, reason: 'invalid' }
+      end
       if by == :client && !CaptureModel.client_target_ids(scenario).include?(target_id)
         return record_heard_or_refuse(target_id, scenario: scenario)
       end

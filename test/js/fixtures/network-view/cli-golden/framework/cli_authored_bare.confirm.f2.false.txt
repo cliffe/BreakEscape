@@ -1,4 +1,4 @@
 [prompt|$ ]confirm f2
 [note|[*]] 10.20.0.10:445 - Checking whether f2 is real
 [bad|[-]] 10.20.0.10:445 - f2 is not real. The build number is only a label.
-[note|Try another finding.]
+[note|The check shows this finding is a false positive, so no attack will work on it. Try another finding.]

@@ -77,12 +77,18 @@ module BreakEscape
       n >= need
     end
 
-    # The parity form: landed for the narrow shape, with no held checks. A message carrying a link or an
-    # attachment is outside the shape (the browser judges those as factors) and is not judged: nil.
-    def landed?(target, message, templates)
+    # The parity form: landed for the narrow shape, with no held checks. A message carrying a link, or an
+    # attachment where attachments are not judged, is outside the shape (the browser judges those as
+    # factors) and is not judged: nil. `attachments` says whether this scenario judges attachments (see
+    # attachments_judged?); by default only a target whose own foothold names a network host does.
+    # An ask that names an attachment (needsAttachment) with none attached is a miss, as in the browser.
+    def landed?(target, message, templates, attachments: nil)
       return nil unless judgeable?(target)
       return nil if message['link'].is_a?(String) && !message['link'].empty?
-      return nil if message['attachment'].is_a?(String) && !message['attachment'].empty?
+
+      attachments = !foothold_host(target).nil? if attachments.nil?
+      return nil if attachment?(message) && !attachments
+      return false if attachment_missing?(message, templates)
 
       judge_pretext(target, message, templates)
     end
@@ -122,25 +128,109 @@ module BreakEscape
       Array(target['requiresIntelToAttempt']).all? { |f| server_holds?(game, f) }
     end
 
-    # The full server verdict: { ok:, landed:, reason: }. `ok` false means the send is refused (not a miss).
+    # The full server verdict: { ok:, landed:, reason: } (plus attachment: true when it landed with an
+    # attachment that passed). `ok` false means the send is refused (not a miss).
     def verdict(game, target, message)
       return { ok: false, landed: false, reason: 'unsupported_target' } unless judgeable?(target)
-      return { ok: false, landed: false, reason: 'unsupported_message' } if landed?(target, message, {}).nil?
+
+      attachments = attachments_judged?(game.scenario_data)
+      return { ok: false, landed: false, reason: 'unsupported_message' } if landed?(target, message, {}, attachments: attachments).nil?
       return { ok: false, landed: false, reason: 'bad_subject' } unless known_subject?(target, message['subject'])
       # M1: the pick must be one of THIS target's offered pretexts. The validator counts `implies` only from the
       # target's own templateSets.pretext, so another target's pretext (whose implies could name this target's
       # distinctive value) must never be judged here.
       return { ok: false, landed: false, reason: 'bad_pretext' } unless own_pretext?(target, message)
+      # The ask, when one is named, must be one this target offers too: its needsAttachment gates the send.
+      return { ok: false, landed: false, reason: 'bad_pretext' } unless own_ask?(target, message, game.scenario_data.dig('social', 'templates'))
       return { ok: false, landed: false, reason: 'intel_not_held' } unless intel_held?(game, target)
 
       templates = game.scenario_data.dig('social', 'templates') || {}
       landed = judge_pretext(target, message, templates, held_values: held_values(game))
-      { ok: true, landed: landed, reason: landed ? 'landed' : 'missed' }
+      # An ask that names an attachment, sent with none, is a miss (the browser's attachmentPlausible).
+      landed &&= !attachment_missing?(message, templates)
+      attached = attachment?(message)
+      landed &&= attachment_passes?(game.scenario_data, message, templates) if attached
+      result = { ok: true, landed: landed, reason: landed ? 'landed' : 'missed' }
+      result[:attachment] = true if attached && landed
+      result
+    end
+
+    # ---- the attachment foothold (a landed attachment takes the person's computer) -------------------
+
+    # The sign-in PC id a target's authored `foothold.networkHost` names, or nil (the opt-in).
+    def foothold_host(target)
+      fh = target.is_a?(Hash) ? target['foothold'] : nil
+      host = fh.is_a?(Hash) ? fh['networkHost'] : nil
+      host.is_a?(String) && !host.empty? ? host : nil
+    end
+
+    # True when any serverJudge target of the scenario names a network host. Then every serverJudge
+    # target judges an attachment the same way, so the answer never tells which people have the setting;
+    # a scenario with none refuses attachments as before.
+    def attachments_judged?(scenario)
+      targets = scenario.is_a?(Hash) ? scenario.dig('social', 'phishTargets') : nil
+      list = targets.is_a?(Hash) ? targets.values : Array(targets)
+      list.any? { |t| t.is_a?(Hash) && t['serverJudge'] == true && foothold_host(t) }
+    end
+
+    # The attachment kind the chosen ask template names (`needsAttachment`), or nil.
+    def needed_attachment_kind(message, templates)
+      ask = message['templates'].is_a?(Hash) ? message['templates']['ask'] : nil
+      tpl = ask.is_a?(String) && templates.is_a?(Hash) ? templates[ask] : nil
+      needed = tpl.is_a?(Hash) ? tpl['needsAttachment'] : nil
+      needed.is_a?(String) && !needed.empty? ? needed : nil
+    end
+
+    # The ask names an attachment and the message carries none (the browser's 'missing').
+    def attachment_missing?(message, templates)
+      !attachment?(message) && !needed_attachment_kind(message, templates).nil?
+    end
+
+    def attachment?(message)
+      message['attachment'].is_a?(String) && !message['attachment'].empty?
+    end
+
+    # Kinds a narrow target never opens: an executable needs a runsExecutable block (outside the
+    # shape) and a link is not a file.
+    REFUSED_ATTACHMENT_KINDS = %w[executable link].freeze
+
+    # The attachment kind of an authored payload-kit item, from the kit only (never the body's own
+    # attachmentKind claim), or nil.
+    def attachment_kind(scenario, kit_id)
+      kits = scenario.is_a?(Hash) ? scenario.dig('social', 'mailClient', 'payloadKit') : nil
+      kit = Array(kits).find { |k| k.is_a?(Hash) && k['id'] == kit_id }
+      kit.is_a?(Hash) && kit['kind'].is_a?(String) ? kit['kind'] : nil
+    end
+
+    # The browser's attachmentPlausible for this target shape (phish-rules.js judgeAttachment and
+    # modeFor): an authored kit item, not an executable or a link, and the kind a chosen ask
+    # template's `needsAttachment` names, when it names one.
+    def attachment_passes?(scenario, message, templates)
+      kits = scenario.is_a?(Hash) ? scenario.dig('social', 'mailClient', 'payloadKit') : nil
+      return false unless Array(kits).any? { |k| k.is_a?(Hash) && k['id'] == message['attachment'] }
+
+      kind = attachment_kind(scenario, message['attachment'])
+      return false if REFUSED_ATTACHMENT_KINDS.include?(kind)
+
+      needed = needed_attachment_kind(message, templates)
+      needed ? kind == needed : true
     end
 
     def own_pretext?(target, message)
       pick = message['templates'].is_a?(Hash) ? message['templates']['pretext'] : nil
       pick.is_a?(String) && Array(target.dig('templateSets', 'pretext')).include?(pick)
+    end
+
+    # An ask, when the message names one, must be in the target's own templateSets.ask (a forged ask
+    # from another target could drop the needsAttachment this target's asks carry). A message with no
+    # ask is refused where one of the target's asks needs an attachment, for the same reason (the
+    # composer always fills the ask in).
+    def own_ask?(target, message, templates = {})
+      offered = Array(target.dig('templateSets', 'ask'))
+      pick = message['templates'].is_a?(Hash) ? message['templates']['ask'] : nil
+      return pick.is_a?(String) && offered.include?(pick) unless pick.nil?
+
+      offered.none? { |id| needed_attachment_kind({ 'templates' => { 'ask' => id } }, templates) }
     end
 
     def pickup_holds?(game, fact)
