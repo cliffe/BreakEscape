@@ -204,6 +204,10 @@ module BreakEscape
       end
     end
 
+    test 'a wrong code never locks a lock for good' do
+      assert_equal true, @data['unlimitedTries']
+    end
+
     test 'a lost favour gives no ready-to-hand-in hint' do
       PEOPLE.each do |s|
         timer = @data['timers'].find { |t| t['id'] == "fb4_ready_#{s}" }
