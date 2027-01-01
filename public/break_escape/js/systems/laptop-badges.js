@@ -233,13 +233,8 @@ export async function noteQuestions(w = win()) {
     raise('techniques', fresh.length, w);
     // After the raise, so its seq is the newer one (laptop-home.js sourceLine)
     addNews('question', {}, w);
-    // Said as well as badged: the player is often in another screen (a network view) when it opens
-    try { w.gameAlert?.(QUESTION_TOAST, 'info', 'Notebook', 4000); } catch (e) { /* no toasts */ }
     return fresh.length;
 }
-
-/** The toast when a question to work out first opens (noteQuestions). */
-export const QUESTION_TOAST = "There's a new question to work out in your laptop's Notebook.";
 
 // Evidence reaches the server a moment after the game shows it (the inventory save)
 const QUESTION_DELAY_MS = 1500;
