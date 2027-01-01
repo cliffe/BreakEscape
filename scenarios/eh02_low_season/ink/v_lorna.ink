@@ -61,6 +61,10 @@ VAR v_sq_lorna_fixed = false
 VAR v_sq_lorna_call = ""
 // True while the player has the ringing phone to deal with, so a chat cut mid-call picks it up again.
 VAR lorna_on_phone = false
+// The ring was just described: the first pass through on_phone says nothing more. A reopen there says it rings.
+VAR lorna_ring_fresh = false
+// The call came from after_found_out (a cut hand-in chat), which marks her found-out line as seen.
+VAR lorna_call_via_found = false
 // The last bell has rung: too late for the call.
 VAR pq_last_bell = false // Synced scenario global
 // The Examiner starts with a PIN cracker, so she gives the staff supper instead.
@@ -324,12 +328,7 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 - pq_v_lorna_handed:
     -> owed_first ->
     -> phone ->
-    { pq_v_lorna_revealed:
-        -> quest_speech ->
-        Narrator: Lorna has what she came for. It's too late to stop her now.
-    - else:
-        -> cleared_lines ->
-    }
+    -> call_or_after
 - pq_v_lorna_refused == "kept":
     Lorna Petrie: Fine, I'll wait.
 - else:
@@ -378,36 +377,48 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 // station rings. Said no: the phone rings out. v_sq_lorna_call is "ring" from the first ring (the scenario plays the
 // ring on it). A chat cut mid-call leaves it as nobody answered until the next talk, which goes back to the phone
 // (through after_cleared or after_found_out). Once answered or left to ring, never again.
+// This tunnel only starts the call. Its choices live in the top-level knots on_phone and phone_reply: the game
+// reopens a cut chat at the knot of the waiting choices, and each of those opens with a line saying where the call is.
 === phone ===
-{lorna_on_phone and not v_sq_lorna_done and not pq_last_bell:
-    Narrator: Lorna's still in the back office, and the phone on the desk is ringing.
-    -> pick_up
-}
 {v_sq_lorna_call != "": ->->}
 {
 - v_sq_lorna_yes:
     Lorna Petrie: Mind the desk. I'll be a minute.
     ~ v_sq_lorna_call = "ring"
     ~ lorna_on_phone = true
+    ~ lorna_ring_fresh = true
     Narrator: Lorna takes it through to the back office. You're alone behind the desk. The phone rings. #set_global:v_sq_lorna_call:ring
-    -> pick_up
 - v_sq_lorna_no:
     ~ v_sq_lorna_call = "ring"
     Narrator: Lorna takes it through to the back office. Behind the desk the phone rings eight times and stops. #set_global:v_sq_lorna_call:ring
 }
 ->->
 
-= pick_up
+// After the phone tunnel: the call if it is still ringing, else what follows it.
+=== call_or_after ===
+{lorna_on_phone and not v_sq_lorna_done and not pq_last_bell: -> on_phone}
+-> after_call
+
+// The ringing phone. A reopen lands here and hears that it is still ringing before the two choices.
+=== on_phone ===
+{not lorna_ring_fresh:
+    Narrator: Lorna's still in the back office, and the phone on the desk is ringing.
+}
+~ lorna_ring_fresh = false
 + [Answer it. #kind:say]
-    Narrator: A man on the line: "Lifeboat station. We've had a report of lights down by the reef. Is anyone from the hotel out on the water?"
-    -> reply
+    -> phone_reply
 + [Let it ring. #kind:say]
     ~ v_sq_lorna_done = true
     Narrator: It rings eight times and stops. Across the harbour, the light over the lifeboat station goes out. #set_global:v_sq_lorna_done:true
     -> desk_back
 
+// The call answered. A reopen lands here and hears the question again before the replies.
 // The hedge promises a ring-back at the squall, so it is only offered before the squall.
-= reply
+=== phone_reply ===
+Narrator: A man on the line: "Lifeboat station. We've had a report of lights down by the reef. Is anyone from the hotel out on the water?"
+-> replies
+
+= replies
 + [Nobody from the hotel's on the water. #kind:say]
     Tell the lifeboat station nobody's out? They'll stand the crew down for the night. #speaker:player
     ++ [Tell them. #kind:say]
@@ -416,7 +427,7 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
         Narrator: "Right, that's what we needed. We'll stand the crew down for the night. Cheers." #set_global:v_sq_lorna_call:lie #set_global:v_sq_lorna_done:true
         Narrator: The line goes dead. Across the harbour, the light over the lifeboat station goes out.
     ++ [Think again. #kind:say]
-        -> reply
+        -> replies
 + [Something's wrong at the hotel tonight. Keep watching. #kind:say]
     ~ v_sq_lorna_call = "truth"
     ~ v_sq_lorna_done = true
@@ -429,10 +440,23 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
     Narrator: The line goes dead. The light over the lifeboat station goes out.
 - -> desk_back
 
-= desk_back
+=== desk_back ===
 ~ lorna_on_phone = false
 Lorna Petrie: Right, that's locked away. Thanks for minding the desk. #unlock_task:v_favour_lorna #complete_task:v_favour_lorna
-->->
+-> after_call
+
+// What follows the call: her speech if the hand-in revealed her, else her innocent words.
+=== after_call ===
+{ pq_v_lorna_revealed:
+    {lorna_call_via_found:
+        ~ lorna_found_seen = true
+    }
+    -> quest_speech ->
+    Narrator: Lorna has what she came for. It's too late to stop her now.
+- else:
+    -> cleared_lines ->
+}
+-> hub.topics
 
 // An innocent Lorna after the hand-in: it stays locked away, and she puts right whatever the lifeboat heard.
 === cleared_lines ===
@@ -473,20 +497,17 @@ Lorna Petrie: Not after that. Keep it, and stay that side of the desk.
 ~ back = 0
 -> owed_first ->
 -> phone ->
--> cleared_lines ->
--> hub.topics
+-> call_or_after
 
 // A hand-in chat cut before her speech (the phone scene too, if it never started): both now, once, then on.
 // If she was knocked out or the last bell came first, the scenario settled the call as "ring" (nobody answered).
 === after_found_out ===
 ~ back = 0
 {pq_v_lorna_handed and not lorna_speech_said:
+    ~ lorna_call_via_found = true
     -> owed_first ->
     -> phone ->
-    ~ lorna_found_seen = true
-    -> quest_speech ->
-    Narrator: Lorna has what she came for. It's too late to stop her now.
-    -> hub.topics
+    -> call_or_after
 }
 ~ lorna_found_seen = true
 Lorna Petrie: You've seen enough, then. Your room's still twelve. I'd go to bed if I were you.
