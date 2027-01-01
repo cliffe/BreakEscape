@@ -381,7 +381,11 @@ Dev Raman: Get away from me.
 
 // His speech once he is put down as one of them (LORE_LINES_EH03 4.1).
 === caught_speech ===
-Dev Raman: Too late. I've laid her course to the spot, and she's holding it.
+{ s_fav_dev_done:
+    Dev Raman: Too late. You set her course to the spot yourself, and she's holding it.
+- else:
+    Dev Raman: Too late. We're near enough to the spot already.
+}
 Dev Raman: I wanted to be on the bridge when it wakes. Now I'll feel it from in here.
 ->->
 

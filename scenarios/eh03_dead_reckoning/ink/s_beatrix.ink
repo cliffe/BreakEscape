@@ -413,7 +413,11 @@ Beatrix Lund: I only wanted a quiet crossing. I hope you're pleased with yoursel
 
 // Her speech once she is put down as one of them (LORE_LINES_EH03 4.5).
 === caught_speech ===
-Beatrix Lund: It doesn't matter now, dear. They already know exactly where we are.
+{ s_fav_beatrix_done:
+    Beatrix Lund: It doesn't matter now, dear. They already know exactly where we are.
+- else:
+    Beatrix Lund: It doesn't matter now, dear. It's already stirring down there.
+}
 Beatrix Lund: I won't see it come up now. The others will, and that's enough.
 ->->
 
