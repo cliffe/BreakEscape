@@ -42,6 +42,8 @@ VAR luis_reward_told = false
 VAR luis_gift_taken = false
 // The after-gift part reached its last line.
 VAR luis_told = false
+// He has said he noticed the job was done.
+VAR luis_noticed = false
 
 // Mission global: the reward is Mythos tokens (true) or a sponge cake (false); picks the narrator line and the tag.
 VAR s_favour_mythos = false
@@ -115,6 +117,10 @@ Luis Ferreira: Luis, the cook. Sit, sit. There's soup if you want it.
 // Cold after the lost line: one cold line each visit, never a friendly one.
 - luis_cold():
     Luis Ferreira: Say what you need.
+// Pail tipped, keepsake still to come: said once, and on each return, so no old "go and do it" line is left last.
+- s_fav_luis_done and luis_wants_known() and luis_relic_open() and (returning or not luis_noticed):
+    ~ luis_noticed = true
+    Luis Ferreira: I saw the pail is empty, thank you. I would still love what I asked for, my friend.
 - returning and s_down_beatrix:
     Luis Ferreira: Say what you need, my friend. Quietly.
 - returning:
