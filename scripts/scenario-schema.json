@@ -4235,6 +4235,7 @@
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
+        "nearThreshold": {"type": "number", "description": "SE-B: opt-in near-miss band for a linked page. A page that passed its gates and scored at or above this, but under the page's linkThreshold for this target, still misses, with linkCause weakPage and the reply replies.missWeakPage: the person got as far as the password box and backed out. Must be under every landingPages[].targets[<this id>].linkThreshold. Not with a character or serverJudge. Checked by validate_social/mail.rb."},
         "expectedLink": {
           "type": "object",
           "properties": {"brandId": {"type": "string"}, "realDomain": {"type": "string"}},
@@ -4429,8 +4430,23 @@
         },
         "replies": {
           "type": "object",
-          "description": "Reply text; the judge reads `landed`. Optional link-miss replies, each used ahead of `missed` when a link send fails for that cause, in this order: `missNoPage` (no page attached), `missWrongPerson` (the page was built for somebody else; has a built-in default), `missWrongService` (a page imitating another service), `missWrongAddress` (the right service on a look-alike address). `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
+          "description": "Reply text; the judge reads `landed`. Optional link-miss replies, each used ahead of `missed` when a link send fails for that cause, in this order: `missNoPage` (no page attached), `missWrongPerson` (the page was built for somebody else; has a built-in default), `missWrongService` (a page imitating another service), `missWeakPage` (SE-B: a page scored in the nearThreshold band; needs nearThreshold), `missWrongAddress` (the right service on a look-alike address). `byChoice` (optional, E13 D1) lets a data-only (open) target answer per the sent pretext: it wins over landed/missed.",
           "properties": {
+            "onMiss": {
+              "type": "object",
+              "description": "SE-A: how this person treats an odd email they opened that did not land (data-only targets only: not with a character or serverJudge). Text order on such a miss: byChoice missed, the link-cause reply, onMiss.line, missed, the factor line. Unopened mail gets none of this. Checked by validate_social/mail.rb.",
+              "properties": {
+                "habit": {"type": "string", "enum": ["ignore", "ask", "ring", "question", "report"], "description": "Fixed per person. ignore sends no reply at all (the checklist says so); the others send `line`."},
+                "line": {
+                  "description": "The reply, in the person's voice. An array is indexed by earlier failed sends to this person, holding at the last. Not allowed with ignore.",
+                  "oneOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}, "minItems": 1}]
+                },
+                "setGlobal": {"type": "string", "description": "One declared boolean global set true when the reply job is delivered, for every habit including ignore. Not a landed global of any target and not server-owned."}
+              },
+              "required": ["habit"],
+              "patternProperties": {"^_": {}},
+              "additionalProperties": false
+            },
             "byChoice": {
               "type": "object",
               "description": "Per-sent-pretext reply, keyed by the template id the learner picked (a social.templates id, the same pick state.sent.templateId carries). The value is a plain string (used as-is) or { landed, missed } chosen by whether the send landed. Checked by validate_social/mail.rb against social.templates.",

@@ -27,7 +27,9 @@ module TestDatabaseSets
   SET_SIZE = 16
   SETS = (1..4)
   BASE_DATABASE = "break_escape_test"
-  TESTS_LOCK_WAIT = 600 # seconds
+  # Seconds. Short, because the holder can itself be waiting for a set: "flock tests.lock bin/rails test"
+  # once sat behind four runs that each held a set and were waiting here for its lock.
+  TESTS_LOCK_WAIT = 20
   HEAVY_SLOT = File.expand_path("../../tools/heavy-slot.sh", __dir__)
 
   class << self
