@@ -205,9 +205,9 @@ export const MYTHOS_LINES = Object.freeze({
     onlyMachines: 'Your {name} only hacks machines. You can still write to {them} yourself.',
     onlyMachinesTalk: 'Your {name} only hacks machines. You can still talk to {them} yourself.',
     onlyPeople: 'Your {name} only works on people. You can still hack it yourself.',
-    askPerson: 'Use {name} on {person}? {post} tokens a post it reads (up to {posts}) and {draft} a message it tries (up to {drafts}), so at most {most}. Sending is free. You have {left}.',
+    askPerson: 'Use {name} on {person}? {post} tokens a post it reads (up to {posts}) and {draft} a message it tries (up to {drafts}), so at most {most}. Sending is free, and so are posts it has already read. You have {left}.',
     // Someone with a feed and no mail contact
-    askFeed: "Have {name} read {person}'s feed? {post} tokens a post, up to {posts}, so at most {most}. You have {left}.",
+    askFeed: "Have {name} read {person}'s feed? {post} tokens a post, up to {posts}, so at most {most}. Posts it has already read are free: if there's nothing new, it costs nothing. You have {left}.",
     needComputer: 'You need a computer with {their} feed and your mail.',
     needComputerFeed: 'You need a computer with {their} feed.',
     needsMore: "An email to {person} needs more than words: a page or a check {name} can't do. You can still do it yourself. Nothing sent.",

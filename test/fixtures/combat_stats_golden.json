@@ -8102,6 +8102,17 @@
    },
    "defaultNpcs": []
   },
+  "test_mythos_hearsay": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "mh_desmond",
+    "mh_halina",
+    "mh_jun",
+    "mh_kwame",
+    "mh_noor"
+   ]
+  },
   "test_mythos_hints": {
    "fightDifficulty": "story",
    "hostile": {},
