@@ -544,7 +544,7 @@ export class MapRenderer extends PanelsRenderer {
         const counted = !owes || (row.scanned === true && rowServices(row).every(s => rowFindings(row, s.name).length));
         // The assistant does the looking itself, so any live machine can be handed to it
         const ready = running || (offered && paid);
-        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine(outKey(a.tokens), { name: a.name }) : '');
+        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine(outKey(a.tokens), { name: a.name, left: a.tokens, need: largestCost(1, { started: !owes }) }) : '');
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')

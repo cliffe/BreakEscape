@@ -30,8 +30,13 @@ module BreakEscape
         finding.split('.')[2]
       end
 
-      def shut_global
-        "lap_#{pc_id}_shut"
+      def warned_global
+        "lap_#{pc_id}_warned"
+      end
+
+      def real_weakness
+        svc = host[:services].find { |s| s['name'] == service }
+        svc['weaknesses'].find { |w| w['id'] == weakness_id }
       end
 
       def host
@@ -251,6 +256,15 @@ module BreakEscape
       end
     end
 
+    # Two different wrong techniques on the real weakness, then what the Handler's first row stores.
+    def two_wrong_cards!(target, game, foothold)
+      wrong = target.cards.reject { |c| target.fitting?(c) }
+      wrong.first(2).each do |card|
+        assert_match(/\Awrong_/, use_card(game, foothold, target.finding, card)['reason'].to_s, target.finding)
+      end
+      set_global!(game, target.warned_global)
+    end
+
     def assert_no_password(target, what)
       _, password = credentials(target)
       assert_not response.body.include?(password.to_json[1..-2]), "#{target.finding}: password in #{what}"
@@ -370,17 +384,18 @@ module BreakEscape
       end
     end
 
-    test '6 shut: the card answers fixed, the keyboard still signs in and the cell is still earned' do
+    test '6 two wrong cards: the right one still works, the keyboard signs in and the cell is still earned' do
       self.class.targets.each do |target|
+        assert_not target.real_weakness.key?('fixedIf'), "#{target.finding}: something can close it"
         game = new_game(target)
         foothold = reach_findings!(target, game)
         confirm!(game, foothold, target.finding)
-        set_global!(game, target.shut_global)
-        assert_equal 'fixed', use_card(game, foothold, target.finding, fitting_card(target))['reason'], target.finding
+        two_wrong_cards!(target, game, foothold)
+        assert_equal true, use_card(game, foothold, target.finding, fitting_card(target))['success'], target.finding
 
         keyboard_sign_in!(target, game)
         read_evidence!(target, game)
-        claim_all(target, game, 'when shut')
+        claim_all(target, game, 'after two wrong cards')
       end
     end
 
@@ -415,18 +430,17 @@ module BreakEscape
       end
     end
 
-    test '9 shut stays fixed when the game is loaded again' do
+    test '9 the weakness is still open after two wrong cards and a reload' do
       self.class.targets.each do |target|
         game = new_game(target)
         foothold = reach_findings!(target, game)
         confirm!(game, foothold, target.finding)
-        set_global!(game, target.shut_global)
-        assert_equal 'fixed', use_card(game, foothold, target.finding, fitting_card(target))['reason'], target.finding
+        two_wrong_cards!(target, game, foothold)
 
         game = Game.find(game.id)
         get scenario_game_url(game)
         assert_response :success
-        assert_equal 'fixed', use_card(game, foothold, target.finding, fitting_card(target))['reason'],
+        assert_equal true, use_card(game, foothold, target.finding, fitting_card(target))['success'],
                      "#{target.finding}: after reload"
       end
     end
