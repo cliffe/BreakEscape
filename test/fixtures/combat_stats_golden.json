@@ -7980,6 +7980,17 @@
     "victoria_sterling"
    ]
   },
+  "test_mail_read": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "dana",
+    "eli",
+    "fay",
+    "gus",
+    "hana"
+   ]
+  },
   "test_missing_knot": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8670,6 +8681,15 @@
     "pcret_sam"
    ]
   },
+  "test_phish_two_pages": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ava",
+    "ben",
+    "cara"
+   ]
+  },
   "test_phone_call_notes": {
    "fightDifficulty": "story",
    "hostile": {},
@@ -8778,7 +8798,9 @@
    "hostile": {},
    "defaultNpcs": [
     "nadia",
-    "tom"
+    "nadia_phone",
+    "tom",
+    "tom_phone"
    ]
   },
   "test_pin_dust": {
@@ -9873,6 +9895,14 @@
     "eli",
     "farah",
     "sparedesk"
+   ]
+  },
+  "test_se_reactions": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "priya",
+    "tom"
    ]
   },
   "test_seat_laptop": {

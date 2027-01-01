@@ -1,0 +1,13 @@
+{
+  "key": "c88a18f653441e0766f9bb1998cecbf8",
+  "npc": "v_grace",
+  "text": "The chart of the bay, exactly what I wanted.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:59:51Z"
+}

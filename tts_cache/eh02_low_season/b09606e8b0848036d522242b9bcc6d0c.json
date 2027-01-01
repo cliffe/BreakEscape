@@ -1,0 +1,13 @@
+{
+  "key": "b09606e8b0848036d522242b9bcc6d0c",
+  "npc": "v_grace",
+  "text": "You knocked someone out tonight, and now you want a chat. Be quick, please.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:01:06Z"
+}

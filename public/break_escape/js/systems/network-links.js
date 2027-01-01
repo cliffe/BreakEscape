@@ -329,6 +329,7 @@ export class NetworkLinks {
             ...(body.techniqueHints ? { techniqueHints: body.techniqueHints } : {})
         };
         this.views.set(footholdId, view);
+        win().compromiseMarks?.refresh?.(); // the room's marks read the stored view (no event: nothing else listens)
         const clean = cleanFoothold(entry);
         if (clean) this.footholds.set(clean.id, { ...(this.footholds.get(clean.id) || {}), ...clean });
         return stale ? { ok: true, view, stale: true, synced } : { ok: true, view };

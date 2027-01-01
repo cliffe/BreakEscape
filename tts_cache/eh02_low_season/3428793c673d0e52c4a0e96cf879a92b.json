@@ -1,0 +1,13 @@
+{
+  "key": "3428793c673d0e52c4a0e96cf879a92b",
+  "npc": "v_rhys",
+  "text": "That fire door's still barred, mind. Third landing, right at the end.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T13:20:59Z"
+}

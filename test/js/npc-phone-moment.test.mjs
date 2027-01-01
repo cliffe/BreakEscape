@@ -330,6 +330,57 @@ test('needs: a seated person keeps the same seat through the hold and the gap af
     }
 });
 
+// ana at a seat, or not, with phone pictures (so a call stands her up)
+function atSeat(seated, run) {
+    const a = walking();
+    a.manual(false);
+    a.finish('ana');
+    for (let i = 0; i < 40 && a.sys.states.get('ana').job?.phase !== 'using'; i++) a.step(1);
+    a.sys.world.npcSeated = id => seated && id === 'ana';
+    const poses = window.npcPoses;
+    window.npcPoses = { hasPhonePose: () => true };
+    try {
+        const s = a.sys.states.get('ana');
+        const seat = needsStop(s)?.key;
+        assert.ok(seat);
+        run(a, s, seat);
+    } finally { window.npcPoses = poses; }
+}
+
+test('needs: a seated person reads their phone in the same seat, with no phone picture', () => {
+    atSeat(true, (a, s, seat) => {
+        const check = when => {
+            assert.equal(needsStop(s)?.key, seat, when);
+            assert.equal(wantedPose({ s }), null, when);
+        };
+        quiet(() => a.sys.phoneHold('ana', true, { kind: 'read', pose: true }));
+        assert.equal(s.mode, 'frozen');
+        assert.equal(s.deskRead, true, 'keeps still: no swivelling');
+        check('at once');
+        for (let i = 0; i < secs(5); i++) { a.step(1); check('reading'); }
+        quiet(() => a.sys.phoneHold('ana', false));
+        check('released, before the next tick');
+        a.step(1);
+        check('carrying on');
+    });
+});
+
+test('needs: a standing person reading on their phone has the phone picture', () => {
+    atSeat(false, (a, s) => {
+        quiet(() => a.sys.phoneHold('ana', true, { kind: 'read', pose: true }));
+        assert.equal(wantedPose({ s }), 'phone');
+        assert.equal(s.deskRead, false);
+    });
+});
+
+test('needs: a seated person still stands for a call', () => {
+    atSeat(true, (a, s) => {
+        quiet(() => a.sys.phoneHold('ana', true, { kind: 'call' }));
+        assert.equal(needsStop(s), null);
+        assert.equal(wantedPose({ s }), 'phone');
+    });
+});
+
 test('needs: someone with no moment ticks exactly as before', () => {
     const run = touch => {
         const a = session({ wiring: [] });
@@ -380,3 +431,30 @@ test('needs: a pair at a cooler is talking for the whole conversation, pauses in
     assert.ok(sys.getState('ana').talking);
     assert.equal(w.pm.stateOf('ana').state, 'free');
 });
+
+// Buzz and ring volumes, 6 tiles off (person in the office, player in the hall or beside them)
+function heard({ playerRoom = 'hall', door = null, connections = { east: 'office' }, join = false, dark = false } = {}) {
+    return ['muffled_buzz', 'phone_ringtone'].map(sound => {
+        const w = world();
+        Object.assign(window, {
+            player: { x: 10, y: 202 }, currentPlayerRoom: playerRoom,
+            rooms: { hall: { doorSprites: door ? [{ doorProperties: { connectedRoom: 'office', ...door } }] : [] }, office: { doorSprites: [] } },
+            gameScenario: { rooms: { hall: { connections } } },
+            outdoorRooms: join ? { joinSideBetween: () => 'east' } : null,
+            lightingSystem: dark ? { rooms: new Map([['office', {}]]), roomLevel: () => 0 } : null,
+            soundManager: { volumeSettings: { effects: 1 }, masterVolume: 1 }
+        });
+        w.pm.scene = { sound: { mute: false, play() {} }, cache: { audio: { exists: () => true, get: () => null } } };
+        w.pm.buzz('ana', { sound });
+        const v = w.pm._officeVisuals().playLog.at(-1).volume;
+        window.gameScenario = window.outdoorRooms = window.lightingSystem = window.soundManager = null;
+        return v;
+    });
+}
+
+test('phone sounds: own room, 14 tiles of reach', () => assert.deepEqual(heard({ playerRoom: 'office' }), [0.457, 0.457]));
+test('phone sounds: 0.7 through an open door', () => assert.deepEqual(heard(), [0.32, 0.32]));
+test('phone sounds: a shut door as before', () => assert.deepEqual(heard({ door: { open: false } }), [0.08, 0.08]));
+test('phone sounds: silent from a room that is not joined', () => assert.deepEqual(heard({ connections: {} }), [0, 0]));
+test('phone sounds: 0.7 through an outdoor open join', () => assert.deepEqual(heard({ connections: {}, join: true }), [0.32, 0.32]));
+test('phone sounds: darkness does not silence them', () => assert.deepEqual(heard({ dark: true }), [0.32, 0.32]));

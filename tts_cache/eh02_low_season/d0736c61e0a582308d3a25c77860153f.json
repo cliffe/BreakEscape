@@ -1,0 +1,13 @@
+{
+  "key": "d0736c61e0a582308d3a25c77860153f",
+  "npc": "v_rhys",
+  "text": "Try the lobby. That's where I last saw it.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:56:25Z"
+}

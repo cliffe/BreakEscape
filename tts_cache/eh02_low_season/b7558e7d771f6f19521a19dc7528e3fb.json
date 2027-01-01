@@ -1,0 +1,13 @@
+{
+  "key": "b7558e7d771f6f19521a19dc7528e3fb",
+  "npc": "v_samira",
+  "text": "What was that in the lobby? Lorna?",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:10:48Z"
+}

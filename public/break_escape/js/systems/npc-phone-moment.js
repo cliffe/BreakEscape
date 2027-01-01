@@ -61,6 +61,9 @@ export const BUZZ_PULSE_S = 0.7;
 export const LOWPASS_OPEN_HZ = 900;
 export const LOWPASS_DOOR_HZ = 450;
 export const PHONE_SOUND_SCALE = 0.8;
+// A phone buzz or ring carries further than a use sound (playAt reach and openDoorLevel)
+export const PHONE_REACH_TILES = 14;
+export const PHONE_OPEN_DOOR_LEVEL = 0.7;
 export const PICTURES = Object.freeze({ call: 'phone', read: 'icon:mail-new' });
 
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -283,15 +286,16 @@ export class NpcPhoneMoment {
         if (!sprite) return 0;
         const visuals = this._officeVisuals();
         const scene = visuals.scene || this.scene;
+        const carry = { scale: PHONE_SOUND_SCALE, reach: PHONE_REACH_TILES, openDoorLevel: PHONE_OPEN_DOOR_LEVEL };
         if (sound === 'muffled_buzz') {
             const playerRoom = w.currentPlayerRoom;
             const openDoor = openDoorHearing(b.roomId, playerRoom, w.rooms, w.gameScenario?.rooms?.[playerRoom]?.connections);
             const cutoff = muffledCutoff({ npcRoom: b.roomId, playerRoom, openDoor });
             return visuals.playAt('phone_vibrate', sprite.x, sprite.y, b.roomId, { npcId, sound, cutoff, rate: BUZZ_RATE },
-                { channel: 'buzz', scale: PHONE_SOUND_SCALE, synth: volume => this._muffled(scene, volume, cutoff) });
+                { channel: 'buzz', ...carry, synth: volume => this._muffled(scene, volume, cutoff) });
         }
         return visuals.playAt(sound, sprite.x, sprite.y, b.roomId, { npcId, sound },
-            { channel: 'phone', scale: PHONE_SOUND_SCALE, synth: volume => {
+            { channel: 'phone', ...carry, synth: volume => {
                 // An own instance, so answering can stop the ring
                 const snd = scene.sound.add?.(sound);
                 if (!snd) { scene.sound.play(sound, { volume }); return true; }
