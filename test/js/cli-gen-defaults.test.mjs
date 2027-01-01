@@ -137,7 +137,7 @@ test('a kind opened in the window keeps its words; a hidden kind is not named', 
     const hidden = D.findingCli({ id: 'a', alias: 'f1', service: 'web', kindHidden: true }, { name: 'web' });
     assert.equal(hidden.module, 'auxiliary/scanner/web/check_f1');
     assert.equal(hidden.script, 'web-check');
-    assert.equal(hidden.title, 'Possible weakness on web');
+    assert.equal(hidden.title, 'Possible vulnerability on web');
     const opened = D.findingCli({ id: 'a', alias: 'f1', service: 'web', class: 'misconfig', kindHidden: true }, { name: 'web' });
     assert.equal(opened.module, 'auxiliary/scanner/web/misconfig_f1');
     assert.equal(opened.script, 'web-misconfig');
