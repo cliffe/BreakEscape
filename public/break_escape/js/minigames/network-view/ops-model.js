@@ -651,7 +651,7 @@ function familyLine(view, target) {
 export function refusalLine(body, view = null, target = null, opts = {}) {
     const line = refusalWords(body, view, target, opts);
     // What to try next (attack-words.js TRY_NEXT): a step to take, never the attack that works
-    const next = tryNextText(body ? body.reason : 'no_answer');
+    const next = opts.next === false ? '' : tryNextText(body ? body.reason : 'no_answer');
     return next ? `${line}${/[.!?]$/.test(line) ? '' : '.'} ${next}` : line;
 }
 

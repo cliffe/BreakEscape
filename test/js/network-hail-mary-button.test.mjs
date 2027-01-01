@@ -169,3 +169,74 @@ test('sends exactly the requests that pressing Run on each by hand sends', async
     assert.equal(sent.length, 4);
     hand.end();
 });
+
+const drag = (h, type, el) => {
+    const e = new window.Event(type, { bubbles: true, cancelable: true });
+    el.dispatchEvent(e);
+    return e;
+};
+
+test('while it runs a card cannot be dragged, and no drop, press or direct call sends a second request', async () => {
+    const h = await open(body(3));
+    const alias = () => q(h, '[data-panel-host="web"] [data-finding]').dataset.finding;
+    const card = () => q(h, '[data-panel-host="web"] [data-technique="a3"]');
+    assert.equal(card().getAttribute('draggable'), 'true');
+    await click(h, HAIL);
+    const sent = h.calls.length;
+    assert.equal(q(h, '[draggable]'), null);
+    assert.equal(drag(h, 'dragstart', card()).defaultPrevented, true);
+    drag(h, 'drop', q(h, '[data-panel-host="web"] [data-finding]'));
+    const view = h.view();
+    const offer = view.currentOffers().find(o => o.action === 'use' && o.ids.techniqueId === 'a3');
+    assert.equal((await view.dropCard('a3', alias())).sent, false);
+    assert.equal((await view.dispatch(offer)).sent, false);
+    assert.equal((await view.perform(offer)).sent, false);
+    view.selectTechnique('a3');
+    view.selectFinding(alias());
+    await view.useSelected();
+    await settle();
+    assert.equal(h.calls.length, sent, JSON.stringify(h.calls));
+    for (let i = 0; i < 3; i++) await step(h, WRONG);
+    assert.equal(uses(h).length, 3);
+    assert.equal(card().getAttribute('draggable'), 'true');
+    h.end();
+});
+
+test('it does not start while a Run is still out', async () => {
+    const h = await open(body(3));
+    const view = h.view();
+    view.perform(view.currentOffers().find(o => o.action === 'use' && o.ids.techniqueId === 'a1'));
+    await settle();
+    view.hailPress('web');
+    await settle();
+    assert.equal(h.calls.length, 1);
+    assert.equal(view.hail, null);
+    await step(h, WRONG);
+    h.end();
+});
+
+test('a held Enter on the button: the repeated key is ignored', async () => {
+    const h = await open(body(3));
+    const key = (repeat) => {
+        const e = new window.KeyboardEvent('keydown', { key: 'Enter', repeat, bubbles: true, cancelable: true });
+        q(h, HAIL).dispatchEvent(e);
+        return e.defaultPrevented;
+    };
+    assert.equal(key(false), false);
+    await click(h, HAIL);
+    assert.equal(key(true), true, 'the browser then makes no click of it');
+    h.end();
+});
+
+test('once every matching attack has failed, the box points elsewhere in place of "pick another attack"', async () => {
+    const h = await open(body(2));
+    const box = () => q(h, '[data-panel-host="web"] [data-result="fail"]').textContent;
+    await click(h, HAIL);
+    await step(h, WRONG);
+    assert.match(box(), /then pick another attack/);
+    await step(h, WRONG);
+    assert.doesNotMatch(box(), /pick another attack/i);
+    assert.ok(box().includes('None of the attacks you hold fits this one. Another machine, or another way in, may work.'), box());
+    assert.doesNotMatch(box(), /closed|used up|no more tries/i);
+    h.end();
+});

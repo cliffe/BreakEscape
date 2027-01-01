@@ -711,6 +711,7 @@ export class NetworkViewMinigame extends MinigameScene {
             hint: this.unplugHint(),
             lastGrant: this.lastGrant,
             ...(this.hailMary ? { hailMary: true, hail: this.hail } : {}),
+            failed: this.failed,
             footholdId: this.footholdId
         };
     }
@@ -933,10 +934,12 @@ export class NetworkViewMinigame extends MinigameScene {
      * `null` when the request threw or gave no reply. It writes no DOM: the renderer draws the
      * pending state (`redraw`) and the result (`showResult`).
      */
-    async perform(offer, { echo } = {}) {
+    async perform(offer, { echo, hail = false } = {}) {
         const action = offer?.action;
         const target = offer?.target;
         const key = pendingKey(action, target);
+        // While a Hail Mary runs only its own requests (and Unplug) go out, however the move was made
+        if (this.hail?.running && !hail && action !== 'unplug') return { sent: false };
         // The guard: a key already out, no such control, or a screen that is not live
         if (this.pending.has(key) || !this.gameState?.isActive || !this._canPerform(action, target)) return { sent: false };
         this.clearResult(action, target, key);
@@ -953,6 +956,7 @@ export class NetworkViewMinigame extends MinigameScene {
             } catch (err) {
                 answer = null;
             }
+            if (action === 'use' && isWrongPick(answer)) this.noteFailed(target);
             // The tail, on every ending: the hook, the key gone and the control redrawn, the result drawn
             this._runHook('onEnded', offer, answer);
         } finally {
@@ -962,6 +966,15 @@ export class NetworkViewMinigame extends MinigameScene {
         this._safely('showResult', () => this.showResult(offer, answer));
         await this.afterAnswer(offer, answer, offerHostId);
         return { sent: true, answer };
+    }
+
+    /** An attack tried on a finding that did not fit it, kept while the window is open. */
+    noteFailed(target) {
+        const use = parseUseTarget(target);
+        const id = findFinding(this.view, use?.finding)?.finding.id;
+        if (!id) return;
+        this.failed ??= new Map();
+        this.failed.set(id, (this.failed.get(id) ?? new Set()).add(use.card));
     }
 
     /** A redraw or a result that throws is logged; the key is already gone and the move goes on. */
@@ -1214,6 +1227,8 @@ export class NetworkViewMinigame extends MinigameScene {
     dispatch(offer, echo, { halted = null } = {}) {
         const action = offer?.action;
         if (action === 'unplug') return this.unplugBox({ echo });
+        // A Hail Mary's own moves carry `halted`; nothing else is started while one runs
+        if (this.hail?.running && !halted) return Promise.resolve({ sent: false });
         if (action === 'use') {
             // Run tests first, then runs (view-controls.js runAttack): the typed line is echoed once, on the first request
             this.noteActivity();
@@ -1224,7 +1239,7 @@ export class NetworkViewMinigame extends MinigameScene {
             // `halted`: a Hail Mary stopped while the check was out sends no attack after it
             const send = (o, i) => (i > 0 && halted?.()
                 ? Promise.resolve({ sent: false, halted: true })
-                : this.perform(o, { echo: i === 0 ? said : '' }));
+                : this.perform(o, { echo: i === 0 ? said : '', hail: !!halted }));
             return runAttack(offer, this.currentOffers(), this.view, send)
                 .then((out) => {
                     this.running = null;
@@ -1276,7 +1291,7 @@ export class NetworkViewMinigame extends MinigameScene {
      */
     async runHail(rowId) {
         const gone = () => !!(this._reported || this._ending || !this.gameState?.isActive || this.status !== 'ready' || this.mounted !== 'gui');
-        if (!this.hailMary || this.hail?.running || gone()) return;
+        if (!this.hailMary || this.hail?.running || this.pending.size || this.running || gone()) return;
         // Weak spots refused for a need the view did not yet show
         const skip = new Set();
         const runsNow = () => {

@@ -1036,7 +1036,9 @@ hintsTest('ask: the wrong_family line is shown as text in the list and in the Te
     techImpl = async () => ({ success: false, reason: 'wrong_family' });
     await tryCard('factory_defaults');
     const want = 'Factory defaults page works on: Shared accounts, <b>House</b> rule. This one is: Left-behind accounts. Pick an attack made for this variant.';
-    assert.ok([...document.querySelectorAll('[data-finding="f1"] .nv-result-line')].some(e => e.textContent === want), q('[data-finding="f1"]').textContent);
+    assert.ok([...document.querySelectorAll('[data-finding="f1"] .nv-result-line')].some(e => e.textContent === want.replace(' Pick an attack made for this variant.', '')), q('[data-finding="f1"]').textContent);
+    // The only card held has now been tried, so the box points elsewhere
+    assert.ok(q('[data-finding="f1"] .nv-result').textContent.includes('None of the attacks you hold fits this one.'));
     assert.equal(q('[data-finding="f1"] .nv-result b'), null);
     const log = F.logFor('jack_family', { create: true });
     F.recordResult(log, { action: 'use', target: { card: 'factory_defaults', finding: F1.id } }, { success: false, reason: 'wrong_family' }, view().view);

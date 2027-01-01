@@ -27,13 +27,14 @@ import { PanelsRenderer, PENDING_LABELS } from './network-view-panels.js';
 import {
     isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, rowFindings, findFinding,
     techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
-    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines
+    refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines, isWrongPick
 } from './ops-model.js';
 import { mountLogPanel } from './terminal-log-panel.js';
 import { CONTROLS, hostAction, resourceAction, downState, displayOrder, runPhase } from './view-controls.js';
 import { SUCCESS_NEXT, NO_ATTACKS_TEXT } from './attack-words.js';
 import { orderedAttacks } from './attack-order.js';
 import { hailMaryRuns } from './hail-mary.js';
+import { NONE_FIT_TEXT } from './attack-words.js';
 import { glanceText, STALE_TEXT, HINT_BUTTON_TEXT, HINT_NONE_TEXT, HINT_MISSING_TEXT, FITS_THIS_TEXT, HINT_MARK_TEXT, SWEEP_HINT_TEXT, OWN_HEADING, sessionKeptText } from './view-texts.js';
 
 const WIFI_ICON = '/break_escape/assets/icons/wifi.png';
@@ -190,6 +191,8 @@ export class MapRenderer extends PanelsRenderer {
         super.mount(root, ctx);
         if (!root) return;
         root.classList?.add('nv-game');
+        // A held Enter repeats: the second would land on the Stop that has just taken the focus
+        this._on(root, 'keydown', (e) => { if (e.repeat && e.target?.closest?.('[data-hail]')) e.preventDefault?.(); });
         this.buildDetails();
     }
 
@@ -355,6 +358,27 @@ export class MapRenderer extends PanelsRenderer {
 
     hailRunning() { return this.scene?.hail?.running === true; }
 
+    /** A drag does nothing while a Hail Mary runs: no pick, no request. */
+    _onDragStart(e) {
+        if (this.hailRunning()) { e.preventDefault?.(); return; }
+        super._onDragStart(e);
+    }
+
+    async dropCard(cardId, findingAlias) {
+        if (this.hailRunning()) return { sent: false };
+        return super.dropCard(cardId, findingAlias);
+    }
+
+    /** Whether every held attack listed for this finding has been tried on it without fitting. */
+    allTried(row, f) {
+        const failed = this.scene?.failed?.get(f.id);
+        if (!failed) return false;
+        const held = techniqueList(this.view);
+        const ids = orderedAttacks(this.view, row, f, { limit: Infinity }).shown
+            .filter(id => held.find(t => t.id === id)?.itemId);
+        return ids.length > 0 && ids.every(id => failed.has(id));
+    }
+
     /** The status a screen reader hears: outside the redrawn markup, so it is always on the page. */
     buildHailLive() {
         if (this.hailLive || !this.scene?.hailMary) return;
@@ -415,6 +439,7 @@ export class MapRenderer extends PanelsRenderer {
         for (const b of this.game.querySelectorAll?.('.nv-map button, .nv-target button') || []) {
             if (!b.hasAttribute('data-hail') && !b.hasAttribute('data-unplug')) b.disabled = true;
         }
+        for (const card of this.game.querySelectorAll?.('[draggable]') || []) card.removeAttribute('draggable');
     }
 
     /** The ids listed for a weak spot, and those still behind "Show N more". */
@@ -430,6 +455,7 @@ export class MapRenderer extends PanelsRenderer {
 
     /** Ask mode: "Need a hint?" asks the server which held attacks fit, then marks them (and the kind opens). */
     async askHintFor(alias) {
+        if (this.hailRunning()) return;
         const id = findFinding(this.view, alias)?.finding.id;
         if (!id || this.hintFitsBy.has(id) || this.hintAsking.has(id)) return;
         this.hintAsking.add(id);
@@ -790,7 +816,7 @@ export class MapRenderer extends PanelsRenderer {
             ? `<button type="button" class="minigame-button network-row-action nv-result-open" data-action="open">${escapeHtml(this.controlText('open', row.id).text)} ${escapeHtml(row.host || row.name || '')}</button>` : '';
         return `<div class="nv-result nv-result-${r.ok ? 'ok' : 'fail'}" role="status" data-result="${r.ok ? 'ok' : 'fail'}">`
             + `<p class="nv-result-head">${r.ok ? MAP_TEXT.worked : MAP_TEXT.failed}</p>`
-            + r.lines.filter(Boolean).map(l => `<p class="nv-result-line">${escapeHtml(l)}</p>`).join('')
+            + (r.bare && this.allTried(row, f) ? [r.bare, NONE_FIT_TEXT] : r.lines).filter(Boolean).map(l => `<p class="nv-result-line">${escapeHtml(l)}</p>`).join('')
             + open + '</div>';
     }
 
@@ -895,7 +921,9 @@ export class MapRenderer extends PanelsRenderer {
             this.wonAt = Date.now();
             return;
         }
-        this.results.set(findingId, { ok: false, lines: [refusalLine(answer, seen, offer.target, { findingShown: true })] });
+        // `bare`: a wrong pick's line without its try-next, for when no other attack is left to try
+        const bare = isWrongPick(answer) ? refusalLine(answer, seen, offer.target, { findingShown: true, next: false }) : '';
+        this.results.set(findingId, { ok: false, bare, lines: [refusalLine(answer, seen, offer.target, { findingShown: true })] });
     }
 
     // -----------------------------------------------------------------------------------------
