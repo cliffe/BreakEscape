@@ -18,6 +18,7 @@ require_relative 'validate_network_ops' # network_ops_credit_globals
 #   AA6 warning  cracks on a tell other than "stomp": the game ignores it.
 #   AA7 warning  cracks names an image not under public/break_escape/assets/ (repo_root only): the
 #                landing skips it, so the stomp leaves no cracks.
+#   AA8 error    restMs is not a number from 0 to 3000.
 #
 # Mirrors npc-area-attack.js minimumWindUpMs: radius * 32 / 150 * 1000 + 500, rounded up.
 module ValidateAreaAttack
@@ -96,6 +97,12 @@ module ValidateAreaAttack
             issues << "⚠️ WARNING: '#{at}' windUpMs #{wind} is shorter than the #{floor} ms it takes to walk out of " \
                       "a #{radius}-tile ring and react; the game raises it to #{floor}. [AA4]"
           end
+        end
+
+        rest = area['restMs']
+        if area.key?('restMs') && !(rest.is_a?(Numeric) && rest.between?(0, 3000))
+          issues << "❌ ERROR: '#{at}/restMs' must be a number from 0 to 3000: it is how long, in milliseconds, " \
+                    'the NPC stands still after the attack lands. [AA8]'
         end
 
         cracks = area['cracks']
