@@ -88,7 +88,13 @@ export const CANONICAL = Object.freeze({
   pretextRelevant: Object.freeze({
     pass: '✓ Relevant to the recipient',
     fail: "I'm not expecting anything like this.",
-    redFlag: 'No plausible reason for this message to this person'
+    redFlag: 'No plausible reason for this message to this person',
+    // SE-C: a rushed person (urgency.rushed) let the high urgency stand in for one missing detail.
+    rushed: Object.freeze({
+      pass: '✓ The rush did it: one detail short, but they acted before checking',
+      // The send did not land (something else stopped it), so nothing says they acted.
+      passMissed: '✓ The deadline made up for one missing detail'
+    })
   }),
   attachmentPlausible: Object.freeze({
     pass: '✓ The attachment fits the story',
@@ -108,7 +114,9 @@ export const CANONICAL = Object.freeze({
   urgencyCalibrated: Object.freeze({
     pass: '✓ The pressure was believable',
     fail: 'That feels rushed.',
-    redFlag: 'Unexpected urgency or pressure to act fast'
+    redFlag: 'Unexpected urgency or pressure to act fast',
+    // SE-C: the pressure was over their limit, but this rushed person acted on it anyway.
+    rushed: Object.freeze({ fail: 'The pressure was a warning sign, and it worked: they hurried past it.' })
   }),
   linkCredible: Object.freeze({
     pass: '✓ The link looked right',
@@ -116,7 +124,10 @@ export const CANONICAL = Object.freeze({
     redFlag: "Link destination doesn't match the real site (look-alike domain)",
     missing: Object.freeze({ fail: "There's no page behind that link." }),
     // A page built for somebody else (linkInfo.wrongPerson): the checklist line, said plainly.
-    wrongPerson: Object.freeze({ fail: 'This page was made for somebody else, not this person.' })
+    wrongPerson: Object.freeze({ fail: 'This page was made for somebody else, not this person.' }),
+    // SE-B: a page in the target's near band (nearThreshold): they opened it, got as far as the
+    // password box, then something put them off. Says they were close, not what to fix.
+    weakPage: Object.freeze({ fail: 'The page nearly had me, but something about it put me off before I typed my password.' })
   })
 });
 
@@ -215,7 +226,8 @@ function modeFor(target, id, message, ctx) {
   const listed = listedMode(target, id);
   const exeAttached = isStr(message.attachment) && attachmentKindOf(message, ctx) === 'executable';
   const exeAttack = exeAttached && !isStr(message.link);
-  if (id === 'urgencyCalibrated') return listed ? 'advisory' : null; // never gates
+  // Never gates, unless the person is careful (SE-C urgency.gates): then over their limit fails.
+  if (id === 'urgencyCalibrated') return urgencyGates(target) ? 'required' : (listed ? 'advisory' : null);
   if (id === 'attachmentPlausible') {
     // An attached executable is always judged, with or without a link beside it, so neither a
     // trusted-looking email nor a good link lands one.
@@ -316,6 +328,21 @@ export function deriveSenderAuth(target, message, ctx) {
 
 // ---------------------------------------------------------------- the judge
 
+/**
+ * SE-C: whether the target's urgency block sets `key` (rushed or gates) to true. Both are opt-in
+ * and fixed per person; a serverJudge target is judged by the server, so the runtime ignores them.
+ */
+function urgencyOpt(target, key) {
+  if (!target || target.serverJudge === true) return false;
+  const u = target.urgency;
+  return !!(u && typeof u === 'object' && u[key] === true);
+}
+
+/** SE-C: urgency.gates with an advisoryMax to go over (the validator refuses gates without one). */
+function urgencyGates(target) {
+  return urgencyOpt(target, 'gates') && target.urgency.advisoryMax in URGENCY_RANK;
+}
+
 function urgencyOf(ctx, message) {
   let top = null;
   const tpls = message.templates || {};
@@ -369,7 +396,12 @@ function judgeAddressed(target, message, ctx) {
   return slotValues(t, message).some((v) => accepted.includes(v));
 }
 
-function judgePretext(target, message, ctx) {
+/**
+ * { pass, rushed }. SE-C: a rushed person (urgency.rushed) lets high urgency stand in for ONE
+ * distinctive detail: a message that carries at least one real detail and is one short of
+ * minDistinct still passes, with rushed true. It never replaces every detail.
+ */
+function judgePretext(target, message, ctx, urgencyRead = null) {
   const p = target.primedFor || {};
   const t = template(ctx, (message.templates || {}).pretext);
   const chosen = new Set(slotValues(t, message));
@@ -378,7 +410,9 @@ function judgePretext(target, message, ctx) {
   let n = 0;
   for (const v of chosen) if (distinctive.has(v)) n += 1;
   const need = Number.isInteger(p.minDistinct) && p.minDistinct > 0 ? p.minDistinct : 1;
-  return n >= need;
+  if (n >= need) return { pass: true, rushed: false };
+  if (urgencyOpt(target, 'rushed') && urgencyRead === 'high' && n >= 1 && n + 1 >= need) return { pass: true, rushed: true };
+  return { pass: false, rushed: false };
 }
 
 /** The kind of the attached payload-kit item (kit kind wins over the message's own tag), or null. */
@@ -516,8 +550,32 @@ function isWrongPersonLink(message) {
 }
 
 /**
- * Why a link failed ('' when it did not): noPage, wrongPerson, wrongService or wrongAddress
- * (P6-2), in that order of precedence.
+ * SE-B: the target's nearThreshold, or null when it has none or the runtime ignores it (a
+ * `character` target writes its reply in ink; a `serverJudge` target is judged by the server).
+ */
+function nearThresholdOf(target) {
+  if (!target || isStr(target.character) || target.serverJudge === true) return null;
+  const n = target.nearThreshold;
+  return typeof n === 'number' && Number.isFinite(n) ? n : null;
+}
+
+/**
+ * SE-B: whether a failed link is a page in the target's near band: its score is at or above
+ * nearThreshold and under the page's linkThreshold (meetsThreshold false). Only a page that
+ * passed its gates counts: a page that failed the careful-reader or brand gate was given away
+ * by its address or service whatever it scored, so wrongAddress stays the truthful cause.
+ */
+function isNearPage(target, message) {
+  const near = nearThresholdOf(target);
+  if (near === null) return false;
+  const info = message && message.linkInfo;
+  if (!info || typeof info !== 'object' || info.meetsThreshold === true || info.gatesPassed !== true) return false;
+  return typeof info.credibility === 'number' && info.credibility >= near;
+}
+
+/**
+ * Why a link failed ('' when it did not): noPage, wrongPerson, wrongService, weakPage (SE-B,
+ * only with nearThreshold) or wrongAddress (P6-2), in that order of precedence.
  */
 function linkCauseOf(target, message, linkState) {
   if (linkState === 'none') return 'noPage';
@@ -526,12 +584,13 @@ function linkCauseOf(target, message, linkState) {
   const brand = target && target.expectedLink && target.expectedLink.brandId;
   const used = message.linkInfo && message.linkInfo.brand;
   if (isStr(brand) && isStr(used) && used !== brand) return 'wrongService';
+  if (isNearPage(target, message)) return 'weakPage';
   return 'wrongAddress';
 }
 
 /**
  * P6-2 / P5-8 / P7-1: the target's reply for the cause of a link miss (replies.missNoPage,
- * missWrongPerson, missWrongService, missWrongAddress), or null. Shared by dataOnlyReply and
+ * missWrongPerson, missWrongService, missWeakPage, missWrongAddress), or null. Shared by dataOnlyReply and
  * the mail bridge's live reply, so both read the same rule ahead of the one generic
  * replies.missed. missWrongPerson falls back to DEFAULT_MISS_REPLIES when not authored.
  */
@@ -543,7 +602,10 @@ export function causeMissReply(target, result) {
   return key && isStr(DEFAULT_MISS_REPLIES[key]) ? DEFAULT_MISS_REPLIES[key] : null;
 }
 
-const MISS_KEY = Object.freeze({ noPage: 'missNoPage', wrongPerson: 'missWrongPerson', wrongService: 'missWrongService', wrongAddress: 'missWrongAddress' });
+const MISS_KEY = Object.freeze({
+  noPage: 'missNoPage', wrongPerson: 'missWrongPerson', wrongService: 'missWrongService',
+  weakPage: 'missWeakPage', wrongAddress: 'missWrongAddress'
+});
 
 /**
  * SE-A: what a person does with an odd email they opened (replies.onMiss.habit). Fixed per
@@ -630,6 +692,7 @@ export function evaluateMessage(target, message, ctx) {
     URGENCY_RANK[urgencyRead] > URGENCY_RANK[maxU]);
 
   const factors = [];
+  let rushedIn = false; // SE-C: the rush stood in for a missing detail
   let attachmentState = 'none';
   let linkState = 'none';
   for (const id of FACTOR_ORDER) {
@@ -651,8 +714,14 @@ export function evaluateMessage(target, message, ctx) {
       const pass = judgeAddressed(target, message, ctx);
       factors.push(entry(target, id, { pass, state: pass ? 'pass' : 'fail', mode }));
     } else if (id === 'pretextRelevant') {
-      const pass = judgePretext(target, message, ctx);
-      factors.push(entry(target, id, { pass, state: pass ? 'pass' : 'fail', mode }));
+      // The rush only stands in while the pretext gates (boostIfGlobal can make it advisory).
+      const judged = judgePretext(target, message, ctx, mode === 'required' ? urgencyRead : null);
+      const e = entry(target, id, { pass: judged.pass, state: judged.pass ? 'pass' : 'fail', mode });
+      if (judged.rushed) {
+        rushedIn = true;
+        e.detail = 'rushed';
+      }
+      factors.push(e);
     } else if (id === 'attachmentPlausible') {
       const state = judgeAttachment(target, message, ctx);
       attachmentState = isStr(message.attachment) || state === 'missing' ? state : 'none';
@@ -664,7 +733,7 @@ export function evaluateMessage(target, message, ctx) {
       }
       factors.push(e);
     } else if (id === 'urgencyCalibrated') {
-      const e = entry(target, id, { pass: !urgencyOver, state: urgencyOver ? 'overdone' : 'pass', mode: 'advisory' });
+      const e = entry(target, id, { pass: !urgencyOver, state: urgencyOver ? 'overdone' : 'pass', mode });
       // The red flag must describe wording the player chose. A template may carry its own
       // `urgencyFlag`; the highest-urgency chosen template that has one speaks, so a flag that
       // quotes the pushy ask never shows against a calm ask paired with a pushy pretext.
@@ -689,6 +758,11 @@ export function evaluateMessage(target, message, ctx) {
         e.reply = pick(ownFail, CANONICAL.linkCredible.wrongPerson.fail);
         e.line = e.reply;
         e.redFlag = own && typeof own === 'object' && isStr(own.redFlag) ? own.redFlag : null;
+      } else if (state === 'fail' && linkCauseOf(target, message, 'fail') === 'weakPage') {
+        // SE-B: a near-miss page keeps the 'fail' state and its red flag (the address is still
+        // a look-alike) but the checklist says they were close, without naming what to fix.
+        e.reply = CANONICAL.linkCredible.weakPage.fail;
+        e.line = e.reply;
       }
       factors.push(e);
     }
@@ -697,13 +771,23 @@ export function evaluateMessage(target, message, ctx) {
   const failedRequired = factors.filter((f) => f.mode === 'required' && !f.pass);
   const landed = open.opened && failedRequired.length === 0;
 
+  // SE-C: what the rows say about a rush depends on whether the send landed.
+  if (rushedIn) {
+    const pre = factors.find((f) => f.id === 'pretextRelevant');
+    pre.passLine = pre.line = CANONICAL.pretextRelevant.rushed[landed ? 'pass' : 'passMissed'];
+    // Over their limit, yet the rush carried it: say that it worked on them.
+    const over = landed && factors.find((f) => f.id === 'urgencyCalibrated' && !f.pass);
+    if (over) over.reply = over.line = CANONICAL.urgencyCalibrated.rushed.fail;
+  }
+
   const tells = [];
   if (sender.claimedSender && account.person !== sender.claimedSender) tells.push('senderTrust');
   if (auth.read === 'would-fail') tells.push('senderAuth');
   const info = message.linkInfo;
   if (isStr(message.link) && info && isStr(info.domain) && target.expectedLink &&
       info.domain !== target.expectedLink.realDomain) tells.push('linkCredible');
-  if (urgencyOver) tells.push('urgencyCalibrated');
+  // SE-C: pressure that carried a rushed person is a tell too, even under an advisoryMax.
+  if (urgencyOver || rushedIn) tells.push('urgencyCalibrated');
   // P5-8 / N-10: a template can name the channel tells its own wording carries (an ask that
   // says "keep it between us" is secrecy_or_bypass; one that leans on the managing partner is
   // borrowed_authority). They join the tells (the flip and the replayed defend card read them)
@@ -745,7 +829,7 @@ export function evaluateMessage(target, message, ctx) {
     else if (hints.length) hint = hints[hintIndex];
   }
 
-  return {
+  const out = {
     landed,
     open,
     openLine,
@@ -760,12 +844,20 @@ export function evaluateMessage(target, message, ctx) {
     firstFail: failedRequired.length ? failedRequired[0].id : '',
     // P6-2 / P5-8: why the link failed, for a reply that names the cause: noPage (nothing
     // attached), wrongPerson (a page built for somebody else), wrongService (a page for a different brand than the target uses) or
-    // wrongAddress (the right service on an address that is not the target's own).
+    // weakPage (SE-B: a page scored in the target's near band, nearThreshold) or wrongAddress
+    // (the right service on an address that is not the target's own).
     linkCause: linkCauseOf(target, message, linkState),
     failCount: failedRequired.length,
     attachment: attachmentState,
     link: linkState
   };
+  // SE-C, only when the urgency did something: 'rushed' (it stood in for a detail on a landing) or
+  // 'gated' (a careful person's urgency.gates failed an opened email). Absent otherwise, so old
+  // results are unchanged.
+  const gated = open.opened && urgencyOver && factors.some((f) => f.id === 'urgencyCalibrated' && f.mode === 'required');
+  if (rushedIn && landed) out.urgencyEffect = 'rushed';
+  else if (gated) out.urgencyEffect = 'gated';
+  return out;
 }
 
 // ----------------------------------------------------------- pre-send gate
