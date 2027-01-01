@@ -271,7 +271,7 @@ test('clue earned before opting in: no nudge then; the opt-in points at the thre
 test('nothing earned at the opt-in: the first step names Quayle and promises a text', () => {
     const g = game();
     const call = optIn(g);
-    assert.match(call.text, /Find Professor Quayle in the library/);
+    assert.match(call.text, /Professor Quayle usually sits in the library/);
     assert.match(call.text, /When you've found something, I'll text you\./);
     assert.equal(g.G.lodge_lesson_waiting, false);
 });
@@ -441,7 +441,7 @@ test('refused, then asked for in the thread with nothing found: same directions,
     const g = refusedGame();
     assert.ok(offersLate(g));
     const reply = g.talk('hub', ['Show me how the clues work.']);
-    assert.match(reply.text, /Find Professor Quayle in the library/);
+    assert.match(reply.text, /Professor Quayle usually sits in the library/);
     assert.match(reply.text, /When you've found something, I'll text you\./);
     assert.ok(reply.choices.includes('Nothing for now.'));
     assert.deepEqual([g.G.lodge_lesson_on, g.G.lodge_lesson_off, g.G.lodge_lesson_waiting], [true, false, false]);

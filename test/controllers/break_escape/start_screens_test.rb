@@ -320,10 +320,10 @@ module BreakEscape
       assert_select '.ss-diff-card .role-card-tag', 3
     end
 
-    test 'Tough turns "Show techniques that fit" off and the others on, where the mission has it' do
+    test 'Easy turns "Show techniques that fit" on, Tough off, and Normal follows the mission' do
       %w[ask show].each do |default|
         game = new_game(scenario: data.merge('techniqueHints' => default))
-        { 'tough' => 'ask', 'easy' => 'show', 'normal' => 'show' }.each do |word, mode|
+        [%w[tough ask], %w[easy show], ['normal', default], %w[tough ask], ['normal', default]].each do |word, mode|
           choose(game, word)
           assert_response :success
           assert_equal mode, game.reload.technique_hints_mode, "#{default}/#{word}"

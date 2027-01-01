@@ -307,6 +307,12 @@
       "enum": ["safetynet", "cyber", "eldritch"],
       "description": "Theme of the end-of-mission credits visualiser (public/break_escape/js/music/credits-theme.js). 'safetynet' (the default) is the SAFETYNET campaign debrief. 'cyber' is a generic cyber security incident review: the mission name and first subtitle credit line as headings, SIEM and matrix modes but no threat map, agency panel, classified stamp or track title. 'eldritch' (Eldritch Hacker) rolls the credits over a pixel-art night sea that ebbs with the music, headed by the mission name (or the credits entry's headerText), with no panels, stamps, map, ticker, matrix rain or logo. Each theme sets which visualiser modes are enabled."
     },
+    "creditsStills": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "pattern": "^(?!.*\\.\\.)([A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\\.png$" },
+      "description": "Still pictures shown over the night sea during the 'eldritch' credits: 1 to 6 PNG files, each 480x270 px, named relative to public/break_escape/assets (e.g. \"credits/lodge_1.png\"). Read by public/break_escape/js/music/credits-stills.js."
+    },
     "creditsOverlay": {
       "type": "object",
       "description": "Optional mission words for the safetynet credits overlay, replacing its generic filler. operation: the name in the header's OPERTN: row (stops the rotating operation names). ticker: the footer ticker, a string or an array of lines joined with the ██ separators. Either may be left out.",
@@ -885,6 +891,17 @@
       "properties": {
         "doorwayNotice": { "type": "string", "minLength": 1, "description": "A sentence the game shows (a warning toast) when the player drops an item in or beside a doorway, where a needs-driven owner is unlikely to notice it. Absent or blank: nothing is shown. Write it in the scenario's own voice and name nobody (F-089)." }
       },
+      "additionalProperties": false,
+      "patternProperties": { "^_": {} }
+    },
+    "needsDepartLimit": {
+      "type": "object",
+      "description": "Opt-in (systems/npc-needs-depart-limit.js, NPC_NEEDS_SYSTEM 3.5): once `count` needs NPCs have left their posts within the last `windowS` seconds of the needs clock, the next one who would leave for an urgent need of their own waits 3 s and tries again, at most 15 s in all, then goes. Never held: lures, tempted picks, visits, borrows, a mapping's set, phone answers, walks home and anything else the story starts. Not saved: a reload starts the count again. Unset: no limit.",
+      "properties": {
+        "count": { "type": "integer", "minimum": 1, "maximum": 50, "description": "How many may set off within the window" },
+        "windowS": { "type": "number", "exclusiveMinimum": 0, "maximum": 600, "description": "The window, in seconds of the needs clock" }
+      },
+      "required": ["count", "windowS"],
       "additionalProperties": false,
       "patternProperties": { "^_": {} }
     },
