@@ -122,7 +122,7 @@
  {"set":{"lodge_fav_menon_done":true}},
  {"talk":"menon","knot":"hub","reload":"page","picks":[]},
  {"notSaid":["Did you have something","do it after all","as promised"]},
- {"gave":{}},
+ {"gave":{"lodge_key_menon_case":1}},
 
  {"note":"(h) no, then yes later, then the errand and the piece: one tool"},
  {"set":{"lodge_fav_menon_forfeit":false,"pq_ded_l_menon_handed":false,"pq_ded_l_menon_ready":false,"lodge_fav_menon_yes":false,"lodge_fav_menon_no":false,"lodge_fav_menon_done":false,"lodge_fav_menon_tool":false}},

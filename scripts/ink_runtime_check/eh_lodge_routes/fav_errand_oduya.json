@@ -122,7 +122,7 @@
  {"set":{"lodge_fav_oduya_done":true}},
  {"talk":"oduya","knot":"hub","reload":"page","picks":[]},
  {"notSaid":["Did you have something","do it after all","as agreed"]},
- {"gave":{}},
+ {"gave":{"lodge_key_oduya_briefcase":1}},
 
  {"note":"(h) no, then yes later, then the errand and the piece: one tool"},
  {"set":{"lodge_fav_oduya_forfeit":false,"pq_ded_l_oduya_handed":false,"pq_ded_l_oduya_ready":false,"lodge_fav_oduya_yes":false,"lodge_fav_oduya_no":false,"lodge_fav_oduya_done":false,"lodge_fav_oduya_tool":false}},

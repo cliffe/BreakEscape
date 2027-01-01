@@ -122,7 +122,7 @@
  {"set":{"lodge_fav_hargreaves_done":true}},
  {"talk":"hargreaves","knot":"hub","reload":"page","picks":[]},
  {"notSaid":["Did you have something","do it after all","Here, the PIN cracker"]},
- {"gave":{}},
+ {"gave":{"lodge_key_hargreaves_tote":1}},
 
  {"note":"(h) no, then yes later, then the errand and the piece: one tool"},
  {"set":{"lodge_fav_hargreaves_forfeit":false,"pq_ded_l_hargreaves_handed":false,"pq_ded_l_hargreaves_ready":false,"lodge_fav_hargreaves_yes":false,"lodge_fav_hargreaves_no":false,"lodge_fav_hargreaves_done":false,"lodge_fav_hargreaves_tool":false}},

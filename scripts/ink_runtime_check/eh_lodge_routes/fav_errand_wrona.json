@@ -122,7 +122,7 @@
  {"set":{"lodge_fav_wrona_done":true}},
  {"talk":"wrona","knot":"hub","reload":"page","picks":[]},
  {"notSaid":["Did you have something","do it after all","Look after them"]},
- {"gave":{}},
+ {"gave":{"lodge_harbour_lamp":1}},
 
  {"note":"(h) no, then yes later, then the errand and the piece: one tool"},
  {"set":{"lodge_fav_wrona_forfeit":false,"pq_ded_l_wrona_handed":false,"pq_ded_l_wrona_ready":false,"lodge_fav_wrona_yes":false,"lodge_fav_wrona_no":false,"lodge_fav_wrona_done":false,"lodge_fav_wrona_tool":false}},

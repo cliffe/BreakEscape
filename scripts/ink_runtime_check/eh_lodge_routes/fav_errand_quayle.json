@@ -99,7 +99,7 @@
  {"gave":{}},
 
  {"note":"con artist: the errand line names the strip; done, all four cards"},
- {"set":{"player_role":"con_artist","pq_ded_l_quayle_handed":false,"pq_ded_l_quayle_revealed":false,"pq_ded_l_quayle_seen":false,"pq_ded_l_quayle_ready":true,"lodge_fav_quayle_yes":false,"lodge_fav_quayle_no":false,"lodge_fav_quayle_done":false,"lodge_fav_quayle_tool":false}},
+ {"set":{"player_role":"con_artist","lodge_fav_quayle_forfeit":false,"pq_ded_l_quayle_handed":false,"pq_ded_l_quayle_revealed":false,"pq_ded_l_quayle_seen":false,"pq_ded_l_quayle_ready":true,"lodge_fav_quayle_yes":false,"lodge_fav_quayle_no":false,"lodge_fav_quayle_done":false,"lodge_fav_quayle_tool":false}},
  {"answer":{"quest":{"pq_ded_l_quayle_handed":true}}},
  {"talk":"quayle","knot":"hub","reload":"wipe","picks":["lectern","read them for you"]},
  {"said":["whole unsold strip"]},
