@@ -226,7 +226,7 @@ const SKIP = {
 "Name"
 `),
     ambiguous: lines(String.raw`
-"Possible weakness"
+"Possible vulnerability"
 "<path>>"
 "<n>  <line>"
 `),
@@ -547,14 +547,14 @@ const SAMPLES = {
         [`fail-${code}`, v => [tool('[-]', ` Exploit aborted due to failure: ${code}: ${v.addr}:${v.port} - ${v.name} is not affected.`)]])),
     'aux-done': () => [tool('[*]', ' Auxiliary module execution completed')],
     'check-vulnerable': v => [tool('[+]', ` ${v.addr}:${v.port} - The target is vulnerable.`)],
-    'check-not': v => [tool('[-]', ` ${v.addr}:${v.port} - The target is not exploitable. ${v.name} has been patched.`)],
+    'check-not': v => [tool('[-]', ` ${v.addr}:${v.port} - The target is not exploitable. ${v.name} has been patched.`), tool('[*]', ' The target is not exploitable. That vulnerability has been fixed.')],
     rhosts: v => [plain(`  RHOSTS  ${v.addr}       yes       The target host(s), see the module guide`), plain('  RHOSTS                    yes       The target host(s), see the module guide')],
     'options-head': () => [plain('  Name    Current Setting  Required  Description')],
     'search-head': () => [plain('   #  Name             Disclosure Date  Rank    Check  Description')],
     'sessions-head': () => [plain('   Id  Name  Type           Information                   Connection')],
     'mark-info': v => [tool('[*]', ` ${v.addr}:${v.port} - Running ${v.name}`)],
     'mark-good': v => [tool('[+]', ` ${v.addr}:${v.port} - f1 is real.`)],
-    'mark-bad': v => [tool('[-]', ` ${v.addr}:${v.port} - Connection timed out`), tool('[-]', ' Exploit failed: target does not have this weakness.')],
+    'mark-bad': v => [tool('[-]', ` ${v.addr}:${v.port} - Connection timed out`), tool('[-]', ' Exploit failed: wrong variant.')],
     'prompt-user': v => [typed(`${v.user}@${v.host}:~$`, `cat ${v.name}`), typed(`${v.user}@${v.host}:/srv/otter$`)],
     'prompt-root': v => [typed(`root@${v.host}:~#`, `cat ${v.name}`)],
     background: v => [typed(`Background session ${v.n}? [y/N]`, 'y')],
