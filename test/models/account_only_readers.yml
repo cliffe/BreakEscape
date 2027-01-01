@@ -473,6 +473,10 @@ app/services/break_escape/tts_line_resolver.rb#self.find_npc:
 app/services/break_escape/tts_office_lines.rb#office_knots:
   action: keep
   why: voice and story tooling; an account has no lines
+app/models/break_escape/writable_cards.rb#extra_blank_holder:
+  action: keep
+  why: walks items held for the server's check on a blank card and ships nothing to a client;
+    an account-only NPC may not carry itemsHeld (privilege_account_only), so none is ever the holder
 lib/break_escape/access_identities.rb#cards:
   action: keep
   why: reads the authored scenario for tooling, models or the server's own checks,
