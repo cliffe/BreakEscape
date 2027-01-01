@@ -1057,8 +1057,8 @@ export class MapRenderer extends PanelsRenderer {
         const sub = row.kind === 'pc' ? (row.name || '') : (row.host ? `on ${row.host}` : (this.kindLabels[row.kind] || ''));
         const badge = m.down ? 'off' : badgeOf(row, m.block, this.scene?.workedBy, this.view);
         const ds = downState(row, { inDownBlock: m.down });
-        // Compromised as admin says so, as its panel does: the same red badge, with the word that says more
-        const word = badge === 'in' && accessTag(row.session) ? ADMIN_BADGE : BADGES[badge];
+        // Compromised as admin says so where the assistant can step up: other missions' maps keep their word
+        const word = badge === 'in' && this.scene?.assistant && accessTag(row.session) ? ADMIN_BADGE : BADGES[badge];
         const badgeHtml = badge ? `<span class="nv-badge nv-badge-${badge}">${word}</span>` : '';
         const busy = this.isPending('scan', row.id);
         const picture = badge === 'in' ? this.ownedPictureHtml(row, 'aria-hidden="true"')

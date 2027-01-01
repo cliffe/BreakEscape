@@ -164,8 +164,9 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             w.gameAlert?.([text, config.more].filter(Boolean).join(' '), 'info', name, 8000, { whole: true });
             return;
         }
-        // 'already' (and 'mailEmpty') comes as the device opens: a warning is not held until its screen closes
-        w.gameAlert?.(text, key === 'already' || key === 'mailEmpty' ? 'warning' : 'info', name, 4000);
+        // These come as the device opens: a warning is not held until its screen closes. The longest stays longer
+        const opening = key === 'already' || key === 'mailEmpty' || key === 'noAttack';
+        w.gameAlert?.(text, opening ? 'warning' : 'info', name, key === 'noAttack' ? 8000 : 4000);
     };
 
     // ---- the outlines and the pointer ----
