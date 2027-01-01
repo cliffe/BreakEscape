@@ -331,5 +331,27 @@ module BreakEscape
       get room_game_url(game, room_id: 'slip'), as: :json
       assert_response :forbidden
     end
+
+    # Somebody from an unopened area walks out to the player (systems/room-wake.js meet): the give is
+    # refused until the client sends the home area's first-entry handshake
+    test 'outdoor walk-out: a give is refused, then accepted after the home area handshake' do
+      scenario = RoomPreviewScenario.outdoor
+      note = { 'type' => 'notes', 'id' => 'sam_note', 'name' => 'Sam Note', 'takeable' => true }
+      scenario['rooms']['slip']['npcs'][0]['itemsHeld'] = [note]
+      game = build(unlocked: %w[quay], scenario: scenario)
+      give = { action_type: 'add', item: note, source_npc_id: 'sam' }
+
+      post inventory_game_url(game), params: give, as: :json
+      refute JSON.parse(response.body)['success'], response.body
+      assert_equal [], Array(game.reload.player_state['encounteredNPCs'])
+
+      post unlock_game_url(game), params: { targetType: 'door', targetId: 'slip', method: 'unlocked' }, as: :json
+      assert_response :success, response.body
+      assert_includes game.reload.player_state['encounteredNPCs'], 'sam'
+
+      post inventory_game_url(game), params: give, as: :json
+      assert_response :success, response.body
+      assert_equal true, JSON.parse(response.body)['success']
+    end
   end
 end

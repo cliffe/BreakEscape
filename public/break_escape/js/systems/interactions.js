@@ -1037,6 +1037,42 @@ export function restoreWifiCardsSeen(saved) {
     }
 }
 
+// Talks waiting on firstEntry.meet(): the shared request -> the person tapped last
+const meetWaits = new Map();
+
+// Still there to talk to once the server has answered: in reach, nothing else open, the player on their feet
+function canStillTalk(sprite) {
+    const player = window.player;
+    if (!player || sprite.active === false || sprite.visible === false) return false;
+    if (window.MinigameFramework?.currentMinigame || window.gameConfirmOpen?.()) return false;
+    if (window.npcManager?.scriptedConversationActive?.() === true) return false;
+    if (window.playerHealth?.isKO?.() || window.playerIsKnockedOut?.() || window.breakEscapeRespawning === true) return false;
+    // Either measure that lets a talk start: a click's (no facing offset) or tryInteractWithNPC's
+    if (isObjectInInteractionRange(sprite, undefined, undefined, { chosen: true })) return true;
+    const distSq = seatedNpcReachDistSq(player, sprite,
+        npcReachDistSq(player, sprite, getInteractionDistance(player, sprite.x, sprite.y)), { chosen: true });
+    return distSq <= INTERACTION_RANGE_SQ && interactionLineClear(player, sprite);
+}
+
+// Somebody from an area not yet opened (room-wake.js needsMeet): have the server meet them, then talk
+function meetThenTalk(sprite) {
+    const request = window.firstEntry.meet(sprite.npcId);
+    const waiting = meetWaits.has(request);
+    meetWaits.set(request, sprite);
+    if (waiting) return;
+    request.then((result) => {
+        const target = meetWaits.get(request);
+        meetWaits.delete(request);
+        if (result === 'failed') {
+            window.gameAlert?.("Couldn't reach them just now. Try again.", 'error', 'Talk', 3000);
+            return;
+        }
+        if (!canStillTalk(target)) return;
+        target._beMet = true;
+        try { handleObjectInteraction(target); } finally { target._beMet = false; }
+    });
+}
+
 export function handleObjectInteraction(sprite) {
     console.log('OBJECT INTERACTION', {
         name: sprite.name,
@@ -1051,6 +1087,14 @@ export function handleObjectInteraction(sprite) {
 
     // Room preload S3b: nothing in a room is usable until the server has confirmed the player's entry (room-wake.js; never true with preload off)
     if (window.firstEntry?.blocksSprite?.(sprite)) return;
+
+    // Before anything else happens, so nothing happens twice when the talk opens after the answer
+    if (sprite._isNPC && sprite.npcId && !sprite._beMet && window.firstEntry?.needsMeet?.(sprite.npcId) &&
+        !window.npcHostileSystem?.isNPCHostile?.(sprite.npcId) && !window.npcHostileSystem?.isNPCKO?.(sprite.npcId) &&
+        !window.npcBehaviorManager?.isWalkingOut?.(sprite.npcId)) {
+        meetThenTalk(sprite);
+        return;
+    }
 
     // A high object (high-objects.js): from the floor, one line and nothing else (no event, no pose)
     if (window.highObjects?.gate?.(sprite)) return;

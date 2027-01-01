@@ -459,3 +459,112 @@ test('somebody who has walked over to the player can be talked to', () => {
     assert.equal(behavior.roomId, 'a');
     assert.equal(fe.blocksSprite({ npcId: 'n' }), false);
 });
+
+// Somebody from `x` (not opened) standing with the player in `y`
+function meetWorld(opts) {
+    const w = entryWorld(opts);
+    const at = { home: 'x', here: 'y' };
+    const was = w.win.roomPreload.isUnpromoted;
+    w.win.roomPreload.isUnpromoted = (id) => !w.cleared.includes(id) && was(id);
+    w.win.currentPlayerRoom = 'y';
+    w.win.npcManager = { getNPC: () => ({ roomId: at.home }) };
+    w.win.npcBehaviorManager = { scenarioRoomOf: () => at.home, getBehavior: () => ({ roomId: at.here }) };
+    return { ...w, at };
+}
+
+test('needsMeet: only somebody from an unopened area who is in the player\'s area', () => {
+    const w = meetWorld({});
+    assert.equal(w.fe.needsMeet('n'), true);
+    w.at.here = 'x';
+    assert.equal(w.fe.needsMeet('n'), false, 'in their own area');
+    w.at.here = 'z';
+    assert.equal(w.fe.needsMeet('n'), false, 'not in the player\'s area');
+    w.win.currentPlayerRoom = 'x'; w.at.here = 'x';
+    assert.equal(w.fe.needsMeet('n'), false, 'player and person both at home');
+    assert.equal(meetWorld({ unpromoted: false }).fe.needsMeet('n'), false, 'home already opened');
+    assert.equal(meetWorld({ routeRoom: true }).fe.needsMeet('n'), false, 'route room');
+    const off = meetWorld({});
+    off.win.roomPreload.enabled = () => false;
+    assert.equal(off.fe.needsMeet('n'), false, 'setting off');
+});
+
+test('meet: one request for many callers; met opens the home and nothing is entered or revealed', async () => {
+    const calls = [], seen = [];
+    let resolve;
+    const w = meetWorld({ send: (id) => { calls.push(id); return new Promise((r) => { resolve = r; }); } });
+    w.win.eventDispatcher = { emit: (n) => seen.push(n) };
+    w.win.revealRoom = () => seen.push('revealRoom');
+    const a = w.fe.meet('n'), b = w.fe.meet('n');
+    assert.equal(a, b);
+    await flush();
+    assert.equal(w.fe.blocksInteraction('x'), true, 'the far room stays blocked during the wait');
+    resolve({ success: true });
+    assert.equal(await a, 'met');
+    assert.deepEqual(calls, ['x']);
+    assert.deepEqual(w.cleared, ['x']);
+    assert.equal(w.win.rooms.x.unpromoted, undefined);
+    assert.equal(w.win.currentPlayerRoom, 'y');
+    assert.deepEqual(seen, [], 'no room_entered, no revealRoom');
+});
+
+test('meet: a refusal is not asked again until the player changes area', async () => {
+    for (const send of [async () => { throw Object.assign(new Error('no'), { status: 422 }); }, async () => ({ success: false })]) {
+        const w = meetWorld({ send });
+        assert.equal(await w.fe.meet('n'), 'refused');
+        assert.equal(w.fe.needsMeet('n'), false);
+        assert.equal(w.win.rooms.x.unpromoted, true);
+        w.fe.onLeave('z');
+        assert.equal(w.fe.needsMeet('n'), true);
+    }
+});
+
+test('meet: a network error or no answer fails, one attempt, and the next call tries again', async () => {
+    let n = 0;
+    const w = meetWorld({ send: () => { n += 1; if (n === 1) return Promise.reject(new TypeError('net')); if (n === 2) return new Promise(() => {}); return Promise.resolve({ success: true }); } });
+    assert.equal(await w.fe.meet('n'), 'failed');
+    const second = w.fe.meet('n');
+    await flush();
+    w.m.fire(w.m.timers.length - 1);
+    assert.equal(await second, 'failed');
+    assert.equal(n, 2);
+    assert.deepEqual(w.fe.failedRooms(), []);
+    assert.equal(await w.fe.meet('n'), 'met');
+});
+
+test('meet: walking into the home area during the wait holds on the same request', async () => {
+    let resolve; const calls = [];
+    const w = meetWorld({ send: (id) => { calls.push(id); return new Promise((r) => { resolve = r; }); } });
+    const p = w.fe.meet('n');
+    await flush();
+    assert.equal(w.fe.holdEntry('x'), true);
+    assert.equal(w.fe.blocksInteraction('x'), true);
+    resolve({ success: true });
+    assert.equal(await p, 'met');
+    assert.equal(w.fe.holdEntry('x'), false, 'released');
+    assert.deepEqual(calls, ['x']);
+});
+
+test('meet: if it fails after the player walked in, the normal entry runs', async () => {
+    let n = 0;
+    const w = meetWorld({ send: () => { n += 1; return n === 1 ? new Promise(() => {}) : Promise.resolve({ success: true }); } });
+    const p = w.fe.meet('n');
+    await flush();
+    assert.equal(w.fe.holdEntry('x'), true);
+    w.m.fire(0);
+    assert.equal(await p, 'failed');
+    assert.equal(w.fe.holdEntry('x'), true);
+    await flush();
+    assert.equal(n, 2);
+    assert.equal(w.fe.holdEntry('x'), false);
+});
+
+test('meet: joins an entry already being asked for', async () => {
+    let resolve; const calls = [];
+    const w = meetWorld({ send: (id) => { calls.push(id); return new Promise((r) => { resolve = r; }); } });
+    w.fe.holdEntry('x');
+    const p = w.fe.meet('n');
+    await flush();
+    resolve({ success: true });
+    assert.equal(await p, 'met');
+    assert.deepEqual(calls, ['x']);
+});
