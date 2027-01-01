@@ -981,7 +981,14 @@
               {"eventPattern": "npc_ko:ded_l_menon", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
               {"eventPattern": "npc_ko:ded_l_oduya", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
               {"eventPattern": "npc_ko:ded_l_wrona", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
-              {"eventPattern": "npc_ko:ded_l_hargreaves", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}}
+              {"eventPattern": "npc_ko:ded_l_hargreaves", "condition": "!globalVars.lodge_fav_ko_said && !globalVars.pq_finale && !globalVars.lodge_gone_below", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_fav_ko_said": true}},
+              {"_why": "Favours v4 (Menon, M3): his creature is knocked out. It writes nothing to the tide or doom. Appended last.", "eventPattern": "global_variable_changed:lodge_ko_menon_deep", "condition": "value === true", "onceOnly": true, "cooldown": 0, "setGlobal": {"lodge_menon_deep_up": false}, "actions": [{"type": "hint", "title": "", "message": "It is down. The terrace is quiet again."}]},
+              {"_why": "Menon's favour: leaving by the bar door sends it back to the sea. The photo still counts.", "eventPattern": "room_entered:lodge_bar", "condition": "globalVars.lodge_menon_deep_up && !globalVars.lodge_ko_menon_deep", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_menon_deep_up": false, "lodge_menon_deep_gone": true}},
+              {"eventPattern": "room_entered:lodge_sea_steps", "condition": "globalVars.lodge_menon_deep_up && !globalVars.lodge_ko_menon_deep", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_menon_deep_up": false, "lodge_menon_deep_gone": true}},
+              {"_why": "A reload or a player knock-out part way: never a second fight.", "eventPattern": "game_loaded", "condition": "globalVars.lodge_menon_deep_up && !globalVars.lodge_ko_menon_deep", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_menon_deep_up": false, "lodge_menon_deep_gone": true}},
+              {"eventPattern": "global_variable_changed:pq_finale", "condition": "value === true && globalVars.lodge_menon_deep_up", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_menon_deep_up": false, "lodge_menon_deep_gone": true}},
+              {"_why": "The tide's Deep One goes live while Menon's creature is out: his goes back to the sea rather than hold the tide.", "eventPattern": "global_variable_changed:tide_sleeper_deep_live", "condition": "value === true && globalVars.lodge_menon_deep_up", "onceOnly": false, "cooldown": 0, "setGlobal": {"lodge_menon_deep_up": false, "lodge_menon_deep_gone": true}, "actions": [{"type": "hint", "title": "", "message": "The thing on the steps slides back into the sea."}]},
+              {"_why": "Menon's cultist speech has ended (pq_ded_l_menon_seen is set on its last line): the hall lights dip and a heavy bang sounds under the floor.", "eventPattern": "global_variable_changed:pq_ded_l_menon_seen", "condition": "value === true", "onceOnly": true, "cooldown": 0, "actions": [{"type": "lighting_dip"}, {"type": "play_sound", "sound": "body_fall"}]}
           ]
         },
         {
@@ -4367,6 +4374,19 @@
                 "revealGraceMs": 2500
               }
             }
+          },
+          { "id": "ded_l_menon_deep", "displayName": "A deep one", "tideCreature": true, "unlockableAvatar": false, "npcType": "person",
+            "position": { "x": 10.0, "y": 8.0 }, "spriteSheet": "deep_one",
+            "_why": "Menon's favour: comes up the sea steps when the photo is taken at the rail. Slow (55, the player walks 150), leashed to the terrace, nobody's case (tideCreature), writes nothing to the tide. Leaving the terrace sends it back to the sea for good; a knocked-out one is gone on the next visit.",
+            "globalVarOnKO": "lodge_ko_menon_deep", "koLine": "Sea water and weed.",
+            "behavior": { "initiallyHidden": true, "hostile": { "startHostile": true, "leash": true, "chaseRange": 400, "aggroDistance": 140,
+              "fightStyle": "slugger", "maxHP": 16, "attackDamage": 3, "attackCooldown": 2600, "chaseSpeed": 55, "revealGraceMs": 2500 } },
+            "eventMappings": [
+              { "eventPattern": "global_variable_changed:lodge_menon_deep_gone", "condition": "globalVars.lodge_menon_deep_gone", "onceOnly": false, "cooldown": 0, "setVisible": false },
+              { "eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.lodge_menon_deep_gone", "onceOnly": false, "cooldown": 0, "setVisible": false },
+              { "eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.lodge_ko_menon_deep", "onceOnly": false, "cooldown": 0, "setVisible": false },
+              { "eventPattern": "room_entered:lodge_terrace", "condition": "globalVars.pq_finale && globalVars.lodge_fav_menon_done && !globalVars.lodge_ko_menon_deep", "onceOnly": false, "cooldown": 0, "setVisible": false }
+            ]
           }
         ],
       "objects": [
@@ -4402,6 +4422,34 @@
                 { "type": "set_global", "key": "lodge_fav_door_open", "value": true, "condition": "!globalVars.pq_ded_l_wrona_handed" },
                 { "type": "play_sound", "sound": "hit_impact", "condition": "globalVars.lodge_fav_door_open" },
                 { "type": "hint", "title": "Sea steps door", "condition": "globalVars.lodge_fav_door_open", "message": "The bar scrapes free, and the wind pulls the door wide open. Spray blows in. Below the steps, something heavy moves in the water." }
+              ] }
+          ]
+        },
+        <%# Favours v4 (Menon, M1): the rail above the water. The photo needs the piece held (pq_ded_l_menon_ready) and a quiet
+            terrace (no tide creature, guest or finale). It raises ded_l_menon_deep (handler rows, M3). Plain wall_rail2 sprite. %>
+        <% menon_free = "!globalVars.tide_sleeper_deep_a_up && !globalVars.tide_sleeper_beast_up && !globalVars.tide_sleeper_deep_live && !globalVars.tide_guest_on_terrace && !globalVars.pq_finale"
+           menon_ready = "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && globalVars.pq_ded_l_menon_ready"
+           menon_busy = %w[tide_sleeper_deep_a_up tide_sleeper_beast_up tide_sleeper_deep_live tide_guest_on_terrace pq_finale].map { |g| "#{menon_ready} && globalVars.#{g}" }.join(" || ") %>
+        {
+          "type": "pc", "id": "lodge_terrace_rail", "name": "Terrace rail", "sprite": "wall_rail2", "position": { "x": 8.6, "y": 7.6 },
+          "takeable": false, "interactable": true, "active": true,
+          "observations": "The rail above the water, wet with spray. The sea steps run down at the far end.",
+          "triggerOnInteract": [
+            { "type": "hint", "title": "Terrace rail", "message": "The rail above the water, wet with spray. The sea steps run down at the far end.",
+              "condition": "!globalVars.lodge_fav_menon_yes || globalVars.lodge_fav_menon_done || globalVars.pq_ded_l_menon_handed" },
+            { "type": "hint", "title": "Terrace rail", "message": "Menon wants the piece in the photo. Bring it here first.",
+              "condition": "globalVars.lodge_fav_menon_yes && !globalVars.lodge_fav_menon_done && !globalVars.pq_ded_l_menon_handed && !globalVars.pq_ded_l_menon_ready" },
+            { "type": "hint", "title": "Terrace rail", "message": "Not now. Wait till the terrace is quiet.", "condition": <%= menon_busy.to_json %> },
+            { "type": "confirm_action", "condition": <%= "#{menon_ready} && #{menon_free}".to_json %>,
+              "text": "The rail above the water, with the sea steps behind. Menon wanted a photo of the piece here.",
+              "confirmLabel": "Take the photo", "cancelLabel": "Not yet",
+              "onConfirm": [
+                { "type": "set_global", "key": "lodge_menon_deep_up", "value": true, "condition": <%= "!globalVars.pq_ded_l_menon_handed && #{menon_free}".to_json %> },
+                { "type": "set_global", "key": "lodge_fav_menon_done", "value": true, "condition": "globalVars.lodge_menon_deep_up" },
+                { "type": "reveal_hostiles", "npcs": ["ded_l_menon_deep"], "condition": "globalVars.lodge_menon_deep_up" },
+                { "type": "lighting_dip", "condition": "globalVars.lodge_menon_deep_up" },
+                { "type": "play_sound", "sound": "body_fall", "condition": "globalVars.lodge_menon_deep_up" },
+                { "type": "hint", "title": "Terrace rail", "condition": "globalVars.lodge_menon_deep_up", "message": "You hold it up at the rail and take the photo, with the sea steps behind. Something wet hauls itself up the steps towards you. It's slow. You can run for the bar, shut the door on it, or fight." }
               ] }
           ]
         },
@@ -9779,7 +9827,10 @@ CREDITS
     "lodge_fav_gwen_tool": false,
     "lodge_fav_till_in": false,
     "lodge_fav_pump_back": false,
-    "lodge_fav_ko_said": false
+    "lodge_fav_ko_said": false,
+    "lodge_menon_deep_up": false,
+    "lodge_menon_deep_gone": false,
+    "lodge_ko_menon_deep": false
   },
   "accountProfiles": {
     "lodge_portal_quayle": {
