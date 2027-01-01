@@ -198,11 +198,12 @@ v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_upd
                            'observations' => "One of your techniques. Use it from the laptop's Networks app." }
 v_roles = [
   ['examiner', 'The Forensic Examiner', 'Evidence: reads what people leave behind.',
-   [v_pick.merge('id' => 'r_role_pick'), v_prints.merge('id' => 'r_role_prints')]],
+   # RA1 (approach kits): the PIN cracker moved here from the Hacker; same item id.
+   [v_pick.merge('id' => 'r_role_pick'), v_prints.merge('id' => 'r_role_prints'),
+    { 'type' => 'pin-cracker', 'id' => 'r_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
+      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' }]],
   ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
    [v_logger.merge('id' => 'r_role_logger_a'), v_logger.merge('id' => 'r_role_logger_b'),
-    { 'type' => 'pin-cracker', 'id' => 'r_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
-      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
     v_card_missing_updates]],
   ['con_artist', 'The Con Artist', 'People: more ways to con.',
    [{ 'type' => 'rfid_cloner', 'id' => 'r_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,

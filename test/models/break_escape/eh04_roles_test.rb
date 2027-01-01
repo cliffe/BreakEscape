@@ -12,8 +12,8 @@ module BreakEscape
     # witness => the crewmate whose shooting they speak up about, from the same room
     WITNESSES = { 'ito' => 'solheim', 'solheim' => 'ito', 'bell' => 'brooks', 'brooks' => 'bell' }.freeze
     ROLES = {
-      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit]],
-      'technician' => ['The Hacker', %w[keylogger keylogger pin-cracker technique_card]],
+      'examiner' => ['The Forensic Examiner', %w[lockpick fingerprint_kit pin-cracker]],
+      'technician' => ['The Hacker', %w[keylogger keylogger technique_card]],
       'con_artist' => ['The Con Artist', %w[rfid_cloner technique_card]],
       'private_eye' => ['The Private Eye', %w[revolver fingerprint_kit]]
     }.freeze
@@ -113,7 +113,7 @@ module BreakEscape
       end
     end
 
-    test 'start screens on, each role has its icon, its cards, and only the Hacker has the PIN cracker' do
+    test 'start screens on, each role has its icon, its cards, and only the Forensic Examiner has the PIN cracker' do
       assert_equal true, data['startScreens']
       shared = data['startItemsInInventory'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
       assert_equal SHARED_CARDS, shared.sort
@@ -122,7 +122,7 @@ module BreakEscape
         cards = role['items'].select { |i| i['type'] == 'technique_card' }.map { |i| i['technique_card'] }
         assert_equal ROLE_CARDS.fetch(role['id']).sort, cards.sort, role['id']
         crackers = role['items'].count { |i| i['type'] == 'pin-cracker' }
-        assert_equal(role['id'] == 'technician' ? 1 : 0, crackers, role['id'])
+        assert_equal(role['id'] == 'examiner' ? 1 : 0, crackers, role['id'])
       end
       # Every starting technique has a group and a sentence of at most 160 characters (length only, never printed).
       (shared + ROLE_CARDS.values.flatten).uniq.each do |id|
