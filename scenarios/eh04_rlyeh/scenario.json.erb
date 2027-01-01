@@ -75,15 +75,16 @@ end
 # Office life: the crew's habits. Every field here is the same in every deal and reads no dealt value.
 # [decayPerMin, urgentAt] for each need; what a use restores is on the object.
 v_rates = { 'tea' => [4, 40], 'fresh_air' => [4, 40], 'rest' => [3, 35], 'warmth' => [6, 40], 'log' => [6, 40], 'survey' => [6, 40],
-            'online' => [45, 40] }
+            'online' => [25, 40] }
 # The five and Kit keep to the bridge, mess and open deck.
 v_away = { 'needsAvoidRooms' => %w[engine_room basin square lab_hut door_steps run_deck brig] }
 # x, y is where their feet go at the post. levels: need => starting level. faster: need => decayPerMin, where it differs.
-v_habits = lambda do |room, x, y, levels, faster = {}|
+# min_home: seconds at the post between trips (Marcus has five needs, so he stays longer each time).
+v_habits = lambda do |room, x, y, levels, faster = {}, min_home = 30|
   { 'needs' => levels.to_h { |n, level|
       [n, { 'initial' => level, 'decayPerMin' => faster.fetch(n, v_rates.fetch(n)[0]), 'urgentAt' => v_rates.fetch(n)[1],
             'jitterPct' => n == 'tea' ? 0 : 12 }] },
-    'needsHome' => { 'room' => room, 'x' => x, 'y' => y }, 'needsMinHomeS' => 30 }
+    'needsHome' => { 'room' => room, 'x' => x, 'y' => y }, 'needsMinHomeS' => min_home }
 end
 # Held at the post until the opening call is answered, and again from the muster. The set row comes before the resume
 # row: needs decay while held. These rows go after every other row on a record.
@@ -105,8 +106,8 @@ v_hold_rows = lambda do |room, levels|
       { 'eventPattern' => "room_entered:#{room}", 'condition' => "globalVars.#{g} === true", 'needs' => 'suspend_at_post' } }
 end
 # Adds the habits to a record built by v_crew, after v_ko, so its saved onceOnly rows keep their places.
-v_routine = lambda do |json, room, x, y, levels, faster = {}|
-  h = JSON.parse(json).merge(v_habits.call(room, x, y, levels, faster)).merge(v_away)
+v_routine = lambda do |json, room, x, y, levels, faster = {}, min_home = 30|
+  h = JSON.parse(json).merge(v_habits.call(room, x, y, levels, faster, min_home)).merge(v_away)
   h['eventMappings'] = (h['eventMappings'] || []) + v_hold_rows.call(room, levels)
   JSON.generate(h)
 end
@@ -1789,7 +1790,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'takeable' => true, 'healAmount' => 40, 'koDrop' => true,
                  'observations' => 'The engine room first-aid kit. Use it if you get hurt.',
                  'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
-              'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80, 'online' => 100 }, { 'fresh_air' => 6 }),
+              'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80, 'online' => 73 }, { 'fresh_air' => 6 }),
               'brooks_charger', 'Aaliyah', 'Aaliyah Brooks', 'engine',
               "Typed into your copy's crew Wi-Fi sign-in page. She uses the same password on the engine controller.", v_engine_login) %>,
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
@@ -1813,7 +1814,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                  'observations' => "Marcus's flask of good brandy. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' } }]))
                  .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)),
-              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 85 }, { 'survey' => 5 }),
+              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 65 }, { 'survey' => 5 }, 45),
               'bell_laptop', 'Marcus', 'Dr Marcus Bell', 'marcus',
               "Typed into your copy's crew Wi-Fi sign-in page. Try it on his survey laptop.") %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.8, "y": 5.1 },

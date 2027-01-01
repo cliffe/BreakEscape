@@ -35,16 +35,16 @@ const BRIDGE_PEOPLE = ['solheim', 'ito']; // the only ones with reload rows: the
 // decayPerMin, urgentAt, jitterPct per need (OLB4b_REPORT "Need rates"); fresh_air is faster for brooks and kit.
 const rate = (id, need) => ({
     tea: [4, 40, 0], fresh_air: [['brooks', 'kit'].includes(id) ? 6 : 4, 40, 12], rest: [3, 35, 12],
-    warmth: [6, 40, 12], log: [6, 40, 12], survey: [5, 40, 12], online: [45, 40, 12]
+    warmth: [6, 40, 12], log: [6, 40, 12], survey: [5, 40, 12], online: [25, 40, 12]
 }[need]);
 // home: room, x, y of the feet; the NPC's own position (spawn) is one tile above, unless spawn says otherwise.
 // levels: starting levels. online: the two who sign in to the crew Wi-Fi.
 const PEOPLE = {
     solheim: { home: ['bridge', 4.95, 3.7], levels: { tea: 84, fresh_air: 60, rest: 80, log: 70 } },
     ito: { home: ['bridge', 7.4, 5.5], levels: { tea: 72, fresh_air: 84, rest: 80 } },
-    brooks: { home: ['mess', 13.5, 4.8], levels: { tea: 60, fresh_air: 52, rest: 80, online: 100 } },
+    brooks: { home: ['mess', 13.5, 4.8], levels: { tea: 60, fresh_air: 52, rest: 80, online: 73 } },
     // Marcus starts three tiles east of his laptop, so the player sees him walk to it.
-    bell: { home: ['mess', 5.75, 4.2], spawn: [8.3, 3.3], levels: { tea: 56, fresh_air: 72, rest: 80, survey: 80, online: 85 } },
+    bell: { home: ['mess', 5.75, 4.2], spawn: [8.3, 3.3], minHomeS: 45, levels: { tea: 56, fresh_air: 72, rest: 80, survey: 80, online: 65 } },
     karimi: { home: ['open_deck', 4.4, 4.6], levels: { tea: 76, fresh_air: 56, warmth: 49 } },
     kit: { home: ['mess', 13.8, 6.1], levels: { tea: 44, fresh_air: 88, rest: 80 } },
     captain: { home: ['captain_cabin', 6.2, 3.45], levels: { tea: 70 } },
@@ -88,7 +88,7 @@ const RULES = {
                     if (got.jitterPct !== jitter) out.push(`${id} ${need} jitterPct`);
                     if (got.initial !== level) out.push(`${id} ${need} initial`);
                 }
-                if (n.needsMinHomeS !== 30) out.push(`${id} needsMinHomeS`);
+                if (n.needsMinHomeS !== (PEOPLE[id].minHomeS || 30)) out.push(`${id} needsMinHomeS`);
                 const [room, x, y] = PEOPLE[id].home;
                 if (!same(n.needsHome, { room, x, y })) out.push(`${id} needsHome`);
                 if (npcs[id].roomId !== room) out.push(`${id} room`);
