@@ -748,20 +748,56 @@ v_steps_glow = lambda do |level, x, y, radius, intensity|
     'condition' => "globalVars.doom_level >= #{level}" }
 end
 # RY36: the green also spreads down the forecourt, one row further at each band, so a phone player sees it below the
-# HUD from the head of the steps (row 13): ajar to row 10.8, opening to 12.1, gaping to 13.4. Five across each row.
-v_spread = [[35, 10.8, 44, 0.35], [55, 12.1, 48, 0.32], [80, 13.4, 52, 0.3]]
-v_door_glow = ([v_steps_glow.call(35, 7.94, 6, 48, 0.6)] +
-               [5.5, 7.94, 10.4].map { |x| v_steps_glow.call(35, x, 8.6, 40, 0.45) } +
-               [3.5, 6.5, 9.5, 12.5].map { |x| v_steps_glow.call(80, x, 10.2, 56, 0.35) } +
-               v_spread.flat_map { |level, y, r, k| [1.5, 4.5, 7.5, 10.5, 13.5].map { |x| v_steps_glow.call(level, x, y, r, k) } }).to_json
+# HUD from the head of the steps (row 13): ajar to row 10.6, opening to 12.0, gaping to 13.3, 100 to the south edge.
+# DF2b: each band is a beam of glows down the gap (x 7.94, rows 0.7-6.6, as wide as the gap: 8, 24, 48 px) and a fan
+# from the threshold south, each row wider, larger and fainter. 100 keeps the gaping art, so its beam is whiter and its
+# fan reaches the south edge. Shut (< 35): no light. One band shows at a time (at most 29 glows, under the room's 32),
+# so each band's list rides in the lighting variants below (a variant's glow replaces the room's) and the room's own
+# glow list is empty. Colour left out = the engine's default green #5cff9a.
+# Band: level, gap half-width px, beam k, beam colour, last fan row, fan k at the foot, spread per row (tiles),
+# row step (tiles), radius growth per row (px).
+v_gap_glow = lambda do |x, y, radius, intensity, color = nil|
+  g = { 'x' => x, 'y' => y, 'radius' => radius, 'intensity' => intensity, 'effect' => 'breathe' }
+  color ? g.merge('color' => color) : g
+end
+v_door_bands = [
+  [100, 24, 0.95, '#a8ffc4', 14.0, 0.52, 1.2, 1.3, 12],
+  [80, 24, 0.75, nil, 13.3, 0.42, 0.95, 1.05, 7],
+  [55, 12, 0.7, nil, 12.0, 0.44, 0.75, 1.05, 7],
+  [35, 4, 0.6, nil, 10.6, 0.4, 0.55, 1.05, 7]
+]
+v_door_glow = v_door_bands.map do |level, hw, beam_k, beam_c, reach, fan_k, grow, step, dr|
+  beam_r = hw * 2 + 10
+  n = [4, (6.2 * 32 / (beam_r * 0.6)).to_i + 1].max
+  beam = (0...n).map { |i| v_gap_glow.call(7.94, (0.7 + i * 5.9 / (n - 1)).round(2), beam_r, beam_k, beam_c) }
+  rows = (0..12).map { |i| 7.3 + i * step }.select { |y| y <= reach + 0.01 }
+  fan = rows.each_with_index.flat_map do |y, j|
+    half = hw / 32.0 + 0.3 + j * grow
+    r = 18 + hw + j * dr
+    k = (fan_k * (1 - 0.6 * j / [1, rows.size - 1].max)).round(2)
+    cnt = 1 + 2 * (half / (r * 0.95 / 32)).to_i
+    xs = cnt == 1 ? [7.94] : (0...cnt).map { |i| (7.94 - half + i * 2 * half / (cnt - 1)).round(2) }
+    xs.map { |x| v_gap_glow.call(x, y.round(2), r, k) }
+  end
+  [level, beam + fan]
+end
 v_marks_light = v_door_marks.map { |m| m.reject { |k, _| k == 'fog' } }
 v_mist_at = lambda do |level, mark, alpha, rects|
   mark.merge('condition' => "globalVars.doom_level >= #{level} && #{mark['condition']}",
-             'fog' => v_door_mist.call(alpha).merge('rects' => rects))
+             'fog' => v_door_mist.call(alpha).merge('rects' => rects), 'min' => level)
 end
+# Each mist/mark variant splits by band (highest first, only bands it can reach), then keeps a glow-less copy for
+# below 35; band-only variants at the end cover a level with no mark yet. First match still wins.
 v_door_steps = ([v_mist_at.call(80, v_marks_light[0], 0.22, [[1, 6, 14, 5]])] +
                 v_marks_light.first(2).map { |m| v_mist_at.call(55, m, 0.18, [[3, 6, 10, 3.5]]) } +
-                v_marks_light).to_json
+                v_marks_light + [{}]).flat_map do |v|
+  min = v['min'] || 0
+  base = v.reject { |k, _| k == 'min' }
+  v_door_glow.select { |level, _| level >= min }.map do |level, glow|
+    base.merge('condition' => [base['condition'], "globalVars.doom_level >= #{level}"].compact.join(' && '),
+               'glow' => glow)
+  end + (min < 35 && base['condition'] ? [base] : [])
+end.to_json
 # Captain's cabin from opening: base ambient #aec2ba x0.80 each channel = #8b9b95; one panel flickers.
 v_cabin_fail = { 'panels' => true, 'ambient' => '#8b9b95',
                  'flicker' => { 'dips' => 3, 'dipMs' => [250, 400], 'gapMs' => [2500, 5000], 'depth' => 0.8 } }
@@ -1500,7 +1536,7 @@ end
           {"x": 9.6875, "y": 11.9375, "w": 1.9375, "h": 0.4375, "shape": "ellipse", "tint": "#8fb0a4"},
           {"x": 10.46875, "y": 11.75, "w": 1.1875, "h": 0.8125, "shape": "ellipse", "tint": "#8fb0a4"}
         ]}},
-        "glow": <%= v_door_glow %>,
+        "glow": [],
         "variants": <%= v_door_steps %>},
       "outdoor": { "openSides": ["north", "west"], "surround": [
         { "image": "eh04_surround_door_steps_sea", "x": -16.0, "y": -10.0, "parallax": 0 },
