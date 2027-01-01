@@ -44,6 +44,7 @@ BreakEscape::Engine.routes.draw do
       post 'deduction/ask', to: 'games#deduction_ask', as: 'deduction_ask' # Ask one person about another on a topic (clue rules, plan B 3.2)
       post 'deduction/breakin', to: 'games#deduction_breakin', as: 'deduction_breakin' # Search a suspect's bag, locker or PC on a topic (clue rules, plan B 3.3)
       post 'deduction/log_pick', to: 'games#deduction_log_pick', as: 'deduction_log_pick' # Open one person's row of a location log (clue rules v63, section 1)
+      post 'deduction/records_pick', to: 'games#deduction_records_pick', as: 'deduction_records_pick' # Copy one guest record at a staff desk (H7b R1)
       post 'deduction/verdict', to: 'games#deduction_verdict', as: 'deduction_verdict' # Record a verdict (P10-S2, §5.14)
       post 'deduction/close', to: 'games#deduction_close', as: 'deduction_close'       # Close the case (P10-S2, §5.14)
       post 'deduction/retry', to: 'games#deduction_retry', as: 'deduction_retry'       # Retry or decline (P10-S2, §5.14)

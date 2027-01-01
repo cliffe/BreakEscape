@@ -41,7 +41,7 @@ module BreakEscape
                                         :log_rows, :log_read, :log_row, :crack, :harvest_credentials,
                                         :npc_frustration, :npc_workaround, :feed_post, :friendface_phone, :wear, :pin_dust, :dispense, :se_landing_page, :se_phish_send, :se_lure_send,
                                         :helpdesk_request, # S8b unit 13
-                                        :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_quest_ask, # P10-S1; ask, breakin: clue rules plan B 3.2, 3.3
+                                        :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_records_pick, :deduction_quest_ask, # P10-S1; ask, breakin: clue rules plan B 3.2, 3.3
                                         :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest, :deduction_quest_steps, :deduction_reach, # P10-S2; quest: personal quests S4; quest_steps: S6b read-only
                                         :deduction_finish, # P10-S3
                                         :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :deduction_rite, # personal quests S5; rite: S6c read-only
@@ -132,7 +132,7 @@ module BreakEscape
     around_action :with_game_lock, only: [:container, :update_room, :unlock, :complete_task, :skip_task, :update_task_progress, :unlock_objective, :submit_flag, :reset, :new_session, :inventory, :room,
                                           :login, :logout, :lock_session, :clone_card, :network_plant, :network_unplug, :network_implant, :network_join, :network_scan, :network_check, :network_confirm, :network_technique,
                                           :npc_frustration, :npc_workaround, :feed_post, :wear, :pin_dust, :se_landing_page, :se_phish_send, :se_lure_send, :dispense,
-                                          :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_quest_ask, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
+                                          :deduction_fact, :deduction_ask, :deduction_breakin, :deduction_log_pick, :deduction_records_pick, :deduction_quest_ask, :deduction_verdict, :deduction_close, :deduction_retry, :deduction_favour, :deduction_quest,
                                           :deduction_finish, :deduction_accuse, :deduction_settle, :deduction_go_below, :deduction_report_in, :log_read,
                                           :deduction_shot,
                                           :choose_role, :choose_difficulty]
@@ -2617,6 +2617,12 @@ module BreakEscape
       deduction_answer(:do_topic_breakin!, %w[suspect topic])
     end
 
+    # POST /games/:id/deduction/records_pick { pc, suspect, topic } (H7b R1, CONTRACT_PICK.md): an admin session at a staff
+    # desk copies one guest record, once per desk (TopicRecordsPick). Refusals are 200 with a reason; 422 is malformed.
+    def deduction_records_pick
+      deduction_answer(:do_topic_records_pick!, %w[pc suspect topic])
+    end
+
     # POST /games/:id/deduction/log_pick { reader, suspect } (clue rules v63, section 1): open one person's row of a
     # location log, once per log (TopicLogPick). `reader` is the terminal's object id; it passes log_rows' reach checks
     # or the pick is refused as not served. Refusals are 200 with a reason; 422 (400 for a malformed reader id) is bad input.
@@ -4866,7 +4872,11 @@ module BreakEscape
       @game.settle_session_at_keyboard!(pc['id']) if route.nil?
 
       contents = filter_container_contents('contents' => @game.login_desktop_contents(pc, npc))
-      render json: { container_id: container_id, contents: contents, session: @game.session_for_client(pc['id']) }
+      answer = { container_id: container_id, contents: contents, session: @game.session_for_client(pc['id']) }
+      # H7b R1: the Guest records desk, for an admin session at a staff desk only (CONTRACT_PICK.md section 2)
+      records = @game.topic_records_desktop(pc['id'])
+      answer[:records] = records if records
+      render json: answer
     end
 
     # The route a credential POST /login names (keyring K2, plan 7): foothold, from and relay as
