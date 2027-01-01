@@ -1113,6 +1113,43 @@
 }
 .mail-client.mail-client--phone .ob-mythos .ob-mythos-tokens { font-size: 16px; white-space: normal; }
 .mail-client.mail-client--phone .ob-mythos .ob-mythos-buttons button { min-width: 76px; }
+/* The strip's height comes from the screen now, not from the layout it opened in: on any screen up to 500px
+   high (a phone on its side, upright-phone layout or not) it is 140px, or a turn from upright kept 232px of 390. */
+@media (max-height: 500px) {
+    .mail-client.mail-client--mythos { --mail-mythos-h: 140px; --mail-mythos-edge: 4px; }
+    .mail-client.mail-client--mythos .ob-mythos { padding: 4px 8px; gap: 2px 8px; }
+    /* At most three lines of the line, so the buttons' rows and some parts keep their room */
+    .mail-client.mail-client--mythos .ob-mythos .ob-mythos-line { line-height: 18px; max-height: 54px; }
+}
+/* Folded (mythos-people.js buildStrip, after the run on a short screen): one row of name, the line cut to one
+   line, tokens and Details; the parts are one press away. The line keeps its whole text for screen readers. */
+.mail-client.mail-client--mythos.mail-client--mythos-folded { --mail-mythos-h: 56px; }
+.mail-client .ob-mythos.ob-mythos--folded {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "who line tokens buttons";
+    align-items: center;
+}
+.mail-client .ob-mythos.ob-mythos--folded .ob-mythos-line {
+    max-height: none; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.mail-client .ob-mythos.ob-mythos--folded .ob-mythos-parts { display: none; }
+/* Narrow (and the phone frame): name and tokens beside Details, the cut line under them. It folds only on short
+   screens, so only they need this. */
+@media (max-width: 767px) and (max-height: 500px) {
+    .mail-client.mail-client--mythos.mail-client--mythos-folded { --mail-mythos-h: 84px; }
+    .mail-client .ob-mythos.ob-mythos--folded {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto auto;
+        grid-template-areas: "who buttons" "tokens buttons" "line line";
+    }
+}
+.mail-client.mail-client--phone.mail-client--mythos.mail-client--mythos-folded { --mail-mythos-h: 84px; }
+.mail-client.mail-client--phone .ob-mythos.ob-mythos--folded {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto;
+    grid-template-areas: "who buttons" "tokens buttons" "line line";
+}
 
 /* A message Mythos read and the player has not: a note on its row, and a button in place of the body. */
 .mail-row-mythos { color: var(--ui-text-dim, #a8b2c8); font-size: 16px; }

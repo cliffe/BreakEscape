@@ -90,7 +90,7 @@ window.gameAlert = (text) => { alerts.push(text); };
 const imp = (rel) => import(pathToFileURL(join(dir, rel)));
 const { MailClientMinigame } = await imp('minigames/mail-client/mail-client-minigame.js');
 const { MailScheduler } = await imp('systems/mail-scheduler.js');
-const { runOnPerson, workOnMail, PEOPLE_PACE, forgetPeopleMemory, readMs } = await imp('systems/mythos-people.js');
+const { runOnPerson, workOnMail, PEOPLE_PACE, forgetPeopleMemory, readMs, buildStrip } = await imp('systems/mythos-people.js');
 // The pace the game runs at (setup() sets every wait to 0): the time tests work a run out from these
 const REAL_PACE = { ...PEOPLE_PACE };
 const { PEOPLE_COSTS, assistantSettings } = await imp('minigames/network-view/mythos.js');
@@ -1821,3 +1821,127 @@ test('the summary is read from the top of the parts, and only the parts scroll: 
     assert.equal(upright.length, 2, 'the narrow screen and the phone layout');
     assert.equal((css.match(/--mail-mythos-h: 232px/g) || []).length, 2);
 });
+
+// The finished strip folds on short screens (part 3). A stand-in for matchMedia('(max-height: 500px)') that can turn.
+const shortScreen = (short) => {
+    const m = {
+        matches: short,
+        heard: new Set(),
+        addEventListener(t, f) { if (t === 'change') this.heard.add(f); },
+        removeEventListener(t, f) { this.heard.delete(f); },
+        turn(v) { this.matches = v; for (const f of [...this.heard]) f({ matches: v }); }
+    };
+    window.matchMedia = (q) => (q === '(max-height: 500px)' ? m : { matches: false, addEventListener() {}, removeEventListener() {} });
+    return m;
+};
+const tick = () => new Promise((r) => setTimeout(r, 5));
+const touch = (node) => node.dispatchEvent(new window.Event('pointerdown', { bubbles: true }));
+const makeStrip = () => {
+    const host = document.createElement('div');
+    const outside = document.createElement('button');
+    host.append(outside);
+    document.body.append(host);
+    const folds = [];
+    const s = buildStrip(document, { name: 'Mythos' }, { onStop() {}, withParts: true, fold: { host, onFold: (f) => folds.push(f) } });
+    host.append(s.root);
+    return { host, outside, s, folds, details: () => s.root.querySelector('.ob-mythos-details'), folded: () => s.root.classList.contains('ob-mythos--folded') };
+};
+
+test('fold: a short screen folds the ended strip at the first touch outside it; Details opens and closes the rest', async () => {
+    const mq = shortScreen(true);
+    const t = makeStrip();
+    t.s.say('A long last line that a short screen cuts to one row.');
+    t.s.parts('What passed:', [{ label: 'From', text: 'none that fit yet' }]);
+    assert.equal(t.details().hidden, true, 'no Details while running');
+    touch(t.outside);
+    await tick();
+    assert.equal(t.folded(), false, 'never while running');
+    t.s.done();
+    assert.equal(t.details().hidden, false);
+    assert.equal(t.details().textContent, 'Details');
+    assert.equal(t.details().getAttribute('aria-expanded'), 'true', 'the last line shows in full until a touch');
+    touch(t.details());
+    await tick();
+    touch(t.s.root.querySelector('.ob-mythos-line'));
+    assert.equal(t.folded(), false, 'a touch on the strip itself does not fold it');
+    touch(t.outside);
+    assert.equal(t.folded(), true, 'folds at the first touch outside');
+    assert.deepEqual(t.folds, [true], 'the host is told');
+    assert.equal(t.details().getAttribute('aria-expanded'), 'false');
+    assert.equal(t.s.root.querySelector('.ob-mythos-line').textContent, 'A long last line that a short screen cuts to one row.', 'the line keeps its whole text');
+    assert.equal(t.s.root.querySelector('.ob-mythos-parts').hidden, false, 'nothing is removed');
+    t.details().click();
+    assert.equal(t.folded(), false, 'Details opens');
+    assert.equal(t.details().getAttribute('aria-expanded'), 'true');
+    touch(t.outside);
+    assert.equal(t.folded(), false, 'once opened by hand, a touch does not fold it again');
+    t.details().click();
+    assert.equal(t.folded(), true, 'Details closes');
+    mq.turn(false);
+    assert.equal(t.folded(), false, 'a turn to a taller screen unfolds it');
+    assert.equal(t.details().hidden, true, 'and needs no Details');
+    mq.turn(true);
+    await tick();
+    assert.equal(t.details().hidden, false);
+    touch(t.outside);
+    assert.equal(t.folded(), true, 'back on its side: folds again at a touch');
+    t.host.remove();
+    delete window.matchMedia;
+});
+
+test('fold: a focus moved by the ending itself does not fold; the player\'s focus does', async () => {
+    shortScreen(true);
+    const t = makeStrip();
+    t.s.done();
+    t.outside.dispatchEvent(new window.FocusEvent('focusin', { bubbles: true }));
+    assert.equal(t.folded(), false, 'not in the same task as the ending');
+    await tick();
+    t.outside.dispatchEvent(new window.FocusEvent('focusin', { bubbles: true }));
+    assert.equal(t.folded(), true);
+    t.host.remove();
+    delete window.matchMedia;
+});
+
+test('fold: a tall screen never folds and shows no Details; the feed\'s strip has no fold', async () => {
+    shortScreen(false);
+    const t = makeStrip();
+    t.s.done();
+    await tick();
+    touch(t.outside);
+    assert.equal(t.folded(), false);
+    assert.equal(t.details().hidden, true);
+    const feed = buildStrip(document, { name: 'Mythos' }, { onStop() {} });
+    assert.equal(feed.root.querySelector('.ob-mythos-details'), null, 'the reading half does not fold');
+    t.host.remove();
+    delete window.matchMedia;
+});
+
+test('fold in the mail program: not while waiting for the reply; after the end a touch folds; the next run starts unfolded', async () => {
+    shortScreen(true);
+    setup({ s: { target: { character: 'ruth_npc' } } });
+    const p = cast();
+    await until(() => /Waiting for Ruth's reply/.test(stripText()));
+    const details = () => strip().querySelector('.ob-mythos-details');
+    await tick();
+    touch(mg().root.querySelector('.mail-composer') || mg().root);
+    assert.equal(strip().classList.contains('ob-mythos--folded'), false, 'waiting for a reply counts as running');
+    assert.equal(details().hidden, true);
+    assert.equal(strip().querySelector('.ob-mythos-stop').hidden, false, 'Stop stays while waiting');
+    await deliver();
+    await p;
+    assert.match(stripText(), /^Sent\. It worked because/);
+    assert.equal(details().hidden, false);
+    assert.equal(mg().root.classList.contains('mail-client--mythos-folded'), false, 'unfolded until a touch');
+    await tick();
+    touch(mg().root);
+    assert.equal(strip().classList.contains('ob-mythos--folded'), true);
+    assert.equal(mg().root.classList.contains('mail-client--mythos-folded'), true, 'the mail program gets the room back');
+    close();
+    setup();
+    await cast();
+    assert.equal(strip().classList.contains('ob-mythos--folded'), false, 'a new run starts unfolded');
+    assert.equal(mg().root.classList.contains('mail-client--mythos-folded'), false);
+    close();
+    delete window.matchMedia;
+});
+
