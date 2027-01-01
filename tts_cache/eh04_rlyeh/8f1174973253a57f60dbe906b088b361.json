@@ -1,0 +1,13 @@
+{
+  "key": "8f1174973253a57f60dbe906b088b361",
+  "npc": "bell",
+  "text": "The seabed round the island. It came up overnight, so no chart of these waters is right.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:28:51Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "c55306ca072420b0bb4f4ad4b880b67f",
+  "npc": "bell",
+  "text": "My work here is finished.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:28:14Z"
+}

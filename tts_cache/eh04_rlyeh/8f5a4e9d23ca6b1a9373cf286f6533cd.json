@@ -1,0 +1,13 @@
+{
+  "key": "8f5a4e9d23ca6b1a9373cf286f6533cd",
+  "npc": "solheim",
+  "text": "Ingrid Solheim. I steered the Skerry. Now I steer for your captain. Be quick.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:13:02Z"
+}

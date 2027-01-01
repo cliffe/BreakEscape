@@ -1,0 +1,13 @@
+{
+  "key": "90d8e5e3bed7ea2131f5b9606a5a6c11",
+  "npc": "karimi",
+  "text": "I've finished here.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:34:05Z"
+}

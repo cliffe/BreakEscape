@@ -1,0 +1,13 @@
+{
+  "key": "e00b7d25f1fd886b4f21b2e67e246e0e",
+  "npc": "karimi",
+  "text": "Go on.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:34:26Z"
+}

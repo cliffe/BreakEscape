@@ -1,0 +1,13 @@
+{
+  "key": "1f35acbf6e461cf2f486af2ef410e381",
+  "npc": "karimi",
+  "text": "You came for me. I'll take nothing off you now.",
+  "voice": "Enceladus",
+  "style": "A sculptor standing lookout. Quiet and sparing with words; a slow, soft pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:34:09Z"
+}

@@ -4,7 +4,7 @@
   { "set": { "pq_solheim_lost": true, "pq_brooks_lost": true, "pq_bell_lost": true, "pq_ito_lost": true, "pq_karimi_lost": true } },
 
   { "talk": "solheim" },
-  { "lines": { "Narrator": 1 } },
+  { "lines": { "Ingrid Solheim": 1 } },
   { "talk": "solheim" },
   { "says": ["What now?"], "notSays": ["Hello again", "Say what you need."] },
   { "talk": "solheim", "picks": ["I'll leave you to it."] },
@@ -13,7 +13,7 @@
   { "says": ["What now?"], "notSays": ["Hello again", "Say what you need."] },
 
   { "talk": "brooks" },
-  { "lines": { "Narrator": 1 } },
+  { "lines": { "Aaliyah Brooks": 1 } },
   { "talk": "brooks" },
   { "says": ["What d'you want?"], "notSays": ["Hello again", "You again"] },
   { "talk": "brooks", "picks": ["I'll leave you to it."] },
@@ -22,7 +22,7 @@
   { "says": ["What d'you want?"], "notSays": ["Hello again", "You again"] },
 
   { "talk": "bell" },
-  { "lines": { "Narrator": 1 } },
+  { "lines": { "Dr Marcus Bell": 1 } },
   { "talk": "bell" },
   { "says": ["Yes? What is it?"], "notSays": ["Hello again", "How can I help"] },
   { "talk": "bell", "picks": ["I'll leave you to it."] },
@@ -31,7 +31,7 @@
   { "says": ["Yes? What is it?"], "notSays": ["Hello again", "How can I help"] },
 
   { "talk": "ito" },
-  { "lines": { "Narrator": 1 } },
+  { "lines": { "Jun Ito": 1 } },
   { "talk": "ito" },
   { "says": ["Yes?"], "notSays": ["Hello again"] },
   { "talk": "ito", "picks": ["I'll leave you to it."] },
@@ -40,7 +40,7 @@
   { "says": ["Yes?"], "notSays": ["Hello again"] },
 
   { "talk": "karimi" },
-  { "lines": { "Narrator": 1 } },
+  { "lines": { "Hamid Karimi": 1 } },
   { "talk": "karimi" },
   { "says": ["What."], "notSays": ["Hello again", "I'm listening."] },
   { "talk": "karimi", "picks": ["I'll leave you to it."] },

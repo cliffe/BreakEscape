@@ -1,0 +1,13 @@
+{
+  "key": "fca0ad9016b104b12af7603154567a6e",
+  "npc": "solheim",
+  "text": "Can't feel my fingers out here.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:41:56Z"
+}

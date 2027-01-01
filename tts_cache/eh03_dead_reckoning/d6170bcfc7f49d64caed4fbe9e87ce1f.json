@@ -1,0 +1,13 @@
+{
+  "key": "d6170bcfc7f49d64caed4fbe9e87ce1f",
+  "npc": "luis",
+  "text": "If you find the map of the drowned villages, please bring it to me.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:46:11Z"
+}

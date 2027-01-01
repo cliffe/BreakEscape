@@ -1,0 +1,13 @@
+{
+  "key": "679d467a19e45fbf51fd991b693c43a5",
+  "npc": "brooks",
+  "text": "And your fuse has held. First time all week.",
+  "voice": "Despina",
+  "style": "A ship's engineer. Quick, practical and dry, with a flat wit; a brisk pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:27:33Z"
+}

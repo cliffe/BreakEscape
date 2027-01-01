@@ -1,0 +1,13 @@
+{
+  "key": "a3065b52acfea82ed8078190edd6ed35",
+  "npc": "kit",
+  "text": "Sea's gone flat as glass out there. Never seen it do that.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:40:24Z"
+}
