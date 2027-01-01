@@ -73,16 +73,23 @@ v_shot_barks = {
 # Nobody shares Dev's or Joan's room, so the nearest neighbours speak. One line per person; the same whoever is guilty.
 v_ko_react = { 'dev' => %w[captain conor], 'joan' => %w[luis kit],
                'conor' => %w[captain dev], 'luis' => %w[beatrix kit], 'beatrix' => %w[luis kit] }
-v_ko_lines = ["You've knocked them out! What for?", "Somebody help, they're out cold!"]
+# Each reaction names the person. Dev's and Joan's first speaker is in another room, so they ask instead of accusing.
+v_ko_lines = {
+  'dev' => ['What was that? Dev, are you all right?', "Somebody help, Dev's out cold!"],
+  'joan' => ['What was that? Joan, are you all right?', "Somebody help, Joan's out cold!"],
+  'conor' => ["You've knocked Conor out! What for?", "Somebody help, Conor's out cold!"],
+  'luis' => ["You've knocked Luis out! What for?", 'Somebody help, Luis is out cold!'],
+  'beatrix' => ["You've knocked Beatrix out! What for?", 'Somebody help, Beatrix is out cold!']
+}
 v_ko_up = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward !== true' : "globalVars.s_down_#{p} !== true && globalVars.s_#{p}_forward !== true" }
 v_ko_gone = ->(p) { p == 'captain' ? 'globalVars.s_cap_forward === true' : "globalVars.s_down_#{p} === true" }
 v_ko_rows = lambda do |sp|
   v_ko_react.flat_map do |ko, (first, second)|
     rows = []
-    rows << { 'eventPattern' => "npc_ko:#{ko}", 'condition' => v_ko_up.call(first), 'onceOnly' => true, 'bark' => v_ko_lines[0] } if first == sp
+    rows << { 'eventPattern' => "npc_ko:#{ko}", 'condition' => v_ko_up.call(first), 'onceOnly' => true, 'bark' => v_ko_lines.fetch(ko)[0] } if first == sp
     if second == sp
       cond = [v_ko_gone.call(first), (v_ko_up.call(second) unless second == 'kit')].compact.join(' && ')
-      rows << { 'eventPattern' => "npc_ko:#{ko}", 'condition' => cond, 'onceOnly' => true, 'bark' => v_ko_lines[1] }
+      rows << { 'eventPattern' => "npc_ko:#{ko}", 'condition' => cond, 'onceOnly' => true, 'bark' => v_ko_lines.fetch(ko)[1] }
     end
     rows
   end
@@ -93,7 +100,7 @@ v_fav_hint = { 'dev' => ['Dev', 'He also asked you to set his course in the auto
                'joan' => ['Joan', 'She also asked you to take the governor off on the engine PC.'],
                'conor' => ['Conor', 'He also asked you to move the radio set over on the scanner PC.'],
                'luis' => ['Luis', 'He also asked you to tip the pail of fish scraps over the stern rail.'],
-               'beatrix' => ['Beatrix', 'She also asked you to post her photo with the little map, on her tablet.'] }
+               'beatrix' => ['Beatrix', 'She also asked you to post her photo with the little map from her tablet on the mess table.'] }
 # FB3: the world answers a cultist's hand-in (handler rows on pq_<s>_revealed, appended last). Under reduced motion the engine
 # skips dips and shakes, so the sound and any hint line carry it. lighting_dip dims every room (the engine has no per-room dip).
 v_fav_world = {
@@ -2288,11 +2295,11 @@ end
       "tasks": [ { "taskId": "s_rite_held", "title": "The rite stopped", "type": "manual", "status": "active", "scored": false } ] },
 <%# Favours: one task each, opened by the ink on a yes (#unlock_task) and ticked on the gift. Same words and timing whoever %>
 <%# is dealt. Unscored, and never checked at the ending. %>
-<% v_favour_tasks = [['dev', 'Dev: set his course in the autopilot', 'PIN cracker, or a hip flask if you have one'],
-                     ['joan', 'Joan: take the governor off the engine', 'Keylogger, or a first aid kit if you have some'],
-                     ['conor', 'Conor: move the radio off sixteen', 'Fingerprint kit, or a Wi-Fi test box if you have one'],
+<% v_favour_tasks = [['dev', 'Dev: set his course in the autopilot', 'PIN cracker, or a hip flask if you have a cracker'],
+                     ['joan', 'Joan: take the governor off the engine', 'Keylogger, or a first aid kit if you have a keylogger'],
+                     ['conor', 'Conor: move the radio off sixteen', 'Fingerprint kit, or a Wi-Fi test box if you have a print kit'],
                      ['luis', 'Luis: tip the pail over the stern', '1,400 Mythos tokens'],
-                     ['beatrix', 'Beatrix: post her photo and map', 'Lock picks, or a pizza if you have them']].map do |s, title, reward|
+                     ['beatrix', 'Beatrix: post her photo and map', 'Lock picks, or a pizza if you have picks']].map do |s, title, reward|
      { 'taskId' => "s_favour_#{s}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
        'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => s,
        'lostWhenGlobal' => { "s_fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } }
