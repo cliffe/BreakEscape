@@ -1,10 +1,10 @@
 { "steps": [
   {"note":"hand-in reveal, then knocked out: each speech once"},
   {"talk":"samira","picks":[]},
-  {"set":{"pq_v_samira_wants":"int_charts","pq_v_samira_ready":true}},
+  {"set":{"pq_v_samira_wants":"int_charts","pq_v_samira_ready":true,"v_sq_samira_no":true}},
   {"answer":{"pq_v_samira_handed":true,"pq_v_samira_revealed":true}},
   {"talk":"samira","picks":["I found your"]},
-  {"tags":{"quest:v_samira":1,"give_item:keylogger:v_reward_logger":1}},
+  {"tags":{"quest:v_samira":1,"give_item:keylogger:v_reward_logger":0}},
   {"expect":{"pq_v_samira_handed":true,"pq_v_samira_revealed":true}},
   {"visits":{"quest_speech":1,"caught_speech":0}},
   {"set":{"pq_v_samira_beaten":true}},

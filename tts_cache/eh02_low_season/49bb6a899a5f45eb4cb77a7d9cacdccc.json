@@ -1,0 +1,13 @@
+{
+  "key": "49bb6a899a5f45eb4cb77a7d9cacdccc",
+  "npc": "v_colin",
+  "text": "This rides in my bow tonight. They'll walk out behind it, all the way to the reef.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:05:41Z"
+}

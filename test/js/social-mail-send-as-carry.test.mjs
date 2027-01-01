@@ -132,3 +132,27 @@ test('Send as: a part the carried draft cannot use here falls back to this accou
     assert.equal(d.attachment, 'kit_cv');
     assert.equal(b.carryNotice, "Filled in from this account's earlier draft: To, greeting, pretext, subject.");
 });
+
+test('Send as: a page link is dropped when the new recipient is not offered it', () => {
+    const fx = fixture();
+    const kit = { id: 'kit_page', kind: 'link', landingPageId: 'page', label: 'Page' };
+    const over = {
+        payloadKit: [...fx.mailClient.payloadKit, kit],
+        landingPages: [{ id: 'page', targets: { [fx.mailClient.contacts.find((c) => c.id === 'pierce').targetId]: {} } }]
+    };
+    const a = make(GUEST, over);
+    a.selectContact('pierce', false);
+    a.choice.pretext = 'pretext_sheet';
+    a.link = 'kit_page';
+    a._subjectId = 's_review';
+    const prev = a.draft();
+    assert.equal(prev.link, 'kit_page');
+
+    const same = make(FREE, { ...over, carryDraft: prev });
+    assert.equal(same.draft().link, 'kit_page', 'the same recipient keeps the page');
+
+    const only = data.visibleContacts(fx.mailClient, 'freemail', globals).filter((c) => c.id !== 'pierce');
+    const b = make(FREE, { ...over, carryDraft: prev, contacts: only });
+    assert.notEqual(b.draft().contactId, 'pierce');
+    assert.equal(b.draft().link, null);
+});

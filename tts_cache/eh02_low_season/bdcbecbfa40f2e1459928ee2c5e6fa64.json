@@ -1,0 +1,13 @@
+{
+  "key": "bdcbecbfa40f2e1459928ee2c5e6fa64",
+  "npc": "v_zadok",
+  "text": "Stay away from the harbour, and bolt your door if it has a bolt.",
+  "voice": "Algenib",
+  "style": "A very old man telling what he has seen. Gravelly, grave and slow.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:07:07Z"
+}

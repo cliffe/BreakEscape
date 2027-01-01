@@ -1,0 +1,13 @@
+{
+  "key": "cd0cbbd9fd678d9a6dcda3fd844c1fdf",
+  "npc": "v_samira",
+  "text": "Here, the group's Wi-Fi box. It lives in my bag and I never work it.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:12Z"
+}

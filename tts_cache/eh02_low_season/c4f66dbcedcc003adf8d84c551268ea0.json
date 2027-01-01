@@ -1,0 +1,14 @@
+{
+  "key": "c4f66dbcedcc003adf8d84c551268ea0",
+  "npc": "v_samira",
+  "text": "Do what you like. The Mother can call them down without me.",
+  "delivery": "winded, smiling",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:52:46Z"
+}

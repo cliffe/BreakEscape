@@ -1,0 +1,13 @@
+{
+  "key": "8a25be7f6b710b87c621d2b089daeb87",
+  "npc": "v_samira",
+  "text": "Have you had a word with the housekeeper yet, love? Do that, then I'll take it.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:51:08Z"
+}
