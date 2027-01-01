@@ -330,6 +330,8 @@ module BreakEscape
     # ─── Scenario-scoped avatar filtering ────────────────────────────────────
 
     test 'all sprites are selectable when no game_id is given' do
+      # The menu also lists every published mission's characters, locked; one left by another test is not this test's
+      BreakEscape::Mission.update_all(published: false)
       get configuration_url
       assert_response :success
       assert_select 'label.sprite-card.invalid', count: 0
