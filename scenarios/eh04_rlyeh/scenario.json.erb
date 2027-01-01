@@ -1254,7 +1254,9 @@ v_objs = {
     v_ot_obj.call('ot_int_brooks', 10.2, 5.0, 16),
     v_ot_obj.call('ot_loc_bell', 4.3, 5.0, 16),
     v_ot_obj.call('ot_int_bell', 6.4, 5.0, 16),
-    v_ap_console
+    v_ap_console,
+    # FB4: the console for Ingrid's spare Wi-Fi point. Only one of the two boxes is ever in play (the Hacker gets her thermos).
+    v_ap_console.merge('id' => 'planted_rogue_ap_spare', 'hiddenWith' => 'solheim_rogue_ap')
   ],
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9,
@@ -1386,9 +1388,11 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
                  'giveRequires' => { 'holding' => 'card_borrowed_authority' } },
                # FB4 favour: the spare Wi-Fi point (the same box and console as the Hacker's), or for the Hacker, who
                # already holds one, a thermos of hot coffee.
+               # Its console is a copy of the Hacker's (planted_rogue_ap_spare, in the mess list): a device names one item.
                v_rogue_ap.merge('id' => 'solheim_rogue_ap', 'name' => 'Spare Wi-Fi point', 'koDrop' => true,
+                                'hideable' => v_rogue_ap['hideable'].merge('device' => 'planted_rogue_ap_spare'),
                                 'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
-               { 'type' => 'coffee_thermos', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee', 'sprite' => 'coffee_cups1',
+               { 'type' => 'coffee_cups1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
                  'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
                  'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
@@ -1398,7 +1402,7 @@ v_ap_rows = %w[pq_last_bell s_door_full pq_finale].map { |g|
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
                # FB4 favour, every role: the last of the ship's cake. The spares drawer's keylogger stays a find.
-               { 'type' => 'cake_last', 'id' => 'ito_cake', 'name' => "The last of the ship's cake", 'sprite' => 'cake1',
+               { 'type' => 'cake1', 'id' => 'ito_cake', 'name' => "The last of the ship's cake",
                  'takeable' => true, 'healAmount' => 30, 'koDrop' => true,
                  'observations' => "The last of the ship's cake, wrapped in paper. Eat it if you get hurt.",
                  'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' } }])),

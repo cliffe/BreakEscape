@@ -256,7 +256,7 @@ Ingrid Solheim: Let me see. #quest:solheim
     Ingrid Solheim: Twenty years I kept this ship off the rocks. Tonight she stays where she's put.
     Ingrid Solheim: I'll be at the top of the Door steps when he wakes. Don't follow me.
 - else:
-    Ingrid Solheim: I said I'd keep it by the wheel. I've changed my mind. It's in the chart locker, and the key's on me.
+    Ingrid Solheim: I said I'd keep it by the wheel. I've changed my mind. It stays in my pocket till we're home.
     Ingrid Solheim: Nobody ties anything to that wheel tonight.
     { solheim_doing_done:
         Ingrid Solheim: I'll wake the captain at four. Two of us on the bridge tonight.
@@ -268,7 +268,7 @@ Ingrid Solheim: Let me see. #quest:solheim
 === solheim_gift ===
 ~ solheim_gift_taken = true
 { r_role_technician:
-    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_thermos:solheim_thermos
+    Ingrid Solheim: You've a Wi-Fi point, so have my coffee. Drink it if you get hurt. #give_item:coffee_cups1:solheim_thermos
 - else:
     Ingrid Solheim: Here's the spare Wi-Fi point. Set it up anywhere. #give_item:rogue_ap:solheim_rogue_ap
 }
