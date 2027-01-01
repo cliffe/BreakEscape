@@ -128,9 +128,9 @@ module BreakEscape
     def assert_nothing(game, kind, id)
       quote = ask(game, kind, id)
       assert_response :success
-      assert_equal({ 'success' => true, 'cost' => 0, 'bought' => false, 'line' => NOTHING, 'more' => false }, quote)
+      assert_equal({ 'success' => true, 'cost' => 0, 'bought' => false, 'line' => NOTHING }, quote)
       bought = ask(game, kind, id, buy: true)
-      assert_equal({ 'success' => true, 'line' => NOTHING, 'charged' => false, 'more' => false }, bought)
+      assert_equal({ 'success' => true, 'line' => NOTHING, 'charged' => false }, bought)
     end
 
     def stored(game)
@@ -143,7 +143,7 @@ module BreakEscape
       refute_includes text.to_s, '9090'
       refute_includes text.to_s, 'swordfish'
       refute_match(/letter to maggie|memo|pocket diary/i, text.to_s)
-      refute_match(/canteen/i, text.to_s) if text.to_s.include?('write these down')
+      refute_match(/canteen/i, text.to_s) if text.to_s.include?('check the ones you find')
     end
 
     # ------------------------------------------------------------------ route, gate and charge
@@ -187,15 +187,15 @@ module BreakEscape
     test 'favour giver met, right role, offer open: named with the WiFi room' do
       game = game_for(scenario(givers: [favour_giver]))
       text = line(game, 'door', 'archive')
-      assert_equal 'Looked up this lock: five pins, no frills. A lock pick set opens it. Maggie Lund offers one to anyone ' \
-                   "who does them a favour, and their phone's on the WiFi in the Canteen.", text
+      assert_equal 'Looked up this lock: five pins, and a lock pick set opens it. Maggie Lund offers one to anyone ' \
+                   "who does them a favour: their phone is on the Canteen's WiFi list.", text
       assert_no_secret(text)
     end
 
     test 'favour giver not yet met: unnamed, with the room' do
       game = game_for(scenario(givers: [favour_giver]), state: { 'encounteredNPCs' => [] })
       text = line(game, 'door', 'archive')
-      assert_equal 'Looked up this lock: five pins, no frills. A lock pick set opens it. Someone in the Canteen would swap ' \
+      assert_equal 'Looked up this lock: five pins, and a lock pick set opens it. Someone in the Canteen would swap ' \
                    'one for a favour.', text
       refute_includes text, 'Maggie'
     end
@@ -229,32 +229,32 @@ module BreakEscape
       ko = { 'room_states' => { 'canteen' => { 'npc_states' => { 'maggie' => { 'isKO' => true } } } } }
       game = game_for(scenario(givers: [favour_giver]), state: ko)
       text = line(game, 'door', 'archive')
-      assert_equal "Looked up this lock: five pins, no frills. A lock pick set opens it. Maggie Lund had one. They're " \
-                   "out cold in the Canteen, and what they carried is on the floor.", text
+      assert_equal 'Looked up this lock: five pins, and a lock pick set opens it. Maggie Lund had one and is out cold ' \
+                   'in the Canteen, with what they carried on the floor.', text
     end
 
     test 'a departed or hidden giver is dropped, and the next route is named' do
       giver_colm = { 'giver' => 'colm', 'item' => 'lockpick', 'how' => 'ask' }
       gone = game_for(scenario(givers: [favour_giver, giver_colm]), state: { 'npcVisibility' => { 'maggie' => false } })
       text = line(gone, 'door', 'archive')
-      assert_includes text, "Colm Byrne lends one if asked, and their phone's on the WiFi in the Canteen."
+      assert_includes text, "Colm Byrne lends one if asked: their phone is on the Canteen's WiFi list."
       refute_includes text, 'Maggie'
       both_gone = game_for(scenario(givers: [favour_giver, giver_colm]),
                            state: { 'npcVisibility' => { 'maggie' => false, 'colm' => false } })
       assert_nothing(both_gone, 'door', 'archive')
     end
 
-    test 'more than one way in says so; something carried is free and names no one' do
+    test 'more than one way in: one route is told; something carried is free and names no one' do
       giver_colm = { 'giver' => 'colm', 'item' => 'lockpick', 'how' => 'ask' }
       game = game_for(scenario(givers: [favour_giver, giver_colm]))
       body = ask(game, 'door', 'archive', buy: true)
-      assert_equal true, body['more']
-      assert body['line'].end_with?("There's more than one way in.")
+      refute body.key?('more')
+      assert_equal 2, body['line'].scan(/[.!?](\s|\z)/).length
       held = game_for(scenario(givers: [favour_giver]),
                       state: { 'inventory' => [{ 'id' => 'my_pick', 'type' => 'lockpick', 'name' => 'Lock pick set' }] })
       quote = ask(held, 'door', 'archive')
       assert_equal 0, quote['cost']
-      assert_equal "Looked up this lock. The pick set you're carrying opens it. Nothing spent.", quote['line']
+      assert_equal "Looked up this lock: the pick set you're carrying opens it.", quote['line']
       assert_nil stored(held)['mythosHints']
     end
 
@@ -262,7 +262,7 @@ module BreakEscape
       game = game_for(scenario(givers: [favour_giver]),
                       state: { 'inventory' => [{ 'id' => 'my_pick', 'type' => 'lockpick', 'name' => 'Lock pick set' }] })
       text = line(game, 'door', 'vault')
-      assert_equal 'Looked up this lock: warded, too fine to pick. Its key opens it. One is kept in the Canteen.', text
+      assert_equal 'Looked up this lock: too fine to pick, so it needs its key. One is kept in the Canteen.', text
       far = game_for(scenario, state: { 'unlockedRooms' => %w[lobby hall], 'currentRoom' => 'hall' })
       assert_includes line(far, 'door', 'vault'), "One is kept in a room you haven't been into yet."
     end
@@ -275,8 +275,7 @@ module BreakEscape
       # From the hall the archive is one room away and the canteen two: the key inside would win on distance
       game = game_for(data, state: { 'currentRoom' => 'hall' })
       body = ask(game, 'door', 'archive', buy: true)
-      assert_equal 'Looked up this lock: five pins, no frills. A lock pick set opens it. One is kept in the Canteen.', body['line']
-      assert_equal false, body['more']
+      assert_equal 'Looked up this lock: five pins, and a lock pick set opens it. One is kept in the Canteen.', body['line']
       data['rooms']['canteen']['objects'].pop
       assert_nothing(game_for(data, state: { 'currentRoom' => 'hall' }), 'door', 'archive')
     end
@@ -289,29 +288,29 @@ module BreakEscape
       data['rooms']['canteen']['npcs'] = []
       assert_nothing(game_for(data), 'object', 'crate')
       data['rooms']['canteen']['objects'] << { 'id' => 'kept_pick', 'type' => 'lockpick', 'name' => 'Lock pick set' }
-      assert_equal 'Looked up this lock: a plain pin tumbler. A lock pick set opens it. One is kept in the Canteen.',
+      assert_equal 'Looked up this lock: a plain pin tumbler, and a lock pick set opens it. One is kept in the Canteen.',
                    line(game_for(data), 'object', 'crate')
     end
 
     test "a person in a room the player has never been into: the room is not named, in the kept route's words" do
       unreached = { 'unlockedRooms' => %w[lobby hall] }
       met = game_for(scenario(givers: [favour_giver]), state: unreached)
-      assert_equal 'Looked up this lock: five pins, no frills. A lock pick set opens it. Maggie Lund offers one to anyone ' \
-                   "who does them a favour, and they're in a room you haven't been into yet.", line(met, 'door', 'archive')
+      assert_equal 'Looked up this lock: five pins, and a lock pick set opens it. Maggie Lund offers one to anyone ' \
+                   "who does them a favour: they're in a room you haven't been into yet.", line(met, 'door', 'archive')
       unmet = game_for(scenario(givers: [favour_giver]), state: unreached.merge('encounteredNPCs' => []))
-      assert_equal 'Looked up this lock: five pins, no frills. A lock pick set opens it. Someone in a room you haven\'t been ' \
+      assert_equal 'Looked up this lock: five pins, and a lock pick set opens it. Someone in a room you haven\'t been ' \
                    'into yet would swap one for a favour.', line(unmet, 'door', 'archive')
       later = game_for(scenario(givers: [favour_giver('openedBy' => 'maggie_asked')]), state: unreached)
       assert_includes line(later, 'door', 'archive'), "Someone in a room you haven't been into yet may help with that later."
       ko = unreached.merge('room_states' => { 'canteen' => { 'npc_states' => { 'maggie' => { 'isKO' => true } } } })
       out = game_for(scenario(givers: [favour_giver]), state: ko)
       assert_includes line(out, 'door', 'archive'),
-                      "They're out cold in a room you haven't been into yet, and what they carried is on the floor."
+                      "is out cold in a room you haven't been into yet, with what they carried on the floor."
       cloner = unreached.merge('inventory' => [{ 'id' => 'my_cloner', 'type' => 'rfid_cloner', 'name' => 'Cloner' }],
                                'playerRole' => 'thief')
       badge = game_for(scenario, state: cloner)
-      assert_equal "Badge reader. Your cloner can copy Colm Byrne's badge, and they're in a room you haven't been into yet.",
-                   line(badge, 'door', 'office')
+      assert_equal 'Looked up this reader: your cloner can copy a badge it accepts. Colm Byrne carries one: ' \
+                   "they're in a room you haven't been into yet.", line(badge, 'door', 'office')
       holder = game_for(scenario(roles: false), state: unreached.merge('encounteredNPCs' => []))
       assert_includes line(holder, 'door', 'archive'), "Someone in a room you haven't been into yet carries one."
       [met, unmet, later, out, badge, holder].each { |g| refute_includes line(g, 'door', g == badge ? 'office' : 'archive'), 'Canteen' }
@@ -322,10 +321,10 @@ module BreakEscape
       cover_with_staff_wifi(data)
       seen = staff_wifi_seen
       text = line(game_for(data, state: seen), 'door', 'archive')
-      assert_includes text, "Maggie Lund offers one to anyone who does them a favour, and their phone's on the Staff WiFi."
+      assert_includes text, "Maggie Lund offers one to anyone who does them a favour: their phone is on the Staff WiFi's list."
       refute_includes text, 'Canteen'
       reached = seen.merge('unlockedRooms' => %w[lobby hall canteen])
-      assert_includes line(game_for(data, state: reached), 'door', 'archive'), "their phone's on the WiFi in the Canteen."
+      assert_includes line(game_for(data, state: reached), 'door', 'archive'), "their phone is on the Canteen's WiFi list."
       assert_includes line(game_for(data, state: { 'unlockedRooms' => %w[lobby hall] }), 'door', 'archive'),
                       "they're in a room you haven't been into yet."
       data['networks']['staff'].delete('name')
@@ -336,10 +335,10 @@ module BreakEscape
       data = scenario(givers: [favour_giver])
       cover_with_staff_wifi(data)
       unmet = line(game_for(data, state: staff_wifi_seen.merge('encounteredNPCs' => [])), 'door', 'archive')
-      assert_includes unmet, "Someone whose phone's on the Staff WiFi would swap one for a favour."
+      assert_includes unmet, "Someone whose phone is on the Staff WiFi's list would swap one for a favour."
       ko = staff_wifi_seen.merge('room_states' => { 'canteen' => { 'npc_states' => { 'maggie' => { 'isKO' => true } } } })
       out = line(game_for(data, state: ko), 'door', 'archive')
-      assert_includes out, "They're out cold, their phone's on the Staff WiFi, and what they carried is on the floor."
+      assert_includes out, "Maggie Lund had one and is out cold, with what they carried on the floor: their phone is on the Staff WiFi's list."
       [unmet, out].each { |text| refute_includes text, 'Canteen' }
     end
 
@@ -395,11 +394,11 @@ module BreakEscape
                                  'objects' => [{ 'id' => 'spare_key', 'type' => 'key', 'name' => 'Archive key', 'key_id' => 'archive_key' }] }
       data['rooms']['secret']['objects'] = [{ 'id' => 'kept_pick', 'type' => 'lockpick', 'name' => 'Lock pick set' }]
       state = { 'currentRoom' => 'hall', 'unlockedRooms' => %w[lobby canteen hall annex] }
-      assert_equal 'Looked up this lock: five pins, no frills. Its key opens it. One is kept in the Annex.',
+      assert_equal 'Looked up this lock: five pins, and its key opens it. One is kept in the Annex.',
                    line(game_for(data, state: state), 'door', 'archive')
       # Standing in the room behind the door, only that room's own contents are behind it
       inside = line(game_for(data, state: state.merge('currentRoom' => 'archive')), 'door', 'archive')
-      assert_includes inside, 'A lock pick set opens it.'
+      assert_includes inside, 'a lock pick set opens it.'
     end
 
     # ------------------------------------------------------------------ badge readers
@@ -407,11 +406,11 @@ module BreakEscape
     test 'badge reader: a role with a cloner gets the copy route; a badge holder is unnamed until met' do
       cloner = { 'inventory' => [{ 'id' => 'my_cloner', 'type' => 'rfid_cloner', 'name' => 'Cloner' }], 'playerRole' => 'thief' }
       game = game_for(scenario, state: cloner)
-      assert_equal "Badge reader. Your cloner can copy Colm Byrne's badge, and their phone's on the WiFi in the Canteen.",
-                   line(game, 'door', 'office')
+      copy = 'Looked up this reader: your cloner can copy a badge it accepts. '
+      assert_equal "#{copy}Colm Byrne carries one: their phone is on the Canteen's WiFi list.", line(game, 'door', 'office')
       unmet = game_for(scenario, state: cloner.merge('encounteredNPCs' => []))
       text = line(unmet, 'door', 'office')
-      assert_equal 'Badge reader. Your cloner can copy a badge someone in the Canteen carries.', text
+      assert_equal 'Looked up this reader: your cloner can copy a badge it accepts. Someone in the Canteen carries one.', text
       without = game_for(scenario)
       assert_nothing(without, 'door', 'office')
     end
@@ -421,7 +420,7 @@ module BreakEscape
       game = game_for(scenario, state: { 'inventory' => [badge] })
       quote = ask(game, 'door', 'office')
       assert_equal 0, quote['cost']
-      assert_equal "Looked up this reader. The badge you're carrying opens it. Nothing spent.", quote['line']
+      assert_equal "Looked up this reader: the badge you're carrying opens it.", quote['line']
     end
 
     test "a DESFire badge's copy is offered only where the reader takes a UID-only copy" do
@@ -431,8 +430,8 @@ module BreakEscape
       colm['rfidCard']['rfid_protocol'] = 'MIFARE_DESFire'
       assert_nothing(game_for(data, state: cloner), 'door', 'office')
       data['rooms']['office']['acceptsUIDOnly'] = true
-      assert_equal "Badge reader. Your cloner can copy Colm Byrne's badge, and their phone's on the WiFi in the Canteen.",
-                   line(game_for(data, state: cloner), 'door', 'office')
+      assert_equal 'Looked up this reader: your cloner can copy a badge it accepts. Colm Byrne carries one: ' \
+                   "their phone is on the Canteen's WiFi list.", line(game_for(data, state: cloner), 'door', 'office')
       colm['cloneable'] = false
       assert_nothing(game_for(data, state: cloner), 'door', 'office')
     end
@@ -441,8 +440,8 @@ module BreakEscape
       data = scenario(roles: false)
       data['rooms']['canteen']['npcs'].find { |n| n['id'] == 'colm' }.delete('rfidCard')
       cloner = { 'inventory' => [{ 'id' => 'my_cloner', 'type' => 'rfid_cloner', 'name' => 'Cloner' }] }
-      assert_equal "Badge reader. A badge this reader accepts opens it. Colm Byrne carries one, and their phone's on the " \
-                   'WiFi in the Canteen.', line(game_for(data, state: cloner), 'door', 'office')
+      assert_equal 'Looked up this reader: it needs a badge it accepts. Colm Byrne carries one: their phone is on the ' \
+                   "Canteen's WiFi list.", line(game_for(data, state: cloner), 'door', 'office')
     end
 
     test 'a revoked badge counts for no badge route: not copied, not given, not kept' do
@@ -460,12 +459,19 @@ module BreakEscape
 
     # ------------------------------------------------------------------ keypads
 
-    test 'a keypad with no lockout points at the kind of thing, never which one or where' do
+    test 'a keypad with no limit says so, and points at the kind of thing, never which one or where' do
       game = game_for(scenario)
       assert_equal 100, ask(game, 'object', 'safe')['cost']
       text = line(game, 'object', 'safe')
-      assert_equal 'Four-digit pad, no lockout. People write these down: check notes and letters.', text
+      assert_equal 'Looked up this pad: four digits, and it never locks you out. The code is on a note somewhere: ' \
+                   'check the ones you find.', text
       assert_no_secret(text)
+    end
+
+    test 'two kinds of source are named, neither by name or room' do
+      data = scenario
+      data['rooms']['lobby']['objects'].find { |o| o['id'] == 'safe' }['codeFoundIn'] = %w[letter diary]
+      assert_includes line(game_for(data), 'object', 'safe'), 'The code is on a book or a note somewhere'
     end
 
     test 'a keypad whose written copy the player holds: go back over your notes, still charged' do
@@ -476,44 +482,64 @@ module BreakEscape
       assert_equal({ 'success' => true, 'cost' => 100, 'bought' => false }, quote)
       body = ask(game, 'object', 'safe', buy: true)
       assert_equal true, body['charged']
-      assert_equal "Four-digit pad, no lockout. You've already picked up something with this on it. Go back over your notes.",
-                   body['line']
+      assert_equal "Looked up this pad: four digits, and it never locks you out. You've already picked up something with " \
+                   'it on: go back over your notes.', body['line']
       assert_no_secret(body['line'])
     end
 
-    test 'a pad that limits tries never says no lockout' do
+    test "a pad that limits tries gives the pad's own count, and a pin cracker lifts it" do
       game = game_for(scenario)
       text = line(game, 'object', 'strict_safe')
-      assert_equal 'Four-digit pad. People write these down: check notes and letters.', text
-      refute_includes text, 'lockout'
+      assert text.start_with?('Looked up this pad: four digits, and five tries each time you open it. '), text
+      refute_includes text, 'locks'
+      cracker = { 'id' => 'my_cracker', 'type' => 'pin-cracker', 'name' => 'Cracker' }
+      held = game_for(scenario, state: { 'inventory' => [cracker] })
+      assert_includes line(held, 'object', 'strict_safe'), 'and it never locks you out.'
     end
 
-    test 'a pad or password with no known source is paid like any other, and only says Mythos cannot tell' do
+    test 'a password prompt says three tries, or that it pauses, and nothing where the settings are unclear' do
+      data = scenario
+      terminal = data['rooms']['lobby']['objects'].find { |o| o['id'] == 'terminal' }
+      terminal.delete('maxAttempts')
+      assert line(game_for(data), 'object', 'terminal').start_with?('Looked up this prompt: three tries each time you open it. ')
+      terminal['lockoutSeconds'] = 30
+      assert line(game_for(data), 'object', 'terminal').start_with?('Looked up this prompt: it pauses after three wrong tries. ')
+      terminal['maxAttempts'] = '3'
+      assert line(game_for(data), 'object', 'terminal').start_with?('Looked up this prompt: a password prompt. ')
+      data['unlimitedTries'] = true
+      terminal.delete('maxAttempts')
+      terminal.delete('lockoutSeconds')
+      assert line(game_for(data), 'object', 'terminal').start_with?('Looked up this prompt: it never locks you out. ')
+    end
+
+    test 'a pad or password with no known source is free, and only says Mythos cannot tell' do
       data = scenario
       data['rooms']['lobby']['objects'] << { 'id' => 'bare_terminal', 'type' => 'safe', 'name' => 'Bare terminal', 'locked' => true,
                                              'lockType' => 'password', 'requires' => 'hunter2' }
       game = game_for(data)
-      quote = ask(game, 'object', 'blank_safe')
-      assert_equal({ 'success' => true, 'cost' => 100, 'bought' => false }, quote)
-      body = ask(game, 'object', 'blank_safe', buy: true)
-      assert_equal true, body['charged']
-      assert_equal "Four-digit pad. I can't tell where the code is kept.", body['line']
-      assert_equal 100, ask(game, 'object', 'bare_terminal')['cost']
-      assert_equal "Password prompt. I can't tell where the password is kept.", line(game, 'object', 'bare_terminal')
-      refute_includes body['line'], 'written'
+      expected = 'Looked up this pad: four digits, and five tries each time you open it. ' \
+                 "I can't tell where the code is kept."
+      assert_equal({ 'success' => true, 'cost' => 0, 'bought' => false, 'line' => expected },
+                   ask(game, 'object', 'blank_safe'))
+      assert_equal({ 'success' => true, 'line' => expected, 'charged' => false },
+                   ask(game, 'object', 'blank_safe', buy: true))
+      assert_equal "Looked up this prompt: three tries each time you open it. I can't tell where the password is kept.",
+                   line(game, 'object', 'bare_terminal')
+      assert_nil stored(game)['mythosHints']
     end
 
-    test 'a pad that pauses after wrong tries never says no lockout, even with unlimited tries' do
+    test 'a PIN pad with a lockout setting it does not use says nothing about tries' do
       game = game_for(scenario)
       text = line(game, 'object', 'paused_safe')
-      assert_equal 'Four-digit pad. People write these down: check notes and letters.', text
+      assert_equal 'Looked up this pad: four digits. The code is on a note somewhere: check the ones you find.', text
     end
 
     test 'a password prompt names the kind of thing, never the password or which one' do
       game = game_for(scenario)
       assert_equal 100, ask(game, 'object', 'terminal')['cost']
       text = line(game, 'object', 'terminal')
-      assert_equal 'Password prompt, no lockout. People write these down: check books and diaries.', text
+      assert_equal 'Looked up this prompt: it never locks you out. The password is on a book somewhere: ' \
+                   'check the ones you find.', text
       assert_no_secret(text)
     end
 
@@ -523,11 +549,11 @@ module BreakEscape
       badge_giver = { 'giver' => 'maggie', 'item' => 'keycard', 'how' => 'ask', 'opens' => ['colm_card'] }
       cloner = { 'inventory' => [{ 'id' => 'my_cloner', 'type' => 'rfid_cloner', 'name' => 'Cloner' }], 'playerRole' => 'thief' }
       thief = game_for(scenario(givers: [badge_giver]), state: cloner)
-      assert_equal "Badge reader. Your cloner can copy Colm Byrne's badge, and their phone's on the WiFi in the Canteen. " \
-                   "There's more than one way in.", line(thief, 'door', 'office')
+      assert_equal 'Looked up this reader: your cloner can copy a badge it accepts. Colm Byrne carries one: ' \
+                   "their phone is on the Canteen's WiFi list.", line(thief, 'door', 'office')
       scholar = game_for(scenario(givers: [badge_giver]))
-      assert_equal "Badge reader. A badge this reader accepts opens it. Maggie Lund lends one if asked, and their phone's on the " \
-                   'WiFi in the Canteen.', line(scholar, 'door', 'office')
+      assert_equal 'Looked up this reader: it needs a badge it accepts. Maggie Lund lends one if asked: their phone is ' \
+                   "on the Canteen's WiFi list.", line(scholar, 'door', 'office')
     end
 
     # ------------------------------------------------------------------ hidden, absent, silenced
