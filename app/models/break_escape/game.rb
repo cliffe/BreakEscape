@@ -5468,7 +5468,9 @@ module BreakEscape
       Rails.logger.info "[BreakEscape] login claim at #{pc['id']} for #{owner['id']}; client globals: #{globals.inspect}"
       ended = start_login_session!(pc['id'], owner, 'claim')
       save!
-      { status: :ok, body: with_ended_pc_ids({ success: true }.merge(login_session_answer(owner, 'claim')), ended) }
+      # H7b L1: a claim names no PC to the answer builder, so the look fields are added here
+      answer = login_session_answer(owner, 'claim').merge(ops_local_session_fields(pc['id']))
+      { status: :ok, body: with_ended_pc_ids({ success: true }.merge(answer), ended) }
     end
 
     # Slice 9.2 sub-slice L (6.6): whether loginLockouts holds this NPC's normalised username at
@@ -5552,7 +5554,8 @@ module BreakEscape
 
       ended = start_login_session!(pc['id'], guest, 'claim')
       save!
-      { status: :ok, body: with_ended_pc_ids({ success: true }.merge(login_session_answer(guest, 'claim')), ended) }
+      answer = login_session_answer(guest, 'claim').merge(ops_local_session_fields(pc['id']))
+      { status: :ok, body: with_ended_pc_ids({ success: true }.merge(answer), ended) }
     end
 
     # POST /logout: no checks (section 6). The PC is named as /login names it (id or
@@ -6512,7 +6515,17 @@ module BreakEscape
     #
     # Keyring K4: a `from` session adds remote: true, fromPcId, the host and the source's label
     # (fromHost, for the "Remote sign-in from ..." header), and no footholdId.
+    #
+    # H7b L1 (CONTRACT_LOOK.md 2): an answer for a named PC gains what looking round it reads (`look`,
+    # `looked`, `localFindings`), each only when it has something, so a PC with no local service and
+    # no look answers as before.
     def login_session_answer(npc, via, pc_id: nil, foothold: nil, relay: false, credential: nil, from: nil)
+      answer = login_session_answer_fields(npc, via, pc_id: pc_id, foothold: foothold, relay: relay,
+                                                     credential: credential, from: from)
+      pc_id.present? ? answer.merge(ops_local_session_fields(pc_id)) : answer
+    end
+
+    def login_session_answer_fields(npc, via, pc_id: nil, foothold: nil, relay: false, credential: nil, from: nil)
       answer = {
         'npcId' => npc['id'],
         'username' => npc['creds']['username'],
