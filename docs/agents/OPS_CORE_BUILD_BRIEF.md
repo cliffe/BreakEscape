@@ -33,7 +33,7 @@ at game-design level. Products are invented. Do not open SecGen or the exploit-d
   `db:create`, `db:schema:load`, `db:migrate`, `db:reset`, `db:drop`, `db:setup` or `db:seed`.
   If a step seems to need a migration, stop and report.
 - **Tests.** Rails tests share one test database: run them under the shared lock,
-  `flock /home/deploy/BreakEscape/tmp/tests.lock bin/rails test <files>`, from the build worktree's root. Do not set
+  `TESTS_LOCK=none bin/rails test <files>` (no flock: each run gets its own database), from the build worktree's root. Do not set
   `BUNDLE_PATH` (the gems are system gems). The lock is shared with other sessions' trains, so
   a run can queue for many minutes: that is normal, wait for it. After any edit to an engine
   file, also run `bin/ops-golden-compare` with NO outer `flock` (it takes the lock itself; wrapping it deadlocks the queue for every session) to prove old scenarios answer as
