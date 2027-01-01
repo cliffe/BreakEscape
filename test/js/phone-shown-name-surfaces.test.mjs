@@ -15,6 +15,18 @@ globalThis.AudioContext = window.AudioContext = function AudioContext() { return
 globalThis.Audio = window.Audio = function Audio() { return inert(); };
 globalThis.requestAnimationFrame = window.requestAnimationFrame = (f) => setTimeout(f, 0);
 const imp = (rel) => import(pathToFileURL(join(jsRoot, rel)).href);
+// Every import stays above the first test(): node:test runs the tests already registered while a later
+// top-level await is still loading, with their fake clock and framework in place. A slow load (a busy machine)
+// then overlaps a test. person-chat registers with window.MinigameFramework on import, so it must load while
+// there is none, which is the case here.
+const { default: PhoneChatUI } = await imp('minigames/phone-chat/phone-chat-ui.js');
+const { default: PhoneChatHistory } = await imp('minigames/phone-chat/phone-chat-history.js');
+const { PhoneChatMinigame } = await imp('minigames/phone-chat/phone-chat-minigame.js');
+const { default: NPCBarkSystem } = await imp('systems/npc-barks.js');
+const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-minigame.js');
+const { callLaunch } = await imp('minigames/pretext-prep/pretext-card.js');
+const { processGameActionTags } = await imp('minigames/helpers/chat-helpers.js');
+const { getInfluenceMessage } = await imp('minigames/helpers/influence-message.js');
 
 const REAL = 'Victor Hale';
 const SHOWN = 'Unknown number';
@@ -256,16 +268,6 @@ test('the voicemail toast: shown name and refresh; withheld names nobody', async
 
 // ---- 2. the phone screens, barks, notes and the text export ------------------------------------------------
 
-const { default: PhoneChatUI } = await imp('minigames/phone-chat/phone-chat-ui.js');
-const { default: PhoneChatHistory } = await imp('minigames/phone-chat/phone-chat-history.js');
-const { PhoneChatMinigame } = await imp('minigames/phone-chat/phone-chat-minigame.js');
-const { default: NPCBarkSystem } = await imp('systems/npc-barks.js');
-// person-chat registers itself with the framework on import; a test's stub framework cannot take it
-const framework = window.MinigameFramework;
-window.MinigameFramework = undefined;
-const { PersonChatMinigame } = await imp('minigames/person-chat/person-chat-minigame.js');
-window.MinigameFramework = framework;
-const { callLaunch } = await imp('minigames/pretext-prep/pretext-card.js');
 const omar = { id: 'omar', displayName: 'Omar Said' };
 
 /** A world with a second contact and a line in each thread. */
@@ -859,8 +861,6 @@ test('a timed video call from a phone contact is titled with the shown name', as
 
 // ---- influence tags ---------------------------------------------------------------------------------------------
 
-const { processGameActionTags } = await imp('minigames/helpers/chat-helpers.js');
-const { getInfluenceMessage } = await imp('minigames/helpers/influence-message.js');
 
 test('influence popups and toasts name the hidden contact by the shown name, then the real one', async () => {
     const raf = globalThis.requestAnimationFrame;

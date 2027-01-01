@@ -8678,6 +8678,15 @@
     "priya"
    ]
   },
+  "test_phish_two_pages": {
+   "fightDifficulty": "story",
+   "hostile": {},
+   "defaultNpcs": [
+    "ava",
+    "ben",
+    "cara"
+   ]
+  },
   "test_phone_call_notes": {
    "fightDifficulty": "story",
    "hostile": {},

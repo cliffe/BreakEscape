@@ -1,0 +1,13 @@
+{
+  "key": "f8034b8535210a3cfeb0f4787b1c1fed",
+  "npc": "v_samira",
+  "text": "That's never it in your bag already, love?",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:21:36Z"
+}

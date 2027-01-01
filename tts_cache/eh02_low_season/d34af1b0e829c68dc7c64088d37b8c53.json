@@ -1,0 +1,13 @@
+{
+  "key": "d34af1b0e829c68dc7c64088d37b8c53",
+  "npc": "v_lorna",
+  "text": "The diving helmet; well done.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:44:04Z"
+}

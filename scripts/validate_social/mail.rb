@@ -1153,12 +1153,14 @@ module ValidateSocial
       issues = []
       acct_ids = account_ids(ctx)
       each_object(ctx.json) do |obj, path|
-        next unless obj['type'] == 'mail_terminal'
+        # A laptop's mail app (laptopApp kind mail) opens the same client and reads the same keys
+        mail_app = obj['laptopApp'].is_a?(Hash) && obj['laptopApp']['kind'] == 'mail'
+        next unless obj['type'] == 'mail_terminal' || mail_app
 
         md = obj['minigameData'].is_a?(Hash) ? obj['minigameData'] : {}
         ids = md['accountIds']
         if !ids.is_a?(Array) || ids.empty?
-          issues << err("#{path} (mail_terminal) has no minigameData.accountIds; the device would offer no account")
+          issues << err("#{path} (#{mail_app ? 'laptop mail app' : 'mail_terminal'}) has no minigameData.accountIds; the device would offer no account")
           next
         end
         ids.each do |a|

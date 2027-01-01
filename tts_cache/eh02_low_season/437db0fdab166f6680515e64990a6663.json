@@ -1,0 +1,13 @@
+{
+  "key": "437db0fdab166f6680515e64990a6663",
+  "npc": "v_samira",
+  "text": "I've wanted that old brass diving helmet since the day we booked, love.",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:50:29Z"
+}

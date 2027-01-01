@@ -223,6 +223,18 @@ export const APP_KINDS = {
             return true;
         }
     },
+    // The mail program on a carried laptop: the same client a mail_terminal opens, with the
+    // app item's own minigameData (accountIds, defaultAccount, maxSends) as the device's.
+    mail: {
+        icon: '/break_escape/assets/icons/mail-inbox.png',
+        returns: 'minigame',
+        empty: () => null,
+        start: (app, ctx, w) => {
+            if (typeof w.startMailClientMinigame !== 'function') return false;
+            w.startMailClientMinigame(asSprite(app));
+            return true;
+        }
+    },
     'blank-card': {
         returns: 'minigame',
         icon: '/break_escape/assets/icons/card-copier.png',
