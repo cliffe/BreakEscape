@@ -181,7 +181,7 @@ v_favour_rows = lambda do |g|
   end
   hints = cases.map do |when_, message|
     { 'eventPattern' => "global_variable_changed:pq_v_#{g}_ready", 'onceOnly' => true,
-      'condition' => "value === true && globalVars.v_sq_#{g}_hinted !== true && globalVars.pq_v_#{g}_lost !== true && #{when_}",
+      'condition' => "value === true && globalVars.v_sq_#{g}_hinted !== true && globalVars.v_sq_#{g}_lost !== true && #{when_}",
       'setGlobal' => { "v_sq_#{g}_hinted" => true },
       'actions' => [{ 'type' => 'hint', 'title' => "#{v_ko_names[g]}'s favour", 'message' => message }] }
   end
@@ -527,8 +527,8 @@ v_reveal = {
     "lore_f_deep_ones": false,
 <% %w[samira rhys grace colin lorna].each do |g| %>    "v_<%= g %>_saw_ko": false,
 <% end %>
-<%# Favours: asked, yes or no to the doing, doing done, put right later, undone-doing hint shown. %>
-<% %w[samira rhys grace colin lorna].each do |g| %><% %w[asked yes no done fixed hinted].each do |s| %>    "v_sq_<%= g %>_<%= s %>": false,
+<%# Favours: asked, yes or no to the doing, doing done, put right later, undone-doing hint shown, favour lost in a fight (the Handler copies it). %>
+<% %w[samira rhys grace colin lorna].each do |g| %><% %w[asked yes no done fixed hinted lost].each do |s| %>    "v_sq_<%= g %>_<%= s %>": false,
 <% end %><% end %>
     "v_sq_lorna_call": "",
     "v_sq_rhys_open": false,
@@ -1343,7 +1343,9 @@ v_objs = {
                 # Colin's favour: once Zadok is sent home his book lies on the stool. It holds his three stories, so
                 # reading it counts as hearing them (every role). Once he is back on the stool, the book is with him.
                 'text' => '',
-                'textVariants' => [{ 'condition' => 'globalVars.v_sq_colin_done === true && (globalVars.v_sq_colin_fixed !== true || globalVars.doom_threshold_squall === true || globalVars.pq_last_bell === true)',
+                # One variant per way (conditions only join with &&): never fetched back, or gone again at the squall or the last bell.
+                'textVariants' => ['globalVars.v_sq_colin_fixed !== true', 'globalVars.doom_threshold_squall === true', 'globalVars.pq_last_bell === true'].map { |gone|
+                                   { 'condition' => "globalVars.v_sq_colin_done === true && #{gone}",
                                      'value' => "A fisherman's tide book, the covers soft with damp. The last pages are in Zadok's hand.\n\n" \
                                                 "He writes: All my life. When my grandad was young the fish ran out, and the boats came back empty for years. " \
                                                 "A captain called Marsh rowed out to the reef and came back with a deal. " \
@@ -1353,7 +1355,7 @@ v_objs = {
                                                 "Everyone knew. Everyone ate the fish.\n\n" \
                                                 "He writes: The Esoteric Order of Sunken Stars. That's the families that signed, and anyone who's joined them since. " \
                                                 "There aren't enough locals left to pay. So they bring strangers in and give them the water. " \
-                                                "At the Homecoming they sing them down to the reef, to Father Dagon and the Mother." }],
+                                                "At the Homecoming they sing them down to the reef, to Father Dagon and the Mother." } },
                 'onRead' => { 'setVariable' => { 'lore_z_1' => true, 'lore_z_2' => true, 'lore_z_3' => true } } }, 8, 4.6)
   ],
   'laundry' => [
@@ -1533,7 +1535,9 @@ end
             { "eventPattern": "global_variable_changed:v_sq_colin_done", "condition": "value === true && globalVars.v_sq_colin_fixed !== true", "onceOnly": true,
               "sendTimedMessage": { "delay": 1500, "message": "Zadok's gone. Nobody's watching the slipway." } },
             { "eventPattern": "global_variable_changed:v_sq_colin_fixed", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 1500, "message": "Zadok's back indoors. Colin has the slipway." } }
+              "sendTimedMessage": { "delay": 1500, "message": "Zadok's back indoors. Colin has the slipway." } },
+            <%# A favour lost in a fight, copied for the guest's own ready hint (DL51: a suspect's record reads no pq_ loss). %>
+            <%= v_ko_names.keys.map { |g| { 'eventPattern' => "global_variable_changed:pq_v_#{g}_lost", 'condition' => 'value === true', 'onceOnly' => true, 'setGlobal' => { "v_sq_#{g}_lost" => true } }.to_json }.join(",\n            ") %>
           ] },
         <%# The opening (OB2): the Handler in person, hidden, only to host the chat that opens by itself at the start. %>
         <%# Never shown, so nobody can talk to, punch or dust them; not a suspect or staff. Same art and voice as v_handler. %>

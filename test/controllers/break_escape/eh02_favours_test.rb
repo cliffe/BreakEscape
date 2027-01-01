@@ -167,6 +167,18 @@ module BreakEscape
       assert_equal 1, held('kit_rogue_ap')
     end
 
+    # F8: the gated box drops where Samira falls, and the Hacker's own is then in a plant, not in the bag
+    test 'a Hacker whose box is tucked away gets no second one from Samira knocked out' do
+      build('technician')
+      stand_in('lobby')
+      assert_equal true, @game.hide_device!('kit_rogue_ap', SPOT)[:ok]
+      box = gift('v_samira', 'kit_rogue_ap')
+      assert_not take('v_samira', box), 'before the hand-in the drop stays gated'
+      favour('v_samira')
+      take('v_samira', box)
+      assert_equal 0, held('kit_rogue_ap'), "second box: #{response.body}"
+    end
+
     test 'another role is refused the box before the hand-in, gets it after, and can use it' do
       proof = catch_proof
       assert proof, 'the mission has a catch that names the box'
@@ -234,14 +246,19 @@ module BreakEscape
         assert @data['globalVariables'].key?("v_sq_#{who}_no"), "#{id}: the no global is declared"
         assert @data['globalVariables'].key?("pq_v_#{who}_lost"), "#{id}: the lost global is declared"
         ready = values_of('eventPattern', @data).count("global_variable_changed:pq_v_#{who}_ready")
-        guarded = values_of('condition', @data).grep(/pq_v_#{who}_lost !== true/).size
+        guarded = values_of('condition', @data).grep(/v_sq_#{who}_lost !== true/).size
         assert_operator ready, :>, 0, id
         assert_equal ready, guarded, "#{id}: no ready hint after a lost fight"
+        # DL51: the guest's own rows read a copy of the loss, set by the Handler
+        assert_includes values_of('eventPattern', @data), "global_variable_changed:pq_v_#{who}_lost", id
+        assert_includes values_of('setGlobal', @data), { "v_sq_#{who}_lost" => true }, id
 
         ink = File.read(PATH.dirname.join("ink/v_#{who}.ink"))
-        assert_equal 2, ink.scan("#unlock_task:#{id}").size, "#{id}: opens on the yes and on a no taken back"
-        gift_lines = ink.lines.grep(/#give_item:.*#complete_task:#{id}\b/)
-        assert_equal who == 'rhys' ? 1 : 2, gift_lines.size, "#{id}: ticked on each gift line"
+        ticked = ink.lines.grep(/#complete_task:#{id}\b/)
+        assert_not_empty ticked, "#{id}: ticked somewhere"
+        # A hand-in can come without the task ever opened (asked, said no, brought it anyway), so each tick opens it first
+        ticked.each { |line| assert_match(/#unlock_task:#{id}\b.*#complete_task:#{id}\b/, line, id) }
+        assert_equal 2 + ticked.size, ink.scan(/#unlock_task:#{id}\b/).size, "#{id}: also opens on the yes and on a no taken back"
       end
     end
 
