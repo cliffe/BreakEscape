@@ -1405,11 +1405,12 @@ export class NetworkViewMinigame extends MinigameScene {
             this._onMailRead = () => this.redraw();
             // Through the scene's own list, so closing it removes the listener
             this.addEventListener(window, 'mythos-mail-read', this._onMailRead);
+            this.addEventListener(window, 'mythos-mail-known', this._onMailRead);
             this.redraw();
         }).catch((e) => console.warn('[network-view] the mail reader did not load', e));
     }
 
-    /** Unread mail on a machine the player holds, from the page; 0 while any Mythos run is on. No request. */
+    /** Unread mail on a machine the player holds, as far as the page knows; 0 while any Mythos run is on. */
     mailWaitingOn(rowId) {
         const m = this.mailbox;
         const row = m ? this.allRows().find(r => r.id === rowId) : null;

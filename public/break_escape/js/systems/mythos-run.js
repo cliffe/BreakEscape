@@ -432,7 +432,8 @@ export async function mythosPersonOpen(run) {
 // ---- Mythos reads mail on a held machine or an opened account (systems/mythos-mailbox.js, loaded on demand) ----
 //
 //   mythosMailWaiting(hostId, { held })  unread mail on a machine the player holds (`held`: by hand; else a held
-//                                  link's fetched view shows a session on it), 0 otherwise. No request.
+//                                  link's fetched view shows a session on it), 0 otherwise. For a PC
+//                                  the page knows nothing about, a free quote is asked in the background
 //   mythosMailUnloaded(hostId)     true when only the server knows what is unread there. No request.
 //   mythosMailDevice(hostId)       true when the machine has a mail device giving a usable account. No request.
 //   mythosOfferMail(source, name)  mythos-mailbox.js offerMail: 'none' | 'empty' | 'no' | 'started' | 'busy'

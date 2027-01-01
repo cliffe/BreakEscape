@@ -310,7 +310,7 @@ module BreakEscape
     end
 
     # --------------------------------------------------------------- who may read what
-    test 'people side: a found account on a terminal or a held laptop app, naming whose mail it was' do
+    test 'people side: an opened found account, naming whose mail it was' do
       g = game
       assert_equal({ 'count' => 2, 'cost' => 200, 'messages' => %w[m_cal_clue m_cal_plain] },
                    answer(g, account: 'cal_found'))
@@ -322,18 +322,28 @@ module BreakEscape
                    label(answer(g, 'm_fay', account: 'fay_found'), MAIL2)
     end
 
-    test 'people side: a laptop handed over by an NPC who stands in a room counts like a start item' do
+    test 'people side: the opened account is enough, with its mail program out of reach or nowhere at all' do
+      g = game
+      assert_equal %w[m_dee], answer(g, account: 'dee_found')['messages'], 'terminal in a room not reached'
+      assert_equal %w[m_eve], answer(g, account: 'eve_found')['messages'], 'terminal in a shut safe'
+      g.player_state['inventory'] = [] # creation seeds the start items, so the laptop is taken away afterwards
+      g.save!
+      assert_equal %w[m_fay], answer(g, account: 'fay_found')['messages'], 'laptop not held'
       data = S.scenario
-      held = data.delete('startItemsInInventory')
-      data['rooms']['lobby']['npcs'] = Array(data['rooms']['lobby']['npcs']) + [{ 'id' => 'giver', 'itemsHeld' => held }]
-      with_it = game(scenario: data)
-      with_it.player_state['inventory'] = held.deep_dup
-      with_it.save!
-      assert_equal %w[m_fay], answer(with_it, account: 'fay_found')['messages']
-      without = game(scenario: data)
-      without.player_state['inventory'] = []
-      without.save!
-      assert_equal REFUSAL, read(without, account: 'fay_found').body
+      data['rooms']['office']['objects'].reject! { |o| o['id'] == 'far_mail' }
+      bare = game(scenario: data)
+      assert_equal %w[m_dee], answer(bare, account: 'dee_found')['messages'], 'listed on no device'
+      assert_equal true, answer(bare, 'm_dee', account: 'dee_found')['charged']
+      shut = game(state: { 'globalVariables' => { 'acct_dee' => false, 'acct_eve' => false } })
+      %w[dee_found eve_found].each { |id| assert_equal REFUSAL, read(shut, account: id).body, "#{id} not opened" }
+    end
+
+    test 'a clue in an opened account is noted though no room with its mail program was ever entered' do
+      data = S.scenario
+      data['social']['mailClient']['seededMessages'] << S.message('m_dee_clue', 'dee', [MAIL1])
+      g = game(scenario: data)
+      MythosClues.rng = C::RIGHT
+      assert_includes label(answer(g, 'm_dee_clue', account: 'dee_found'), MAIL1), 'had motive 9'
     end
 
     test 'machines side: a sign-in PC with mythosReads reads that mailbox, only while its account is usable' do
@@ -361,12 +371,6 @@ module BreakEscape
       add.call('unknown account', game, account: 'nobody')
       add.call('given account', game, account: 'bea_work')
       add.call('account not yet found', game(state: { 'globalVariables' => { 'acct_cal' => false } }), account: 'cal_found')
-      add.call('terminal in an unreached room', game, account: 'dee_found')
-      add.call('terminal in a shut box', game, account: 'eve_found')
-      empty_handed = game # creation seeds the start items, so the laptop is taken away afterwards
-      empty_handed.player_state['inventory'] = []
-      empty_handed.save!
-      add.call('laptop app, laptop not held', empty_handed, account: 'fay_found')
       add.call('unknown message', game, message: 'm_none')
       add.call('message of another mailbox', game, message: 'm_cal_clue')
       since = game
@@ -377,11 +381,6 @@ module BreakEscape
       answer(elsewhere, 'm_bea_clue')
       add.call('read by Mythos, asked of another source', elsewhere, message: 'm_bea_clue', account: 'cal_found')
       answers.each { |why, body| assert_equal REFUSAL, body, why }
-    end
-
-    test 'an opened safe makes its terminal reachable' do
-      g = game(state: { 'unlockedObjects' => %w[drawer mail_safe] })
-      assert_equal %w[m_eve], answer(g, account: 'eve_found')['messages']
     end
 
     test 'roles: a machines-only role reads hosts only and a people-only role accounts only' do
@@ -478,6 +477,33 @@ module BreakEscape
       get scenario_game_url(g)
       assert_not_includes response.body, 'mythosReads'
       assert_equal 4, answer(g, host: S::BOX_PC)['count'], 'the server still reads it'
+    end
+
+    test 'the page gets a sign-in PC without its mailbox, and the quote tells it only with a live session' do
+      pc_on_page = lambda do |g|
+        get room_game_url(g, room_id: 'lobby')
+        assert_response :ok
+        found = nil
+        walk = lambda do |node|
+          case node
+          when Hash
+            found = node if node['id'] == HOST && node['type'] == 'pc'
+            node.each_value { |v| walk.call(v) }
+          when Array then node.each { |v| walk.call(v) }
+          end
+        end
+        walk.call(response.parsed_body)
+        found
+      end
+      [game, game(state: { 'sessions' => {} })].each do |g|
+        sent = pc_on_page.call(g)
+        assert_not_nil sent
+        assert_not sent.key?('contents'), 'the contents stay on the server, session or not'
+        assert_not sent.key?('mythosReads')
+        assert_equal true, sent['hasContents']
+      end
+      assert_equal %w[cost count messages], answer(game).keys.sort
+      assert_equal REFUSAL, read(game(state: { 'sessions' => {} })).body
     end
 
     test 'two accounts on one PC: each message names the owner of the mailbox it sits in' do

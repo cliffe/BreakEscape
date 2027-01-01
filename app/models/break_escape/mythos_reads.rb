@@ -9,8 +9,8 @@ module BreakEscape
   # FoundMail are only read. Only where MythosClues#mythos_people_enabled? (the controller answers 404 elsewhere).
   #
   # Reach: a host needs a live session on it now (session_access), and its mail devices' accountIds (or the sign-in
-  # object's `mythosReads` mailbox) give the mailboxes. An account needs to be kind "found" with its unlockedBy true
-  # and listed on a mail device the player can reach now. Either way each account must be usable as the page shows it.
+  # object's `mythosReads` mailbox) give the mailboxes. An account needs to be kind "found" with its unlockedBy true;
+  # nothing else need be in reach. Either way each account must be usable as the page shows it.
   # Roles: host is the machines side, account the people side (playerRoles[].assistantUses; none listed: both).
   #
   # player_state['mythosReads'] = { 'read' => { message id => [cell ids noted] } } is written only here and is
@@ -156,13 +156,12 @@ module BreakEscape
       mythos_read_source(picked)
     end
 
-    # People side: a found account the game has opened, listed on a mail device the player can reach now.
+    # People side: a found account the game has opened. No mail program need be in reach: the account is enough.
     def mythos_read_account(account)
       return nil unless mythos_read_side?('people')
 
       acct = mythos_read_usable_accounts.find { |a| a['id'] == account }
       return nil unless acct && acct['kind'] == 'found'
-      return nil unless mythos_read_reached_devices.any? { |d| Array(d.dig('minigameData', 'accountIds')).include?(account) }
 
       mythos_read_source([acct])
     end
@@ -235,56 +234,6 @@ module BreakEscape
       end
       walk.call(objects)
       out
-    end
-
-    # Mail devices the player can use now: a mail_terminal in a reached room, reachable and not in a shut box, and a
-    # laptop mail app on a laptop the player holds (unlocked, the app shown), as GET /osint_texts judges its apps.
-    def mythos_read_reached_devices
-      out = []
-      BreakEscape::DeductionRoutes.rooms(scenario_data).each do |room_id, room|
-        next unless room_earned?(room_id)
-
-        BreakEscape::DeductionRoutes.each_room_object(room) do |obj|
-          next unless obj['type'] == 'mail_terminal' && obj['id'].is_a?(String)
-          next if route_container_closed?(obj) || !route_item_reachable?(obj['id'])
-
-          out << obj
-        end
-      end
-      Array(player_state['inventory']).each do |item|
-        next unless item.is_a?(Hash) && item['laptopDesktop'] == true
-
-        laptop = mythos_read_scenario_laptop(item['id'])
-        next unless laptop && topic_post_laptop_held?(laptop)
-
-        Array(laptop['contents']).each do |app|
-          next unless app.is_a?(Hash) && app.dig('laptopApp', 'kind') == 'mail'
-
-          out << app if path_unlocked?([laptop, app]) && topic_post_app_shown?(app)
-        end
-      end
-      out
-    end
-
-    # The scenario's own copy of a laptop (never the inventory's, which the page writes).
-    def mythos_read_scenario_laptop(id)
-      return nil unless id.is_a?(String)
-
-      laptops = []
-      visit = lambda do |obj|
-        next unless obj.is_a?(Hash)
-
-        laptops << obj if obj['laptopDesktop'] == true && obj['id'] == id
-        Array(obj['contents']).each { |c| visit.call(c) }
-      end
-      Array(scenario_data['startItemsInInventory']).each { |i| visit.call(i) }
-      holders = Array(scenario_data['npcs'])
-      BreakEscape::DeductionRoutes.rooms(scenario_data).each_value do |room|
-        Array(room['objects']).each { |o| visit.call(o) }
-        holders += Array(room['npcs'])
-      end
-      holders.each { |npc| Array(npc.is_a?(Hash) ? npc['itemsHeld'] : nil).each { |i| visit.call(i) } }
-      laptops.first
     end
   end
 end

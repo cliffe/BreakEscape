@@ -511,6 +511,8 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             takeDown();
             armed = false;   // one cast, then back to the hand
             changed();
+            // One Mythos run at a time, said first: another run is why, whoever this is
+            if (api.mythosBusyNow?.()) return;
             // Every refusal before the question is free, and none says how they would take an email
             if (!reach?.ok) {
                 // Their email already worked: an account the player opened may have unread mail to offer
@@ -520,7 +522,6 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
                 sayText(reach?.text, { whole: reach?.reason === 'no_tokens' });
                 return;
             }
-            if (api.mythosBusyNow?.()) return;
             if (api.mythosPersonAsk && !(await api.mythosPersonAsk(reach))) return;
             if (interrupted()) { dropped(); return; }
             try { await api.mythosPersonOpen?.(reach.run); } catch (e) { console.warn('[mythos] person run failed', e); }

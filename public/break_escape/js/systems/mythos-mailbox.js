@@ -9,9 +9,13 @@
  *   runMail(source, quote, name, { onDone }) reads one message at a time in a strip in a fixed box on the page
  *                                            (it blocks nothing); resolves to the run's state, or null when it
  *                                            could not start (people off, wrong side, another run on)
- *   mailWaiting(host)                       unread messages on that machine, from what the page holds (no request);
- *                                            at least 1, or what the last quote said, for a box not loaded yet
- *   mailUnloaded(host)                      true when a found account there has no mail on the page yet
+ *   mailWaiting(host)                       unread messages on that machine, from what the page holds;
+ *                                            at least 1, or what the last quote said, for a box not loaded yet.
+ *                                            A PC the page knows nothing about (the server leaves a sign-in PC's
+ *                                            contents out) is asked about in the background with the free quote:
+ *                                            0 until it answers, then 'mythos-mail-known' fires on window.
+ *                                            Ask only for a machine the player holds
+ *   mailUnloaded(host)                      true when only the server can say what is unread there
  *   mailLookedByMythos()                    the Set of message ids Mythos has read in this game
  *   mythosBusy()                            true while any Mythos run is on (this one, a machine run, a person run)
  *
@@ -29,11 +33,17 @@ export { closeFinishedMail };
 export const MAIL_COSTS = Object.freeze({ message: 100, maxMessages: 8 });
 /** The run's pace (tests set it to 0). lineMs: each line stays this long. The finished strip stays until the
  *  player presses its X or starts another Mythos run. The answer wait is PEOPLE_PACE.answerMs, as mythosClue's. */
-export const MAILBOX_PACE = { lineMs: 1000, noneMs: 300000 };
-/** host -> { ids, at }: the last quote's message ids, for a machine whose mail the page does not hold yet. */
+export const MAILBOX_PACE = { lineMs: 1000, noneMs: 300000, refusedMs: 60000, askMs: 10000, retryMs: 30000 };
+/**
+ * host -> { ids, at, sig, none }: the last quote's message ids, for a machine whose mail the page does not hold.
+ * `none`: the server refused (no mailbox there, or no session just now). `sig`: the accounts usable when it answered.
+ */
 const QUOTED = new Map();
-/** Ids whose answer was lost twice, and those a later quote showed the server had read all the same. */
-const LOST = new Set();
+/** Background quotes: the hosts being asked about, and host -> the earliest time to ask again. */
+const ASKING = new Set();
+const NEXT_ASK = new Map();
+/** Message ids whose answer was lost twice -> their source; and those a later quote showed the server had read. */
+const LOST = new Map();
 const TAKEN = new Set();
 /** Lines of the offer that mailQuestion does not word. {name} is the setting's name. */
 export const MAIL_LINES = Object.freeze({
@@ -48,6 +58,7 @@ const mailConfig = () => win()?.gameScenario?.social?.mailClient || {};
 const globalsNow = () => win()?.gameState?.globalVariables || {};
 const messagesWord = (n) => (n === 1 ? '1 message' : `${n} messages`);
 
+const sourceKey = (s) => (s.host ? `h:${s.host}` : `a:${s.account}`);
 /** { host } or { account }, exactly one, a short string; else null. */
 function sourceOf(src) {
     if (!isObj(src)) return null;
@@ -136,6 +147,9 @@ export async function quoteMail(src) {
     } catch (e) {
         return null;
     }
+    if (s.host && isObj(res) && res.read === false && unknownHost(s.host)) {
+        QUOTED.set(s.host, { ids: [], at: Date.now(), sig: accountsSig(), none: true });
+    }
     if (!isObj(res) || !Number.isInteger(res.count) || res.count < 0 || !Array.isArray(res.messages)) return null;
     const messages = res.messages.filter((m) => typeof m === 'string' && m).slice(0, MAIL_COSTS.maxMessages);
     const count = res.count;
@@ -144,8 +158,10 @@ export async function quoteMail(src) {
     const afford = Math.max(0, Math.min(messages.length, Math.floor(left / MAIL_COSTS.message)));
     // The whole list is here and a lost message is not on it: the server did read it. It stops counting as
     // waiting, but it isn't marked as read by Mythos, because its answer never reached the casebook
-    if (count <= messages.length) for (const id of LOST) if (!messages.includes(id)) { LOST.delete(id); TAKEN.add(id); }
-    if (s.host) QUOTED.set(s.host, { ids: messages, at: Date.now() });
+    if (count <= messages.length) {
+        for (const [id, from] of LOST) if (from === sourceKey(s) && !messages.includes(id)) { LOST.delete(id); TAKEN.add(id); }
+    }
+    if (s.host) QUOTED.set(s.host, { ids: messages, at: Date.now(), sig: accountsSig(), none: false });
     return { count, cost, messages, afford, ...s };
 }
 
@@ -167,9 +183,11 @@ export function mailQuestion(quote, name) {
 const allObjects = () => Object.values(win()?.rooms || {}).flatMap((r) => Object.values(r?.objects || {}))
     .map((o) => o?.scenarioData).filter(isObj);
 
+const objectOf = (host) => allObjects().find((o) => o.networkHost === host) || allObjects().find((o) => o.id === host);
+
 /** The mailboxes a machine's mail devices give now, as the server works them out. */
 function mailboxesOn(host) {
-    const d = allObjects().find((o) => o.networkHost === host) || allObjects().find((o) => o.id === host);
+    const d = objectOf(host);
     if (!d) return [];
     const config = mailConfig();
     const g = globalsNow();
@@ -187,6 +205,47 @@ function mailboxesOn(host) {
     return [...boxes];
 }
 
+// ── a PC whose mail devices the page does not hold: the free quote says ──
+
+/** The page finds no mailbox on it and can't rule one out: its room isn't loaded, or it is a sign-in PC (sent without contents). */
+function unknownHost(host) {
+    if (mailboxesOn(host).length) return false;
+    const d = objectOf(host);
+    return !d || d.lockType === 'login' || !Array.isArray(d.contents);
+}
+
+/** The accounts usable now: one opening may put mail on a PC that had none. */
+const accountsSig = () => resolveAccounts(mailConfig(), null, globalsNow()).map((a) => a.id).join('|');
+
+/** The quoted messages still unread: not read by Mythos since, nor by the player. */
+function quotedLeft(quoted) {
+    const looked = mailLookedByMythos();
+    const boxes = Object.values(win()?.mailState?.mailboxes || {});
+    const opened = (id) => boxes.some((b) => listOf(b?.messages).some((m) => m.id === id && m.read === true));
+    return quoted.ids.filter((id) => !looked.has(id) && !TAKEN.has(id) && !opened(id)).length;
+}
+
+/** The last answer for an unknown host while it still holds, or null. */
+function knownAnswer(host) {
+    const q = QUOTED.get(host);
+    if (!q || q.sig !== accountsSig() || Date.now() - q.at >= (q.none ? MAILBOX_PACE.refusedMs : MAILBOX_PACE.noneMs)) return null;
+    // Every quoted message done: there may be more than one quote holds
+    return q.ids.length && !quotedLeft(q) ? null : q;
+}
+
+/** Ask about an unknown host in the background: one request at a time each, spaced out, never during a run. */
+function askLater(host) {
+    if (RUNNING || ASKING.has(host) || Date.now() < (NEXT_ASK.get(host) || 0)) return;
+    ASKING.add(host);
+    NEXT_ASK.set(host, Date.now() + MAILBOX_PACE.askMs);
+    quoteMail({ host }).then(() => {
+        ASKING.delete(host);
+        if (!knownAnswer(host)) { NEXT_ASK.set(host, Date.now() + MAILBOX_PACE.retryMs); return; }
+        const w = win();
+        if (typeof w?.CustomEvent === 'function') w.dispatchEvent(new w.CustomEvent('mythos-mail-known', { detail: { host } }));
+    }).catch(() => { ASKING.delete(host); });
+}
+
 /**
  * The machine's mailboxes whose mail is not on the page: a found account with no seed yet. The same test as
  * the mail program's _loadFoundMail (it fetches them when it opens). An account still locked is not listed.
@@ -200,7 +259,9 @@ function notLoaded(boxes) {
 
 /** True when what this machine holds unread can only be learnt from the server. No request. */
 export function mailUnloaded(host) {
-    return sideOk({ host }) && notLoaded(new Set(mailboxesOn(host))).length > 0;
+    if (!sideOk({ host })) return false;
+    if (unknownHost(host)) return !knownAnswer(host);
+    return notLoaded(new Set(mailboxesOn(host))).length > 0;
 }
 
 function recordOf(box, id) {
@@ -208,14 +269,21 @@ function recordOf(box, id) {
     return Array.isArray(msgs) ? msgs.find((m) => m?.id === id) || null : null;
 }
 
-/** True when the machine has a mail device giving a usable account now (people on, machines side). No request. */
+/** True when the machine is known to have a mail device giving a usable account now (people on, machines side). No request. */
 export function mailDevice(host) {
-    return sideOk({ host }) && mailboxesOn(host).length > 0;
+    if (!sideOk({ host })) return false;
+    if (unknownHost(host)) return knownAnswer(host)?.none === false;
+    return mailboxesOn(host).length > 0;
 }
 
-/** Unread messages on a machine by the mail program's own rule, less those Mythos read. No request. 0 where people is off or the side is wrong. */
+/** Unread messages on a machine by the mail program's own rule, less those Mythos read. 0 where people is off or the side is wrong. */
 export function mailWaiting(host) {
     if (!sideOk({ host })) return 0;
+    if (unknownHost(host)) {
+        if (!knownAnswer(host)) askLater(host);
+        const q = QUOTED.get(host);
+        return q ? quotedLeft(q) : 0;
+    }
     const boxes = new Set(mailboxesOn(host));
     if (!boxes.size) return 0;
     const looked = mailLookedByMythos();
@@ -414,8 +482,8 @@ export async function runMail(src, quote, name, { onDone } = {}) {
             let got = await askRead(s, id);
             if (got.lost && !stopped) got = await askRead(s, id);
             // Lost twice: the server may have read it, so what was quoted can no longer be trusted
-            if (got.lost) LOST.add(id);
-            if (got.lost && s.host) QUOTED.delete(s.host);
+            if (got.lost) LOST.set(id, sourceKey(s));
+            if (got.lost && s.host) { QUOTED.delete(s.host); NEXT_ASK.delete(s.host); }
             if (got.gone) return finish('gone', null);
             const res = got.res;
             if (!isObj(res) || res.read !== true || res.message !== id) { state.passed += 1; continue; }
@@ -490,6 +558,8 @@ export async function offerMail(source, name, { quote = null, onDone } = {}) {
 export function forgetMailboxMemory() {
     RUNNING = false;
     QUOTED.clear();
+    ASKING.clear();
+    NEXT_ASK.clear();
     LOST.clear();
     TAKEN.clear();
     const w = win();

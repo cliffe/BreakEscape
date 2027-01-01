@@ -564,3 +564,107 @@ test('the could-not-read line uses the assistant\'s own name', async () => {
     await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
     assert.match(stripLine(), /Helper could not read 1 message: nothing spent on it\./);
 });
+
+// ── a sign-in PC as the server sends it: no contents, no mythosReads (Game#filter_requires_and_contents_recursive) ──
+const settle = () => new Promise((r) => setTimeout(r, 5));
+function strippedSetup(opts) {
+    setup(opts);
+    window.rooms = { office: { objects: { pc: { scenarioData: { id: 'pc_agnes', type: 'pc', name: 'PC-1', lockType: 'login', locked: true, hasContents: true } } } } };
+}
+const shapes = [['the stripped PC', () => {}], ['a room not loaded', () => { window.rooms = {}; }]];
+
+for (const [what, shape] of shapes) {
+    test(`${what}: the free quote says what is unread, once, and the page is told`, async () => {
+        strippedSetup(); shape();
+        let told = 0;
+        const on = (e) => { assert.equal(e.detail.host, 'pc_agnes'); told += 1; };
+        window.addEventListener('mythos-mail-known', on);
+        try {
+            assert.equal(mailWaiting('pc_agnes'), 0);
+            assert.equal(mb.mailUnloaded('pc_agnes'), true); // a cast asks the server
+            assert.equal(mb.mailDevice('pc_agnes'), false);
+            for (let i = 0; i < 20; i += 1) mailWaiting('pc_agnes'); // the glow's ticks
+            await settle();
+            assert.deepEqual(calls, [{ host: 'pc_agnes' }]);
+            assert.equal(told, 1);
+            assert.equal(mailWaiting('pc_agnes'), 3);
+            assert.equal(mb.mailUnloaded('pc_agnes'), false);
+            assert.equal(mb.mailDevice('pc_agnes'), true);
+            window.mailState = { mailboxes: { box_pc: { messages: [{ id: 'm1', read: true }] } } };
+            assert.equal(mailWaiting('pc_agnes'), 2); // read by the player since
+            assert.equal(calls.length, 1);
+        } finally { window.removeEventListener('mythos-mail-known', on); }
+    });
+}
+
+test('the stripped PC: the offer asks, reads and then knows there is nothing left', async () => {
+    strippedSetup();
+    window.gameConfirm = async () => true;
+    let ended;
+    const done = new Promise((r) => { ended = r; });
+    assert.equal(await offerMail({ host: 'pc_agnes' }, 'PC-1', { onDone: ended }), 'started');
+    await done;
+    assert.equal(window.gameState.globalVariables[TOKENS], 700);
+    answer = () => ({ count: 0, cost: 0, messages: [] });
+    assert.equal(mailWaiting('pc_agnes'), 0);
+    await settle();
+    const asked = calls.length;
+    assert.equal(mailWaiting('pc_agnes'), 0);
+    assert.equal(mb.mailUnloaded('pc_agnes'), false);
+    assert.equal(mb.mailDevice('pc_agnes'), true); // has a mail program, nothing unread
+    await settle();
+    assert.equal(calls.length, asked);
+});
+
+test('a PC with no mailbox is asked about once, and again when an account opens or the refusal is old', async () => {
+    strippedSetup();
+    window.gameState.globalVariables.acct_mm_ravi = false;
+    answer = () => ({ read: false, facts: {} });
+    const { askMs, refusedMs } = MAILBOX_PACE;
+    MAILBOX_PACE.askMs = 0;
+    try {
+        mailWaiting('pc_agnes'); await settle();
+        for (let i = 0; i < 5; i += 1) { assert.equal(mailWaiting('pc_agnes'), 0); await settle(); }
+        assert.equal(calls.length, 1);
+        assert.equal(mb.mailUnloaded('pc_agnes'), false);
+        assert.equal(mb.mailDevice('pc_agnes'), false);
+        window.gameState.globalVariables.acct_mm_ravi = true;
+        assert.equal(mb.mailUnloaded('pc_agnes'), true);
+        mailWaiting('pc_agnes'); await settle();
+        assert.equal(calls.length, 2);
+        MAILBOX_PACE.refusedMs = 0;
+        mailWaiting('pc_agnes'); await settle();
+        assert.equal(calls.length, 3); // the refusal is old
+        mailWaiting('pc_agnes'); await settle();
+        assert.equal(calls.length, 3); // an answer that no longer holds: spaced out by retryMs
+    } finally { Object.assign(MAILBOX_PACE, { askMs, refusedMs }); }
+});
+
+test('no answer about a PC: nothing shown, no storm of requests, and a cast still asks', async () => {
+    strippedSetup();
+    answer = () => { throw new Error('offline'); };
+    for (let i = 0; i < 10; i += 1) { assert.equal(mailWaiting('pc_agnes'), 0); await settle(); }
+    assert.equal(calls.length, 1);
+    assert.equal(mb.mailUnloaded('pc_agnes'), true);
+});
+
+test('the stripped PC on the wrong side, or with people off, is never asked about', async () => {
+    for (const opts of [{ role: ['people'] }, { people: false }]) {
+        strippedSetup(opts);
+        assert.equal(mailWaiting('pc_agnes'), 0);
+        assert.equal(mb.mailUnloaded('pc_agnes'), false);
+        await settle();
+        assert.equal(calls.length, 0);
+    }
+});
+
+test('a background quote for another machine does not settle a lost message', async () => {
+    strippedSetup();
+    answer = (body) => { if (body.message) throw new Error('lost'); return { count: 1, cost: 100, messages: ['m1'] }; };
+    await runMail({ host: 'pc_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    answer = () => ({ count: 0, cost: 0, messages: [] });
+    await quoteMail({ host: 'pc_other' });
+    answer = () => ({ count: 1, cost: 100, messages: ['m1'] });
+    await quoteMail({ host: 'pc_agnes' });
+    assert.equal(mailWaiting('pc_agnes'), 1);
+});
