@@ -53,6 +53,8 @@ export const SEE_LOG_TEXT = 'See the Log';
 export const CHANGE_COPY_TEXT = 'Change the copy';
 /** The Log while a copy runs: a sign that it is still waiting. */
 export const LOG_WAITING_TEXT = 'Still running. New catches show here.';
+/** Rogue WiFi: shown when the hidden device can be taken back (hideable.retrievable). */
+export const TAKE_BACK_TEXT = 'Take it back';
 export const CLONE_NOTE_TEXT = 'The copy carries the network\'s exact name, so a laptop that has used that network before can connect to it on its own, with no password needed, and this page is what it gets.';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -129,8 +131,27 @@ export class RogueApMinigame extends MinigameScene {
         this.addEventListener(this.pane, 'scroll', () => this.updateScrollCue());
         if (typeof window !== 'undefined') this.addEventListener(window, 'resize', () => this.updateScrollCue());
 
+        this.addTakeBack();
         this.gameContainer.appendChild(this.frame);
         this.render();
+    }
+
+    /** A "Take it back" button when plant-hiding says this device can be taken back. */
+    addTakeBack() {
+        const ph = win().plantHiding;
+        const deviceId = this.params.objectId;
+        if (!deviceId || !ph?.retrievableItemForDevice?.(deviceId)) return;
+        const row = el('div', 'rogue-ap-take-back-row');
+        const b = el('button', 'rogue-ap-take-back rogue-ap-button', TAKE_BACK_TEXT);
+        b.type = 'button';
+        this.addEventListener(b, 'click', (e) => {
+            e.preventDefault();
+            this.closeByPlayer();
+            ph.retrieveDevice(deviceId);
+        });
+        row.appendChild(b);
+        this.frame.appendChild(row);
+        this.takeBackButton = b;
     }
 
     start() {
