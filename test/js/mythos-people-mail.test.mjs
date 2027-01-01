@@ -496,3 +496,12 @@ test('options module: shared slots, subjects per pretext, attachments by need, p
     assert.deepEqual(o.ask.map((x) => x.attachment), [null, 'kit_sheet', 'kit_sheet'], 'no link kit; needsAttachment only its kind');
     assert.deepEqual(subjectsFor({ subjects: [{ id: 'x', requiresTemplate: 'other' }] }, [], 'p').map((s) => s.id), ['x'], 'falls back to all');
 });
+
+test('no pronouns authored: the learning line says them', async () => {
+    setup();
+    delete window.gameScenario.social.people[0].pronouns;
+    const out = await cast();
+    assert.equal(out.ended, 'sent');
+    assert.match(stripText(), / The details came from what you found out about them\.$/);
+    close();
+});

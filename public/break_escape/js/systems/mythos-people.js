@@ -14,7 +14,7 @@
  * Skip reads the rest at once, with the same result and price.
  */
 
-import { PEOPLE_COSTS, tokensText } from '../minigames/network-view/mythos.js';
+import { PEOPLE_COSTS, tokensText, pronounWords } from '../minigames/network-view/mythos.js';
 import { assistantWallet } from '../minigames/network-view/hail-runner.js';
 import { createMailPlan, verdictOf, STEPS } from './mythos-mail-plan.js';
 import { buildMailOptions } from './mythos-mail-options.js';
@@ -277,12 +277,7 @@ function writeMarks(settings, person, marks) {
     try { stored()?.setItem(k, JSON.stringify(marks)); } catch (e) { /* this page still knows */ }
 }
 
-function pronounsOf(person) {
-    const p = typeof person?.pronouns === 'string' ? person.pronouns.trim().toLowerCase() : '';
-    if (/^she\b/.test(p)) return { theyd: "she'd", them: 'her', their: 'her' };
-    if (/^he\b/.test(p)) return { theyd: "he'd", them: 'him', their: 'his' };
-    return { theyd: "they'd", them: 'them', their: 'their' };
-}
+const pronounsOf = (person) => pronounWords(person?.pronouns);
 
 /** Plain lines for one person, taken in turn where there are two wordings. */
 function mailLines(name, P) {
@@ -349,7 +344,7 @@ async function mailRun(run, state) {
     const social = win.gameScenario?.social || {};
     const target = arr(social.phishTargets).find((t) => t && t.id === run.targetId) || null;
     const say = (ended, line) => { state.ended = ended; state.line = line; win.gameAlert?.(line, 'info', settings.name, 4000); };
-    if (!target || !run.mail || typeof win.startMailClientMinigame !== 'function') { say('no-mail', 'You need a computer with their feed and your mail.'); return; }
+    if (!target || !run.mail || typeof win.startMailClientMinigame !== 'function') { say('no-mail', `You need a computer with ${pronounsOf(arr(social.people).find((p) => p && p.id === person)).their} feed and your mail.`); return; }
     const marks = readMarks(settings, person);
     if (marks._sent === true) { say('already-sent', `Mythos has already sent ${name} a message in this game. Nothing spent.`); return; }
 

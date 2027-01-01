@@ -177,14 +177,14 @@ export const MYTHOS_LINES = Object.freeze({
     topUps: 'You can find or earn more tokens as you play.',
     helpButton: 'What is {name}?',
     // At a person (`people`). The first of the two is said whether or not the player has a mail contact
-    onlyMachines: 'Your {name} only hacks machines. You can still write to them yourself.',
-    onlyMachinesTalk: 'Your {name} only hacks machines. You can still talk to them yourself.',
+    onlyMachines: 'Your {name} only hacks machines. You can still write to {them} yourself.',
+    onlyMachinesTalk: 'Your {name} only hacks machines. You can still talk to {them} yourself.',
     onlyPeople: 'Your {name} only works on people. You can still hack it yourself.',
     askPerson: 'Use {name} on {person}? {post} tokens a post it reads (up to {posts}) and {draft} a message it tries (up to {drafts}), so at most {most}. Sending is free. You have {left}.',
     // Someone with a feed and no mail contact
     askFeed: "Have {name} read {person}'s feed? {post} tokens a post, up to {posts}, so at most {most}. You have {left}.",
-    needComputer: 'You need a computer with their feed and your mail.',
-    needComputerFeed: 'You need a computer with their feed.',
+    needComputer: 'You need a computer with {their} feed and your mail.',
+    needComputerFeed: 'You need a computer with {their} feed.',
     needsMore: "An email to {person} needs more than words: a page or a check {name} can't do. You can still do it yourself. Nothing sent.",
     notPerson: 'Nothing there for {name} to work on.',
     helpPeople: `On a person, each post it reads costs ${PEOPLE_COSTS.post} tokens (up to ${PEOPLE_COSTS.maxPosts}) and each message it tries ${PEOPLE_COSTS.draft} (up to ${PEOPLE_COSTS.maxDrafts}). Sending is free.`,
@@ -229,6 +229,20 @@ export const MYTHOS_VARIANTS = Object.freeze({
     // Only after getting in
     spentWon: ['That cost {spent} tokens. Worth it. {left} left.']
 });
+
+/**
+ * A person's pronouns as the lines use them, from the authored `pronouns` ("she/her", "xe/xem/xyr" or a list).
+ * Never guessed from a name or a sprite: with none authored, "they'd", "them" and "their".
+ */
+export function pronounWords(pronouns) {
+    const parts = (Array.isArray(pronouns) ? pronouns : (typeof pronouns === 'string' ? pronouns.split('/') : []))
+        .map((w) => (typeof w === 'string' ? w.trim().toLowerCase() : '')).filter((w) => /^[a-z]+$/.test(w));
+    const subject = parts[0] || '';
+    const object = parts[1] || { she: 'her', he: 'him', they: 'them' }[subject] || '';
+    const their = parts[2] || { she: 'her', he: 'his', they: 'their' }[subject] || '';
+    if (!subject || !object || !their) return { theyd: "they'd", them: 'them', their: 'their' };
+    return { theyd: `${subject}'d`, them: object, their };
+}
 
 /** Fill a template: every `{key}` from `vars` (a missing one is left empty). */
 export function fillLine(key, vars = {}, turn = 0) {

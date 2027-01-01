@@ -102,7 +102,7 @@ test('a mail app whose accounts are not usable is not a mail launcher', async ()
     const r = await R.mythosPersonReach('ruth');
     assert.equal(r.ok, false);
     assert.equal(r.reason, 'no_computer');
-    assert.equal(r.text, M.MYTHOS_LINES.needComputer);
+    assert.equal(r.text, 'You need a computer with their feed and your mail.');
 });
 
 test('an email that needs more than words is no free refusal: nothing shows before the question', async () => {
@@ -118,8 +118,8 @@ test('free refusals, in order: locked out, no computer, tokens', async () => {
     assert.equal(lock.reason, 'locked_out');
     assert.equal(lock.text, 'Ruth Okafor will not read your mail right now.');
     world({ laptop: null, tokens: 0 });
-    assert.equal((await R.mythosPersonReach('ruth')).text, M.MYTHOS_LINES.needComputer);
-    assert.equal((await R.mythosPersonReach('ann')).text, M.MYTHOS_LINES.needComputerFeed);
+    assert.equal((await R.mythosPersonReach('ruth')).text, 'You need a computer with their feed and your mail.');
+    assert.equal((await R.mythosPersonReach('ann')).text, 'You need a computer with their feed.');
     world({ tokens: 99 });
     const few = await R.mythosPersonReach('ruth');
     assert.equal(few.reason, 'no_tokens');
@@ -171,4 +171,27 @@ test('open loads mythos-people.js and hands the run over unchanged', async () =>
     assert.equal(out.ended, 'no-mail');
     assert.equal(out.spent, 0);
     assert.equal(await R.mythosPersonOpen(null), null);
+});
+
+test('lines use the person\'s authored pronouns, else them; never guessed', async () => {
+    const pronounsFor = (id, pronouns) => { window.gameScenario.social.people.find((p) => p.id === id).pronouns = pronouns; };
+    world({ laptop: null, tokens: 0 });
+    pronounsFor('p_ruth', 'she/her');
+    pronounsFor('p_ann', 'xe/xem/xyr');
+    assert.equal((await R.mythosPersonReach('ruth')).text, 'You need a computer with her feed and your mail.');
+    assert.equal((await R.mythosPersonReach('ann')).text, 'You need a computer with xyr feed.');
+    world({ tokens: 99 });
+    pronounsFor('p_ruth', ['he', 'him', 'his']);
+    assert.equal((await R.mythosPersonReach('ruth')).text, 'Not enough Mythos tokens for this: 99 left, 100 needed. You can still work on him yourself.');
+    world({});
+    pronounsFor('p_ruth', 'she/her');
+    assert.equal(R.mythosPersonLine('onlyMachines', { npcId: 'ruth' }), 'Your Mythos only hacks machines. You can still write to her yourself.');
+    assert.equal(R.mythosPersonLine('onlyMachinesTalk', { npcId: 'ann' }), 'Your Mythos only hacks machines. You can still talk to them yourself.', 'none authored: them');
+});
+
+test('pronounWords: authored forms only', () => {
+    assert.deepEqual(M.pronounWords('She/Her'), { theyd: "she'd", them: 'her', their: 'her' });
+    assert.deepEqual(M.pronounWords('he'), { theyd: "he'd", them: 'him', their: 'his' });
+    assert.deepEqual(M.pronounWords(undefined), { theyd: "they'd", them: 'them', their: 'their' });
+    assert.deepEqual(M.pronounWords('<b>/x'), { theyd: "they'd", them: 'them', their: 'their' }, 'nothing but letters');
 });

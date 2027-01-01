@@ -31,7 +31,7 @@
  * assistant says is a fixed line (minigames/network-view/mythos.js MYTHOS_LINES).
  */
 
-import { assistantSettings, canStart, largestCost, MYTHOS_LINES, assistantUses, fillLine, personQuestion, PEOPLE_COSTS, withTopUps, tokensText } from '../minigames/network-view/mythos.js';
+import { assistantSettings, canStart, largestCost, MYTHOS_LINES, assistantUses, fillLine, personQuestion, PEOPLE_COSTS, withTopUps, tokensText, pronounWords } from '../minigames/network-view/mythos.js';
 import { resolveAccounts, visibleContacts } from '../minigames/mail-client/mail-data.js';
 import { assistantWallet, assistantStamp, queueCast, owesLooking, seenMachine, runPrice, askPrice } from '../minigames/network-view/hail-runner.js';
 import { mythosOffer } from '../minigames/network-view/network-view-map.js';
@@ -247,7 +247,7 @@ export async function mythosOpen({ hostId, footholdId, others = [], cap = null }
 
 /** Lines of the run at a person that MYTHOS_LINES has no entry for. */
 export const PERSON_RUN_LINES = Object.freeze({
-    fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still work on them yourself.',
+    fewTokens: 'Not enough {name} tokens for this: {left} left, {need} needed. You can still work on {them} yourself.',
     lockedOut: '{person} will not read your mail right now.'
 });
 
@@ -299,12 +299,15 @@ export function mythosPersonLine(key, vars = {}) {
     const s = settings();
     if (!s) return '';
     const { npcId, ...rest } = vars;
-    const person = typeof npcId === 'string' ? personName(npcId, profileOf(npcId)) : rest.person;
+    const found = typeof npcId === 'string' ? profileOf(npcId) : null;
+    const person = typeof npcId === 'string' ? personName(npcId, found) : rest.person;
+    // The person's authored pronouns, else "them"
+    const P = pronounWords(listOf(social().people).find(x => x.id === found?.profile?.person)?.pronouns);
+    const all = { name: s.name, person, them: P.them, their: P.their, ...rest };
     if (PERSON_RUN_LINES[key]) {
-        const all = { name: s.name, person, ...rest };
         return PERSON_RUN_LINES[key].replace(/\{(\w+)\}/g, (_, k) => (all[k] === undefined || all[k] === null ? '' : String(all[k])));
     }
-    return fillLine(key, { name: s.name, person, ...rest });
+    return fillLine(key, all);
 }
 
 // The laptops the player carries, unlocked, with their apps
@@ -346,7 +349,7 @@ export async function mythosPersonReach(npcId) {
     const found = typeof npcId === 'string' ? profileOf(npcId) : null;
     if (!s || s.people !== true || !found) return { ok: false, reason: 'not_person', text: mythosPersonLine('notPerson') };
     const name = personName(npcId, found);
-    const say = (reason, key, vars = {}) => ({ ok: false, reason, text: mythosPersonLine(key, { person: name, ...vars }) });
+    const say = (reason, key, vars = {}) => ({ ok: false, reason, text: mythosPersonLine(key, { npcId, ...vars }) });
     const contact = contactOf(found.profile.person);
     const targetId = typeof contact?.targetId === 'string' && contact.targetId ? contact.targetId : null;
     const target = targetId ? listOf(social().phishTargets).find(t => t.id === targetId) || null : null;
@@ -359,7 +362,7 @@ export async function mythosPersonReach(npcId) {
     if (!feed || (contact && !mail)) return say('no_computer', contact ? 'needComputer' : 'needComputerFeed');
     const left = assistantWallet(s).left();
     if (left < PEOPLE_COSTS.post) {
-        const text = withTopUps(s, mythosPersonLine('fewTokens', { left: tokensText(left), need: tokensText(PEOPLE_COSTS.post) }));
+        const text = withTopUps(s, mythosPersonLine('fewTokens', { npcId, left: tokensText(left), need: tokensText(PEOPLE_COSTS.post) }));
         return { ok: false, reason: 'no_tokens', text, left, need: PEOPLE_COSTS.post };
     }
     return { ok: true, left, run: { settings: s, npcId, person: found.profile.person, name, targetId: contact ? targetId : null, feed, mail: contact ? mail : null } };
