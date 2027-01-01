@@ -33,6 +33,8 @@ VAR v_sq_colin_fixed = false
 VAR doom_threshold_squall = false
 VAR pq_last_bell = false
 VAR colin_fixed_said = false
+// Harbour Life: the player noted his club's match report (scenario global, set by the engine on noting)
+VAR se_intel_hl_colin_catch = false
 
 // Story state
 VAR colin_met = false
@@ -181,6 +183,8 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 + {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and pq_v_colin_ready and not pq_v_colin_lost} [I found your {relic_name()}. #kind:show] -> hand_in
 * {not colin_done()} [{tc_mark_v_colin: About the key tag in your tackle box|About something you found} #kind:show #needs:tc_mark_v_colin] -> mark_talk
 * {not colin_done()} [Why Innsmouth, of all places? #kind:ask] -> job
+// Harbour Life: after the job question, in its place. Same words every game.
+* {job and se_intel_hl_colin_catch and not colin_done() and not pq_v_colin_lost} [Nine pounds four off the harbour wall on Sunday? Good fish. #kind:say] -> catch_talk
 + [I'll let you get on. #kind:leave]
     ~ back = 2
     #exit_conversation
@@ -202,6 +206,12 @@ Colin Thwaite: You want to pick on someone slower next time.
 // The fishing-gear answer is folded in here.
 === job ===
 Colin Thwaite: Best bass fishing in November and nobody else wants it; my tackle box lives padlocked in the lounge.
+-> hub.topics
+
+// Harbour Life: the player quotes his club's report. He warms up and over-shares where his tackle box key is (room 18).
+=== catch_talk ===
+Colin Thwaite: You've read the club page! Forty minutes to land her, and the lads still say I bought it at the market. #delivery: pleased
+Colin Thwaite: I'm no better with keys. The one for my tackle box is on a fishing swivel, lying about in my room.
 -> hub.topics
 
 // The story mark (key control). True whatever his role.
