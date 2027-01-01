@@ -167,6 +167,52 @@ module BreakEscape
       assert live.split(' and ').include?('not lodge_fav_hargreaves_off'), 'hargreaves: Kwame\'s errand gated'
     end
 
+    # Object conditions are plain globalVars logic (!, &&, ||), which reads the same in Ruby.
+    def holds?(condition, on)
+      expr = condition.to_s.gsub(/globalVars\.(\w+)/) { on.include?(Regexp.last_match(1)) ? 'true' : 'false' }
+      assert expr.match?(/\A(true|false|[!&| ()])+\z/), 'a plain condition'
+      eval(expr) # rubocop:disable Security/Eval
+    end
+
+    test 'a knocked-out or fought guest\'s job is not offered at any of the five job places' do
+      objects = data['rooms'].values.flat_map { |r| Array(r['objects']) }.to_h { |o| [o['id'], o] }
+      npcs = data['rooms'].values.flat_map { |r| Array(r['npcs']) }.to_h { |n| [n['id'], n] }
+      places = { 'menon' => 'lodge_terrace_rail', 'quayle' => 'lodge_lectern_kept_page', 'wrona' => 'lodge_sea_door_bar',
+                 'oduya' => 'lodge_flood_alarm' }
+      offers = ['Take the photo', 'Read it aloud', 'Free the bar', 'Silence alarm']
+      bring = 'Menon wants the piece in the photo. Bring it here first.'
+      assert ROW_GUESTS.size == 5, 'five guests'
+      ROW_GUESTS.each_key do |guest|
+        down = "ded_l_#{guest}_down"
+        assert npcs.fetch("ded_l_#{guest}")['globalVarOnKO'] == down, "#{guest}: a knock-out sets _down"
+        next unless places.key?(guest)
+
+        object = objects.fetch(places[guest])
+        yes = ["lodge_fav_#{guest}_yes"]
+        [[], ["pq_ded_l_#{guest}_ready"]].each do |held|
+          [down, "lodge_fav_#{guest}_off"].each do |gone|
+            rows = Array(object['triggerOnInteract']).select { |r| holds?(r['condition'], yes + held + [gone]) }
+            assert rows.none? { |r| offers.include?(r['confirmLabel']) || r['message'] == bring }, "#{guest}: no job (#{gone})"
+            assert rows.size == (guest == 'quayle' ? 0 : 1), "#{guest}: only the plain look (#{gone})"
+          end
+        end
+        live = Array(object['triggerOnInteract']).select { |r| holds?(r['condition'], yes + ["pq_ded_l_#{guest}_ready"]) }
+        assert live.any? { |r| offers.include?(r['confirmLabel']) }, "#{guest}: the job is offered while they are up"
+      end
+      page = objects.fetch('lodge_lectern_kept_page')['triggerOnInteractWhen']
+      assert !holds?(page, %w[lodge_fav_quayle_yes ded_l_quayle_down]), 'quayle: the page reads as usual'
+      { 'lodge_sea_door_bar' => ['Bar the door', %w[lodge_fav_door_open ded_l_wrona_down lodge_fav_wrona_off]],
+        'lodge_flood_alarm' => ['Switch it on', %w[lodge_fav_alarm_off ded_l_oduya_down lodge_fav_oduya_off]] }
+        .each do |id, (label, on)|
+        rows = Array(objects.fetch(id)['triggerOnInteract']).select { |r| holds?(r['condition'], on) }
+        assert rows.any? { |r| r['confirmLabel'] == label }, "#{id}: putting it back still works"
+      end
+      ink = File.read(Engine.root.join('scenarios/eh_lodge/ink/ded_l_barman.ink'))
+      live = ink[/=== function kwame_errand_live\(\) ===\s*\n\s*~ return ([^\n]*)/, 1].to_s
+      assert live.split(' and ').include?('not ded_l_hargreaves_down'), 'hargreaves: Kwame\'s errand gated'
+      assert data['globalVariables']['ded_l_hargreaves_down'] == false, 'hargreaves: _down declared for the ink'
+    end
+
     test 'triggers set _asked, tick the errand before the hand-in and tick the piece at the hand-in' do
       ROW_GUESTS.each_key do |guest|
         %w[yes no].each do |answer|

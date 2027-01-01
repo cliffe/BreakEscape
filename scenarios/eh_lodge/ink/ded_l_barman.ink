@@ -76,6 +76,7 @@ VAR pq_ded_l_hargreaves_handed = false // server-written: Hargreaves has had her
 VAR lodge_fav_hargreaves_yes = false // the player agreed to send Kwame for her notebook
 VAR lodge_fav_hargreaves_done = false // ink-set here: Kwame is back with the notebook (only before her hand-in)
 VAR lodge_fav_hargreaves_off = false // Synced scenario global: a fight ended her favour, so there is no errand
+VAR ded_l_hargreaves_down = false // Synced scenario global: they are knocked out (a knock-out never sets _off)
 VAR lodge_fav_kwame_wet = false // ink-set here: Kwame is soaked (true until he goes to get dry)
 VAR lodge_fav_kwame_lied = false // ink-set here: the player told him Gwen wanted it
 VAR lodge_fav_alarm_off = false // Oduya's flood alarm is silenced (scenario, at the panel)
@@ -255,7 +256,7 @@ Kwame Mensah: And once you're in, change the password, would you? Then it's not 
 
 // Favours v4. Hargreaves's errand shows while she has a yes, he is not back, and she has not had her piece.
 === function kwame_errand_live() ===
-~ return lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_off
+~ return lodge_fav_hargreaves_yes and not lodge_fav_hargreaves_done and not pq_ded_l_hargreaves_handed and not lodge_fav_hargreaves_off and not ded_l_hargreaves_down
 
 === function kwame_alarm_tell_shown() ===
 ~ return lodge_fav_alarm_off and not kwame_alarm_told and not kwame_errand_live()
