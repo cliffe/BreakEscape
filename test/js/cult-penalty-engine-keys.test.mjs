@@ -37,7 +37,7 @@ const panelSrc = shimAim(read('ui/objectives-panel.js'))
     .split("'./modal-stack.js'").join(`'${dataUrl('export const openModalCount = () => 0;')}'`)
     .split("'./hud-lanes.js'").join(`'${dataUrl(read('ui/hud-lanes.js'))}'`);
 const { ObjectivesPanel } = await import(dataUrl(panelSrc));
-const endingCheck = await import(dataUrl(read('systems/ending-check.js')
+const endingCheck = await import(dataUrl(shimAim(read('systems/ending-check.js'))
     .split("'../utils/display-dashes.js'").join(`'${dataUrl('export const displayDashes = (s) => s;')}'`)));
 
 const task = (taskId, extra = {}) => ({ taskId, title: taskId, type: 'manual', status: 'active', ...extra });

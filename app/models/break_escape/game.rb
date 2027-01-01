@@ -3020,6 +3020,20 @@ module BreakEscape
     end
     public :npc_defeated?
 
+    # Every NPC id with a KO record that counts (npc_defeated?), for the page to restore from.
+    def knocked_out_npc_ids
+      recorded = (player_state['room_states'] || {}).values.flat_map do |rs|
+        rs.is_a?(Hash) ? (rs['npc_states'] || {}).keys : []
+      end
+      ids = recorded | (player_state['npcHostility'] || {}).keys
+      return [] if ids.empty?
+
+      # npc_defeated? for each, with the scenario walk done once for the whole list
+      claimable = ko_claimable_room_npc_ids & Array(player_state['encounteredNPCs'])
+      ids.select { |id| !id.empty? && claimable.include?(id) && npc_ko_record_present?(id) }
+    end
+    public :knocked_out_npc_ids
+
     # Either KO record exists for the NPC, before any check: cheap (no scenario walk), so the
     # room payload asks it first (review R4 n3)
     def npc_ko_record_present?(npc_id)
@@ -10092,6 +10106,7 @@ module BreakEscape
       end
 
       apply_task_set_globals!(task, trusted: trusted)
+      apply_task_add_globals!(task, trusted: trusted)
     end
 
     # task.onComplete.setGlobal, applied here as well as on the client
@@ -10129,6 +10144,70 @@ module BreakEscape
         record_server_global_writes([name])
       end
     end
+
+    # task.onComplete.addGlobal: add a number to a declared global. Same guards as setGlobal.
+    # Deliberately not recorded as a server write: the client adds the amount itself
+    # (objectives-manager.js) to a total that may be newer than this one (tokens spent since the
+    # last sync), and its next sync brings this copy into line. The caller saves.
+    def apply_task_add_globals!(task, trusted:)
+      add_declared_globals!(task.dig('onComplete', 'addGlobal'), trusted: trusted)
+    end
+
+    # Add each amount to its declared global (task onComplete.addGlobal and an item's
+    # onPickup/onRead addGlobal). The amounts come from the scenario, never a request. Returns
+    # the amounts applied, name -> number. The caller saves.
+    def add_declared_globals!(add_global, trusted:)
+      return {} unless add_global.is_a?(Hash)
+
+      declared = scenario_data['globalVariables']
+      declared = {} unless declared.is_a?(Hash)
+      player_state['globalVariables'] ||= {}
+
+      add_global.each_with_object({}) do |(name, amount), applied|
+        name = name.to_s
+        next unless declared.key?(name) && amount.is_a?(Numeric)
+        next if imported_global?(name) || (!trusted && server_owned_global_name?(name))
+
+        held = player_state['globalVariables'].fetch(name) { declared[name] }
+        player_state['globalVariables'][name] = (held.is_a?(Numeric) ? held : 0) + amount
+        applied[name] = amount
+      end
+    end
+
+    # An item's addGlobal (under onPickup or onRead, onPickup first), counted once per game for
+    # that item id when it first reaches the inventory: a re-take after a drop, a reload or a
+    # second device finds the id in itemGlobalsCredited and counts nothing more. Untrusted, like a
+    # client task completion: a server-owned global is never added. Saves when it counts.
+    # Returns what the add answer carries (item_credit_answer).
+    # An object a browser added to a room with no server-known source (clientAdded) is never counted:
+    # its fields, addGlobal among them, are the browser's.
+    def credit_item_add_globals!(item)
+      return {} unless item.is_a?(Hash)
+      return {} if BreakEscape::ItemIdentity.client_forged?(item)
+
+      item_id = item['id'].to_s
+      return {} if item_id.empty?
+
+      credited = (player_state['itemGlobalsCredited'] ||= [])
+      unless credited.include?(item_id)
+        add_global = %w[onPickup onRead].map { |k| item.dig(k, 'addGlobal') }.find { |v| v.is_a?(Hash) }
+        return {} if add_global.nil?
+
+        (player_state['itemGlobalsAmounts'] ||= {})[item_id] = add_declared_globals!(add_global, trusted: false)
+        credited << item_id
+        save!
+      end
+      item_credit_answer(item_id)
+    end
+
+    # The credit already counted for this item id, sent with every add answer for it, so a page
+    # whose first answer was lost still gets it: { addedGlobals: amounts, creditId: id }, or {}.
+    # The page applies each creditId once.
+    def item_credit_answer(item_id)
+      amounts = player_state.dig('itemGlobalsAmounts', item_id.to_s)
+      amounts.present? ? { addedGlobals: amounts, creditId: item_id.to_s } : {}
+    end
+    public :credit_item_add_globals!, :item_credit_answer # the inventory add calls them
 
     # Unlock a task (change status to active). A skipped task stays skipped, as on the client. A completed task stays completed: setting it back
     # to active let a second complete_task! count it again in tasks_completed, which raw_score

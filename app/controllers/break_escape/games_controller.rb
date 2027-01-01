@@ -456,6 +456,12 @@ module BreakEscape
           filtered['submittedFlags'] = @game.player_state['submitted_flags']
         end
 
+        # Item ids whose addGlobal is already in savedGlobalVariables below (both read from this
+        # one row), so the page never adds them again. Only items this player has picked up.
+        if @game.player_state['itemGlobalsCredited'].present?
+          filtered['itemGlobalsCredited'] = @game.player_state['itemGlobalsCredited']
+        end
+
         # The worn item (Wearables), so the tray frame comes back after a reload
         filtered['wornItem'] = @game.worn_record if @game.worn_record
 
@@ -482,6 +488,10 @@ module BreakEscape
         if @game.player_state['currentRoom'].is_a?(String)
           filtered['savedCurrentRoom'] = @game.player_state['currentRoom']
         end
+
+        # Who is knocked out (ids only), so a lost favour reads closed before that NPC's room loads.
+        knocked_out = @game.knocked_out_npc_ids
+        filtered['knockedOutNpcs'] = knocked_out if knocked_out.any?
 
         # Include saved notes (with player observations) for session resume.
         if @game.player_state['notes'].present?
@@ -1837,7 +1847,12 @@ module BreakEscape
             # come from the matching stored copy (deduction plan §4.1)
             held_source = @game.deduction_case? ? held_inventory_copy(item.to_unsafe_h) : item.to_unsafe_h
             held_entries = @game.earned_fact_entries(stored_item_fact_ids(held_source))
-            return render json: held_entries.empty? ? { success: true, already: true } : { success: true, already: true, facts: held_entries }
+            answer = { success: true, already: true }
+            answer[:facts] = held_entries unless held_entries.empty?
+            # A side-quest credit already counted goes again, in case its first answer never arrived
+            held = held_inventory_copy(item.to_unsafe_h)
+            answer.merge!(@game.item_credit_answer(held['id'] || held.dig('scenarioData', 'id')))
+            return render json: answer
           end
           # A dispensed coffee, water or fridge item comes only from POST dispense, which builds it
           if BreakEscape::Dispensers.dispensed_id?(client_item['id'])
@@ -1881,6 +1896,8 @@ module BreakEscape
           end
           # Copy: the file stays on the PC and in its profile (access model 5.1)
           @game.record_copied_item!(@collectible_item['id']) if (source_pc_id || source_resource_id) && @collectible_transfer == 'copy'
+          # A side-quest find: the item's addGlobal (Mythos tokens), once per game for this item
+          item_credit = @game.credit_item_add_globals!(@collectible_item)
           Rails.logger.info "[BreakEscape] Item added successfully. Current inventory size: #{@game.player_state['inventory']&.length}"
           # No client reads the inventory echo from this answer (sync deltas P2); the
           # tray is reconciled by PUT /sync_state and the network delta answers.
@@ -1888,6 +1905,7 @@ module BreakEscape
           # fact's entry); nothing is added when the item reveals none.
           earned_entries = @game.earned_fact_entries(stored_item_fact_ids(stored_item))
           answer = earned_entries.empty? ? { success: true } : { success: true, facts: earned_entries }
+          answer.merge!(item_credit)
           # Server trust S8 (review R2 M1): the room copy of a gated NPC item ships without its text
           # until the gate is met. The gate has just passed, so the stored copy's content fields go back
           # in the answer, and the client merges them into the item it holds.

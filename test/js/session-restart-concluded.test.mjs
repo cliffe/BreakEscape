@@ -67,3 +67,15 @@ test('the page wires the panel text id and the concluded flag from missionConclu
   assert.match(erb, /<p id="session-restart-confirm-text"/);
   assert.match(erb, /concluded: !!window\.breakEscapeConfig\.missionConcludedAt/);
 });
+
+test('a Restart forgets which machines the assistant has been paid to look over, for that game only', async () => {
+  const kept = new Map([['mythos-looked:7:Mythos:web', '1'], ['mythos-looked:71:Mythos:web', '1'], ['other', 'x']]);
+  const win = { breakEscapeConfig: { gameId: 7 }, localStorage: {
+    get length() { return kept.size; }, key: (i) => [...kept.keys()][i] ?? null,
+    getItem: (k) => kept.get(k) ?? null, removeItem: (k) => kept.delete(k) } };
+  const { d } = overlay(false);
+  installRestartConfirm({ doc: d, win, fetchFn: () => Promise.resolve({ json: () => Promise.resolve({ success: true }) }), reload: () => {} });
+  d.getElementById('session-restart-confirm-btn').click();
+  await new Promise((r) => setTimeout(r, 5));
+  assert.deepEqual([...kept.keys()], ['mythos-looked:71:Mythos:web', 'other']);
+});

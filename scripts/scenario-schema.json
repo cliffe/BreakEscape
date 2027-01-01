@@ -324,7 +324,24 @@
       "description": "Ops skin K3 (S6 unit 21): how this scenario's network view looks by default. Sent in the bootstrap as authored (it names no host, address or finding). Read by public/break_escape/js/minigames/network-view/skin-choice.js; a player's own choice wins over it.",
       "properties": {
         "defaultSkin": { "type": "string", "enum": ["gui", "cli"], "description": "The skin used when the player has not chosen one: gui is Panels, cli is Terminal. Read by skin-choice.js." },
-        "hailMary": { "type": "boolean", "description": "true turns on trying everything: the Hail Mary button on each machine in the friendly view, and the try-everything command in the full console. Each tries every matching attack, one after another. Off by default." },
+        "hailMary": { "type": "boolean", "description": "Reserved for the full console's own Hail Mary command, which is not available yet: setting it does nothing. The button in the network view comes from networkView.assistant. Off by default." },
+        "assistant": {
+          "description": "The simulated AI hacking assistant: a HUD button that casts it at a device in the room (see networkHost), and its button on a machine in the network view. It runs the player's own matching attacks and spends tokens. Its lines are written in advance; no AI and no network is involved. An object, or true for all the defaults. Off when left out or false.",
+          "oneOf": [
+            { "type": "boolean" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "patternProperties": { "^_": {} },
+              "properties": {
+                "name": { "type": "string", "minLength": 1, "maxLength": 40, "description": "Its name on screen. Default: Mythos." },
+                "cry": { "type": "string", "minLength": 1, "maxLength": 40, "description": "What the player calls out when casting it. Default: the name and an exclamation mark." },
+                "tokens": { "type": "integer", "minimum": 0, "description": "Tokens at the start. Default: 12000. A machine costs 500 to start on and each attack 420." },
+                "tokensGlobal": { "type": "string", "minLength": 1, "description": "A number global declared in globalVariables that keeps the count, so it is saved with the game. Its starting value is the starting count and wins over tokens. Without it the count starts again on a reload." }
+              }
+            }
+          ]
+        },
         "_comment": { "type": "string" }
       }
     },
@@ -7104,6 +7121,8 @@
         "toastDuringCall": { "type": "boolean", "description": "true shows this task's Task Complete toast over an open phone call or thread instead of holding it until the chat closes (objectives-manager.js showTaskCompleteNotification). Use sparingly." },
         "titleWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, any task. Maps a global variable name to a replacement title: while that global is truthy the objectives panel row reads the new title (first match wins), and redraws when the global changes. Presentational only; the task keeps its status, and its toasts keep the usual title unless failedWhenGlobal shows it failed. sis01 uses it so a reinfected restore reads \"Restore failed\"." },
         "lostWhenGlobal": { "type": "object", "additionalProperties": { "type": "string" }, "description": "Opt-in, optional tasks only. Maps a global variable name to a short phrase: while that global is truthy and the task is still active, the objectives panel shows the row struck through with the phrase (an empty phrase reads \"Too late\"), the pill counts it as not to do, and the ending warning leaves it out. First match wins. A task lost during play also raises one plain toast, and a completed aim holding one stays open. No status change, nothing sent to the server, the score is unchanged, and the final summary still counts it as not done. A completed task shows its tick instead. The validator errors on a required task or an undeclared global." },
+        "reward": { "type": "string", "minLength": 1, "maxLength": 60, "description": "Opt-in. What the person gives for this task, shown as \"Reward: <text>\" under the open task and in its New Task toast. Display only: nothing is handed over by this setting." },
+        "lostWhenKO": { "type": "string", "x-ref": "npc", "description": "Opt-in, optional tasks only (or a task in an optional aim). An NPC id: once that person is knocked out and the task is still active, it reads \"No longer needed\", by the same rule as lostWhenGlobal. No status change and nothing sent to the server. The validator errors on an unknown NPC or a required task." },
         "failedWhenGlobal": { "type": "string", "description": "Opt-in, any task. Names a global: once this task is completed and while that global is truthy, the objectives panel shows a cross instead of a tick on the task and its finished aim, and their toasts lose the tick, trophy and chime. If the global turns truthy after the task was ticked, a Task Failed toast follows. Display only: the task and aim stay completed, so unlocks and the score are unchanged. Pair it with titleWhenGlobal to say what went wrong (sis01's reinfected restore)." },
         "waitingLine": { "type": "string", "description": "Opt-in, collect_items tasks. While the task is found complete on load and waits for an NPC to hear its completion (the server's waitFor), the objectives panel shows it ticked-pending with this line under it, e.g. \"Go and tell the locksmith.\" Scenario text so it can be voiced and translated; with no line the task shows as an ordinary open task." },
         "skippedLabel": { "type": "string", "description": "The word the objectives panel shows beside this task when it is skipped (default \"skipped\"), e.g. \"lost\"." },
@@ -7124,6 +7143,11 @@
               "type": "object",
               "description": "Global variables to set when this task completes",
               "additionalProperties": true
+            },
+            "addGlobal": {"x-id-map": true,
+              "type": "object",
+              "description": "global name -> number added to that global when this task completes (a top-up)",
+              "additionalProperties": {"type": "number"}
             }
           }
         },
@@ -8636,6 +8660,7 @@
         "id": { "type": "string", "description": "This object's own unique identity, distinct from opens_lock (which names the lock it opens). Used to target this specific object." },
         "name": { "type": "string" },
         "takeable": { "type": "boolean" },
+        "networkHost": { "type": "string", "minLength": 1, "description": "A room object only: the host this device is on the network (a key of the top-level hosts, or a sign-in PC's id), so the assistant (networkView.assistant) can be cast at it. Needs interactable: true. It is sent to the browser with the room, before the host is found, so use an id that gives nothing away." },
         "consumable": { "type": "boolean", "description": "Read by consumables.js consumableHealAmount. false: the object never heals or gets drunk or eaten, even when its type is a drinkable cup sprite (scenery such as an NPC's own mug). true: it heals even without a known consumable type." },
         "giveRequires": { "type": ["object", "array"], "x-id-map": false, "description": "SERVER_TRUST_FIX_PLAN.md S8 (Personal Quests E-GH), opt-in on an NPC itemsHeld entry: a server-evidence spec (lib/break_escape/server_evidence.rb) the server must find met before the NPC hands this item over, by a give or a pickpocket. One kind key ({ \"npcKo\": \"victoria_sterling\" }, { \"serverGlobal\": \"name\" }, { \"ops\": \"<hostId>.<service>.<weaknessId>\" }, { \"unlocked\": \"<room or object id>\" }), a list (all), or { \"anyOf\": [...] }. Until it is met POST /inventory answers exactly as for an item that is not there, and a KO does not drop the entry (unless koDrop). The client retries a refused give once after any pending KO sync. A takeable world copy of the same id bypasses it (validator ERROR)." },
         "koDrop": { "type": "boolean", "description": "SERVER_TRUST_FIX_PLAN.md S8: on a gated NPC itemsHeld entry (giveRequires), true lets a KO drop the item (and the KO'd NPC hand it over) while the gate is unmet. Default false. Ignored without giveRequires." },
@@ -8784,6 +8809,11 @@
               "type": "object",
               "description": "Global variables to set when item is read. Must be defined in scenario.globalVariables.",
               "additionalProperties": true
+            },
+            "addGlobal": {"x-id-map": true,
+              "type": "object",
+              "description": "global name -> positive whole number, added once per game when this item first reaches the inventory (the server counts it from the scenario, never from the browser). The item needs an id and must be one that can be taken. Used only if onPickup has no addGlobal.",
+              "additionalProperties": {"type": "integer", "minimum": 1}
             }
           }
         },
@@ -8799,6 +8829,11 @@
               "type": "object",
               "description": "Global variables to set when item is picked up. Must be defined in scenario.globalVariables.",
               "additionalProperties": true
+            },
+            "addGlobal": {"x-id-map": true,
+              "type": "object",
+              "description": "global name -> positive whole number, added once per game when this item first reaches the inventory (a take, a file take, a give or a knock-out drop picked up). The server counts it from the scenario. The item needs an id and must be one that can be taken. Wins over onRead.addGlobal.",
+              "additionalProperties": {"type": "integer", "minimum": 1}
             }
           }
         },

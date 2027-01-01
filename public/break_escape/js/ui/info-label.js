@@ -75,17 +75,18 @@ function stopTouchLabel() {
     }
 }
 
-function showTouchLabel(text, target) {
+function showTouchLabel(text, target, passThrough = false) {
     stopTouchLabel();
     cancelGrace();
     const mine = { text, target: target || null, at: now(), touch: true };
     hover = mine;
-    if (labelEl) labelEl.classList.add('hud-info-touch');
+    // hud-info-touch is what gives the caption pointer events; a pass-through one goes without
+    if (labelEl && !passThrough) labelEl.classList.add('hud-info-touch');
     _applyCurrent();
     const end = (e) => {
         // a tap that lands on the visible caption ends it, and its compat mouse events must not
         // reach the canvas once the caption is hidden (they would walk the player)
-        if (e && labelEl && e.target === labelEl && typeof e.preventDefault === 'function') e.preventDefault();
+        if (!passThrough && e && labelEl && e.target === labelEl && typeof e.preventDefault === 'function') e.preventDefault();
         stopTouchLabel();
         if (hover === mine) hover = null;
         _applyCurrent();
@@ -102,6 +103,8 @@ function showTouchLabel(text, target) {
  * opts.target: the tray item img the caption names; on mouse, a click on the caption acts on it.
  * opts.refresh: the tray re-set the text of the hovered slot; it keeps the old stamp, so it
  * is not a new hover, and does nothing on touch.
+ * opts.passThrough: on touch, the caption never catches a press; the press clears it and reaches
+ * what is under it.
  */
 export function setHudLabel(text, opts = {}) {
     if (!text) {
@@ -117,7 +120,7 @@ export function setHudLabel(text, opts = {}) {
         _applyCurrent();
         return;
     }
-    if (touchMode()) { showTouchLabel(text, opts.target); return; }
+    if (touchMode()) { showTouchLabel(text, opts.target, !!opts.passThrough); return; }
     stopTouchLabel();
     cancelGrace();
     hover = { text, target: opts.target || null, at: now(), touch: false };

@@ -76,6 +76,38 @@ export const DEVICE_IN_USE_TEXT = 'That device is already in use';
 // For the server's "Not signed in: <pc id>": a desktop whose session lapsed while open
 export const SIGN_IN_AGAIN_TEXT = 'Sign in again to take files.';
 
+/**
+ * An item's addGlobal (a side-quest find, such as a file of Mythos tokens on a PC), which the
+ * server counted once for this game and sent back as the add answer's addedGlobals. Added to the
+ * client's copy by the task code's writer (objectives-manager.js applyGlobalWrites), so the token
+ * bar grows at its next refresh. A top-up of the assistant's token global says so:
+ * "+1,400 Mythos tokens". Returns the notice text, or null.
+ *
+ * The server sends a counted credit again on every later add of that item, marked creditId, in case
+ * the first answer never arrived. Each creditId is applied once: the ids in the load's
+ * itemGlobalsCredited are already in the loaded totals.
+ */
+export function applyAddedGlobals(answer, w = window) {
+    const added = answer?.addedGlobals;
+    if (!added || typeof added !== 'object' || Array.isArray(added)) return null;
+    const amounts = Object.fromEntries(Object.entries(added).filter(([, n]) => Number.isFinite(n) && n !== 0));
+    if (!Object.keys(amounts).length || !w.objectivesManager?.applyGlobalWrites) return null;
+    if (typeof answer.creditId === 'string' && answer.creditId) {
+        w.itemCreditsApplied ||= new Set(w.gameScenario?.itemGlobalsCredited || []);
+        if (w.itemCreditsApplied.has(answer.creditId)) return null;
+        w.itemCreditsApplied.add(answer.creditId);
+    }
+    w.objectivesManager.applyGlobalWrites({ addGlobal: amounts });
+    const assistant = w.gameScenario?.networkView?.assistant;
+    const tokenGlobal = typeof assistant?.tokensGlobal === 'string' ? assistant.tokensGlobal : null;
+    const amount = tokenGlobal ? amounts[tokenGlobal] : undefined;
+    if (!(amount > 0)) return null;
+    const name = typeof assistant.name === 'string' && assistant.name ? assistant.name : 'assistant';
+    const text = `+${amount.toLocaleString('en-GB')} ${name} tokens`;
+    w.gameAlert?.(text, 'success', '', 3000, { kind: 'feedback' });
+    return text;
+}
+
 function refusalText(message) {
     if (message === DEVICE_IN_USE_TEXT) return DEVICE_IN_USE_TEXT;
     if (typeof message === 'string' && message.startsWith('Not signed in')) return SIGN_IN_AGAIN_TEXT;
@@ -1553,6 +1585,8 @@ export async function addToInventory(sprite) {
                 // The entries of the facts this add earned (R1-S1): in before the facts are granted
                 mergeEarnedFactEntries(result.facts);
                 addAnswer = result;
+                // A side-quest find's addGlobal, counted once per game by the server
+                applyAddedGlobals(result);
                 // Server trust S8: a gated NPC item shipped without its text; the server returns the
                 // content fields once its gate is met. Merged into the item the caller holds (for a give,
                 // the NPC's own entry), so the note, tray file and pickpocket all read the text.

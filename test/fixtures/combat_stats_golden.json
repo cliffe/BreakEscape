@@ -7991,6 +7991,39 @@
    "hostile": {},
    "defaultNpcs": []
   },
+  "test_mythos": {
+   "fightDifficulty": "standard",
+   "hostile": {
+    "tm_rook": {
+     "chaseSpeed": 145,
+     "fleeSpeed": 180,
+     "aggroDistance": 48,
+     "chaseRange": 96,
+     "pauseToAttack": true,
+     "leash": true,
+     "chaseAcrossRooms": false,
+     "startHostile": true,
+     "influenceThreshold": -50,
+     "fightStyle": null,
+     "maxHP": 60,
+     "currentHP": 60,
+     "startHP": null,
+     "attackDamage": 2,
+     "attackRange": 32,
+     "attackCooldown": 2000,
+     "attackDamageResolved": 2,
+     "bystander": false,
+     "poise": 25,
+     "staggerMs": 700,
+     "guardReactivity": 0.5,
+     "guardBreakAt": 30,
+     "restMs": 750,
+     "openAfterSwingMs": 700,
+     "glanceFloor": null
+    }
+   },
+   "defaultNpcs": []
+  },
   "test_needs_attack": {
    "fightDifficulty": "standard",
    "hostile": {
@@ -9997,6 +10030,14 @@
    "hostile": {},
    "defaultNpcs": [
     "opener"
+   ]
+  },
+  "test_side_quests": {
+   "fightDifficulty": "standard",
+   "hostile": {},
+   "defaultNpcs": [
+    "sq_devan",
+    "sq_mara"
    ]
   },
   "test_side_wall_shared": {
