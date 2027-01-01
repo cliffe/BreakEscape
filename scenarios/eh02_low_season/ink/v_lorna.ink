@@ -120,8 +120,8 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 { pq_v_lorna_wronged and not lorna_wronged_seen: -> after_wronged }
 { pq_v_lorna_revealed and not pq_v_lorna_beaten and not lorna_found_seen: -> after_found_out }
 -> weather ->
-{ pq_v_lorna_handed and not lorna_done() and not lorna_reward_got and not lorna_reward_told: -> reward_again }
-{ pq_v_lorna_handed and not lorna_done() and lorna_reward_got and not lorna_cleared_seen: -> after_cleared }
+{ pq_v_lorna_handed and not lorna_done() and v_sq_lorna_yes and not lorna_reward_got and not lorna_reward_told: -> reward_again }
+{ pq_v_lorna_handed and not lorna_done() and (lorna_reward_got or not v_sq_lorna_yes) and not lorna_cleared_seen: -> after_cleared }
 { pq_v_lorna_lost and not lorna_lost_seen and not lorna_done(): -> after_lost -> }
 { not v_lorna_saw_ko and others_down() and not lorna_done(): -> saw_ko }
 // Return line after a goodbye (after the event jumps above, which set back = 0). Nothing friendly once she has been
@@ -166,12 +166,18 @@ Lorna Petrie: The bolt's being replaced, so it sticks. If it jams, the housekeep
 // Ask about, the relic slot, the story mark, her one guest choice, the exit.
 + {not lorna_done()} [Ask about... #kind:ask #ask_about] -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_lorna_handed and not lorna_done() and not lorna_reward_got} [You said you owed me something? #kind:ask]
++ {pq_v_lorna_handed and not lorna_done() and v_sq_lorna_yes and not lorna_reward_got} [You said you owed me something? #kind:ask]
     -> lorna_gift ->
     -> hub.topics
 + {not lorna_done() and pq_v_lorna_wants == "" and not pq_v_lorna_handed} [Anything I can find for you? #kind:help] -> relic_ask
 // Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
 + {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and not pq_v_lorna_ready and not v_sq_lorna_yes and not v_sq_lorna_no} [Can I help with anything? #kind:help] -> favour_ask
+// A no can be taken back until the hand-in.
++ {not lorna_done() and v_sq_lorna_no and not v_sq_lorna_yes and not pq_v_lorna_handed} [I'll mind the desk and answer the phone. #kind:say]
+    ~ v_sq_lorna_yes = true
+    ~ v_sq_lorna_no = false
+    Lorna Petrie: Thanks. It won't take a minute when the time comes.
+    -> hub.topics
 + {not lorna_done() and pq_v_lorna_wants != "" and not pq_v_lorna_handed and pq_v_lorna_ready} [I found your {relic_name()}. #kind:show] -> hand_in
 * {not lorna_done()} [{tc_mark_v_lorna: About the cash water deliveries|About something you found} #kind:show #needs:tc_mark_v_lorna] -> mark_talk
 * {not lorna_done()} [Who brings the bottled water? #kind:ask] -> water
@@ -313,17 +319,20 @@ Lorna Petrie: You've got it? Let me see. #quest:v_lorna
 - pq_v_lorna_wants == "int_songs": Lorna Petrie: The concertina, good, that's one thing sorted.
 - else: Lorna Petrie: Thank you.
 }
--> lorna_gift ->
+// The gift goes with minding the desk: none after a no.
+{v_sq_lorna_yes:
+    -> lorna_gift ->
+}
 ->->
 
-// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+// The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 === lorna_gift ===
-~ lorna_reward_got = true
 {v_role_examiner:
     Lorna Petrie: You've one already. Take the staff supper, then. It's pizza, and nobody's stopped to eat it. #give_item:pizza_boxes1:v_reward_supper
 - else:
     Lorna Petrie: Here's the PIN cracker the keypad firm left. It's no use to me. #give_item:pin-cracker:v_reward_pin_cracker
 }
+~ lorna_reward_got = true
 ->->
 
 // Her favour's doing, while she locks the keepsake away. Said yes: the player minds the desk and the lifeboat

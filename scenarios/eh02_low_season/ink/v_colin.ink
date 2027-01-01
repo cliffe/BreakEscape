@@ -100,8 +100,9 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 { pq_v_colin_beaten and not colin_beaten_seen: -> after_beaten }
 { pq_v_colin_wronged and not colin_wronged_seen: -> after_wronged }
 { pq_v_colin_revealed and not pq_v_colin_beaten and not colin_found_seen: -> after_found_out }
-{ pq_v_colin_handed and not colin_done() and not colin_reward_got and not colin_reward_told: -> reward_again }
-{ pq_v_colin_handed and not colin_done() and colin_reward_got and not colin_cleared_seen: -> after_cleared }
+{ pq_v_colin_handed and not colin_done() and favour_done() and not colin_reward_got and not colin_reward_told: -> reward_again }
+// A player owed nothing (the favour not done) gets his parting line too.
+{ pq_v_colin_handed and not colin_done() and (colin_reward_got or not favour_done()) and not colin_cleared_seen: -> after_cleared }
 { v_sq_colin_fixed and not colin_fixed_said and not colin_done(): -> later_fixed }
 { pq_v_colin_lost and not colin_lost_seen and not colin_done(): -> after_lost }
 { not v_colin_saw_ko and others_down() and not colin_done(): -> saw_ko }
@@ -135,13 +136,19 @@ Colin Thwaite: Evening; Colin, room eighteen, same week every November for twent
 // Ask about, then the relic slot (ask, then hand-in once held, then gone), the story mark, his once-only choice, the exit.
 + {not colin_done()} [Ask about... #kind:ask #ask_about] -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_colin_handed and not colin_done() and not colin_reward_got} [What was it you wanted to give me? #kind:ask]
++ {pq_v_colin_handed and not colin_done() and favour_done() and not colin_reward_got} [What was it you wanted to give me? #kind:ask]
     -> colin_gift ->
     -> hub.topics
 + {not colin_done() and pq_v_colin_wants == "" and not pq_v_colin_handed} [Anything I can find for you? #kind:help] -> relic_ask
 // His favour, after the relic ask and before the hand-in, only before the squall and the last bell. Once the relic
 // is held the hand-in choice asks it instead.
 + {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and not pq_v_colin_ready and not v_sq_colin_yes and not v_sq_colin_no and not zadok_gone()} [Anything you need doing? #kind:help] -> favour_ask
+// A no can be taken back until the hand-in, while Zadok is still in the kitchen.
++ {not colin_done() and v_sq_colin_no and not v_sq_colin_yes and not pq_v_colin_handed and not zadok_gone() and not v_sq_colin_done} [I'll tell Zadok to go home. #kind:say]
+    ~ v_sq_colin_yes = true
+    ~ v_sq_colin_no = false
+    Colin Thwaite: Good. He's in the kitchen, by the window.
+    -> hub.topics
 + {not colin_done() and pq_v_colin_wants != "" and not pq_v_colin_handed and pq_v_colin_ready} [I found your {relic_name()}. #kind:show] -> hand_in
 * {not colin_done()} [{tc_mark_v_colin: About the key tag in your tackle box|About something you found} #kind:show #needs:tc_mark_v_colin] -> mark_talk
 * {not colin_done()} [Why Innsmouth, of all places? #kind:ask] -> job
@@ -226,9 +233,18 @@ If Colin's one of them, I've sent the only man watching the slipway home through
     -> favour_ask
 - v_sq_colin_yes and not favour_done():
     Colin Thwaite: Zadok's still in the kitchen. Tell him first, then I'll have it.
-    -> hub.topics
+    -> not_done
 }
 -> give
+
+// Zadok not sent home: he takes the thing without it, and then there is nothing for the player.
+=== not_done ===
++ [Zadok's staying put. Take it anyway. #kind:say]
+    ~ v_sq_colin_yes = false
+    ~ v_sq_colin_no = true
+    -> give
++ [Not yet. #kind:say]
+    -> hub.topics
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
 // The thanks and his gift are the same whatever his role (picks, or his flask for a role with picks); then any
@@ -267,17 +283,19 @@ Colin Thwaite: Is that the one? Well, I never. #quest:v_colin
 - pq_v_colin_wants == "int_songs": Colin Thwaite: Concertina; right, I'm obliged.
 - else: Colin Thwaite: Ta.
 }
--> colin_gift ->
+{favour_done():
+    -> colin_gift ->
+}
 ->->
 
-// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+// The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 === colin_gift ===
-~ colin_reward_got = true
 {has_picks():
     Colin Thwaite: You've a set. Have my flask instead. There's brandy in it. #give_item:drink_can_flask:drink_can_flask
 - else:
     Colin Thwaite: Take these picks. I'm forever locking my keys in the van. #give_item:lockpick:v_reward_pick
 }
+~ colin_reward_got = true
 ->->
 
 // The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.

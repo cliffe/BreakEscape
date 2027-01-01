@@ -127,8 +127,8 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 = topics
 + [Ask about... #kind:ask #ask_about]
     -> hub
-// A gift still owed after a cut thanks (the gift line sits in a choice reply).
-+ {pq_v_samira_handed and not samira_reward_got} [You mentioned something for me? #kind:ask]
+// A gift still owed after a cut thanks (the gift line sits in a choice reply). Only if the favour was done.
++ {pq_v_samira_handed and v_sq_samira_done and not samira_reward_got} [You mentioned something for me? #kind:ask]
     -> samira_gift ->
     -> hub.topics
 + {pq_v_samira_wants == "" and not pq_v_samira_handed} [Anything I can find for you? #kind:help]
@@ -136,6 +136,12 @@ Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain t
 // Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
 + {pq_v_samira_wants != "" and not pq_v_samira_handed and not pq_v_samira_ready and not v_sq_samira_yes and not v_sq_samira_no} [Anything else you need tonight? #kind:help]
     -> favour_ask
+// A no can be taken back until the hand-in.
++ {v_sq_samira_no and not v_sq_samira_yes and not pq_v_samira_handed} [I'll tell the housekeeper Lorna wants the round off. #kind:say]
+    ~ v_sq_samira_yes = true
+    ~ v_sq_samira_no = false
+    Samira Haddad: You're a star. She's usually on the second landing with her trolley.
+    -> hub
 + {pq_v_samira_wants != "" and not pq_v_samira_handed and pq_v_samira_ready} [I found your {relic_name()}. #kind:show]
     -> hand_in
 * [{tc_mark_v_samira: About the free-rooms email|About something you found} #kind:show #needs:tc_mark_v_samira]
@@ -216,9 +222,18 @@ If Samira's one of them, her coach party follow her down to the water at two, an
     -> favour_ask
 - v_sq_samira_yes and not v_sq_samira_done:
     Samira Haddad: Have you had a word with the housekeeper yet, love? Do that, then I'll take it.
-    -> hub
+    -> not_done
 }
 -> quest_give
+
+// The favour not done: she takes the thing without it, and then there is nothing for the player.
+=== not_done ===
++ [I can't do it. Take it anyway. #kind:say]
+    ~ v_sq_samira_yes = false
+    ~ v_sq_samira_no = true
+    -> quest_give
++ [Not yet. #kind:say]
+    -> hub
 
 // One tap: the engine's hand-over popup (questConfirm "vouch") is the only warning. The #quest tag rides on a spoken
 // reaction line (README "A tool as the thank-you"): on a line with no text, ink would build the next line before the
@@ -231,7 +246,9 @@ Samira Haddad: You found it? Oh, let's see. #quest:v_samira
 {
 - pq_v_samira_handed:
     -> quest_thanks ->
-    -> samira_gift ->
+    {v_sq_samira_done:
+        -> samira_gift ->
+    }
     {pq_v_samira_revealed: -> quest_revealed}
     Samira Haddad: Thank you. This stays in my bag tonight, where I can feel it.
     {v_sq_samira_done:
@@ -263,10 +280,9 @@ Samira Haddad: Hang on to it a minute; I can't think straight just now.
 }
 ->->
 
-// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice.
+// The gift-given mark comes after the gift lines, so a chat cut before them leaves the topics choice.
 // The Hacker has a Wi-Fi box already and gets the cake. Anyone else gets the box and a capture log to read its catches.
 === samira_gift ===
-~ samira_reward_got = true
 {v_role_technician:
     Samira Haddad: You've a box of your own. Have the cake instead. It was Doreen's birthday and they've left half. #give_item:cake1:v_reward_cake
 - else:
@@ -276,6 +292,7 @@ Samira Haddad: Hang on to it a minute; I can't think straight just now.
         Narrator: It comes with a capture log, for reading what the box catches. #give_item:capture_log:v_reward_capture_log
     }
 }
+~ samira_reward_got = true
 ->->
 
 // Where the thing she asked for was last seen (the relics never move).

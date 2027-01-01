@@ -110,7 +110,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 {pq_v_grace_beaten or pq_v_grace_wronged: -> after_fight}
 {pq_v_grace_revealed: -> found_out}
 {pq_v_grace_lost and not grace_lost_seen: -> after_lost}
-{pq_v_grace_handed and not grace_reward_got and not grace_reward_told: -> reward_again}
+{pq_v_grace_handed and grace_earned() and not grace_reward_got and not grace_reward_told: -> reward_again}
 {not v_grace_saw_ko and others_down() and not pq_v_grace_beaten and not pq_v_grace_wronged and not pq_v_grace_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once she has beaten the player.
 {
@@ -136,7 +136,7 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 + [Ask about... #kind:ask #ask_about]
     -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_grace_handed and not grace_reward_got} [You said you had something for me? #kind:ask]
++ {pq_v_grace_handed and grace_earned() and not grace_reward_got} [You said you had something for me? #kind:ask]
     -> grace_gift ->
     -> hub.topics
 + {pq_v_grace_wants == "" and not pq_v_grace_handed} [Anything I can find for you? #kind:help]
@@ -144,6 +144,12 @@ Grace Adeyemi: Grace. I'm working, but I can spare a minute.
 // Her favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
 + {pq_v_grace_wants != "" and not pq_v_grace_handed and not pq_v_grace_ready and not v_sq_grace_yes and not v_sq_grace_no} [Is there anything else you need? #kind:help]
     -> favour_ask
+// A no can be taken back until the hand-in, while Lorna is still there to ask.
++ {v_sq_grace_no and not v_sq_grace_yes and not pq_v_grace_handed and not lorna_gone()} [I'll get the water list from Lorna for you. #kind:say]
+    ~ v_sq_grace_yes = true
+    ~ v_sq_grace_no = false
+    Grace Adeyemi: Thank you. She's at the desk most of the night.
+    -> hub
 + {pq_v_grace_wants != "" and not pq_v_grace_handed and pq_v_grace_ready} [I found your {relic_name()}. #kind:show]
     -> hand_in
 * [{tc_mark_v_grace: About your notes on the water|About something you found} #kind:show #needs:tc_mark_v_grace]
@@ -218,9 +224,22 @@ If Grace is one of them, Lorna's list tells her every room that drank the water,
     -> favour_ask
 - v_sq_grace_yes and not v_sq_grace_done and not lorna_gone():
     Grace Adeyemi: Did Lorna give you the list? I need both.
-    -> hub
+    -> not_done
 }
 -> quest_give
+
+// No list: she takes the thing without it, and then there is nothing for the player.
+=== not_done ===
++ [I can't get you that list. Take it anyway. #kind:say]
+    ~ v_sq_grace_yes = false
+    ~ v_sq_grace_no = true
+    -> quest_give
++ [Not yet. #kind:say]
+    -> hub
+
+// Her gift follows the doing: the list got, or promised and Lorna gone before it could be had.
+=== function grace_earned() ===
+~ return v_sq_grace_done or (v_sq_grace_yes and lorna_gone())
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
 // The thanks and her gift are the same whatever her role (print kit, or her first-aid kit for a role with a kit);
@@ -259,17 +278,19 @@ Grace Adeyemi: Not now; I'll take it in a little while.
 - pq_v_grace_wants == "int_songs": Grace Adeyemi: The concertina; thank you very much.
 - else: Grace Adeyemi: Thank you.
 }
--> grace_gift ->
+{grace_earned():
+    -> grace_gift ->
+}
 ->->
 
-// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+// The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
 === grace_gift ===
-~ grace_reward_got = true
 {has_kit():
     Grace Adeyemi: You've a kit of your own. Take my first-aid kit. I bring it for the rocks. #give_item:first_aid_kit:v_reward_first_aid
 - else:
     Grace Adeyemi: Have this fingerprint kit. The lab sent me two. #give_item:fingerprint_kit:v_reward_prints
 }
+~ grace_reward_got = true
 ->->
 
 // The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
