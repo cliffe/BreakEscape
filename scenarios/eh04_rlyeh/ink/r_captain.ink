@@ -19,7 +19,7 @@ VAR cap_woken = false
 { not cap_met:
     ~ cap_met = true
     Captain Abena Owusu: You're the handler's investigator. Sit if you like. I can't, with this leg.
-    Captain Abena Owusu: I need five people at their posts to get us off this mud, and I can't trust any of them.
+    Captain Abena Owusu: I need five people at their posts to get us off this mud, and I can't trust any of them. #complete_task:r_talk_captain
     -> hub
 }
 { solheim_doing_done and not cap_woken:
