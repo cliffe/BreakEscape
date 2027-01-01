@@ -2345,6 +2345,7 @@
             { "type": "key", "id": "lodge_key_menon_case", "name": "Menon's flight case key", "opens_lock": "lodge_menon_flightcase_lock", "keyPins": [30, 35, 40, 45], "takeable": true, "observations": "A small brass key on a loop of gaffer tape: Ravi Menon's flight case.", "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
             { "type": "rfid_cloner", "id": "lodge_copier_menon", "name": "Card copier", "sprite": "rfid_cloner", "onePerType": true, "takeable": true, "saved_cards": [],
               "observations": "Ravi Menon's card copier, the one he enrols the hatch cards with. Reads a staff badge held close for a few seconds.",
+              "onPickup": { "setVariable": { "lodge_card_copier_held": true } },
               "giveRequires": { "serverGlobal": "pq_ded_l_menon_handed" }, "koDrop": true },
             { "type": "blank_card", "id": "lodge_blank_menon_a", "name": "QR code scam", "sprite": "qr_card", "takeable": true,
               "observations": "A raffle card with your own QR code and no name yet. Write a member's name on it: the target scans the code and lands on your page.",
