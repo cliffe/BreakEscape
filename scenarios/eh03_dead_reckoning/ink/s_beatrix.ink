@@ -238,7 +238,7 @@ Beatrix Lund: Oh, it's thrown me out again. It does that. Never mind.
 === doing_ask ===
 Beatrix Lund: And the grandchildren want to see where Granny is tonight, dear, but my hands are too shaky for the little mouse.
 Beatrix Lund: My photo with the little map is ready on my tablet. Would you post it for me? Do both, and my lock picks are yours.
-Beatrix Lund: You can have my lock picks for it, dear. If you've some already, have my pizza from the galley. It'll put you right if you're hurt.
+Beatrix Lund: If you've picks already, have my pizza from the galley instead. It'll put you right if you're hurt.
 -> doing_choice
 
 // The risk is the player's own unvoiced thought, then the two answers.
@@ -294,6 +294,8 @@ Beatrix Lund: Oh, is that the one? #quest:beatrix
     -> errand_done
 - pq_beatrix_refused == "kept":
     Beatrix Lund: Keep it, then.
+- pq_beatrix_refused == "accused":
+    Beatrix Lund: Not after that, dear. Keep it.
 - else:
     Beatrix Lund: Oh, I wasn't ready. Try again, would you, dear?
 }
@@ -318,9 +320,9 @@ Beatrix Lund: The crew let me on their Wi-Fi, so my phone stays here sending my 
 // The "gift given" mark is set after the give tag's line, never before.
 === beatrix_gift ===
 {s_role_examiner:
-    Beatrix Lund: You've got picks, dear, so have my pizza. Eat it if you get hurt. #give_item:pizza_boxes1:gift_pizza_beatrix #complete_task:s_favour_beatrix
+    Beatrix Lund: You've got picks, dear, so have my pizza. Eat it if you get hurt. #give_item:pizza_boxes1:gift_pizza_beatrix #unlock_task:s_favour_beatrix #complete_task:s_favour_beatrix
 - else:
-    Beatrix Lund: Have my lock picks, dear. I've no use for them. #give_item:lockpick:gift_pick #complete_task:s_favour_beatrix
+    Beatrix Lund: Have my lock picks, dear. I've no use for them. #give_item:lockpick:gift_pick #unlock_task:s_favour_beatrix #complete_task:s_favour_beatrix
 }
 ~ beatrix_gift_taken = true
 ->->
