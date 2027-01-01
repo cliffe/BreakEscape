@@ -447,6 +447,8 @@ v_s = %w[solheim brooks bell ito karimi]
 v_first = { 'solheim' => 'Ingrid', 'brooks' => 'Aaliyah', 'bell' => 'Marcus', 'ito' => 'Jun', 'karimi' => 'Hamid' }
 v_full = { 'solheim' => 'Ingrid Solheim', 'brooks' => 'Aaliyah Brooks', 'bell' => 'Dr Marcus Bell', 'ito' => 'Jun Ito', 'karimi' => 'Hamid Karimi' }
 v_role = { 'solheim' => 'Helm', 'brooks' => 'Engineer', 'bell' => 'Surveyor', 'ito' => 'Radio officer', 'karimi' => 'Lookout' }
+v_mail = { 'solheim' => 'i.solheim@theorme.example', 'brooks' => 'a.brooks@theorme.example', 'bell' => 'm.bell@theorme.example',
+           'ito' => 'j.ito@theorme.example', 'karimi' => 'h.karimi@theorme.example' }
 
 v_outcomes = %w[beaten wronged handed_cultist helped_innocent standing untouched errand_open]
 # D3_CREDITS.md word for word. Each line holds at every grade: none says whether the Door opened.
@@ -776,11 +778,16 @@ v_sites = [
 ]
 
 v_case = {
-  'people' => v_s.map { |s| { 'id' => s, 'name' => v_full[s], 'role' => v_role[s] } } +
+  'people' => v_s.map { |s|
+                { 'id' => s, 'name' => v_full[s], 'role' => v_role[s], 'kind' => 'cast', 'address' => v_mail[s],
+                  'forms' => { 'first' => v_first[s], 'full' => v_full[s].delete_prefix('Dr ') } } } +
               [{ 'id' => 'captain', 'name' => 'Captain Abena Owusu', 'role' => 'Captain' },
-               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun' },
-               { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => "Skerry's bosun" },
-               { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
+               { 'id' => 'kit', 'name' => 'Kit Barlow', 'role' => 'Bosun', 'kind' => 'cast',
+                 'address' => 'kit.barlow@theorme.example', 'forms' => { 'first' => 'Kit', 'full' => 'Kit Barlow' } },
+               { 'id' => 'pilar', 'name' => 'Pilar Ocampo', 'role' => "Skerry's bosun", 'kind' => 'outside',
+                 'address' => 'p.ocampo@skerry.example', 'forms' => { 'first' => 'Pilar', 'full' => 'Pilar Ocampo' } },
+               { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio", 'kind' => 'outside',
+                 'address' => 'radio@supplyship.example', 'forms' => { 'full' => 'Supply ship radio' } }],
   'intelFacts' => v_facts,
   'osint' => { 'sites' => v_sites },
   # RA3c: a capture's secret shows in the capture log (the rogue AP's catches).
