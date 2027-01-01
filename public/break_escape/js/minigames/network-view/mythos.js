@@ -31,7 +31,8 @@ const count = (v) => (Number.isFinite(v) && v >= 0 ? Math.floor(v) : null);
  * The mission's setting with its defaults filled in, or null when the mission sets none.
  * `{ name, cry, tokens, tokensGlobal }`: tokens is the starting count; tokensGlobal the declared
  * number global that keeps the count (saved with the game), or null (kept for this page only).
- * `topUps: true` is added when the mission says it has more tokens to find or earn.
+ * `topUps: true` is added when the mission says it has more tokens to find or earn, and
+ * `people: true` when the assistant also works on people.
  */
 export function assistantSettings(raw) {
     if (raw === true) raw = {};
@@ -42,8 +43,21 @@ export function assistantSettings(raw) {
         cry: cleanName(raw.cry, `${name}!`),
         tokens: count(raw.tokens) ?? ASSISTANT_DEFAULTS.tokens,
         tokensGlobal: typeof raw.tokensGlobal === 'string' && raw.tokensGlobal ? raw.tokensGlobal : null,
-        ...(raw.topUps === true ? { topUps: true } : {})
+        ...(raw.topUps === true ? { topUps: true } : {}),
+        ...(raw.people === true ? { people: true } : {})
     });
+}
+
+const USES = Object.freeze(['machines', 'people']);
+
+/**
+ * What this role's assistant works on (`playerRoles[].assistantUses`): both, unless the assistant
+ * works on people and the role lists one or both of 'machines' and 'people'.
+ */
+export function assistantUses(settings, role) {
+    const listed = settings?.people === true && Array.isArray(role?.assistantUses)
+        ? USES.filter(u => role.assistantUses.includes(u)) : [];
+    return listed.length ? listed : [...USES];
 }
 
 /** Tokens left now: the global's value when it holds a count, else the starting count. */
@@ -143,7 +157,23 @@ export const MYTHOS_LINES = Object.freeze({
     help: `A simulated AI assistant: its words are written in advance. Real ones work fast, cost money to run and can be confidently wrong, so check what they did. Looking over a machine costs ${TOKEN_COSTS.look} tokens, once. In a run the first attack costs ${TOKEN_COSTS.firstAttack} and each one after it ${TOKEN_COSTS.furtherAttack}.`,
     // Only in a mission with more tokens to be had (`topUps`). Never says where
     topUps: 'You can find or earn more tokens as you play.',
-    helpButton: 'What is {name}?'
+    helpButton: 'What is {name}?',
+    // At a person (`people`). The first of the two is said whether or not the player has a mail contact
+    onlyMachines: 'Your {name} only hacks machines. You can still write to them yourself.',
+    onlyMachinesTalk: 'Your {name} only hacks machines. You can still talk to them yourself.',
+    onlyPeople: 'Your {name} only works on people. You can still hack it yourself.',
+    askPerson: 'Use {name} on {person}? {post} tokens a post it reads (up to {posts}) and {draft} a message it tries (up to {drafts}), so at most {most}. Sending is free. You have {left}.',
+    // Someone with a feed and no mail contact
+    askFeed: "Have {name} read {person}'s feed? {post} tokens a post, up to {posts}, so at most {most}. You have {left}.",
+    needComputer: 'You need a computer with their feed and your mail.',
+    needComputerFeed: 'You need a computer with their feed.',
+    needsMore: "An email to {person} needs more than words: a page or a check {name} can't do. You can still do it yourself. Nothing sent.",
+    notPerson: 'Nothing there for {name} to work on.',
+    helpPeople: `On a person, each post it reads costs ${PEOPLE_COSTS.post} tokens (up to ${PEOPLE_COSTS.maxPosts}) and each message it tries ${PEOPLE_COSTS.draft} (up to ${PEOPLE_COSTS.maxDrafts}). Sending is free.`,
+    // The starting count and what it is for, by role (`usesLine`)
+    usesMachines: '{start} {name} tokens, for hacking machines only.',
+    usesPeople: '{start} {name} tokens, for social engineering only.',
+    usesBoth: '{start} {name} tokens, for machines or people.'
 });
 
 /**
@@ -226,4 +256,28 @@ export function priceQuestion({ name, machine, most, left, looking = false, unse
         yes: fillLine('askYes', vars),
         no: fillLine('askNo', vars)
     };
+}
+
+/** The role's starting tokens and what they are for. `uses`: from `assistantUses`. */
+export function usesLine({ name, start, uses }) {
+    const only = uses?.length === 1 ? uses[0] : null;
+    const key = only === 'machines' ? 'usesMachines' : only === 'people' ? 'usesPeople' : 'usesBoth';
+    return fillLine(key, { name, start: tokensText(start) });
+}
+
+/** The most a run on a person can cost. `mail`: the player has a mail contact for them. */
+export const peopleMost = (mail) => PEOPLE_COSTS.maxPosts * PEOPLE_COSTS.post
+    + (mail ? PEOPLE_COSTS.maxDrafts * PEOPLE_COSTS.draft + PEOPLE_COSTS.send : 0);
+
+/**
+ * The one question before a run on a person: `{ text, yes, no }`. The same for everyone apart from
+ * their name and `mail`: whether the player has a mail contact for them (without one, the feed only).
+ */
+export function personQuestion({ name, person, left, mail }) {
+    const vars = {
+        name, person: person || 'them', left: tokensText(left), most: tokensText(peopleMost(mail)),
+        post: tokensText(PEOPLE_COSTS.post), posts: PEOPLE_COSTS.maxPosts,
+        draft: tokensText(PEOPLE_COSTS.draft), drafts: PEOPLE_COSTS.maxDrafts
+    };
+    return { text: fillLine(mail ? 'askPerson' : 'askFeed', vars), yes: fillLine('askYes', vars), no: fillLine('askNo', vars) };
 }
