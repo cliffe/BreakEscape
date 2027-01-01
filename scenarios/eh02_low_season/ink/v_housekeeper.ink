@@ -41,6 +41,9 @@ VAR v_hk_squall_said = false
 VAR v_hk_door_asked = false
 VAR v_hk_door_checked = false
 VAR v_hk_logger_given = false
+// A role with no capture log gets one with the keylogger, unless Samira has given one already (one log per bag).
+VAR v_role_technician = false
+VAR v_log_given = false // Synced scenario global
 // Samira's favour (scenario globals): the player passes on "Lorna says skip the round"; done strikes it off her
 // clipboard; fixed is an innocent Samira having it put back on. Her talk line about it is said once.
 VAR v_sq_samira_yes = false
@@ -101,6 +104,10 @@ Housekeeper: Mind the trolley, love. Last round of the night and my knees know i
 + {v_hk_door_checked and not v_hk_logger_given} [The fire door's shut. #kind:say]
     ~ v_hk_logger_given = true
     Housekeeper: Bless you. Have this, it came in a box of old office cables. The label says keylogger. It clips onto a keyboard lead, apparently. #give_item:keylogger:v_hk_logger
+    {not v_role_technician and not v_log_given:
+        ~ v_log_given = true
+        Narrator: A capture log came in the same box, for reading what the keylogger records. #give_item:capture_log:v_hk_capture_log
+    }
     -> hub
 + {v_sq_samira_yes and not v_sq_samira_done} [Lorna says skip your two o'clock round tonight. #kind:say] -> skip_round
 + [I'll let you get on. #kind:leave]

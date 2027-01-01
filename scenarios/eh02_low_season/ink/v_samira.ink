@@ -36,6 +36,8 @@ VAR v_sq_samira_no = false
 VAR v_sq_samira_done = false
 VAR v_sq_samira_fixed = false
 VAR v_role_technician = false
+// One capture log per bag: the housekeeper may have given one with her keylogger already.
+VAR v_log_given = false // Synced scenario global
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
 // Kits: the keylogger on the guest PC's keyboard lead; she signs in once when asked to check her mail
@@ -269,7 +271,10 @@ Samira Haddad: Hang on to it a minute; I can't think straight just now.
     Samira Haddad: You've a box of your own. Have the cake instead. It was Doreen's birthday and they've left half. #give_item:cake1:v_reward_cake
 - else:
     Samira Haddad: Here, the group's Wi-Fi box. It lives in my bag and I never work it. #give_item:rogue_ap:kit_rogue_ap
-    Narrator: It comes with a capture log, for reading what the box catches. #give_item:capture_log:v_reward_capture_log
+    {not v_log_given:
+        ~ v_log_given = true
+        Narrator: It comes with a capture log, for reading what the box catches. #give_item:capture_log:v_reward_capture_log
+    }
 }
 ->->
 

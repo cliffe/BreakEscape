@@ -346,7 +346,8 @@ v_rewards = {
               v_gate.call('grace', { 'type' => 'first_aid_kit', 'id' => 'v_reward_first_aid', 'name' => 'First aid kit', 'sprite' => 'first_aid_kit1',
                                      'takeable' => true, 'healAmount' => 40, 'observations' => 'A small first aid kit.' })],
   # Samira's box keeps the Hacker's id (kit_rogue_ap): the planted device and each catch's proof name it. The Hacker
-  # never gets it (her ink gives the cake instead); the others get a capture log with it, as nobody else holds one.
+  # never gets it (her ink gives the cake instead); the others get a capture log with it, unless the housekeeper
+  # already gave one with her keylogger (v_log_given).
   'samira' => [v_gate.call('samira', v_rogue_ap),
                v_gate.call('samira', v_capture_log.merge('id' => 'v_reward_capture_log')),
                v_gate.call('samira', { 'type' => 'cake1', 'id' => 'v_reward_cake', 'name' => 'Half a birthday cake', 'sprite' => 'cake1',
@@ -481,6 +482,8 @@ v_reveal = {
 <% end %><% end %>
     "v_sq_lorna_call": "",
     "v_sq_rhys_open": false,
+<%# One capture log per bag: set by whichever of Samira or the housekeeper gives one first; the other then gives none. %>
+    "v_log_given": false,
     "v_favour_mythos": <%= v_favour_mythos.to_json %>,
 <% if v_favour_mythos %>    "mythos_tokens": 0,
 <% end %><% %w[samira rhys grace colin lorna].each do |g| %>
@@ -1562,7 +1565,9 @@ end
           "itemsHeld": [ { "type": "key", "id": "master_key", "opens_lock": "master_key", "name": "Housekeeping master key", "takeable": true,
             "keyPins": <%= v_master_pins.to_json %>, "observations": "A master key for the guest rooms and the staff room." },
             <%# Approaches plan 4: her one favour (the back stairs fire door) gives this, once. %>
-            <%= v_logger.merge('id' => 'v_hk_logger').to_json %> ],
+            <%= v_logger.merge('id' => 'v_hk_logger').to_json %>,
+            <%# With it, a capture log for a role that has none, unless Samira has already given one (v_log_given). %>
+            <%= v_capture_log.merge('id' => 'v_hk_capture_log').to_json %> ],
           "behavior": { "patrol": { "enabled": true, "speed": 40, "waypointMode": "sequential",
             "waypoints": [ { "x": 2, "y": 3, "dwellTime": 4000 }, { "x": 7, "y": 3, "dwellTime": 4000 } ] } },
           <%# The storm at 35: Zadok's warning reaches a player who never goes to the kitchen or talks to her again (text only). %>
