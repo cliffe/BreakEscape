@@ -636,5 +636,23 @@ module BreakEscape
       post game_path('logout'), params: { pc_id: 'fd_desk_01' }, as: :json
       assert_equal 'admin', sign_in('fd_desk_01', 'deskadmin', 'Harbour-Admin-62')['access'], response.body
     end
+
+    test 'the fixture: the scheduled job on the back office PC is found by cron, and the card gives admin' do
+      data = JSON.parse(ScenarioBinding.render(File.read(FIXTURE)))
+      build_network_game({ 'currentRoom' => 'front_office', 'unlockedRooms' => ['front_office'],
+                           'encounteredNPCs' => ['receptionist'] }, data)
+      job = 'bo_desk_03.this_machine.report_job'
+      assert sign_in('bo_desk_03', *RAVINA)['success'], response.body
+      assert_equal ['cron'], response.parsed_body['look'].map { |l| l['via'] }, response.body
+
+      assert_equal [job], look('bo_desk_03', %w[sudo cron perms config])['findings'].map { |f| f['id'] }
+
+      post game_path('inventory'), params: { action_type: 'add', item: { type: 'technique_card', id: CARD, name: 'Field note' } }, as: :json
+      assert_response :success, response.body
+      post game_path('network/confirm'), params: { pc: 'bo_desk_03', finding_id: job }, as: :json
+      assert_response :success, response.body
+      post game_path('network/technique'), params: { pc: 'bo_desk_03', finding_id: job, item_id: CARD }, as: :json
+      assert_equal 'admin', response.parsed_body.dig('session', 'access'), response.body
+    end
   end
 end

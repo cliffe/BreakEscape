@@ -15,6 +15,12 @@
       "optional": false
     },
     {
+      "id": "lock_bo_desk_03",
+      "label": "Back office PC<br/>Sign-in",
+      "kind": "lock",
+      "optional": false
+    },
+    {
       "id": "signin_receptionist",
       "label": "Ravina Patel sign-in<br/>(rpatel)",
       "kind": "key",
@@ -29,6 +35,12 @@
     {
       "id": "signin_desk_admin",
       "label": "Desk administrator sign-in<br/>(deskadmin)",
+      "kind": "key",
+      "optional": false
+    },
+    {
+      "id": "signin_backoffice_admin",
+      "label": "Back office administrator sign-in<br/>(boadmin)",
       "kind": "key",
       "optional": false
     },
@@ -48,6 +60,12 @@
       "id": "net_office_lan",
       "label": "Office network<br/>Network<br/>(sweep to list)",
       "kind": "room",
+      "optional": false
+    },
+    {
+      "id": "weak_bo_desk_03_this_machine_report_job",
+      "label": "Back office PC<br/>this_machine<br/>misconfig / high",
+      "kind": "lock",
       "optional": false
     },
     {
@@ -85,6 +103,12 @@
       "label": "Front desk PC<br/>Administrator session",
       "kind": "key",
       "optional": false
+    },
+    {
+      "id": "admin@bo_desk_03",
+      "label": "Back office PC<br/>Administrator session",
+      "kind": "key",
+      "optional": false
     }
   ],
   "edges": [
@@ -96,6 +120,11 @@
     {
       "from": "front_office",
       "to": "lock_fd_desk_02",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "lock_bo_desk_03",
       "soft": false
     },
     {
@@ -114,6 +143,11 @@
       "soft": false
     },
     {
+      "from": "signin_receptionist",
+      "to": "lock_bo_desk_03",
+      "soft": false
+    },
+    {
       "from": "front_office",
       "to": "signin_desk_admin",
       "soft": false
@@ -121,6 +155,16 @@
     {
       "from": "signin_desk_admin",
       "to": "lock_fd_desk_01",
+      "soft": false
+    },
+    {
+      "from": "front_office",
+      "to": "signin_backoffice_admin",
+      "soft": false
+    },
+    {
+      "from": "signin_backoffice_admin",
+      "to": "lock_bo_desk_03",
       "soft": false
     },
     {
@@ -145,6 +189,12 @@
     },
     {
       "from": "net_office_lan",
+      "to": "lock_bo_desk_03",
+      "soft": false,
+      "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
       "to": "lock_fd_desk_01",
       "soft": false,
       "label": "exposes"
@@ -154,6 +204,12 @@
       "to": "lock_fd_desk_02",
       "soft": false,
       "label": "exposes"
+    },
+    {
+      "from": "net_office_lan",
+      "to": "weak_bo_desk_03_this_machine_report_job",
+      "soft": false,
+      "label": "this_machine"
     },
     {
       "from": "net_office_lan",
@@ -179,6 +235,11 @@
     },
     {
       "from": "tech_local_misconfig",
+      "to": "weak_bo_desk_03_this_machine_report_job",
+      "soft": false
+    },
+    {
+      "from": "tech_local_misconfig",
       "to": "weak_fd_desk_01_this_machine_conf_password",
       "soft": false
     },
@@ -186,6 +247,12 @@
       "from": "tech_local_misconfig",
       "to": "weak_fd_desk_01_this_machine_dbctl_rule",
       "soft": false
+    },
+    {
+      "from": "weak_bo_desk_03_this_machine_report_job",
+      "to": "lock_bo_desk_03",
+      "soft": false,
+      "label": "grants session"
     },
     {
       "from": "weak_fd_desk_01_this_machine_conf_password",
@@ -209,6 +276,23 @@
       "to": "admin@fd_desk_01",
       "soft": false,
       "label": "administrator"
+    },
+    {
+      "from": "signin_backoffice_admin",
+      "to": "admin@bo_desk_03",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "weak_bo_desk_03_this_machine_report_job",
+      "to": "admin@bo_desk_03",
+      "soft": false,
+      "label": "administrator"
+    },
+    {
+      "from": "lock_bo_desk_03",
+      "to": "weak_bo_desk_03_this_machine_report_job",
+      "soft": false
     },
     {
       "from": "lock_fd_desk_01",
