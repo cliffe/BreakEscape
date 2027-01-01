@@ -1945,3 +1945,15 @@ test('fold in the mail program: not while waiting for the reply; after the end a
     delete window.matchMedia;
 });
 
+test('fold CSS: the short screen sets the strip height after the phone rule; folded rows; no 168px column in the phone frame', () => {
+    const css = readFileSync(join(here, '../../public/break_escape/css/mail-client-minigame.css'), 'utf8');
+    const phone = css.indexOf('.mail-client.mail-client--phone { --mail-mythos-h: 232px;');
+    const short = css.indexOf('@media (max-height: 500px) {\n    .mail-client.mail-client--mythos { --mail-mythos-h: 140px;');
+    assert.ok(phone > 0 && short > phone, 'a turn to a short screen never keeps the 232px strip');
+    assert.match(css, /\.mail-client\.mail-client--mythos\.mail-client--mythos-folded \{ --mail-mythos-h: 56px; \}/);
+    assert.match(css, /\.mail-client \.ob-mythos\.ob-mythos--folded \.ob-mythos-parts \{ display: none; \}/);
+    assert.match(css, /white-space: nowrap; text-overflow: ellipsis;/);
+    assert.match(css, /\.mail-client\.mail-client--mythos:not\(\.mail-client--phone\) \.mail-checklist > \* \{ margin-right: 168px; \}/);
+    assert.doesNotMatch(css, /\.mail-client\.mail-client--mythos \.mail-checklist > \* \{ margin-right/);
+    assert.match(css, /\.mail-client:not\(\.mail-client--phone\) \.ob-mythos \{ grid-template-rows: 54px minmax\(0, 1fr\); \}/, 'the top row keeps its height as the line changes');
+});

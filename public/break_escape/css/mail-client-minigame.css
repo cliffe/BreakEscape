@@ -1091,13 +1091,17 @@
     .mail-client { --mail-mythos-h: 140px; --mail-mythos-edge: 4px; }
     .mail-client .ob-mythos { padding: 4px 8px; gap: 2px 8px; }
     .mail-client .ob-mythos .ob-mythos-line { line-height: 18px; max-height: 72px; }
+    /* The top row keeps one height (three lines) as the line changes, so the parts below do not jump. */
+    .mail-client:not(.mail-client--phone) .ob-mythos { grid-template-rows: 54px minmax(0, 1fr); }
+    .mail-client:not(.mail-client--phone) .ob-mythos .ob-mythos-line { max-height: 54px; }
     .mail-client .ob-mythos .ob-mythos-parts-title,
     .mail-client .ob-mythos .ob-mythos-part { line-height: 18px; }
     .mail-client:not(.mail-client--phone) .ob-mythos .ob-mythos-parts-list { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; }
-    /* The send verdict's button sits beside the text here, not over its last lines. */
-    .mail-client.mail-client--mythos .mail-checklist > * { margin-right: 168px; }
-    .mail-client.mail-client--mythos .mail-checklist-edit,
-    .mail-client.mail-client--mythos .mail-checklist-done {
+    /* The send verdict's button sits beside the text here, not over its last lines. Not in the 390px phone
+       frame: 168px of it left the text a narrow column; there the button stays pinned at the foot. */
+    .mail-client.mail-client--mythos:not(.mail-client--phone) .mail-checklist > * { margin-right: 168px; }
+    .mail-client.mail-client--mythos:not(.mail-client--phone) .mail-checklist-edit,
+    .mail-client.mail-client--mythos:not(.mail-client--phone) .mail-checklist-done {
         order: -1; align-self: flex-end; position: sticky; top: 0; bottom: auto;
         margin: 0 0 -46px; box-shadow: none; clip-path: none;
     }
