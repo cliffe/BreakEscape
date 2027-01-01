@@ -29,9 +29,12 @@ export { closeFinishedMail };
 export const MAIL_COSTS = Object.freeze({ message: 100, maxMessages: 8 });
 /** The run's pace (tests set it to 0). lineMs: each line stays this long. The finished strip stays until the
  *  player presses its X or starts another Mythos run. The answer wait is PEOPLE_PACE.answerMs, as mythosClue's. */
-export const MAILBOX_PACE = { lineMs: 1000, noneMs: 60000 };
+export const MAILBOX_PACE = { lineMs: 1000, noneMs: 300000 };
 /** host -> { ids, at }: the last quote's message ids, for a machine whose mail the page does not hold yet. */
 const QUOTED = new Map();
+/** Ids whose answer was lost twice, and those a later quote showed the server had read all the same. */
+const LOST = new Set();
+const TAKEN = new Set();
 /** Lines of the offer that mailQuestion does not word. {name} is the setting's name. */
 export const MAIL_LINES = Object.freeze({
     busy: '{name} is still working. Stop it first, or wait.'
@@ -139,6 +142,9 @@ export async function quoteMail(src) {
     const cost = Number.isFinite(res.cost) ? res.cost : count * MAIL_COSTS.message;
     const left = assistantWallet(settings()).left();
     const afford = Math.max(0, Math.min(messages.length, Math.floor(left / MAIL_COSTS.message)));
+    // The whole list is here and a lost message is not on it: the server did read it. It stops counting as
+    // waiting, but it isn't marked as read by Mythos, because its answer never reached the casebook
+    if (count <= messages.length) for (const id of LOST) if (!messages.includes(id)) { LOST.delete(id); TAKEN.add(id); }
     if (s.host) QUOTED.set(s.host, { ids: messages, at: Date.now() });
     return { count, cost, messages, afford, ...s };
 }
@@ -219,7 +225,7 @@ export function mailWaiting(host) {
         const rec = recordOf(seed.mailbox, seed.id);
         if (seed.deliverAt && !rec) continue;
         const read = rec ? rec.read === true : seed.unread !== true;
-        if (!read && !looked.has(seed.id)) n += 1;
+        if (!read && !looked.has(seed.id) && !TAKEN.has(seed.id)) n += 1;
     }
     if (!notLoaded(boxes).length) return n;
     // A box the page does not hold: go by the last quote's ids that are not on the page
@@ -406,8 +412,9 @@ export async function runMail(src, quote, name, { onDone } = {}) {
             if (!skipping) await wait(MAILBOX_PACE.lineMs);
             if (stopped) break; // not asked for: not charged
             let got = await askRead(s, id);
-            if (got.lost) got = await askRead(s, id);
+            if (got.lost && !stopped) got = await askRead(s, id);
             // Lost twice: the server may have read it, so what was quoted can no longer be trusted
+            if (got.lost) LOST.add(id);
             if (got.lost && s.host) QUOTED.delete(s.host);
             if (got.gone) return finish('gone', null);
             const res = got.res;
@@ -483,6 +490,8 @@ export async function offerMail(source, name, { quote = null, onDone } = {}) {
 export function forgetMailboxMemory() {
     RUNNING = false;
     QUOTED.clear();
+    LOST.clear();
+    TAKEN.clear();
     const w = win();
     if (w) { w.__mythosMailLooked = null; w.__mythosMailLookedKey = null; }
 }

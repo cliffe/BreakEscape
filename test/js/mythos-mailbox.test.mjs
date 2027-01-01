@@ -490,6 +490,32 @@ test('an answer lost twice forgets the machine\'s quote', async () => {
     assert.equal(tokensNow(), 1000);
 });
 
+test('a message on the page whose answer was lost twice stops counting once the server says it was read', async () => {
+    setup();
+    answer = (body) => { if (body.message) throw new Error('no answer'); return { count: 2, cost: 200, messages: ['m2', 'm3'] }; };
+    assert.equal(mailWaiting('host_agnes'), 3);
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.equal(mailWaiting('host_agnes'), 3);
+    await quoteMail({ host: 'host_agnes' });
+    assert.equal(mailWaiting('host_agnes'), 2);
+    assert.deepEqual(looked(), []); // its note never came, so the message isn't marked as read by Mythos
+    // Still on the server's list: it was never read, so it still counts
+    setup();
+    answer = (body) => { if (body.message) throw new Error('no answer'); return { count: 3, cost: 300, messages: ['m1', 'm2', 'm3'] }; };
+    await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    await quoteMail({ host: 'host_agnes' });
+    assert.equal(mailWaiting('host_agnes'), 3);
+});
+
+test('Stop pressed while an answer is lost: the message is not asked for again', async () => {
+    setup();
+    answer = () => { document.querySelector('.ob-mythos-stop').click(); throw new Error('no answer'); };
+    const st = await runMail({ host: 'host_agnes' }, { count: 1, cost: 100, messages: ['m1'] }, 'PC-1');
+    assert.equal(calls.length, 1);
+    assert.equal(st.ended, 'stopped');
+    assert.equal(tokensNow(), 1000);
+});
+
 test('the box sits under the top controls it would cover, measures again on resize, and stops listening when gone', async () => {
     setup();
     const H = window.innerHeight;
