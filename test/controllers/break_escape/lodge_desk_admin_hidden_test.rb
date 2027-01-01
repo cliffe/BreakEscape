@@ -107,12 +107,14 @@ module BreakEscape
       Array(@game.player_state['inventory']).find { |i| (i['scenarioData'] || i)['rogueDevice'] }
     end
 
-    # A role that starts without a drop box can be given one in play, so it is handed a copy here
-    # and its network replies are checked too.
-    def hand_over(box)
+    # A role that starts without a drop box can be given one in play, so the scenario's own is put
+    # in its bag here and its network replies are checked too.
+    def hand_over
       return if drop_box
 
-      @game.player_state['inventory'] = Array(@game.player_state['inventory']) + [box.deep_dup]
+      found = BreakEscape::NetworkModel.rogue_device_definitions(@game.scenario_data).first
+      assert found, 'no drop box in the scenario for this role'
+      @game.player_state['inventory'] = Array(@game.player_state['inventory']) + [found[:item].deep_dup]
       @game.save!
     end
 
@@ -142,16 +144,9 @@ module BreakEscape
     end
 
     test 'the administrator is nowhere until the settings file is read, then the sign-in works' do
-      box = nil
       role_ids.each do |role|
         build_game(role)
-        break if (box = drop_box)
-      end
-      assert box, 'no role starts with a drop box'
-
-      role_ids.each do |role|
-        build_game(role)
-        hand_over(box)
+        hand_over
         before_the_file(plant_drop_box)
 
         read_the_file
