@@ -1152,7 +1152,7 @@ export class MapRenderer extends PanelsRenderer {
                 + `${this.cardArtHtml(t)}<span class="nv-attack-name">${escapeHtml(t.name)}</span>${fit ? ` <span class="nv-attack-fit">${mark}</span>` : ''}</button>`
                 + (t.summary ? `<span class="nv-attack-summary">${escapeHtml(t.summary)}</span>` : '')
                 + (noItem ? `<span class="nv-attack-why">${MAP_TEXT.noItem}</span>` : '')
-                + this.workedHtml(t.id, row.id)
+                + this.workedHtml(t.id, f)
                 + progress(t.id)
                 + '</li>';
         }).join('');
