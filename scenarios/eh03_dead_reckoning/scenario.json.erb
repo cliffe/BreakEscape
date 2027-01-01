@@ -1213,7 +1213,7 @@ v_objs = {
     v_on.call(v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 8.1, 3.6)),
     # Relics: its code is on the autopilot PC's maintenance page (hack it over the crew Wi-Fi, or the ship login), and
     # on the note Kit hands the Con Artist who asks in the captain's name (s_kit.ink).
-    v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, 'A grey spares locker with a keypad on the door.',
+    v_box.call('safe', 'spares_locker', 'Spares locker', 'aes_lockers_grey1', 5.0, 2.4, 'A grey spares locker with a keypad on the door. Stencilled on it: AUTOPILOT SPARES. Code with the autopilot maintenance notes.',
                [v_relic.call('relic_amphora', 'Clay pot off the seabed', 'A small clay pot, crusted with old shell. It came up from the seabed.'),
                 v_relic.call('relic_lighthouse', 'Brass lamp from an old lighthouse', 'A heavy brass lamp, taken out of an old lighthouse.'),
                 # S1: a found drop box for the roles without one in their kit (the Hacker's kit already has one).
@@ -1466,7 +1466,7 @@ v_objs = {
     # No keyboard way in (headless): the laptop's Networks app reaches it from anywhere the crew Wi-Fi does, so the
     # engine-control door is no bar.
     v_box.call('pc', 'joan_laptop', "Joan's laptop", 'laptop1', 5.45, 1.95,
-               "Joan's laptop, on the console beside the engine PC. It is on the crew Wi-Fi.", [], v_joan_lock)
+               "Joan's own laptop, on the console beside the engine PC. It is on the crew Wi-Fi. It isn't on the ship's equipment list.", [], v_joan_lock)
          .then { |pc| pc.merge('position' => pc['position'].merge('elevation' => 10)) }, # the console is drawn over it otherwise
     # Office life: Joan's own kettle and bench.
     v_at.call({ 'type' => 'kettle1', 'id' => 'engine_kettle', 'name' => 'Engine room kettle', 'takeable' => false, 'private' => true, 'owner' => 'joan',
@@ -1485,7 +1485,7 @@ v_objs = {
                 'observations' => 'A network cabinet on the bulkhead. Every cable aboard runs through the patch panel inside, each port with a paper label.',
                 'panelPorts' => [
                   { 'port' => 1, 'label' => 'BRG', 'desk' => 'Bridge', 'jack' => 'corridor_port_brg' },
-                  { 'port' => 2, 'label' => 'ENG', 'desk' => 'Engine room', 'jack' => 'corridor_port_eng' },
+                  { 'port' => 2, 'label' => 'ENG', 'desk' => 'Engine control', 'jack' => 'corridor_port_eng' },
                   { 'port' => 3, 'label' => 'RAD', 'desk' => 'Radio room', 'jack' => 'corridor_port_rad' },
                   { 'port' => 4, 'label' => 'WIF', 'desk' => 'Wi-Fi', 'jack' => 'corridor_port_wif' },
                   { 'port' => 5, 'label' => 'GAL', 'desk' => 'Galley' },
