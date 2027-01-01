@@ -8,13 +8,16 @@
  * One run at a time per scene; it stops on a press of Stop, on closing, on a switch of view, on
  * unplugging, on a refusal, on a failed request and on a win (hail-mary.js stopReason).
  *
- * With the mission's assistant (mythos.js) it also sweeps and scans first when the machine is not
- * yet seen or scanned, spends tokens and says its fixed lines into the console's log. A machine
- * that turns out not to be there, or is already broken into, costs nothing.
+ * With the mission's assistant (mythos.js) it does the whole job first, each step a request the
+ * player could send by hand: sweep, scan, check each service with nothing on it yet, confirm each
+ * untested finding. Then the attacks. It spends tokens and says its fixed lines into the console's
+ * log. A machine that turns out not to be there, or is already broken into, costs nothing.
  */
 
 import { hailMaryRuns, stopReason } from './hail-mary.js';
-import { findTechnique, rowFindings, isWrongPick } from './ops-model.js';
+import {
+    findTechnique, rowFindings, isWrongPick, rowServices, checkTarget, findingNeeds, needLine, isFixed, workedOn
+} from './ops-model.js';
 import { appendLine, logFor } from './terminal-format.js';
 import { writeGlobal } from '../../systems/global-writer.js';
 import {
@@ -71,6 +74,15 @@ function say(scene, key, vars = {}) {
 /** Whether a move's request reached the server (a refusal did; a press turned away or a request with no answer did not). */
 const reached = (out) => !!out?.sent && out.answer !== null && out.answer !== undefined;
 
+/** The wait between two steps, cut short by Stop. */
+function pause(scene, h) {
+    if (h.stopped) return Promise.resolve();
+    return new Promise(resolve => {
+        const timer = setTimeout(resolve, scene.hailGapMs);
+        h.wake = () => { clearTimeout(timer); resolve(); };
+    });
+}
+
 /** The button: start on this machine, or stop the one running. */
 export function hailPress(scene, rowId) {
     if (scene.hail?.running) { stopHail(scene); return; }
@@ -104,6 +116,7 @@ async function findAndScan(scene, rowId, h, spend) {
         const out = await scene.dispatch(sweep, undefined);
         if (!reached(out)) return { why: out?.sent === false ? 'stopped' : 'failed' };
         if (rowNow()) spend.start();
+        await pause(scene, h);
     }
     const row = rowNow();
     if (row.session) { say(scene, 'already', { machine: machineName(row) }); return { why: 'already' }; }
@@ -115,14 +128,65 @@ async function findAndScan(scene, rowId, h, spend) {
         if (!reached(out)) return { why: out?.sent === false ? 'stopped' : 'failed' };
         spend.start();
         if (out.answer?.success === false) return { why: 'refused' };
+        await pause(scene, h);
     }
     return { row: rowNow() };
 }
 
 /**
+ * Check each service that holds no finding yet, then confirm each untested finding: the player's
+ * own Check and Confirm. Resolves a reason to stop, or null.
+ */
+async function lookOver(scene, rowId, h, spend) {
+    const gone = goneFor(scene);
+    const rowNow = () => scene.allRows().find(r => r.id === rowId) || null;
+    const send = async (action, target, key, vars) => {
+        if (h.stopped || gone()) return 'stopped';
+        const offer = scene.currentOffers().find(o => o.action === action && o.target === target);
+        if (!offer) return null;
+        say(scene, key, vars);
+        scene.redraw();
+        const out = await scene.dispatch(offer, undefined);
+        if (!reached(out)) return out?.sent === false ? 'stopped' : 'failed';
+        spend.start();
+        if (out.answer?.success === false) return 'refused';
+        await pause(scene, h);
+        return null;
+    };
+    const row = rowNow();
+    if (!row) return 'failed';
+    const machine = machineName(row);
+    for (const service of rowServices(row)) {
+        if (rowFindings(rowNow(), service.name).length) continue;
+        const why = await send('check', checkTarget(rowId, service.name), 'check', { service: service.label, machine });
+        if (why) return why;
+    }
+    for (const f of rowFindings(rowNow())) {
+        if (f.status !== 'unconfirmed') continue;
+        const why = await send('confirm', f.id, 'confirm', { finding: f.alias ?? 'the finding' });
+        if (why) return why;
+    }
+    return h.stopped || gone() ? 'stopped' : null;
+}
+
+/** Why each finding that gets no attack is left out, one line each. */
+function saySkipped(scene, row, queue) {
+    for (const f of rowFindings(row)) {
+        if (queue.some(r => r.findingId === f.id)) continue;
+        const finding = f.alias ?? 'One finding';
+        const unmet = findingNeeds(f).find(n => n.met !== true);
+        if (f.status === 'false') say(scene, 'falseFinding', { finding });
+        else if (isFixed(f)) say(scene, 'fixedFinding', { finding });
+        else if (unmet) say(scene, 'needs', { finding, need: needLine(unmet) });
+        else if (workedOn(scene.view, f, scene.workedBy)) say(scene, 'used', { finding });
+        else say(scene, 'noAttack', { finding });
+    }
+}
+
+/**
  * Every matching attack on one machine, one at a time, each through the Run button's own path
  * (`dispatch`). Resolves the reason it ended: 'won', 'stopped', 'failed', 'refused', 'end',
- * 'out' (no tokens left), 'absent' (not on a network held), 'already', 'none' (nothing fits).
+ * 'out' (no tokens left), 'absent' (not on a network held), 'already', 'none' (nothing to attack).
  */
 export async function runHail(scene, rowId) {
     const gone = goneFor(scene);
@@ -156,17 +220,25 @@ export async function runHail(scene, rowId) {
     scene.redraw();
     let why = null;
     let wonOn = null;
+    let ending = '';
     try {
         if (assistant) {
             const found = await findAndScan(scene, rowId, h, spend);
-            if (found.why) why = found.why;
-            else {
+            why = found.why || await lookOver(scene, rowId, h, spend);
+            if (!why) {
                 queue = runsNow();
                 h.total = queue.length;
-                const row = found.row;
-                if (!queue.length) { say(scene, 'noFit', { machine: machineName(row) }); why = 'none'; }
-                else {
-                    const open = rowFindings(row).filter(f => queue.some(r => r.findingId === f.id)).length;
+                const row = scene.allRows().find(r => r.id === rowId);
+                const findings = rowFindings(row);
+                saySkipped(scene, row, queue);
+                if (!queue.length) {
+                    const key = findings.length ? 'noneLeft' : 'nothingFound';
+                    const vars = { machine: machineName(row), findings: `${findings.length} ${findings.length === 1 ? 'finding' : 'findings'}` };
+                    say(scene, key, vars);
+                    ending = fillLine(key, vars);
+                    why = 'none';
+                } else {
+                    const open = findings.filter(f => queue.some(r => r.findingId === f.id)).length;
                     say(scene, 'plan', { vulns: vulnsWord(open), fits: fitsWord(queue.length) });
                     say(scene, 'largest', { tokens: largestCost(queue.length, { started }) });
                 }
@@ -195,10 +267,7 @@ export async function runHail(scene, rowId) {
             if (why === 'won') wonOn = next.findingId;
             if (!why && assistant && isWrongPick(out?.answer)) say(scene, 'wrongPick');
             if (!why && !h.stopped && !gone()) {
-                await new Promise(resolve => {
-                    const timer = setTimeout(resolve, scene.hailGapMs);
-                    h.wake = () => { clearTimeout(timer); resolve(); };
-                });
+                await pause(scene, h);
             }
         }
     } catch (e) {
@@ -211,13 +280,13 @@ export async function runHail(scene, rowId) {
         const row = scene.allRows().find(r => r.id === rowId);
         const tried = h.tried;
         const line = { won: 'won', end: 'nothing', stopped: 'stopped', refused: 'refused', failed: 'failed', out: 'out' }[why];
-        if (line) say(scene, line, { machine: machineName(row), tried });
+        if (line) say(scene, why === 'stopped' && !tried ? 'stoppedLooking' : line, { machine: machineName(row), tried });
         if (spent) say(scene, 'spent', { spent, left: wallet.left() });
     }
     if (scene.hail !== h) return why;
     const tried = `Tried ${h.tried} ${h.tried === 1 ? 'attack' : 'attacks'}.`;
     h.message = why === 'out' ? fillLine('out', { name: assistant.name })
-        : why === 'absent' || why === 'already' || why === 'none' ? ''
+        : why === 'absent' || why === 'already' || why === 'none' ? ending
             : `${why === 'end' ? 'Nothing got in.' : 'Stopped.'} ${tried}`;
     // A win says itself in its own box; a machine with nothing to run leaves no line
     if (why === 'won' || !h.message) scene.hail = null;

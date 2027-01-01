@@ -1197,7 +1197,7 @@ A scenario can put sign-in PCs and resources on networks. The player gets onto a
 
 `networks` (so every `offWhen`, SSID and Wi-Fi key), `networkLinks`, `resources`, every `network` field and an object's `linkName` never reach the browser. `wifiAp`, `portSecurity` and `portSecurityMessage` do, on the object, so the client can run the join and draw the refusal. The server sends a network's name, and the names, hosts and contents of what it exposes, only from `GET /network` and `GET /container`, and only for a foothold or session the server holds.
 
-**The hacking assistant.** A simulated AI assistant that runs the player's own matching attacks on one machine and spends tokens. Every line it says is written in advance; there is no AI and nothing touches a network. Set it at the top level:
+**The hacking assistant.** A simulated AI assistant that does the player's whole job on one machine and spends tokens. A cast scans the machine if needed, checks each service that has no finding yet, confirms each untested finding and then runs the matching attacks, each as the player's own request with its command and result in the console; Stop ends it after the request that is out. Looking costs 500 tokens in all and each attack 420. The player needs no preparation on the machine, but does need to be on its network. Every line it says is written in advance; there is no AI and nothing touches a network. Set it at the top level:
 
 ```json
 "networkView": { "assistant": { "name": "Mythos", "tokens": 12000, "tokensGlobal": "mythos_tokens", "cry": "Mythos!" } },

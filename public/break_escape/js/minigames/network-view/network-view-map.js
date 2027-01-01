@@ -25,7 +25,7 @@
 import { escapeHtml } from '../../utils/escape-html.js';
 import { PanelsRenderer, PENDING_LABELS } from './network-view-panels.js';
 import {
-    isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, rowFindings, findFinding,
+    isOpsBlock, offersSweep, offersScan, rowServices, serviceLine, offersCheck, isHostRow, rowFindings, findFinding,
     techniqueList, isTechniqueSession, useTarget, parseUseTarget, fitsOf, canTryOn, hintMode, workedOn,
     refusalLine, refusalText, useResultText, checkTarget, isFixed, masteryLines
 } from './ops-model.js';
@@ -412,8 +412,9 @@ export class MapRenderer extends PanelsRenderer {
         const running = h?.running === true;
         const runs = offered ? hailMaryRuns(this.view, row, { workedBy: this.scene.workedBy }).length : 0;
         const paid = canStart(a.tokens);
-        const ready = running || (runs > 0 && paid);
-        const status = h ? this.hailStatus(h) : (offered && !runs ? MAP_TEXT.hailNone : offered && !paid ? fillLine('out', { name: a.name }) : '');
+        // The assistant does the looking itself, so any live machine can be handed to it
+        const ready = running || (offered && paid);
+        const status = h ? this.hailStatus(h) : (offered && !paid ? fillLine('out', { name: a.name }) : '');
         const helpId = `nv-hail-help-${this._panelSeq}`;
         const lines = (status ? `<span class="nv-hail-status">${escapeHtml(status)}</span>` : '')
             + (offered && !running ? `<span class="nv-hail-help" id="${helpId}">${escapeHtml(MAP_TEXT.hailHelp)}</span>` : '')
@@ -838,9 +839,10 @@ export class MapRenderer extends PanelsRenderer {
      */
     runbarHtml(row) {
         const findings = rowFindings(row).filter(f => this.offersAttacks(row, f));
-        const hail = this.hailParts(row, findings.length > 0);
-        if (!findings.length && !hail.lines) return '';
-        if (!findings.length) return `<div class="nv-runbar">${hail.lines}</div>`;
+        const live = this.scene?.assistant ? isHostRow(row) && row.responding !== false : findings.length > 0;
+        const hail = this.hailParts(row, live);
+        if (!findings.length && !hail.lines && !hail.button) return '';
+        if (!findings.length) return `<div class="nv-runbar">${hail.lines}${hail.button}</div>`;
         const hit = this.selectedFinding ? findFinding(this.view, this.selectedFinding) : null;
         const mine = hit && hit.row.id === row.id && findings.some(f => f.id === hit.finding.id) ? hit : null;
         const card = mine ? techniqueList(this.view).find(t => t.id === this.selectedTechnique) : null;

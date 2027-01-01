@@ -3,11 +3,11 @@
  * ==============================================================
  *
  * A simulated AI assistant: it runs the player's own matching attacks on one machine and spends
- * tokens. Pure: no DOM, no clock, no request. The settings and their defaults, the token sums and
+ * tokens. A cast also does the looking first (hail-runner.js). Pure: no DOM, no clock, no request. The settings and their defaults, the token sums and
  * every fixed line it says. Nothing here is generated: each line is a template written in advance.
  *
  * Tokens: the most a run can cost is shown before a press; only what is used is charged, after it
- * is used. START covers the sweep, scan and reading of one machine, charged once, when the first
+ * is used. START covers the sweep, scan, checks and tests of one machine, charged once, when the first
  * request about that machine reaches the server; ATTACK is charged for each attack whose request
  * reached it. A run that never reached the server costs nothing, and the count never goes below 0.
  */
@@ -15,7 +15,7 @@
 /** The setting's defaults: the only place the assistant's name is written. */
 export const ASSISTANT_DEFAULTS = Object.freeze({ name: 'Mythos', tokens: 12000 });
 
-/** What a machine costs to start on (sweep, scan, reading) and what each attack costs. */
+/** What a machine costs to start on (sweep, scan, checks, tests) and what each attack costs. */
 export const TOKEN_COSTS = Object.freeze({ start: 500, attack: 420 });
 
 const cleanName = (v, fallback) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 40) : fallback);
@@ -76,7 +76,16 @@ export const MYTHOS_LINES = Object.freeze({
     notFound: '{machine} is not on any network you hold. Nothing spent.',
     already: 'Already in on {machine}. Nothing spent.',
     plan: '{vulns}. {fits}. Starting with the closest match.',
-    noFit: 'None of your attacks fit {machine}.',
+    check: 'Checking {service} on {machine}.',
+    confirm: 'Testing {finding} to see whether it is real.',
+    falseFinding: '{finding} is a false positive. Skipping it.',
+    fixedFinding: '{finding} has been fixed. Skipping it.',
+    needs: '{finding} cannot be attacked yet. {need}',
+    used: '{finding} has already been used.',
+    noAttack: 'You hold no attack to run on {finding}.',
+    nothingFound: 'Checked {machine}: no vulnerability found. No attack run.',
+    noneLeft: '{findings} on {machine}, none left to attack. No attack run.',
+    stoppedLooking: 'Stopped. No attack run.',
     largest: 'Up to {tokens} tokens.',
     trying: 'Trying {attack}. The version matches.',
     wrongPick: 'Refused: made for a different product. Next.',
