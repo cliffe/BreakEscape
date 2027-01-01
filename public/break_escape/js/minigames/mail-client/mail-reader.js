@@ -538,6 +538,7 @@ export class MailReader {
             mark.setAttribute('aria-label', `Highlighted: ${run.text}. Save as evidence.`);
             mark.addEventListener('click', () => {
                 try { this.opts.onHighlight(run.highlight, rec); } catch (e) { console.error('mail onHighlight failed:', e); }
+                this._showNotice('Noted.'); // saving is silent otherwise, so a tap looked like it did nothing
             });
             container.appendChild(mark);
         }
@@ -578,9 +579,9 @@ export class MailReader {
             let text = '';
             try { text = (typeof window !== 'undefined' && window.getSelection) ? String(window.getSelection() || '').trim() : ''; }
             catch (e) { text = ''; }
-            if (!text) { this._showLink('Select some text in the message first.'); return; }
+            if (!text) { this._showNotice('Select some text in the message first.'); return; }
             try { this.opts.onSaveSelection(text); } catch (e) { console.error('mail onSaveSelection failed:', e); }
-            this._showLink('Saved to your notepad.');
+            this._showNotice('Saved to your notepad.');
         });
         return btn;
     }
@@ -590,7 +591,12 @@ export class MailReader {
     }
 
     _showLink(dest) {
-        this.linkNote = `${this._linkPrefix()}${dest}`;
+        this._showNotice(`${this._linkPrefix()}${dest}`);
+    }
+
+    /** The pinned line under the message, without the link lead: what a save button just did. */
+    _showNotice(text) {
+        this.linkNote = text;
         if (this.linkStatus) this.linkStatus.textContent = this.linkNote;
     }
 
