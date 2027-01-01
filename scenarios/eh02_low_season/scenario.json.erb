@@ -17,7 +17,7 @@ v_code = lambda do
 end
 v_pins = -> { Array.new(4) { 20 + v_rng.rand(45) } }
 # Favours: true swaps Rhys's reward from the staff locker key to Mythos tokens.
-v_favour_mythos = false
+v_favour_mythos = true
 
 v_samira_mail  = v_word.call
 v_rhys_phone   = v_code.call
@@ -318,6 +318,8 @@ end
   },
   <%# The picture over a guest's head while they walk to go online (the rogue AP's catches). %>
   "actionIcons": { "online": "icon:wifi" },
+  <%# Mythos tokens are what the assistant spends. %>
+  "networkView": { "assistant": { "tokensGlobal": "mythos_tokens" } },
   <%# Kits (KITS_PLAN_V3 1-2): the four roles. Each adds its kit to the shared items below; nobody loses the laptop, phone,
       casebook or cards. Each kit gives at most one shortcut, and every tool can also be found in play. %>
 <%
@@ -419,6 +421,7 @@ v_reveal = {
 %>
   "playerRoles":<%= JSON.generate(v_roles.map { |id, name, summary, items|
     start = { "v_role_#{id}" => true }
+    start['mythos_tokens'] = 6000 if id == 'technician'
     { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items, 'startGlobals' => start } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
@@ -523,8 +526,8 @@ v_reveal = {
 <%# One capture log per bag: set by whichever of Samira or the housekeeper gives one first; the other then gives none. %>
     "v_log_given": false,
     "v_favour_mythos": <%= v_favour_mythos.to_json %>,
-<% if v_favour_mythos %>    "mythos_tokens": 0,
-<% end %><% %w[samira rhys grace colin lorna].each do |g| %>
+    "mythos_tokens": 3200,
+<% %w[samira rhys grace colin lorna].each do |g| %>
     "pq_v_<%= g %>_handed": false,
     "pq_v_<%= g %>_revealed": false,
     "pq_v_<%= g %>_seen": false,

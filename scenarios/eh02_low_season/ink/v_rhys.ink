@@ -101,7 +101,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 {pq_v_rhys_beaten or pq_v_rhys_wronged: -> after_fight}
 {pq_v_rhys_revealed: -> found_out}
 {pq_v_rhys_lost and not rhys_lost_seen: -> after_lost}
-{pq_v_rhys_handed and not rhys_reward_got and not rhys_reward_told: -> reward_again}
+{pq_v_rhys_handed and v_sq_rhys_done and not rhys_reward_got and not rhys_reward_told: -> reward_again}
 {not v_rhys_saw_ko and others_down() and not pq_v_rhys_beaten and not pq_v_rhys_wronged and not pq_v_rhys_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once he has beaten the player.
 {
@@ -127,7 +127,7 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 + [Ask about... #kind:ask #ask_about]
     -> hub
 // A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
-+ {pq_v_rhys_handed and not rhys_reward_got} [You mentioned something for me? #kind:ask]
++ {pq_v_rhys_handed and v_sq_rhys_done and not rhys_reward_got} [You mentioned something for me? #kind:ask]
     -> rhys_gift ->
     -> hub.topics
 + {pq_v_rhys_wants == "" and not pq_v_rhys_handed} [Anything I can find for you? #kind:help]
@@ -135,6 +135,12 @@ Rhys Morgan: And that's my phone on charge by the window. Leave it be, would you
 // His favour, after the relic ask and before the hand-in. Once the relic is held the hand-in choice asks it instead.
 + {pq_v_rhys_wants != "" and not pq_v_rhys_handed and not pq_v_rhys_ready and not v_sq_rhys_yes and not v_sq_rhys_no} [Need a hand with anything? #kind:help]
     -> favour_ask
+// A no can be taken back until the hand-in.
++ {v_sq_rhys_no and not v_sq_rhys_yes and not pq_v_rhys_handed} [I'll unbar the fire door and wedge it for you. #kind:say]
+    ~ v_sq_rhys_yes = true
+    ~ v_sq_rhys_no = false
+    Rhys Morgan: Legend. Third landing, right at the end. Mind the rain.
+    -> hub
 + {pq_v_rhys_wants != "" and not pq_v_rhys_handed and pq_v_rhys_ready} [I found your {relic_name()}. #kind:show]
     -> hand_in
 * [{tc_mark_v_rhys: About the photos of the locks|About something you found} #kind:show #needs:tc_mark_v_rhys]
@@ -212,9 +218,18 @@ If Rhys is one of them, I've opened the back stairs to whatever comes up off the
     -> favour_ask
 - v_sq_rhys_yes and not v_sq_rhys_done:
     Rhys Morgan: That door's still barred, mind. Wedge it first, then I'll get the shot.
-    -> hub
+    -> not_done
 }
 -> quest_give
+
+// The door not wedged: he takes the thing without it, and then there is nothing for the player.
+=== not_done ===
++ [I'm not doing that door. Take it anyway. #kind:say]
+    ~ v_sq_rhys_yes = false
+    ~ v_sq_rhys_no = true
+    -> quest_give
++ [Not yet. #kind:say]
+    -> hub
 
 // One tap: the engine's hand-over popup is the only warning. The #quest tag stays on the spoken reaction line.
 // The thanks and the tool are the same whatever his role; a reveal follows, or his innocent words (and, if the
@@ -254,15 +269,16 @@ Rhys Morgan: Actually, keep it a minute; my hands are full.
 - pq_v_rhys_wants == "int_songs": Rhys Morgan: Ha, the concertina, brilliant, cheers.
 - else: Rhys Morgan: Cheers, that's brilliant.
 }
--> rhys_gift ->
+{v_sq_rhys_done:
+    -> rhys_gift ->
+}
 ->->
 
-// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+// The gift-given mark comes after the gift line, so a chat cut before it leaves the topics choice to give it.
+// The tag matches the reward while v_favour_mythos is on (scenario.json.erb).
 === rhys_gift ===
+Rhys Morgan: There you go, as promised: 1,400 Mythos tokens. It's on the agency. #give_item:notes:v_reward_mythos
 ~ rhys_reward_got = true
-// With v_favour_mythos on, this tag becomes #give_item:notes:v_reward_mythos (the validator refuses it while the
-// flag is off, as he then holds no notes item).
-Rhys Morgan: There you go, as promised. It's on the agency. #give_item:key:v_reward_locker_key
 ->->
 
 // The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
