@@ -616,17 +616,23 @@ test('on a PC set to linux, a planted sudo rule and cron job are there to be fou
     const look = [{ via: 'sudo', shape: 'sudo_rule', rule, help: ['Usage: dbctl <command>'] },
         { via: 'cron', shape: 'root_job', file: '/etc/cron.d/rota', job, script: '/opt/rota/sync.sh', mode: '-rwxrwxr-x root frontdesk' }];
     // The first pass posts the look; with it recorded, the same line prints
-    const run = (line) => {
-        const pass = (looked) => SH.run(line, {}, row, null, { ...ENV, session: { opened: 'signin' }, look, looked });
+    const run = (line, seen) => {
+        const pass = (looked) => SH.run(line, {}, row, null, { ...ENV, session: { opened: 'signin' }, look, looked, lookSeen: seen });
         const text = pass(['sudo', 'cron']).lines.map(l => [l].flat().map(s => s.text ?? '').join('')).join('\n');
-        return { text, via: pass([]).request?.via };
+        const first = pass([]);
+        return { text, via: first.request?.via, seen: first.look?.seen };
     };
     const sudo = run('sudo -l');
     assert.ok(sudo.text.includes(rule), sudo.text);
     assert.deepEqual(sudo.via, ['sudo']);
     const cron = run('cat /etc/cron.d/rota');
     assert.ok(cron.text.includes(job), cron.text);
-    assert.deepEqual(cron.via, ['cron']);
+    // The job's line is half of the mistake: it counts once its script's rights have been shown too
+    assert.equal(cron.via, undefined);
+    const rights = run('ls -l /opt/rota/sync.sh', cron.seen);
+    assert.ok(rights.text.includes('-rwxrwxr-x'), rights.text);
+    assert.equal(rights.via?.length, 1);
+    assert.ok(['cron', 'perms'].includes(rights.via[0]), rights.via[0]);
 });
 
 test('the kind reads only the visible name, label, type and host; print is a whole word', () => {
