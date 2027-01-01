@@ -222,7 +222,7 @@ If Conor's one of them, that tone calls up whatever's down there, and nobody ash
 - (answers)
 + [I'll move the set for you. #kind:say] -> conor_yes
 + [I'll leave the radio where it is. #kind:say] -> conor_no
-+ {not pq_conor_ready} [Where should I look for it?]
++ {not pq_conor_ready and not conor_fought()} [Where should I look for it?]
     -> conor_where ->
     -> answers
 

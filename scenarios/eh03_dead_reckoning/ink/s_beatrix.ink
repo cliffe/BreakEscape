@@ -250,7 +250,7 @@ If Beatrix is one of them, I'll be telling the rest of them exactly where to mee
 - (answers)
 + [I'll post it for you. #kind:say] -> beatrix_yes
 + [I'd rather not post where the ship is. #kind:say] -> beatrix_no
-+ {not pq_beatrix_ready} [Where should I look for it?]
++ {not pq_beatrix_ready and not beatrix_fought()} [Where should I look for it?]
     -> beatrix_where ->
     -> answers
 

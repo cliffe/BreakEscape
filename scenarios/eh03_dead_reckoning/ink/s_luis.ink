@@ -234,7 +234,7 @@ If Luis is one of them, I'll be feeding whatever follows the ship. And Kit has t
 - (answers)
 + [I'll tip the pail for you. #kind:say] -> luis_yes
 + [I'll leave the pail alone. #kind:say] -> luis_no
-+ {not pq_luis_ready} [Where should I look for it?]
++ {not pq_luis_ready and not luis_fought()} [Where should I look for it?]
     -> luis_where ->
     -> answers
 

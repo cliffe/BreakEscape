@@ -213,7 +213,7 @@ If Dev's one of them, I'll have steered everyone aboard off the captain's line, 
 - (answers)
 + [I'll set your course. #kind:say] -> dev_yes
 + [I'd rather not touch the course. #kind:say] -> dev_no
-+ {not pq_dev_ready} [Where should I look for it?]
++ {not pq_dev_ready and not dev_fought()} [Where should I look for it?]
     -> dev_where ->
     -> answers
 

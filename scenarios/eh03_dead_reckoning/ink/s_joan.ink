@@ -213,7 +213,7 @@ If Joan's one of them, running her flat out wakes what's under us, and nobody ab
 - (answers)
 + [I'll take the governor off. #kind:say] -> joan_yes
 + [I won't touch the governor. #kind:say] -> joan_no
-+ {not pq_joan_ready} [Where should I look for it?]
++ {not pq_joan_ready and not joan_fought()} [Where should I look for it?]
     -> joan_where ->
     -> answers
 
