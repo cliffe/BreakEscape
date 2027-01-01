@@ -107,6 +107,12 @@ VAR pq_ded_l_hargreaves_wronged = false // Synced scenario global, server-writte
 VAR pq_ded_l_hargreaves_beaten = false // Synced scenario global, server-written: this member was fought and beaten (a wrong or a right accusation), so nobody says where they are
 VAR lodge_turn_on = false // Scenario global, true in every game made since the handler's turn call
 VAR lodge_turn_heard = false // Synced scenario global: the turn call ran to its end (Father Dagon has been told)
+// Favours v4, Gwen's hatch-card mail (SQ/WORDS_V4.md 7): a yes or a "not just now" at the start; the mail left open is the cost.
+VAR player_role = "" // Synced scenario global: the role id ("technician" is The Hacker)
+VAR lodge_fav_gwen_tool = false // Synced scenario global: her reward has been given (set on the line that gives it)
+VAR lodge_fav_mail_open = false // Synced scenario global: her desk PC mail is open on screen (the scenario sets it; she locks it)
+VAR lodge_fav_mail_left = false // Synced scenario global: the player walked away from the foyer with her mail open (before the hand-in)
+VAR gwen_mail_left_said = false // NPC-local, saved with her variables: "You left my mail open" was said
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
@@ -123,7 +129,8 @@ VAR lodge_turn_heard = false // Synced scenario global: the turn call ran to its
 Gwen Pryce: Evening, love! Welcome to Members' Night. Coats go through the hatch, when it agrees to open.
 Gwen Pryce: Kwame's fridge is full tonight, if you're peckish.
 Gwen Pryce: And I keep everyone's lost property. Folk come for their own things.
-Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow it. Open Mail on my desk PC? It's on the counter, still signed in. #set_global:pq_ded_l_steward_taken:true
+Gwen Pryce: The office mailed me about new hatch cards and I can't make head nor tail of it. Would you have a look for me, on my desk PC?
+-> gwen_mail_offer ->
 { ((ded_l_steward_cascade_heard and not gwen_cascade_noted) or (lodge_gwen_warned_harbour and not gwen_harbour_noted)) and not ded_l_steward_burned: -> hub }
 -> hub.topics
 
@@ -255,6 +262,15 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 -> topics
 
 = topics
+// Favours v4: her reward, if a chat closed between the hand-in and the gift (once: the global is set on the gift line).
+{ pq_ded_l_steward_handed and not lodge_fav_gwen_tool:
+    -> gwen_mail_reward ->
+}
+{ lodge_fav_mail_left and not gwen_mail_left_said and not ded_l_steward_burned:
+    ~ gwen_mail_left_said = true
+    ~ lodge_fav_mail_open = false
+    Gwen Pryce: You left my mail open, love. I've locked it now. #set_global:lodge_fav_mail_open:false
+}
 * {not gwen_night_heard and not ded_l_steward_cold and not gwen_went_cold and gwen_core() < 8} [How's the night going? #kind:ask] -> gwen_talk_night
 + {gwen_night_heard and gwen_tech_usable() and not ded_l_steward_cold and not gwen_went_cold} [{gwen_favours_seen and not gwen_favour_done:About that favour...|Could you do me a favour?} #kind:ask] -> gwen_favours
 * {gwen_night_heard and not gwen_visitors_heard and not ded_l_steward_burned and gwen_core() < 7} [Do you get many visitors you don't know? #kind:ask] -> gwen_visitors
@@ -263,7 +279,8 @@ Gwen Pryce: Love, the office mailed me about new hatch cards and I can't follow 
 + {gwen_open_offered()} [Could you help me open something? #kind:ask] -> gwen_open
 + [Anything in lost property? #kind:ask] -> gwen_lost_property
 + {pq_ded_l_steward_ready and not pq_ded_l_steward_handed} [I read that hatch card mail for you. #kind:help] -> gwen_hand_over
-* [Where can I get something to eat? #kind:ask] -> gwen_food
++ {gwen_mail_back_open()} [About that hatch card mail... #kind:help] -> gwen_mail_back
+* {not gwen_mail_back_open()} [Where can I get something to eat? #kind:ask] -> gwen_food
 + {tide_lights_warned and not tide_lights_reset and not tide_lights_back and not tide_lights_saved and not ded_l_steward_burned} [Where's the fuse board? #kind:ask] -> gwen_fuse_board
 * {not eh_circle_warned and not gwen_keys_given and not ded_l_steward_cold and not gwen_went_cold} [I'll mind the desk if you want a break. #kind:help] -> gwen_keys
 + [I'll let you get on. #kind:leave] -> gwen_leave
@@ -366,7 +383,11 @@ Gwen Pryce: Never saw him again, love. Nor the ladder. #give_item:technique_card
 // Keep in step with = topics: this counts every choice there but the visitors chat (the night chat included).
 === function gwen_core() ===
 ~ temp n = 3 // raffle card (unless burned, below), lost property, exit
-{ not gwen_food: // asked once only
+// Food makes way for the hatch-card mail come-back while that shows (one slot between them).
+{
+- gwen_mail_back_open():
+    ~ n = n + 1
+- not gwen_food: // asked once only
     ~ n = n + 1
 }
 { ded_l_steward_burned:
@@ -690,6 +711,9 @@ Narrator: You tell Gwen what the office mail about the card system said. #quest:
     -> gwen_quest_refused
 }
 Gwen Pryce: Ta, love. That's the cloakroom door working again. Go through if you need anything off your coat.
+{ not lodge_fav_gwen_tool:
+    -> gwen_mail_reward ->
+}
 -> hub.topics
 
 === gwen_quest_refused ===
@@ -704,6 +728,47 @@ Gwen Pryce: Ta, love. That's the cloakroom door working again. Go through if you
 === gwen_leave ===
 Gwen Pryce: Off you go, love. Don't let the hatch bite you. #exit_conversation
 -> hub.topics
+
+// Favours v4 (SQ/WORDS_V4.md 7): Gwen's hatch-card mail. Tunnel from start, after her ask: the reward by role, then the cost
+// and a yes or a "not just now". Saying not now leaves the come-back in her menu until the yes; nothing is lost.
+=== gwen_mail_offer ===
+{ player_role == "technician":
+    Gwen Pryce: There's an access point in the unclaimed box, and a print kit with it. You'll want the kit, I expect.
+- else:
+    Gwen Pryce: You can have the pocket access point out of the unclaimed box. Nobody's claimed it in a year.
+}
+-> gwen_mail_ask ->
+->->
+
+// The cost and the two choices; shared by the first ask and the come-back.
+=== gwen_mail_ask ===
+Gwen Pryce: I'll leave it signed in while I do the coats. Anyone walking past could read it, mind.
+Gwen Pryce: It says which doors in this place open to the sea. So don't leave it open long.
+* [I'll have a look. #kind:help]
+    ~ pq_ded_l_steward_taken = true
+    Gwen Pryce: Bless you. It's on the counter, still signed in. #set_global:pq_ded_l_steward_taken:true
++ [Not just now. #kind:say]
+    Gwen Pryce: Whenever you like, love. It'll keep.
+- ->->
+
+// The come-back after a "not just now": gone once she has a yes, the mail is read, or the hand-in landed.
+=== function gwen_mail_back_open() ===
+~ return not pq_ded_l_steward_taken and not pq_ded_l_steward_ready and not pq_ded_l_steward_handed and not ded_l_steward_burned
+
+=== gwen_mail_back ===
+-> gwen_mail_ask ->
+-> hub.topics
+
+// The reward, once: the give tag and lodge_fav_gwen_tool sit on the one line. Straight after her thanks, or at the top of
+// her menu on the next visit if a chat closed before it. The Hacker already holds an access point, so gets the print kit.
+=== gwen_mail_reward ===
+~ lodge_fav_gwen_tool = true
+{ player_role == "technician":
+    Gwen Pryce: And here's the print kit, as promised. #give_item:fingerprint_kit:lodge_prints_gwen #set_global:lodge_fav_gwen_tool:true
+- else:
+    Gwen Pryce: And here's the access point, as promised. #give_item:rogue_ap:lodge_ap_gwen #set_global:lodge_fav_gwen_tool:true
+}
+->->
 
 === function push_odds(gap) ===
 // Odds (percent) by the gap between influence and the request's price: 5 or less 75, 6 to 15 50, more than 15 25.
