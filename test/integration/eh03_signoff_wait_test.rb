@@ -1,0 +1,113 @@
+require 'test_helper'
+
+module BreakEscape
+  # FR_SIGNOFF: the night log's sign-off prompt. A knock-out is settled a few seconds later, so while anyone is down and
+  # not yet settled the prompt carries the wait line in place of the advice; each wait ends at the settle or on a 20 s
+  # timer (after the knock-out, or after a load). Runs the log's action list the way apply-actions.js does: every action
+  # whose condition holds, in order, with each set_global seen by the next condition.
+  class Eh03SignoffWaitTest < ActiveSupport::TestCase
+    PATH = BreakEscape::Engine.root.join('scenarios/eh03_dead_reckoning/scenario.json.erb')
+    CREW = %w[dev joan conor luis beatrix].freeze
+    WAIT = "Someone you've knocked out hasn't been dealt with yet."
+
+    setup do
+      @data = JSON.parse(ScenarioBinding.render(File.read(PATH)))
+      @log = @data['rooms']['bridge']['objects'].find { |o| o['id'] == 'night_log' }
+      @handler = @data['rooms']['bridge']['npcs'].find { |n| n['id'] == 'handler' }
+    end
+
+    # && and || only, no brackets (utils/global-condition.js evaluateActionCondition).
+    def holds?(cond, g)
+      return true if cond.nil?
+
+      cond.split('||').any? do |alt|
+        alt.split('&&').all? do |term|
+          m = term.strip.match(/\Aglobal[Vv]ars\.(\w+)\s*(===|!==|>=|<=)\s*(\S+)\z/)
+          assert m, "term not understood: #{term}"
+          left = g[m[1]]
+          right = JSON.parse(m[3])
+          case m[2]
+          when '===' then left == right
+          when '!==' then left != right
+          when '>=' then left.is_a?(Numeric) && left >= right
+          when '<=' then left.is_a?(Numeric) && left <= right
+          end
+        end
+      end
+    end
+
+    def prompts(globals)
+      g = @data['globalVariables'].merge(globals)
+      shown = []
+      @log['triggerOnInteract'].each do |a|
+        next unless holds?(a['condition'], g)
+
+        g[a['key']] = a['value'] if a['type'] == 'set_global'
+        shown << a['text'] if a['type'] == 'confirm_action'
+      end
+      shown
+    end
+
+    def one(globals)
+      shown = prompts(globals)
+      assert_equal 1, shown.size, "#{globals}: #{shown.size} prompts"
+      shown.first
+    end
+
+    test 'the wait row is declared and its globals start false' do
+      assert_equal 0, @data['globalVariables']['s_adv_p']
+      CREW.each { |s| assert_equal false, @data['globalVariables']["s_ko_waited_#{s}"] }
+    end
+
+    test 'down and not settled shows only the wait line, and signing stays open' do
+      CREW.each do |s|
+        text = one("s_down_#{s}" => true)
+        assert_includes text, WAIT
+        assert_includes text, 'Sign off the night'
+      end
+    end
+
+    test 'two down at once waits until both are settled or timed out' do
+      assert_includes one('s_down_dev' => true, 's_down_joan' => true), WAIT
+      assert_includes one('s_down_dev' => true, 's_down_joan' => true, 'pq_dev_beaten' => true), WAIT
+      refute_includes one('s_down_dev' => true, 's_down_joan' => true, 'pq_dev_beaten' => true, 's_ko_waited_joan' => true), WAIT
+    end
+
+    test 'settled, timed out, or never down: advice, never the wait' do
+      CREW.each do |s|
+        [{ "pq_#{s}_beaten" => true }, { "pq_#{s}_wronged" => true }, { "s_ko_waited_#{s}" => true }].each do |extra|
+          refute_includes one({ "s_down_#{s}" => true }.merge(extra)), WAIT
+        end
+        # refused or failed settle: the timer ends it with nothing settled
+        refute_includes one("s_down_#{s}" => true, "s_ko_waited_#{s}" => true, "pq_#{s}_lost" => true), WAIT
+      end
+      refute_includes one({}), WAIT
+    end
+
+    test 'every state gives exactly one prompt' do
+      CREW.each do |s|
+        [true, false].product([true, false], [true, false], [true, false]).each do |down, waited, beaten, wronged|
+          one("s_down_#{s}" => down, "s_ko_waited_#{s}" => waited, "pq_#{s}_beaten" => beaten && !wronged,
+              "pq_#{s}_wronged" => wronged && !beaten)
+        end
+      end
+    end
+
+    test 'each wait ends 20 s after the knock-out and again after any load' do
+      rows = @handler['eventMappings']
+      CREW.each do |s|
+        ko = rows.find { |m| m['eventPattern'] == "npc_ko:#{s}" && m.dig('setGlobal', "s_ko_waited_#{s}") == true }
+        load = rows.find { |m| m['eventPattern'] == 'game_loaded' && m.dig('setGlobal', "s_ko_waited_#{s}") == true }
+        [ko, load].each do |m|
+          assert m, "no timer row for #{s}"
+          assert_equal 20_000, m['delayMs']
+          assert_equal true, m['fireDuringMinigame']
+        end
+        refute load['onceOnly'], 'the load row must run on every load'
+        assert_equal "globalVars.s_down_#{s} === true && globalVars.s_ko_waited_#{s} !== true", load['condition']
+      end
+      # appended last: nothing after them
+      assert_equal 'game_loaded', rows.last['eventPattern']
+    end
+  end
+end

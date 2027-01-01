@@ -399,7 +399,9 @@ v_gifts['luis'].each { |i| i['koDrop'] = (i['id'] == 'gift_mythos_luis') == v_fa
     "s_handler_first_wrong": false,
     "s_adv_w": 0,
     "s_adv_m": 0,
-    "s_mess_pc_bugged": false,
+    "s_adv_p": 0,
+<% %w[dev joan conor luis beatrix].each do |s| %>    "s_ko_waited_<%= s %>": false,
+<% end %>    "s_mess_pc_bugged": false,
     "s_mess_pc_captured": false,
 <%# S3 (open screen): true while Beatrix is away from her seat (npc_left_post / npc_returned_post), so her warning bark is dropped once she is back. %>
     "s_beatrix_away": false,
@@ -1068,19 +1070,26 @@ v_adv_step = ->(key, test) {
     { 'type' => 'set_global', 'key' => key, 'value' => n + 1, 'condition' => "#{test} && globalVars.#{key} === #{n}" }
   }
 }
-v_adv_none = v_crew_ids.map { |s| "globalVars.pq_#{s}_beaten !== true" }.join(' && ')
-v_adv_some = ->(test) { v_crew_ids.map { |s| "#{test} && globalVars.pq_#{s}_beaten === true" }.join(' || ') }
+# FR_SIGNOFF: a knock-out is settled a few seconds later (beaten or wronged), so until then s_adv_p is 1 and the wait
+# line shows in place of the advice. Each wait ends at the settle, or 20 s after the knock-out or after a load
+# (s_ko_waited_<s>, handler rows), so it never lasts for ever. Signing is never blocked.
+v_adv_pending = ->(s) { "globalVars.s_down_#{s} === true && globalVars.s_ko_waited_#{s} !== true && globalVars.pq_#{s}_beaten !== true && globalVars.pq_#{s}_wronged !== true" }
+v_adv_none = "globalVars.s_adv_p === 0 && #{v_crew_ids.map { |s| "globalVars.pq_#{s}_beaten !== true" }.join(' && ')}"
+v_adv_some = ->(test) { v_crew_ids.map { |s| "#{test} && globalVars.s_adv_p === 0 && globalVars.pq_#{s}_beaten === true" }.join(' || ') }
 v_sign_off = [
   { 'type' => 'set_global', 'key' => 's_adv_w', 'value' => 0 },
   { 'type' => 'set_global', 'key' => 's_adv_m', 'value' => 0 },
+  { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 0 },
+  *v_crew_ids.map { |s| { 'type' => 'set_global', 'key' => 's_adv_p', 'value' => 1, 'condition' => v_adv_pending.call(s) } },
   *v_crew_ids.flat_map { |s|
     v_adv_step.call('s_adv_w', "globalVars.pq_#{s}_wronged === true") +
       v_adv_step.call('s_adv_m', "globalVars.pq_#{s}_wronged === true") +
       v_adv_step.call('s_adv_m', "globalVars.pq_#{s}_handed === true && globalVars.pq_#{s}_revealed === true && globalVars.pq_#{s}_wronged !== true")
   },
   *[
-    ['globalVars.s_adv_w >= 3', "You've knocked out too many innocent people. Sign now and it's a bad night."],
-    ['globalVars.s_adv_w <= 2 && globalVars.s_adv_m >= 3', "You've made too many mistakes tonight. Sign now and it's a bad night."],
+    ['globalVars.s_adv_p === 1', "Someone you've knocked out hasn't been dealt with yet. Wait a few seconds, then open the log again to see how the night stands."],
+    ['globalVars.s_adv_p === 0 && globalVars.s_adv_w >= 3', "You've knocked out too many innocent people. Sign now and it's a bad night."],
+    ['globalVars.s_adv_p === 0 && globalVars.s_adv_w <= 2 && globalVars.s_adv_m >= 3', "You've made too many mistakes tonight. Sign now and it's a bad night."],
     ["globalVars.s_adv_m <= 2 && #{v_adv_none}", "You haven't stopped a single cultist. Sign now and it's a bad night, however quiet you've been."],
     [v_adv_some.call('globalVars.s_adv_m >= 1 && globalVars.s_adv_m <= 2'), "You've stopped somebody, but you've made mistakes too. That'll show in the morning."],
     [v_adv_some.call('globalVars.s_adv_m === 0'), "No mistakes so far. Sign when you've judged everyone you're worried about."]
@@ -2117,7 +2126,14 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
 <%# PHONE_SHIP, appended last (check_mapping_index_drift): tell the player once who is in their phone. s_water_told is set by
     both ways out of the opening on the quay, so every player gets this. It follows the water text. %>
             { "eventPattern": "global_variable_changed:s_water_told", "condition": "value === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 45000, "waitUntilIdle": true, "message": "Kit, Luis, Joan and the captain are in your phone. Ring them if you like, but not from where they can see you." } }
+              "sendTimedMessage": { "delay": 45000, "waitUntilIdle": true, "message": "Kit, Luis, Joan and the captain are in your phone. Ring them if you like, but not from where they can see you." } },
+<%# FR_SIGNOFF, appended last (check_mapping_index_drift): the sign-off wait line ends 20 s after a knock-out, or 20 s after a
+    load while it is still on (a reload loses the first timer), so it never lasts for ever (v_sign_off). %>
+            <%= %w[dev joan conor luis beatrix].flat_map { |s|
+                  set = { 'delayMs' => 20000, 'fireDuringMinigame' => true, 'setGlobal' => { "s_ko_waited_#{s}" => true } }
+                  [{ 'eventPattern' => "npc_ko:#{s}", 'onceOnly' => true }.merge(set),
+                   { 'eventPattern' => 'game_loaded', 'condition' => "globalVars.s_down_#{s} === true && globalVars.s_ko_waited_#{s} !== true" }.merge(set)]
+                }.map(&:to_json).join(",\n            ") %>
           ] },
 <%# Phone calls (PHONE_SHIP): four of the crew are in the player's phone from the start. Same in every game. inRoom is the
     room-record id of the person rung; displayName and voice match that record. %>
@@ -2579,9 +2595,9 @@ end
     and the reward, so the player knows it before the work; triggers at the end tick it on the doing, and the item row on
     the relic held or handed. Same words and timing whoever is dealt. Unscored, never checked at the ending. %>
 <% v_fav_aims = [['dev', 'Dev', 'Set his course in the autopilot', 'PIN cracker, or a hip flask if you have a cracker'],
-                 ['joan', 'Joan', 'Take the governor off the engine', 'Keylogger, or a first aid kit if you have a keylogger'],
+                 ['joan', 'Joan', 'Take the governor off the engine', 'Keylogger, or a first-aid kit if you have a keylogger'],
                  ['conor', 'Conor', 'Move the radio off sixteen', 'Fingerprint kit, or a Wi-Fi test box if you have a print kit'],
-                 ['luis', 'Luis', 'Tip the pail over the stern', '1,400 Mythos tokens'],
+                 ['luis', 'Luis', 'Tip the pail over the stern', v_favour_mythos ? '1,400 Mythos tokens' : 'A sponge cake'],
                  ['beatrix', 'Beatrix', 'Post her photo and map', 'Lock picks, or a pizza if you have picks']].each_with_index.map do |(s, name, job, reward), i|
      lost = { 'lostWhenKO' => s, 'lostWhenGlobal' => { "s_fav_#{s}_refused" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } }
      { 'aimId' => "s_fav_#{s}", 'title' => "Favour for #{name}", 'description' => "What #{name} asked you to do, and the keepsake to bring.",
