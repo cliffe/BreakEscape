@@ -45,7 +45,7 @@ VAR brooks_gift_taken = false
 { brooks_met or brooks_done(): -> hub }
 ~ brooks_met = true
 { pq_brooks_lost: -> hub }
-Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. Don't touch that door.
+Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. Leave the engine room alone.
 -> hub
 
 === hub ===
@@ -73,7 +73,7 @@ Aaliyah Brooks: Aaliyah. I'm the Skerry's engineer, so I'm minding this one's. D
     Aaliyah Brooks: What d'you want?
 - back == 2:
     ~ back = 0
-    Aaliyah Brooks: {&You again. What is it this time?|Don't touch the door. What's up?|Still on this door. Go on, then.}
+    Aaliyah Brooks: {&You again. What is it this time?|Hands off my engine. What's up?|Still got that engine to mind. Go on, then.}
 - back == 1:
     ~ back = 2
 }

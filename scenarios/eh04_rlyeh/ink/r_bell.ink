@@ -46,7 +46,7 @@ VAR r_role_con_artist = false
 { bell_met or bell_done(): -> hub }
 ~ bell_met = true
 { pq_bell_lost: -> hub }
-Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so forgive me if I stop mid-sentence.
+Dr Marcus Bell: Marcus Bell, surveyor. Depths are my job, so forgive me if I drift off mid-sentence.
 -> hub
 
 === hub ===
@@ -75,7 +75,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
 - back == 2:
     ~ back = 0
     // Once a finding has been put to him, the warm first opener turns cool.
-    Dr Marcus Bell: {&{bell_mark_heard:Oh. It's you.|Ah, yes. How can I help?}|Between soundings, if you're quick.|Oh, hello. What can I do?}
+    Dr Marcus Bell: {&{bell_mark_heard:Oh. It's you.|Ah, yes. How can I help?}|I've a moment, if you're quick.|Oh, hello. What can I do?}
 - back == 1:
     ~ back = 2
 }
@@ -113,7 +113,7 @@ Dr Marcus Bell: Marcus Bell, surveyor. I read the depths out to the bridge, so f
         -> hub.topics
     - else:
         ~ back = 2
-        Dr Marcus Bell: Thank you. Mind the cables. #exit_conversation
+        Dr Marcus Bell: Thank you. Do take care. #exit_conversation
         -> hub
     }
 

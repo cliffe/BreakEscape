@@ -82,6 +82,24 @@ test('confirm, then the POST names the object; the item returns and the global c
     assert.equal((await tb.offerFor(LEAD)).action, 'none', 'nothing left to take');
 });
 
+test('the confirm names the PC its lead belongs to; the lead when that PC is not loaded', async () => {
+    const w = world({ confirm: false });
+    const tb = new TakeBack();
+    const lead = { ...LEAD, name: 'Keyboard lead', affordance: { busyBlocksFitting: { of: 'cat_pc' } } };
+    tb.noteFitted(lead, 'kit_logger', 'Hardware keylogger');
+    globalThis.rooms = { library: { objects: { a: { scenarioData: { id: 'cat_pc', name: 'Catalogue PC' } } } } };
+    if (globalThis.window && globalThis.window !== globalThis) globalThis.window.rooms = globalThis.rooms;
+    try {
+        await tb.offerFor(lead);
+        assert.equal(w.asked[0][0], 'Take back: Hardware keylogger?\nFitted to: Catalogue PC');
+        globalThis.window.rooms = {};
+        await tb.offerFor(lead);
+        assert.equal(w.asked[1][0], 'Take back: Hardware keylogger?\nFitted to: Keyboard lead');
+    } finally {
+        delete globalThis.window.rooms;
+    }
+});
+
 test('the confirm names the item noted at the fit, with no article before either name', async () => {
     const w = world({ confirm: false });
     const tb = new TakeBack();

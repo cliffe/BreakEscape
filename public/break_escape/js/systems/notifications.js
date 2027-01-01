@@ -2320,7 +2320,11 @@ export function gameDisplay(message, title = '', options = {}) {
 // the backdrop and Esc all resolve false, the same as the cancel button (the quest hand-over warning, B2).
 // options.armMs: for this long after opening, clicks (and so Enter/Space) on the buttons, the X and the
 // backdrop do nothing, so a tap already on its way cannot answer it. Esc still cancels. Default 0.
+// options.signal (an AbortSignal): the thing that asked has gone (the quest hand-over's chat closed). An abort
+// closes the dialog and resolves null, which is no answer: neither yes nor no. Already aborted, it never opens.
 export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', options = {}) {
+    const signal = options && options.signal;
+    if (signal && signal.aborted) return Promise.resolve(null);
     return new Promise(resolve => {
         const plainText = !(options && options.html === true);
         const closeX = plainText && !!(options && options.closeX === true);
@@ -2438,6 +2442,12 @@ export function gameConfirm(message, confirmLabel = 'Confirm', cancelLabel = 'Ca
         // Count and register only once the dialog is wired, so a throw while building it
         // can't leave the open count stuck (R2 m3).
         unregister = registerModal(() => finish(false));
+        if (signal && typeof signal.addEventListener === 'function') {
+            const onAbort = () => finish(null);
+            signal.addEventListener('abort', onAbort, { once: true });
+            const dropFromStack = unregister;
+            unregister = () => { signal.removeEventListener?.('abort', onAbort); dropFromStack(); };
+        }
         openConfirms++;
         countText(message, 1);
         document.body.appendChild(overlay);

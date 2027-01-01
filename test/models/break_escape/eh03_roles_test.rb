@@ -127,14 +127,14 @@ module BreakEscape
       end
     end
 
-    test 'only the Con Artist starts with Borrowed authority, and nobody finds a copy' do
+    test 'only the Con Artist starts with Authority impersonation, and nobody finds a copy' do
       holders = data['playerRoles'].select { |r| r['items'].any? { |i| i['technique_card'] == 'borrowed_authority' } }
       assert_equal %w[con_artist], holders.map { |r| r['id'] }
       found = placed.select { |item, _| item['technique_card'] == 'borrowed_authority' }
       assert_empty found.map { |item, _| item['id'] }
     end
 
-    test 'every role can find Missing updates: the Hacker starts with it, the rest find it on the Radio Room desk' do
+    test 'every role can find Remote exploit:the Hacker starts with it, the rest find it on the Radio Room desk' do
       found = placed.select { |item, _| item['id'] == 'card_missing_updates_found' }
       assert_equal 1, found.size
       card = found.first.first
