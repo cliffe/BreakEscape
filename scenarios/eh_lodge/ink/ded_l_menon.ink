@@ -71,10 +71,19 @@ VAR lodge_fav_menon_forfeit = false // the piece went in with no photo: no tool,
 VAR menon_fav_heard = false // NPC-local: the full offer was heard, so the come-back can be short
 VAR menon_gift_given = false // NPC-local: the flight case key's give has run (the hub catches up after an early close)
 VAR menon_done_noted = false // NPC-local (FIX9): the errand-done, piece-still-wanted greeting was said
+// Rapport ("use what you know", RAPPORT_PLAN): the player saved the hosting notice in the guest mail. A pretext. Same words in every deal.
+VAR se_intel_lodge_forum_host = false // Synced scenario global: set by saving the hosting notice's highlight
+VAR lodge_lure_forum_landed = false // Synced scenario global (the forum lure landed; read for one line only)
+VAR tc_open_ded_l_menon = false // Synced scenario global, server-owned: he will take questions about the others
+VAR menon_rapport_done = false // NPC-local, saved with his variables: the rapport choice was taken (a reload keeps it)
 
 === function se_influence(delta, reason) ===
 // Fallback only: the real binding does the work.
 ~ return 0
+
+// Rapport: due once the notice is saved, until taken; never once he is finished with the player or Cold.
+=== function menon_rapport_due() ===
+~ return se_intel_lodge_forum_host and not menon_rapport_done and not menon_done() and not ded_l_menon_cold
 
 === start ===
 // A reload restarts the story here (the server keeps variables, not the position): once met, go to
@@ -201,10 +210,12 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 -> topics
 
 = topics
-* {not menon_done() and not menon_lecture_heard and not ded_l_menon_cold} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
-* {not menon_done() and not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
-* {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
-* {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold} [What's in the laptop bag? #kind:ask] -> menon_bag
+// The small-talk slot: the rapport choice, once due, takes it ahead of the next topic (the hub stays at its limit).
++ {menon_rapport_due()} [The forum's hosting renews on Friday, doesn't it? I can look over the renewal with you. #kind:trick] -> menon_rapport
+* {not menon_done() and not menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due()} [How's the lecture going, from back here? #kind:ask] -> menon_talk_lecture
+* {not menon_done() and not menon_site_heard and menon_lecture_heard and not ded_l_menon_cold and not menon_rapport_due()} [You run the Athenaeum's website? #kind:ask] -> menon_talk_site
+* {not menon_done() and not menon_doors_heard and menon_lecture_heard and menon_site_heard and not ded_l_menon_cold and not menon_rapport_due()} [Did you put in the door system too? #kind:ask] -> menon_talk_doors
+* {not menon_done() and not menon_bag_asked and menon_lecture_heard and menon_site_heard and menon_doors_heard and not ded_l_menon_cold and not menon_rapport_due()} [What's in the laptop bag? #kind:ask] -> menon_bag
 + {not menon_done() and not ded_l_menon_cold} [Ask about... #kind:ask #ask_about] -> menon_ask_t
 + {not menon_done() and not pq_finale and not lodge_fav_menon_off and pq_ded_l_menon_wants == ""} [Can I look out for anything for you tonight? #kind:help] -> menon_relic_ask
 // The relic slot shows one of four at a time: ask, come back to the favour, hand in, or the tool after an early close.
@@ -217,6 +228,19 @@ Ravi Menon: Hi! Ravi. I do the website, the projector, and anything with a plug.
 + [I'll let you get on. #kind:leave]
     Ravi Menon: Cheers. If the screen goes blue, it wasn't me. #exit_conversation
     -> hub.topics
+
+// Rapport: a pretext. The reply changes only with the forum lure (the player's own act); the same words in every deal.
+=== menon_rapport ===
+~ menon_rapport_done = true
+{
+- lodge_lure_forum_landed:
+    Ravi Menon: After tonight's fake renewal email? Kind of you, but I'll do it myself. #delivery: wry, a bit wary
+- tc_open_ded_l_menon:
+    Ravi Menon: Would you? Brilliant. I'll shout if it fights me.
+- else:
+    Ravi Menon: Would you? Brilliant. Go on then, ask me anything. #grant_fact:lodge_ask_ded_l_menon
+}
+-> hub.topics
 
 // The settle lines (the hub's menon_done() branch, and a bark at a body search the player tapped:
 // lodge_settle_beaten / lodge_settle_wronged eventMappings). Not tunnels: a bark's lookahead stops at hub.topics.
