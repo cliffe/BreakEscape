@@ -1,6 +1,7 @@
 // Jun Ito: radio officer, at the bridge radio and foghorn. Young, easy, friendly; one ear always on the set; talks about his daughter Hana.
 // Same words whoever is dealt.
-// Quest: a relic the server picks (pq_ito_wants); handing it in, once the Skerry is sent off, gets the last of the cake.
+// Quest: a relic the server picks (pq_ito_wants); handing it in, once the Skerry is sent off, gets his spare keylogger
+// (the Hacker, who holds two already: a first-aid kit).
 // Clue questions go through "Ask about..." (#ask_about); the engine answers them.
 
 // Story mark: the handset that joined an open network by itself (written by the server)
@@ -29,10 +30,14 @@ VAR pq_finale = false
 // A chat closed mid-thanks keeps the thank-you: a hub choice stays until it is taken.
 VAR ito_reward_told = false
 VAR ito_gift_taken = false
+// The hand-in speech reached its last line.
+VAR ito_told = false
+// The Hacker holds two keyloggers already, so gets the first-aid kit.
+VAR r_role_technician = false
 // Relic quest: the clue id they ask for (server). The engine sets pq_ito_ready while the player holds it.
 VAR pq_ito_wants = ""
 // Favour (FB4): tell the Skerry to stand off on the bridge radio. yes/no is the player's answer; done is set by the
-// radio (only after a yes). The cake is the gift for every role.
+// radio (only after a yes). The gift is the keylogger (the Hacker: the first-aid kit).
 VAR ito_doing_yes = false
 VAR ito_doing_no = false
 VAR ito_doing_done = false
@@ -54,7 +59,8 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 === hub ===
 { pq_ito_beaten and not ito_beaten_seen: -> after_beaten }
 { pq_ito_wronged and not ito_wronged_seen: -> after_wronged }
-{ pq_ito_helped and not ito_found_seen: -> errand_done }
+// A hand-in speech closed before its last line: the rest plays once on the next talk.
+{ pq_ito_handed and not ito_told and not pq_ito_beaten and not pq_ito_wronged: -> speech }
 // Topics return to hub.topics, so this top runs once per visit. Done or fought: one cold line, never a return line.
 {
 - ito_done():
@@ -70,7 +76,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 - pq_ito_lost and not ito_lost_seen:
     ~ back = 0
     ~ ito_lost_seen = true
-    Narrator: After that fight, Jun won't take anything from you.
+    Jun Ito: You went for me back there. I'd rather not take anything from you now.
 - pq_ito_lost:
     ~ back = 0
     Jun Ito: Yes?
@@ -91,6 +97,10 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
     -> ito_gift ->
     -> topics
 + {relic_open() and pq_ito_wants == ""} [Anything I can find for you? #kind:help] -> ask_relic
+// Shown once the favour is answered, so the yes/no pair and this never crowd the menu together.
++ {relic_open() and pq_ito_wants != "" and not pq_ito_ready and (ito_doing_yes or ito_doing_no or ito_doing_done)} [Where should I look for it? #kind:ask]
+    -> where ->
+    -> topics
 // A chat closed before the favour was answered: the two answers wait here.
 + {relic_open() and pq_ito_wants != "" and not ito_doing_yes and not ito_doing_no and not ito_doing_done} [I'll tell the Skerry to stand off. #kind:help] -> doing_yes
 + {relic_open() and pq_ito_wants != "" and not ito_doing_yes and not ito_doing_no and not ito_doing_done} [I'm not sending the Skerry away. #kind:say] -> doing_no
@@ -143,13 +153,32 @@ Jun Ito: Um, let me think. #quest_ask:ito
 === doing_ask ===
 Jun Ito: And the Skerry keeps calling us. Their skipper wants to come alongside in this swell, and we'd both be holed.
 Jun Ito: Could you tell them to stand off? I'm no good at saying no. And I'd hang that by the foghorn, if you find it.
-Jun Ito: You can have the last of the ship's cake. It's good if you've been hurt, honestly.
+Jun Ito: You can have my spare keylogger. If you've got those already, have the first-aid kit instead.
 -> doing_choice
 
 === doing_choice ===
 If Jun's one of them, that goes on the foghorn and calls them out of the water. And I'll have sent away the only ship that could help. #speaker:player
+-> answers
+= answers
+* {not pq_ito_ready} [Where should I look for it? #kind:ask]
+    -> where ->
+    -> answers
 + [I'll tell the Skerry to stand off. #kind:help] -> doing_yes
 + [I'm not sending the Skerry away. #kind:say] -> doing_no
+
+// Where the thing was last seen: the room only, the same sentence from all five. Sets nothing.
+=== where ===
+{
+- pq_ito_wants == "key_bells": Jun Ito: Try the captain's cabin. That's where I last saw it.
+- pq_ito_wants == "key_towns": Jun Ito: Try the engine room. That's where I last saw it.
+- pq_ito_wants == "int_diving": Jun Ito: Try out on the open deck. That's where I last saw it.
+- pq_ito_wants == "int_songs": Jun Ito: Try the mess. That's where I last saw it.
+- pq_ito_wants == "int_finds": Jun Ito: Try down in the basin. That's where I last saw it.
+- pq_ito_wants == "int_bottles": Jun Ito: Try the captain's cabin. That's where I last saw it.
+- pq_ito_wants == "int_lighthouses": Jun Ito: Try the lab hut. That's where I last saw it.
+- pq_ito_wants == "int_charts": Jun Ito: Try the bridge. That's where I last saw it.
+}
+->->
 
 === doing_yes ===
 #set_global:ito_doing_yes:true
@@ -177,7 +206,7 @@ Jun Ito: Thank you. The set's on the bridge. They call every few minutes. #unloc
 === doing_no ===
 #set_global:ito_doing_no:true
 ~ ito_doing_no = true
-Jun Ito: Oh. All right. The other thing still, if you see it?
+Jun Ito: You said no to sending the Skerry off. That's fair. I'd still like the keepsake, if you see it.
 -> hub.topics
 
 === key ===
@@ -220,13 +249,22 @@ Jun Ito: Oh, can I see? #quest:ito
 - pq_ito_refused == "finale":
     Jun Ito: Sorry, the muster's already been called.
 - pq_ito_refused == "accused":
-    Narrator: After that fight, Jun won't take anything from you.
+    Jun Ito: You went for me back there. Keep it, please.
 - pq_ito_handed:
+    -> speech
+- pq_ito_refused == "kept":
+    Jun Ito: That's all right. Whenever you're ready.
+- else:
+    Narrator: The hand-over didn't go through. Try again in a moment.
+}
+-> hub.topics
+
+// The hand-in speech: thanks, then the gift (only once the Skerry was sent off), then the rest. Each mark is set with
+// the line it belongs to, so a chat closed part way through plays the rest once on the next talk (hub top), with no
+// second thank-you or gift.
+=== speech ===
+{ not ito_reward_told:
     ~ ito_reward_told = true
-    // FB4: the gift comes first, and only once the Skerry was sent off; otherwise straight to the thanks.
-    { ito_doing_done:
-        -> ito_gift ->
-    }
     {
     - pq_ito_wants == "key_bells": Jun Ito: Thank you very much for the chapel bell.
     - pq_ito_wants == "key_towns": Jun Ito: Thank you for the print, it means a lot.
@@ -237,18 +275,15 @@ Jun Ito: Oh, can I see? #quest:ito
     - pq_ito_wants == "int_lighthouses": Jun Ito: The lighthouse model is perfect, thank you.
     - pq_ito_wants == "int_charts": Jun Ito: Thank you very much for the old chart.
     }
-    -> errand_done
-- pq_ito_refused == "kept":
-    Jun Ito: That's all right. Whenever you're ready.
-- else:
-    Narrator: The hand-over didn't go through. Try again in a moment.
 }
--> hub.topics
+{ ito_doing_done and not ito_gift_taken:
+    -> ito_gift ->
+}
+-> errand_done
 
-// After the hand-in (from hand_in, or from hub on the next talk if helped and not yet played).
+// The rest of the speech. The told mark is set with the last line.
 === errand_done ===
 { pq_ito_helped:
-    ~ ito_found_seen = true
     { ito_doing_done:
         Jun Ito: You sent the Skerry away. Nobody else is coming now.
     - else:
@@ -256,19 +291,28 @@ Jun Ito: Oh, can I see? #quest:ito
     }
     Narrator: Jun ties it to the foghorn lanyard. His hands are shaking.
     Jun Ito: They frighten me. I'm sounding it anyway. One blast and they come up out of the water.
+    ~ ito_told = true
     Jun Ito: I have to go up to the Door now. Please don't follow me.
 - else:
-    Jun Ito: It's in the spares drawer, and I've turned the key. The horn stays quiet tonight.
     { ito_doing_done:
+        Jun Ito: It's in the spares drawer, and I've turned the key. The horn stays quiet tonight.
+        ~ ito_told = true
         Jun Ito: And I've called the Skerry back. They'll stand by a mile off, in reach if we need them.
+    - else:
+        ~ ito_told = true
+        Jun Ito: It's in the spares drawer, and I've turned the key. The horn stays quiet tonight.
     }
 }
 -> hub.topics
 
-// FB4 gift, every role: the last of the ship's cake.
+// FB4 gift: the spare keylogger, or the first-aid kit for the Hacker, who holds two keyloggers already.
 // The "given" mark comes after the give line, so a chat closed mid-speech can still be given it.
 === ito_gift ===
-Jun Ito: Here's the last of the cake. Eat it if you get hurt. #give_item:cake1:ito_cake #complete_task:r_favour_ito
+{ r_role_technician:
+    Jun Ito: You've got keyloggers already, so have the first-aid kit. Use it if you get hurt. #give_item:first_aid_kit1:ito_first_aid #unlock_task:r_favour_ito #complete_task:r_favour_ito
+- else:
+    Jun Ito: Here's my spare keylogger. Plug it in behind a keyboard and it records every key pressed. #give_item:keylogger:ito_keylogger #unlock_task:r_favour_ito #complete_task:r_favour_ito
+}
 ~ ito_gift_taken = true
 ->->
 
