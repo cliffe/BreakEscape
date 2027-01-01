@@ -3582,7 +3582,7 @@ export class ContainerMinigame extends MinigameScene {
             if (window.MinigameFramework?.currentMinigame !== this || this._drawingLaptop) return;
             this.populateDesktopIcons();
         };
-        const events = ['inventory_changed', 'laptop_badges_changed', 'network_foothold_dropped',
+        const events = ['inventory_changed', 'laptop_badges_changed', 'network_foothold_dropped', 'mail_delivered',
             ...(window.laptopApps?.watchedGlobals?.(this.contents) || []).map((g) => `global_variable_changed:${g}`)];
         events.forEach((ev) => d.on(ev, redraw));
         this._unwatchLaptop = () => events.forEach((ev) => d.off?.(ev, redraw));

@@ -1099,7 +1099,9 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         this._announce('Page attached.');
         // The laptop desktop reads these to open Mail, or to say the page is attached.
         this.gameResult = { ...this.closeResult(), targetId: this.targetId,
-            attachedNotice: pageString(this.pageDef, 'attachedOpenMail') };
+            targetFirstName: this._firstName(),
+            attachedNotice: pageString(this.pageDef, 'attachedOpenMail'),
+            attachedNoSendNotice: pageString(this.pageDef, 'attachedNoSendMail') };
         this.complete(true);
     }
 

@@ -67,12 +67,12 @@ const config = () => ({
 });
 
 let scene = null;
-function openMail(params = {}, { mailState = data.emptyMailState(), built = ['ava_page'] } = {}) {
+function openMail(params = {}, { mailState = data.emptyMailState(), built = ['ava_page'], mailClient = config() } = {}) {
     scene?.cleanup();
     document.body.textContent = '';
     const host = document.body.appendChild(document.createElement('div'));
     window.gameState = { globalVariables: { se_landing_pages: Object.fromEntries(built.map((p) => [p, { built: true }])) } };
-    scene = new MailClientMinigame(host, { social: social(), mailClient: config(), mailState, accountIds: ['guest'], ...params });
+    scene = new MailClientMinigame(host, { social: social(), mailClient, mailState, accountIds: ['guest'], ...params });
     window.MinigameFramework = { currentMinigame: scene, endMinigame() { scene.cleanup(); } };
     scene.init();
     scene.start();
@@ -120,16 +120,68 @@ test('from the desktop with a half-written email to someone else: it is left alo
     assert.equal(line(host), 'Your page is made for Ava. This email is to someone else, so it is not attached.');
 });
 
+test('a person not yet in contacts: the line names them and says so', () => {
+    const cfg = config();
+    cfg.contacts = cfg.contacts.filter((c) => c.id !== 'ava');
+    const { host } = openMail({ attachPageId: 'ava_page', attachTargetId: 'ava', attachTargetName: 'Ava' }, { mailClient: cfg });
+    assert.equal(scene.composer.link, null);
+    assert.match(line(host), /^Your page is made for Ava, who is not in your contacts yet, so it is not attached\./);
+    assert.doesNotMatch(line(host), /another/);
+});
+
+test('no account, or no link for the page: Mail says why in its notice', () => {
+    const locked = config();
+    locked.accounts[0].unlockedBy = 'not_yet';
+    const noKit = config();
+    noKit.payloadKit = [];
+    for (const [cfg, want] of [[locked, 'Set up a mail account first, then send the page.'],
+        [noKit, 'This page cannot be sent from this mail account.']]) {
+        const { host } = openMail({ attachPageId: 'ava_page', attachTargetId: 'ava' }, { mailClient: cfg });
+        assert.equal(scene.composeOpen, false);
+        assert.equal(host.querySelector('.mail-notice').textContent, want);
+    }
+});
+
+test('the page line is announced once, and a second attach keeps one link', () => {
+    const first = openMail({ attachPageId: 'ava_page', attachTargetId: 'ava' });
+    const role = () => first.host.querySelector('.mail-compose-attached').getAttribute('role');
+    assert.equal(role(), 'status');
+    scene.composer.render();
+    assert.equal(role(), null);
+    openMail({ attachPageId: 'ava_page', attachTargetId: 'ava' }, { mailState: stateWith({ ...halfWritten('ava'), link: 'kit_ava' }) });
+    assert.equal(scene.composer.link, 'kit_ava');
+});
+
+test('a draft to another "both" contact keeps its view; an ink-only target is started and told why', async () => {
+    openMail();
+    scene.openCompose();
+    const c = scene.composer;
+    const kit = config().payloadKit[0];
+    let mode = 'both';
+    c.opts.inkMode = () => mode;
+    c.opts.ink = { labels: {}, prepare: async () => ({ state: 'none', options: [] }) };
+    c.selectContact('ben', false);
+    c._draftRestored = true;
+    c.attachFromDesktop(kit, 'ava', 'Ava');
+    assert.equal(c.judgedChosen, false);
+    mode = 'ink';
+    c._draftRestored = false;
+    c.attachFromDesktop(kit, 'ava', 'Ava');
+    await tick();
+    assert.equal(c.ink.state, 'none');
+    assert.equal(c.root.querySelector('.mail-compose-attached').textContent, 'Ava only gets plain emails, so the page is not attached.');
+});
+
 const MAIL_APP = { id: 'm', type: 'notes', name: 'Mail', laptopApp: { kind: 'mail' }, minigameData: { accountIds: ['guest'] } };
 const PAGE_APP = { id: 'p', type: 'notes', name: 'Pages', laptopApp: { kind: 'page-builder' }, minigameData: { landingPageId: 'ava_page' } };
 const NOTICE = model.pageString(null, 'attachedOpenMail');
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
-async function attachOnDesktop(contents, result) {
+async function attachOnDesktop(contents, result, busy = null) {
     const calls = { mail: [], notice: [] };
     let done = null;
     const w = {
-        MinigameFramework: { currentMinigame: null },
+        MinigameFramework: { currentMinigame: busy },
         startLandingPageBuilder: (sprite, options) => { done = options.onComplete; },
         startMailClientMinigame: (sprite, options) => calls.mail.push([sprite.scenarioData.id, options])
     };
@@ -140,8 +192,8 @@ async function attachOnDesktop(contents, result) {
 }
 
 test('desktop route: Attach opens Mail; closing without attaching does not', async () => {
-    const attached = await attachOnDesktop([PAGE_APP, MAIL_APP], { saved: true, targetId: 'ava', attachedNotice: NOTICE });
-    assert.deepEqual(attached.mail, [['m', { attachPageId: 'ava_page', attachTargetId: 'ava' }]]);
+    const attached = await attachOnDesktop([PAGE_APP, MAIL_APP], { saved: true, targetId: 'ava', targetFirstName: 'Ava', attachedNotice: NOTICE });
+    assert.deepEqual(attached.mail, [['m', { attachPageId: 'ava_page', attachTargetId: 'ava', attachTargetName: 'Ava' }]]);
     assert.deepEqual(attached.notice, []);
     const closed = await attachOnDesktop([PAGE_APP, MAIL_APP], { saved: false });
     assert.deepEqual([closed.mail, closed.notice], [[], []]);
@@ -150,6 +202,22 @@ test('desktop route: Attach opens Mail; closing without attaching does not', asy
 test('with no Mail app on the laptop, the desktop is given the message', async () => {
     assert.equal(NOTICE, 'Page attached. Open Mail to send it.');
     const calls = await attachOnDesktop([PAGE_APP], { saved: true, targetId: 'ava', attachedNotice: NOTICE });
+    assert.deepEqual([calls.mail, calls.notice], [[], [NOTICE]]);
+});
+
+test('a Mail that cannot send, or is not shown yet, is not told to be opened', async () => {
+    const result = { saved: true, targetId: 'ava', attachedNotice: NOTICE,
+        attachedNoSendNotice: model.pageString(null, 'attachedNoSendMail') };
+    for (const mail of [{ ...MAIL_APP, minigameData: { readOnly: true } },
+        { ...MAIL_APP, laptopApp: { kind: 'mail', showWhen: { global: 'not_yet' } } }]) {
+        const calls = await attachOnDesktop([PAGE_APP, mail], result);
+        assert.deepEqual([calls.mail, calls.notice], [[], ['Page attached. Send it from a mail terminal.']]);
+    }
+});
+
+test('something else open at once: the desktop is still given the message', async () => {
+    const calls = await attachOnDesktop([PAGE_APP, MAIL_APP],
+        { saved: true, targetId: 'ava', attachedNotice: NOTICE }, {});
     assert.deepEqual([calls.mail, calls.notice], [[], [NOTICE]]);
 });
 
@@ -166,17 +234,34 @@ test('the desktop that comes back after the builder is handed the message', asyn
     window.MinigameFramework.currentMinigame = null;
     done(true, { saved: true, targetId: 'ava', attachedNotice: NOTICE });
     handler({ success: true });
-    await new Promise((r) => setTimeout(r, 2800));
+    await tick();
+    await tick();
     assert.equal(reopened.length, 1);
     assert.deepEqual(reopened[0][5], { laptopNotice: NOTICE });
+});
+
+test('a delivered email redraws the open desktop', () => {
+    const on = [];
+    window.eventDispatcher = { on: (n) => on.push(n), off: () => {} };
+    window.laptopApps = null;
+    ContainerMinigame.prototype.watchLaptop.call({ contents: [] });
+    assert.ok(on.includes('mail_delivered'));
 });
 
 test('the Mail icon count is the unread inbox mail of the app\'s own accounts', () => {
     const box = (...m) => ({ messages: m });
     const w = {
-        gameScenario: { social: { mailClient: { accounts: [{ id: 'guest', mailbox: 'guest' }, { id: 'other', mailbox: 'other' }] } } },
+        gameScenario: { social: { mailClient: { accounts: [{ id: 'guest', address: 'g@x.example', mailbox: 'guest' }, { id: 'other', address: 'o@x.example', mailbox: 'other' }] } } },
         mailState: { mailboxes: { guest: box({ read: false }, { read: true }, { folder: 'sent', read: false }), other: box({ read: false }) } }
     };
     assert.equal(unreadMail(MAIL_APP, w), 1);
     assert.equal(unreadMail(PAGE_APP, w), 0);
+    // An account with no mailbox field counts; a locked one does not; an empty list means all
+    const cfg = w.gameScenario.social.mailClient;
+    cfg.accounts = [{ id: 'guest', address: 'g@x.example' }, { id: 'other', address: 'o@x.example', unlockedBy: 'got_other' }];
+    assert.equal(unreadMail(MAIL_APP, w), 1);
+    const all = { ...MAIL_APP, minigameData: { accountIds: [] } };
+    assert.equal(unreadMail(all, w), 1);
+    w.gameState = { globalVariables: { got_other: true } };
+    assert.equal(unreadMail(all, w), 2);
 });

@@ -132,18 +132,24 @@ export const TWIN_NO_ANSWER_TEXT = 'The access point did not answer. Try again.'
  * mail app that can send, the desktop says so when it comes back (ctx.notice).
  */
 function attachedToMail(app, ctx, w, result) {
-    const mail = (ctx.contents || []).find((it) => it?.laptopApp?.kind === 'mail' && visible(it, w));
+    const mails = (ctx.contents || []).filter((it) => it?.laptopApp?.kind === 'mail');
+    const mail = mails.find((it) => visible(it, w) && it.minigameData?.readOnly !== true);
+    // A Mail that is here but cannot send (or is not on the desktop yet) is not worth opening
+    const notice = (!mail && mails.length && result.attachedNoSendNotice) || result.attachedNotice;
     // After the builder has finished closing; the desktop's return waits while Mail is open
     setTimeout(() => {
-        if (w.MinigameFramework?.currentMinigame) return;
-        if (!mail || mail.minigameData?.readOnly === true || typeof w.startMailClientMinigame !== 'function') {
-            ctx.notice?.(result.attachedNotice);
+        // Something else opened at once: the desktop still says it when it comes back
+        if (w.MinigameFramework?.currentMinigame) { ctx.notice?.(notice); return; }
+        if (!mail || typeof w.startMailClientMinigame !== 'function') {
+            ctx.notice?.(notice);
+            ctx.settled?.();
             return;
         }
         w.laptopHome?.opened?.(mail, w);
         w.laptopHome?.markAppOpen?.(w, mail);
         w.startMailClientMinigame(asSprite(mail), {
-            attachPageId: app.minigameData?.landingPageId, attachTargetId: result.targetId
+            attachPageId: app.minigameData?.landingPageId,
+            attachTargetId: result.targetId, attachTargetName: result.targetFirstName
         });
     }, 0);
 }

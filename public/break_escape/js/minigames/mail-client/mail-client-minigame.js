@@ -290,9 +290,23 @@ export class MailClientMinigame extends SocialOverlayScene {
             const kit = (this.config.payloadKit || []).find((k) => k?.kind === 'link' && k.landingPageId === pageId);
             if (kit) {
                 this.openCompose();
-                this.composer?.attachFromDesktop(kit, this.params.attachTargetId);
+                this.composer?.attachFromDesktop(kit, this.params.attachTargetId, this.params.attachTargetName);
+                // Keyboard and touch users start inside the email, as with Compose
+                this.composer?.root?.querySelector?.('select, input, textarea, button')?.focus?.();
             }
+            if (!this.composeOpen) this._sayWhyNoEmail(pageId, kit);
         }
+    }
+
+    /** No email could be started for an attached page: Mail's notice line says why. */
+    _sayWhyNoEmail(pageId, kit) {
+        const key = !kit ? 'mailNoKit'
+            : !this.account ? 'mailNoAccount'
+            : this._sendCapReached() ? 'mailCapReached' : '';
+        if (!key) return;
+        const page = (this.social.landingPages || []).find((p) => p?.id === pageId);
+        this.notice = pageString(page, key);
+        if (this.noticeEl) this.noticeEl.textContent = this.notice;
     }
 
     /**

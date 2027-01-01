@@ -807,6 +807,7 @@ export class MailComposer {
         if (kit && rec && rec.built === true) {
             this.link = kit.id;
             this._linkOff = null;
+            this._announcePage = true;
             this._emitChange();
         }
         if (this.root) this.render();
@@ -817,16 +818,19 @@ export class MailComposer {
      * recipient and everything typed; a fresh one is addressed to the person the page was made
      * for. A draft to someone the page is not offered for is left alone, and says so.
      */
-    attachFromDesktop(kit, targetId) {
-        if (!this._draftRestored && this.target?.id !== targetId) {
-            const contact = this.contacts.find((c) => c && c.targetId === targetId);
-            if (contact) this.selectContact(contact.id, false);
+    attachFromDesktop(kit, targetId, firstName = '') {
+        const contact = this.contacts.find((c) => c && c.targetId === targetId);
+        if (!this._draftRestored && this.target?.id !== targetId && contact) {
+            this.selectContact(contact.id, false);
+            // A 'both' contact goes to the judged form below; an ink-only one needs its replies
+            if (this._inkMode() === 'ink') this._startInk();
         }
-        if (this._inkActive() && this._inkMode() === 'both') this.judgedChosen = true;
+        if (this.target?.id === targetId && this._inkActive() && this._inkMode() === 'both') this.judgedChosen = true;
         if (!this._inkActive() && this.linkKitsForTarget().some((k) => k.id === kit.id)) {
             this.attachLinkIfBuilt(kit.id);
         } else {
-            this._elsewhere = { kit, targetId };
+            this._elsewhere = { kit, targetId, firstName, noContact: !contact };
+            this._announcePage = true;
             this.render();
         }
     }
@@ -838,14 +842,22 @@ export class MailComposer {
         let line = '';
         if (kit) {
             line = this.opts.pageText(this._pageOf(kit), 'attachedInEmail').replace('{name}', kit.label || kit.id);
-        } else if (this._elsewhere && !this.linkKitsForTarget().some((k) => k.id === this._elsewhere.kit.id)) {
-            const person = this.contacts.find((c) => c && c.targetId === this._elsewhere.targetId);
-            const first = String(person?.name || 'another person').split(' ')[0];
-            line = this.opts.pageText(this._pageOf(this._elsewhere.kit), 'attachedOtherPerson').replace('{firstName}', first);
+        } else if (this._elsewhere) {
+            const { kit: other, targetId, firstName, noContact } = this._elsewhere;
+            const plainOnly = inkForm && this._inkMode() === 'ink' && this.contact?.targetId === targetId;
+            if (!plainOnly && this.linkKitsForTarget().some((k) => k.id === other.id)) return;
+            const person = this.contacts.find((c) => c && c.targetId === targetId);
+            const first = firstName || String(person?.name || '').split(' ')[0] || 'them';
+            const key = noContact ? 'attachedNoContact' : plainOnly ? 'attachedPlainOnly' : 'attachedOtherPerson';
+            line = this.opts.pageText(this._pageOf(other), key).replace('{firstName}', first);
+            const where = typeof this.opts.contactWhere === 'string' ? this.opts.contactWhere.trim() : '';
+            if (noContact && where) line += ` ${where}`;
         }
         if (!line) return;
         const p = el('p', 'mail-compose-attached', line);
-        p.setAttribute('role', 'status');
+        // Announced once; the form is rebuilt on every pick
+        if (this._announcePage) p.setAttribute('role', 'status');
+        this._announcePage = false;
         this.root.appendChild(p);
     }
 

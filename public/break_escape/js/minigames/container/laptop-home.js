@@ -11,6 +11,7 @@
 
 import { objectIconUrl, onIconError } from './container-item-image.js';
 import { wallpaperScale } from '../../utils/pc-monitor.js';
+import { resolveAccounts } from '../mail-client/mail-data.js';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
 const MAX_CARDS = 3;
@@ -78,12 +79,12 @@ export const STATE_LINES = {
     }
 };
 
-/** Unread inbox mail in the Mail app's own accounts, for the count on its icon. */
+/** Unread inbox mail in the accounts Mail shows (never a locked or not yet created one). */
 export function unreadMail(app, w = win()) {
-    if (app?.laptopApp?.kind !== 'mail') return 0;
-    const ids = app.minigameData?.accountIds;
-    const boxes = new Set((w.gameScenario?.social?.mailClient?.accounts || [])
-        .filter((a) => !Array.isArray(ids) || ids.includes(a?.id)).map((a) => a?.mailbox));
+    const cfg = w.gameScenario?.social?.mailClient;
+    if (app?.laptopApp?.kind !== 'mail' || !cfg) return 0;
+    const accounts = resolveAccounts(cfg, app.minigameData?.accountIds, w.gameState?.globalVariables || {});
+    const boxes = new Set(accounts.map((a) => a.mailbox));
     return [...boxes].flatMap((id) => w.mailState?.mailboxes?.[id]?.messages || [])
         .filter((m) => m.folder !== 'sent' && m.read !== true).length;
 }
