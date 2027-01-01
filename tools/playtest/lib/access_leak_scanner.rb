@@ -2799,7 +2799,7 @@ class AccessLeakScanner
 
   # S3: a finding row never names a technique (an id, or a `technique`, `itemId` or `worksOn` key), and its
   # keys and `needs` rows are the known sets (a need row is `kind`, `label` and `met`; a `session` need is a
-  # row of kind `session`, never a `session` key).
+  # row of kind `session`, never a `session` key; one that needs an admin session also says `level: 'admin'`).
   def ops_row_technique?(node)
     case node
     when String then @ops_techniques.key?(node.strip)
@@ -2812,12 +2812,16 @@ class AccessLeakScanner
 
   def ops_row_shape_bad?(hash)
     return true unless (hash.keys.map(&:to_s) - OPS_FINDING_ROW_KEYS).empty?
+    return true if hash.key?('workedGrant') && !OPS_WORKED_GRANTS.include?(hash['workedGrant'])
 
     needs = hash['needs']
     return false unless hash.key?('needs')
     return true unless needs.is_a?(Array)
 
-    needs.any? { |n| !n.is_a?(Hash) || !(n.keys.map(&:to_s) - OPS_NEED_ROW_KEYS).empty? || !OPS_NEED_KINDS.include?(n['kind']) }
+    needs.any? do |n|
+      !n.is_a?(Hash) || !(n.keys.map(&:to_s) - OPS_NEED_ROW_KEYS).empty? || !OPS_NEED_KINDS.include?(n['kind']) ||
+        (n.key?('level') && (n['kind'] != 'session' || n['level'] != 'admin'))
+    end
   end
 
   def ops_knack_scenario?
@@ -2856,9 +2860,11 @@ class AccessLeakScanner
   # The keys a technique answer may carry (section 5.4): a grant of a session, of a credential, or a refusal.
   OPS_TECHNIQUE_SUCCESS_KEYS = %w[success grant session keyringChanged already endedPcIds].freeze
   OPS_TECHNIQUE_REFUSAL_KEYS = %w[success reason need].freeze
-  OPS_NEED_ROW_KEYS = %w[kind label met].freeze
+  OPS_NEED_ROW_KEYS = %w[kind label met level].freeze
   OPS_NEED_KINDS = %w[credential item itemType session global].freeze
-  OPS_FINDING_ROW_KEYS = (OPS_UNCONFIRMED_KEYS + %w[needs fixed falseBecause family fits kindShown workedWith]).freeze
+  OPS_FINDING_ROW_KEYS = (OPS_UNCONFIRMED_KEYS + %w[needs fixed falseBecause family fits kindShown workedWith workedGrant]).freeze
+  # What a used finding's `workedGrant` may say.
+  OPS_WORKED_GRANTS = %w[session credential record].freeze
   # A session answer (login_session_answer): no `technique` (the finding id) and no foothold's name.
   OPS_SESSION_KEYS = %w[npcId username displayName via portrait avatar access remote footholdId host].freeze
   # The entry of the held-card map in GET /network (ops_held_techniques).
