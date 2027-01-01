@@ -169,7 +169,7 @@
                     "file": "/etc/cron.d/deskbook-report",
                     "job": "*/5 * * * * root /opt/deskbook/jobs/report.sh",
                     "script": "/opt/deskbook/jobs/report.sh",
-                    "mode": "-rwxrwxr-x root frontdesk"
+                    "mode": "-rwxrwxrwx root root"
                   },
                   "summary": "A job that runs as admin uses a script this account can change.",
                   "needs": { "session": "user" },

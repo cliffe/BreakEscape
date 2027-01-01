@@ -76,7 +76,7 @@ def check_network_ops(json_data, built: NETWORK_OPS_BUILT, objects_dir: NETWORK_
 
   network_ops_check_addresses(json_data, networks, err, warn)
   network_ops_check_machine_kinds(json_data, err, warn)
-  network_ops_check_systems(json_data, err)
+  network_ops_check_systems(json_data, err, warn)
 
   # A scenario with none of the feature's fields has nothing to check (OPS_CORE_PLAN.md section 10),
   # except the foothold-id length rule, which reads `logSources` scenarios whatever else they hold.
@@ -403,7 +403,7 @@ def network_ops_check_local(json_data, carriers, err, warn)
       weaknesses = Array(svc['weaknesses']).grep(Hash)
       ways_up << host unless weaknesses.empty?
       weaknesses.each do |weakness|
-        network_ops_check_local_weakness(json_data, host, svc, weakness, "#{where} weakness '#{weakness['id'].to_s[0, 40]}'", err)
+        network_ops_check_local_weakness(json_data, host, svc, weakness, "#{where} weakness '#{weakness['id'].to_s[0, 40]}'", err, warn)
       end
     end
     err.call("#{label}: at most one `local` service on a PC") if services.count { |svc| svc['local'] == true } > 1
@@ -426,7 +426,7 @@ def network_ops_check_network_service(svc, where, err)
   end
 end
 
-def network_ops_check_local_weakness(json_data, host, svc, weakness, where, err)
+def network_ops_check_local_weakness(json_data, host, svc, weakness, where, err, warn = nil)
   family = weakness['family']
   unless NETWORK_OPS_FOUND_BY.key?(family)
     err.call("#{where}: a `local` weakness has family sudo_rule, root_job or service_perms, or none for a password in a settings file")
@@ -437,6 +437,7 @@ def network_ops_check_local_weakness(json_data, host, svc, weakness, where, err)
   end
   network_ops_check_look(weakness['look'], NETWORK_OPS_LOOK_KEYS[family], where, err)
   network_ops_check_look_system(host, family, weakness['look'], where, err)
+  network_ops_check_job_mode(weakness['look'], where, warn) if family == 'root_job' && warn
   grants = weakness['grants'].is_a?(Hash) ? weakness['grants'] : {}
   if family
     err.call("#{where}: a local weakness with a family is of class \"misconfig\"") unless weakness['class'] == 'misconfig'
@@ -480,11 +481,28 @@ def network_ops_check_look_system(host, family, look, where, err)
   end
   nm = BreakEscape::NetworkModel
   kind = nm.machine_kind(host)
-  runs = kind && !nm::MACHINE_KINDS_ANY_SYSTEM.include?(kind) ? 'linux' : nm.system_of(host) || 'windows'
-  return if needs.nil? || needs == runs
+  # A Linux-only kind always opens as Linux. Otherwise only an explicit `system` is sure: left out, the
+  # console guesses from the name and a scan (session-fs.js systemOf), so the guess may not be the one needed.
+  linux_only = kind && !nm::MACHINE_KINDS_ANY_SYSTEM.include?(kind)
+  return if needs.nil? || (linux_only && needs == 'linux')
 
-  err.call("#{where}: this mistake is a #{needs} one but the console opens the PC as #{runs}; set `system: \"#{needs}\"` on this PC, " \
+  runs = linux_only ? 'linux' : nm.system_of(host)
+  return if runs == needs
+
+  err.call("#{where}: this mistake is a #{needs} one but the console opens the PC as " \
+           "#{runs || 'a system it guesses from the name and a scan'}; set `system: \"#{needs}\"` on this PC, " \
            'and set `system` on every other sign-in PC in the mission too, so that the system does not give this one away')
+end
+
+# A root_job script the signed-in account can change: the console's `id` lists only the account's own
+# groups, so write for a group (or the owner alone) is not write for the player.
+def network_ops_check_job_mode(look, where, warn)
+  mode = look.is_a?(Hash) && look['mode'].is_a?(String) ? look['mode'].split(/\s+/).first.to_s : ''
+  return unless mode.match?(/\A-[rwxstST-]{9}\z/)
+  return if mode[8] == 'w'
+
+  warn.call("#{where}: `look.mode` gives write only to its owner or group, and the signed-in account is in neither in the " \
+            'console: make it -rwxrwxrwx, or own it by the account that signs in')
 end
 
 def network_ops_check_look(look, keys, where, err)
@@ -1183,17 +1201,25 @@ end
 
 # `system`: one of NetworkModel::SYSTEMS on a sign-in object, and never against a Linux-only kind.
 # Elsewhere the key means other things and is left alone.
-def network_ops_check_systems(data, err)
+def network_ops_check_systems(data, err, warn = nil)
   nm = BreakEscape::NetworkModel
+  sign_ins = []
   walk = lambda do |node|
     if node.is_a?(Array)
       node.each(&walk)
     elsif node.is_a?(Hash)
+      sign_ins << node if nm.sign_in_object?(node)
       network_ops_check_system(nm, node, err) if node.key?('system') && nm.sign_in_object?(node)
       node.each { |k, v| walk.call(v) unless k.to_s.start_with?('_') }
     end
   end
   walk.call(data)
+  return unless warn && sign_ins.any? { |pc| pc.key?('system') }
+
+  sign_ins.reject { |pc| pc.key?('system') }.each do |pc|
+    warn.call("'#{pc['id'].to_s[0, 40]}' has no `system` but other sign-in PCs do: set it on every sign-in PC so the " \
+              'system does not give a faulty one away')
+  end
 end
 
 def network_ops_check_system(nm, pc, err)
