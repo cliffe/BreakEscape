@@ -230,9 +230,9 @@
 .nv-target .network-row-host::before {
     background:
         linear-gradient(#9ee6ff, #9ee6ff) 6px 6px / 12px 8px no-repeat,
-        linear-gradient(#b8c4cc, #b8c4cc) 4px 4px / 16px 12px no-repeat,
-        linear-gradient(#b8c4cc, #b8c4cc) 10px 16px / 4px 2px no-repeat,
-        linear-gradient(#b8c4cc, #b8c4cc) 6px 18px / 12px 2px no-repeat;
+        linear-gradient(var(--nv-case, #b8c4cc), var(--nv-case, #b8c4cc)) 4px 4px / 16px 12px no-repeat,
+        linear-gradient(var(--nv-case, #b8c4cc), var(--nv-case, #b8c4cc)) 10px 16px / 4px 2px no-repeat,
+        linear-gradient(var(--nv-case, #b8c4cc), var(--nv-case, #b8c4cc)) 6px 18px / 12px 2px no-repeat;
 }
 
 /* A box with lights: a router or switch */
@@ -241,10 +241,10 @@
         linear-gradient(#8fe08f, #8fe08f) 6px 12px / 2px 2px no-repeat,
         linear-gradient(#8fe08f, #8fe08f) 10px 12px / 2px 2px no-repeat,
         linear-gradient(#ffe0a0, #ffe0a0) 14px 12px / 2px 2px no-repeat,
-        linear-gradient(#b8c4cc, #b8c4cc) 6px 4px / 2px 4px no-repeat,
-        linear-gradient(#b8c4cc, #b8c4cc) 16px 4px / 2px 4px no-repeat,
+        linear-gradient(var(--nv-case, #b8c4cc), var(--nv-case, #b8c4cc)) 6px 4px / 2px 4px no-repeat,
+        linear-gradient(var(--nv-case, #b8c4cc), var(--nv-case, #b8c4cc)) 16px 4px / 2px 4px no-repeat,
         linear-gradient(#2d3a44, #2d3a44) 4px 10px / 16px 6px no-repeat,
-        linear-gradient(#b8c4cc, #b8c4cc) 2px 8px / 20px 10px no-repeat;
+        linear-gradient(var(--nv-case, #b8c4cc), var(--nv-case, #b8c4cc)) 2px 8px / 20px 10px no-repeat;
 }
 
 /* Paper over a printer body */
@@ -253,7 +253,7 @@
     background:
         linear-gradient(#e8eef2, #e8eef2) 6px 2px / 12px 8px no-repeat,
         linear-gradient(#8fe08f, #8fe08f) 16px 12px / 2px 2px no-repeat,
-        linear-gradient(#b8c4cc, #b8c4cc) 2px 10px / 20px 8px no-repeat,
+        linear-gradient(var(--nv-case, #b8c4cc), var(--nv-case, #b8c4cc)) 2px 10px / 20px 8px no-repeat,
         linear-gradient(#e8eef2, #e8eef2) 6px 18px / 12px 4px no-repeat;
 }
 
@@ -261,15 +261,15 @@
 .nv-pic-phone {
     background:
         linear-gradient(#9ee6ff, #9ee6ff) 10px 6px / 6px 10px no-repeat,
-        linear-gradient(#b8c4cc, #b8c4cc) 8px 2px / 10px 20px no-repeat;
+        linear-gradient(var(--nv-case, #b8c4cc), var(--nv-case, #b8c4cc)) 8px 2px / 10px 20px no-repeat;
 }
 
 /* A folder: a share */
 .nv-pic-share,
 .nv-target .network-row-resource:not([data-kind="printer"])::before {
     background:
-        linear-gradient(#ffe0a0, #ffe0a0) 2px 8px / 20px 12px no-repeat,
-        linear-gradient(#ffe0a0, #ffe0a0) 2px 6px / 8px 2px no-repeat;
+        linear-gradient(var(--nv-folder, #ffe0a0), var(--nv-folder, #ffe0a0)) 2px 8px / 20px 12px no-repeat,
+        linear-gradient(var(--nv-folder-tab, #ffe0a0), var(--nv-folder-tab, #ffe0a0)) 2px 6px / 8px 2px no-repeat;
 }
 
 .nv-node-down .nv-pic {
@@ -278,7 +278,8 @@
 
 /* --------------------------------------------- a compromised machine */
 
-/* Red picture (its own shading kept) with bolts round it: 36x28 art over the 24x24 picture */
+/* The case goes red and the screen, lights and paper keep their colours; the arcs (32x32 frames
+   from tools/make_compromise_bolts.py, one row per picture kind) cling to the picture's edges */
 .nv-owned {
     position: relative;
     display: inline-block;
@@ -289,28 +290,37 @@
 
 .nv-owned > .nv-pic {
     display: block;
-    filter: brightness(0.6) sepia(1) hue-rotate(-50deg) saturate(5) contrast(1.3);
+    --nv-case: #e0443c;
+    --nv-folder: #e0443c;
+    --nv-folder-tab: #a82a2a;
 }
 
 .nv-bolts {
     position: absolute;
-    left: -6px;
-    top: -2px;
-    width: 36px;
-    height: 28px;
+    left: -4px;
+    top: -4px;
+    width: 32px;
+    height: 32px;
     background: url("../assets/icons/compromise-bolts.png") no-repeat;
+    background-position: -64px 0;
     image-rendering: pixelated;
     pointer-events: none;
 }
+
+.nv-pic-device + .nv-bolts { background-position-y: -32px; }
+.nv-pic-printer + .nv-bolts { background-position-y: -64px; }
+.nv-pic-phone + .nv-bolts { background-position-y: -96px; }
+.nv-pic-share + .nv-bolts { background-position-y: -128px; }
 
 .nv-zap > .nv-bolts {
     animation: nv-zap 500ms step-end both;
 }
 
-/* Off, on, off, on, off, then still */
+/* One shape, another, the first again, then the one that stays: three hard changes */
 @keyframes nv-zap {
-    0%, 30%, 60% { opacity: 0; }
-    15%, 45%, 75%, 100% { opacity: 1; }
+    0%, 66% { background-position-x: 0; }
+    33% { background-position-x: -32px; }
+    100% { background-position-x: -64px; }
 }
 
 .nv-node[data-state="in"] .nv-node-btn {
