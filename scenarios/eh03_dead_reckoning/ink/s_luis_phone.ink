@@ -51,12 +51,8 @@ Luis Ferreira: Mess, Luis speaking. I've a pot on, my friend, so talk while I st
 -> open
 
 = open
-+ {not s_phone_luis_beatrix} [Pass on a compliment #kind:say #needs:s_phone_luis_beatrix #needs_reason:needs_phone_luis_beatrix]
-    -> open
 + {s_phone_luis_beatrix} [Beatrix says she'd never dare fault your food. #kind:say]
     -> beatrix
-+ {not s_phone_luis_soup} [Ask about food #kind:say #needs:s_phone_luis_soup #needs_reason:needs_phone_luis_soup]
-    -> open
 + {s_phone_luis_soup} [That soup of yours smells wonderful. #kind:say]
     -> soup
 + [Galley stores check. Who holds the spare keys? #kind:trick]
@@ -65,6 +61,11 @@ Luis Ferreira: Mess, Luis speaking. I've a pot on, my friend, so talk while I st
     -> DONE
 + [Sorry, bad time. I'll let you cook. #kind:leave]
     -> bye
+// Greyed ones last: on a phone held sideways only the first two choices show without scrolling.
++ {not s_phone_luis_beatrix} [Pass on a compliment #kind:say #needs:s_phone_luis_beatrix #needs_reason:needs_phone_luis_beatrix]
+    -> open
++ {not s_phone_luis_soup} [Ask about food #kind:say #needs:s_phone_luis_soup #needs_reason:needs_phone_luis_soup]
+    -> open
 
 = beatrix
 ~ c_beatrix = true

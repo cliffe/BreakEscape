@@ -1037,7 +1037,7 @@ v_relic = lambda do |id, name, obs|
 end
 # Clue slice 2: a log viewer on a PC's desktop (topicClues.readers; root logSources).
 v_log_app = lambda do |id, name, source, obs|
-  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => name, 'takeable' => false,
+  { 'type' => 'ops_log_terminal', 'id' => id, 'name' => name, 'sprite' => 'text_file', 'takeable' => false,
     'minigameData' => { 'logSource' => source }, 'observations' => obs }
 end
 v_crew_list = "CREW LIST\nA. Owusu, master.\nD. Raman, second officer. Certificate dated #{v_dev_pin[0, 2]}/#{v_dev_pin[2, 2]}/2019.\n" \
@@ -1096,7 +1096,7 @@ v_objs = {
                  'lockedHint' => 'Lock screen hint: Day and month I got my ticket.' }),
     # Favours (FB3): the chart shows Dev's course once set, and the captain's line again once he puts it right.
     v_on.call(v_note.call('chart_table', 'Chart table', 'Pencilled in the margin of the chart: No bottom found. Do not anchor.',
-                "The chart table. Tonight's chart is pinned down.", 1.5, 5.0, 'chart').merge(
+                "The chart table. Tonight's chart is pinned down. The night's log, the book you sign off, is beside it.", 1.5, 5.0, 'chart').merge(
                 'textVariants' => [
                   { 'condition' => 'globalVars.s_fav_dev_fixed',
                     'value' => "Pencilled in the margin of the chart: No bottom found. Do not anchor.\n" \
@@ -2121,8 +2121,9 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "npcs": [
 <%# Slice 5 (CS10D): Luis signs in to the galley tablet on the galley account and has the sign-in stuck on it (writesDown):
     the server sends that note only at the tablet's keyboard. %>
-<%# Approaches (change 1, SA3): Luis starts down by the cot side, not beside the tablet, so his walk to it is seen. %>
-        <%= v_routine.call(v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 2.4, 5.0, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
+<%# Approaches (change 1, SA3): Luis starts down by the cot side, not beside the tablet, so his walk to it is seen.
+    He stands between the near table and the cot, clear of the lane between the two west doors, so a tap on a door isn't a tap on him. %>
+        <%= v_routine.call(v_ko.call(v_crew.call('luis', 'Luis Ferreira', 'luis_ferreira', 4.6, 5.85, v_gifts['luis']).then { |n| n.is_a?(String) ? JSON.parse(n) : n }.then { |n|
               n.merge('creds' => (n['creds'] || {}).merge('username' => 'galley', 'password' => v_galley_login),
                       'habits' => (n['habits'] || {}).merge('writesDown' => true)) }), 'mess').then { |n|
               v_ap_catch.call(n, 'galley_tablet', 'galley', 'his galley tablet', 'Luis') }.then { |n| v_ko_last.call(n) } %>,
@@ -2260,7 +2261,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
       "lighting": <%= v_fore_lighting.to_json %>,
       "locked": true, "lockType": "story",
       "npcUnlockRequires": { "serverGlobal": { "name": "pq_finale", "equals": true } },
-      "lockedHint": "No key or card opens this door. Sign off the night's log on the bridge, then press GO FORWARD. Signed it already? Message your Handler for GO FORWARD.",
+      "lockedHint": "No key or card opens this door. Sign off the night's log, the book beside the chart table on the bridge, then press GO FORWARD.Signed it already? Message your Handler for GO FORWARD.",
       "connections": { "south": "bridge" },
 <%# Ending cast (ROUGH 6.3, 7.2): figures by grade, won speeches for helped cultists, then the twist line. All hidden until shown. %>
 <%
@@ -2464,7 +2465,7 @@ end
       "tasks": [
         { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (cabin off the open deck)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_find_changer", "title": "Before you sign: stop someone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
-        { "taskId": "s_sign_off", "title": "When you're sure, sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
+        { "taskId": "s_sign_off", "title": "When you're sure, sign the night's log book (bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
         { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your Handler)", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2, "scored": false,

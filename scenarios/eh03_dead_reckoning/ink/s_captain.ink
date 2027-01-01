@@ -4,6 +4,10 @@ VAR cap_range_told = false
 VAR cap_card_given = false
 // Synced: the log is signed, so her advice about tonight is over
 VAR pq_last_bell = false
+// Mission globals: Kit has told the player about her key cabinet, or that it needs her say-so; Kit's key handed over.
+VAR s_phone_captain_cabinet = false
+VAR s_phone_captain_sayso = false
+VAR kit_key_given = false
 // Goodbye said once (GB2 pattern d): 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line.
 VAR back = 0
 // Favour (FB3), synced: Dev's course set on the autopilot (done), and put back at an innocent hand-in (fixed).
@@ -60,6 +64,10 @@ Captain: You're the one the handler sent. Good. I can't ask my own crew, so it's
 
 = topics
 * {cap_range_told and not cap_card_given and not pq_last_bell} [I'll need to get into the ship's systems. #kind:ask] -> card
+// The key cabinet: heard of it from Kit or asked her on the phone. Meeting her already counts as her say-so for Kit.
+* {(s_phone_captain_cabinet or s_phone_captain_sayso) and not kit_key_given and not pq_last_bell} [Could I look in your key cabinet? #kind:ask]
+    Captain: Yes. You've asked me to my face, so that will do. Kit has the key. Say I sent you.
+    -> hub
 * {not pq_last_bell} [What if I'm sure about someone? #kind:ask]
     Captain: When you're sure someone's one of them, punch them. You'll be asked to confirm first, and Kit will see they stay down.
     -> hub
