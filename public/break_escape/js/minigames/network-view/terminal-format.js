@@ -39,6 +39,8 @@ import { nowMs } from './terminal-clock.js';
 // ---------------------------------------------------------------------------------------------
 
 export const OPENING_TEXT = 'Type help, or pick a command below.';
+export const OPENING_TOUGH_TEXT = 'Type help to list the commands.';
+export const FIRST_SWEEP_TEXT = 'Your laptop has already run a first sweep.';
 // Shown above the log only where the page asks for it (breakEscapeConfig.practiceNote); never a log line
 export const PRACTICE_TEXT = 'Practice console. The tool names are real; machines, products and results are made up.';
 // The commands list's button: what a press does
@@ -152,6 +154,11 @@ function changed(footholdId) {
     }
 }
 
+/** Whether this game is on Tough, where the Console suggests no commands. */
+export function onTough() {
+    return typeof window !== 'undefined' && window.breakEscapeConfig?.difficulty === 'tough';
+}
+
 /** The log for a foothold, or null; with `create` a missing one is made, holding the opening line. */
 export function logFor(footholdId, { create = false } = {}) {
     if (typeof footholdId !== 'string' || footholdId === '') return null;
@@ -159,7 +166,7 @@ export function logFor(footholdId, { create = false } = {}) {
     if (!log && create) {
         log = { footholdId, lines: [], dropped: false };
         LOGS.set(footholdId, log);
-        appendLine(log, note(OPENING_TEXT));
+        appendLine(log, note(onTough() ? OPENING_TOUGH_TEXT : OPENING_TEXT));
     }
     return log || null;
 }
@@ -190,9 +197,17 @@ export function markListed(log, view) {
     if (log && view) LISTED.set(log, listingKeys(view));
 }
 
-/** The first view a log sees is what later changes are measured from. */
+/** The player's own network is up and its machines are listed already, with no sweep left to run on it. */
+function firstSweepDone(view) {
+    const own = (view?.networks || []).find(b => b?.id === view?.network?.id);
+    return !!own && own.route !== 'down' && own.swept !== false && (view.hosts || []).some(isHostRow);
+}
+
+/** The first view a log sees is what later changes are measured from. It says so when the sweep is already done. */
 export function startListed(log, view) {
-    if (log && !LISTED.has(log)) markListed(log, view);
+    if (!log || LISTED.has(log)) return;
+    markListed(log, view);
+    if (firstSweepDone(view)) appendLine(log, note(FIRST_SWEEP_TEXT));
 }
 
 /** A sweep's output has named these machines, before the view that holds them arrives. */
