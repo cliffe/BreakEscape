@@ -203,17 +203,17 @@ Mei Lin Hargreaves: Oh, hi! Are you new too? I'm Mei Lin. I joined in the spring
 === hargreaves_where ===
 {
 - pq_ded_l_hargreaves_wants == "key_bells":
-    Mei Lin Hargreaves: Last I heard, it was in the display case in the Great Hall.
+    Mei Lin Hargreaves: Last I heard, it was in the Great Hall.
 - pq_ded_l_hargreaves_wants == "key_towns" or pq_ded_l_hargreaves_wants == "int_diving":
-    Mei Lin Hargreaves: Last I heard, it was in the collection store, in the foyer.
+    Mei Lin Hargreaves: Last I heard, it was in the foyer.
 - pq_ded_l_hargreaves_wants == "int_charts":
-    Mei Lin Hargreaves: Last I heard, Gwen had it in her desk, in the foyer.
+    Mei Lin Hargreaves: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_hargreaves_wants == "int_songs" or pq_ded_l_hargreaves_wants == "int_finds":
-    Mei Lin Hargreaves: Last I heard, it was in the chest in the vestry, with the robes.
+    Mei Lin Hargreaves: Last I heard, it was in the vestry.
 - pq_ded_l_hargreaves_wants == "int_bottles":
-    Mei Lin Hargreaves: Last I heard, it was with the unclaimed things in the cloakroom.
+    Mei Lin Hargreaves: Last I heard, it was in the cloakroom.
 - pq_ded_l_hargreaves_wants == "int_lighthouses":
-    Mei Lin Hargreaves: Last I heard, Siobhan had it in her desk, in the office.
+    Mei Lin Hargreaves: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_hargreaves_wants)}
 -> hub.topics
@@ -272,9 +272,18 @@ Mei Lin Hargreaves: My tote? Sorry, it's a mess and it's private.
 === hargreaves_reveal ===
 // The gift key and the tool if a close cut the hand-in short (the replay comes here); each once only.
 // First, so both land on the speech's first line: a close during a replay can't lose either.
--> hargreaves_catch_up ->
-{ not lodge_fav_hargreaves_done:
+// With no tool due, "You've no idea what this means." opens the speech, and a key still owed lands with it.
+{
+- not hargreaves_gift_given and not lodge_fav_hargreaves_done:
+    ~ hargreaves_gift_given = true
+    #give_item:key:lodge_key_hargreaves_tote
     Mei Lin Hargreaves: You've no idea what this means.
+    Mei Lin Hargreaves: Oh! Take my tote key. The spare library cabinet key's in there somewhere, under all my notes.
+- else:
+    -> hargreaves_catch_up ->
+    { not lodge_fav_hargreaves_done:
+        Mei Lin Hargreaves: You've no idea what this means.
+    }
 }
 { lodge_fav_hargreaves_done:
     Mei Lin Hargreaves: The sea wanted someone who isn't one of us. And you sent him.

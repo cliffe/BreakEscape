@@ -337,17 +337,17 @@ Ravi Menon: Who are you thinking of?
 === menon_where ===
 {
 - pq_ded_l_menon_wants == "key_bells":
-    Ravi Menon: Last I heard, it was in the display case in the Great Hall.
+    Ravi Menon: Last I heard, it was in the Great Hall.
 - pq_ded_l_menon_wants == "key_towns" or pq_ded_l_menon_wants == "int_diving":
-    Ravi Menon: Last I heard, it was in the collection store, in the foyer.
+    Ravi Menon: Last I heard, it was in the foyer.
 - pq_ded_l_menon_wants == "int_charts":
-    Ravi Menon: Last I heard, Gwen had it in her desk, in the foyer.
+    Ravi Menon: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_menon_wants == "int_songs" or pq_ded_l_menon_wants == "int_finds":
-    Ravi Menon: Last I heard, it was in the chest in the vestry, with the robes.
+    Ravi Menon: Last I heard, it was in the vestry.
 - pq_ded_l_menon_wants == "int_bottles":
-    Ravi Menon: Last I heard, it was with the unclaimed things in the cloakroom.
+    Ravi Menon: Last I heard, it was in the cloakroom.
 - pq_ded_l_menon_wants == "int_lighthouses":
-    Ravi Menon: Last I heard, Siobhan had it in her desk, in the office.
+    Ravi Menon: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_menon_wants)}
 -> hub.topics

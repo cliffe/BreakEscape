@@ -223,17 +223,17 @@ Delphine Oduya: Delphine Oduya. Oduya Books, on the harbour front. If it's old, 
 === oduya_where ===
 {
 - pq_ded_l_oduya_wants == "key_bells":
-    Delphine Oduya: Last I heard, it was in the display case in the Great Hall.
+    Delphine Oduya: Last I heard, it was in the Great Hall.
 - pq_ded_l_oduya_wants == "key_towns" or pq_ded_l_oduya_wants == "int_diving":
-    Delphine Oduya: Last I heard, it was in the collection store, in the foyer.
+    Delphine Oduya: Last I heard, it was in the foyer.
 - pq_ded_l_oduya_wants == "int_charts":
-    Delphine Oduya: Last I heard, Gwen had it in her desk, in the foyer.
+    Delphine Oduya: Last I heard, Gwen had it in the foyer.
 - pq_ded_l_oduya_wants == "int_songs" or pq_ded_l_oduya_wants == "int_finds":
-    Delphine Oduya: Last I heard, it was in the chest in the vestry, with the robes.
+    Delphine Oduya: Last I heard, it was in the vestry.
 - pq_ded_l_oduya_wants == "int_bottles":
-    Delphine Oduya: Last I heard, it was with the unclaimed things in the cloakroom.
+    Delphine Oduya: Last I heard, it was in the cloakroom.
 - pq_ded_l_oduya_wants == "int_lighthouses":
-    Delphine Oduya: Last I heard, Siobhan had it in her desk, in the office.
+    Delphine Oduya: Last I heard, Siobhan had it in the office.
 }
 <> {fav_lock_clause(pq_ded_l_oduya_wants)}
 -> hub.topics
