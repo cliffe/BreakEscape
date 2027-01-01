@@ -1997,7 +1997,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
                  } +
                  v_fore_fate.flat_map { |grade, text|
                    [['globalVars.s_standing_n >= 1', text], ['globalVars.s_standing_n === 0 && globalVars.s_altar_n >= 1', text],
-                    ['globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0', "#{text} No cultist made it out here. Every one of them was stopped."]].map do |cond, msg|
+                    ['globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0', "#{text} Not one cultist made it out here. Every one of them was stopped."]].map do |cond, msg|
                      { 'eventPattern' => 'room_entered:foredeck', 'condition' => "globalVars.ship_grade === '#{grade}' && #{cond}", 'onceOnly' => true,
                        'delayMs' => v_fore_fate_ms, 'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => msg }] }
                    end

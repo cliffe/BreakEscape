@@ -137,7 +137,7 @@ Start with the web search on your laptop. Beatrix Lund is the only passenger, an
 -> hub
 
 === deck_hint ===
-Back to the bridge and out of its north door to the foredeck.
+Go out of the bridge's north door to the foredeck.
 -> hub
 
 === foredeck_call ===
