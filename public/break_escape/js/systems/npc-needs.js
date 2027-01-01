@@ -4253,6 +4253,14 @@ export class NPCNeedsSystem {
         // needsMinHomeS: after this job, home and a stay there before the next need
         const minHomeS = Number(this._rec(s).needsMinHomeS);
         if (minHomeS > 0) { s.homeHold = { ms: Math.min(minHomeS, 300) * 1000, since: null }; s.homeSkip = null; }
+        // NB1: a walk home that never left the post (atPost true, a real move under way) is off the
+        // post. A job that keeps the post (its own desk, or the phone) would read atPost as "here":
+        // used from where it stands, the walk left running unwatched. Mark it off its post, as a
+        // give-up does; reaching the post later is not a return. Other jobs leave by _leavePost.
+        if (s.mode === 'returning' && s.atPost && s.returnMoveId
+            && (pick.kind === 'self' || (s.home?.objectId && pick.targetId === s.home.objectId))) {
+            s.atPost = false; s.homeNoTrip = true; s.caughtEmitted = true;
+        }
         if (pick.kind === 'self') { this._startSelfJob(s, pick); return; }
         s.job = {
             need: pick.need, kind: pick.kind, targetId: pick.targetId,

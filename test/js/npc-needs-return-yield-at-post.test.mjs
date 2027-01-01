@@ -229,3 +229,52 @@ test('NB1: a reload keeps nothing of the walk: fresh state at the spawn, idle at
     assert.equal(sys3.states.get('clerk').scriptSuspended, true);
     assert.equal(w3.calls.moves.length, 0);
 });
+
+// NB1 with own rooms (#1350): _moveForPhase cancels a walk in flight only when !atPost, and takes
+// atPost + an own-desk job as "already here". A walk home with atPost still true that turns into a
+// use of the own desk (or a phone call) must be read as off the post: moved to the desk, the walk
+// home stopped, the use not started from across the room, and no return emitted on arrival.
+function ownDeskOnTheWalk() {
+    const { sys, w, s } = walkingHomeAtPost({ focus: true });
+    // The walk home has not reached the desk; the focus need (met only at the own desk) turns urgent
+    assert.equal(s.mode, 'returning');
+    s.levels.focus = 10;
+    const before = w.calls.moves.length;
+    let guard = 0;
+    while (s.mode !== 'job' && guard++ < 40) sys.step(NEEDS_TICK_MS);
+    assert.equal(s.mode, 'job');
+    assert.equal(s.job.targetId, 'clerk_pc');
+    return { sys, w, s, before };
+}
+
+test('NB1 + own rooms: an own-desk job on an atPost-true walk home walks to the desk, not used from where it stands (failed before the fix)', () => {
+    const { sys, w, s, before } = ownDeskOnTheWalk();
+    sys.step(NEEDS_TICK_MS);
+    assert.equal(s.atPost, false, 'off its post while it stands across the room');
+    assert.notEqual(s.job.phase, 'using', 'not using the desk from 160 px away');
+    const toDesk = w.calls.moves.slice(before).filter(m => m.id === 'clerk' && m.x === 100 && m.y === 100 && m.moveId === s.job.moveId);
+    assert.equal(toDesk.length, 1, 'a real walk to the desk for the job');
+    assert.equal(evs(sys, 'using').length, 0);
+    // Arriving at the desk: at its post again, and never "returned" or "caught"
+    w.pos.clerk.x = 100; w.pos.clerk.y = 100;
+    sys.onArrived('clerk', 'needs', { x: 100, y: 100, moveId: s.job.moveId });
+    sys.step(NEEDS_TICK_MS);
+    assert.equal(s.atPost, true);
+    assert.equal(s.homeNoTrip, false);
+    assert.equal(emits(w, 'npc_returned_post').length, 0);
+    assert.equal(emits(w, 'npc_caught_at_post').length, 0);
+    assert.equal(emits(w, 'npc_left_post').length, 0, 'never left: no npc_left_post either');
+});
+
+test('NB1 + own rooms: an own-desk job that finds the NPC already on the spot stops the walk home still in flight', () => {
+    const { sys, w, s } = walkingHomeAtPost({ focus: true });
+    // Put down next to the desk's approach cell with the walk home still issued (HOME_EPS off home)
+    w.pos.clerk.x = 102; w.pos.clerk.y = 100;
+    s.levels.focus = 10;
+    w.world.moveOwner = () => 'needs';   // the walk home is the needs system's move in flight
+    const cancels = w.calls.cancels.length;
+    let guard = 0;
+    while (s.mode !== 'job' && guard++ < 40) sys.step(NEEDS_TICK_MS);
+    assert.equal(s.mode, 'job');
+    assert.ok(w.calls.cancels.slice(cancels).includes('clerk'), 'the walk home in flight is stopped');
+});
