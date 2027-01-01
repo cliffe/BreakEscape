@@ -16,7 +16,7 @@ function world({ people = true, role = null, tokens = 3200, laptop = 'both', roo
         networkView: { assistant: { name: 'Mythos', tokens: 3200, tokensGlobal: 'mythos_tokens', ...(people ? { people: true } : {}) } },
         playerRoles: [{ id: 'social', assistantUses: ['people'] }, { id: 'hacker', assistantUses: ['machines'] }, { id: 'all' }],
         social: {
-            people: [{ id: 'p_ruth', name: 'Ruth Okafor' }, { id: 'p_sam', name: 'Sam <b>Lee</b>' }, { id: 'p_ann', name: 'Ann Cole' }],
+            people: [{ id: 'p_ruth', forms: { first: 'Ruth', full: 'Ruth Okafor' } }, { id: 'p_sam', name: 'Sam <b>Lee</b>' }, { id: 'p_ann', name: 'Ann Cole' }],
             osint: { sites: [{ id: 'chirp', profiles: [
                 { person: 'p_ruth', npc: 'ruth' }, { person: 'p_sam', npc: 'sam' }, { person: 'p_ann', npc: 'ann' }
             ] }] },
