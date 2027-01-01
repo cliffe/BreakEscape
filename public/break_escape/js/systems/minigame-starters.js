@@ -601,7 +601,7 @@ export function startPinMinigame(lockable, type, correctPin, callback, options =
         title: keypadTitle('Enter PIN', lockable, type),
         correctPin: correctPin,
         // Scenario option (doors keep it on doorProperties), default 3
-        maxAttempts: lockable?.maxAttempts || lockable?.scenarioData?.maxAttempts || lockable?.doorProperties?.maxAttempts || undefined, // undefined: the minigame default (5), or no limit with a PIN cracker
+        maxAttempts: lockable?.maxAttempts ?? lockable?.scenarioData?.maxAttempts ?? lockable?.doorProperties?.maxAttempts ?? undefined, // undefined: the minigame default (5), or no limit with a PIN cracker
         // The server strips `requires`, so a non-4 PIN declares its length (pinLength is not secret)
         pinLength: correctPin ? correctPin.length : (lockable?.scenarioData?.pinLength || lockable?.doorProperties?.pinLength || 4),
         // The authored lockedHint, shown as a line inside the pad from open to close (a toast
@@ -670,7 +670,7 @@ export function startPasswordMinigame(lockable, type, correctPassword, callback,
         lockedHint: options.submitText ? '' : getLockedHint(lockable),
         showHint: options.showHint || false,
         showKeyboard: options.showKeyboard || false,
-        maxAttempts: options.maxAttempts || 3,
+        maxAttempts: options.maxAttempts,
         lockoutSeconds: options.lockoutSeconds || 0, // opt-in: attempts persist across reopening, then a lockout
         postitNote: options.postitNote || '',
         showPostit: options.showPostit || false,

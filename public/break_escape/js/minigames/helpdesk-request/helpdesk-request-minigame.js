@@ -32,6 +32,7 @@ export const TEXT = Object.freeze({
     noAnswer: 'The desk did not answer. Try again.',
     grantedMfa: 'Sign-in approvals now come to your phone.',
     refused: 'The desk could not verify you. Tries left: {n}.',
+    refusedLast: 'The desk could not verify you. It is not taking requests for that account now.',
     blocked: 'The desk is not taking requests for that account. Try again in {n} {unit}.',
     unavailable: 'The desk will not take this request now. You may need to meet whoever runs it first.',
     failed: 'The request did not go through. Try again. If it keeps happening, reload the game.'
@@ -57,6 +58,8 @@ export function resultLine(result, body) {
         return TEXT.grantedPassword;
     }
     if (result === 'refused') {
+        // The answer that used up the last try says the desk is closed, not "Tries left: 0"
+        if (b.triesLeft === 0) return TEXT.refusedLast;
         const n = Number.isFinite(Number(b.triesLeft)) ? Math.max(0, Math.floor(Number(b.triesLeft))) : 0;
         return TEXT.refused.replace('{n}', String(n));
     }

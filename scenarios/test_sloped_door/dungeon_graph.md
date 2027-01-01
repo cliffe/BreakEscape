@@ -2,7 +2,7 @@
 
 # test_sloped_door — Scenario Graph Reference
 
-TEST (two checks): (1) a patrol over a shut, unlocked SLOPED leaf: south_guard, room_a to room_b. (2) a patrol over a shut, unlocked FLAT east/west side door: west_guard, room_a to room_f, through the plain door on room_a's west wall (doorStyle default, not sloped, not locked, not a gate). Both routes start once the player has opened the next room (reload, then walk to each door). Layout: six rooms. Five 11 wide rooms in a row (room_a to room_e) are joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked and the doorway from room_c back west to room_b is gated (one-way, deniedText); both stay sloped, drawn shut, and the animated leaf opens them (S6b). room_f lies west of room_a behind a plain flat door. south_guard patrols room_a to room_b along the south bar, and his route starts once the player has opened room_b (the server serves only rooms the player has reached, so that 403 is by design). west_guard patrols room_a to room_f the same way once room_f is open. Each guard walks up to his shut door and swings it open as he reaches it, then crosses. room_c is a dark motion-sensor room. Check 1: walk east and open room_b, reload, then watch south_guard cross the sloped leaf. Check 2: walk west and open room_f, reload, then watch west_guard cross the flat door. Then walk on east, past the square.
+TEST (two checks): (1) a patrol over a shut, unlocked SLOPED leaf: south_guard, room_a to room_b. (2) a patrol over a shut, unlocked FLAT east/west side door: west_guard, room_a to room_f, through the plain door on room_a's west wall (doorStyle default, not sloped, not locked, not a gate). Both routes start once the player has opened the next room (reload, then walk to each door). Layout: seven rooms. Five 11 wide rooms in a row (room_a to room_e) are joined by sloped (sd2) doorways on shared wall columns; the doorway into room_e is locked and the doorway from room_c back west to room_b is gated (one-way, deniedText); both stay sloped, drawn shut, and the animated leaf opens them (S6b). room_f lies west of room_a behind a plain flat door. south_guard patrols room_a to room_b along the south bar, and his route starts once the player has opened room_b (the server serves only rooms the player has reached, so that 403 is by design). west_guard patrols room_a to room_f the same way once room_f is open. Each guard walks up to his shut door and swings it open as he reaches it, then crosses. room_c is a dark motion-sensor room. Check 1: walk east and open room_b, reload, then watch south_guard cross the sloped leaf. Check 2: walk west and open room_f, reload, then watch west_guard cross the flat door. Then walk on east, past the square. Check 3: room_g lies north of room_b on the A-B shared column (the case that hid the wall-top strip over the doorway's top rows before the fix): the wall line over the A-B doorway runs unbroken, shut and open, with no tinted square showing.
 
 ## Scenario Statistics
 
@@ -13,8 +13,8 @@ TEST (two checks): (1) a patrol over a shut, unlocked SLOPED leaf: south_guard, 
 | VM flag challenges | 0 |
 | Physical locks | 1 |
 | AND-gate convergences | 0 |
-| Rooms | 6 |
-| Puzzle graph nodes / edges | 7 / 5 |
+| Rooms | 7 |
+| Puzzle graph nodes / edges | 8 / 6 |
 | Story graph nodes / edges | 1 / 0 |
 
 ## Critical Path
@@ -75,16 +75,18 @@ flowchart TD
   room_f("Room F (flat door)")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
+  room_g("Room G (north of B)")
   room_d("Room D")
 
   door_room_e --> room_e
   room_a --> room_f
   room_a --> room_b
   room_b --> room_c
+  room_b --> room_g
   room_c --> room_d
 
   class door_room_e lock
-  class room_e,room_a,room_f,room_b,room_c,room_d room
+  class room_e,room_a,room_f,room_b,room_c,room_g,room_d room
   class node_start start
 ```
 
@@ -147,6 +149,7 @@ flowchart TD
   room_f("Room F (flat door)")
   room_b("Room B")
   room_c("Room C (dark, motion sensor)")
+  room_g("Room G (north of B)")
   room_d("Room D")
   aim_test{{"Pass the sloped doors"}}
 
@@ -154,11 +157,12 @@ flowchart TD
   room_a --> room_f
   room_a --> room_b
   room_b --> room_c
+  room_b --> room_g
   room_c --> room_d
   room_d -.-> aim_test
 
   class door_room_e lock
-  class room_e,room_a,room_f,room_b,room_c,room_d room
+  class room_e,room_a,room_f,room_b,room_c,room_g,room_d room
   class aim_test aim
   class node_start start
 ```
@@ -191,6 +195,7 @@ flowchart TD
   room_a("Room A")
   room_f("Room F (flat door)")
   room_b("Room B")
+  room_g("Room G (north of B)")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
   room_e["Room E (locked)<br/>(locked)"]
@@ -198,10 +203,11 @@ flowchart TD
   room_a --> room_f
   room_a --> room_b
   room_b --> room_c
+  room_b --> room_g
   room_c --> room_d
   room_d --> room_e
 
-  class room_a,room_f,room_b,room_c,room_d room
+  class room_a,room_f,room_b,room_g,room_c,room_d room
   class room_e lock
   class node_start start
 ```
@@ -234,6 +240,7 @@ flowchart TD
   room_a("Room A")
   room_f("Room F (flat door)")
   room_b("Room B")
+  room_g("Room G (north of B)")
   room_c("Room C (dark, motion sensor)")
   room_d("Room D")
   room_e["Room E (locked)<br/>(locked)"]
@@ -244,13 +251,14 @@ flowchart TD
   room_a --> room_f
   room_a --> room_b
   room_b --> room_c
+  room_b --> room_g
   room_c --> room_d
   room_d --> room_e
   room_a --> rc_npc_guard_1
   room_a --> rc_npc_west_guard_2
   room_d --> rc_obj3_3
 
-  class room_a,room_f,room_b,room_c,room_d room
+  class room_a,room_f,room_b,room_g,room_c,room_d room
   class room_e lock
   class rc_npc_guard_1,rc_npc_west_guard_2 npc
   class rc_obj3_3 item

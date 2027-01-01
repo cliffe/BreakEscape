@@ -392,7 +392,7 @@ module BreakEscape
       return answer if answer[:body][:lockedOut]
 
       body = answer[:body].merge(mfaIncorrect: true)
-      body[:attemptsLeft] = [body[:attemptsLeft], tries_left].compact.min if tries_left.positive? && !expired
+      body[:attemptsLeft] = [body[:attemptsLeft], tries_left].compact.min if tries_left.positive? && !expired && !unlimited_tries?
       body[:expired] = true if expired
       { status: answer[:status], body: body }
     end

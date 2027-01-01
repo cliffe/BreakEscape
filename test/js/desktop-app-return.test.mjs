@@ -56,7 +56,7 @@ put('minigames/intel-board/deduction-icon-view.js',
 copy('minigames/intel-board/deduction-view.js');
 for (const rel of ['minigames/container/container-item-image.js', 'minigames/framework/base-minigame.js',
     'minigames/framework/social-overlay.js',
-    'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
+    'minigames/container/container-minigame.js', 'minigames/container/cached-accounts-panel.js', 'minigames/network-view/ops-model.js', 'minigames/network-view/attack-words.js', 'minigames/network-view/attack-fit.js', 'systems/pc-sessions.js', 'systems/mfa-client.js', 'systems/helpdesk-client.js',
     'minigames/framework/minigame-manager.js']) copy(rel);
 
 const dom = new JSDOM('<!doctype html><body></body>', { pretendToBeVisual: true });

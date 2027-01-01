@@ -1,5 +1,5 @@
 
-            <div class="console-window console-subtitle-essential" data-console-window="">
+            <div class="console-window console-window-fill console-subtitle-essential" data-console-window="">
                 <div class="console-titlebar">
                     <div class="console-titles" title="Wi-Fi: Lodge guest Wi-Fi
 Access point: Guest Wi-Fi router, Foyer">
@@ -12,26 +12,34 @@ Access point: Guest Wi-Fi router, Foyer">
                 <div class="network-view-header"><div class="network-view-header-body">
                     <p class="network-view-status"><img class="network-view-title-icon" src="/break_escape/assets/icons/wifi.png" alt=""><span>Joined. Reaches 1 host.</span></p>
                     
-                    </div></div><div class="minigame-game-container console-body pixel-scroll">
-            <div class="network-view network-view-wifi">
+                    </div><p class="network-view-unplug-notice" aria-live="polite"></p></div><div class="minigame-game-container console-body pixel-scroll nv-game">
+            <div class="network-view nv-layout network-view-wifi" data-layout="map" data-panel-open="false">
                 
-                <div class="network-block network-block-own" data-network-id="guest_wifi">
-                    <h5 class="network-block-title">Reachable</h5>
-                    <ul class="network-view-rows">
-                    <li class="network-row-group">Devices</li>
+                <nav class="nv-map pixel-scroll" aria-label="Network map">
+                    <section class="nv-net" data-network-id="guest_wifi">
+                    <h5 class="network-block-title nv-net-title">Reachable</h5><ul class="nv-nodes"><li class="nv-node nv-node-chosen" data-kind="device" data-state="new"><button type="button" class="nv-node-btn" data-choose="raffle01" aria-pressed="true"><span class="nv-pic nv-pic-device" aria-hidden="true"></span><span class="nv-node-text"><span class="nv-node-name">Raffle printer</span></span><span class="nv-badge nv-badge-new">New</span></button></li></ul>
+                </section>
+                </nav>
+                <div class="nv-target pixel-scroll">
+                    <section class="nv-panel nv-panel-chosen" data-panel-host="raffle01" aria-labelledby="nv-panel-title-1">
+                    <div class="nv-panel-head">
+                        <button type="button" class="minigame-button nv-back" data-back="">Back to map</button>
+                        <h5 class="nv-panel-title" id="nv-panel-title-1" tabindex="-1"><span class="nv-pic nv-pic-device" aria-hidden="true"></span><span>Raffle printer</span></h5>
+                    </div>
+                    <p class="nv-next">Next: scan Raffle printer to see what it runs.</p>
+                    <ul class="network-view-rows nv-panel-rows">
                 <li class="network-row network-row-host network-row-device" data-host-id="raffle01" data-kind="device">
                     <img class="network-row-icon" src="/break_escape/assets/objects/pnw_portable_printer1.png" alt="">
                     <span class="network-row-label"><span class="network-row-title"><span class="network-row-hostname">Raffle printer</span></span>
                         <span class="network-row-name"></span></span>
                     <span class="network-row-control"></span><span class="network-row-control"><button type="button" class="minigame-button network-row-action network-scan" data-action="scan">Scan</button></span>
-                </li>
-                    </ul>
+                </li></ul>
+                    
+                </section>
+                    <div class="network-view-notice"></div>
                 </div>
-                
-                
-                <div class="network-view-notice" aria-live="polite"></div>
             </div></div><div class="network-view-more" hidden="" aria-hidden="true" style="pointer-events: auto; cursor: pointer;"><span class="network-view-more-arrow"></span><span>More below</span></div>
                 <div class="minigame-message-container"></div>
                 
-            </div>
+            <div class="nv-sr-only nv-said" aria-live="polite">Next: scan Raffle printer to see what it runs.</div><div class="nv-details" data-open="false"><div class="nv-details-bar"><button type="button" class="nv-details-toggle" data-details-toggle="" aria-expanded="false" aria-controls="nv-details-log">Commands ▲</button><button type="button" class="nv-details-console" data-details-console="" hidden="">Open the full console</button><button type="button" class="nv-details-close" data-details-close="" aria-label="Close commands" hidden="">×</button></div><div class="nv-details-log" id="nv-details-log" role="region" aria-label="Commands this screen runs" hidden=""></div></div></div>
         

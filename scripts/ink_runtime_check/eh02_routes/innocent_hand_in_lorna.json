@@ -1,16 +1,17 @@
 { "steps": [
-  {"note":"innocent: thanked, no reveal"},
-  {"talk":"lorna","picks":["Quiet tonight","have a look"]},
-  {"set":{"pq_v_lorna_taken":true,"pq_v_lorna_ready":true}},
+  {"note":"innocent: one tap, reaction, thanks and tool, no reveal"},
+  {"talk":"lorna","picks":["find my own way"]},
+  {"set":{"pq_v_lorna_wants":"key_towns","pq_v_lorna_ready":true}},
   {"answer":{"pq_v_lorna_handed":true}},
-  {"talk":"lorna","picks":["got the head office","Here it is"]},
-  {"tags":{"quest:v_lorna":1}},
+  {"talk":"lorna","picks":["I found your"]},
+  {"tags":{"quest:v_lorna":1,"give_item:key:v_reward_master_key":1}},
+  {"lines":{"*":3}},
   {"expect":{"pq_v_lorna_handed":true,"pq_v_lorna_revealed":false}},
-  {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0,"after_beaten":0,"give":1}},
+  {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0,"quest_thanks":1}},
   {"talk":"lorna"},
-  {"notOffered":["got the head office"]},
-  {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0,"after_beaten":0}},
+  {"notOffered":["I found your","Anything I can find"]},
+  {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0}},
   {"set":{"pq_v_lorna_wronged":true}},
   {"talk":"lorna"},
-  {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0,"after_beaten":0,"after_wronged":1}}
+  {"visits":{"caught_speech":0,"quest_speech":0,"after_found_out":0,"after_wronged":1}}
 ] }

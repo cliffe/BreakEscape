@@ -320,3 +320,12 @@ test('P46: both sign-in fields keep an accessible name, since a short frame hide
         assert.ok(tag.includes(`aria-label="${name}"`) && tag.includes(`placeholder="${name}"`), id);
     }
 });
+
+test('a machine with no accounts of its own says so only when the player has none saved for it', () => {
+    const line = (keyring) => PasswordMinigame.prototype.remoteStateLine.call({
+        signIn: { remote: true, headless: true, remotePicker: 'accounts', tiles: [], captured: [], keyring },
+        signInHost: () => 'JUMP01'
+    });
+    assert.equal(line([]), 'JUMP01 lists no accounts of its own.');
+    assert.equal(line([{ id: 'k1', kind: 'saved_connection', label: 'JUMP01.rdp', account: { username: 'wbriggs' } }]), 'Choose an account.');
+});

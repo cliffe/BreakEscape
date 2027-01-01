@@ -545,6 +545,15 @@ module BreakEscape
       BreakEscape::ServerEvidence.gate_splits?(scenario_data, gate, ->(name) { server_owned_global_name?(name) })
     end
 
+    # True when a door into room_id has an ownRoom gate. The server refuses every NPC unlock of such
+    # a room (dialogue, event mapping, needs trip or a console forge alike) and records nothing: a
+    # forged request cannot be told from a real one. The player earns it by its own lock only.
+    def own_room?(room_id)
+      return false if room_id.blank? || !scenario_data.is_a?(Hash)
+
+      BreakEscape::ServerEvidence.own_room?(scenario_data, room_id)
+    end
+
     # The gate (with openFor) on the door whose connectedRoom is `room_id`, or nil. Doors live
     # per-room, so the door into a room sits in the adjacent room's doors array.
     # The first matching door wins (BreakEscape::ServerEvidence holds the shared rule).
@@ -4089,7 +4098,7 @@ module BreakEscape
         secret ||= by_username[self.class.normalise_username(address)] if address.is_a?(String)
         # The single-secret fallback counts landing-page captures only: a phish target's.
         secret ||= only_secret if secret_count == 1 && phish_targets.include?(target_id.to_s)
-        secret ||= authored_capture_secret(authored[target_id.to_s])
+        secret ||= authored_capture_secret(authored[target_id.to_s], proven: entry['proven'] == true)
         out[target_id] = secret if secret
       end
       out
@@ -4104,11 +4113,18 @@ module BreakEscape
     # secret that is a hard-access value (a password or PIN lock code, a Wi-Fi PSK, an RFID or
     # biometric requires, or a flag) with no proof is never served on the capture record alone,
     # as the account gate withholds a password that opens something (account_capture_served?).
-    def authored_capture_secret(entry)
+    #
+    # Rogue WiFi latch: a proof on a retrievable device (latched_proof?) stays held for an entry
+    # already stored proven, so taking the device back never takes back a past capture.
+    def authored_capture_secret(entry, proven: false)
       return nil unless entry
 
       proof = entry[:proof]
-      return (capture_proof_holds?(proof) ? entry[:secret] : nil) if proof.is_a?(Hash)
+      if proof.is_a?(Hash)
+        return entry[:secret] if proven && latched_proof?(proof)
+
+        return capture_proof_holds?(proof) ? entry[:secret] : nil
+      end
       # A hard-access value is withheld whether or not the scenario declares proofs. A secret
       # that opens nothing (an event-gated PIN for a badge-only door) still serves: the cheat
       # policy keeps that best-effort (q78), it only saves the player time.
@@ -4652,7 +4668,8 @@ module BreakEscape
       # Networks (slice 9.3a, NetworkAccess): footholds held now, and every jack one was gained from
       'footholds' => {}, 'gainedFootholds' => [],
       # Capture proofs (engine plan section 6): devices the server saw planted at a named
-      # object, and items it accepted as player drops. Grow-only.
+      # object, and items it accepted as player drops. droppedItems only grows; a take-back
+      # (hideable.retrievable) removes its plantedItems record and notes it in takenBackPlants.
       'plantedItems' => [], 'droppedItems' => [],
       # Phish evidence (docs/achitechture/PHISH_EVIDENCE_SERVER_PLAN.md section 3.1): two
       # server-written-only stores that record the landing-page build and the landed send the
@@ -5141,8 +5158,16 @@ module BreakEscape
       policy.is_a?(Hash) ? policy : {}
     end
 
+    # The mission-wide setting: no lock counts tries against the player unless it sets its own.
+    def unlimited_tries?
+      scenario_data['unlimitedTries'] == true
+    end
+
     # The policy's maxAttempts as a positive whole number, or nil for no limit.
+    # The PC's own maxAttempts of 0 also means no limit.
     def login_max_attempts(pc)
+      return nil if pc['maxAttempts'] == 0
+
       max = effective_policy(pc)['maxAttempts']
       max.is_a?(Numeric) && max.positive? ? max.to_i : nil
     end
@@ -6708,6 +6733,9 @@ module BreakEscape
           # check on top, read for every NPC that can open it (SERVER_TRUST_FIX_PLAN.md S4).
           if method == 'npc'
             npc_id = attempt  # NPC id is passed as 'attempt'
+            # Own rooms: no NPC ever opens one for the player (the controller refuses first; this
+            # is the model's own guard for any other caller)
+            return false if own_room?(target_id)
             return false unless npc_mapping_unlocks_door?(npc_id, target_id) || validate_npc_unlock(npc_id, target_id)
 
             # A present key is always read: `null` is malformed and fails closed.

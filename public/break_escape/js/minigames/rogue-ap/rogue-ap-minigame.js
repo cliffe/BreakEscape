@@ -53,6 +53,8 @@ export const SEE_LOG_TEXT = 'See the Log';
 export const CHANGE_COPY_TEXT = 'Change the copy';
 /** The Log while a copy runs: a sign that it is still waiting. */
 export const LOG_WAITING_TEXT = 'Still running. New catches show here.';
+/** Rogue WiFi: shown when the hidden device can be taken back (hideable.retrievable). */
+export const TAKE_BACK_TEXT = 'Take it back';
 export const CLONE_NOTE_TEXT = 'The copy carries the network\'s exact name, so a laptop that has used that network before can connect to it on its own, with no password needed, and this page is what it gets.';
 
 const win = () => (typeof window !== 'undefined' ? window : {});
@@ -129,8 +131,27 @@ export class RogueApMinigame extends MinigameScene {
         this.addEventListener(this.pane, 'scroll', () => this.updateScrollCue());
         if (typeof window !== 'undefined') this.addEventListener(window, 'resize', () => this.updateScrollCue());
 
+        this.addTakeBack();
         this.gameContainer.appendChild(this.frame);
         this.render();
+    }
+
+    /** A "Take it back" button when plant-hiding says this device can be taken back. */
+    addTakeBack() {
+        const ph = win().plantHiding;
+        const deviceId = this.params.objectId;
+        if (!deviceId || !ph?.retrievableItemForDevice?.(deviceId)) return;
+        const row = el('div', 'rogue-ap-take-back-row');
+        const b = el('button', 'rogue-ap-take-back rogue-ap-button', TAKE_BACK_TEXT);
+        b.type = 'button';
+        this.addEventListener(b, 'click', (e) => {
+            e.preventDefault();
+            this.closeByPlayer();
+            ph.retrieveDevice(deviceId);
+        });
+        row.appendChild(b);
+        this.frame.appendChild(row);
+        this.takeBackButton = b;
     }
 
     start() {
@@ -210,15 +231,19 @@ export class RogueApMinigame extends MinigameScene {
         const p = this.pane;
         if (!p || !this.more) return false;
         let more = (p.scrollHeight - p.clientHeight - p.scrollTop) > 2;
-        // The Start row is pinned to the pane's foot, so it is always in view: judge by the row above it
-        let last = p.lastElementChild;
-        if (last?.classList?.contains('rogue-ap-start-row')) last = last.previousElementSibling;
-        if (more && last) {
-            // Margin or padding can leave a few pixels to scroll after the last row is fully in view:
-            // nothing is hidden then, so no cue. Skipped when there is no layout (both edges at 0).
-            const lastBottom = last.getBoundingClientRect().bottom;
+        // The Start row is pinned to the pane's foot, so it is always in view and covers what runs under it:
+        // judge the rows above it against its top. All of them: side by side, the note ends lower in the
+        // left column than the page preview that comes after it.
+        let rows = Array.from(p.children || []);
+        const start = rows.find(c => c.classList?.contains('rogue-ap-start-row'));
+        rows = rows.filter(c => c !== start);
+        if (more && rows.length) {
             const paneBottom = p.getBoundingClientRect().bottom;
-            if ((lastBottom || paneBottom) && lastBottom <= paneBottom + 1) more = false;
+            const s = start?.getBoundingClientRect();
+            const boxes = rows.map(c => c.getBoundingClientRect());
+            // A row beside the Start row (the preview, side by side) is cut only by the pane itself
+            const cut = boxes.some(r => r.bottom > (s?.top && !(r.left >= s.right) ? s.top : paneBottom) + 1);
+            if ((paneBottom || boxes.some(r => r.bottom)) && !cut) more = false;
         }
         this.more.hidden = !more;
         return more;

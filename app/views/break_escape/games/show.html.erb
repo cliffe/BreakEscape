@@ -116,6 +116,8 @@
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/influence-bar.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/network-segmentation-map-minigame.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/network-view-minigame.css') %>">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/network-view-map.css') %>">
+  <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/network-console.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/music-widget.css') %>">
   <link rel="stylesheet" href="<%= be_asset_path('/break_escape/css/bond-visualiser.css') %>">
   <%# Loaded last so a theme's rules win over the base HUD styles %>
@@ -314,7 +316,9 @@
       walkthroughUrl: <%= raw json_escape((@shell_links || {})[:walkthrough_url].to_json) %>,
       // Dev-only Playwright/agent test bridge (window.__test). Never true in
       // production, so main.js never imports the bridge code there.
-      testBridge: <%= Rails.env.production? ? 'false' : 'true' %>
+      testBridge: <%= Rails.env.production? ? 'false' : 'true' %>,
+      // The console's practice line: named environments only, so any other leaves it out
+      practiceNote: <%= (Rails.env.development? || Rails.env.test?) ? 'true' : 'false' %>
     };
     console.log('🔧 breakEscapeConfig initialized:', window.breakEscapeConfig);
     console.log('🎨 Player sprite from server:', window.breakEscapeConfig.playerSprite);
