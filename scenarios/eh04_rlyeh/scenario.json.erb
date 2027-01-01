@@ -299,6 +299,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
   ],
   "globalVariables": {
     "se_osint_state": {},
+    "karimi_lamp_away": false,
 <% %w[solheim ito brooks bell karimi kit captain pilar].each do |s| %>    "needs_hold_<%= s %>": true,
 <% end %>
     "lap_bell_laptop_warned": false,
@@ -1309,9 +1310,9 @@ v_objs = {
       'triggerOnInteractWhen' => 'globalVars.karimi_doing_yes && !globalVars.karimi_doing_done',
       'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'Keep the lookout while Hamid fetches his lamp?',
                                 'confirmLabel' => 'Keep watch', 'cancelLabel' => 'Not now',
-                                'onConfirm' => [{ 'type' => 'set_global', 'key' => 'karimi_doing_done', 'value' => true },
-                                                { 'type' => 'hint', 'title' => 'Lookout rail',
-                                                  'message' => 'Hamid goes below. The basin is flat and black, and the lamp on the rail is out. A head comes up out of the water, turns to the ship, and goes under.' }] }] },
+                                # S1: Hamid's own rows (v_lookout, open_deck npcs) hide him, play the glimpse, and bring
+                                # him back with the done line.
+                                'onConfirm' => [{ 'type' => 'set_global', 'key' => 'karimi_lamp_away', 'value' => true }] }] },
     v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 11.25, 1.4, 'The lifejacket locker.',
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],
@@ -1781,8 +1782,31 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
         {"connectedRoom": "basin", "direction": "west", "doorStyle": "eh_gap_deck"},
         {"connectedRoom": "run_deck", "direction": "north", "tile": 5}
       ],
+<%# S1, Hamid's lookout: the rail's confirm sets karimi_lamp_away. He goes (hidden, not walked), a Deep One surfaces
+    and sinks in the sea off the rail while the player is alone there, and 5 s later he is back and the job is done,
+    with one line. hiddenIf and the room_entered twin bring him back after a reload or a walk away mid-watch. %>
+<%
+v_lookout_done = { 'type' => 'hint', 'title' => 'Lookout rail',
+                   'message' => 'Something came up out of the water, looked at the ship and went under. Hamid is back with his lamp. Done. Tell Hamid.' }
+v_lookout_back = { 'setVisible' => true, 'setGlobal' => { 'karimi_lamp_away' => false, 'karimi_doing_done' => true },
+                   'actions' => [v_lookout_done] }
+v_lookout = lambda do |json|
+  h = json.is_a?(String) ? JSON.parse(json) : json
+  h['hiddenIf'] = 'globalVars.karimi_lamp_away === true && !globalVars.karimi_doing_done'
+  h['eventMappings'] = (h['eventMappings'] || []) + [
+    { 'eventPattern' => 'global_variable_changed:karimi_lamp_away', 'condition' => 'globalVars.karimi_lamp_away === true',
+      'setVisible' => false,
+      'actions' => [{ 'type' => 'glimpse', 'room' => 'open_deck', 'texture' => 'deep_one', 'frame' => 'breathing-idle_north_frame_000',
+                      'edgeY' => 11.5, 'xFromPlayer' => 1, 'xRange' => [2, 14], 'showPx' => 30, 'ripple' => true }] },
+    { 'eventPattern' => 'global_variable_changed:karimi_lamp_away', 'condition' => 'globalVars.karimi_lamp_away === true',
+      'delayMs' => 5000 }.merge(v_lookout_back),
+    { 'eventPattern' => 'room_entered:open_deck', 'condition' => 'globalVars.karimi_lamp_away === true' }.merge(v_lookout_back)
+  ]
+  JSON.generate(h)
+end
+%>
       "npcs": [
-        <%= v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4.4, 3.6,
+        <%= v_lookout.call(v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4.4, 3.6,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
                  'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' },
                # FB4 favour, every role: 1,400 Mythos tokens once v_favour_mythos is on, ship's biscuits until then. His
@@ -1795,7 +1819,7 @@ v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
                   { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'cake1', 'name' => "Tin of ship's biscuits",
                     'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." }
                 end).merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
-              'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 }) %>
+              'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 })) %>
       ],
       "objects": <%= v_objs["open_deck"].to_json %>
     },
