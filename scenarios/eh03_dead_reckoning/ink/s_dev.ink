@@ -37,6 +37,8 @@ VAR dev_reward_told = false
 VAR dev_gift_taken = false
 // The after-gift part reached its last line.
 VAR dev_told = false
+// He has said he noticed the job was done.
+VAR dev_noticed = false
 
 // Favour (FB3): declared mission globals. agreed = said yes; refused = said no or changed their mind; done = the course
 // is set on the autopilot PC; fixed = he put her back on the captain's line at an innocent hand-in.
@@ -107,6 +109,10 @@ Dev Raman: Dev Raman, second officer. I've got the watch tonight. The captain sa
 // Cold after the lost line: one cold line each visit, never a friendly one.
 - dev_cold():
     Dev Raman: What do you want?
+// Course set, keepsake still to come: said once, and on each return, so no old "go and set it" line is left last.
+- s_fav_dev_done and dev_wants_known() and dev_relic_open() and (returning or not dev_noticed):
+    ~ dev_noticed = true
+    Dev Raman: I saw the course change, thank you. I'd still like what I asked you for.
 - returning:
     Dev Raman: {&Yes?|Something up?|What do you need now?}
 }
