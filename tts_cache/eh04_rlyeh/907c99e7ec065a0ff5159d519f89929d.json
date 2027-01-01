@@ -1,0 +1,13 @@
+{
+  "key": "907c99e7ec065a0ff5159d519f89929d",
+  "npc": "bell",
+  "text": "Do lock it again afterwards, please.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:28:46Z"
+}

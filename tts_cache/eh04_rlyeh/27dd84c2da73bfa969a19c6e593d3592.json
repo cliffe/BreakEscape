@@ -1,0 +1,13 @@
+{
+  "key": "27dd84c2da73bfa969a19c6e593d3592",
+  "npc": "kit",
+  "text": "You've already copied it. Engine room only, remember.",
+  "voice": "Puck",
+  "style": "A young ship's bosun. Friendly, practical and matter-of-fact, with a light, easy voice and a steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:33:00Z"
+}

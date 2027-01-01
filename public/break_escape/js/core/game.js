@@ -1909,6 +1909,7 @@ export function preload() {
     this.load.image('eh_lodge_ladder_stub', 'objects/eh_lodge_ladder_stub.png');
     this.load.image('eh_lodge_storm_lantern', 'objects/eh_lodge_storm_lantern.png'); // animated, flame sheet in PROP_ANIMATIONS
     this.load.image('eh_lodge_caged_lantern', 'objects/eh_lodge_caged_lantern.png');
+    this.load.image('eh_lodge_caged_lantern_out', 'objects/eh_lodge_caged_lantern_out.png');
     this.load.image('eh_lodge_net_stack', 'objects/eh_lodge_net_stack.png');
     this.load.image('eh_lodge_cask', 'objects/eh_lodge_cask.png');
     this.load.image('eh_lodge_stool', 'objects/eh_lodge_stool.png');

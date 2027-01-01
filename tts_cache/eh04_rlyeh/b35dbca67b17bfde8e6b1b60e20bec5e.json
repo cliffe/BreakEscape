@@ -1,0 +1,13 @@
+{
+  "key": "b35dbca67b17bfde8e6b1b60e20bec5e",
+  "npc": "bell",
+  "text": "Oh, not yet. Up the steps first, please. I need the reading.",
+  "voice": "Iapetus",
+  "style": "A seabed surveyor. Polite, keen and a little fussy; a precise, measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:30:38Z"
+}

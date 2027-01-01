@@ -1,0 +1,13 @@
+{
+  "key": "86d192aaf9d7f4cbb86104695ba063aa",
+  "npc": "luis_bow",
+  "text": "I kept the crew fed and quiet all night, the way it wanted.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:55Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "cbbe80203ca462f602a5d0fc332a93f8",
+  "npc": "solheim",
+  "text": "Good. She won't listen if it comes from me.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:15:31Z"
+}

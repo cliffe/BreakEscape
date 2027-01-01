@@ -1,0 +1,13 @@
+{
+  "key": "ab6d809fb1cdd6fe26cf624b1aeb775a",
+  "npc": "solheim_steps",
+  "text": "We're finished with you. Go and watch it from your deck.",
+  "voice": "Kore",
+  "style": "A survey ship's mate at the wheel. Clipped and plain, giving short orders; a brisk, level pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh04_rlyeh",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T14:38:19Z"
+}

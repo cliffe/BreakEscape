@@ -2,6 +2,8 @@
 # Rough eh04 (ROUGH_EH04.md, ids in D1_IDS.md). Every code here is dealt per game and drawn without reading roles.
 # Lambdas only (no def), v_ prefix, rendered with to_json, never in a spoken line.
 require 'securerandom'
+# Favours (FB4): Hamid pays 1,400 Mythos tokens. False would give ship's biscuits instead.
+v_favour_mythos = true
 v_rng = Random.new(SecureRandom.random_number(2**62))
 v_words = %w[sounding ballast hawser davit fathom swell shoal reef lantern tideway mooring gunwale]
 v_digits = ->(n) { Array.new(n) { v_rng.rand(10) }.join }
@@ -72,15 +74,17 @@ v_crew = lambda do |s, name, sprite, x, y, held = []|
 end
 # Office life: the crew's habits. Every field here is the same in every deal and reads no dealt value.
 # [decayPerMin, urgentAt] for each need; what a use restores is on the object.
-v_rates = { 'tea' => [4, 40], 'fresh_air' => [4, 40], 'rest' => [3, 35], 'warmth' => [6, 40], 'log' => [6, 40], 'survey' => [6, 40] }
+v_rates = { 'tea' => [4, 40], 'fresh_air' => [4, 40], 'rest' => [3, 35], 'warmth' => [6, 40], 'log' => [6, 40], 'survey' => [6, 40],
+            'online' => [25, 40] }
 # The five and Kit keep to the bridge, mess and open deck.
 v_away = { 'needsAvoidRooms' => %w[engine_room basin square lab_hut door_steps run_deck brig] }
 # x, y is where their feet go at the post. levels: need => starting level. faster: need => decayPerMin, where it differs.
-v_habits = lambda do |room, x, y, levels, faster = {}|
+# min_home: seconds at the post between trips (Marcus has five needs, so he stays longer each time).
+v_habits = lambda do |room, x, y, levels, faster = {}, min_home = 30|
   { 'needs' => levels.to_h { |n, level|
       [n, { 'initial' => level, 'decayPerMin' => faster.fetch(n, v_rates.fetch(n)[0]), 'urgentAt' => v_rates.fetch(n)[1],
             'jitterPct' => n == 'tea' ? 0 : 12 }] },
-    'needsHome' => { 'room' => room, 'x' => x, 'y' => y }, 'needsMinHomeS' => 30 }
+    'needsHome' => { 'room' => room, 'x' => x, 'y' => y }, 'needsMinHomeS' => min_home }
 end
 # Held at the post until the opening call is answered, and again from the muster. The set row comes before the resume
 # row: needs decay while held. These rows go after every other row on a record.
@@ -102,8 +106,8 @@ v_hold_rows = lambda do |room, levels|
       { 'eventPattern' => "room_entered:#{room}", 'condition' => "globalVars.#{g} === true", 'needs' => 'suspend_at_post' } }
 end
 # Adds the habits to a record built by v_crew, after v_ko, so its saved onceOnly rows keep their places.
-v_routine = lambda do |json, room, x, y, levels, faster = {}|
-  h = JSON.parse(json).merge(v_habits.call(room, x, y, levels, faster)).merge(v_away)
+v_routine = lambda do |json, room, x, y, levels, faster = {}, min_home = 30|
+  h = JSON.parse(json).merge(v_habits.call(room, x, y, levels, faster, min_home)).merge(v_away)
   h['eventMappings'] = (h['eventMappings'] || []) + v_hold_rows.call(room, levels)
   JSON.generate(h)
 end
@@ -121,12 +125,14 @@ v_steps = lambda do |s, name, sprite, x, y|
 end
 %>
 {
-  "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a pale-gold pendant. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
+  "scenario_brief": "Your ship has run aground on a drowned city. At least one of the five crew is a cultist. Anyone with a green stone idol. Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out. Anyone with any three of: the basin edge, the drowned bells, drowned towns, a wave tattoo. Knock out the cultists. Don't hurt anyone else. To put someone down, walk up and press Punch; it asks first. When you are done, sound the muster alarm on the bridge.",
   "endGoal": "Find out which of the five are cultists, then sound the muster.",
+  "endChoices": {},
   "show_scenario_brief": "on_resume",
   "startRoom": "bridge",
   "startScreens": true,
   "officePresets": true,
+  "actionIcons": { "online": "icon:wifi" },
 <%# Said one line at a time by two people sharing the rail. %>
   "chatter": { "rail": [ "Cold comes straight off that stone.", "Never seen water this flat.", "Those steps go up for ever.", "Can't feel my fingers out here.", "Whole city, and not one gull." ] },
   "validSprites": ["@spy_starters"],
@@ -148,6 +154,7 @@ end
   "player": { "id": "player", "displayName": "You", "spriteSheet": "female_hacker_hood_v2" },
 <%# Laptop slice (LAPTOP_PATTERN.md): the same four cards as eh02 and eh03. Bell's laptop can also be opened over the ship's Wi-Fi. The camp and the city have none. %>
   "techniqueHints": "ask",
+  "unlimitedTries": true,
   "techniqueFamilies": {
     "open_screens": { "name": "Open remote screens", "about": "remote screens left on with no password" },
     "maker_account": { "name": "Maker's accounts", "about": "accounts a device was shipped with" }
@@ -178,10 +185,11 @@ end
   },
   "policies": { "laptop_target": { "remote": "allowed", "remoteScreen": "typed" } },
   "networks": { "ship_wifi": { "name": "Ship Wi-Fi", "discovery": "scan", "wifi": { "ssid": "Orme Crew" } } },
+  "networkView": { "assistant": { "name": "Mythos", "tokensGlobal": "mythos_tokens", "topUps": true }, "learnHint": "You can learn more attacks in the camp." },
 <%# Kits (KITS_PLAN_V3 s1-2, KITS_PATTERN s1): the lodge's four roles. The pick opens the key locks Kit's loan opens,
     never the incident locker (pickable false). Keylogger use (KE3): a lead beside the bridge PC; Ingrid signs in on
-    the player's ask only once the captain has given the job (cap_rules_told), so the capture replaces the captain's
-    login note or the incident card and opens nothing earlier than they do. %>
+    the player's ask as soon as the keylogger is on. It opens what the captain's login note opens, and the captain
+    gives that for the asking, so the capture needs nothing from the captain first. %>
 <%
 v_pick = { 'type' => 'lockpick', 'name' => 'Lockpick set', 'sprite' => 'lockpick_set', 'takeable' => true,
            'observations' => 'Your own pick set. It opens small key locks.',
@@ -196,14 +204,63 @@ v_gun = { 'type' => 'revolver', 'name' => 'Revolver', 'sprite' => 'revolver', 't
 v_card_missing_updates = { 'type' => 'technique_card', 'id' => 'card_missing_updates', 'name' => 'Technique: Remote exploit',
                            'technique_card' => 'missing_updates', 'sprite' => 'technique_icon_mark-exclamation', 'takeable' => true,
                            'observations' => "One of your techniques. Use it from the laptop's Networks app." }
+# RA3c (AP_PATTERN): the Hacker's capture log and pocket rogue AP. It copies "Orme Crew". Two hiding spots, one in the
+# mess (behind the heater) and one in the engine room (the fuse box); never the bridge. r_ap_room says where it is.
+v_capture_log = { 'type' => 'capture_log', 'id' => 'capture_log', 'name' => 'Capture log', 'sprite' => 'laptop1', 'takeable' => true,
+                  'holds' => { 'captures' => true, 'items' => true },
+                  'observations' => 'Your capture log. Sign-ins your tools catch are kept here.' }
+v_rogue_ap = { 'type' => 'rogue_ap', 'id' => 'kit_rogue_ap', 'name' => 'Pocket rogue AP', 'sprite' => 'rogue_ap', 'takeable' => true,
+               'droppable' => false,
+               'observations' => 'A pocket box that puts up a copy of a Wi-Fi network, with a sign-in page of your choice. ' \
+                                 'Tuck it out of sight in the mess or the engine room, then set it up from its console.',
+               'hideable' => { 'rooms' => %w[mess engine_room], 'spots' => %w[mess_heater engine_fuse_box],
+                               'device' => 'planted_rogue_ap', 'overlay' => { 'sprite' => 'rogue_ap_tucked' },
+                               'confirm' => 'Tuck the pocket rogue AP out of sight here?',
+                               'retrievable' => true, 'roomGlobal' => 'r_ap_room' } }
+# RA3c: the planted rogue AP's console. In the mess list with no position; it shows wherever the box is hidden.
+v_ap_console = {
+  'type' => 'pc', 'id' => 'planted_rogue_ap', 'name' => 'Planted rogue AP', 'sprite' => 'rogue_ap_planted', 'hiddenWith' => 'kit_rogue_ap',
+  'takeable' => false, 'interactable' => true, 'active' => true, 'wifiTwin' => true,
+  'observations' => 'Your pocket rogue AP, tucked out of sight. Its console sets up the copy.',
+  'apScan' => [
+    { 'ssid' => 'Orme Crew', 'security' => 'open', 'signal' => 4, 'clients' => 4, 'inScope' => true,
+      'cloneGlobals' => { 'r_ap_clone_crew' => true },
+      'cloneLog' => 'Copy of Orme Crew up (open). Waiting for someone in this room to go online. Simulated: nothing real is sent.',
+      # RA3d: Aaliyah's phone can be caught (item 2); Ingrid's phone and Jun's handset only show in the log (item 3).
+      'knownClients' => [{ 'npcId' => 'bell', 'label' => 'Laptop (M. Bell)' }, { 'npcId' => 'brooks', 'label' => 'Phone (A. Brooks)' },
+                         { 'npcId' => 'solheim', 'label' => 'Phone (I. Solheim)' }, { 'npcId' => 'ito', 'label' => 'Handset (J. Ito)' }] },
+    { 'ssid' => 'Island Camp', 'security' => 'open', 'signal' => 1, 'clients' => 1, 'inScope' => false,
+      'refusal' => "Out of scope. That is the island camp's network, not the Orme's. Leave it alone." }
+  ],
+  'apPortal' => { 'templates' => [
+    { 'id' => 'crew_signin', 'label' => 'Crew sign-in page', 'setGlobals' => { 'r_ap_portal_signin' => true },
+      'page' => { 'brands' => [{ 'id' => 'orme', 'name' => 'Orme Crew Wi-Fi', 'look' => 'generic', 'realDomain' => 'theorme.example',
+                                 'domains' => [{ 'id' => 'd_wifi', 'domain' => 'wifi-login.example', 'trick' => 'unrelated', 'tier' => 0 }] }],
+                  'purposes' => [{ 'id' => 'wifi', 'label' => 'Sign in', 'button' => 'Sign in' }],
+                  'wordings' => [{ 'id' => 'w_signin', 'match' => true, 'text' => 'Sign in to use the Orme Crew Wi-Fi.' }],
+                  'fields' => %w[email password], 'fieldLabels' => { 'email' => 'User name' },
+                  'choices' => { 'brand' => 'orme', 'purpose' => 'wifi', 'domainId' => 'd_wifi', 'wording' => 'w_signin',
+                                 'fields' => %w[email password], 'logo' => false, 'padlock' => false } } }] },
+  'apCaptureLog' => [
+    { 'global' => 'r_ap_caught_bell', 'text' => 'Laptop (M. Bell) joined the copy and filled in the sign-in page.', 'npcId' => 'bell' },
+    { 'global' => 'r_down_bell', 'text' => "Marcus is down. He won't be going online again tonight." },
+    { 'global' => 'r_ap_caught_brooks', 'text' => 'Phone (A. Brooks) joined the copy and filled in the sign-in page.', 'npcId' => 'brooks' },
+    { 'global' => 'r_down_brooks', 'text' => "Aaliyah is down. She won't be going online again tonight." },
+    { 'global' => 'r_ap_seen_ito', 'text' => 'Handset (J. Ito) joined the copy by itself. Nothing typed.' },
+    { 'global' => 'r_ap_seen_solheim', 'text' => 'Phone (I. Solheim) joined the copy, opened the sign-in page and left. Nothing typed.' },
+    { 'global' => 'r_ap_engine_quiet', 'text' => 'While the box was in the engine room, nobody came in there to go online.' },
+    { 'global' => 'r_ap_nobody_left', 'text' => "Nobody is going online any more, so this copy can't catch anyone now." }
+  ]
+}
 v_roles = [
   ['examiner', 'The Forensic Examiner', 'Evidence: reads what people leave behind.',
-   [v_pick.merge('id' => 'r_role_pick'), v_prints.merge('id' => 'r_role_prints')]],
-  ['technician', 'The Hacker', 'Laptop: extra hacking tools.',
-   [v_logger.merge('id' => 'r_role_logger_a'), v_logger.merge('id' => 'r_role_logger_b'),
+   # RA1 (approach kits): the PIN cracker moved here from the Hacker; same item id.
+   [v_pick.merge('id' => 'r_role_pick'), v_prints.merge('id' => 'r_role_prints'),
     { 'type' => 'pin-cracker', 'id' => 'r_role_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true,
-      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' },
-    v_card_missing_updates]],
+      'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.' }]],
+  ['technician', 'The Hacker', 'Laptop and Wi-Fi: extra hacking tools.',
+   [v_logger.merge('id' => 'r_role_logger_a'), v_logger.merge('id' => 'r_role_logger_b'),
+    v_card_missing_updates, v_capture_log, v_rogue_ap]],
   ['con_artist', 'The Con Artist', 'People: more ways to con.',
    [{ 'type' => 'rfid_cloner', 'id' => 'r_role_copier', 'name' => 'Card copier', 'sprite' => 'rfid_cloner', 'takeable' => true,
       'saved_cards' => [], 'observations' => 'A card copier. Hold it near a key card and it saves a copy.' },
@@ -218,7 +275,8 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
 %>
   "playerRoles": <%= JSON.generate(v_roles.map { |id, name, summary, items|
     { 'id' => id, 'name' => name, 'summary' => summary, 'icon' => v_role_icons[id], 'items' => items,
-      'startGlobals' => { "r_role_#{id}" => true }.merge(id == 'con_artist' ? { 'r_has_copier' => true } : {}) } }) %>,
+      'startGlobals' => { "r_role_#{id}" => true }.merge(id == 'con_artist' ? { 'r_has_copier' => true } : {})
+                                                 .merge(id == 'technician' ? { 'mythos_tokens' => 6000 } : {}) } }) %>,
   "startItemsInInventory": [
     { "type": "phone", "name": "Your phone", "takeable": true, "phoneId": "player_phone",
       "npcIds": ["handler"], "observations": "My number's on speed dial." },
@@ -232,7 +290,7 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
                       "observations": "Networks.", "laptopApp": { "kind": "networks" } },
                     { "type": "notes", "id": "app_osint", "name": "Web search", "takeable": false,
                       "observations": "Web search.", "laptopApp": { "kind": "osint-browser" } } ] },
-<%# Missing updates is the Hacker's (v_roles); every entry here is followed by the favour card, so each takes a comma. %>
+<%# Remote exploit is the Hacker's (v_roles); every entry here is followed by the favour card, so each takes a comma. %>
 <% [['no_password', 'No password set', 'technique_icon_visible'], ['default_logins', 'Default account sign-in', 'technique_icon_password'],
     ['shared_accounts', 'Shared-account sign-in','technique_icon_pc-user-silhouette']].each do |(t, n, sp)| %>
     { "type": "technique_card", "id": "card_<%= t %>", "name": <%= "Technique: #{n}".to_json %>, "technique_card": "<%= t %>",
@@ -243,10 +301,14 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
   ],
   "globalVariables": {
     "se_osint_state": {},
+    "karimi_lamp_away": false,
+    "r_sea_seen": false,
+    "r_sea_missed": false,
+    "cap_awake": false,
 <% %w[solheim ito brooks bell karimi kit captain pilar].each do |s| %>    "needs_hold_<%= s %>": true,
 <% end %>
     "lap_bell_laptop_warned": false,
-    "lap_bridge_pc_warned": false,
+    "lap_recorder_warned": false,
     "lap_ito_tablet_warned": false,
     "cap_rules_told": false,
     "cap_asked_night": false,
@@ -281,7 +343,15 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "r_handler_first_wrong": false,
     "r_bridge_pc_bugged": false,
     "r_bridge_pc_captured": false,
-    "r_bridge_pc_log_taken": false,
+    "r_ap_room": "",
+    "r_ap_clone_crew": false,
+    "r_ap_portal_signin": false,
+    "r_ap_caught_bell": false,
+    "r_ap_caught_brooks": false,
+    "r_ap_seen_ito": false,
+    "r_ap_seen_solheim": false,
+    "r_ap_engine_quiet": false,
+    "r_ap_nobody_left": false,
     "r_down_solheim": false,
     "r_down_brooks": false,
     "r_down_bell": false,
@@ -329,13 +399,21 @@ v_role_icons = { 'examiner' => 'role_forensic', 'technician' => 'role_hacker', '
     "pq_<%= s %>_refused": "",
     "pq_<%= s %>_ready": false,
     "pq_<%= s %>_early": false,
+<%# Favours (FB4): the doing asked with the relic. yes/no is the player's answer, done is the doing itself. %>
+    "<%= s %>_doing_yes": false,
+    "<%= s %>_doing_no": false,
+    "<%= s %>_doing_done": false,
 <% end %>
+    "mythos_tokens": 3200,
+    "r_favour_mythos":<%= v_favour_mythos.to_json %>,
+    "r_log_given": false,
     "tc_openers": 0,
     "tc_breakins": 0,
     "tc_asked": 0,
     "r_recorder_docked": false,
     "r_on_run_deck": false,
     "r_in_engine_room": false,
+    "r_relic_told": false,
     "rlyeh_grade": "",
     "rlyeh_lost_ids": "",
     "r_wronged_n": 0,
@@ -464,7 +542,7 @@ v_tc_text = {
   'int_bottles' => ['Builds ships in bottles.', 'Builds ships in bottles, fiddly work.', 'I build ships in bottles.', 'building ships in bottles'],
   'int_lighthouses' => ['Builds models of old lighthouses.', 'Builds little models of old lighthouses.', 'I build models of old lighthouses.', 'building models of old lighthouses'],
   'int_charts' => ['Collects old sea charts.', 'Has boxes of old sea charts.', "I've boxes of old sea charts.", 'old sea charts'],
-  'key_pendant' => ['Keeps a pale-gold pendant out of sight.', 'Keeps a pale-gold pendant out of sight.', 'A pale-gold pendant.', 'a pale-gold pendant'],
+  'key_pendant' => ['Keeps a green stone idol out of sight.', 'A green stone idol, kept hidden on them.', "A green stone idol. I've had it for years.", 'a green stone idol'],
   'key_medal' => ['Has a lifeboat medal.', 'Has a lifeboat medal.', 'A lifeboat medal.', 'a lifeboat medal'],
   'key_tattoo' => ['Has a wave tattooed on one wrist.', 'Has a wave tattooed on one wrist.', 'This wave on my wrist, done years back.', 'a wave tattoo'],
   'bel_coin' => ['Carries an old coin from a wreck.', 'Carries an old wreck coin for luck.', 'An old wreck coin, for luck.', 'an old wreck coin'],
@@ -604,7 +682,8 @@ v_tc = {
   }
 }
 # RA1: ordinary things lying about (topicClues.objectTexts), so every cell has a found route besides the door log, the
-# stills and the break-in (eh04_proof_routes_test). Location 0 and interests 1 lie in sight at each person's spot;
+# stills and the break-in (eh04_proof_routes_test). Interests 1 lies in sight at each person's spot, as does Marcus's
+# location 0; the other four location notes sit in a container (v_ot_container);
 # belongings 1 is a photo inside their padlocked kit bag in the brig, the only cell that can hold the hidden clue.
 # Each person's things have their own wording, so no two objects read alike. The objects are placed in v_objs.
 v_ot_topic = lambda do |id|
@@ -630,11 +709,20 @@ v_ot_rows = {
   'kit_photo_ito' => ['ito', 'belongings', 'Photo', 'Under the spare shirts, a photo of him with {x}.'],
   'kit_photo_karimi' => ['karimi', 'belongings', 'Photo', 'Wrapped in oilskin, a photo of him with {x}.']
 }
+# RA1 (approach change 2): four location notes lie inside a container, not in sight. Their place names the container.
+# inSight stays as it was, so every seed deals the same; the server still withholds the text while the box is shut.
+# inSight true only makes the dealer cautious: no hidden clue is dealt to these four notes.
+v_ot_container = {
+  'ot_loc_solheim' => 'Chart-table locker',
+  'ot_loc_ito' => 'Radio spares drawer',
+  'ot_loc_brooks' => 'Engine room workbench',
+  'ot_loc_karimi' => 'Engine room workbench'
+}
 v_tc['objectTexts'] = v_ot_rows.to_h do |id, (s, topic, name, frame)|
   in_bag = topic == 'belongings'
   texts = v_tc_text.select { |c, _| v_ot_topic.call(c) == topic }.to_h { |c, row| [c, frame.sub('{x}', row[3])] }
   [id, { 'cell' => "tc_#{s}_#{topic}_#{topic == 'location' ? 0 : 1}", 'field' => 'text',
-         'place' => in_bag ? "#{v_first[s]}'s kit bag" : name, 'inSight' => !in_bag, 'texts' => texts }]
+         'place' => in_bag ? "#{v_first[s]}'s kit bag" : v_ot_container.fetch(id, name), 'inSight' => !in_bag, 'texts' => texts }]
 end
 
 # The laptop's web search: the ship's page, one page per crew member and a public forum (CLUE_PLAN_eh04_V3 3b).
@@ -695,6 +783,8 @@ v_case = {
                { 'id' => 'clerk', 'name' => 'Radio clerk', 'role' => "Supply ship's radio" }],
   'intelFacts' => v_facts,
   'osint' => { 'sites' => v_sites },
+  # RA3c: a capture's secret shows in the capture log (the rogue AP's catches).
+  'captures' => { 'revealSecret' => true },
   'deduction' => {
     'title' => 'Which of the five are cultists?',
     'casebook' => 'book',
@@ -722,7 +812,7 @@ v_case = {
       'int_bottles' => { 'slot' => 'interests', 'label' => 'Ships in bottles', 'icon' => 'bottle-ship' },
       'int_lighthouses' => { 'slot' => 'interests', 'label' => 'Lighthouse models', 'icon' => 'lighthouse' },
       'int_charts' => { 'slot' => 'interests', 'label' => 'Old sea charts', 'icon' => 'sea-chart' },
-      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Pale-gold pendant', 'icon' => 'gold-pendant', 'count' => 1 },
+      'key_pendant' => { 'slot' => 'belongings', 'label' => 'Green stone idol', 'icon' => 'eh-relic-cthulhu', 'count' => 1 },
       'key_medal' => { 'slot' => 'belongings', 'label' => 'Lifeboat medal', 'icon' => 'lifeboat-medal', 'count' => 3 },
       'key_tattoo' => { 'slot' => 'belongings', 'label' => 'Wave tattoo', 'icon' => 'relic-wave-tattoo', 'count' => 1 },
       'bel_coin' => { 'slot' => 'belongings', 'label' => 'Wreck coin', 'icon' => 'relic-coin' },
@@ -733,7 +823,7 @@ v_case = {
       'bel_whistle' => { 'slot' => 'belongings', 'label' => "Bosun's whistle", 'icon' => 'bosun-whistle' }
     },
     'profiles' => [
-      { 'id' => 'line1', 'label' => 'The gold', 'text' => 'Anyone with a pale-gold pendant.',
+      { 'id' => 'line1', 'label' => 'The idol', 'text' => 'Anyone with a green stone idol.',
         'rule' => { 'has' => 'key_pendant' } },
       { 'id' => 'line2', 'label' => 'The bells',
         'text' => 'Anyone who was at the basin edge this morning and is into the drowned bells. A lifeboat medal rules that out.',
@@ -761,9 +851,11 @@ v_case = {
       # "Ask about" opens on a Certain interest or belonging, or a finished search of their things. A place clue alone does not.
       'askNoOpener' => "You need a Certain interest or belonging of <name>'s first, or a search of their things.",
       'askHeardOnly' => 'Find something on <name> yourself first.',
-      'stayedNoProof' => 'You had no proof on <name>, so the Door stays as it is.',
+      'stayedNoProof' => 'You were right about <name>, but had no proof, so the Door stays as it is.',
       # The casebook's "how to make a call" line: a player didn't know that accusing means punching.
-      'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie."
+      'notesHow' => "To accuse someone, punch them and choose Accuse. Then win the fight. If you've only heard something, it may be a lie.",
+      # Fills "One more mistake, here or below, <ends>." on the muster screen.
+      'lastMistakeEnds' => 'opens the Door and ends the mission'
     },
     'boardView' => 'icons',
     # Off: "You have enough on <name>" gives the answer away.
@@ -908,7 +1000,8 @@ v_bell_laptop_lock = {
 }
 # CR3C: the camera recorder, reached only over the ship's Wi-Fi. It still has the account its maker shipped it with
 # (the ship's page names the maker). The account is account-only, admitted by role. A wrong technique only warns.
-# Its password is never shown anywhere: the default-logins card is the way in.
+# Its password is never shown anywhere. RA3a: two findings, each opening it on its own: the maker's account (the
+# default-logins card) and the crew's one watch login with no limit on tries (the shared-accounts card).
 v_recorder_password = SecureRandom.hex(8)
 v_recorder_lock = {
   'lockType' => 'login', 'access' => { 'roles' => ['recorder_service'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
@@ -918,6 +1011,9 @@ v_recorder_lock = {
       'weaknesses' => [
         { 'id' => 'maker_login', 'class' => 'default_creds', 'family' => 'maker_account', 'severity' => 'high',
           'summary' => 'The admin page still takes the sign-in the recorder came with from its maker.',
+          'grants' => { 'session' => { 'account' => 'recorder_svc', 'access' => 'user' } } },
+        { 'id' => 'watch_login', 'class' => 'weak_auth', 'severity' => 'medium',
+          'summary' => 'One watch login, shared by the whole crew. It never limits how many passwords are tried.',
           'grants' => { 'session' => { 'account' => 'recorder_svc', 'access' => 'user' } } }
       ],
       'decoys' => [
@@ -927,20 +1023,15 @@ v_recorder_lock = {
       ] }
   ]
 }
-# CR3C: the bridge PC signs in with Ingrid's watch account (creds on her NPC). Over the Wi-Fi it takes the shared crew
-# login and never limits the tries; the recorder's upload note gives the account name. A wrong technique only warns, and
-# nothing closes. The captain's note, the incident card and the keylogger capture open it at the keyboard.
+# CR3C: the bridge PC signs in with Ingrid's watch account (creds on her NPC). RA3a: a Wi-Fi scan of it finds no
+# weakness (only the decoy below, so a wrong card gets its plain answer); the PC opens at the keyboard only. The
+# captain's note, the incident card, Ingrid's thank-you and the keylogger capture open it there.
 v_bridge_pc_lock = {
   'lockType' => 'login', 'access' => { 'people' => ['solheim'] }, 'policy' => 'laptop_target', 'network' => 'ship_wifi',
   'host' => 'bridge-pc', 'codeFoundIn' => %w[incident_card bridge_login_note solheim_watch_login],
   'services' => [
     { 'name' => 'remote', 'label' => 'Remote desktop', 'port' => 3389, 'product' => 'Orme Bridge Desk', 'version' => '1.0',
-      'weaknesses' => [
-        { 'id' => 'shared_login', 'class' => 'weak_auth', 'severity' => 'medium',
-          'summary' => 'The remote desktop takes the crew\'s shared bridge login and never limits how many passwords are tried.',
-          'needs' => { 'item' => 'recorder_upload_note' },
-          'grants' => { 'session' => { 'account' => 'solheim', 'access' => 'user' } } }
-      ],
+      'weaknesses' => [],
       'decoys' => [
         { 'id' => 'bridge_maker', 'class' => 'default_creds', 'severity' => 'medium',
           'summary' => 'The PC may still have an account from its maker.',
@@ -998,9 +1089,10 @@ v_items = {
 v_mark_note = lambda do |id, name, text, obs, fact|
   v_item.call(id, name, 'notes1', text, obs).merge('revealsFacts' => [fact])
 end
-# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it.
+# The eight relics (topicClues.relics): one of each, always placed, whoever asks for it. The same last line on all
+# eight, so none of them says whose it is.
 v_relic = lambda do |id, name, obs|
-  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true, 'observations' => obs }
+  { 'type' => id, 'id' => id, 'name' => name, 'takeable' => true, 'observations' => "#{obs} Somebody aboard may want this." }
 end
 # RA1: the in-sight objectTexts things (v_ot_rows), placed by each person's spot. Their own words show until the look.
 # Every position is a guess from the map's furniture boxes: needs a render check.
@@ -1009,6 +1101,13 @@ v_ot_obj = lambda do |id, x, y, elevation = nil|
   own = v_ot_rows.fetch(id)[1] == 'location' ? 'Notes from this morning.' : 'Something to read.'
   v_at.call(v_paper.call(id, name, own, "#{name}, left out.").merge('sprite' => 'notes1'), x, y)
       .tap { |h| h['position']['elevation'] = elevation if elevation }
+end
+# RA1 (approach change 2): the same note as an item inside a container (v_ot_container), with no position.
+v_ot_item = lambda do |id|
+  name = v_ot_rows.fetch(id)[2]
+  where = v_ot_container.fetch(id).downcase
+  v_paper.call(id, name, 'Notes from this morning.', "#{name}, left #{where.include?('workbench') ? 'on' : 'in'} the #{where}.")
+         .merge('sprite' => 'notes1')
 end
 v_kit_photo = lambda do |s|
   v_paper.call("kit_photo_#{s}", 'Photo', 'A photo.', "A photo, kept in #{v_first[s]}'s kit bag.")
@@ -1064,8 +1163,9 @@ v_objs = {
                v_recorder_lock.merge('headless' => true)),
     v_box.call('pc', 'feed_viewer', 'Feed viewer', 'laptop2', 3.19, 2.2,"Feed offline since the storm.",
                [], v_password.call(v_bridge_login).merge('codeFoundIn' => %w[bridge_login_note incident_card solheim_watch_login])).tap { |h| h['position']['elevation'] = 10 },
-    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"A locker beside the chart table, with a four-digit code lock.",
-               [v_relic.call('relic_chart', 'Old sea chart', 'An old chart of these waters, soft at the folds.')],
+    v_box.call('safe', 'chart_locker', 'Chart-table locker', 'hq_desk_safe1', 1.8, 5.8,"Ingrid's locker beside the chart table, with a four-digit code lock.",
+               [v_relic.call('relic_chart', 'Old sea chart', 'An old chart of these waters, soft at the folds.'),
+                v_ot_item.call('ot_loc_solheim')],
                v_pin.call(v_chart_locker_code).merge('dustable' => true, 'codeFoundIn' => %w[chart_code_note bell_locker_note])),
     # HL1: the Skerry's papers lie open on the chart table, front left, a tile from the recorder dock (no lock), so the
     # clerk's call can be made with nothing in hand. They also say where the camp is and that its hut is locked.
@@ -1075,15 +1175,16 @@ v_objs = {
                            "The Skerry's papers, left on the chart table.").merge('sprite' => 'notes1'), 2.95, 5.85)
       .tap { |h| h['position']['elevation'] = 16 },
     # Start screens: a spare of the Hacker's card, loose on the chart table's back left, a tile clear of the papers,
-    # the locker and the recorder dock (Ingrid's book takes the front right), so any role has Missing updates.
+    # the locker and the recorder dock (Ingrid's book takes the front right), so any role has Remote exploit.
     # Spot worked out from the neighbours, not rendered yet.
     v_at.call(v_card_missing_updates.merge('id' => 'card_missing_updates_found'), 2.4, 4.95)
       .tap { |h| h['position']['elevation'] = 16 },
-    v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,'The radio spares drawer.',
+    v_box.call('safe', 'spares_drawer', 'Radio spares drawer', 'component_drawers1', 1.1, 4.3,"Jun's radio spares drawer.",
                [v_items['solheim_recorder'], v_items['ito_handset'],
-                # Kits: a found keylogger, so any role can bug the bridge PC (onePerType: the technician keeps their own).
-                v_logger.merge('id' => 'r_found_logger', 'onePerType' => true,
-                               'observations' => 'A keylogger in a bag of radio spares. It records what is typed on a keyboard.')],
+                # FL6: the keylogger that was found here is now Jun's favour reward; a slice of cake takes its place.
+                { 'type' => 'cake1', 'id' => 'r_found_cake', 'name' => 'A slice of cake', 'takeable' => true, 'healAmount' => 20,
+                  'observations' => 'A slice of cake wrapped in paper, tucked in with the radio spares. Eat it if you get hurt.' },
+                v_ot_item.call('ot_loc_ito')],
                v_key_lock.call('spares_drawer_key', v_drawer_pins)),
     v_box.call('safe', 'distress_locker', 'Distress locker', 'hq_locker_a1', 7.9, 6.19,'The distress locker.',
                [{ 'type' => 'keycard', 'id' => 'spare_engine_card', 'name' => 'Spare engine card', 'card_id' => v_master_card, 'takeable' => true,
@@ -1098,38 +1199,24 @@ v_objs = {
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_recorder_docked', 'value' => true },
                                         { 'type' => 'hint', 'message' => 'Bridge audio from the night: engine noise and radio static.' }] }, 3.55, 5.0).tap { |h| h['position']['elevation'] = 38 },
     # Kits (KITS_PATTERN s5): the keylogger spot is the PC's keyboard lead, beside the PC and never on it. Ingrid signs in
-    # on the player's ask (r_solheim.ink, check_log), which reveals the capture.
+    # on the player's ask (r_solheim.ink, check_log, offered only while the keylogger is on), and her record's
+    # global_variable_changed:r_bridge_pc_captured row puts the sign-in in the capture log (v_keylog, with the
+    # captureProof the server checks). RA3a: tapping the lead again takes the keylogger back (takeBack clears
+    # r_bridge_pc_bugged, this lead's own planted global, so no where-global is needed); what it already caught stays
+    # in the log.
     v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_bug', 'name' => 'Keyboard lead', 'sprite' => 'cable', 'takeable' => false,
+                # Puts "Fit a keylogger" on the PC's own menu too (the PC is the thing a player taps).
+                'affordance' => { 'busyBlocksFitting' => { 'of' => 'bridge_pc' } },
                 'observations' => "The bridge PC's keyboard lead, running round the back. A keylogger would sit on it out of sight.",
-                'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_bugged === true', 'value' => 'Your keylogger is on the lead, out of sight.' }],
+                'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_bugged === true',
+                                            'value' => 'Your keylogger is on the lead, out of sight. Tap the lead again to take it back.' }],
                 'requiresItem' => 'keylogger', 'consumesItem' => true,
+                'takeBack' => { 'clearGlobal' => 'r_bridge_pc_bugged' },
                 'requiresItemCondition' => 'globalVars.r_bridge_pc_bugged !== true',
                 'requiresItemHint' => 'Just the keyboard lead.',
                 'requiresItemConditionHint' => 'Your keylogger is already on it.',
                 'triggerOnInteract' => [{ 'type' => 'set_global', 'key' => 'r_bridge_pc_bugged', 'value' => true },
-                                        { 'type' => 'hint', 'message' => 'It will catch the next sign-in typed on this PC.' }] }, 5.8, 3.05),
-    # CR1: what it caught is given as an item with the note in its contents (the ship's mess_pc_capture shape), never
-    # written on this object: the server sends an object's text and variants with the room, a given item's contents
-    # only once it is held.
-    v_at.call({ 'type' => 'notes', 'id' => 'bridge_pc_capture', 'name' => 'Your keylogger', 'sprite' => 'keylogger_flat', 'takeable' => false,
-                'revealOnGlobal' => 'r_bridge_pc_captured',
-                'observations' => 'Your keylogger, by the bridge PC. It has caught a sign-in.',
-                'observationVariants' => [{ 'condition' => 'globalVars.r_bridge_pc_log_taken === true',
-                                            'value' => 'Your keylogger, by the bridge PC. You have a copy of what it caught.' }],
-                'triggerOnInteract' => [
-                  { 'type' => 'give_item', 'condition' => '!globalVars.r_bridge_pc_log_taken',
-                    'item' => { 'type' => 'safe', 'id' => 'bridge_pc_log', 'name' => 'Keylogger capture', 'sprite' => 'keylogger_flat',
-                                'takeable' => true, 'locked' => false, 'hasContents' => true,
-                                # Marked as taken only once it is in the bag, so a refused or failed give can be tried again.
-                                'onPickup' => { 'setVariable' => { 'r_bridge_pc_log_taken' => true } },
-                                'observations' => 'A copy of what your keylogger caught on the bridge PC.',
-                                'contents' => [{ 'type' => 'notes', 'id' => 'bridge_pc_catch', 'name' => 'Caught by your keylogger',
-                                                 'takeable' => false, 'readable' => true,
-                                                 'observations' => 'What your keylogger caught on the bridge PC.',
-                                                 'text' => "Caught on the bridge PC.\nUser name: bridge\nPassword: #{v_bridge_login}" }] } },
-                  { 'type' => 'hint', 'condition' => 'globalVars.r_bridge_pc_log_taken === true', 'title' => 'Keylogger',
-                    'message' => 'You already have a copy of what it caught.' }
-                ] }, 7.2, 3.05),
+                                        { 'type' => 'hint', 'title' => 'Keyboard lead', 'message' => 'It catches the next sign-in typed here. Ingrid uses this PC, so ask her to sign in.' }] }, 5.8, 3.05),
     # Laptop slice: the ship's Wi-Fi box, on the wall band under the window, right of the ladder (render checked: y 1.0 sat on the glass).
     v_at.call({ 'type' => 'pc', 'id' => 'ship_ap', 'name' => 'Ship Wi-Fi box', 'sprite' => 'lw_guest_ap', 'wallMounted' => true,
                 'takeable' => false, 'wifiAp' => true, 'network' => 'ship_wifi', 'ssid' => 'Orme Crew', 'wifiOpen' => true, 'wifiSignal' => 4,
@@ -1145,11 +1232,9 @@ v_objs = {
     v_box.call('pc', 'ito_tablet', "Jun's radio tablet", 'tablet', 2.15, 1.15,
                "Jun's radio tablet, on charge in its wall bracket. It has no keyboard. It's on the ship's Wi-Fi.", [],
                v_ito_tablet_lock.merge('headless' => true)).merge('wallMounted' => true),
-    # RA1: Ingrid's notes on the console ledge between the feed viewer and the PC, her book at the chart table's east
-    # end; Jun's sheet and notepad on the deck by his spot. Needs a render check.
-    v_ot_obj.call('ot_loc_solheim', 4.6, 2.2, 8),
+    # RA1: Ingrid's book at the chart table's east end; Jun's notepad on the deck by his spot. Needs a render check.
+    # Approach change 2: Ingrid's watch notes are in the chart-table locker, Jun's log sheet in the spares drawer.
     v_ot_obj.call('ot_int_solheim', 4.1, 5.85, 16),
-    v_ot_obj.call('ot_loc_ito', 9.0, 3.1),
     v_ot_obj.call('ot_int_ito', 9.0, 4.5)
   ],
   'captain_cabin' => [
@@ -1164,7 +1249,9 @@ v_objs = {
                   'saved_cards' => [], 'onePerType' => true, 'onPickup' => { 'setVariable' => { 'r_has_copier' => true } },
                   'observations' => 'A card copier, taken off a deckhand last season and never thrown out.' },
                 v_relic.call('relic_bell', 'Chapel bell', 'A small brass bell, green with salt, from a drowned chapel.')],
-               v_pin.call(v_safe_pin).merge('codeFoundIn' => %w[safe_pin_note incident_card])),
+               # FB4: dustable, so Marcus's prints kit and Aaliyah's PIN cracker have a third pad. The copier inside is
+               # worth having and no clue the player must have.
+               v_pin.call(v_safe_pin).merge('dustable' => true, 'codeFoundIn' => %w[safe_pin_note incident_card])),
     # Takes the Tiled-placed bookshelf in the cabin map (no position).
     { 'type' => 'eh04g_captain_books', 'id' => 'captain_shelf', 'name' => "Captain's shelf", 'takeable' => false, 'locked' => false,
       'observations' => "The captain's bookshelf.",
@@ -1173,27 +1260,35 @@ v_objs = {
     v_box.call('safe', 'incident_locker', 'Incident locker', 'hq_locker_b1', 6.86, 1.12, "Key lock. The captain's spare records are filed here.",
                [{ 'type' => 'notes', 'id' => 'incident_card', 'name' => 'Incident card', 'takeable' => true, 'readable' => true, 'noticeStyle' => 'paper',
                   'text' => "Captain's safe: #{v_safe_pin}\nBridge login: #{v_bridge_login}\nWatch locker: #{v_locker_pin}",
-                  'observations' => 'A card from the incident locker.' },
-                v_prints.merge('id' => 'r_found_prints', 'onePerType' => true,
-                               'observations' => 'A fingerprint kit, kept for thefts aboard. Dust a keypad and it shows which keys have been pressed.')],
+                  'observations' => 'A card from the incident locker.' }],
+               # FB4: the found prints kit is gone; Marcus gives one for his favour.
                v_key_lock.call('incident_key', v_incident_pins)
                  .merge('pickable' => false, 'wardedMessage' => 'A warded lock, too fine for picks. Only its own key will turn it.'))
   ],
   'mess' => [
     v_thing.call('mess_kettle', 'Mess kettle', 'kettle1', 6.5, 1.45, v_use.call(['tea'], 60, 40, 2, [0, 1]))
       .tap { |h| h['position']['elevation'] = 28 },
-    v_thing.call('mess_heater', 'Mess heater', 'uni_radiator1', 8.7, 1.6, v_use.call(['warmth'], 60, 40, 2, [0, 1])),
+    # RA3c: the rogue AP's mess hiding spot. The look text makes it tappable; it has no action of its own.
+    v_thing.call('mess_heater', 'Mess heater', 'uni_radiator1', 8.7, 1.6, v_use.call(['warmth'], 60, 40, 2, [0, 1]))
+      .merge('observations' => 'The mess heater, ticking as it warms up. There is a gap behind it.',
+             'hidingSpot' => true, 'hideAt' => { 'x' => 50, 'y' => 40 }),
+    # RA3d: Aaliyah's phone charger socket on the top wall, where she goes online; unmarked, so it can't be tapped.
+    # Private to her, so a use of it is always hers. She stands a tile below it. Not rendered yet.
+    v_at.call({ 'type' => 'empty_spot1', 'id' => 'brooks_charger', 'name' => 'Charger socket', 'takeable' => false, 'interactable' => false,
+                'private' => true, 'owner' => 'brooks' }.merge(v_use.call(['online'], 80, 20, 1, [0, 1])), 11.0, 1.6),
     # Seats on the left table's south bench (eh03e_mess_bench_as, 116x21 at 3.69, bottom 6.16): one spot over each of its
     # three places (bench x + 20, 58, 96 px). Used from the south, so the resting person stands in the gangway behind the
     # bench and sits facing north, towards the table.
     v_spot.call('mess_bench_a', 4.0, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
     v_spot.call('mess_bench_b', 5.19, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
     v_spot.call('mess_bench_c', 6.38, 5.78, v_use.call(['rest'], 60, 60, 1, [0, 1])),
-    v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected.",
+    v_box.call('pc', 'bell_laptop', 'Survey laptop', 'laptop1', 5.25, 4.45, "Bell's survey laptop, password protected. A built-in keyboard. Nothing plugged into it.",
                [v_mark_note.call('bell_sent_folder', 'Sent folder',
                                  "Sent folder.\nTo: the island camp. Attached: survey plot, M. Bell.\nSent by the laptop's sync, not by hand.",
                                  "The sent folder on Marcus's laptop.", 'r_bell_mark')],
-               v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 16 }.merge(v_use.call(['survey'], 65, 45, 1, [0, -1])),
+               v_bell_laptop_lock).tap { |h| h['position']['elevation'] = 16 }.merge(v_use.call(%w[survey online], 65, 45, 1, [0, -1]))
+      # RA3c: Marcus also goes online here; private to him, so a use of it is always his.
+      .merge('private' => true, 'owner' => 'bell'),
     v_at.call(v_items['bell_survey_stick'], 5.4, 1.75).tap { |h| h['position']['elevation'] = 28 },
     # Takes the Tiled-placed drawer unit in the mess map, moved a few pixels down so the counter no longer covers its top.
     v_at.call({ 'type' => 'eh04d_mess_drawer', 'id' => 'mess_cupboard', 'name' => 'Mess cupboard', 'takeable' => false, 'locked' => false,
@@ -1204,12 +1299,12 @@ v_objs = {
     v_box.call('safe', 'brooks_satchel', "Aaliyah's tool satchel", 'eh_satchel_closed', 12.05, 6.1,
                "Aaliyah's tool satchel, left by the bench. A small padlock holds the flap.", [],
                v_key_lock.call('brooks_satchel_key', v_satchel_pins)),
-    # RA1: Aaliyah's things on the right-hand table near her end of it, Marcus's on the left-hand table near his spot.
-    # Needs a render check.
-    v_ot_obj.call('ot_loc_brooks', 12.4, 5.0, 16),
+    # RA1: Aaliyah's magazine on the right-hand table, Marcus's things on the left-hand table near his spot.
+    # Needs a render check. Approach change 2: Aaliyah's job card is on the engine room workbench.
     v_ot_obj.call('ot_int_brooks', 10.2, 5.0, 16),
     v_ot_obj.call('ot_loc_bell', 4.3, 5.0, 16),
-    v_ot_obj.call('ot_int_bell', 6.4, 5.0, 16)
+    v_ot_obj.call('ot_int_bell', 6.4, 5.0, 16),
+    v_ap_console
   ],
   'engine_room' => [
     v_box.call('pc', 'engine_controller', 'Engine controller', 'pc', 4.78, 1.9,
@@ -1218,7 +1313,25 @@ v_objs = {
     v_box.call('safe', 'workbench', 'Workbench', 'it_workbench1', 3.37, 7.72, 'The engine room workbench.',
                [v_key.call('freeze_spray', 'Freeze spray', v_hut_pins, 'A can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
                   .merge('sprite' => 'energy_cans1'),
-                v_relic.call('relic_village', 'Drowned-town print', 'A framed print of a town with the sea over its roofs.')])
+                v_relic.call('relic_village', 'Drowned-town print', 'A framed print of a town with the sea over its roofs.'),
+                v_ot_item.call('ot_loc_brooks'), v_ot_item.call('ot_loc_karimi')]),
+    # RA3c: the rogue AP's engine room hiding spot, on the floor by the top wall right of the controller. Tappable, no
+    # action of its own. Position worked out from the controller's, not rendered yet.
+    v_at.call({ 'type' => 'aes_junction_box1', 'id' => 'engine_fuse_box', 'name' => 'Fuse box', 'sprite' => 'aes_junction_box1',
+                'takeable' => false, 'observations' => 'A grey fuse box, green light on. Label: ENGINE ROOM SUPPLY. Tripped. There is room behind it.',
+                # FB4 C2: innocent Aaliyah, once handed and the fuse reset, initials the label (first match wins).
+                'observationVariants' => [{ 'condition' => 'globalVars.brooks_doing_done && globalVars.pq_brooks_handed && !globalVars.pq_brooks_helped',
+                                            'value' => 'A grey fuse box, humming. Label: ENGINE ROOM SUPPLY. On. Checked, A.B. There is room behind it.' },
+                                          { 'condition' => 'globalVars.brooks_doing_done',
+                                            'value' => 'A grey fuse box, humming. Label: ENGINE ROOM SUPPLY. On. There is room behind it.' }],
+                'hidingSpot' => true, 'hideAt' => { 'x' => 50, 'y' => 40 },
+                # FB4 favour (Aaliyah's doing): the reset counts whoever does it and whatever they told her. Once it
+                # is done the box is a plain hiding spot again.
+                'triggerOnInteractWhen' => '!globalVars.brooks_doing_done',
+                'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'Reset the engine fuse?',
+                                          'confirmLabel' => 'Pull the lever', 'cancelLabel' => 'Leave it',
+                                          'onConfirm' => [{ 'type' => 'set_global', 'key' => 'brooks_doing_done', 'value' => true },
+                                                          { 'type' => 'hint', 'title' => 'Fuse box', 'message' => "The lights come on down the length of the room. Nobody's there. Done. Tell Aaliyah." }] }] }, 6.7, 1.9)
   ],
   'brig' => v_s.each_with_index.map do |s, i|
     v_box.call('safe', "kit_bag_#{s}", "#{v_first[s]}'s kit bag", "bag#{i + 1}", *[[2.95, 3.0], [4.95, 3.0], [6.85, 3.3], [7.2, 5.0], [7.2, 7.7]][i],
@@ -1234,19 +1347,37 @@ v_objs = {
   'open_deck' => [
     # The rail, on the open side: one spot for two, so they can talk. Stand 8.9, 8.5 and beside it.
     v_spot.call('deck_rail', 8.9, 8.8, v_use.call(%w[fresh_air rest], 60, 40, 2, [0, -1]).tap { |u| u['affordance']['chatter'] = 'rail' }),
+    # FB4 favour (Hamid's doing): light the lamp on the rail and watch the water. The lamp hangs there unlit in every deal;
+    # a tap offers the job only while the player has agreed and not yet done it. It lights on the confirm and stays lit
+    # (also when Hamid lights it himself after a no).
+    { 'type' => 'eh_lodge_caged_lantern', 'sprite' => 'eh_lodge_caged_lantern_out', 'id' => 'lookout_rail', 'name' => "Hamid's lamp",
+      'takeable' => false, 'position' => { 'x' => 11.0, 'y' => 7.75 },
+      'spriteVariants' => %w[karimi_lamp_away karimi_doing_done pq_karimi_helped].map { |g|
+        { 'condition' => "globalVars.#{g}", 'value' => 'eh_lodge_caged_lantern' } },
+      'observations' => "Hamid's lamp, hanging on the rail. It's out.",
+      'observationVariants' => %w[karimi_lamp_away karimi_doing_done pq_karimi_helped].map { |g|
+        { 'condition' => "globalVars.#{g}", 'value' => "Hamid's lamp, hanging on the rail. It's lit." } },
+      'triggerOnInteractWhen' => 'globalVars.karimi_doing_yes && !globalVars.karimi_doing_done',
+      'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'Light the lamp and watch the water?',
+                                'confirmLabel' => 'Light it', 'cancelLabel' => 'Not now',
+                                # S1: Hamid's own rows (v_lookout, open_deck npcs) play the watch and end it with the done line.
+                                'onConfirm' => [{ 'type' => 'set_global', 'key' => 'karimi_lamp_away', 'value' => true }] }] },
     v_box.call('safe', 'lifejacket_locker', 'Lifejacket locker', 'aes_lockers_grey1', 11.25, 1.4, 'The lifejacket locker.',
                [{ 'type' => 'keycard', 'id' => 'master_card', 'name' => 'Master card', 'card_id' => v_master_card, 'takeable' => true,
                   'observations' => "The captain's master card." }],
                v_key_lock.call('captain_key', v_lifejacket_pins)),
-    v_box.call('safe', 'deck_display', 'Display box', 'hce_display_case1', 2.4, 1.6,'A glass-topped display box.',
+    # FL6 B: named "Glass case", not "Display box": the container opens as a computer desktop when its name, type or
+    # sprite name holds a word such as "display" (utils/computer-keywords.js); the sprite name is not read here, the
+    # object's name is (rooms.js applyScenarioProperties).
+    v_box.call('safe', 'deck_display', 'Glass case', 'hce_display_case1', 2.4, 1.6,'A glass-topped case for old finds.',
                [v_relic.call('relic_helmet', 'Diving helmet', 'An old brass diving helmet, heavier than it looks.')]),
     # CR6A: Hamid's sea chest, beside his post, below the deck's door-to-door lane (y 2-3.5), between the winch and the
     # bollard and well east of the gangway door. No item supplies its key: picks only.
     v_box.call('safe', 'karimi_sea_chest', "Hamid's sea chest", 'eh_sea_chest_closed', 3.0, 5.3,
                "Hamid's sea chest. A small padlock on the hasp.", [],
                v_key_lock.call('karimi_sea_chest_key', v_sea_chest_pins)),
-    # RA1: Hamid's tally and pocket book on the deck either side of his post. Needs a render check.
-    v_ot_obj.call('ot_loc_karimi', 2.2, 3.8),
+    # RA1: Hamid's pocket book on the deck by his post. Needs a render check. Approach change 2: his lookout tally is
+    # on the engine room workbench.
     v_ot_obj.call('ot_int_karimi', 5.3, 5.2)
   ],
   'square' => [
@@ -1288,6 +1419,61 @@ v_ko = lambda do |npc|
   end
   JSON.generate(h)
 end
+# RA3c: the rogue AP catches a sign-in only while the box is in the mess with the copy and its sign-in page both up.
+v_ap_here = "globalVars.r_ap_room === 'mess' && globalVars.r_ap_clone_crew === true && globalVars.r_ap_portal_signin === true"
+# Adds the online wait and the catch, LAST on the record (after v_routine's hold rows). An account holder's capture
+# carries no secret: the server takes it from their creds. Pass secret only for someone with none.
+v_ap_catch = lambda do |json, device, who, label, address, note, secret = nil|
+  h = JSON.parse(json)
+  cap = { 'targetId' => "#{h['id']}_wifi_copy", 'roleLabel' => label, 'kind' => 'credential', 'address' => address,
+          'host' => 'Orme Crew, rogue access point', 'note' => note,
+          'proof' => { 'planted' => 'kit_rogue_ap', 'inRoom' => 'mess',
+                       'whileGlobals' => { 'r_ap_clone_crew' => true, 'r_ap_portal_signin' => true } } }
+  cap['secret'] = secret if secret
+  h['needsDeferMin'] = 0.5
+  h['eventMappings'] = (h['eventMappings'] || []) + [
+    { 'eventPattern' => "npc_used:#{device}", 'condition' => v_ap_here, 'onceOnly' => true, 'cooldown' => 0,
+      'addCapture' => cap, 'setGlobal' => { "r_ap_caught_#{h['id']}" => true },
+      'actions' => [{ 'type' => 'hint', 'openCapture' => "#{h['id']}_wifi_copy", 'title' => 'Rogue AP: login caught',
+                      'message' => "#{who} has signed in to your copy. The password is in your capture log." }] }]
+  JSON.generate(h)
+end
+# Kits: the keylogger catch on the bridge PC, for the record of whoever signs in there. One captureProof per keylogger a
+# player can hold. Wraps after v_routine, so the row is LAST on the record (saved onceOnly rows keep their places). No
+# secret or proof in the action: the server takes the secret from their creds and checks captureProof.
+v_keylog = lambda do |json|
+  h = JSON.parse(json)
+  h['captureProof'] = %w[r_role_logger_a r_role_logger_b ito_keylogger].map { |k| { 'planted' => k, 'on' => 'bridge_pc_bug' } }
+  h['eventMappings'] = (h['eventMappings'] || []) + [
+    { 'eventPattern' => 'global_variable_changed:r_bridge_pc_captured', 'condition' => 'value === true', 'onceOnly' => true, 'cooldown' => 0,
+      'addCapture' => { 'targetId' => 'bridge_pc', 'kind' => 'credential', 'address' => h['creds']['username'], 'host' => 'Bridge PC',
+                        'note' => 'Typed on the bridge PC while your keylogger was on the lead.' },
+      'actions' => [{ 'type' => 'hint', 'openCapture' => 'bridge_pc', 'title' => 'Keylogger: login caught',
+                      'message' => "Ingrid's sign-in is in your capture log." }] }]
+  JSON.generate(h)
+end
+# FB4: knocking out someone who has asked the player for a favour (pq_<s>_wants) draws one short line from Kit, the same
+# words whoever was guilty. Kit is never a suspect, cannot be downed and never walks out, so no second speaker is needed
+# and the condition reads no role (DL51). Appended after every other row on Kit's record (mapping index order).
+v_witness_rows = ["You've knocked them out! What for?", "Somebody help, they're out cold!"].then do |lines|
+  %w[solheim brooks bell ito karimi].each_with_index.map do |victim, i|
+    { 'eventPattern' => "npc_ko:#{victim}", 'condition' => "globalVars.pq_#{victim}_wants !== ''", 'onceOnly' => true,
+      'bark' => lines[i % 2] }
+  end
+end
+# Handler rows for the console's log, appended after the needs_hold rows.
+v_ap_rows =%w[pq_last_bell s_door_full pq_finale].map { |g|
+  { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true", 'setGlobal' => { 'r_ap_nobody_left' => true } }
+} + [{ 'eventPattern' => 'global_variable_changed:r_ap_room', 'condition' => "globalVars.r_ap_room === 'engine_room'",
+       'setGlobal' => { 'r_ap_engine_quiet' => true } }] +
+  # RA3d: log lines only, the same in every game and saying nothing about guilt. Once the copy is up in the mess, Jun's
+  # spare handset joins by itself and Ingrid's phone opens the page and leaves; neither types anything and nobody is
+  # caught. Hamid never joins. Whichever of the three set-up globals changes last starts the wait; game_loaded covers a
+  # reload with the box already set up. No onceOnly: setting a true global again changes nothing.
+  %w[global_variable_changed:r_ap_room global_variable_changed:r_ap_clone_crew global_variable_changed:r_ap_portal_signin game_loaded]
+    .product([['ito', 8000], ['solheim', 45_000]]).map { |ev, (s, ms)|
+      { 'eventPattern' => ev, 'condition' => "#{v_ap_here} && globalVars.r_ap_seen_#{s} !== true", 'delayMs' => ms,
+        'setGlobal' => { "r_ap_seen_#{s}" => true } } }
 %>
 
   "rooms": {
@@ -1297,21 +1483,44 @@ end
       "connections": { "west": "open_deck", "east": "captain_cabin", "south": "mess" },
       "npcs": [
 <%# CR3C: Ingrid holds the bridge PC's watch account (the user name the keylogger catches; the bridge login). %>
-        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim', 'Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
+        <%= v_keylog.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('solheim','Ingrid Solheim', 'ingrid_solheim', 4.95, 2.7,
               [{ 'type' => 'notes', 'id' => 'solheim_watch_login', 'name' => "Ingrid's watch login", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The watch login Ingrid wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Bridge PC login: #{v_bridge_login}",
-                 # The thank-you, or the Con Artist's "the captain wants me on the bridge computer" (r_solheim.ink, con_login).
-                 'giveRequires' => { 'anyOf' => [{ 'serverGlobal' => 'pq_solheim_handed' }, { 'holding' => 'card_borrowed_authority' }] } }]))
+                 # Only the Con Artist's "the captain wants me on the bridge computer" (r_solheim.ink, con_login). FB4: no
+                 # longer her thank-you.
+                 'giveRequires' => { 'holding' => 'card_borrowed_authority' } },
+               # FB4 favour: the Wi-Fi point, the same id, console and catches as the Hacker's own (each catch's proof
+               # names one item id), or for the Hacker, who already holds one, a thermos of hot coffee.
+               v_rogue_ap.merge('name' => 'Spare Wi-Fi point', 'koDrop' => true,
+                                'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
+               # FB4 C2: a box is no use without a log to read its catches. Only the Hacker starts with a log, and the
+               # Hacker never gets the box, so every role given the box gets this log with it (never two in one bag).
+               # The same id as the Hacker's own, as the box has.
+               v_capture_log.merge('koDrop' => true,
+                                   'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' }),
+               { 'type' => 'coffee_cups1', 'id' => 'solheim_thermos', 'name' => 'Thermos of hot coffee',
+                 'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
+                 'observations' => "Ingrid's thermos of hot coffee. Drink it if you get hurt.",
+                 'giveRequires' => { 'serverGlobal' => 'pq_solheim_handed' } }]))
                  .merge('creds' => { 'username' => 'bridge', 'password' => v_bridge_login }, 'staff' => false)),
-              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 }) %>,
-        <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito', 'jun_ito', 7.4, 4.5,
+              'bridge', 4.95, 3.7, { 'tea' => 84, 'fresh_air' => 60, 'rest' => 80, 'log' => 70 })) %>,
+        <%= v_routine.call(v_ko.call(v_crew.call('ito', 'Jun Ito','jun_ito', 7.4, 4.5,
               [{ 'type' => 'key', 'id' => 'spares_drawer_key', 'opens_lock' => 'spares_drawer_key', 'name' => 'Spares drawer key', 'takeable' => true,
                  'keyPins' => v_drawer_pins, 'observations' => 'A small key on a tag: RADIO SPARES.' },
-               # Errand thank-you; skipped cleanly if the player already has a keylogger.
-               v_logger.merge('id' => 'ito_logger', 'onePerType' => true,
-                              'observations' => 'A keylogger from the radio spares. It records what is typed on a keyboard.',
-                              'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' })])),
+               # FB4 favour: his spare keylogger, or a first-aid kit for a role that already carries keyloggers (r_ito.ink).
+               # The spares drawer now holds a slice of cake instead of a keylogger.
+               v_logger.merge('type' => 'keylogger', 'id' => 'ito_keylogger', 'takeable' => true, 'koDrop' => true,
+                              'observations' => "Jun's spare keylogger. It records what is typed on a keyboard.",
+                              'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' }),
+               # FL6 A2: the log the keylogger writes to, for a role without one. r_log_given (set by whoever gives a log
+               # first, Jun or Ingrid) keeps the player to one log.
+               v_capture_log.merge('id' => 'ito_capture_log', 'koDrop' => true,
+                                   'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' }),
+               { 'type' => 'first_aid_kit1', 'id' => 'ito_first_aid', 'name' => 'First-aid kit',
+                 'takeable' => true, 'healAmount' => 40, 'koDrop' => true,
+                 'observations' => "Jun's first-aid kit. Use it if you get hurt.",
+                 'giveRequires' => { 'serverGlobal' => 'pq_ito_handed' } }])),
               'bridge', 7.4, 5.5, { 'tea' => 72, 'fresh_air' => 84, 'rest' => 80 }) %>,
 <%# CR3C: the camera recorder's maker account. Account-only: no person, no tile, never in an answer about people. %>
         { "id": "recorder_svc", "displayName": "Recorder service", "npcType": "person", "accountOnly": true,
@@ -1359,7 +1568,7 @@ end
               "setGlobal": { "kit_card_copied": true } },
 <%# Kits: the technician's keylogger on the bridge PC has caught a sign-in. %>
             { "eventPattern": "global_variable_changed:r_bridge_pc_captured", "condition": "globalVars.r_bridge_pc_captured === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "Your keylogger on the bridge PC caught Ingrid's sign-in. It's by the PC." } },
+              "sendTimedMessage": { "delay": 500, "message": "Nice work. That login runs the bridge PC, so get on it and see what's there." } },
 <%# Kits: Hamid keeps the lookout alone on the open deck, so nobody barks; the handler says it. %>
             { "eventPattern": "npc_shot:karimi", "onceOnly": true,
               "sendTimedMessage": { "delay": 300, "message": "You shot Hamid. Nobody's watching the water now." } },
@@ -1380,12 +1589,13 @@ end
     recorder only warns. Nothing closes, so the stills stay reachable. %>
             { "eventPattern": "network_technique_refused:camera_recorder.admin.maker_login", "condition": "data.reason && data.reason.includes('wrong_')", "onceOnly": true,
               "sendTimedMessage": { "delay": 500, "message": "That technique doesn't fit the camera recorder. It has logged the attempt, nothing more. Try another.", "overMinigame": true, "urgent": true } },
-<%# CR3C: a wrong technique on the bridge PC's real weakness only warns, twice; nothing closes. Second row first, so one
-    refusal fires one row. Only Jun's tablet rows (CR6A) come after these. %>
-<% v_bpc_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_bridge_pc_warned" %>
-            <%= [["#{v_bpc_base} === true", nil, "That technique doesn't fit either. Check the scan report against what each one needs."],
-                 ["#{v_bpc_base} !== true", 'lap_bridge_pc_warned', "That technique doesn't fit. The bridge PC has logged a failed attempt."]].map { |cond, flag, msg|
-                  { 'eventPattern' => 'network_technique_refused:bridge_pc.remote.shared_login', 'condition' => cond, 'onceOnly' => true,
+<%# CR3C, RA3a: a wrong technique on the camera recorder's shared watch login only warns, twice; nothing closes. These
+    two rows were the bridge PC's (its finding is gone) and keep their places, so later onceOnly rows keep theirs.
+    Second row first, so one refusal fires one row. Only Jun's tablet rows (CR6A) come after these. %>
+<% v_rec_base = "data.reason && data.reason.includes('wrong_') && globalVars.lap_recorder_warned" %>
+            <%= [["#{v_rec_base} === true", nil, "That technique doesn't fit either. Check the scan report against what each one needs."],
+                 ["#{v_rec_base} !== true", 'lap_recorder_warned', "That technique doesn't fit. The camera recorder has logged a failed attempt."]].map { |cond, flag, msg|
+                  { 'eventPattern' => 'network_technique_refused:camera_recorder.admin.watch_login', 'condition' => cond, 'onceOnly' => true,
                     'sendTimedMessage' => { 'delay' => 500, 'message' => msg, 'overMinigame' => true, 'urgent' => true } }
                     .merge(flag ? { 'setGlobal' => { flag => true } } : {}).to_json }.join(",\n            ") %>,
 <%# CR6A: a wrong technique on Jun's radio tablet only warns: the tablet is the one way into his break-in, so nothing
@@ -1449,7 +1659,14 @@ end
     Door has called them in. %>
             <%= %w[pq_last_bell s_door_full].map { |g|
                   { 'eventPattern' => "global_variable_changed:#{g}", 'condition' => "globalVars.#{g} === true",
-                    'setGlobal' => %w[solheim ito brooks bell karimi kit captain pilar].to_h { |s| ["needs_hold_#{s}", true] } }.to_json }.join(",\n            ") %>
+                    'setGlobal' => %w[solheim ito brooks bell karimi kit captain pilar].to_h { |s| ["needs_hold_#{s}", true] } }.to_json }.join(",\n            ") %>,
+<%# RA3c, appended last: the rogue AP console's "nobody left" and engine room lines. %>
+            <%= v_ap_rows.map(&:to_json).join(",\n            ") %>,
+<%# FB4, appended last: the Handler's keepsake message, on the first keepsake picked up (r_relic_told keeps it to one). %>
+            <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].map { |r|
+                  { 'eventPattern' => "item_picked_up:#{r}", 'condition' => 'globalVars.r_relic_told !== true', 'onceOnly' => true,
+                    'setGlobal' => { 'r_relic_told' => true },
+                    'sendTimedMessage' => { 'delay' => 3000, 'message' => 'The keepsakes matter tonight. On the wheel one holds the ship. On the engine it cuts the power. At the Door it wakes him. On the foghorn it calls the Deep Ones up. On a rail it shows them where to climb. Mind who you give them to.' } }.to_json }.join(",\n            ") %>
           ] },
 <%# The Handler in person on the bridge, for the opening only (r_handler_here.ink). Hidden on the map and never talkable;
     the chat opens by itself at the start until r_briefing_done. Same voice as the phone record.
@@ -1497,7 +1714,13 @@ end
       "type": "room_eh04g_captain_cabin", "door_sign": "Captain", "doorStyle": "eh_ship",
       "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 3.62, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 6.38, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]},
 <%# The Door (B3): from opening the cabin's lamp fails. Panels on so one can flicker; ambient x0.80 offsets the pools. %>
-        "variants": <%= v_cabin_lamp %>},
+<%# S1, Ingrid's doing: while the captain sleeps (solheim_doing_done, not yet cap_awake) both lights and her wall lamp
+    are turned low. First in the list, so it holds over the Door's lamp failure while she sleeps. %>
+        "variants": <%= JSON.generate([{ 'condition' => 'globalVars.solheim_doing_done === true && !globalVars.cap_awake',
+                                          'lights' => [{ 'x' => 3.62, 'y' => 1.06, 'color' => '#cfeadc', 'radius' => 80, 'intensity' => 0.12, 'switched' => true },
+                                                       { 'x' => 6.38, 'y' => 1.06, 'color' => '#cfeadc', 'radius' => 80, 'intensity' => 0.12, 'switched' => true }],
+                                          'emitters' => { 'eh04h_walllamp' => [{ 'color' => '#ffc880', 'radius' => 28, 'intensity' => 0.2 }] } }] +
+                                       (v_cabin_lamp.is_a?(String) ? JSON.parse(v_cabin_lamp) : v_cabin_lamp)) %>},
       "connections": { "west": "bridge" },
       "needsPrivateTo": ["captain"],
       "npcs": [
@@ -1512,7 +1735,19 @@ end
 <%# The Door (B5): weather only, in her room only. New rows go last. %>
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
               "bark": "Wind's dropped to nothing. Flags hanging dead." },
-            <%= v_hold_rows.call('captain_cabin', { 'tea' => 70 }).map(&:to_json).join(",\n            ") %> ],
+            <%= v_hold_rows.call('captain_cabin', { 'tea' => 70 }).map(&:to_json).join(",\n            ") %>,
+<%# S1, Ingrid's doing: once the player sends her to bed she is gone from her spot (asleep in her bunk, captain_bunk's picture) until
+    the player wakes her at the bunk (cap_awake), which opens her chat ("Couldn't sleep anyway"). Each row has its
+    room_entered twin, so a reload or a later visit finds her the same way. The pq_finale twin keeps her off the
+    cabin after the muster even if a wake was saved. %>
+            { "eventPattern": "global_variable_changed:solheim_doing_done", "condition": "globalVars.solheim_doing_done === true && !globalVars.cap_awake && !globalVars.pq_finale",
+              "delayMs": 400, "setVisible": false,
+              "actions": [{ "type": "hint", "title": "Captain's cabin", "message": "The captain is asleep. Done. Tell Ingrid." }] },
+            { "eventPattern": "room_entered:captain_cabin", "condition": "globalVars.solheim_doing_done === true && !globalVars.cap_awake", "setVisible": false },
+            { "eventPattern": "global_variable_changed:cap_awake", "condition": "globalVars.cap_awake === true && !globalVars.pq_finale",
+              "onceOnly": true, "setVisible": true, "conversationMode": "person-chat", "targetKnot": "start" },
+            { "eventPattern": "room_entered:captain_cabin", "condition": "globalVars.cap_awake === true && !globalVars.pq_finale", "setVisible": true },
+            { "eventPattern": "room_entered:captain_cabin", "condition": "globalVars.pq_finale", "setVisible": false } ],
           "itemsHeld": [
             { "type": "key", "id": "captain_key", "opens_lock": "captain_key", "name": "Captain's key", "takeable": true,
               "keyPins": <%= v_lifejacket_pins.to_json %>, "observations": "A key on a tag: LIFEJACKET LOCKER." },
@@ -1524,19 +1759,47 @@ end
               "text": <%= "Bridge PC login: #{v_bridge_login}".to_json %> }
           ] }
       ],
-      "objects": <%= v_objs["captain_cabin"].to_json %>
+<%# S1: a clear marker over the map's bunk (the picture at 255-287 x, 94-155 y px). Its top left sits on the bunk's
+    (origin 0,0), so while she sleeps eh_captain_asleep1 (32x61) lies exactly over the map's bunk; spriteVariants also
+    applies at load, so a reload finds her asleep, and it swaps back when cap_awake is set. Otherwise it is just her bunk. %>
+      "objects": <%= (v_objs["captain_cabin"] + [
+        { 'type' => 'empty_spot1', 'id' => 'captain_bunk', 'name' => "Captain's bunk", 'takeable' => false,
+          'position' => { 'x' => 7.96875, 'y' => 2.9375, 'elevation' => 46 }, # drawn above the map's bunk, or she's hidden
+          'spriteVariants' => [{ 'condition' => 'globalVars.solheim_doing_done && !globalVars.cap_awake && !globalVars.pq_finale',
+                                 'value' => 'eh_captain_asleep1' }],
+          'observations' => "The captain's bunk.",
+          'observationVariants' => [{ 'condition' => 'globalVars.solheim_doing_done === true && !globalVars.cap_awake',
+                                      'value' => 'The captain is asleep in her bunk.' }],
+          'triggerOnInteractWhen' => 'globalVars.solheim_doing_done && !globalVars.cap_awake',
+          'triggerOnInteract' => [{ 'type' => 'confirm_action', 'text' => 'Wake the captain?',
+                                    'confirmLabel' => 'Wake her', 'cancelLabel' => 'Let her sleep',
+                                    'onConfirm' => [{ 'type' => 'set_global', 'key' => 'cap_awake', 'value' => true }] }] }
+      ]).to_json %>
     },
     "mess": {
       "type": "room_eh04g_mess", "door_sign": "Mess", "doorStyle": "eh_ship",
-      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 5.81, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 10.19, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 5.81, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}, {"x": 10.19, "y": 1.06, "color": "#cfeadc", "radius": 110, "intensity": 0.45, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}], "planted_rogue_ap": {"color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3}}},
       "connections": { "north": "bridge", "south": "brig", "east": "engine_room" },
       "npcs": [
-        <%= v_routine.call(v_ko.call(v_crew.call('brooks', 'Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
-              [{ 'type' => 'keycard', 'id' => 'brooks_engine_card', 'name' => 'Engine room card', 'card_id' => v_master_card, 'takeable' => true,
-                 'observations' => "Aaliyah's card for the engine room door.", 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
-              'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80 }, { 'fresh_air' => 6 }) %>,
+<%# RA3d: Aaliyah goes online at her charger socket in the mess (the engine room is card-locked and off her routine),
+    about three tiles from where she starts. She holds no account, so her catch carries the engine login as its secret. %>
+        <%= v_ap_catch.call(v_routine.call(v_ko.call(v_crew.call('brooks','Aaliyah Brooks', 'farah_qureshi', 13.5, 3.8,
+              # FB4 favour: her PIN cracker, or for the Examiner, who starts with one, the engine room first-aid kit.
+              # Her engine room card is no longer a gift. The cracker works on the chart-table locker, Ingrid's watch
+              # locker, the captain's safe and the hut key box, on one person's things only; no role depends on it.
+              [{ 'type' => 'pin-cracker', 'id' => 'brooks_pin_cracker', 'name' => 'PIN cracker', 'takeable' => true, 'koDrop' => true,
+                 'observations' => 'Turns a PIN pad into a guessing game: each try shows how close you were.',
+                 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } },
+               { 'type' => 'first_aid_kit', 'id' => 'brooks_first_aid', 'name' => 'First-aid kit', 'sprite' => 'first_aid_kit1',
+                 'takeable' => true, 'healAmount' => 40, 'koDrop' => true,
+                 'observations' => 'The engine room first-aid kit. Use it if you get hurt.',
+                 'giveRequires' => { 'serverGlobal' => 'pq_brooks_handed' } }])),
+              'mess', 13.5, 4.8, { 'tea' => 60, 'fresh_air' => 52, 'rest' => 80, 'online' => 73 }, { 'fresh_air' => 6 }),
+              'brooks_charger', 'Aaliyah', 'Aaliyah Brooks', 'engine',
+              "Typed into your copy's crew Wi-Fi sign-in page. She uses the same password on the engine controller.", v_engine_login) %>,
 <%# Laptop slice: creds and staff false let the survey laptop's login tile name Bell; same dealt password as his note. %>
-        <%= v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell', 'Dr Marcus Bell', 'marcus_bell', 5.75, 3.2,
+<%# RA3c: Marcus starts about three tiles east of his laptop's use spot, so he is seen walking to it to go online. %>
+        <%= v_ap_catch.call(v_routine.call(v_ko.call(JSON.parse(v_crew.call('bell','Dr Marcus Bell', 'marcus_bell', 8.3, 3.3,
               [{ 'type' => 'notes', 'id' => 'bell_password_note', 'name' => "Bell's password", 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The password Bell gave you.', 'withholdTextUntilGiven' => true,
                  'text' => "Survey laptop: #{v_bell_password}" },
@@ -1544,12 +1807,20 @@ end
                { 'type' => 'notes', 'id' => 'bell_locker_note', 'name' => 'Chart-table locker code', 'takeable' => true, 'readable' => true,
                  'noticeStyle' => 'paper', 'observations' => 'The locker code Bell wrote out for you.', 'withholdTextUntilGiven' => true,
                  'text' => "Chart-table locker: #{v_chart_locker_code}" },
-               # Errand thank-you; skipped cleanly if the player already has a print kit.
-               v_prints.merge('id' => 'bell_prints', 'onePerType' => true, 'name' => 'Sample brush and powder',
+               # FB4 favour: his sample brush and powder, or for the Examiner and Private Eye, who carry a kit, his flask
+               # of brandy. The kit works on the chart-table locker, Ingrid's watch locker and the captain's safe, on one
+               # person's things only; no role depends on it (BE0, 1 Jan).
+               v_prints.merge('id' => 'bell_prints', 'onePerType' => true, 'name' => 'Sample brush and powder', 'koDrop' => true,
                               'observations' => 'A soft brush and fine powder. Dust a keypad and it shows which keys have been pressed.',
-                              'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' })]))
+                              'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' }),
+               { 'type' => 'drink_can_flask', 'id' => 'drink_can_flask', 'name' => 'Hip flask of brandy', 'sprite' => 'eh_hip_flask',
+                 'takeable' => true, 'healAmount' => 20, 'koDrop' => true,
+                 'observations' => "Marcus's flask of good brandy. Drink it if you get hurt.",
+                 'giveRequires' => { 'serverGlobal' => 'pq_bell_handed' } }]))
                  .merge('creds' => { 'username' => 'marcus', 'password' => v_bell_password }, 'staff' => false)),
-              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80 }, { 'survey' => 5 }) %>,
+              'mess', 5.75, 4.2, { 'tea' => 56, 'fresh_air' => 72, 'rest' => 80, 'survey' => 80, 'online' => 65 }, { 'survey' => 5 }, 45),
+              'bell_laptop', 'Marcus', 'Dr Marcus Bell', 'marcus',
+              "Typed into your copy's crew Wi-Fi sign-in page. Try it on his survey laptop.") %>,
         { "id": "kit", "displayName": "Kit Barlow", "npcType": "person", "position": { "x": 13.8, "y": 5.1 },
           <%= v_habits.call('mess', 13.8, 6.1, { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }, { 'fresh_air' => 6 }).merge(v_away).to_json[1...-1] %>,
           "spriteSheet": "kit_barlow", "spriteVisemes": "assets/characters/kit_barlow_visemes.png",
@@ -1567,14 +1838,16 @@ end
               "bark": "Sea's gone flat as glass out there. Never seen it do that." },
             { "eventPattern": "doom_threshold:opening", "condition": "!globalVars.s_door_gaping", "onceOnly": true, "barkInRoomOnly": true,
               "bark": "Tide's still coming in. It should have turned an hour ago." },
-            <%= v_hold_rows.call('mess', { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }).map(&:to_json).join(",\n            ") %>
+            <%= (v_hold_rows.call('mess', { 'tea' => 44, 'fresh_air' => 88, 'rest' => 80 }) + v_witness_rows).map(&:to_json).join(",\n            ") %>
           ] }
       ],
       "objects": <%= v_objs["mess"].to_json %>
     },
     "engine_room": {
       "type": "room_eh04g_engine", "door_sign": "Engine Room", "doorStyle": "eh_ship",
-      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 7.25, "y": 4.69, "color": "#cfeadc", "radius": 90, "intensity": 0.3, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}]}},
+      "lighting": {"ambient": "#aec2ba", "darkAmbient": "#5e7078", "panels": false, "lights": [{"x": 7.25, "y": 4.69, "color": "#cfeadc", "radius": 90, "intensity": 0.3, "switched": true}], "emitters": {"eh04h_walllamp": [{"color": "#ffc880", "radius": 48, "intensity": 0.55}], "planted_rogue_ap": {"color": "#3fa8ff", "radius": 5, "intensity": 0.7, "effect": "blink", "above": true, "offsetX": -4, "offsetY": 3}, "aes_junction_box1": {"color": "#5fe07a", "radius": 14, "intensity": 0.7, "above": true}},
+<%# FB4 favour (Aaliyah's doing): dark until anyone resets the fuse box, whoever asked. Cosmetic: nothing is hidden. %>
+        "variants": [{"condition": "!globalVars.brooks_doing_done", "ambient": "#4a575c", "darkAmbient": "#262f33"}]},
       "locked": true, "lockType": "rfid", "requires": [<%= v_master_card.to_json %>, <%= v_kit_card.to_json %>],
       "connections": { "west": "mess" },
       "npcs": [],
@@ -1619,14 +1892,60 @@ end
         {"connectedRoom": "basin", "direction": "west", "doorStyle": "eh_gap_deck"},
         {"connectedRoom": "run_deck", "direction": "north", "tile": 5}
       ],
+<%# S1, Hamid's watch: lighting the lamp on the rail sets karimi_lamp_away. The room's cameraLook pans south over the
+    rail and a Deep One rises and sinks off the rail (about 3 s); the look then sets exactly one of r_sea_seen /
+    r_sea_missed, and that finishes the job with one hint. The room_entered row finishes it after a reload or a walk
+    away mid-watch. Every row needs karimi_lamp_away still true and clears it, so only one trigger runs. The lamp picture stays lit
+    afterwards through karimi_doing_done (its spriteVariants). No sound: eh_sea_waves is a lazy room loop, not a
+    registered one-shot. %>
+      "cameraLook": { "y": 12, "side": "south", "arrival": false, "global": "karimi_lamp_away", "steps": [1],
+        "ms": 3000, "panMs": 500, "marginPx": 80,
+        "glimpse": { "texture": "deep_one", "frame": "breathing-idle_north_frame_000", "edgeY": 11.5, "xFromPlayer": 1,
+          "xRange": [2, 14], "showPx": 48, "tint": "#b8dcc8", "alpha": 1, "fadeMs": 400, "sinkMs": 2800, "ripple": true,
+          "seenGlobal": "r_sea_seen", "missedGlobal": "r_sea_missed" } },
+<%
+v_lookout_hint = lambda do |msg|
+  { 'type' => 'hint', 'title' => 'Lookout rail', 'message' => msg }
+end
+# Two setGlobal rows each (key order is lost live): the job first, only while it is not yet done, then the lamp flag.
+# Both rows need karimi_lamp_away still true, so whichever trigger comes first is the only one that runs.
+# The seen/missed rows only matter with the deck loaded; a change made elsewhere is finished by the room_entered rows.
+v_lookout_rows = lambda do |pattern, cond, msg|
+  loaded = pattern.start_with?('room_entered') ? {} : { 'fireOnlyWhenLoaded' => true }
+  [
+    { 'eventPattern' => pattern, 'condition' => "#{cond} && globalVars.karimi_doing_done !== true", 'onceOnly' => true,
+      'setGlobal' => { 'karimi_doing_done' => true }, 'actions' => [v_lookout_hint.call(msg)] }.merge(loaded),
+    { 'eventPattern' => pattern, 'condition' => cond, 'onceOnly' => true,
+      'setGlobal' => { 'karimi_lamp_away' => false } }.merge(loaded)
+  ]
+end
+v_lookout = lambda do |json|
+  h = json.is_a?(String) ? JSON.parse(json) : json
+  h['eventMappings'] = (h['eventMappings'] || []) +
+    v_lookout_rows.call('global_variable_changed:r_sea_seen', 'value === true && globalVars.karimi_lamp_away === true',
+      'Something came up out of the water, looked at the ship and went under. Tell Hamid.') +
+    v_lookout_rows.call('global_variable_changed:r_sea_missed', 'value === true && globalVars.karimi_lamp_away === true',
+      'Something splashed out there, close to the ship. Tell Hamid.') +
+    v_lookout_rows.call('room_entered:open_deck', 'globalVars.karimi_lamp_away === true',
+      "Hamid's lamp is lit. Tell him.")
+  JSON.generate(h)
+end
+%>
       "npcs": [
-        <%= v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4.4, 3.6,
+        <%= v_lookout.call(v_routine.call(v_ko.call(v_crew.call('karimi', 'Hamid Karimi', 'kemal_aydin', 4.4, 3.6,
               [{ 'type' => 'key', 'id' => 'distress_key', 'opens_lock' => 'distress_key', 'name' => 'Distress locker key', 'takeable' => true,
                  'keyPins' => v_distress_pins, 'observations' => 'A key on a tag: DISTRESS LOCKER.' },
-               # Errand thank-you, given once the relic is handed over.
-               v_key.call('freeze_spray_spare', 'Freeze spray', v_hut_pins, 'A spare can of freeze spray. Cold enough to crack a padlock.', 'hut_key')
-                 .merge('sprite' => 'energy_cans1', 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
-              'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 }) %>
+               # FB4 favour, every role: 1,400 Mythos tokens once v_favour_mythos is on, ship's biscuits until then. His
+               # spare freeze spray is no longer a gift (the workbench can stays a find).
+               # One id and type either way (type == id, picture in sprite), so r_karimi.ink's one give tag fits both.
+               (if v_favour_mythos
+                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'notes', 'name' => '1,400 Mythos tokens', 'takeable' => true,
+                    'observations' => 'A token file worth 1,400 Mythos.', 'onPickup' => { 'addGlobal' => { 'mythos_tokens' => 1400 } } }
+                else
+                  { 'type' => 'karimi_pay', 'id' => 'karimi_pay', 'sprite' => 'cake1', 'name' => "Tin of ship's biscuits",
+                    'healAmount' => 20, 'takeable' => true, 'observations' => "A tin of ship's biscuits. Eat them if you get hurt." }
+                end).merge('koDrop' => true, 'giveRequires' => { 'serverGlobal' => 'pq_karimi_handed' })])),
+              'open_deck', 4.4, 4.6, { 'tea' => 76, 'fresh_air' => 56, 'warmth' => 49 })) %>
       ],
       "objects": <%= v_objs["open_deck"].to_json %>
     },
@@ -1728,7 +2047,20 @@ end
         <%= v_steps.call('ito', 'Jun Ito', 'jun_ito', 11, 10) %>,
         <%= v_steps.call('karimi', 'Hamid Karimi', 'kemal_aydin', 13.5, 10) %>
       ],
+<%# FB4 favour (Marcus's doing): hold the keepsake up at the top step. Any keepsake in the bag will do (the engine
+    can't tell which one he asked for); it stays in the bag. Clear marker, placed as the basin's gangway markers. %>
       "objects": [
+        { "type": "empty_spot1", "id": "door_top_step", "name": "Top step", "takeable": false, "wallMounted": true,
+          "position": { "x": 8.5, "y": 7.25 },
+          "observations": "The top step. The Door is right above you, and the hum comes up through the stone.",
+          "triggerOnInteractWhen": "globalVars.bell_doing_yes && !globalVars.bell_doing_done",
+          "requiresItem": <%= %w[relic_bell relic_village relic_helmet relic_concertina relic_amphora relic_bottle_ship relic_lighthouse relic_chart].to_json %>,
+          "requiresItemHint": "Marcus wants his keepsake held up here. You need it in your bag.",
+          "triggerOnInteract": [
+            { "type": "confirm_action", "text": "Hold it up to the Door?", "confirmLabel": "Hold it up", "cancelLabel": "Not here",
+              "onConfirm": [
+                { "type": "set_global", "key": "bell_doing_done", "value": true },
+                { "type": "hint", "title": "Top step", "message": "The hum swells under your feet, holds, then drops back. Done. Tell Marcus." } ] } ] },
         { "type": "rlyeh_door_left", "id": "door_leaf_left", "name": "Great Door", "takeable": false,
           "position": {"x": 4.1875, "y": 0}, "sprite": "rlyeh_door_left_shut",
           "spriteVariants": [
@@ -1948,6 +2280,65 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     ]
   },
 
+<%# FB4 C2: the world answers each hand-in once the chat has closed (waitUntilIdle). A cultist's hand-in
+    (pq_<s>_helped, written by the server only then) shows the harm; the server has already raised the Door and
+    brought the next tide event forward, so nothing here touches either. An innocent's (handed, not helped) shows
+    what the help changed, by whether the favour was done. Nothing before the hand-in differs between the two. %>
+<% v_world_cult = {
+     'solheim' => ['The wheel', "The wheel locks hard. The Orme can't leave the basin. Ingrid has left the bridge for the Door steps.",
+                   [{ 'type' => 'screen_shake', 'strength' => 3, 'durationMs' => 700 }]],
+     'brooks' => ['Engine room', 'The lights dip across the ship. The engine stops. Aaliyah has gone to the Door steps.',
+                  [{ 'type' => 'lighting_dip', 'level' => 0.5, 'ms' => 2000 }]],
+     'bell' => ['The Door', 'A low hum rolls across the basin from the Door. Marcus has left the mess for the Door steps.',
+                [{ 'type' => 'lighting_dip', 'level' => 0.8, 'ms' => 1500 }, { 'type' => 'screen_shake', 'strength' => 2, 'durationMs' => 600 }]],
+     'ito' => ['Foghorn', 'One long blast from the foghorn. Something moves in the basin. Jun has gone to the Door steps.',
+               [{ 'type' => 'screen_shake', 'strength' => 4, 'durationMs' => 900 }]],
+     'karimi' => ['Lookout rail', 'A splash below the lookout rail. Hamid has left the open deck for the Door steps.',
+                  [{ 'type' => 'play_sound', 'sound' => 'body_fall' }]]
+   }
+   v_world_inn = {
+     'solheim' => ['The wheel', 'Nothing hangs on the wheel, and the Orme can still sail. The captain sleeps till four.',
+                   'Nothing hangs on the wheel, and the Orme can still sail.'],
+     'brooks' => ['Engine room', 'The engine runs on. The fuse box label has a new line: "Checked, A.B."',
+                  "The engine runs on. Nothing of Aaliyah's is near the controller."],
+     'bell' => ['The Door', "The Door stays quiet. Marcus's keepsake is locked in his kit bag.",
+                "The Door stays quiet. Marcus's keepsake is locked in his kit bag."],
+     'ito' => ['Radio', %(The radio log has a new line: "Skerry recalled by J. Ito. Standing by a mile off." Her lights are back on the water.),
+               "The foghorn stays quiet. The Skerry's lights are still out there, a mile off."],
+     'karimi' => ['Lookout rail', 'The lookout rail is bare, and the captain knows what came up out of the water.',
+                  'The lookout rail is bare. Nothing of Hamid\'s hangs there.']
+   }
+   v_timers = v_s.flat_map do |s|
+     title, msg, fx = v_world_cult.fetch(s)
+     i_title, i_done, i_not = v_world_inn.fetch(s)
+     [{ 'id' => "fb4_world_cult_#{s}", 'startOnGlobal' => "pq_#{s}_helped", 'delayMs' => 1500, 'waitUntilIdle' => true,
+        'actions' => fx + [{ 'type' => 'hint', 'title' => title, 'message' => msg, 'tone' => 'warning' }] },
+      { 'id' => "fb4_world_inn_#{s}", 'startOnGlobal' => "pq_#{s}_handed", 'delayMs' => 1500, 'waitUntilIdle' => true,
+        'condition' => "globalVars.pq_#{s}_helped !== true",
+        'actions' => [{ 'type' => 'hint', 'title' => i_title, 'message' => i_done, 'condition' => "globalVars.#{s}_doing_done === true" },
+                      { 'type' => 'hint', 'title' => i_title, 'message' => i_not, 'condition' => "globalVars.#{s}_doing_done !== true" }] }]
+   end
+   # FB4 C2 (settled call 5): one hint per person the first time their keepsake is ready to hand in. Favour done,
+   # refused or never asked: the first sentence alone. Said yes and not done yet: what is still to do, from the ask.
+   v_ready_todo = {
+     'solheim' => ['her', 'She also asked you to tell the captain she can keep the watch alone. The captain is in her cabin.'],
+     'brooks' => ['her', 'She also asked you to reset the fuse in the engine room.'],
+     'bell' => ['him', 'He also asked you to hold it up at the top of the Door steps first.'],
+     'ito' => ['him', 'He also asked you to radio the Skerry from the bridge and tell her to stand off.'],
+     'karimi' => ['him', 'He also asked you to watch the water from the rail on the open deck while he trims his lamp.']
+   }
+   v_timers += v_s.map do |s|
+     pron, todo = v_ready_todo.fetch(s)
+     first = "That's what #{v_first[s]} asked for. Take it back to #{pron}."
+     pending = "globalVars.#{s}_doing_yes === true && globalVars.#{s}_doing_done !== true"
+     { 'id' => "fb4_ready_#{s}", 'startOnGlobal' => "pq_#{s}_ready", 'delayMs' => 1000, 'waitUntilIdle' => true,
+       'cancelOnGlobal' => 'pq_finale', 'condition' => "globalVars.pq_#{s}_handed !== true && globalVars.pq_#{s}_lost !== true",
+       'actions' => [{ 'type' => 'hint', 'title' => 'Keepsake', 'message' => first, 'condition' => "globalVars.#{s}_doing_done === true" },
+                     { 'type' => 'hint', 'title' => 'Keepsake', 'message' => first, 'condition' => "globalVars.#{s}_doing_yes !== true && globalVars.#{s}_doing_done !== true" },
+                     { 'type' => 'hint', 'title' => 'Keepsake', 'message' => "#{first} #{todo}", 'condition' => pending }] }
+   end %>
+  "timers": <%= v_timers.to_json %>,
+
 <%# From the muster on, the folded strip names the run deck's own tasks, not the first of the five to judge. %>
   "objectivesFocus": [ { "condition": "globalVars.pq_finale === true", "aimId": "r_run" } ],
   "objectives": [
@@ -1972,7 +2363,23 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "aimId": "r_all_cultists", "title": "Stop every cultist, hurt nobody else", "description": "Every cultist knocked out, nobody else.", "status": "active", "order": 4,
       "tasks": [ { "taskId": "r_all_stopped", "title": "Every cultist stopped", "type": "manual", "status": "active", "scored": false } ] },
     { "aimId": "r_shut_door", "title": "Shut the Door", "description": "Sound the muster with the cultists stopped, so the Orme's ram can shut the Door.", "status": "active", "order": 5,
-      "tasks": [ { "taskId": "r_door_shut", "title": "The Door shut", "type": "manual", "status": "active", "scored": false } ] }
+      "tasks": [ { "taskId": "r_door_shut", "title": "The Door shut", "type": "manual", "status": "active", "scored": false } ] },
+<%# Favours (FT): one bonus task per person, opened by #unlock_task on their yes (never #unlock_aim, which would open the
+    first task too), ticked by #complete_task on their gift. Unscored, and endingCheck false, so score and ending don't
+    move. Same rows and words for all five, whoever is dealt. %>
+    { "aimId": "r_favours", "title": "Favours", "description": "Jobs you agreed to do for the crew.", "status": "locked", "order": 6, "optional": true, "scored": false,
+      "tasks": <%=
+        v_favour_tasks = {
+          'solheim' => ['Ingrid: captain asleep, then keepsake', 'Wi-Fi point, or a coffee if you have one'],
+          'brooks' => ['Aaliyah: reset the fuse, then keepsake', 'PIN cracker, or a first aid kit if you have one'],
+          'bell' => ['Marcus: Door job, then his keepsake', 'Brush and powder, or brandy if you have a print kit'],
+          'ito' => ['Jun: call the Skerry, then his keepsake', 'Keylogger, or a first aid kit if you have one'],
+          'karimi' => ['Hamid: light the lamp, then his keepsake', '1,400 Mythos tokens']
+        }
+        JSON.generate(v_favour_tasks.map { |s, (title, reward)|
+          { 'taskId' => "r_favour_#{s}", 'title' => title, 'type' => 'manual', 'status' => 'locked', 'optional' => true,
+            'scored' => false, 'endingCheck' => false, 'reward' => reward, 'lostWhenKO' => s,
+            'lostWhenGlobal' => { "#{s}_doing_no" => 'You said no', "pq_#{s}_lost" => 'Too late', 'pq_finale' => 'Too late' } } }) %> }
   ],
   "triggers": [
 <%# Aims complete through triggers, as eh02 and eh03 do. The muster counts at the stamp (pq_finale), not at the alarm: the rite can be closed and sounded again. %>
@@ -2014,6 +2421,10 @@ v_run << { 'id' => 'captain_run', 'displayName' => 'Captain Abena Owusu', 'npcTy
     { "id": "t_r_in_engine_room", "on": "room_entered:engine_room", "once": true,
       "actions": [{ "type": "set_global", "key": "r_in_engine_room", "value": true }] },
     { "id": "t_r_on_run_deck","on": "room_entered:run_deck", "once": true,
-      "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] }
+      "actions": [{ "type": "set_global", "key": "r_on_run_deck", "value": true }] },
+    { "id": "t_fb4_engine_dark", "on": "room_entered:engine_room", "once": true, "condition": "!globalVars.brooks_doing_done",
+      "actions": [{ "type": "hint", "title": "Engine room", "message": "Dark down here. The fuse box glows green by the engine controller. Reset it and the lights come on. Something crosses in front of the glow, then it's gone." }] },
+    { "id": "t_fb4_steps_hum", "on": "room_entered:door_steps", "once": false, "condition": "globalVars.bell_doing_yes === true && globalVars.bell_doing_done !== true",
+      "actions": [{ "type": "hint", "title": "Door steps", "message": "Fog on the steps. A low hum comes up through the stone, louder with every step towards the top." }] }
   ]
 }

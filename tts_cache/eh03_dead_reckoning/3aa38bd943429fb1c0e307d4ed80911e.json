@@ -1,0 +1,13 @@
+{
+  "key": "3aa38bd943429fb1c0e307d4ed80911e",
+  "npc": "conor",
+  "text": "Here, have my Wi-Fi test box. It's more use to you than me.",
+  "voice": "Achird",
+  "style": "A young ship's electrical officer. Cheeky, quick-witted and friendly, with an easy, grinning manner; a lively, natural pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:28Z"
+}

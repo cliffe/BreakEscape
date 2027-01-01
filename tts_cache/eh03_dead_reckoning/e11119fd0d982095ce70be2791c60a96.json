@@ -1,0 +1,13 @@
+{
+  "key": "e11119fd0d982095ce70be2791c60a96",
+  "npc": "dev_bow",
+  "text": "I steered her right over it, like I promised. It'll know who brought her.",
+  "voice": "Iapetus",
+  "style": "An older ship's second officer. Dry, exact and understated, sure of his navigation; a measured, unhurried pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:58:43Z"
+}

@@ -1,0 +1,13 @@
+{
+  "key": "dfc406138b1a1835924a0d8b6e4564c3",
+  "npc": "luis",
+  "text": "This stays in the galley with me, my friend.",
+  "voice": "Algieba",
+  "style": "A ship's cook in middle age. Warm, generous and hospitable, happiest talking about food; a relaxed, comfortable pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh03_dead_reckoning",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:49:01Z"
+}
