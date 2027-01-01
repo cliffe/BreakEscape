@@ -292,6 +292,40 @@ module BreakEscape
       assert_response :forbidden
     end
 
+    test 'outdoor doorway: answers exactly what the roomPreload preview answers, with no locked contents' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      preview(game, 'slip')
+      assert_response :success
+      doorway = JSON.parse(response.body)
+      safe = doorway.dig('room', 'objects').find { |o| o['id'] == 'slip_safe' }
+      refute safe.key?('contents'), 'locked contents never ship'
+      refute safe.key?('requires')
+      refute_includes response.body, 'SLIP_TEXT_SECRET'
+
+      scenario = RoomPreviewScenario.outdoor(opt_in: false).merge('roomPreload' => true)
+      preloading = build(unlocked: %w[quay], scenario: scenario)
+      preview(preloading, 'slip')
+      assert_response :success
+      assert_equal JSON.parse(response.body), doorway
+    end
+
+    test 'outdoor doorway: promoted is true for a target already unlocked' do
+      game = build(unlocked: %w[quay slip], scenario: RoomPreviewScenario.outdoor)
+      preview(game, 'slip')
+      assert_response :success
+      assert_equal true, JSON.parse(response.body)['promoted']
+    end
+
+    test 'outdoor doorway: a refusal in a run of previews writes nothing' do
+      game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
+      before = snapshot(game)
+      { 'slip' => :success, 'stairs' => :forbidden }.to_a.push(['slip', :success]).each do |room, status|
+        preview(game, room)
+        assert_response status, room
+      end
+      assert_equal before, snapshot(game)
+    end
+
     test 'outdoor doorway: the setting opens no plain GET' do
       game = build(unlocked: %w[quay], scenario: RoomPreviewScenario.outdoor)
       get room_game_url(game, room_id: 'slip'), as: :json

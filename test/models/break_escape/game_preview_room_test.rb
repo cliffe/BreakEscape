@@ -151,6 +151,24 @@ module BreakEscape
       refute far.outdoor_doorway_previewable?('slip')
     end
 
+    test 'outdoor doorway: a disabled or conditional gate still blocks it' do
+      [{ 'enabled' => false }, { 'activeIf' => 'some_flag' }].each do |extra|
+        gate = { 'openFor' => [] }.merge(extra)
+        game = outdoor { |r| r['quay']['doors'] = [{ 'connectedRoom' => 'slip', 'gate' => gate }] }
+        refute game.outdoor_doorway_previewable?('slip'), extra.keys.first
+      end
+    end
+
+    test 'outdoor doorway: a route room counts as the near side, but opens no locked target' do
+      scenario = RoomPreviewScenario.outdoor
+      game = build(scenario, %w[quay])
+      refute game.outdoor_doorway_previewable?('stairs')
+      game.player_state['npcRouteRooms'] = %w[slip]
+      assert game.outdoor_doorway_previewable?('stairs')
+      game.player_state['npcRouteRooms'] = %w[shed]
+      refute game.outdoor_doorway_previewable?('shed'), 'locked and only a route room'
+    end
+
     test 'outdoor doorway: secondStep is refused, npcUnlockRequires and access until unlocked' do
       refute outdoor { |r| r['slip']['secondStep'] = { 'kind' => 'code' } }.outdoor_doorway_previewable?('slip')
       refute outdoor(%w[quay slip]) { |r| r['slip']['secondStep'] = { 'kind' => 'code' } }
