@@ -282,3 +282,50 @@ test("the page's list of hint lock kinds matches the server's LOCK_KINDS", async
     const server = [...body.matchAll(/'([a-z_]+)' =>/g)].map(m => m[1]).sort();
     assert.deepEqual([...C.HINT_LOCK_TYPES].sort(), server);
 });
+
+// A near miss is not on the thing's pixels, so handleTap passes it on and the tap's own pick reaches
+// the ordinary use (game.js useObjectInReach, doors.js handleDoorInteraction), which asks takeUse.
+test('a near miss that reaches the ordinary use asks instead of opening: PIN safe, locked door', async () => {
+    const t = setup();
+    t.cast.arm();
+    t.cast.newTap();
+    assert.equal(t.tap(null), false, 'the tap itself is on nothing');
+    assert.equal(t.cast.takeUse(t.o.safe), true);
+    await flush();
+    t.cast.arm();
+    t.cast.newTap();
+    assert.equal(t.cast.takeUse(t.d.shut), true);
+    await flush();
+    assert.deepEqual(t.s.hints.map(h => [h.kind, h.id]), [['object', 'safe'], ['door', 'archive']]);
+});
+
+test('a near miss on a hint-off, opened or plain thing, or an open door, is used as today', () => {
+    const t = setup();
+    t.cast.arm();
+    t.cast.newTap();
+    for (const x of [t.o.quiet, t.o.opened, t.o.mug, t.d.open, t.d.unlocked]) assert.equal(t.cast.takeUse(x), false);
+    assert.equal(t.s.hints.length, 0);
+});
+
+test('Mythos not ready: every use is as today', () => {
+    const t = setup();
+    t.cast.newTap();
+    assert.equal(t.cast.takeUse(t.o.safe), false, 'not armed');
+    t.cast.arm();
+    assert.equal(t.cast.takeUse(t.o.safe), false, 'tapped before arming');
+    const off = setup({ hints: false });
+    off.cast.arm();
+    off.cast.newTap();
+    assert.equal(off.cast.takeUse(off.o.safe), false);
+    assert.equal(off.cast.takeUse(off.d.shut), false);
+    assert.equal(t.s.hints.length, 0);
+});
+
+test('both ordinary uses ask takeUse first', async () => {
+    const { readFileSync } = await import('node:fs');
+    const js = (f) => readFileSync(new URL(`../../public/break_escape/js/${f}`, import.meta.url), 'utf8');
+    const door = js('systems/doors.js');
+    const body = door.slice(door.indexOf('async function handleDoorInteraction('));
+    assert.ok(body.indexOf('mythosCast?.takeUse?.(doorSprite)) return;') < body.indexOf('handleUnlock('));
+    assert.match(js('core/game.js'), /function useObjectInReach\(obj\) \{.{0,200}?mythosCast\?\.takeUse\?\.\(obj\)\) return;/s);
+});

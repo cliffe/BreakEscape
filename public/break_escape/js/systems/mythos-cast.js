@@ -566,9 +566,17 @@ export function installMythosCast({ api, scene = null, w = window, doc = documen
             if (armed) start(obj);
             return true;
         },
-        /** An armed tap reached the ordinary use of a device (a lost arrival, a menu pick): cast instead. */
+        /**
+         * An armed tap reached the ordinary use of a thing (a near miss, a lost arrival, a menu pick):
+         * cast at a device, and ask about a lock or locked door instead of opening it.
+         */
         takeUse(obj) {
-            if (!armed || !armedTap || !isCastable(obj)) return false;
+            if (!armed || !armedTap || !obj) return false;
+            if (!isCastable(obj)) {
+                const door = isHintDoor(obj) && !obj.scenarioData;
+                if (!door && !hintable(obj)) return false;
+                return casting ? true : hint(obj);
+            }
             if (!canMachines()) { if (!casting && !(isHintLock(obj) && hint(obj))) sayPerson('onlyPeople'); return true; }
             if (held(obj)) { say('already'); handle.disarm(); return false; }
             castHere(obj);
