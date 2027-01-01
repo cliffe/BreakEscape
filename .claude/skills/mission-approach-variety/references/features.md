@@ -305,18 +305,18 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 
 ### M7 No Mythos on a machine already taken
 - **Rules**: the orchestrator's ruling, 1 Jan 09:53 (the owner hasn't been asked): once the player has a session on a machine, Mythos isn't offered there, even if admin is still to be won. The player finishes by hand. It replaces earlier notes that said otherwise. Stepping up to admin (A18b) is a separate goal: once the player has found the mistake, Mythos may help there (1 Jan, evening).
-- **Status**: check the code on main before relying on it.
+- **Status**: on main: with any session on a machine, Mythos isn't offered there.
 
 ### M8 Aimed at a person
-- **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part, and the player sends one.
+- **Does**: Mythos reads the person's public feed, then drafts and tests an email to them part by part. If the email would work, Mythos sends it, once, for free; pressing Stop leaves the draft to the player. It never attaches a sign-in page: where an email needs one, it says so and leaves it to the player.
 - **Use / skip**: people with a feed and an email address. Never says who is guilty. Refusals never test who can be caught.
 - **Rules**: owner, 1 Jan 12:45 and 12:49, then the token split in M3.
 - **Set**: `networkView.assistant.people: true`; feed in `social.osint` profile with `npc`; mail contact's `targetId`. Branch `hack1/people`. No mission sets `people` until M10 is on main.
-- **Status**: built, landing (branch `hack1/people`, no PR yet).
+- **Status**: built, landing (#1445), switched off.
 
 ### M9 Hints on objects
 - **Does**: aim Mythos at a locked door or object: one paid hint says what it needs and where to go for it (for a lockpick, the room of the person whose favour gives one).
-- **Rules**: one layer only; must say more than the free "it's locked" (1 Jan 14:55). Not all-knowing: each hint names a source the player could have checked; the person's room is the one exception. No codes, passwords, guilt or what a clue points to. Every role. Saved in the Notebook.
+- **Rules**: one layer only; must say more than the free "it's locked" (1 Jan 14:55). Not all-knowing: each hint names a source the player could have checked; the person's room is the one exception. No codes, passwords, guilt or what a clue points to. Every role. Saved in the Notebook. A lock whose code has no known source gets a paid hint saying Mythos can't tell where it's kept. Only key, PIN, password and badge locks get hints.
 - **Set**: lock `mythosHint: false` to opt a lock out; `networkView.assistant.hintGivers` (`giver`, `item`, `how`: favour, ask or copy, `roles`). Branch `hack1/hints`.
 - **Status**: built, landing (branch `hack1/hints`, after M8).
 
@@ -327,7 +327,7 @@ A simulated AI assistant. Its lines are written in advance; no AI and no network
 
 ### M11 Early-catch reward and clues from compromised accounts
 - **Rules**: clues that only came from Mythos don't count towards the early unmasking reward until the player confirms them another way (1 Jan, evening). How Mythos reads clues from a compromised account is a separate plan (HACK1), built after M10.
-- **Status**: being planned. Don't use yet.
+- **Status**: the early-catch rule is being built with M10 (HACK1); clues from compromised accounts follow.
 
 ---
 
