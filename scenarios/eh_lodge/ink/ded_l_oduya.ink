@@ -291,7 +291,10 @@ Delphine Oduya: You put me down, and you were wrong. Keep away from me. #deliver
     ~ se_influence(5, "talk")
 }
 Delphine Oduya: Slow, then sudden. Nobody wants a sea chart for ten years, then three people want the same one by Tuesday.
-Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake was better than the year.
+// Skipped once the player has congratulated her on it (the rapport choice), so it isn't retold
+{ not oduya_rapport_done:
+    Delphine Oduya: Twenty years of Oduya Books this summer. I had a cake. The cake was better than the year.
+}
 Delphine Oduya: My best sales are private. A collector gets in touch and I deal with them direct.
 -> hub.topics
 
