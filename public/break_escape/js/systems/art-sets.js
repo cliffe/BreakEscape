@@ -551,7 +551,7 @@ export const ART_SETS = {
             image('eh03e_mess_stool', 'art_holding/eh03e/objects/eh03e_mess_stool.png'),
             image('eh03e_mess_table_a', 'art_holding/eh03e/objects/eh03e_mess_table_a.png'),
             image('eh03e_mess_table_b', 'art_holding/eh03e/objects/eh03e_mess_table_b.png'),
-            image('room_eh03e_mess', 'art_holding/eh03e/room_eh03e_mess_grey.png')   // grey wall tops (ship only),
+            image('room_eh03e_mess', 'art_holding/eh03e/room_eh03e_mess_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_crew_corridor: {
@@ -601,7 +601,7 @@ export const ART_SETS = {
             image('eh03f_dev_locker', 'art_holding/eh03f/objects/eh03f_dev_locker.png'),
             image('eh03f_dev_socks', 'art_holding/eh03f/objects/eh03f_dev_socks.png'),
             image('eh03f_dev_trainers', 'art_holding/eh03f/objects/eh03f_dev_trainers.png'),
-            image('room_eh03f_dev', 'art_holding/eh03f/room_eh03f_dev_grey.png')   // grey wall tops (ship only),
+            image('room_eh03f_dev', 'art_holding/eh03f/room_eh03f_dev_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_cabin_joan: {
@@ -615,7 +615,7 @@ export const ART_SETS = {
             image('eh03f_joan_slippers', 'art_holding/eh03f/objects/eh03f_joan_slippers.png'),
             image('eh03f_joan_stool', 'art_holding/eh03f/objects/eh03f_joan_stool.png'),
             image('eh03f_joan_wool', 'art_holding/eh03f/objects/eh03f_joan_wool.png'),
-            image('room_eh03f_joan', 'art_holding/eh03f/room_eh03f_joan_grey.png')   // grey wall tops (ship only),
+            image('room_eh03f_joan', 'art_holding/eh03f/room_eh03f_joan_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_cabin_conor: {
@@ -632,7 +632,7 @@ export const ART_SETS = {
             image('eh03f_conor_rucksack', 'art_holding/eh03f/objects/eh03f_conor_rucksack.png'),
             image('eh03f_conor_socks', 'art_holding/eh03f/objects/eh03f_conor_socks.png'),
             image('eh03f_conor_trainers', 'art_holding/eh03f/objects/eh03f_conor_trainers.png'),
-            image('room_eh03f_conor', 'art_holding/eh03f/room_eh03f_conor_grey.png')   // grey wall tops (ship only),
+            image('room_eh03f_conor', 'art_holding/eh03f/room_eh03f_conor_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_cabin_luis: {
@@ -647,7 +647,7 @@ export const ART_SETS = {
             image('eh03f_luis_locker', 'art_holding/eh03f/objects/eh03f_luis_locker.png'),
             image('eh03f_luis_plate', 'art_holding/eh03f/objects/eh03f_luis_plate.png'),
             image('eh03f_luis_souwester', 'art_holding/eh03f/objects/eh03f_luis_souwester.png'),
-            image('room_eh03f_luis', 'art_holding/eh03f/room_eh03f_luis_grey.png')   // grey wall tops (ship only),
+            image('room_eh03f_luis', 'art_holding/eh03f/room_eh03f_luis_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_cabin_beatrix: {
@@ -662,7 +662,7 @@ export const ART_SETS = {
             image('eh03f_beatrix_desk', 'art_holding/eh03f/objects/eh03f_beatrix_desk.png'),
             image('eh03f_beatrix_kettle', 'art_holding/eh03f/objects/eh03f_beatrix_kettle.png'),
             image('eh03f_beatrix_locker', 'art_holding/eh03f/objects/eh03f_beatrix_locker.png'),
-            image('room_eh03f_beatrix', 'art_holding/eh03f/room_eh03f_beatrix_grey.png')   // grey wall tops (ship only),
+            image('room_eh03f_beatrix', 'art_holding/eh03f/room_eh03f_beatrix_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_engine_control: {
@@ -718,7 +718,7 @@ export const ART_SETS = {
             image('eh03g_hoist', 'art_holding/eh03g/objects/eh03g_hoist.png'),
             image('eh03g_netted', 'art_holding/eh03g/objects/eh03g_netted.png'),
             image('eh03g_sheeted', 'art_holding/eh03g/objects/eh03g_sheeted.png'),
-            image('room_eh03g_cargo', 'art_holding/eh03g/room_eh03g_cargo_grey.png')   // grey wall tops (ship only),
+            image('room_eh03g_cargo', 'art_holding/eh03g/room_eh03g_cargo_grey.png'),   // grey wall tops (ship only)
         ],
     },
     eh03_open_deck: {

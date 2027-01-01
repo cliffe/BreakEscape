@@ -655,7 +655,9 @@ test('eh_lodge: resting points inside a tunnel are kept and write nothing (count
         }
     }
     assert.ok(restPoints > 20, `walked ${restPoints} resting points`);
-    assert.equal(tunnelRests, 0, 'a new ded_l_* tunnel rest shows up here');
+    // One known rest: Gwen's hatch-card mail yes / not-now pair (ded_l_steward gwen_mail_ask), a tunnel shared by her first
+    // ask and the come-back. The loop above proves a reopen there is 'kept' and writes nothing, so no line replays.
+    assert.equal(tunnelRests, 1, 'a new ded_l_* tunnel rest shows up here');
 });
 
 // BE0's m01 report: a re-tap about 1 s after a goodbye (`line / #exit_conversation / -> DONE`) opened on

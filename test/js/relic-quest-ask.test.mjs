@@ -12,9 +12,9 @@ const js = join(dirname(fileURLToPath(import.meta.url)), '../../public/break_esc
 const { deductionStrings, relicOriginLine } = await import(pathToFileURL(join(js, 'systems/deduction-strings.js')).href);
 const S = deductionStrings();
 
-test('a request reads "<name> asked you for <relic>." and a relic hand-in "<name> was delighted when you brought back <relic>."', () => {
+test('a request reads "<name> asked you for <relic>." and a relic hand-in "<name> told you when you brought back <relic>."', () => {
     assert.equal(relicOriginLine(S, { how: 'request', from: 's1', item: 'the brass compass' }, 'Cole'), 'Cole asked you for the brass compass.');
-    assert.equal(relicOriginLine(S, { how: 'errand', from: 's1', item: ' the brass compass ' }), 'Someone was delighted when you brought back the brass compass.');
+    assert.equal(relicOriginLine(S, { how: 'errand', from: 's1', item: ' the brass compass ' }), 'Someone told you when you brought back the brass compass.');
 });
 
 test('any other record gives null, so the casebook keeps its own line', () => {

@@ -9,9 +9,12 @@
    }
   },
   {
+   "note": "favours v4: the first chat opens with her mail request; a not-now goes to the hub"
+  },
+  {
    "talk": "steward",
-   "knot": "hub",
    "picks": [
+    "Not just now",
     "help me open",
     "Never mind"
    ]
