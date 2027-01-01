@@ -1675,7 +1675,9 @@ end
 # Steps 1, 2 and 3 put out every lamp and glow further towards the bow than these shares.
 v_fore_cuts = [0.75, 0.45, 0.2]
 # Milliseconds: first failure after the player steps out, then each step, then the last wait before the settled state.
-v_fore_ms = { 'first' => 600, 'step' => 900, 'settle' => 1500, 'heave_again' => 3500 }
+# BW3: timed to the arrival look (the room's cameraLook, about 0.2-0.5 s in, 4 s long, 0.7 s pans): steps 1-3 at 1.3,
+# 2.0 and 2.7 s fall in its hold, the settled night at 3.7 s as it pans back. Nothing here waits for the look.
+v_fore_ms = { 'first' => 1300, 'step' => 700, 'settle' => 1000, 'heave_again' => 3500 }
 v_fore_first_shake = [2, 400] # strength, ms
 # The sea once settled: roughness = people free (1-2) + the sea (0 clear, 1 fog, 2 lost). [strength, ms] per roughness.
 v_fore_heave = { 1 => [2, 500], 2 => [3, 700], 3 => [5, 900], 4 => [7, 1200] }
@@ -1686,7 +1688,39 @@ v_fore_free = { 1 => ['globalVars.s_standing_n === 1 && globalVars.s_altar_n ===
                 2 => ['globalVars.s_standing_n >= 2', 'globalVars.s_standing_n === 1 && globalVars.s_altar_n >= 1',
                       'globalVars.s_standing_n === 0 && globalVars.s_altar_n >= 2'] }
 v_fore_gate = "globalVars.pq_finale === true && globalVars.ship_grade !== ''"
-v_fore_bark = { 'base' => 3000, 'gap' => 3000 } # bow lines, in crew order, once the lights have gone
+# Bow lines, in crew order, after the arrival look (about 4.5 s). The gap is longer than a line stays up (at most about
+# 7.2 s for 14 words), so one shows at a time.
+v_fore_bark = { 'base' => 5500, 'gap' => 7500 }
+# BW3: the handler rings after the last bow line. Mapping conditions take && only, so one row per speaker who could be
+# last: that one has a line (the bow line's own condition, v_fore_line_conds) and each later member is away, one row per
+# way of being away (not in ship_lost_ids, or wronged; Beatrix: not handed anything and not in the list, or wronged, or
+# knocked out). A later member knocked out any other way matches no row, and the fallback rings instead.
+v_fore_line_conds = lambda do |s|
+  return [['globalVars.pq_beatrix_helped === true', 'globalVars.s_down_beatrix !== true'],
+          ["globalVars.ship_lost_ids.includes('beatrix')", 'globalVars.pq_beatrix_beaten !== true', 'globalVars.pq_beatrix_wronged !== true',
+           'globalVars.pq_beatrix_helped !== true', 'globalVars.s_down_beatrix !== true']] if s == 'beatrix'
+
+  [["globalVars.ship_lost_ids.includes('#{s}')", "globalVars.pq_#{s}_wronged !== true", "globalVars.s_down_#{s} !== true"]]
+end
+v_fore_away = lambda do |s|
+  return [['globalVars.pq_beatrix_helped !== true', "!globalVars.ship_lost_ids.includes('beatrix')"],
+          ['globalVars.pq_beatrix_helped !== true', 'globalVars.pq_beatrix_wronged === true'],
+          ['globalVars.s_down_beatrix === true']] if s == 'beatrix'
+
+  [["!globalVars.ship_lost_ids.includes('#{s}')"], ["globalVars.pq_#{s}_wronged === true"]]
+end
+# [condition terms, ms after arrival] for each way the last line can fall: 11 s after that line is due.
+v_fore_last_line = v_s.each_with_index.flat_map do |s, i|
+  later = v_s[(i + 1)..].map { |j| v_fore_away.call(j) }
+  aways = later.empty? ? [[]] : later[0].product(*later[1..]).map(&:flatten)
+  v_fore_line_conds.call(s).product(aways).map { |own, away| [own + away, v_fore_bark['base'] + v_fore_bark['gap'] * i + 11000] }
+end
+# The ship's fate, one hint once the look is over (the trigger that used to show it on arrival has no delay).
+v_fore_fate = { 'best' => "The swell drops away. Under the keel there's only deep water again.",
+                'middle' => 'The sea floor is coming up under the keel, and it has streets on it. Something has climbed over the bow.',
+                'full' => 'The sea floor is right under the keel, and it has streets on it. Two things have climbed over the bow.',
+                'fed' => 'The engines have stopped. The ship sits dead over the spot, and two things have climbed over the bow.' }
+v_fore_fate_ms = 6000
 v_fore_empty_ring = 8000 # the handler's ring on a deck with no cultist, after the lights are back
 # Lamps on the drawn deck: the two bow beacons (row 3) go first, then the two lamp masts (row 8) and the moon fill,
 # last the port mast's floodlight pool on the deck by the door (the lamp a player coming in sees).
@@ -1806,7 +1840,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
    v_fore_base = "globalVars.ship_grade !== '' && !globalVars.s_debrief_go && globalVars.s_fore_called !== true"
    # After a reload s_fore_called may be left over from a ring that was never answered, so the reload rows read s_fore_heard.
    v_fore_reload = "globalVars.ship_grade !== '' && !globalVars.s_debrief_go && globalVars.s_fore_heard !== true" %>
-            <%= { 'eventPattern' => 'room_entered:foredeck', 'condition' => v_fore_base, 'onceOnly' => true, 'delayMs' => 25000 }.merge(v_fore_call).to_json %>,
+            <%= { 'eventPattern' => 'room_entered:foredeck', 'condition' => v_fore_base, 'onceOnly' => true, 'delayMs' => 50000 }.merge(v_fore_call).to_json %>,
 <%# One sign-off reminder, the first time a crew member is dealt with. %>
             <%= v_s.flat_map { |s|
               %w[beaten wronged handed].map { |k| ["pq_#{s}_#{k}", 'value === true && globalVars.s_signoff_told !== true && globalVars.pq_last_bell !== true'] } }.map { |g, condition|
@@ -1901,7 +1935,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
 <%# CS19A, appended last (check_mapping_index_drift): when the foredeck call rings. After the first bow line is seen, with time
     for the rest; on an empty deck, soon after coming out; after a reload, with the deck already seen or not, if the call was
     never taken (no onceOnly on game_loaded: a later reload may need it again). Every row is held by s_fore_called. %>
-            <%= [{ 'eventPattern' => 'global_variable_changed:s_fore_seen', 'condition' => "value === true && #{v_fore_base}", 'onceOnly' => true, 'delayMs' => 14000 },
+            <%= [{ 'eventPattern' => 'global_variable_changed:s_fore_seen', 'condition' => "value === true && #{v_fore_base}", 'onceOnly' => true, 'delayMs' => 42000 },
                  { 'eventPattern' => 'room_entered:foredeck', 'condition' => "#{v_fore_base} && globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0", 'onceOnly' => true, 'delayMs' => v_fore_empty_ring },
                  { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_reload} && globalVars.s_fore_seen === true", 'delayMs' => 4000 },
                  { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_reload} && globalVars.s_on_foredeck === true && globalVars.s_fore_seen !== true", 'delayMs' => 30000 }
@@ -1909,7 +1943,7 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
 <%# CS23, appended last (check_mapping_index_drift): the sign-off reminder is stale once signed, so say the next step. No
     waitUntilIdle: it must arrive while the GO FORWARD screen is up, not after it. %>
             { "eventPattern": "global_variable_changed:pq_last_bell", "condition": "value === true && globalVars.s_signoff_told === true", "onceOnly": true,
-              "sendTimedMessage": { "delay": 500, "message": "Log's signed. Press GO FORWARD. Closed that screen? Message me." } },
+              "sendTimedMessage": { "delay": 500, "skipIfGlobal": "pq_finale", "message": "Log's signed. Press GO FORWARD. Closed that screen? Message me." } },
 <%# SB5, appended last (check_mapping_index_drift): the other three knock-outs, so a bow line (applyOnShow, v_fore_lines)
     never comes from someone knocked out. Beatrix and Luis have theirs above. %>
             { "eventPattern": "npc_ko:dev", "onceOnly": true, "setGlobal": { "s_down_dev": true } },
@@ -1943,7 +1977,19 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
             <%= v_fore_rows.map(&:to_json).join(",\n            ") %>,
 <%# FB3, appended last (check_mapping_index_drift): favour hints on pq_<s>_ready and the world answering a cultist's hand-in
     (v_fav_hint, v_fav_world beside v_ko_react). %>
-            <%= v_fav_rows.call.map(&:to_json).join(",\n            ") %>
+            <%= v_fav_rows.call.map(&:to_json).join(",\n            ") %>,
+<%# BW3, appended last (check_mapping_index_drift): the call after the last bow line (v_fore_last_line), and the ship's fate
+    as one hint once the arrival look is over (was on the t_s_foredeck trigger). %>
+            <%= (v_fore_last_line.map { |terms, ms|
+                   { 'eventPattern' => 'room_entered:foredeck', 'condition' => ([v_fore_base] + terms).join(' && '), 'onceOnly' => true, 'delayMs' => ms }.merge(v_fore_call)
+                 } +
+                 v_fore_fate.flat_map { |grade, text|
+                   [['globalVars.s_standing_n >= 1', text], ['globalVars.s_standing_n === 0 && globalVars.s_altar_n >= 1', text],
+                    ['globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0', "#{text} No cultist made it out here. Every one of them was stopped."]].map do |cond, msg|
+                     { 'eventPattern' => 'room_entered:foredeck', 'condition' => "globalVars.ship_grade === '#{grade}' && #{cond}", 'onceOnly' => true,
+                       'delayMs' => v_fore_fate_ms, 'actions' => [{ 'type' => 'hint', 'title' => '', 'message' => msg }] }
+                   end
+                 }).map(&:to_json).join(",\n            ") %>
           ] },
 <%# The opening (OB3): the Handler in person on the quay, before she sails. He is ashore, so the record stays hidden on the map
     (behavior.initiallyHidden: no sprite, no body, never talkable, punchable or dusted) and only hosts the opening chat, which opens
@@ -2130,6 +2176,9 @@ v_fore_rows << { 'eventPattern' => 'game_loaded', 'condition' => "#{v_fore_gate}
     },
     "foredeck": {
       "type": "room_eh03d_foredeck_v2", "door_sign": "Foredeck",
+<%# BW3: on first arrival the view swings from the door to the bow (20 x 11 tiles at 1280x720: x 7.5-27.5, y 0.75-12),
+    so the five at the bow (y 6.4-8), both sea shapes at the rail and the beacons (y 3) are seen as the lamps fail. %>
+      "cameraLook": { "x": 17.5, "y": 2, "ms": 4000, "panMs": 700 },
       "outdoor": { "openSides": ["north", "west", "east"],
                    "surround": [{ "image": "eh03_surround_foredeck", "x": -16, "y": -10, "parallax": 0 }] },
 <%# SA5: the lamps fail from the bow back as the player steps out, then settle by how the night went (v_fore_lighting, before the rooms). %>
@@ -2342,14 +2391,14 @@ end
         { "taskId": "s_talk_captain", "title": "Before you sign: ask the captain for help if you need it (cabin off the open deck)", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_find_changer", "title": "Before you sign: stop someone you're sure is a cultist", "type": "manual", "status": "active", "optional": true, "endingCheck": false, "scored": false },
         { "taskId": "s_sign_off", "title": "When you're sure, sign off the night's log (chart table, bridge)", "type": "manual", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_go_below" } },
-        { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your Handler)", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "s_go_below", "title": "Press GO FORWARD (closed it? message your Handler)", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ] },
     { "aimId": "s_deck", "title": "Out on the foredeck", "description": "The night is signed off. Go out on deck.", "status": "locked", "order": 2, "scored": false,
       "unlockCondition": { "globalVariable": "pq_finale" }, "missionConclusion": true, "concludeRequires": {},
       "conclusionScreen": { "type": "bond_visualiser", "deferToMusic": true },
       "tasks": [
-        { "taskId": "s_reach_foredeck", "title": "Go to the foredeck (through the bridge's north door)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "scored": false, "onComplete": { "unlockTask": "s_take_debrief" } },
-        { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false }
+        { "taskId": "s_reach_foredeck", "title": "Go to the foredeck (through the bridge's north door)", "type": "enter_room", "targetRoom": "foredeck", "status": "active", "scored": false, "silent": true, "onComplete": { "unlockTask": "s_take_debrief" } },
+        { "taskId": "s_take_debrief", "title": "Open your phone for the debrief", "type": "manual", "status": "locked", "scored": false, "silent": true }
       ] },
     { "aimId": "s_verdicts", "title": "Judge each of the five", "description": "Your calls on the five, made before the log is signed.", "status": "active", "order": 3, "scored": false,
       "tasks": <%= JSON.generate(v_s.map { |s| { 'taskId' => "s_call_#{s}", 'title' => v_full[s], 'type' => 'manual', 'status' => 'active' } }) %> },
@@ -2396,14 +2445,7 @@ end
         { "type": "complete_task", "taskId": "s_go_below" },
 <%# CS19A: the ship's fate as a toast on the way out, once (the trigger is once). These are the only narrator words about the
     ship: the handler's foredeck_call no longer has them. The empty-deck line comes when no cultist is left standing or at the altar. %>
-<% { 'best' => "The swell drops away. Under the keel there's only deep water again.",
-     'middle' => 'The sea floor is coming up under the keel, and it has streets on it. Something has climbed over the bow.',
-     'full' => 'The sea floor is right under the keel, and it has streets on it. Two things have climbed over the bow.',
-     'fed' => 'The engines have stopped. The ship sits dead over the spot, and two things have climbed over the bow.' }.each do |grade, text| %>
-        { "type": "hint", "title": "", "message": <%= text.to_json %>, "condition": "globalVars.ship_grade === '<%= grade %>'" },
-<% end %>
-        { "type": "hint", "title": "", "message": "No cultist made it out here. Every one of them was stopped.",
-          "condition": "globalVars.s_standing_n === 0 && globalVars.s_altar_n === 0" },
+<%# BW3: the fate hint moved to the handler's rows (v_fore_fate), 6 s in, after the arrival look. %>
 <%# Beatrix leaves the mess only through the relay of whichever foredeck figure of hers shows (v_bow): an innocent Beatrix the player never helped stays put. %>
 <% %w[dev joan conor luis].each do |s| %>
         { "type": "set_global", "key": "s_<%= s %>_forward", "value": true, "condition": "globalVars.pq_<%= s %>_helped === true" },
