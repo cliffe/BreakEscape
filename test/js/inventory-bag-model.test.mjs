@@ -190,3 +190,13 @@ test('effectivePins: trayPinned items start pinned (not kit, two at most) until 
     assert.deepEqual(m.effectivePins([], items, keyOf), [], 'the player unpinned both');
     assert.deepEqual(m.effectivePins(['B'], items, keyOf), ['B']);
 });
+
+// A bag tap on a tool with no words of its own showed only a highlight (live play: the card copier)
+test('a tool with no words of its own says how it is used', () => {
+    assert.equal(m.bagItemWords({ type: 'rfid_cloner' }), 'Use it at a card reader, or next to somebody carrying a card.');
+    assert.equal(m.bagItemWords({ type: 'pin-cracker' }), 'Use it at a PIN pad: its lights help you work out the code.');
+    assert.equal(m.bagItemWords({ type: 'fingerprint_kit' }), 'Tap something with prints on it to lift them.');
+    for (const type of ['lockpick', 'lockpickset']) assert.equal(m.bagItemWords({ type }), 'Used to pick pin tumbler locks.');
+    assert.equal(m.bagItemWords({ type: 'rfid_cloner', observations: 'Scratched.' }), 'Scratched.');
+    assert.equal(m.bagItemWords({ type: 'notes' }), '');
+});

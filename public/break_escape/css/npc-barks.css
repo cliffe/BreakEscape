@@ -47,6 +47,11 @@
   visibility: hidden;
 }
 
+/* In the top stack a waiting line goes below the ones showing, so it leaves no hole above them */
+#npc-speech-container[data-top] .npc-bark.speech-waiting {
+    order: 1;
+}
+
 /* While a minigame is open, new barks wait (npc-barks.js) and any already showing
    sit behind it rather than over its panels (D5). Minigames are z-index 1500. */
 body.minigame-holds-barks #npc-bark-container,
