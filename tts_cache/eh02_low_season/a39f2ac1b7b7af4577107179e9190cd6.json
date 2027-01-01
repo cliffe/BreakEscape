@@ -1,0 +1,13 @@
+{
+  "key": "a39f2ac1b7b7af4577107179e9190cd6",
+  "npc": "v_rhys",
+  "text": "I felt that draught. You've done it, then. Have you got what I asked for?",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T13:20:54Z"
+}

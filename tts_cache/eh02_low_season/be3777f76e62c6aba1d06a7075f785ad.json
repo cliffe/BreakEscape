@@ -1,0 +1,14 @@
+{
+  "key": "be3777f76e62c6aba1d06a7075f785ad",
+  "npc": "v_rhys",
+  "text": "Hiya. Rhys. Don't mind the mess, I've had the whole camera bag out on the table.",
+  "delivery": "quick, friendly",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:53:40Z"
+}

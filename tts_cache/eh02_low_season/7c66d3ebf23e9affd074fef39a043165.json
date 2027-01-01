@@ -1,0 +1,13 @@
+{
+  "key": "7c66d3ebf23e9affd074fef39a043165",
+  "npc": "v_colin",
+  "text": "Found it yet?",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T16:21:57Z"
+}

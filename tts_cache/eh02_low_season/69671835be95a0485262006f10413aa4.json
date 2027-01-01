@@ -1,0 +1,13 @@
+{
+  "key": "69671835be95a0485262006f10413aa4",
+  "npc": "v_rhys",
+  "text": "There you go: 1,400 Mythos tokens, like I said.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T13:21:06Z"
+}

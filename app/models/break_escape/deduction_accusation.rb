@@ -399,7 +399,10 @@ module BreakEscape
       body = { ok: true, level: view['level'], max: view['max'], drift: view['drift'], causes: view['causes'],
                finale: deduction_finale? }
       body[:start] = view['start'] if view['start']
-      body[:fed] = true if deduction_fed_by_known_acts?
+      if deduction_fed_by_known_acts?
+        body[:fed] = true
+        body[:lostBy] = deduction_known_mistakes.symbolize_keys # why it is lost: the counts that reached fedAt
+      end
       { status: :ok, body: body.merge(deduction_last_mistake) }
     end
 

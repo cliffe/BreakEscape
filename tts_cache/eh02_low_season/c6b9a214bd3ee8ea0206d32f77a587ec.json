@@ -1,0 +1,13 @@
+{
+  "key": "c6b9a214bd3ee8ea0206d32f77a587ec",
+  "npc": "v_lorna",
+  "text": "I owe you something for finding that.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:41Z"
+}
