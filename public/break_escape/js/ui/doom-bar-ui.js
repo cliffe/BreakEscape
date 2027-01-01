@@ -4,7 +4,7 @@
  * Draws the bar the runtime (systems/doom-bar.js, DB-D1) keeps: the health bar's art skin, a vertical
  * rail on the right, horizontal fallbacks on short wide screens, a strip on phones. It owns no level and
  * runs no clock: it reads `window.doomBar.getView()` and the dispatcher's `doom_changed`,
- * `doom_threshold` and `doom_shown` events. Toasts are the runtime's (gameAlert); this view announces
+ * `doom_threshold`, `doom_shown` and `doom_visibility` events. Toasts are the runtime's (gameAlert); this view announces
  * rises, falls and passed marks in one polite live region and never announces drift.
  *
  * Importing this module does nothing (D2). `installDoomBarUI` returns null unless a doom handle exists,
@@ -313,7 +313,9 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   }
   let moreBelow = null;
   const cardOpen = () => card.classList.contains('doom-card--on');
-  function openCard() { fillCard(); card.classList.add('doom-card--on'); bar.setAttribute('aria-expanded', 'true'); hideTip(); placeFloat(card); moreBelow?.update(); W.hudLanesRelayout?.(); }
+  const barShown = () => (rt.isShown ? rt.isShown() : true);
+  const hideWhenOn = () => !!rt.isHidden?.();
+  function openCard() { if (hideWhenOn()) return; fillCard(); card.classList.add('doom-card--on'); bar.setAttribute('aria-expanded', 'true'); hideTip(); placeFloat(card); moreBelow?.update(); W.hudLanesRelayout?.(); }
   function closeCard() { card.classList.remove('doom-card--on'); bar.setAttribute('aria-expanded', 'false'); W.hudLanesRelayout?.(); }
   function setCollapsed(v) {
     collapsed = !!v;
@@ -455,8 +457,12 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
 
   function place() {
     if (!alive || !measured) return;
-    const v = rt.isShown ? rt.isShown() : true;
-    if (!v) {
+    if (!barShown()) {
+      // Nothing of a hidden bar stays up or keeps the keyboard
+      const held = D.activeElement;
+      if (held && (bar.contains(held) || card.contains(held))) held.blur();
+      hideTip(); hideDelta();
+      if (cardOpen()) closeCard();
       bar.classList.remove('doom-bar--on');
       D.body.classList.remove('has-doom-top');
       if (lastKey !== 'off') { lastKey = 'off'; W.hudLanesRelayout?.(); }
@@ -578,7 +584,8 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
     const quiet = entries.filter((e) => e && e.quiet === true);
     const reasons = quiet.map((e) => e.reason).filter(Boolean).join(' ');
     const text = quiet.length ? (reasons ? `${title}. ${reasons}` : title) : '';
-    if (rt.isShown && !rt.isShown()) { if (text) heldSay.push(text); hideDelta(); return; }
+    // Before showWhen the words are held for later; while hideWhen holds they are dropped
+    if (!barShown()) { if (text && !hideWhenOn()) heldSay.push(text); hideDelta(); return; }
     say(text);
     deltaEl.textContent = deltaText(cfg, net);
     deltaEl.classList.add('doom-delta--show');
@@ -591,6 +598,7 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   function onThreshold(d) {
     if (!d || d.held) return;
     take(); draw(); // spoken by the mark's toast (H-m5)
+    if (hideWhenOn()) return;
     const mk = channel.querySelector(`.doom-mark[data-id="${d.id}"]`);
     if (mk && !reduced()) { mk.classList.add('doom-mark--pulse'); setTimeout(() => mk.classList.remove('doom-mark--pulse'), 700); }
     cue('doom-bar--shake', 350);
@@ -598,9 +606,10 @@ export function installDoomBarUI({ handle = null, dispatcher = null, doc = null,
   }
   function onShown() {
     take(); draw(); place();
+    if (!barShown()) { heldSay.length = 0; return; }
     if (heldSay.length) { say(heldSay.splice(0).join(' ')); }
   }
-  const listeners = [['doom_changed', onChanged], ['doom_threshold', onThreshold], ['doom_shown', onShown]];
+  const listeners = [['doom_changed', onChanged], ['doom_threshold', onThreshold], ['doom_shown', onShown], ['doom_visibility', () => { take(); draw(); place(); }]];
   for (const [ev, fn] of listeners) { try { events?.on?.(ev, fn); } catch (e) { /* no dispatcher */ } }
 
   take(); draw();

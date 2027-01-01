@@ -657,6 +657,47 @@ test('showWhen already true at install, or absent: toasts are not held', async (
     h.uninstall();
 });
 
+test('hideWhen hides and brings back, wins over showWhen, and leaves levels, marks and toasts alone', async () => {
+    reset();
+    window.gameState.globalVariables.briefing_done = true;
+    const sync = wired();
+    const h = install({ ...DOOM, showWhen: 'briefing_done', hideWhen: 'case_over' });
+    const set = (value) => {
+        window.gameState.globalVariables.case_over = value;
+        dispatcher.emit('global_variable_changed:case_over', { name: 'case_over', value });
+    };
+    const flips = () => emitted.filter(([e]) => e === 'doom_visibility').map(([, d]) => d.hidden);
+    assert.equal(h.isShown(), true);
+    set(true);
+    assert.equal(h.isShown(), false, 'showWhen is true, hideWhen wins');
+    assert.equal(h.getView().shown, false);
+    assert.equal(h.isHidden(), true);
+    sync.applyServerWrites(verdictAnswer(35, ['stirs'], [], [{ token: 'doom:stirs', actions: [{ type: 'hint', message: 'a' }], toast: 'Stirs.' }]), 1);
+    await sleep(40);
+    assert.equal(h.getView().level, 35);
+    assert.equal(applied.length, 1, 'the effect still ran');
+    assert.equal(alerts.length, 1, 'the toast is not held');
+    set(false);
+    assert.equal(h.isShown(), true);
+    assert.equal(alerts.length, 1, 'nothing is said twice');
+    assert.deepEqual(flips(), [true, false]);
+    h.uninstall();
+});
+
+test('hideWhen already true at load: hidden from the start; with no hideWhen nothing changes', () => {
+    reset();
+    window.gameState.globalVariables.case_over = true;
+    wired();
+    const h = install({ ...DOOM, hideWhen: 'case_over' });
+    assert.equal(h.isShown(), false);
+    h.uninstall();
+    const plain = install(DOOM);
+    assert.equal(plain.isShown(), true);
+    dispatcher.emit('game_loaded', {});
+    assert.equal(emitted.filter(([e]) => e === 'doom_visibility').length, 0);
+    plain.uninstall();
+});
+
 test('rises within the fold window share one toast with the summed reasons', async () => {
     reset();
     const sync = wired();
