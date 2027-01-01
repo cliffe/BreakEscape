@@ -66,7 +66,7 @@ Jun Ito: Hi. Jun, radio. Sorry, I was miles away. Go ahead.
 // A hand-in speech closed before its last line: the rest plays once on the next talk.
 { pq_ito_handed and not ito_told and not pq_ito_beaten and not pq_ito_wronged: -> speech }
 // FB4: the first talk after the player told the Skerry to stand off, before the hand-in: he saw it go.
-{ ito_doing_done and not ito_standoff_said and not pq_ito_handed and not ito_done() and not pq_ito_lost:
+{ ito_doing_done and not ito_standoff_said and not pq_ito_handed and not ito_done() and not pq_ito_lost and not pq_finale:
     ~ ito_standoff_said = true
     ~ back = 0
     Jun Ito: I saw the Skerry's lights turn away. Thank you for warning them. I'd still like my keepsake back.
