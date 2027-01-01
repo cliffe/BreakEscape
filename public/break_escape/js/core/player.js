@@ -15,6 +15,7 @@ import {
 } from '../utils/constants.js';
 import { ensureCharacterTexture, ensureCharacterTextures, gunAtlasKeys } from '../systems/character-textures.js';
 import { playerTalkPath, syncScenarioPlayer } from '../utils/player-avatar.js';
+import { createPlayerAtlasAnims, removePlayerAnims, LEGACY_PLAYER_ANIM_KEYS } from '../utils/player-anim-keys.js';
 import { insertDoorwayWaypoints, directWalkStall, directWalkNextLeg, directWalkForMove, shortcutLosOpts, walkNoProgressArrived, arrivalRadiusNow, finishTightArrival, doorCatchVelocity, routeThroughPeople, personAgainst, THROUGH_PEOPLE_STALL_MS, THROUGH_PEOPLE_STALL_SHARE, THROUGH_PEOPLE_GAP_MS, THROUGH_PEOPLE_WAIT_MS, PEOPLE_WAIT_RETRY_MS, PEOPLE_SAME_BLOCK_PX } from '../systems/path-doorways.js';
 import { openModalCount } from '../ui/modal-stack.js';
 
@@ -32,6 +33,9 @@ export function isWalkingTo(x, y) {
     return !!isMoving && !!lastMoveTarget && Math.hypot(lastMoveTarget.x - x, lastMoveTarget.y - y) <= 2;
 }
 let gameRef = null;
+// Every animation key made for the player's current atlas (utils/player-anim-keys.js): an avatar
+// change removes them all, so no hit, knock-out or pose keeps the old character's frames.
+let playerAnimKeys = [];
 
 // Keyboard input state
 const keyboardInput = {
@@ -174,6 +178,10 @@ export async function updatePlayerSprite(newSpriteKey) {
     // Store current state
     const currentDirection = player.direction || 'down';
     const wasMoving = player.isMoving;
+    // What the sprite holds now: removing its animation stops it with no 'animationcomplete'
+    const heldKey = player.anims.currentAnim?.key || '';
+    // A punch in progress is dropped, so it cannot leave the next one blocked
+    window.playerCombat?.cancelPunch?.();
     
     player.body.setSize(18, 10);
     player.body.setOffset(31, 66);
@@ -187,29 +195,11 @@ export async function updatePlayerSprite(newSpriteKey) {
         window.characterRegistry.player.spriteTalk = playerTalkPath(newSpriteKey, window.gameScenario?.player?.spriteTalk);
     }
     
-    // Destroy old animations before creating new ones (they reference the old sprite texture)
-    const animKeysToDestroy = [
-        'idle-down', 'idle-up', 'idle-left', 'idle-right',
-        'idle-down-left', 'idle-down-right', 'idle-up-left', 'idle-up-right',
-        'walk-down', 'walk-up', 'walk-left', 'walk-right',
-        'walk-down-left', 'walk-down-right', 'walk-up-left', 'walk-up-right',
-        'punch-down', 'punch-up', 'punch-left', 'punch-right'
-    ];
-    
-    // Also destroy punch animations with compass directions
-    const punchDirections = ['north', 'south', 'east', 'west', 'north-east', 'north-west', 'south-east', 'south-west'];
-    punchDirections.forEach(dir => {
-        animKeysToDestroy.push(`cross-punch_${dir}`);
-        animKeysToDestroy.push(`lead-jab_${dir}`);
-        // Pose frames (systems/player-poses.js): a new atlas without them must not keep the old ones
-        for (const pose of ['drink', 'use', 'phone']) animKeysToDestroy.push(`pose_${pose}_${dir}`);
-    });
-    
-    animKeysToDestroy.forEach(key => {
-        if (gameRef.anims.exists(key)) {
-            gameRef.anims.remove(key);
-        }
-    });
+    // Destroy old animations before creating new ones (they reference the old sprite texture).
+    // Every key the old atlas made (hit, knock-out, sit, poses...), plus the fixed list an older
+    // page's animations used; createPlayerAtlasAnims also replaces any key left from another atlas.
+    removePlayerAnims(gameRef.anims, [...playerAnimKeys, ...LEGACY_PLAYER_ANIM_KEYS]);
+    playerAnimKeys = [];
     
     console.log('🗑️ Removed old animations');
     
@@ -223,6 +213,19 @@ export async function updatePlayerSprite(newSpriteKey) {
     // Recreate animations for the new sprite
     createPlayerAnimations(newSpriteKey);
     
+    // Knocked out: the body stays down in the new avatar
+    if (window.playerHealth?.isKO?.() && window.playerHealth.showDown?.()) {
+        console.log('✅ Player sprite updated (knocked out) to', newSpriteKey);
+        return true;
+    }
+
+    // A held pose (phone, drink, use) stays: player-poses.js ends it when the key changes
+    if (heldKey.startsWith('pose_') && gameRef.anims.exists(heldKey)) {
+        player.anims.play(heldKey);
+        console.log('✅ Player sprite updated successfully to', newSpriteKey);
+        return true;
+    }
+
     // Play appropriate animation
     const animKey = wasMoving ? `walk-${currentDirection}` : `idle-${currentDirection}`;
     // Check the global animation manager: player.anims.exists() only sees animations
@@ -602,145 +605,16 @@ function createPlayerAnimations(spriteKey) {
 }
 
 function createAtlasPlayerAnimations(spriteSheet) {
-    // Get texture and build animation data from frame names
-    const texture = gameRef.textures.get(spriteSheet);
-    const frameNames = texture.getFrameNames();
-    
-    // Build animations object from frame names
-    const animations = {};
-    frameNames.forEach(frameName => {
-        // Parse frame name: "breathing-idle_south_frame_000" -> animation: "breathing-idle_south"
-        const match = frameName.match(/^(.+)_frame_\d+$/);
-        if (match) {
-            const animKey = match[1];
-            if (!animations[animKey]) {
-                animations[animKey] = [];
-            }
-            animations[animKey].push(frameName);
-        }
-    });
-    
-    // Sort frames within each animation
-    Object.keys(animations).forEach(key => {
-        animations[key].sort();
-    });
-    
-    if (Object.keys(animations).length === 0) {
+    const frameNames = gameRef.textures.get(spriteSheet).getFrameNames();
+    // Frame rates from the player config (idle slower for the breathing, punches faster)
+    const playerConfig = window.gameScenario?.player?.spriteConfig || {};
+    const made = createPlayerAtlasAnims(gameRef.anims, spriteSheet, frameNames, playerConfig);
+    if (made.length === 0) {
         console.warn(`⚠️ No animation data found in atlas: ${spriteSheet}`);
         return;
     }
-
-    // Get frame rates from player config
-    const playerConfig = window.gameScenario?.player?.spriteConfig || {};
-    const idleFrameRate = playerConfig.idleFrameRate || 6; // Slower for breathing effect
-    const walkFrameRate = playerConfig.walkFrameRate || 10;
-    const punchFrameRate = playerConfig.punchFrameRate || 12; // Faster for action animations
-
-    // Direction mapping: atlas directions → player directions
-    const directionMap = {
-        'east': 'right',
-        'west': 'left',
-        'north': 'up',
-        'south': 'down',
-        'north-east': 'up-right',
-        'north-west': 'up-left',
-        'south-east': 'down-right',
-        'south-west': 'down-left'
-    };
-
-    // Animation type mapping: atlas animations → player animations
-    const animTypeMap = {
-        'breathing-idle': 'idle',
-        'walk': 'walk',
-        'taking-punch': 'hit'
-    };
-    
-    // Animation type framework (for grouping and frame rate)
-    const animationFramework = {
-        'idle': { frameRate: idleFrameRate, repeat: -1, name: 'idle' },
-        'walk': { frameRate: walkFrameRate, repeat: -1, name: 'walk' },
-        'cross-punch': { frameRate: punchFrameRate, repeat: 0, name: 'attack' },
-        'lead-jab': { frameRate: punchFrameRate, repeat: 0, name: 'attack' },
-        'taking-punch': { frameRate: 12, repeat: 0, name: 'hit' },
-        // animTypeMap turns 'taking-punch' into 'hit' before this lookup; without this entry the hit fell back to the looping walk config
-        'hit': { frameRate: 12, repeat: 0, name: 'hit' },
-        'falling-back-death': { frameRate: 10, repeat: 0, name: 'death' }
-    };
-
-    // Create animations from atlas metadata
-    for (const [atlasAnimKey, frames] of Object.entries(animations)) {
-        // Parse animation key: "breathing-idle_east" → type: "breathing-idle", direction: "east"
-        const parts = atlasAnimKey.split('_');
-        const atlasDirection = parts[parts.length - 1];
-        const atlasType = parts.slice(0, -1).join('_');
-
-        // Map to player direction and type
-        const playerDirection = directionMap[atlasDirection] || atlasDirection;
-        const playerType = animTypeMap[atlasType] || atlasType;
-
-        // Create animation key: "walk-right", "idle-down", "cross-punch_east", "lead-jab_south", etc.
-        const animKey = playerType === 'idle' || playerType === 'walk' 
-            ? `${playerType}-${playerDirection}` 
-            : `${playerType}_${atlasDirection}`; // Keep atlas direction for punch animations
-            
-        // Debug for punch animations
-        if (playerType === 'cross-punch' || playerType === 'lead-jab') {
-            console.log(`  - Punch anim: ${atlasAnimKey} → type: ${playerType}, direction: ${atlasDirection}, key: ${animKey}, frames: ${frames.length}`);
-        }
-
-        // For idle animations, create a custom sequence: hold rotation frame for 2s, then loop breathing animation
-        if (playerType === 'idle') {
-            // Use the first frame of the rotation image (e.g., breathing-idle_{direction}_frame_000)
-            const rotationFrame = frames[0];
-            // Remaining frames are the breathing animation
-            const breathFrames = frames.slice(1);
-            // Build custom animation sequence
-            const idleAnimFrames = [
-                { key: spriteSheet, frame: rotationFrame, duration: 2000 }, // Hold for 2s
-                ...breathFrames.map(frameName => ({ key: spriteSheet, frame: frameName, duration: 200 }))
-            ];
-            if (!gameRef.anims.exists(animKey)) {
-                gameRef.anims.create({
-                    key: animKey,
-                    frames: idleAnimFrames,
-                    frameRate: idleFrameRate,
-                    repeat: -1
-                });
-                console.log(`  ✓ Created custom idle animation: ${animKey} (rotation + breath, ${idleAnimFrames.length} frames)`);
-            }
-        } else {
-            // Standard animation (walk, cross-punch, lead-jab, etc.)
-            const frameConfig = animationFramework[playerType] || { frameRate: walkFrameRate, repeat: -1 };
-            if (!gameRef.anims.exists(animKey)) {
-                const frameArray = frames.map(frameName => ({ key: spriteSheet, frame: frameName }));
-                console.log(`  - Creating ${animKey} with ${frameArray.length} frames, frameRate: ${frameConfig.frameRate}, repeat: ${frameConfig.repeat}`);
-                if (frameArray.length === 0) {
-                    console.warn(`    ⚠️ Warning: Animation has 0 frames!`);
-                }
-                gameRef.anims.create({
-                    key: animKey,
-                    frames: frameArray,
-                    frameRate: frameConfig.frameRate,
-                    repeat: frameConfig.repeat
-                });
-                console.log(`  ✓ Created ${frameConfig.name} animation: ${animKey} (${frames.length} frames @ ${frameConfig.frameRate} fps, repeat: ${frameConfig.repeat})`);
-            }
-        }
-    }
-
-    console.log(`✅ Player atlas animations created for ${spriteSheet} (idle: ${idleFrameRate} fps, walk: ${walkFrameRate} fps, punch: ${punchFrameRate} fps)`);
-    
-    // Log all punch animations created
-    const punchAnims = Object.keys(animations).filter(key => key.includes('cross-punch') || key.includes('lead-jab'));
-    if (punchAnims.length > 0) {
-        console.log(`🥊 Punch animations available (${punchAnims.length} total):`);
-        punchAnims.forEach(animName => {
-            const frameCount = animations[animName].length;
-            console.log(`   - ${animName}: ${frameCount} frames`);
-        });
-    } else {
-        console.warn('⚠️ No punch animations found in atlas!');
-    }
+    playerAnimKeys = [...new Set([...playerAnimKeys, ...made])];
+    console.log(`✅ Player atlas animations ready for ${spriteSheet} (${made.length})`);
 }
 
 

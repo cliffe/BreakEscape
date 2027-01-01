@@ -320,5 +320,6 @@ export function queueConcludeRetry(gameId, deps = {}) {
 
     timer = setInterval(attempt, every);
     w?.addEventListener?.('online', attempt);
-    return { stop, attempt };
+    // pending: the conclusion is not recorded yet (the end screen's choices wait for it before leaving)
+    return { stop, attempt, pending: () => !done };
 }

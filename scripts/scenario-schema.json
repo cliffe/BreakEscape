@@ -62,7 +62,7 @@
     "validSprites": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "Avatar sprite allow list (hardening step 6a-1: declared top-level key). Read server-side (avatar_unlocks.rb, the player preferences controller)."
+      "description": "Avatar sprite allow list (hardening step 6a-1: declared top-level key). Read server-side (avatar_unlocks.rb, the player preferences controller). An entry is a sprite key, a wildcard pattern, or a named set: \"@spy_starters\" is the eight noir spies and the two hood-up hackers (PlayerPreference::STARTER_SETS), the starting set of Licence to Hack and Eldritch Hacker."
     },
     "timedMessages": {
       "type": "array",
@@ -290,6 +290,16 @@
             }
           ]
         }
+      }
+    },
+    "endChoices": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Choices on the screen after the credits (ui/end-choices.js, Game::EndChoices): 'Play again' (a new deal of the case, by the existing reset/new_session routes) and 'Next mission: <title>'. The server answers GET /end_choices only once the run has concluded, and names the next mission only when this player may open it. Without this key the end screen is unchanged.",
+      "properties": {
+        "nextMission": { "type": "string", "minLength": 1, "description": "The mission offered next, by its name (the scenario folder). Never sent to the browser; hidden when the player may not open it." },
+        "playAgain": { "type": "boolean", "description": "Default true: offer Play again when the case can be dealt again (role sets or topicClues). false turns it off." },
+        "showLines": { "type": "boolean", "description": "Default false: show the lines \"Play again and you'll get a new mystery to solve.\" and \"Or go on to the next mission.\" above the buttons." }
       }
     },
     "creditsTheme": {
@@ -2343,7 +2353,7 @@
       "type": "object",
       "description": "Atmosphere effects (systems/atmosphere/). Off unless the scenario sets this key, at the top level or inside a room's lighting block. Each effect is true, false or an object; in a room false switches the effect off there and an object merges over the top level. The player's Settings choice (off, reduced, full) always wins. An unknown key is ignored by the engine and warned about by the validator.",
       "properties": {
-        "dropShadows": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "alpha": { "type": "number", "minimum": 0, "maximum": 1 }, "props": { "type": "boolean" }, "npcs": { "type": "boolean" }, "skip": { "type": "array", "maxItems": 16, "items": { "type": "string", "minLength": 1 }, "description": "Texture key prefixes of props that get no shadow, such as a curved desk or a table on legs." }, "style": { "type": "string", "enum": ["dither", "smooth", "shaped", "lit"], "description": "dither (default, today's look); smooth: soft gradient edge; shaped: smooth, and wide furniture gets a band along its base; lit: shaped, and weaker and leaning away inside light pools." } }, "additionalProperties": false } ] },
+        "dropShadows": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "alpha": { "type": "number", "minimum": 0, "maximum": 1 }, "props": { "type": "boolean" }, "npcs": { "type": "boolean" }, "skip": { "type": "array", "maxItems": 16, "items": { "type": "string", "minLength": 1 }, "description": "Texture key prefixes of props that get no shadow, such as a curved desk or a table on legs." }, "style": { "type": "string", "enum": ["dither", "smooth", "shaped", "lit"], "description": "Placement only; soft or checkered is the player's Display setting. dither (default) and smooth: an oval (the two are the same); shaped: wide furniture gets a band along its base; lit: shaped, and weaker and leaning away inside light pools." } }, "additionalProperties": false } ] },
         "vignette": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "strength": { "type": "number", "minimum": 0, "maximum": 0.6 }, "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }, "style": { "type": "string", "enum": ["dither", "smooth"], "description": "dither (default): banded edge; smooth: one continuous ramp." } }, "additionalProperties": false } ] },
         "ditherFalloff": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "steps": { "type": "integer", "minimum": 4, "maximum": 6 } }, "additionalProperties": false } ], "description": "Light pools fade in a pixel dither instead of a smooth gradient (systems/lighting.js). steps is the number of brightness steps, 5 when left out." },
         "fogParallax": { "oneOf": [ { "type": "boolean" }, { "type": "object", "properties": { "layers": { "type": "integer", "minimum": 1, "maximum": 3 } }, "additionalProperties": false } ] },
@@ -3057,7 +3067,23 @@
         "verdictNoun": {
           "type": "object",
           "required": ["guilty", "clear"],
-          "properties": {"guilty": {"type": "string", "minLength": 1}, "clear": {"type": "string", "minLength": 1}},
+          "properties": {
+            "guilty": {"type": "string", "minLength": 1},
+            "clear": {"type": "string", "minLength": 1},
+            "outcome": {
+              "type": "object",
+              "description": "Optional own words for the end-of-case list: member and clear replace a row's opening (\"In the <guilty>.\" / \"Not in the <guilty>.\"), nobody the \"Nobody in the <guilty> was stopped.\" line, gotAway, outsider and errand the Stop-every-cultist aim's three reasons. Unset or blank: today's text.",
+              "properties": {
+                "member": {"type": "string", "minLength": 1, "maxLength": 60},
+                "clear": {"type": "string", "minLength": 1, "maxLength": 60},
+                "nobody": {"type": "string", "minLength": 1, "maxLength": 60},
+                "gotAway": {"type": "string", "minLength": 1, "maxLength": 60},
+                "outsider": {"type": "string", "minLength": 1, "maxLength": 60},
+                "errand": {"type": "string", "minLength": 1, "maxLength": 60}
+              },
+              "additionalProperties": false
+            }
+          },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
         },
@@ -6898,6 +6924,9 @@
         "pose": { "oneOf": [ { "type": "boolean", "enum": [false] }, { "type": "string", "enum": ["drink", "use", "phone"] } ], "description": "NPC poses (systems/npc-poses.js, docs/achitechture/NPC_POSES.md): the one-frame pose a standing NPC shows while using this object, overriding the default (drink for a caffeine or thirst use, after a short use at a machine; use at any other machine; none otherwise). false: no pose here. Shown only when the NPC's atlas has the pose frames (pipeline --pose-from); seated NPCs keep the sit frame." },
         "machine": { "type": "boolean", "description": "NPC poses: whether this object is a machine worked by hand (use pose; a drinks machine shows use, then drink). Default: true when the object's type, officeType or texture names a coffee machine, kettle, cooler, boiler, copier, printer, microwave, vending machine, keypad or socket." },
         "seat": { "oneOf": [ { "type": "boolean", "enum": [false] }, { "type": "string", "enum": ["fetch", "stay", "stand"] } ], "description": "Seating while an NPC uses this object (systems/seating.js): 'fetch' (default) sits on a free chair at the spot or rolls a free swivel chair over from the same room; 'stay' sits only if a chair is already there; false or 'stand' always stands. NPCs whose atlas has no seated frames always stand." },
+        "shared": { "type": "boolean", "description": "NPC needs system (NPC_NEEDS_SYSTEM 5.14), on a desk PC: anyone whose need it satisfies may sign in and use it, one at a time unless capacity says more. Without it a desk is its own needsHome NPC's alone for work and social_media. Not with owner." },
+        "busyBlocksFitting": { "type": ["boolean", "object"], "description": "NPC needs system (NPC_NEEDS_SYSTEM 5.14): while an NPC is using the object, the player's requiresItem interaction (fitting a keylogger) is refused; nothing is consumed or recorded. A sitter with nothing running gets up after a while unless the story holds them, and after a refusal nobody new starts until it has been free for 10 s (60 s at most).", "properties": { "hint": { "type": "string", "minLength": 1, "description": "Shown on refusal (default: Someone's using it. Wait until they've gone.)" }, "of": { "type": "string", "minLength": 1, "description": "Id of the object to watch, when this one is only the fitting place beside it (a keyboard behind a PC). Default: this object." }, "_comment": { "type": "string" } }, "additionalProperties": false },
+        "breakable": { "type": "object", "description": "NPC needs system, break and mend (NPC_NEEDS_SYSTEM 5.13): the player can spoil this object. Its state is the global <id>_spoiled, declared false in globalVariables.", "properties": { "spoil": { "type": "object", "description": "The player entry that spoils it", "properties": { "label": { "type": "string", "minLength": 1 }, "result": { "type": "string" }, "detail": { "type": "string" }, "needsItem": { "type": "string", "minLength": 1, "description": "Id or type of an item the player must carry; with usesItem true it must be an item id" }, "missingText": { "type": "string" }, "usesItem": { "type": "boolean", "description": "true: the needsItem (an item id, not a type) is taken out of the bag" }, "_comment": { "type": "string" } }, "additionalProperties": false }, "triedLine": { "type": "string", "description": "Said by an NPC that finds it spoiled, and shown to a player who uses it" }, "useLabel": { "type": "string", "description": "Menu label of the object's own action beside spoil or mend" }, "mend": { "type": "object", "description": "Who mends it and how", "properties": { "by": { "oneOf": [ { "type": "string", "minLength": 1 }, { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 } ], "description": "An NPC id, a list of ids (may include player), player, or never (alone; also the default)" }, "seconds": { "type": "number", "minimum": 1, "maximum": 60, "description": "The mender's time at the object (default 20)" }, "afterSeconds": { "type": "number", "minimum": 0, "maximum": 3600, "description": "Delay before the mender is sent (default 30)" }, "label": { "type": "string", "minLength": 1 }, "result": { "type": "string" }, "detail": { "type": "string" }, "needsItem": { "type": "string", "minLength": 1, "description": "Id or type of an item the player must carry; with usesItem true it must be an item id" }, "missingText": { "type": "string" }, "usesItem": { "type": "boolean", "description": "true: the needsItem (an item id, not a type) is taken out of the bag" }, "_comment": { "type": "string" } }, "additionalProperties": false }, "_comment": { "type": "string" } }, "required": ["spoil"], "additionalProperties": false },
         "_comment": { "type": "string" }
       },
       "additionalProperties": false,
@@ -7622,6 +7651,9 @@
                     "leash": {"type": "boolean", "description": "true limits the chase to chaseRange from the NPC's post (npc-chase-leash.js)."},
                     "chaseRange": {"type": "number", "description": "With leash: how far from its post, in pixels, the NPC chases."},
                     "chaseAcrossRooms": {"type": "boolean", "description": "With leash: the NPC still follows the player out of its room."},
+                    "roomTether": {"type": "string", "enum": ["stay", "follow"], "description": "Opt-in. \"stay\": the NPC never leaves its home room (even without leash); while the player is outside that room their punches on it do nothing (blocked feedback) and their out-of-combat regen is held while the fight is live (it chased in the last 20 s, or a follower is chasing). Once it has fought, it takes the fight up again from chaseRange when they step back in. Its room is the one it turned hostile in. \"follow\": once it has chased, it follows the player through doors whatever its leash, chaseRange or aggroDistance, until the player is knocked out, its followsBoss is knocked out or its own fight ends (calmAfterLeashMs does not end it); with no path it waits by the door towards the player. Absent: today's behaviour (npc-chase-leash.js)."},
+                    "followsBoss": {"type": "string", "minLength": 1, "description": "With roomTether \"follow\": the id of the NPC this one fights beside. When that NPC is knocked out this one turns calm and goes back to its post. It also counts as that boss's follower for the held regen."},
+                    "fightTip": {"type": "string", "minLength": 1, "maxLength": 160, "description": "A short tip on how to win this fight, shown on screen once per game when the NPC's chase first starts. With \"Hints when stuck\" on (Easy and Normal by default) it shows on the first meeting; with it off (Tough by default) only after the player has lost to this fight (remembered per tab across the Respawn reload; Restart forgets). Scenario text, not voiced."},
                     "bystander": {"type": "boolean", "description": "true keeps the NPC an untrained bystander (no poise, guard or fight difficulty scaling, never picked by a punch while calm), as if it had no hostile block. For an NPC that only needs a chase leash: { \"leash\": true, \"bystander\": true }."},
                     "calmAfterLeashMs": {"type": "number", "exclusiveMinimum": 0, "description": "Opt-in, needs leash: true. Once the player has stayed outside the leash (out of the room, or past chaseRange) this many ms, the hostile NPC turns calm, walks back to its post and emits npc_calmed:<id> (a mapping can bark on it). Off when absent. Leave it off story and boss NPCs (npc-chase-leash.js stepLeashCalm)."},
                     "fightStyle": {"type": "string", "description": "How it fights (fight-styles.js): brawler (default), guarded, slugger or cower."},
@@ -7693,7 +7725,9 @@
                         "maxWaves": {"type": "integer", "minimum": 0, "maximum": 50, "description": "0 (default): no limit; 1: one wave only."},
                         "blockedBy": {"type": "string", "description": "A global variable: while true it blocks one ring that would hit, then is set false."},
                         "hitMessage": {"type": "string", "description": "Optional short toast shown once, the first time this NPC's wave hurts the player (e.g. \"Get out of the ring!\"). The landing flash is red on a hit."},
-                        "tellSprite": {"type": "string", "description": "Reserved for the tell art; the stand-in is a ring and a tint."}
+                        "tellSprite": {"type": "string", "description": "Reserved for the tell art; the stand-in is a ring and a tint."},
+                        "tell": {"type": "string", "enum": ["ring", "stomp"], "description": "How the NPC itself telegraphs the wave. \"ring\" (default): a violet tint. \"stomp\": it rears and stamps down in time with the ring, using its atlas animation stomp_<direction> stretched to windUpMs if it has one, else a short rise and drop made in code with a small shake on landing (no shake under reduced motion). The ring, damage and timings are the same either way."},
+                        "cracks": {"type": "string", "pattern": "^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*\\.png$", "description": "Stomp only, optional: a floor image (path under assets/, e.g. \"vfx/stomp_cracks.png\") shown at the ring's centre on each landing, then faded. A missing file is skipped."}
                       },
                       "additionalProperties": false
                     }
@@ -8095,6 +8129,7 @@
             ]
           }
         },
+        "needsMinHomeS": { "type": "number", "minimum": 0, "maximum": 300, "description": "NPC needs system: after a job, no new need is picked until this NPC has reached home and stood there this many seconds of the needs clock (default 0: off). An urgent need waits too. It never holds for good: once they have given up getting home, the same time runs from there and an urgent need passes at once. Player lures (dropped food), sent visits, mends, a borrowed PC, a mapping that sets a need urgent, and suspend and resume are not held; nor are interests and print errands." },
         "needsHome": {
           "description": "NPC needs system: where the NPC idles and returns. An object id (it stands at that object's approach cell) or a { room, x, y, facing? } tile (facing: which way a coordinate home faces, one of the 8 compass names). Default: spawn point.",
           "oneOf": [

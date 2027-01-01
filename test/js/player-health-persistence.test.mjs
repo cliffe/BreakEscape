@@ -27,11 +27,13 @@ const toMjs = s => s.replace(/'\.\/(api-client|config)\.js'/g, "'./$1.mjs'");
 copy('config.js', 'config.mjs');
 copy('api-client.js', 'api-client.mjs', toMjs);
 copy('state-sync.js', 'state-sync.mjs', toMjs);
+copy('systems/npc-chase-leash.js', 'npc-chase-leash.mjs');
 
 globalThis.window = { breakEscapeConfig: { gameId: 1, apiBasePath: '/games/1', csrfToken: 't' } };
 globalThis.document = { querySelector: () => null };
 const quiet = fn => { const l = console.log; console.log = () => {}; try { return fn(); } finally { console.log = l; } };
 const { initPlayerHealth, markRespawn, takeRespawnMark } = await import(pathToFileURL(join(dir, 'player-health.mjs')).href);
+const { takeRespawnGrace } = await import(pathToFileURL(join(dir, 'npc-chase-leash.mjs')).href);
 const { StateSync } = await import(pathToFileURL(join(dir, 'state-sync.mjs')).href);
 
 test('export gives the current HP; a hit lowers it', () => {
@@ -118,11 +120,13 @@ test('a respawn mark makes the next restore full health, once, for that game onl
         const h = quiet(() => initPlayerHealth());
         assert.equal(quiet(() => h.restore({ hp: 65, maxHP: 100 })), false, 'the stale mid-fight save is ignored');
         assert.equal(h.getHP(), 100);
+        assert.equal(takeRespawnGrace(store, 1), true, 'the NPC grace mark is left for the NPC manager');
         assert.equal(store.size(), 0, 'the mark is used up');
         assert.equal(quiet(() => h.restore({ hp: 65, maxHP: 100 })), true, 'a later plain reload restores as before');
         assert.equal(h.getHP(), 65);
         markRespawn(store, 2); // another game's respawn
         assert.equal(takeRespawnMark(store, 1), false);
+        assert.equal(takeRespawnGrace(store, 1), false);
         assert.equal(store.size(), 0, 'a mark for another game is cleared, not kept');
     } finally {
         delete globalThis.sessionStorage;
@@ -137,6 +141,7 @@ test('a respawn mark is used up by a load with no saved HP, so a later reload ge
         markRespawn(store, 1);
         const h = quiet(() => initPlayerHealth());
         assert.equal(quiet(() => h.restore(undefined)), false, 'no saved HP: full health');
+        takeRespawnGrace(store, 1);
         assert.equal(store.size(), 0, 'the mark is gone');
         assert.equal(quiet(() => h.restore({ hp: 40, maxHP: 100 })), true, 'the next plain reload restores its 40 HP');
         assert.equal(h.getHP(), 40);

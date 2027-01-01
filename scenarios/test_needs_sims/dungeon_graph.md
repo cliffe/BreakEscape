@@ -13,10 +13,10 @@ A demo of the NPC needs system. Nothing to solve. Five staff get thirsty, hungry
 | Story aims | 3 |
 | Total tasks | 47 (0 optional) |
 | VM flag challenges | 0 |
-| Physical locks | 0 |
+| Physical locks | 1 |
 | AND-gate convergences | 0 |
 | Rooms | 6 |
-| Puzzle graph nodes / edges | 6 / 5 |
+| Puzzle graph nodes / edges | 7 / 6 |
 | Story graph nodes / edges | 3 / 0 |
 
 ## Critical Path
@@ -71,6 +71,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> office
 
+  lock_staff_shared_pc["Shared Staff PC<br/>Password lock"]
   office("Office")
   kitchen("Kitchen")
   lounge("Lounge")
@@ -78,12 +79,14 @@ flowchart TD
   manager_office("Manager's Office")
   staff_room("Staff Room")
 
+  staff_room --> lock_staff_shared_pc
   office --> kitchen
   office --> lounge
   office --> it_room
   it_room --> manager_office
   it_room --> staff_room
 
+  class lock_staff_shared_pc lock
   class office,kitchen,lounge,it_room,manager_office,staff_room room
   class node_start start
 ```
@@ -143,6 +146,7 @@ flowchart TD
   node_start(("▶"))
   node_start --> office
 
+  lock_staff_shared_pc["Shared Staff PC<br/>Password lock"]
   office("Office")
   kitchen("Kitchen")
   lounge("Lounge")
@@ -153,12 +157,14 @@ flowchart TD
   aim_watch_it{{"Watch the IT room"}}
   aim_watch_the_staff_room{{"Watch the staff room"}}
 
+  staff_room --> lock_staff_shared_pc
   office --> kitchen
   office --> lounge
   office --> it_room
   it_room --> manager_office
   it_room --> staff_room
 
+  class lock_staff_shared_pc lock
   class office,kitchen,lounge,it_room,manager_office,staff_room room
   class aim_watch_the_office,aim_watch_it,aim_watch_the_staff_room aim
   class node_start start
@@ -247,53 +253,59 @@ flowchart TD
   rc_grace_laptop_8{"Grace's Laptop"}
   rc_office_coffee_9{"Office Coffee Station"}
   rc_office_coffee_socket_10{"Wall socket"}
-  rc_office_mugs_11{"Abandoned Mugs"}
-  rc_activity_board_12{"Activity Board"}
-  rc_office_copier_13{"Photocopier"}
-  rc_office_copier_socket_14{"Wall socket"}
-  rc_copier_out_a_15{"Printout"}
-  rc_copier_out_b_16{"Printout"}
-  rc_copier_out_c_17{"Printout"}
-  rc_copier_out_d_18{"Printout"}
-  rc_copier_out_e_19{"Printout"}
-  rc_print_queue_note_20{"Print Queue"}
-  rc_deadline_memo_21{"Deadline Memo"}
-  rc_coffee_notice_22{"Coffee Notice"}
-  rc_npc_amara_okoye_23("Amara Okoye")
-  rc_npc_tom_fletcher_24("Tom Fletcher")
-  rc_npc_grace_lindqvist_25("Grace Lindqvist")
-  rc_npc_sanjay_mehta_26("Sanjay Mehta")
-  rc_npc_marek_nowak_27("Marek Nowak")
-  rc_fridge_28{"Fridge"}
-  rc_microwave_29{"Microwave"}
-  rc_kitchen_coffee_30{"Kitchen Coffee Station"}
-  rc_water_cooler_31{"Water Cooler"}
-  rc_kitchen_rota_32{"Kitchen Rota"}
-  rc_washing_up_tray_33{"Washing-up Tray"}
-  rc_kitchen_copier_34{"Kitchen Copier"}
-  rc_kitchen_copier_socket_35{"Wall socket"}
-  rc_kitchen_out_a_36{"Printout"}
-  rc_kitchen_out_b_37{"Printout"}
-  rc_rosa_laptop_38{"Rosa's Laptop"}
-  rc_lounge_sofa_39{"Lounge Sofa"}
-  rc_lounge_kettle_40{"Rosa's Kettle"}
-  rc_npc_rosa_delgado_41("Rosa Delgado")
-  rc_neil_mug_42{"Neil's Mug"}
-  rc_it_copier_43{"IT Copier"}
-  rc_it_out_a_44{"Printout"}
-  rc_it_out_b_45{"Printout"}
-  rc_it_out_c_46{"Printout"}
-  rc_it_out_d_47{"Printout"}
-  rc_it_out_e_48{"Printout"}
-  rc_it_out_f_49{"Printout"}
-  rc_npc_neil_robson_50("Neil Robson")
-  rc_staff_boiler_51{"Boiler"}
-  rc_staff_cooler_52{"Water Cooler"}
-  rc_staff_microwave_53{"Microwave"}
-  rc_staff_lockers_54{"Staff Lockers"}
-  rc_job_board_55{"Job Board"}
-  rc_npc_keith_dando_56("Keith Dando")
-  rc_npc_jodie_kerr_57("Jodie Kerr")
+  rc_empty_box_11{"Empty Box"}
+  rc_office_mugs_12{"Abandoned Mugs"}
+  rc_activity_board_13{"Activity Board"}
+  rc_office_copier_14{"Photocopier"}
+  rc_office_copier_socket_15{"Wall socket"}
+  rc_copier_out_a_16{"Printout"}
+  rc_copier_out_b_17{"Printout"}
+  rc_copier_out_c_18{"Printout"}
+  rc_copier_out_d_19{"Printout"}
+  rc_copier_out_e_20{"Printout"}
+  rc_print_queue_note_21{"Print Queue"}
+  rc_deadline_memo_22{"Deadline Memo"}
+  rc_coffee_notice_23{"Coffee Notice"}
+  rc_npc_amara_okoye_24("Amara Okoye")
+  rc_npc_tom_fletcher_25("Tom Fletcher")
+  rc_npc_grace_lindqvist_26("Grace Lindqvist")
+  rc_npc_sanjay_mehta_27("Sanjay Mehta")
+  rc_npc_marek_nowak_28("Marek Nowak")
+  rc_fridge_29{"Fridge"}
+  rc_microwave_30{"Microwave"}
+  rc_spare_fuse_31{"Spare Fuse"}
+  rc_kitchen_coffee_32{"Kitchen Coffee Station"}
+  rc_water_cooler_33{"Water Cooler"}
+  rc_kitchen_rota_34{"Kitchen Rota"}
+  rc_tea_counter_35{"Tea Counter"}
+  rc_washing_up_tray_36{"Washing-up Tray"}
+  rc_kitchen_copier_37{"Kitchen Copier"}
+  rc_kitchen_copier_socket_38{"Wall socket"}
+  rc_kitchen_out_a_39{"Printout"}
+  rc_kitchen_out_b_40{"Printout"}
+  rc_rosa_laptop_41{"Rosa's Laptop"}
+  rc_lounge_sofa_42{"Lounge Sofa"}
+  rc_lounge_kettle_43{"Rosa's Kettle"}
+  rc_spare_beanbag_44{"Beanbag"}
+  rc_npc_rosa_delgado_45("Rosa Delgado")
+  rc_neil_mug_46{"Neil's Mug"}
+  rc_it_copier_47{"IT Copier"}
+  rc_it_out_a_48{"Printout"}
+  rc_it_out_b_49{"Printout"}
+  rc_it_out_c_50{"Printout"}
+  rc_it_out_d_51{"Printout"}
+  rc_it_out_e_52{"Printout"}
+  rc_it_out_f_53{"Printout"}
+  rc_npc_neil_robson_54("Neil Robson")
+  rc_staff_boiler_55{"Boiler"}
+  rc_staff_cooler_56{"Water Cooler"}
+  rc_staff_microwave_57{"Microwave"}
+  rc_staff_lockers_58{"Staff Lockers"}
+  rc_job_board_59{"Job Board"}
+  rc_staff_shared_pc_60{"Shared Staff PC"}
+  rc_staff_shared_keyboard_61{"Shared PC keyboard"}
+  rc_npc_keith_dando_62("Keith Dando")
+  rc_npc_jodie_kerr_63("Jodie Kerr")
 
   office --> kitchen
   office --> lounge
@@ -310,56 +322,62 @@ flowchart TD
   office --> rc_grace_laptop_8
   office --> rc_office_coffee_9
   office --> rc_office_coffee_socket_10
-  office --> rc_office_mugs_11
-  office --> rc_activity_board_12
-  office --> rc_office_copier_13
-  office --> rc_office_copier_socket_14
-  office --> rc_copier_out_a_15
-  office --> rc_copier_out_b_16
-  office --> rc_copier_out_c_17
-  office --> rc_copier_out_d_18
-  office --> rc_copier_out_e_19
-  office --> rc_print_queue_note_20
-  office --> rc_deadline_memo_21
-  office --> rc_coffee_notice_22
-  office --> rc_npc_amara_okoye_23
-  office --> rc_npc_tom_fletcher_24
-  office --> rc_npc_grace_lindqvist_25
-  office --> rc_npc_sanjay_mehta_26
-  office --> rc_npc_marek_nowak_27
-  kitchen --> rc_fridge_28
-  kitchen --> rc_microwave_29
-  kitchen --> rc_kitchen_coffee_30
-  kitchen --> rc_water_cooler_31
-  kitchen --> rc_kitchen_rota_32
-  kitchen --> rc_washing_up_tray_33
-  kitchen --> rc_kitchen_copier_34
-  kitchen --> rc_kitchen_copier_socket_35
-  kitchen --> rc_kitchen_out_a_36
-  kitchen --> rc_kitchen_out_b_37
-  lounge --> rc_rosa_laptop_38
-  lounge --> rc_lounge_sofa_39
-  lounge --> rc_lounge_kettle_40
-  lounge --> rc_npc_rosa_delgado_41
-  it_room --> rc_neil_mug_42
-  it_room --> rc_it_copier_43
-  it_room --> rc_it_out_a_44
-  it_room --> rc_it_out_b_45
-  it_room --> rc_it_out_c_46
-  it_room --> rc_it_out_d_47
-  it_room --> rc_it_out_e_48
-  it_room --> rc_it_out_f_49
-  it_room --> rc_npc_neil_robson_50
-  staff_room --> rc_staff_boiler_51
-  staff_room --> rc_staff_cooler_52
-  staff_room --> rc_staff_microwave_53
-  staff_room --> rc_staff_lockers_54
-  staff_room --> rc_job_board_55
-  staff_room --> rc_npc_keith_dando_56
-  staff_room --> rc_npc_jodie_kerr_57
+  office --> rc_empty_box_11
+  office --> rc_office_mugs_12
+  office --> rc_activity_board_13
+  office --> rc_office_copier_14
+  office --> rc_office_copier_socket_15
+  office --> rc_copier_out_a_16
+  office --> rc_copier_out_b_17
+  office --> rc_copier_out_c_18
+  office --> rc_copier_out_d_19
+  office --> rc_copier_out_e_20
+  office --> rc_print_queue_note_21
+  office --> rc_deadline_memo_22
+  office --> rc_coffee_notice_23
+  office --> rc_npc_amara_okoye_24
+  office --> rc_npc_tom_fletcher_25
+  office --> rc_npc_grace_lindqvist_26
+  office --> rc_npc_sanjay_mehta_27
+  office --> rc_npc_marek_nowak_28
+  kitchen --> rc_fridge_29
+  kitchen --> rc_microwave_30
+  kitchen --> rc_spare_fuse_31
+  kitchen --> rc_kitchen_coffee_32
+  kitchen --> rc_water_cooler_33
+  kitchen --> rc_kitchen_rota_34
+  kitchen --> rc_tea_counter_35
+  kitchen --> rc_washing_up_tray_36
+  kitchen --> rc_kitchen_copier_37
+  kitchen --> rc_kitchen_copier_socket_38
+  kitchen --> rc_kitchen_out_a_39
+  kitchen --> rc_kitchen_out_b_40
+  lounge --> rc_rosa_laptop_41
+  lounge --> rc_lounge_sofa_42
+  lounge --> rc_lounge_kettle_43
+  lounge --> rc_spare_beanbag_44
+  lounge --> rc_npc_rosa_delgado_45
+  it_room --> rc_neil_mug_46
+  it_room --> rc_it_copier_47
+  it_room --> rc_it_out_a_48
+  it_room --> rc_it_out_b_49
+  it_room --> rc_it_out_c_50
+  it_room --> rc_it_out_d_51
+  it_room --> rc_it_out_e_52
+  it_room --> rc_it_out_f_53
+  it_room --> rc_npc_neil_robson_54
+  staff_room --> rc_staff_boiler_55
+  staff_room --> rc_staff_cooler_56
+  staff_room --> rc_staff_microwave_57
+  staff_room --> rc_staff_lockers_58
+  staff_room --> rc_job_board_59
+  staff_room --> rc_staff_shared_pc_60
+  staff_room --> rc_staff_shared_keyboard_61
+  staff_room --> rc_npc_keith_dando_62
+  staff_room --> rc_npc_jodie_kerr_63
 
   class office,kitchen,lounge,it_room,manager_office,staff_room room
-  class rc_amara_pc_1,rc_tom_pc_2,rc_tom_badge_3,rc_tom_phone_4,rc_spare_phone_5,rc_marek_tool_roll_6,rc_sanjay_pc_7,rc_grace_laptop_8,rc_office_coffee_9,rc_office_coffee_socket_10,rc_office_mugs_11,rc_activity_board_12,rc_office_copier_13,rc_office_copier_socket_14,rc_copier_out_a_15,rc_copier_out_b_16,rc_copier_out_c_17,rc_copier_out_d_18,rc_copier_out_e_19,rc_print_queue_note_20,rc_deadline_memo_21,rc_coffee_notice_22,rc_fridge_28,rc_microwave_29,rc_kitchen_coffee_30,rc_water_cooler_31,rc_kitchen_rota_32,rc_washing_up_tray_33,rc_kitchen_copier_34,rc_kitchen_copier_socket_35,rc_kitchen_out_a_36,rc_kitchen_out_b_37,rc_rosa_laptop_38,rc_lounge_sofa_39,rc_lounge_kettle_40,rc_neil_mug_42,rc_it_copier_43,rc_it_out_a_44,rc_it_out_b_45,rc_it_out_c_46,rc_it_out_d_47,rc_it_out_e_48,rc_it_out_f_49,rc_staff_boiler_51,rc_staff_cooler_52,rc_staff_microwave_53,rc_staff_lockers_54,rc_job_board_55 item
-  class rc_npc_amara_okoye_23,rc_npc_tom_fletcher_24,rc_npc_grace_lindqvist_25,rc_npc_sanjay_mehta_26,rc_npc_marek_nowak_27,rc_npc_rosa_delgado_41,rc_npc_neil_robson_50,rc_npc_keith_dando_56,rc_npc_jodie_kerr_57 npc
+  class rc_amara_pc_1,rc_tom_pc_2,rc_tom_badge_3,rc_tom_phone_4,rc_spare_phone_5,rc_marek_tool_roll_6,rc_sanjay_pc_7,rc_grace_laptop_8,rc_office_coffee_9,rc_office_coffee_socket_10,rc_empty_box_11,rc_office_mugs_12,rc_activity_board_13,rc_office_copier_14,rc_office_copier_socket_15,rc_copier_out_a_16,rc_copier_out_b_17,rc_copier_out_c_18,rc_copier_out_d_19,rc_copier_out_e_20,rc_print_queue_note_21,rc_deadline_memo_22,rc_coffee_notice_23,rc_fridge_29,rc_microwave_30,rc_spare_fuse_31,rc_kitchen_coffee_32,rc_water_cooler_33,rc_kitchen_rota_34,rc_tea_counter_35,rc_washing_up_tray_36,rc_kitchen_copier_37,rc_kitchen_copier_socket_38,rc_kitchen_out_a_39,rc_kitchen_out_b_40,rc_rosa_laptop_41,rc_lounge_sofa_42,rc_lounge_kettle_43,rc_spare_beanbag_44,rc_neil_mug_46,rc_it_copier_47,rc_it_out_a_48,rc_it_out_b_49,rc_it_out_c_50,rc_it_out_d_51,rc_it_out_e_52,rc_it_out_f_53,rc_staff_boiler_55,rc_staff_cooler_56,rc_staff_microwave_57,rc_staff_lockers_58,rc_job_board_59,rc_staff_shared_pc_60,rc_staff_shared_keyboard_61 item
+  class rc_npc_amara_okoye_24,rc_npc_tom_fletcher_25,rc_npc_grace_lindqvist_26,rc_npc_sanjay_mehta_27,rc_npc_marek_nowak_28,rc_npc_rosa_delgado_45,rc_npc_neil_robson_54,rc_npc_keith_dando_62,rc_npc_jodie_kerr_63 npc
   class node_start start
 ```

@@ -443,6 +443,21 @@ export class PlayerCombat {
   }
 
   /** A punch finished (or was cut short): note it, then throw any queued press. */
+  /**
+   * Drop the punch in progress without landing it (the avatar is changing: removing the
+   * animation emits no 'animationcomplete'). The next punch is free to start.
+   */
+  cancelPunch() {
+    if (!this.isPunching) return false;
+    this.punchAnimToken = (this.punchAnimToken || 0) + 1;
+    if (this.punchAnimListener) window.player?.off?.('animationcomplete', this.punchAnimListener);
+    this.punchAnimListener = null;
+    this.punchAnimTimeout?.remove?.();
+    this.punchAnimTimeout = null;
+    this.finishPunch();
+    return true;
+  }
+
   finishPunch() {
     this.isPunching = false;
     this.throwRecord = null;
@@ -787,6 +802,7 @@ export class PlayerCombat {
     this.practicePunch = practisingAttack() || (!!this.throwRecord && this.practicePress === true);
     this.isPunching = true;
     this.lastPunchTime = Date.now();
+    window.notePlayerPunched?.();   // the "Tap Punch" hint goes (ui/combat-hint-callout.js)
 
     // Play punch animation and wait for completion
     this.playPunchAnimation();
@@ -954,6 +970,7 @@ export class PlayerCombat {
     let hitCount = 0;
     const hits = [];
     const shrugs = []; // koImmune NPCs the punch reached: no damage, but they get npc_shrugged_off
+    const tethered = []; // "stay"-tethered NPCs hit from outside their room: no damage, the blocked feedback shows
     const practice = this.practicePunch === true || practisingAttack();
     
     if (window.rooms) {
@@ -1007,6 +1024,12 @@ export class PlayerCombat {
 
           if (kimmune) {
             shrugs.push(npcId);
+            return;
+          }
+
+          // hostile.roomTether "stay": from outside its room the punch does nothing (no free hits from the doorway)
+          if (window.npcBehaviorManager?.isTetheredAway?.(npcId)) {
+            tethered.push(npcSprite);
             return;
           }
 
@@ -1068,6 +1091,8 @@ export class PlayerCombat {
         window.eventDispatcher.emit(`npc_shrugged_off:${npcId}`, { npcId });
       }
     }
+
+    for (const sprite of new Set(tethered)) this.showBlockedHit(sprite, 0);
 
     const infos = this.classifyHits(hits);
     for (const h of hits) {
@@ -1532,6 +1557,8 @@ export class PlayerCombat {
    */
   playHitAnimation(sprite, npcId) {
     if (!sprite || !sprite.scene || !npcId) return false;
+    // A hit during an area attack's stomp wind-up leaves the stomp frames playing (npc-area-attack.js)
+    if (sprite.anims?.isPlaying && sprite.anims.currentAnim?.key?.startsWith(`npc-${npcId}-stomp-`)) return false;
 
     // Get NPC's current direction from behavior or animation
     let direction = 'down';

@@ -535,7 +535,7 @@ function playEntry(entry, data, opts = {}) {
                 _endingOwnsMusic = true;
                 closeRinger();
                 openCredits(offlineEndingOptions);
-                queueConcludeRetry(window.breakEscapeConfig?.gameId);
+                window.__concludeRetry = queueConcludeRetry(window.breakEscapeConfig?.gameId);
                 return;
             }
             if (result.concluded) {

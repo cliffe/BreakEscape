@@ -1,0 +1,9 @@
+{
+  "display_name": "Test: Show item",
+  "description": "Engine trial: an ink #show_item:<item> tag shows that item's icon over the conversation for a moment, clear of the text and choices.",
+  "difficulty_level": 1,
+  "collection": "test_scenarios",
+  "estimated_duration_minutes": 2,
+  "test_type": "show_item",
+  "test_objective": "Each of the Clerk's first two answers shows an icon (the casebook, then a key) at the top of the chat for about two seconds, then it fades"
+}

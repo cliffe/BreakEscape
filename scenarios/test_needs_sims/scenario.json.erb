@@ -45,6 +45,8 @@
     "heard_call_supplier": false,
     "heard_call_take_message": false,
     "office_coffee_off": false,
+    "office_coffee_spoiled": false,
+    "microwave_spoiled": false,
     "outcast_pending": false,
     "office_copier_off": false,
     "kitchen_copier_off": false,
@@ -66,12 +68,22 @@
     "job_cleared": false,
     "heard_exchange_waiting": false,
     "heard_exchange_job_called": false,
-    "heard_exchange_job_cleared": false
+    "heard_exchange_job_cleared": false,
+    "shared_logger_planted": false
   },
 
   "roomToneTypes": { "room_hospital_staff": "kitchen" },
 
+  "social": { "captures": { "revealSecret": true } },
+
   "startItemsInInventory": [
+    {
+      "type": "entropy_drive_case1",
+      "id": "kit_logger",
+      "name": "Hardware Keylogger",
+      "takeable": true,
+      "observations": "A small inline keylogger. It clips between a keyboard and its PC."
+    },
     {
       "type": "m09_box_taped1",
       "id": "parcel",
@@ -308,7 +320,13 @@
           "takeable": false,
           "observations": "The office coffee station. One person at a time; anyone else waits in line.",
           "_comment": "The coffee preset stands the NPC below the machine (useFrom 0,1) and queues two a row below; this one's own useFrom and queue win. Slice 10: the queue runs left along the bottom row (the row below is the wall; up and left put the line on the way back to the desks, where people walking home ran into it), and the coffee pool gives the user and the first in line something to say. Slice 18a: offWhen office_coffee_off (set by the wall socket): while it holds the machine is no source; anyone walking to it or queued for it turns back with a grumble_off line and goes to the kitchen (or parks while the kitchen is shut); anyone pouring finishes.",
-          "affordance": { "useFrom": { "dx": -1, "dy": 0 }, "queue": { "cells": [{ "dx": -1, "dy": 0 }, { "dx": -2, "dy": 0 }] }, "chatter": "coffee" },
+          "affordance": { "useFrom": { "dx": -1, "dy": 0 }, "queue": { "cells": [{ "dx": -1, "dy": 0 }, { "dx": -2, "dy": 0 }] }, "chatter": "coffee",
+            "breakable": {
+              "spoil": { "label": "Tip salt in the coffee", "result": "You tip salt into the coffee jar." },
+              "triedLine": "Ugh, this coffee is salty.",
+              "useLabel": "Look at it",
+              "mend": { "by": "sanjay", "seconds": 12, "afterSeconds": 20, "result": "There. Fresh pot." }
+            } },
           "offWhen": "office_coffee_off"
         },
         {
@@ -343,6 +361,14 @@
               ]
             }
           ]
+        },
+        {
+          "type": "m09_box_taped1",
+          "id": "empty_box",
+          "name": "Empty Box",
+          "position": { "x": 2, "y": 7 },
+          "takeable": false,
+          "needsTag": "recycling"
         },
         {
           "type": "dirty_mugs1",
@@ -690,7 +716,11 @@
             "rest": { "decayPerMin": 12, "urgentAt": 40, "initial": 64 },
             "thirst": { "decayPerMin": 15, "urgentAt": 40, "initial": 79 }
           },
-          "interests": { "dirty_mugs": { "weight": 3, "noticeRooms": ["office", "kitchen"] } }
+          "interests": { "dirty_mugs": { "weight": 3, "noticeRooms": ["office", "kitchen"] }, "recycling": { "weight": 1, "noticeRooms": ["office"] } },
+          "eventMappings": [
+            { "eventPattern": "npc_picked_up:empty_box", "onceOnly": true, "cooldown": 0, "delayMs": 1500, "needs": "suspend", "_comment": "She sets the box down part-way, so a textless carried item can be seen lying where someone left it." },
+            { "eventPattern": "npc_picked_up:empty_box", "onceOnly": true, "cooldown": 0, "delayMs": 60000, "needs": "resume" }
+          ]
         },
         {
           "id": "sanjay",
@@ -783,7 +813,23 @@
           "name": "Microwave",
           "position": { "x": 5, "y": 3 },
           "takeable": false,
-          "observations": "A microwave on the kitchen table."
+          "observations": "A microwave on the kitchen table.",
+          "affordance": {
+            "breakable": {
+              "spoil": { "label": "Pull out the fuse", "result": "You pull the fuse out of the plug." },
+              "triedLine": "The microwave's dead.",
+              "useLabel": "Look at it",
+              "mend": { "by": ["player", "sanjay"], "afterSeconds": 600, "label": "Fit a new fuse", "result": "The microwave hums again.", "needsItem": "spare_fuse", "usesItem": true, "missingText": "You need a spare fuse." }
+            }
+          }
+        },
+        {
+          "type": "aes_toolbox1",
+          "id": "spare_fuse",
+          "name": "Spare Fuse",
+          "position": { "x": 6, "y": 3 },
+          "takeable": true,
+          "observations": "A small box with one spare fuse in it."
         },
         {
           "type": "coffee_station1",
@@ -820,12 +866,20 @@
         },
         {
           "type": "mugs_tray1",
+          "id": "tea_counter",
+          "name": "Tea Counter",
+          "position": { "x": 6, "y": 3 },
+          "takeable": false,
+          "officeType": "kettle"
+        },
+        {
+          "type": "mugs_tray1",
           "id": "washing_up_tray",
           "name": "Washing-up Tray",
           "position": { "x": 3, "y": 3 },
           "takeable": false,
           "observations": "A tray for dirty mugs. Somebody will wash them. Eventually.",
-          "affordance": { "accepts": ["dirty_mugs"], "useSeconds": 5 }
+          "affordance": { "accepts": ["dirty_mugs", "recycling"], "useSeconds": 5 }
         },
         {
           "type": "photocopier1",
@@ -936,6 +990,14 @@
           "observations": "Rosa's own kettle, by the lounge door. Nearer to most desks than the kitchen, but nobody else touches it.",
           "_comment": "queue false: the coffee preset would queue two by the lounge door (the validator warns that a queuer could stand in the doorway); Rosa and Grace rarely want it at once.",
           "affordance": { "useFrom": { "dx": 1, "dy": 0 }, "queue": false }
+        },
+        {
+          "type": "beanbag1",
+          "id": "spare_beanbag",
+          "name": "Beanbag",
+          "position": { "x": 3, "y": 8 },
+          "takeable": false,
+          "affordance": { "satisfies": "rest", "restores": 50, "useSeconds": 10 }
         }
       ],
       "npcs": [
@@ -1184,6 +1246,44 @@
           "text": "JOB BOARD\n\nNight calls go on the radio. Log anything you fix.",
           "observations": "The staff-room job board.",
           "_comment": "SIMS-4: claims the first conditional notes (notes6) on the back wall by base type, as m02 claims its notes. Dressing only; no affordance, no preset."
+        },
+        {
+          "type": "pc",
+          "id": "staff_shared_pc",
+          "name": "Shared Staff PC",
+          "position": "as-type:workstation",
+          "takeable": false,
+          "locked": true,
+          "lockType": "password",
+          "requires": "harbour-lamp-42",
+          "workstation": true,
+          "observations": "The staff-room PC. Keith and Jodie each sign in with their own account.",
+          "affordance": { "shared": true, "satisfies": ["social_media"], "restores": 60, "useSeconds": 25, "queue": false, "useFrom": { "dx": 0.4, "dy": 1.75 } },
+          "_comment": "Shared PC (NPC_NEEDS_SYSTEM 5.14): no owner, so anyone who needs it may sit down, one at a time. It takes the map's workstation slot on hospital_desk2; useFrom is the north-facing chair south of that desk, so the user sits facing the screen."
+        },
+        {
+          "type": "keyboard1",
+          "id": "staff_shared_keyboard",
+          "name": "Shared PC keyboard",
+          "position": { "x": 2.94, "y": 4.69, "elevation": 12 },
+          "takeable": false,
+          "interactable": true,
+          "active": true,
+          "observations": "The keyboard lead runs down behind the desk. A keylogger would clip in here.",
+          "observationVariants": [
+            { "condition": "globalVars.shared_logger_planted", "value": "Your keylogger is clipped in behind the desk." }
+          ],
+          "requiresItem": "kit_logger",
+          "requiresItemHint": "You need the keylogger in hand.",
+          "requiresItemHintVariants": [
+            { "condition": "globalVars.shared_logger_planted", "value": "Your keylogger is clipped in behind this desk." }
+          ],
+          "consumesItem": true,
+          "affordance": { "busyBlocksFitting": { "of": "staff_shared_pc", "hint": "Someone's on the shared PC. Wait until they've gone." } },
+          "triggerOnInteract": [
+            { "type": "set_global", "key": "shared_logger_planted", "value": true },
+            { "type": "hint", "title": "Keylogger fitted", "message": "It will record each person's sign-in on the shared PC." }
+          ]
         }
       ],
       "npcs": [
@@ -1207,8 +1307,10 @@
           "needs": {
             "caffeine": { "decayPerMin": 5, "urgentAt": 35, "initial": 45, "jitterPct": 10 },
             "thirst": { "decayPerMin": 3, "urgentAt": 30, "initial": 95 },
-            "hunger": { "decayPerMin": 2, "urgentAt": 30, "initial": 46 }
+            "hunger": { "decayPerMin": 2, "urgentAt": 30, "initial": 46 },
+            "social_media": { "decayPerMin": 6, "urgentAt": 40, "initial": 60 }
           },
+          "phone": false,
           "chatter": {
             "staff_tea": ["Proper brew, this.", "Nothing like a night cuppa.", "Boiler's on form tonight.", "Two sugars for me.", "Quiet on the radio still.", "Dull shift, touch wood."],
             "staff_water": ["Cold one before the round.", "Keeps you sharp, water.", "Long night ahead yet.", "Anything on the cameras?", "Radio's gone quiet again.", "Stretch the legs, this."]
@@ -1219,7 +1321,10 @@
             { "eventPattern": "room_entered:staff_room", "condition": "data.firstVisit === true", "delayMs": 2000, "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "conversation_closed:neil", "cooldown": 120000, "needs": { "set": { "caffeine": 20 } } },
             { "eventPattern": "npc_chatted:staff_cooler", "condition": "data.overheard === true", "onceOnly": true, "cooldown": 0, "completeTask": "see_cooler_break" },
-            { "eventPattern": "npc_used:staff_microwave", "onceOnly": true, "cooldown": 0, "completeTask": "see_microwave" }
+            { "eventPattern": "npc_used:staff_microwave", "onceOnly": true, "cooldown": 0, "completeTask": "see_microwave" },
+            { "eventPattern": "npc_used:staff_shared_pc", "condition": "data.npcId === 'keith' && globalVars.shared_logger_planted", "onceOnly": true, "cooldown": 0,
+              "addCapture": { "targetId": "keith_shared_password", "kind": "credential", "address": "keith", "host": "STAFF-PC", "secret": "harbour-lamp-42", "proof": { "planted": "kit_logger", "on": "staff_shared_keyboard" } },
+              "actions": [ { "type": "hint", "title": "Keylogger: password caught", "message": "Keith has signed in on the shared PC. The password is in your capture log." } ] }
           ]
         },
         {
@@ -1240,8 +1345,10 @@
           "needs": {
             "thirst": { "decayPerMin": 5, "urgentAt": 35, "initial": 90, "jitterPct": 10 },
             "caffeine": { "decayPerMin": 3, "urgentAt": 30, "initial": 95 },
-            "upkeep": { "decayPerMin": 0.01, "urgentAt": 50, "initial": 100 }
+            "upkeep": { "decayPerMin": 0.01, "urgentAt": 50, "initial": 100 },
+            "social_media": { "decayPerMin": 4, "urgentAt": 40, "initial": 70 }
           },
+          "phone": false,
           "chatter": {
             "staff_tea": ["Go on, you pour.", "Boiler takes an age.", "Milk's nearly done again.", "Cheers, Keith.", "That's the stuff.", "Needed that, me."],
             "staff_water": ["Parched, so I am.", "Cooler's cold tonight.", "Right, back to it soon.", "Lights holding up, aye?", "Nae calls yet, good.", "One more then the round."]
@@ -1260,7 +1367,10 @@
             { "eventPattern": "npc_exchange_heard:exchange_job_called", "onceOnly": true, "cooldown": 0, "completeTask": "hear_job_called", "needs": { "set": { "upkeep": 0 } }, "_comment": "SIMS-4 R2 M2: the job-called exchange is heard from its first overheard line (Jodie's 'That light in here still flickering?'), so the task ticks and her upkeep need drops to 0 then, before she takes the job ('Once I've finished this, aye.'); she still plays the exchange out, and when her break ends she walks to the staff lockers for a tube. upkeep decays at 0.01 a minute, so it never falls due on its own. S4 R3 m5: one mapping, no condition (was two onceOnly mappings on this event, one gated on job_cleared !== true). job_cleared can only hold here if the heard marker was lost and the cleared flag kept; then the task is already ticked and one more locker trip does no harm, since the lockers mapping is onceOnly." },
             { "eventPattern": "room_entered:staff_room", "condition": "globalVars.heard_exchange_job_called === true && globalVars.job_cleared !== true", "cooldown": 60000, "needs": { "set": { "upkeep": 0 } }, "_comment": "SIMS-4 R2 M2, reload: need levels are not saved, so after a reload between the job-called exchange and the fix, walking back in sends her to the lockers again." },
             { "eventPattern": "npc_used:staff_lockers", "condition": "data.npcId === 'jodie'", "onceOnly": true, "cooldown": 0, "setGlobal": { "job_cleared": true }, "completeTask": "see_light_fixed", "_comment": "SIMS-4 R2 M2: the fix is done when Jodie finishes at the lockers: job_cleared steadies the light (the staff_room lighting variant) and opens the cleared exchange's gate. The task completion does not bring job_cleared to the server sooner here: that pre-flush runs only in a scenario whose mission conclusion gates on a global, and this one has none, so job_cleared rides the next periodic or page-hide sync like any bare setGlobal and a lost one self-heals through the room_entered:staff_room mapping (server R2 m1, S4 R3 server m1)." },
-            { "eventPattern": "npc_exchange_heard:exchange_job_cleared", "onceOnly": true, "cooldown": 0, "completeTask": "hear_job_cleared" }
+            { "eventPattern": "npc_exchange_heard:exchange_job_cleared", "onceOnly": true, "cooldown": 0, "completeTask": "hear_job_cleared" },
+            { "eventPattern": "npc_used:staff_shared_pc", "condition": "data.npcId === 'jodie' && globalVars.shared_logger_planted", "onceOnly": true, "cooldown": 0,
+              "addCapture": { "targetId": "jodie_shared_password", "kind": "credential", "address": "jodie", "host": "STAFF-PC", "secret": "clyde-ferry-19", "proof": { "planted": "kit_logger", "on": "staff_shared_keyboard" } },
+              "actions": [ { "type": "hint", "title": "Keylogger: password caught", "message": "Jodie has signed in on the shared PC. The password is in your capture log." } ] }
           ]
         }
       ]
