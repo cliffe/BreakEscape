@@ -51,26 +51,22 @@ class CheckApproachesTest < Minitest::Test
     assert_equal "0 errors, 0 warnings\n", out.lines.last
   end
 
-  def test_a_tool_that_works_on_everyone
+  def test_a_tool_may_work_on_everyone
     data = example
     data['suspects'].each_value { |ways| ways['hack'] = { 'result' => 'yes', 'gives' => ['interests'] } }
-    assert_refused(data, 'hack: works on everyone')
+    out, = run_checker(data)
+    refute_match(/^(ERROR|WARN)\s+hack:/, out)
   end
 
-  def test_a_tool_that_reaches_someone_only_through_a_shared_record
+  def test_a_role_whose_starting_tools_reach_too_few
     data = example
-    data['suspects'].each_value { |ways| ways['hack'] = { 'result' => 'yes', 'gives' => ['interests'] } }
-    data['suspects']['cole']['hack']['shared'] = true
-    out, = run_checker(data)
-    assert_includes out, 'WARN   hack: works on everyone.'
-    refute_includes out, 'ERROR  hack'
-  end
+    data['suspects'].each do |who, ways|
+      next if %w[ash bram].include?(who)
 
-  def test_an_approach_that_needs_no_kit_may_work_on_everyone
-    data = example
-    data['suspects'].each_value { |ways| ways['logs'] = { 'result' => 'yes', 'gives' => ['location'] } }
-    out, = run_checker(data)
-    assert_includes out, 'WARN   logs: works on everyone.'
+      ways['phish'] = { 'result' => 'no', 'why' => 'Careful', 'tell' => 'Says so', 'refusal' => 'No thanks' }
+    end
+    data['suspects']['ash']['phish'] = { 'result' => 'no', 'why' => 'Careful', 'tell' => 'Says so', 'refusal' => 'No thanks' }
+    assert_refused(data, 'Con artist: the starting tools reach only 1 of 4; at least 2 needed')
   end
 
   def test_a_suspect_without_a_quest

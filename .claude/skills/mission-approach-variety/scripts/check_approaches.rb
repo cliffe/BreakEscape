@@ -92,14 +92,7 @@ approaches.each do |id|
   hits = suspects.keys.count { |who| works.(who, id) }
   solved = decided.([id]).size
   error "#{id}: works on #{hits} of #{count}; a tool should work on at least 2." if hits < 2
-  shared = suspects.keys.any? { |who| (cells[who][id] || {})['shared'] == true }
-  if hits == count && id != 'talk'
-    if shared || %w[errand osint logs].include?(id)
-      warning "#{id}: works on everyone."
-    else
-      error "#{id}: works on everyone; someone should be too careful for it (or mark the cells that only use a shared record)."
-    end
-  end
+  warning "#{id}: works on only #{hits} of #{count}; aim for about #{count - 1}." if hits >= 2 && hits < count - 2
   error 'talk: alone, it is enough to decide about someone.' if id == 'talk' && solved.positive?
   error "#{id}: alone, it decides #{solved} of #{count}; at least 2 must stay undecided." if solved > count - 2
 end
@@ -109,6 +102,8 @@ suspects.keys.group_by { |who| approaches.map { |id| works.(who, id) } }.each_va
 end
 
 kits.each do |role, kit|
+  reached = suspects.keys.count { |who| Array(kit).any? { |id| works.(who, id) } }
+  error "#{role}: the starting tools reach only #{reached} of #{count}; at least #{count - 2} needed." if Array(kit).any? && reached < count - 2
   left = suspects.keys - decided.(everyone | Array(kit))
   error "#{role}: can't decide about #{left.join(', ')} with the starting kit and what everyone has." if left.any?
 end

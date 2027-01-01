@@ -12,6 +12,17 @@ A side quest is a small favour a person asks of the player. The reward is a tool
 6. Each takes 2 to 4 minutes, is optional, and never blocks the ending. It shows something about the person or the story.
 7. Keep favours the mission already has, and give them a fitting reward.
 
+## Something at stake
+
+"Fetch my book from the next room" is a chore. Give most quests at least one of these:
+
+- **Somebody minds.** The thing belongs to another person, or is in their keeping, and the player has to take it, trick them or talk them round. They notice afterwards and say so.
+- **Something is in the way.** A monster, a flooded room, a guard, a light that fails.
+- **A side to take.** Two people want different things, and the player can only please one.
+- **Doubt about who is being helped.** In a mission with a hidden enemy, the person asking could be one of them. Let the player see what the thing could be used for before they agree. The doubt is the same whoever the person turns out to be.
+
+Then show what it led to, a while later: the robbed person's remark, a changed scene, a line in the epilogue. Nothing the player sees straight away may differ between a guilty person and an innocent one, or the quest becomes a test for guilt. Saying no is a real choice, and sometimes the wise one.
+
 ## Kinds of errand
 
 No kind more than twice in a mission; with five or more quests, use at least four kinds.
@@ -51,6 +62,7 @@ At most one quest and one find per mission give tokens, the same amount each (in
 
 - **A reward that hints at guilt.** An item only one side of the story would own, or a reason for holding it that sounds shady. Rewrite `held_as` until it fits an ordinary life.
 - **A quest the ending depends on.** If the case can't be finished without it, it isn't a side quest. Move the clue elsewhere.
+- **A chore.** Nobody minds, nothing is in the way, and nothing comes of it.
 - **Two alike.** Two fetches across the same room feel like one quest done twice.
 - **A reward that opens nothing new.** Every role already has it, or it works on nobody left to investigate by the time the player earns it.
 - **A reward the player only hears about afterwards.** They can't choose a quest they don't know the value of.
