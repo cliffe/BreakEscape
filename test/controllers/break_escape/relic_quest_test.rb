@@ -423,6 +423,32 @@ module BreakEscape
       assert_equal 200, give.call(good, pick.call(good)), 'the tool after the second hand-in'
     end
 
+    # Either role asks for a relic the same way, and the listing afterwards reads the same
+    test 'a handed-in relic is not listed again and cannot be taken, whichever the role' do
+      SUSPECTS.each do |x|
+        game = make_game
+        ids = ["r_#{wanted(game, x)}_a", "r_#{wanted(game, x)}_b"]
+        data = game.scenario_data
+        data['rooms']['lobby']['objects'] = [{ 'id' => 'case', 'type' => 'safe', 'name' => 'Case', 'locked' => false,
+                                              'contents' => ids.map { |id| { 'id' => id, 'type' => 'relic', 'name' => id, 'takeable' => true } } }]
+        game.scenario_data = data
+        game.player_state['unlockedObjects'] = ['case']
+        game.save!
+        take = { action_type: 'add', item: { type: 'relic', id: ids.first, name: ids.first } }
+        post inventory_game_url(game), params: take, as: :json
+        assert_response :success, response.body
+        ask(game, { suspect: x })
+        hand_in(game, { suspect: x })
+        post inventory_game_url(game), params: take.merge(action_type: 'remove'), as: :json
+
+        get "#{game_url(game)}/container/case"
+        assert_response :success, response.body
+        assert_empty response.parsed_body['contents'], "#{x}: the errand's relic, both copies"
+        post inventory_game_url(game), params: take, as: :json
+        assert_response :unprocessable_entity
+      end
+    end
+
     test 'replay: a second ask stores no second request; a second hand-in removes no second relic' do
       game = make_game
       clue = wanted(game, 's1')
