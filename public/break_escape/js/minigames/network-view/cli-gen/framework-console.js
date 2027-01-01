@@ -78,6 +78,7 @@ const SESSION_TEXT = '[*] Command shell session <n> opened';
 // A step-up from a session held on the target: the game keeps one session per machine, so the number stays
 const STEP_RUN_TEXT = '[*] Running against session <n> (<who> @ <host>)';
 const STEP_ADMIN_TEXT = '[+] Session <n> is now an admin session (<who> @ <host>)';
+const STEP_ALREADY_TEXT = '[*] Session <n> is already an admin session (<who> @ <host>)';
 const SESSION_LINK_TEXT = ' (<lhost>:4444 -> <target>)';
 const SESSION_AT_TEXT = ' at <time> +0000';
 const AUX_END = Object.freeze(['[*] Scanned 1 of 1 hosts (100% complete)', '[*] Auxiliary module execution completed']);
@@ -146,7 +147,7 @@ export const TEMPLATES = Object.freeze([
     '[+] <host>:<port> - <alias> is real.', '[-] <host>:<port> - <alias> is not real. <reason>',
     'Type open <host> to use it.', 'Type sessions -i <n> to use it.',
     '[*] <host>:<port> - Running <module>', 'the attack',
-    HANDLER_TEXT, SESSION_TEXT, SESSION_LINK_TEXT, SESSION_AT_TEXT, ...AUX_END, EXPLOIT_FAIL_TEXT, EXPLOIT_END_TEXT, AUX_FAIL_TEXT,
+    HANDLER_TEXT, STEP_RUN_TEXT, STEP_ADMIN_TEXT, STEP_ALREADY_TEXT, SESSION_TEXT, SESSION_LINK_TEXT, SESSION_AT_TEXT, ...AUX_END, EXPLOIT_FAIL_TEXT, EXPLOIT_END_TEXT, AUX_FAIL_TEXT,
     CHECK_VULNERABLE_TEXT, CHECK_SAFE_TEXT, REAL_TEXT, NOT_REAL_TEXT,
     // A message that is only a slot is no fixed string; the unknown code's words are the shared ones (ops-model.js)
     ...Object.values(RUN_FAILURES).flatMap(f => [f.code, f.message]).filter(t => !/^<\w+>$/.test(t)), UNKNOWN_RUN_FAILURE.code,
@@ -723,13 +724,18 @@ const fromSession = (offer, aim) => offer?.action === 'use' && Boolean(aim?.row?
 /** The machine as a session's lines name it. */
 const machineWord = (view, row) => hostDnsName(view, row) || hostAddress(view, row);
 
-/** What an attack prints as it is sent. */
-function startLines(offer, aim, view, env) {
+/** The account a step-up's admin session names: root on Linux. */
+const adminWho = (row, session) => (systemFor(row) === 'windows' ? sessionWho(session) : 'root');
+/** A step-up already has its session, so no line says a remote module is running. */
+const remoteRunLine = (line) => /^\[\*\] \S+ - Running /.test(line);
+
+/** What an attack prints as it is sent; a step-up (`stepUp`) has no handler and no remote running line. */
+function startLines(offer, aim, view, env, stepUp = false) {
     if (strayOnLocal(offer, aim)) return [];
     // An attack with no realism entry still says it is running
-    if (!aim.entry) return [bracketed(`[*] ${target(aim)} - Running ${aim.m?.module || 'the attack'}`)];
-    const lines = runningLines(aim).slice(0, -1);
-    const lhost = isFramework(aim) && !isAuxiliary(aim.m.module) ? localHost(view, env) : '';
+    if (!aim.entry) return stepUp ? [] : [bracketed(`[*] ${target(aim)} - Running ${aim.m?.module || 'the attack'}`)];
+    const lines = runningLines(aim).slice(0, -1).filter(l => !(stepUp && remoteRunLine(l)));
+    const lhost = !stepUp && isFramework(aim) && !isAuxiliary(aim.m.module) ? localHost(view, env) : '';
     if (lhost) lines.unshift(slots(HANDLER_TEXT, { lhost }));
     return lines.map(l => bracketed(l));
 }
@@ -807,22 +813,28 @@ function useSuccess(offer, answer, view, mode, env) {
     const framework = isFramework(aim);
     const local = aim ? fromSession(offer, aim) : false;
     if (local && answer.grant === 'session' && answer.already !== true && answer.session?.access === 'admin') {
-        const who = systemFor(aim.row) === 'windows' ? sessionWho(answer.session) : 'root';
+        const who = adminWho(aim.row, answer.session);
         return [bracketed(slots(STEP_ADMIN_TEXT, { n: number, who, host: machineWord(view, aim.row) })), ...openNote];
     }
     // Any other win of a step-up: today's lines, with the ones held back while it was out
-    const held = local ? startLines(offer, aim, view, env) : [];
+    const held = local ? startLines(offer, aim, view, env, true) : [];
+    // A repeat of a step-up whose admin session is already held: nothing opens
+    const heldSession = answer.session && typeof answer.session === 'object' ? answer.session : aim?.row?.session;
+    const alreadyAdmin = local && answer.already === true && answer.grant === 'session' && heldSession?.access === 'admin'
+        ? [bracketed(slots(STEP_ALREADY_TEXT, { n: number, who: adminWho(aim.row, heldSession), host: machineWord(view, aim.row) }))] : null;
     // A framework run prints in full every time; a plain repeat reads the same sentence
-    if (!aim || (answer.already === true && !framework)) return [...held, last, ...openNote];
+    if (!aim || (answer.already === true && !framework)) return [...held, ...(alreadyAdmin || []), last, ...openNote];
     const values = { ...aim.values, session: number };
     const user = answer.session && typeof answer.session === 'object' ? (answer.session.username || '') : '';
     // The account the attack signed in as (USERNAME) stays the one named; an attack with none names the one it got
     if (user && !values.user) values.user = user;
     const running = runningLines({ ...aim, values });
     const success = (aim.entry?.success?.[answer.grant] || []).map(l => realismLine(l, aim, values));
-    const lines = [...held, ...[...running.slice(-1), ...success].map(l => bracketed(l))];
+    const sent = [...running.slice(-1).filter(l => !(local && remoteRunLine(l))),
+        ...success.filter(l => !(alreadyAdmin && /session opened/i.test(l)))];
+    const lines = [...held, ...sent.map(l => bracketed(l))];
     if (framework) {
-        if (answer.grant === 'session') lines.push(sessionLine(aim, number, view, env));
+        if (answer.grant === 'session') lines.push(...(alreadyAdmin || [sessionLine(aim, number, view, env)]));
         else if (!isAuxiliary(aim.m.module)) lines.push(bracketed(EXPLOIT_END_TEXT));
         lines.push(...auxEnd(aim.m.module));
     }

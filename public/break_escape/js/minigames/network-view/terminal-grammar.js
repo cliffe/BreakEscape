@@ -97,6 +97,7 @@ const T = Object.freeze({
     CHECK_FIRST: 'Check it first: db_nmap -sV --script vuln -p <port> <host>',
     NOT_ON_PORT: '[-] Nothing on <host> port <port> takes this module.',
     NO_SESSION_NUMBER: 'No session <n>. Type sessions to list them.',
+    SESSION_ELSEWHERE: 'Session <n> is on another machine. This module needs session <m>, on <host>.',
     VALUE_NEEDED: 'Give a value: set <name> <value>',
     NOT_PART: 'Not part of this console.',
     SHOW_FORM: 'Not part of this console. Type show options.',
@@ -1802,7 +1803,14 @@ function doSet(st, args, typed = 'set') {
         if (out) return out;
     } else if (name === 'SESSION') {
         const n = Number(value);
-        if (!Number.isInteger(n) || !liveSession(st.view, String(n))) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(value) }));
+        const picked = Number.isInteger(n) ? liveSession(st.view, String(n)) : null;
+        if (!picked) return message(fill(T.NO_SESSION_NUMBER, { n: safeEcho(value) }));
+        // A step-up runs from the session on its own machine, so no other number is taken
+        const own = isStepUp(m.finding, m.entry) && !rhostsUnset(st)
+            ? numberedSessions(st.view).find(e => !e.kept && e.row.id === m.row.id) : null;
+        if (own && picked.id !== own.row.id) {
+            return message(fill(T.SESSION_ELSEWHERE, { n, m: own.number, host: hostDnsName(st.view, own.row) || hostAddress(st.view, own.row) }));
+        }
         st.mode = { ...st.mode, session: String(n) };
     } else {
         st.mode = { ...st.mode, opts: { ...st.mode.opts, [name]: value } };
