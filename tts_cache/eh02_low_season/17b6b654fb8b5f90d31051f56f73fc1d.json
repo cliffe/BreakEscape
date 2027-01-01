@@ -1,0 +1,13 @@
+{
+  "key": "17b6b654fb8b5f90d31051f56f73fc1d",
+  "npc": "v_samira",
+  "text": "Have you had a word with the housekeeper yet, love?",
+  "voice": "Gacrux",
+  "style": "A tour leader in her sixties. Warm, organised and a bit tired, able to laugh at herself; steady pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T13:20:41Z"
+}

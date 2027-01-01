@@ -1,0 +1,13 @@
+{
+  "key": "dee8ba98546a06c2ef6831c44ef0ea76",
+  "npc": "v_rhys",
+  "text": "Ta-ra.",
+  "voice": "Achird",
+  "style": "A photographer of about forty. Friendly, lively and at ease, at a relaxed conversational pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:54:03Z"
+}

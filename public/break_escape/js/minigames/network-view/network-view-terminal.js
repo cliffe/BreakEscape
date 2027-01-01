@@ -40,6 +40,7 @@ import {
     SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT
 } from './view-texts.js';
 import { CONTROLS, runGoesOn } from './view-controls.js';
+import { onPeople } from './attack-order.js';
 import { parse, complete, shownLine, maskLine, hideTyped, numberedSessions, hostAddress, hostDnsName, playerWord, addressRecord, moduleOf } from './terminal-grammar.js';
 import {
     logFor, appendLine, markShell, localLines, withTyped, cleanText, STRIP_LABEL, STRIP_OPEN_LABEL, changeLineText, PROMPT_LABEL, PRACTICE_TEXT,
@@ -865,7 +866,22 @@ export class TerminalRenderer {
             if (offer.action === 'use') continue;
             list.appendChild(this._quick(offer));
         }
-        for (const t of techniqueList(this.view)) list.appendChild(this._techniqueButton(t));
+        // A card only for people (e.g. impersonating someone) is not offered on a machine (terminal-grammar.js
+        // does the same), unless the server's own fits list names it there. Typed commands are unchanged
+        for (const t of techniqueList(this.view)) {
+            if (onPeople(this.view, t.id) && !this._machineUses(t.id).length) continue;
+            list.appendChild(this._techniqueButton(t));
+        }
+    }
+
+    /** The Use offers for a held card the strip shows: all of them, or for a card only for people those the server's fits list names. */
+    _machineUses(techniqueId) {
+        const uses = this.offers.filter(o => o.action === 'use' && o.ids?.techniqueId === techniqueId);
+        if (!onPeople(this.view, techniqueId)) return uses;
+        return uses.filter(o => {
+            const fits = findFinding(this.view, o.ids.findingId)?.finding?.fits;
+            return Array.isArray(fits) && fits.includes(techniqueId);
+        });
     }
 
     _button(doc, cls) {
@@ -991,7 +1007,7 @@ export class TerminalRenderer {
 
     /** Where a held attack can be used now: the one place, the one machine, or how many machines; '' for none. */
     _techniquePlaces(techniqueId) {
-        const hits = this.offers.filter(o => o.action === 'use' && o.ids?.techniqueId === techniqueId)
+        const hits = this._machineUses(techniqueId)
             .map(o => findFinding(this.view, o.ids.findingId)).filter(h => h?.row);
         const places = [...new Set(hits.map(h => this._placeOf(h)).filter(Boolean))];
         const rows = [...new Set(hits.map(h => h.row))];
@@ -1003,7 +1019,7 @@ export class TerminalRenderer {
     _drawUseStrip() {
         const doc = this.root.ownerDocument;
         const list = this.listEl;
-        const uses = this.offers.filter(o => o.action === 'use' && o.ids?.techniqueId === this.useStep);
+        const uses = this._machineUses(this.useStep);
         const places = uses.map(o => this._placeOf(findFinding(this.view, o.ids.findingId)));
         for (const [i, offer] of uses.entries()) {
             const hit = findFinding(this.view, offer.ids.findingId);

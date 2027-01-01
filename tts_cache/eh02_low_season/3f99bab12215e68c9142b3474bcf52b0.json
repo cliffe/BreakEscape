@@ -1,0 +1,13 @@
+{
+  "key": "3f99bab12215e68c9142b3474bcf52b0",
+  "npc": "v_colin",
+  "text": "Tell him he can go home, I'll watch it tonight. He won't take it from me. Then bring me what I lost.",
+  "voice": "Umbriel",
+  "style": "An angler of about seventy. Easy-going and matter-of-fact, in no hurry.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:03:20Z"
+}

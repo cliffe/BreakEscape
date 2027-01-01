@@ -126,7 +126,7 @@ module BreakEscape
     # The shared parity targets carry no templateSets (the browser judge does not read them); the server verdict
     # refuses a pick the target does not offer (M1), so the verdict tests offer every template of the fixture.
     def forum_target
-      FX['targets']['forum'].merge('templateSets' => { 'pretext' => FX['templates'].keys })
+      FX['targets']['forum'].merge('templateSets' => { 'pretext' => FX['templates'].keys, 'ask' => FX['templates'].keys })
     end
 
     test 'verdict: a pretext the target does not offer is bad_pretext, whatever the template implies' do

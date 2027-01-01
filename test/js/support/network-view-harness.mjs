@@ -45,7 +45,7 @@ const copyFolder = (rel) => {
 put('utils/display-dashes.js', 'export function displayDashes(s) { return s; }\n');
 for (const f of ['utils/escape-html.js', 'utils/more-below.js', 'utils/scroll-cue.js', 'utils/author-html.js', 'utils/conditional-text.js', 'utils/parse-literal.js',
     'systems/global-writer.js', 'utils/remote-host-text.js', 'utils/sync-before-fetch.js', 'systems/network-links.js',
-    'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js', 'systems/mythos-run.js',
+    'minigames/framework/base-minigame.js', 'utils/compromise-bolt.js', 'minigames/network-view/compromised-host.js', 'systems/mythos-run.js',
     'utils/desktop-answer.js', 'utils/container-read.js', 'utils/read-action.js']) copy(f);
 copyFolder('minigames/network-view');
 

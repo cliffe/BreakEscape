@@ -1,0 +1,13 @@
+{
+  "key": "e13ead539d43cb3115eaca7f89cd3042",
+  "npc": "v_lorna",
+  "text": "I've rung the station back. They're keeping a crew on till morning, storm like this.",
+  "voice": "Kore",
+  "style": "A hotel manager of about forty at the end of a long shift. Polite, practical and even-paced.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T06:45:32Z"
+}

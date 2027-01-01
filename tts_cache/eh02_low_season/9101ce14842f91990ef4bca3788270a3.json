@@ -1,0 +1,13 @@
+{
+  "key": "9101ce14842f91990ef4bca3788270a3",
+  "npc": "v_grace",
+  "text": "I didn't thank you properly for finding it. I've something for you.",
+  "voice": "Erinome",
+  "style": "A scientist of about thirty. Precise and dry but not unfriendly, at a measured pace.",
+  "language": "en-GB",
+  "model": "gemini-3.8-flash-tts",
+  "scenario": "eh02_low_season",
+  "source": "generate",
+  "generated": "2027-01-01",
+  "recorded_at": "2027-01-01T07:00:24Z"
+}
