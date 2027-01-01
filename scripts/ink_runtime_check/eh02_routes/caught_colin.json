@@ -1,6 +1,6 @@
 { "steps": [
   {"note":"knocked out as one of them"},
-  {"talk":"colin","picks":["eye out"]},
+  {"talk":"colin","picks":[]},
   {"set":{"pq_v_colin_beaten":true}},
   {"talk":"colin"},
   {"visits":{"after_beaten":1,"caught_speech":1,"quest_speech":0}},

@@ -1,0 +1,63 @@
+/**
+ * HAIL MARY
+ * =========
+ *
+ * "Try every attack that matches this machine": the order of the runs and when to stop. Pure: no
+ * DOM, no clock, no request. The scene (network-view-minigame.js) sends each run through the same
+ * method as the Run button.
+ */
+
+import { rowFindings, canTryOn, workedOn, isTechniqueSession, findTechnique, findingNeeds, isWrongPick } from './ops-model.js';
+import { orderedAttacks } from './attack-order.js';
+
+/** Whether a weak spot is still to be won: not false or fixed, nothing missing that it needs, and not already worked (a lost session may be won again). */
+export function stillOpen(view, row, finding, workedBy = null) {
+    if (!canTryOn(view, row, finding) || findingNeeds(finding).some(n => n.met !== true)) return false;
+    const worked = workedOn(view, finding, workedBy);
+    return !worked || (worked.grant === 'session' && !isTechniqueSession(row.session));
+}
+
+/** Every attack listed for a weak spot, those of its shown kind first. */
+export function everyAttack(view, row, finding, kindShown = null) {
+    const { shown, more } = orderedAttacks(view, row, finding, { limit: Infinity, kindShown });
+    return [...shown, ...more];
+}
+
+/**
+ * The runs for a machine, in order: `[{ findingId, attackId }]`. The best attack of every open weak
+ * spot first, then every second best, and so on. A card with no item cannot be run and is left out.
+ */
+export function hailMaryRuns(view, row, { workedBy = null, kindShown = null } = {}) {
+    const lists = rowFindings(row)
+        .filter(f => stillOpen(view, row, f, workedBy))
+        .map(f => ({
+            findingId: f.id,
+            ids: everyAttack(view, row, f, kindShown).filter(id => findTechnique(view, id)?.itemId)
+        }));
+    const out = [];
+    for (let i = 0; lists.some(l => i < l.ids.length); i++) {
+        for (const l of lists) if (i < l.ids.length) out.push({ findingId: l.findingId, attackId: l.ids[i] });
+    }
+    return out;
+}
+
+/** Whether an answer gained a session or a sign-in. */
+export const gained = (answer) => !!answer && answer.success !== false
+    && (answer.grant === 'session' || answer.grant === 'credential');
+
+/**
+ * Why to stop after a run, or null to go on. `out` is what the Run resolved with (`{ sent, answer,
+ * turnedAway? }`), `stopped` whether the player stopped it, `last` whether no run is left.
+ *   'won'     a session or sign-in was gained
+ *   'stopped' the player stopped it
+ *   'failed'  nothing went out, or no reply came
+ *   'refused' a refusal that is not "wrong attack" or an unmet need (the scene leaves that finding out)
+ *   'end'     the list ran out
+ */
+export function stopReason(out, { stopped = false, last = false } = {}) {
+    if (gained(out?.answer)) return 'won';
+    if (stopped) return 'stopped';
+    if (!out?.sent || out.turnedAway || !out.answer) return 'failed';
+    if (out.answer.success === false && !isWrongPick(out.answer) && out.answer.reason !== 'need_unmet') return 'refused';
+    return last ? 'end' : null;
+}

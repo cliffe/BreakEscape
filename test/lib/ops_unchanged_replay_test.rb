@@ -28,7 +28,8 @@ module BreakEscape
         fixture = OpsGolden.load_fixture(path)
         actual = OpsGolden.play(self, fixture, mission: break_escape_missions(:ceo_exfil),
                                                player: break_escape_demo_users(:test_user))
-        diffs = OpsGolden.compare(fixture['expected'], actual, defaults: Game::ACCESS_STATE_DEFAULTS)
+        diffs = OpsGolden.compare(OpsGolden.without_card_text(fixture['expected']), OpsGolden.without_card_text(actual),
+                                  defaults: Game::ACCESS_STATE_DEFAULTS)
         assert_empty diffs, "#{name} differs from main's capture:\n#{diffs.first(30).join("\n")}"
       end
     end

@@ -2317,6 +2317,8 @@ export class PhoneChatMinigame extends MinigameScene {
                         alive: () => !!this.isConversationActive && this.currentNPCId === askNpc,
                         render: (items) => { this.ui.addChoices(items); const b = box(); if (b) b.dataset.askMenu = '1'; },
                         menuShown: () => box()?.dataset?.askMenu === '1',
+                        box: () => box(),
+                        peekClass: 'phone-chat-casebook-button',
                         restoreHub: () => this.ui.addChoices(this._askHub || this.conversation?.engine?.story?.currentChoices || []),
                         showQuestion: (q) => { this.ui.addMessage('player', q); this._keepAskRow('player', q); },
                         hold: (on) => { if (on) { this.ui.clearChoices(); this.ui.showTypingIndicator(); } else this.ui.hideTypingIndicator(); },

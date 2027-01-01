@@ -86,7 +86,10 @@ module BreakEscape
 
     test 'techniqueHints lists the held cards that fit a finding, by family too' do
       knack_game(data: family_data.merge('techniqueHints' => 'show'))
-      rows = check('sam_pc', 'files')['findings'].to_h { |row| [row['id'], row['fits']] }
+      check('sam_pc', 'files')
+      %w[sam_pc.files.gated sam_pc.files.needy].each { |id| ops_confirm(OFFICE, id) }
+      found = network_view(OFFICE)['footholds'].first['hosts'].flat_map { |host| host['findings'].to_a }
+      rows = found.to_h { |row| [row['id'], row['fits']] }
       assert_equal [], rows['sam_pc.files.gated'], 'a family the card does not list'
       assert_equal %w[factory_accounts], rows['sam_pc.files.needy']
     end
@@ -188,7 +191,7 @@ module BreakEscape
 
       rows = JSON.parse(whole_get(foothold: OFFICE, hint: 'sam_pc.files.gated'))['footholds']
                  .first['hosts'].flat_map { |host| host['findings'].to_a }
-      assert_equal [['sam_pc.files.gated', { 'id' => 'leftover', 'name' => 'Left-behind accounts' }]],
+      assert_equal [['sam_pc.files.gated', { 'id' => 'leftover', 'name' => 'Old account never closed' }]],
                    rows.select { |row| row.key?('family') }.map { |row| row.values_at('id', 'family') }
       later = JSON.parse(whole_get)['footholds'].first['hosts'].flat_map { |host| host['findings'].to_a }
       assert_equal %w[sam_pc.files.gated], later.select { |row| row.key?('family') }.map { |row| row['id'] },
@@ -207,7 +210,7 @@ module BreakEscape
       assert_equal %w[reason success], body.keys.sort
       body = ops_technique(OFFICE, 'sam_pc.files.gated', 'card_listing')
       about = BreakEscape::NetworkModel::FAMILY_ABOUTS['leftover']
-      assert_equal({ 'id' => 'leftover', 'name' => 'Left-behind accounts', 'about' => about }, body['family'])
+      assert_equal({ 'id' => 'leftover', 'name' => 'Old account never closed', 'about' => about }, body['family'])
 
       ops_confirm(OFFICE, 'sam_pc.web.old_build')
       assert_equal %w[reason success], ops_technique(OFFICE, 'sam_pc.web.old_build', 'card_factory').keys.sort
@@ -260,7 +263,7 @@ module BreakEscape
       use(WEB)
       use(NOS::SPOOL)
       about = BreakEscape::NetworkModel::FAMILY_ABOUTS['shared']
-      assert_equal [{ 'id' => 'shared', 'name' => 'Shared accounts', 'about' => about }, { 'id' => 'house_rule', 'name' => 'House rule' }],
+      assert_equal [{ 'id' => 'shared', 'name' => 'One account shared by many', 'about' => about }, { 'id' => 'house_rule', 'name' => 'House rule' }],
                    card_row['families']
     end
 
@@ -281,7 +284,7 @@ module BreakEscape
       rows = check('sam_pc', 'files')['findings']
       assert_equal 1, rows.map { |row| row.keys - %w[cli] }.uniq.length
       rows.each { |row| refute row.key?('family') }
-      assert_equal({ 'id' => 'leftover', 'name' => 'Left-behind accounts' },
+      assert_equal({ 'id' => 'leftover', 'name' => 'Old account never closed' },
                    ops_confirm(OFFICE, 'sam_pc.files.gated')['finding']['family'])
       assert_equal({ 'id' => 'house_rule', 'name' => 'House rule' },
                    ops_confirm(OFFICE, 'sam_pc.files.needy')['finding']['family'])
@@ -359,7 +362,7 @@ module BreakEscape
       data['techniqueFamilies'] = { 'house_rule' => hostile }
       knack_game(data: data)
       row = card_row
-      assert_equal [{ 'id' => 'shared', 'name' => 'Shared accounts', 'about' => BreakEscape::NetworkModel::FAMILY_ABOUTS['shared'] }], row['families'], 'an undeclared id is left out'
+      assert_equal [{ 'id' => 'shared', 'name' => 'One account shared by many', 'about' => BreakEscape::NetworkModel::FAMILY_ABOUTS['shared'] }], row['families'], 'an undeclared id is left out'
       data['techniques']['factory_accounts']['worksOn']['families'] = %w[house_rule]
       knack_game(data: data)
       assert_equal [{ 'id' => 'house_rule', 'name' => hostile }], card_row['families'], 'sent as a JSON string, drawn with textContent'

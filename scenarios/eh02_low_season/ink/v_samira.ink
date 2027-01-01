@@ -1,11 +1,17 @@
 // eh02 Low Season: Samira Haddad, tour leader. Lounge, by the window; room 15.
 // Her lines are the same whoever is dealt, except where a dealt or server global says otherwise.
-// Rumours (fixed subjects, dealt text): Rhys's errand (hs_rhys_p), Grace's room (hs_grace_r).
+// Clue questions go through "Ask about..." (#ask_about); the engine answers them.
+
+// Topic clues: opener and story mark, written by the server
+VAR tc_open_v_samira = false
+VAR tc_mark_v_samira = false
+
+// Relic quest: the clue id she asks for (set by #quest_ask:v_samira).
+// The engine sets pq_v_samira_ready while the player holds the relic she asked for.
+VAR pq_v_samira_wants = ""
+VAR pq_v_samira_ready = false
 
 // Quest and fight state, written by the server and deduction-runtime.js
-VAR pq_v_samira_taken = false
-VAR pq_v_samira_ready = false
-VAR pq_v_samira_early = false
 VAR pq_v_samira_handed = false
 VAR pq_v_samira_revealed = false
 VAR pq_v_samira_seen = false
@@ -14,26 +20,18 @@ VAR pq_v_samira_wronged = false
 VAR pq_v_samira_lost = false
 VAR pq_v_samira_refused = ""
 
-// Hearsay stances: set by GET /ink once she is met, from each card's saysGlobal (never a scenario global)
-VAR hearsay_dealt = false
-VAR v_hs_mark_rhys_p = false
-VAR v_hs_mark_grace_r = false
-VAR se_intel_hs_rhys_p = false
-VAR se_intel_hs_grace_r = false
-
 // Her own story state
 VAR samira_met = false
-VAR samira_job_heard = false
-VAR samira_night_heard = false
 VAR samira_speech_done = false
 VAR samira_caught_done = false
 VAR samira_found_done = false
-VAR samira_lost_seen = false
-// Set while the hand-over warning is on screen, so a reopen shows it again
-VAR samira_confirm_open = false
+VAR samira_reward_got = false
+// The lead line for a gift still owed (reward_again) has been said; the choice for it stays in topics until taken.
+VAR samira_reward_told = false
+VAR samira_lost_seen =false
 // Goodbye said once: 0 nothing; 1 wordless goodbye just said; 2 next visit opens with a return line
 VAR back = 0
-// Kits: the technician's keylogger on the guest PC's keyboard lead; she signs in once when asked to check her mail
+// Kits: the keylogger on the guest PC's keyboard lead; she signs in once when asked to check her mail
 VAR v_samira_mail_bugged = false
 VAR v_samira_mail_captured = false
 
@@ -51,11 +49,19 @@ VAR pq_v_lorna_wronged = false
 === function others_down() ===
 ~ return pq_v_rhys_beaten or pq_v_rhys_wronged or pq_v_grace_beaten or pq_v_grace_wronged or pq_v_colin_beaten or pq_v_colin_wronged or pq_v_lorna_beaten or pq_v_lorna_wronged
 
-=== function rumour_rhys_open() ===
-~ return hearsay_dealt and not se_intel_hs_rhys_p and not pq_v_rhys_beaten and not pq_v_rhys_wronged
-
-=== function rumour_grace_open() ===
-~ return hearsay_dealt and not se_intel_hs_grace_r and not pq_v_grace_beaten and not pq_v_grace_wronged
+// The relic she asked for, by its plain name.
+=== function relic_name() ===
+{
+- pq_v_samira_wants == "int_bottles": ~ return "ship in a bottle"
+- pq_v_samira_wants == "int_lighthouses": ~ return "lighthouse model"
+- pq_v_samira_wants == "int_charts": ~ return "chart of the bay"
+- pq_v_samira_wants == "int_finds": ~ return "seabed pot"
+- pq_v_samira_wants == "int_diving": ~ return "diving helmet"
+- pq_v_samira_wants == "key_bells": ~ return "chapel bell"
+- pq_v_samira_wants == "key_towns": ~ return "drowned village map"
+- pq_v_samira_wants == "int_songs": ~ return "concertina"
+}
+~ return "keepsake"
 
 === start ===
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
@@ -64,14 +70,15 @@ VAR pq_v_lorna_wronged = false
 {not samira_met: -> first_meeting}
 // After a goodbye the hub prints the return line instead (a reload after a goodbye starts here).
 {back == 0:
-    {pq_v_samira_handed:
-        Samira Haddad: Hello again. Everyone's where they should be, thanks to you.
+    {
+    - pq_v_samira_lost:
+        Samira Haddad: That's close enough. What do you want?
+    - pq_v_samira_handed:
+        Samira Haddad: Oh, hello! I still can't believe you found it.
+    - pq_v_samira_wants != "":
+        Samira Haddad: Any luck finding it?
     - else:
-        {pq_v_samira_taken and not pq_v_samira_lost:
-            Samira Haddad: Any luck with that room list?
-        - else:
-            Samira Haddad: Still no manager. Still no list.
-        }
+        Samira Haddad: Oh, you're back, love.
     }
 }
 -> hub
@@ -79,7 +86,7 @@ VAR pq_v_lorna_wronged = false
 === first_meeting ===
 ~ samira_met = true
 Samira Haddad: You're not staff, are you? No. Shame.
-Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobody can tell me which rooms they're in. #delivery: tired, half laughing at herself
+Samira Haddad: I've fifteen pensioners upstairs, and I'm the one they complain to. #delivery: tired, half laughing at herself
 -> hub
 
 // A chat closed by exit reopens here, not at start, so a fight or a reveal since the last talk is checked here too.
@@ -87,6 +94,7 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
 {pq_v_samira_beaten or pq_v_samira_wronged: -> after_fight}
 {pq_v_samira_revealed: -> found_out}
 {pq_v_samira_lost and not samira_lost_seen: -> after_lost}
+{pq_v_samira_handed and not samira_reward_got and not samira_reward_told: -> reward_again}
 {not v_samira_saw_ko and others_down() and not pq_v_samira_beaten and not pq_v_samira_wronged and not pq_v_samira_revealed: -> saw_ko}
 // Return line after a goodbye. Plain once she has beaten the player.
 {
@@ -95,8 +103,8 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
     {pq_v_samira_lost:
         Samira Haddad: That's close enough. What do you want?
     - else:
-        {pq_v_samira_taken and not pq_v_samira_handed:
-            Samira Haddad: Found my room list yet?
+        {pq_v_samira_wants != "" and not pq_v_samira_handed:
+            Samira Haddad: Still looking for it, love?
         - else:
             Samira Haddad: {&Hello again.|Any news?|What can I do for you?}
         }
@@ -106,116 +114,132 @@ Samira Haddad: I've fifteen people on my tour, all upstairs somewhere, and nobod
 }
 -> topics
 
-// The errand first (a found list, and the mail check once the keylogger is on, go at the top), then her topics,
-// the two rumours behind one choice, the exit.
+// Ask about first, then the relic slot (ask, then hand-in once held, then gone), the story mark,
+// her two once-only choices, the exit. At most six.
 = topics
-+ {not pq_v_samira_lost and pq_v_samira_early and not pq_v_samira_ready and not pq_v_samira_handed} [I've got your room list. #kind:show]
-    -> quest_early
-+ {not pq_v_samira_lost and pq_v_samira_ready and not pq_v_samira_handed} [I've got the list of your party's rooms. #kind:show]
-    -> quest_confirm
-* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could the hotel have emailed you the room list? #kind:ask]
++ [Ask about... #kind:ask #ask_about]
+    -> hub
+// A gift still owed after a cut thanks (validator S8: the gift line sits in a choice reply).
++ {pq_v_samira_handed and not samira_reward_got} [What was it you had for me? #kind:ask]
+    -> samira_gift ->
+    -> hub.topics
++ {pq_v_samira_wants == "" and not pq_v_samira_handed} [Anything I can find for you? #kind:help]
+    -> relic_ask
++ {pq_v_samira_wants != "" and not pq_v_samira_handed and pq_v_samira_ready} [I found your {relic_name()}. #kind:show]
+    -> quest_give
+* [{tc_mark_v_samira: About the free-rooms email|About something you found} #kind:show #needs:tc_mark_v_samira]
+    -> mark_talk
+* {v_samira_mail_bugged and not v_samira_mail_captured and not pq_v_samira_lost} [Could you check your email for tomorrow's coach times? #kind:ask]
     -> check_mail
-+ {not pq_v_samira_lost and not pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_early and not pq_v_samira_ready} [I could find out the room numbers for you. #kind:help]
-    -> quest_offer
-+ {not pq_v_samira_lost and pq_v_samira_taken and not pq_v_samira_handed and not pq_v_samira_ready and not pq_v_samira_early} [What was it you needed again? #kind:help]
-    -> quest_reminder
-* {not samira_job_heard} [You run a tour? Here, this time of year? #kind:ask]
+* [You run a tour? Here, this time of year? #kind:ask]
     -> job
-* {not samira_night_heard} [Did you get any sleep last night? #kind:ask]
-    -> last_night
-+ {rumour_rhys_open() or rumour_grace_open()} [Ask about the other guests. #kind:ask]
-    -> guests
 + [I'll leave you to it. #kind:leave]
     ~ back = 2
     #exit_conversation
     Samira Haddad: Night.
     -> hub
 
-// The two rumours, one short sub-menu with a way back. A stitch of hub, so a reopen goes through the hub's checks.
-= guests
-* {rumour_rhys_open()} [What do you make of Rhys, the photographer? #kind:ask]
-    -> rumour_rhys
-* {rumour_grace_open()} [Have you spoken to Grace at all? #kind:ask]
-    -> rumour_grace
-+ [Never mind. #kind:say]
-    -> topics
-
 // Her one line after the player accused her and lost the fight. The same whether she is one of them or not.
+// The request stands after a lost fight.
 === after_lost ===
 ~ back = 0
 ~ samira_met = true
 ~ samira_lost_seen = true
 Samira Haddad: You started that, and you lost. Keep your distance.
-{pq_v_samira_taken and not pq_v_samira_handed:
-    Samira Haddad: And forget the room list. I'll ask Lorna again.
-}
 -> hub
 
 === job ===
-~ samira_job_heard = true
-Samira Haddad: Coach tours. Mostly retired folk who like a sea view and a set lunch.
-Samira Haddad: The hotel was half price out of season, and they don't mind the weather. They mind the stairs. #delivery: dry
+Samira Haddad: Coach tours, mostly retired folk who like a sea view and a set lunch. #delivery: dry
 -> hub
 
 // Kits: she signs in on the lounge guest PC, so the keylogger on its lead catches what she types.
 === check_mail ===
 ~ v_samira_mail_captured = true
-Samira Haddad: Worth a look. Give me a minute.
-Samira Haddad: No room list. I'll try again in the morning.
+Samira Haddad: Let me look; only the coach firm moaning about fuel.
 -> hub
 
-=== last_night ===
-~ samira_night_heard = true
-Samira Haddad: Some. Dinner with the group, then cards in here until they started nodding off in their chairs.
-Samira Haddad: I saw them all up the stairs and went to bed. That's my evening, every evening.
+// The story mark (phishing). True whatever her role.
+=== mark_talk ===
+Samira Haddad: It said the hotel had free rooms for my whole party, so I clicked the link and booked.
 -> hub
 
-=== quest_offer ===
-Samira Haddad: Would you? Lorna said she'd print me a list off the booking system when she had a minute. That was before dinner.
-Samira Haddad: The computer's in the back office. If you can get hold of that list, I'd be very grateful. #set_global:pq_v_samira_taken:true
-// Set here too: the tag applies after the next choices are built, so the offer would be listed twice.
-~ pq_v_samira_taken = true
--> hub
-
-=== quest_reminder ===
-Samira Haddad: The list of which rooms my party are in. It comes off the booking system in the back office.
--> hub
-
-=== quest_early ===
-~ back = 2
-#exit_conversation
-Narrator: You decide to hold on to it until you've looked at Samira's mail and her room.
--> hub
-
-=== quest_confirm ===
-{ samira_confirm_open:
-    Narrator: You still have it. Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
-- else:
-    ~ samira_confirm_open = true
-    Narrator: Once you hand it over, you can't take it back. If she's one of them, you'll have helped them.
+// The relic request: one line per clue id she can be dealt. #quest_ask:v_samira waits for the server.
+=== relic_ask ===
+Samira Haddad: Funny you should ask. #quest_ask:v_samira
+{
+- pq_v_samira_wants == "int_bottles": Samira Haddad: I've been after a ship in a bottle for ages, love, so if you see one, it's mine.
+- pq_v_samira_wants == "int_lighthouses": Samira Haddad: There's an old lighthouse model about, and I'd give anything to take it home.
+- pq_v_samira_wants == "int_charts": Samira Haddad: If you come across the old chart of the bay, bring it to me, would you?
+- pq_v_samira_wants == "int_finds": Samira Haddad: There's a clay pot off the seabed here somewhere, and I'd love to hold it, love.
+- pq_v_samira_wants == "int_diving": Samira Haddad: I've wanted that old brass diving helmet since the day we booked, love.
+- pq_v_samira_wants == "key_bells": Samira Haddad: They say the old chapel bell from the bay is kept here, and I'd so like it.
+- pq_v_samira_wants == "key_towns": Samira Haddad: Find me that map of the drowned village and I'll stand you a drink, love.
+- pq_v_samira_wants == "int_songs": Samira Haddad: I've been itching to get my hands on an old concertina, and I hear there's one here.
+- else: Samira Haddad: Let me think about it and ask me again.
 }
-+ [Actually, I'll hang on to it for now. #kind:say]
-    ~ samira_confirm_open = false
-    Samira Haddad: All right. I'll keep counting heads the slow way.
-    -> hub
-+ [Here you are. #kind:show]
-    ~ samira_confirm_open = false
-    -> quest_give
+-> relic_where ->
+-> hub
 
+// One tap: the engine's hand-over popup (questConfirm "vouch") is the only warning. The #quest tag rides on a spoken
+// reaction line (README "A tool as the thank-you"): on a line with no text, ink would build the next line before the
+// server answers. That line shows before the popup, so it reads right whether she is handed it or not.
+// Only a real hand-in (pq_v_samira_handed) brings the thanks and the tool, the same whatever her role, then any reveal.
+// Kept at the popup: pq_v_samira_refused is "kept", and the choice comes back while she still wants it held.
 === quest_give ===
-Samira Haddad: Let's have a look. #quest:v_samira
-{pq_v_samira_refused != "": -> quest_refused}
-{pq_v_samira_revealed: -> quest_revealed}
--> quest_thanks
+Samira Haddad: You found it? Oh, let's see. #quest:v_samira
+{
+- pq_v_samira_handed:
+    -> quest_thanks ->
+    {pq_v_samira_revealed: -> quest_revealed}
+- pq_v_samira_refused == "kept":
+    Samira Haddad: All right, but don't you go losing it.
+- else:
+    -> quest_refused
+}
+-> hub
 
 === quest_refused ===
-Samira Haddad: Hang on to it a minute. I can't think straight just now.
+Samira Haddad: Hang on to it a minute; I can't think straight just now.
 -> hub
 
 === quest_thanks ===
-Samira Haddad: Oh, thank goodness. I had the sheet with their rooms on it this morning. I left it on the coach.
-Samira Haddad: I couldn't ring the office and tell them I'd lost fifteen pensioners in a hotel. I'd never have heard the end of it. #delivery: relieved, a little embarrassed
--> hub
+{
+- pq_v_samira_wants == "int_bottles": Samira Haddad: Oh, a ship in a bottle, look at the rigging on it, you're a star!
+- pq_v_samira_wants == "int_lighthouses": Samira Haddad: Oh, the little lighthouse, and not a scratch on it!
+- pq_v_samira_wants == "int_charts": Samira Haddad: That's the chart, the whole bay on it, thank you, love.
+- pq_v_samira_wants == "int_finds": Samira Haddad: Oh, a real seabed pot, barnacles and all, thank you!
+- pq_v_samira_wants == "int_diving": Samira Haddad: The diving helmet, and it's heavier than it looks, bless you!
+- pq_v_samira_wants == "key_bells": Samira Haddad: Oh, the chapel bell, I could cry, thank you.
+- pq_v_samira_wants == "key_towns": Samira Haddad: That's the drowned village map, love, you're a marvel.
+- pq_v_samira_wants == "int_songs": Samira Haddad: A concertina, and it still wheezes, oh, thank you!
+- else: Samira Haddad: Oh, thank you, love.
+}
+-> samira_gift ->
+->->
+
+// Set before the gift line, so a chat cut after it never gives it twice; a cut before it leaves the topics choice to give it.
+=== samira_gift ===
+~ samira_reward_got = true
+Samira Haddad: A coach passenger left this gadget behind; it logs typing, apparently. #give_item:keylogger:v_reward_logger
+->->
+
+// The thanks was cut (the chat closed while the server answered the hand-in): the lead line, once, on the next talk.
+// The gift itself is the choice in topics, which stays until it is taken.
+=== reward_again ===
+~ back = 0
+~ samira_reward_told = true
+Samira Haddad: Before I forget, I've something for you, for finding it.
+-> hub.topics
+
+// Where the thing she asked for was last seen (the relics never move).
+=== relic_where ===
+{
+- pq_v_samira_wants == "key_bells" or pq_v_samira_wants == "key_towns": Samira Haddad: I saw it in the glass case in the lobby.
+- pq_v_samira_wants == "int_charts" or pq_v_samira_wants == "int_finds": Samira Haddad: It's in the bookcase in here, behind the glass.
+- pq_v_samira_wants == "int_lighthouses" or pq_v_samira_wants == "int_diving": Samira Haddad: Lorna says it's in the old cupboard in the laundry.
+- pq_v_samira_wants == "int_bottles" or pq_v_samira_wants == "int_songs": Samira Haddad: Lorna says it's locked in a cabinet in her back office.
+}
+->->
 
 === quest_revealed ===
 {not samira_speech_done:
@@ -234,7 +258,8 @@ Samira Haddad: I couldn't ring the office and tell them I'd lost fifteen pension
 === found_out_lines ===
 ~ samira_found_done = true
 Samira Haddad: At two o'clock I knock on every door, and they follow me down to the water.
-Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fourteen.#delivery: calm, pleasant #exit_conversation
+Samira Haddad: The Mother wanted a full coach this year. I'm not bringing her fourteen.#delivery: calm, pleasant
+Narrator: Samira has what she came for. It's too late to stop her now. #exit_conversation
 -> END
 
 // Opened by her own npc_ko mapping, 5 s after she goes down (once the server has settled the fight).
@@ -251,32 +276,12 @@ Narrator: Samira is out cold. #exit_conversation
         ~ samira_caught_done = true
         -> caught_speech ->
     }
-    Samira Haddad: Go on, lock me in a cupboard. The Mother can call them down without me. #delivery: winded, smiling #exit_conversation
+    Samira Haddad: Do what you like. The Mother can call them down without me. #delivery: winded, smiling #exit_conversation
     -> END
 }
 Samira Haddad: What was that for? I'm a tour guide. I hand out lunch vouchers. #delivery: shaken, angry
 Samira Haddad: Stay away from me and my party. #exit_conversation
 -> END
-
-=== rumour_rhys ===
-~ se_intel_hs_rhys_p = true
-Samira Haddad: Not well. I did notice one thing.
-{v_hs_mark_rhys_p:
-    Samira Haddad: I saw Rhys photographing the fire exits and the guest register on the desk. Not once the ballroom. #grant_fact:hs_rhys_p
-- else:
-    Samira Haddad: Rhys spent the afternoon photographing the ballroom. He kept on about the light. #grant_fact:hs_rhys_p
-}
--> hub
-
-=== rumour_grace ===
-~ se_intel_hs_grace_r = true
-Samira Haddad: Only to say hello. She's two doors down from me.
-{v_hs_mark_grace_r:
-    Samira Haddad: I passed Grace's open door. A page of jar labels on her desk, with high water ringed on it. #grant_fact:hs_grace_r
-- else:
-    Samira Haddad: I passed Grace's open door. Sample bags on the desk, that's all. #grant_fact:hs_grace_r
-}
--> hub
 
 // Her one line after another guest is knocked out. Names nobody; true whether she is one of them or not.
 === saw_ko ===
@@ -288,10 +293,10 @@ Samira Haddad: I heard someone went down hard tonight. Ask me what you like, but
 // ROUGH_EH02 11.5: her speech once she is put down as a cultist (lore plan 6.1).
 === caught_speech ===
 Samira Haddad: Fine. I brought a whole coachload here, and nobody at home will come looking for them.
-Samira Haddad: They've drunk the water at every meal since Tuesday.
+Samira Haddad: They've drunk the water at every meal since we got here.
 ->->
 
 // Owner, 27 Dec: her speech after a hand-in that reveals her, about what the player just helped with (lore plan 6.1).
 === quest_speech ===
-Samira Haddad: Thank you. That's my rooming list. Fifteen guests, and the door each one is sleeping behind.
+Samira Haddad: What you found me belongs to the sea. Tonight it goes back in. My coach party goes with it.
 ->->
