@@ -266,3 +266,24 @@ test("the bridge: Ava's own page then lands and records her capture", () => {
     assert.equal(captures.length, 1, 'her capture is recorded');
     assert.equal(captures[0].targetId, 'ava_phish');
 });
+
+test('a page built for somebody else misses even a target that does not ask for the link check', () => {
+    const { expectedLink, ...rest } = AVA;
+    const lax = { ...rest, requiredFactors: (AVA.requiredFactors || []).filter((f) => f !== 'linkCredible'),
+        advisoryFactors: (AVA.advisoryFactors || []).filter((f) => f !== 'linkCredible') };
+    const { result, reply } = judge(lax, benPageForAva());
+    assert.equal(result.landed, false);
+    assert.equal(result.firstFail, 'linkCredible');
+    assert.equal(result.linkCause, 'wrongPerson');
+    assert.equal(reply.text, (AVA.replies && AVA.replies.missWrongPerson) || DEFAULT_MISS_REPLIES.missWrongPerson);
+    assert.equal(reply.setGlobal, null);
+
+    // Without the wrong-person mark the same weak link does not gate this target.
+    const weak = benPageForAva();
+    weak.linkInfo = { ...BEN_LINK, meetsThreshold: false };
+    assert.equal(judge(lax, weak).result.landed, true);
+    const noLink = avaGood();
+    delete noLink.link;
+    delete noLink.linkInfo;
+    assert.equal(judge(lax, noLink).result.landed, true);
+});

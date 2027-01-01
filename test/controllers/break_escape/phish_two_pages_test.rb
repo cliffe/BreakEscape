@@ -171,6 +171,26 @@ module BreakEscape
       assert_equal true, post_send('ava_phish', 'kit_ava_page'), 'her landed send stays landed'
     end
 
+    test 'an older saved send whose page was built for somebody else is carried forward as a miss' do
+      build_game
+      post_build('ava_pay_page', 'ava_phish', AVA_GOOD)
+      @game.reload.player_state['globalVariables'] = {
+        'se_landing_pages' => { 'ava_pay_page' => {
+          'pageId' => 'ava_pay_page', 'targetId' => 'ben_phish', 'built' => true, 'choices' => AVA_GOOD,
+          'victim' => { 'visited' => true, 'submitted' => true }
+        } }
+      }
+      @game.save!
+
+      get game_path('scenario'), as: :json
+      assert_response :success
+
+      state = @game.reload.player_state
+      assert_equal true, state['phishEvidenceMigrated'], 'the older save was carried forward'
+      assert_equal false, state.dig('sePhishSends', 'ben_phish/kit_ava_page', 'landed'),
+                   "Ava's page does not land on Ben"
+    end
+
     test 'a poor page serves nothing and a better one afterwards does' do
       build_game
       post_build('ava_pay_page', 'ava_phish', AVA_POOR)

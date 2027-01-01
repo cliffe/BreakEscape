@@ -797,6 +797,13 @@
                 "address": "avance",
                 "host": "AVA-PC"
               }
+            },
+            {
+              "eventPattern": "global_variable_changed:tp_ava_clicked",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "tp_land_ava"
             }
           ]
         },
@@ -812,7 +819,16 @@
           "creds": {
             "username": "bosei",
             "password": "Osei#Desk7734"
-          }
+          },
+          "eventMappings": [
+            {
+              "eventPattern": "global_variable_changed:tp_ben_clicked",
+              "condition": "value === true",
+              "onceOnly": true,
+              "cooldown": 0,
+              "completeTask": "tp_land_ben"
+            }
+          ]
         },
         {
           "id": "cara",
