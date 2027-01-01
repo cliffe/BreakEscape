@@ -39,7 +39,7 @@ import { maskKinds,
 import {
     SWEEPING_TEXT, SCANNING_TEXT, CHECKING_TEXT, CONFIRMING_TEXT, USING_TEXT, UNPLUGGING_TEXT
 } from './view-texts.js';
-import { CONTROLS, runGoesOn } from './view-controls.js';
+import { CONTROLS, runGoesOn, sessionLive } from './view-controls.js';
 import { onPeople } from './attack-order.js';
 import { parse, complete, shownLine, maskLine, hideTyped, numberedSessions, hostAddress, hostDnsName, playerWord, addressRecord, moduleOf } from './terminal-grammar.js';
 import {
@@ -57,7 +57,7 @@ import { nowMs } from './terminal-clock.js';
 import { MAX_FETCHES, itemKey } from './cli-gen/session-desktop.js';
 import { fetchDesktopAnswer, noteDesktopRefused } from '../../utils/desktop-answer.js';
 import { readInShell, warningUnanswered } from '../../utils/container-read.js';
-import { lookOn, withLocal, addLocalOffers, isLocalOffer, performLocal, postLook, lookOf, lookedOf, localLinesOf, loadRecords } from './local-console.js';
+import { lookOn, withLocal, addLocalOffers, isLocalOffer, performLocal, postLook, lookOf, lookedOf, localLinesOf, loadRecords, NO_SESSION_TEXT, watchSessionEnd } from './local-console.js';
 import { LOOK_NOTE } from './cli-gen/local-look.js';
 
 export const HISTORY_MAX = 50;
@@ -83,6 +83,14 @@ const PROMPT_AT_START = /^(\$|msf6?(?:\s*[a-z]*\(.*?\))?\s*>)(?:\s+|$)/i;
 export const WIN_WAIT_MS = 8000;
 // A request whose promise never settles cannot hold typed lines for longer than this
 export const TYPEAHEAD_WAIT_MS = 15000;
+// `help` and a command-name Tab wait this long at most to hear whether `records` is offered, then go on without it
+export const RECORDS_CHECK_MS = 2000;
+/** The answer, or a failed one after `ms`: a later answer changes nothing. */
+const within = (ms, asked) => {
+    let timer = null;
+    const late = new Promise((done) => { timer = setTimeout(() => done({ ok: false, failed: true }), ms); });
+    return Promise.race([asked, late]).finally(() => clearTimeout(timer));
+};
 // The width a second Tab lays its matches out in, as an 80-column terminal does
 const TAB_COLUMNS = 80;
 
@@ -428,6 +436,7 @@ export class TerminalRenderer {
         this._listeners = [];
         this.suggest?.destroy();
         this.suggest = null;
+        this._closeRecords();
         this.ctx = null;
         // At the framework's prompt (not in a shell, which keeps its own): the next console on this log starts there
         if (typeof this._logKey === 'string' && this._logKey !== '' && !IN_SHELL.has(this._logKey)) {
@@ -726,8 +735,10 @@ export class TerminalRenderer {
             if (!this.input) return;
             this.render(this.fullView, this.sceneOffers, this.scene);
         };
+        // Taken now: the console may be unmounted by the time the answer comes
+        const refetch = this.ctx?.refetch;
         return performLocal(offer, echo, {
-            view: () => this.view, offers: () => this.offers, log, mode: this.mode, kindShown: this.scene?.kindShown,
+            view: () => this.view, offers: () => this.offers, log, mode: this.mode, kindShown: this.scene?.kindShown, refetch,
             changed: () => { redraw(); this._syncLog(); }
         });
     }
@@ -1185,7 +1196,11 @@ export class TerminalRenderer {
      * is stored and Tab completes then, unless the line has changed or the shell has gone meanwhile.
      */
     _tab(before, tries) {
-        const out = this._complete(before, tries >= MAX_FETCHES);
+        // Completing a command's name on an admin session: ask first whether this desk offers `records`
+        const now0 = tries === 0 ? this._shellNow() : null;
+        const check = !!now0 && this._mayHaveRecords(now0) && !(isObj(now0.rec.state) && now0.rec.state.pending)
+            && !/\s/.test(before.split(/[;|&]/).pop().trimStart());
+        const out = check ? { action: 'request', request: { kind: 'records-check' } } : this._complete(before, tries >= MAX_FETCHES);
         if (out && out.action === 'request') {
             const sh = this._shellNow();
             if (!sh) return;
@@ -1629,7 +1644,7 @@ export class TerminalRenderer {
             opts.desktop = settled ? { ...sh.rec.desk, settled: true } : sh.rec.desk;
         }
         // Looking round: the session's `look` is in the machine, and `looked` switches the tracking on
-        if (lookOn(view) && sh.row?.kind === 'pc' && sh.rec) {
+        if (lookOn(view) && sh.row?.kind === 'pc' && sh.rec && sessionLive(sh.row, window.pcSessions)) {
             opts.look = lookOf(sh.row);
             opts.looked = [...lookedOf(sh.row), ...(sh.rec.lookSkip || [])];
             opts.localLines = localLinesOf(sh.row);
@@ -1684,6 +1699,7 @@ export class TerminalRenderer {
 
     /** Back to `msf >`; `drop` forgets the shell's state (a session that closed). */
     _leaveShell(n, { drop = false } = {}) {
+        this._closeRecords();
         // Closed under a line still waiting for its desktop list: it and the lines held behind it never run
         const stopped = !!this._deskWait;
         this._dropDeskWait({ say: true });
@@ -1815,8 +1831,13 @@ export class TerminalRenderer {
      * shell waits, and the same line runs again once the list is in (after MAX_FETCHES lists, with the rest unlisted).
      */
     _shellRun(sh, text, secret, tries) {
-        if (text.trim() === 'records' && !secret && tries === 0 && lookOn(this.view) && sh.row?.kind === 'pc') {
+        if (text.trim() === 'records' && !secret && tries === 0 && sh.row?.kind === 'pc') {
             this._deskAsk(sh, text, secret, tries, { kind: 'records' });
+            return;
+        }
+        // `help` lists `records` exactly when typing it would work, which only the desktop's answer says
+        if (tries === 0 && !secret && /^\s*help\s*$/i.test(text) && this._mayHaveRecords(sh)) {
+            this._deskAsk(sh, text, secret, tries, { kind: 'records-check' });
             return;
         }
         let out;
@@ -1851,6 +1872,11 @@ export class TerminalRenderer {
         if (out.action === 'background') this._leaveShell(sh.n);
         else if (exit) this._leaveShell(sh.n, { drop: true });
         else if (out.action === 'desktop') this._openDesktop(sh.n);
+    }
+
+    /** The server offers the records desk to an admin session at a PC only: others need not ask. */
+    _mayHaveRecords(sh) {
+        return sh.row?.kind === 'pc' && isObj(sh.row.session) && sh.row.session.access === 'admin';
     }
 
     /** A line typed while the shell waits: echoed once now (masked, as the prompt shows any line) and held, in order. */
@@ -1913,9 +1939,18 @@ export class TerminalRenderer {
         if (map.has(key)) return map.get(key);
         const route = isObj(sh.row.session) ? sh.row.session.route : null;
         const from = isObj(route) && typeof route.from === 'string' ? route.from : null;
+        const refetch = this.ctx?.refetch;
+        const look = () => postLook(sh.row, request.via).then((answer) => {
+            // Something changed on the server, or the session went: the map has to hear of it
+            if (answer.added || answer.keyringChanged || answer.gone) refetch?.();
+            return answer;
+        });
         const p = Promise.resolve()
-            .then(() => (request?.kind === 'look' ? postLook(sh.row, request.via)
-                : fetchDesktopAnswer({ id, footholdId: this._footholdId(), fromPcId: from })))
+            .then(() => {
+                if (request?.kind === 'look') return look();
+                const asked = fetchDesktopAnswer({ id, footholdId: this._footholdId(), fromPcId: from });
+                return request?.kind === 'records-check' ? within(this.options.recordsCheckMs ?? RECORDS_CHECK_MS, asked) : asked;
+            })
             .catch(() => ({ ok: false, failed: true }))
             .then((answer) => { if (map.get(key) === p) map.delete(key); return answer; });
         map.set(key, p);
@@ -1925,6 +1960,7 @@ export class TerminalRenderer {
     /** `records`: the records window when the PC has one, else the answer for an unknown command. */
     _records(sh, wait, answer) {
         const records = isObj(answer) && answer.ok ? answer.records : null;
+        if (isObj(sh.rec.desk)) sh.rec.desk.records = !!records;
         if (!records) {
             this._shellRun(sh, wait.text, wait.secret, wait.tries + 1);
             return;
@@ -1932,10 +1968,32 @@ export class TerminalRenderer {
         const pcId = sh.row.id;
         const route = isObj(sh.row.session?.route) ? sh.row.session.route : null;
         const unknown = () => this._putLines([[span('records: could not open the window.', 'note')]]);
+        this._closeRecords();
+        // Held from now, so leaving the shell or the session ending while the module loads keeps it shut
+        const ticket = { off: null };
+        this._recordsTicket = ticket;
+        ticket.off = watchSessionEnd(pcId, () => { if (this._recordsTicket === ticket) this._closeRecords(); });
+        const onClose = () => {
+            if (this._recordsTicket !== ticket) return;
+            this._recordsWin = null;
+            this._closeRecords();
+            if (this.input) this.input.focus?.();
+        };
         Promise.resolve()
             .then(() => (this.options.loadRecords ?? loadRecords)())
-            .then((m) => m.openRecordsWindow({ pcId, records, route, onClose: () => { if (this.input) this.input.focus?.(); } }))
+            .then((m) => {
+                if (this._recordsTicket === ticket) this._recordsWin = m.openRecordsWindow({ pcId, records, route, onClose });
+            })
             .catch(() => { unknown(); this._syncLog(); });
+    }
+
+    /** Shut the records window this console opened, or stop one still loading from opening. */
+    _closeRecords() {
+        const win = this._recordsWin;
+        this._recordsTicket?.off?.();
+        this._recordsTicket = null;
+        this._recordsWin = null;
+        win?.close?.();
     }
 
     /** The in-flight key of a desktop request: its kind and the list's id. */
@@ -1955,13 +2013,28 @@ export class TerminalRenderer {
         const desk = sh.rec.desk;
         if (!isObj(desk) || !isObj(answer)) return false;
         if (request.kind === 'look') {
+            if (answer.gone) {
+                this._putLines([[span(NO_SESSION_TEXT, 'note')]]);
+                this.render(this.fullView, this.sceneOffers, this.scene);
+                this._syncLog();
+                return false;
+            }
+            // A settings file not read has no lines here (running on would print it empty on that PC alone), and a
+            // job file printed without its look would be read uncounted: either way the line fails
+            if (!answer.ok && (request.via.includes('config') || request.via.includes('cron'))) return false;
             if (answer.added) sh.rec.lookNote = true;
             if (!answer.ok) sh.rec.lookSkip = request.via;
+            return true;
+        }
+        // Only whether `records` is offered: refused or failed means it is not, and the line or Tab goes on
+        if (request.kind === 'records-check') {
+            desk.records = !!(answer.ok && answer.records);
             return true;
         }
         if (answer.ok) {
             if (request.kind === 'folder') desk.folders.set(request.id, { items: answer.contents });
             else desk.items = answer.contents;
+            if (request.kind !== 'folder') desk.records = !!answer.records; // `help` and Tab offer `records`
             return true;
         }
         if (answer.status === 403 && request.kind === 'folder') {
@@ -1992,6 +2065,8 @@ export class TerminalRenderer {
             if (request.kind === 'look') this.render(this.fullView, this.sceneOffers, this.scene);
             // Run again (a further list asked for holds the lines once more before this wait lets go)
             this._shellRun(sh, wait.text, wait.secret, wait.tries + 1);
+        } else if (isObj(answer) && answer.gone) {
+            // Said already: the line is not run on a machine the player is no longer signed in to
         } else if (isObj(answer) && answer.status === 403) {
             this._deskClosed(sh, answer.reason);
         } else {

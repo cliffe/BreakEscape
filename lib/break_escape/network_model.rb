@@ -47,6 +47,16 @@ module BreakEscape
       kind if kind.is_a?(String) && MACHINE_KINDS.include?(kind)
     end
 
+    # What a sign-in PC may say it runs (`system`). Left out, the console opens it as Windows
+    # unless its name or a scan says Linux. scripts/scenario-schema.json holds the same list.
+    SYSTEMS = %w[linux windows].freeze
+
+    # The object's `system` when it is one of SYSTEMS, else nil.
+    def system_of(object)
+      system = object.is_a?(Hash) ? object['system'] : nil
+      system if system.is_a?(String) && SYSTEMS.include?(system)
+    end
+
     # { networkId => { 'name' => ... } }, only the entries that are hashes.
     def networks(data)
       nets = data.is_a?(Hash) ? data['networks'] : nil

@@ -144,9 +144,9 @@ A test room for finding a way to administrator from inside a sign-in PC. Sign in
       <tr><th>Optional tasks</th><td class="val">0 / 0</td></tr>
       <tr><th>VM flag challenges</th><td class="val">0</td></tr>
       <tr><th>AND-gate convergences</th><td class="val">0</td></tr>
-      <tr><th>Physical locks (puzzle)</th><td class="val">5</td></tr>
+      <tr><th>Physical locks (puzzle)</th><td class="val">7</td></tr>
       <tr><th>Rooms</th><td class="val">2</td></tr>
-      <tr><th>Puzzle nodes / edges</th><td class="val">14 / 24</td></tr>
+      <tr><th>Puzzle nodes / edges</th><td class="val">18 / 35</td></tr>
       <tr><th>Story nodes / edges</th><td class="val">0 / 0</td></tr>
     </table>
   </div>
@@ -177,46 +177,61 @@ A test room for finding a way to administrator from inside a sign-in PC. Sign in
 
   lock_fd_desk_01["Front desk PC<br/>Sign-in"]
   lock_fd_desk_02["Spare desk PC<br/>Sign-in"]
+  lock_bo_desk_03["Back office PC<br/>Sign-in"]
   signin_receptionist{"Ravina Patel sign-in<br/>(rpatel)"}
   front_office("Front office")
   signin_desk_admin{"Desk administrator sign-in<br/>(deskadmin)"}
+  signin_backoffice_admin{"Back office administrator sign-in<br/>(boadmin)"}
   device_kit_dropbox{"Network drop box<br/>(rogue device)"}
   jack_office_port["Office wall port<br/>Network jack"]
   net_office_lan("Office network<br/>Network<br/>(sweep to list)")
+  weak_bo_desk_03_this_machine_report_job["Back office PC<br/>this_machine<br/>misconfig / high"]
   weak_fd_desk_01_this_machine_conf_password["Front desk PC<br/>this_machine<br/>misconfig / high"]
   weak_fd_desk_01_this_machine_dbctl_rule["Front desk PC<br/>this_machine<br/>misconfig / high"]
   cred_desk_admin_password{"Desk administrator password<br/>(deskadmin)"}
   tech_local_misconfig{"Local misconfiguration"}
   cred_src_card_local_misconfig{"Field note: local setup mistakes"}
   admin_at_fd_desk_01{"Front desk PC<br/>Administrator session"}
+  admin_at_bo_desk_03{"Back office PC<br/>Administrator session"}
 
   front_office --> lock_fd_desk_01
   front_office --> lock_fd_desk_02
+  front_office --> lock_bo_desk_03
   front_office --> signin_receptionist
   signin_receptionist --> lock_fd_desk_01
   signin_receptionist --> lock_fd_desk_02
+  signin_receptionist --> lock_bo_desk_03
   front_office --> signin_desk_admin
   signin_desk_admin --> lock_fd_desk_01
+  front_office --> signin_backoffice_admin
+  signin_backoffice_admin --> lock_bo_desk_03
   front_office --> device_kit_dropbox
   front_office --> jack_office_port
   device_kit_dropbox --> jack_office_port
   jack_office_port --> net_office_lan
+  net_office_lan -->|exposes| lock_bo_desk_03
   net_office_lan -->|exposes| lock_fd_desk_01
   net_office_lan -->|exposes| lock_fd_desk_02
+  net_office_lan -->|this_machine| weak_bo_desk_03_this_machine_report_job
   net_office_lan -->|this_machine| weak_fd_desk_01_this_machine_conf_password
   net_office_lan -->|this_machine| weak_fd_desk_01_this_machine_dbctl_rule
   cred_desk_admin_password --> lock_fd_desk_01
   cred_src_card_local_misconfig --> tech_local_misconfig
+  tech_local_misconfig --> weak_bo_desk_03_this_machine_report_job
   tech_local_misconfig --> weak_fd_desk_01_this_machine_conf_password
   tech_local_misconfig --> weak_fd_desk_01_this_machine_dbctl_rule
+  weak_bo_desk_03_this_machine_report_job -->|grants session| lock_bo_desk_03
   weak_fd_desk_01_this_machine_conf_password --> cred_desk_admin_password
   weak_fd_desk_01_this_machine_dbctl_rule -->|grants session| lock_fd_desk_01
   signin_desk_admin -->|administrator| admin_at_fd_desk_01
   weak_fd_desk_01_this_machine_dbctl_rule -->|administrator| admin_at_fd_desk_01
+  signin_backoffice_admin -->|administrator| admin_at_bo_desk_03
+  weak_bo_desk_03_this_machine_report_job -->|administrator| admin_at_bo_desk_03
+  lock_bo_desk_03 --> weak_bo_desk_03_this_machine_report_job
   lock_fd_desk_01 --> weak_fd_desk_01_this_machine_dbctl_rule
 
-  class lock_fd_desk_01,lock_fd_desk_02,jack_office_port,weak_fd_desk_01_this_machine_conf_password,weak_fd_desk_01_this_machine_dbctl_rule lock
-  class signin_receptionist,signin_desk_admin,device_kit_dropbox,cred_desk_admin_password,tech_local_misconfig,admin_at_fd_desk_01 key
+  class lock_fd_desk_01,lock_fd_desk_02,lock_bo_desk_03,jack_office_port,weak_bo_desk_03_this_machine_report_job,weak_fd_desk_01_this_machine_conf_password,weak_fd_desk_01_this_machine_dbctl_rule lock
+  class signin_receptionist,signin_desk_admin,signin_backoffice_admin,device_kit_dropbox,cred_desk_admin_password,tech_local_misconfig,admin_at_fd_desk_01,admin_at_bo_desk_03 key
   class front_office,net_office_lan room
   class cred_src_card_local_misconfig item
   class node_start start`,
@@ -261,46 +276,61 @@ A test room for finding a way to administrator from inside a sign-in PC. Sign in
 
   lock_fd_desk_01["Front desk PC<br/>Sign-in"]
   lock_fd_desk_02["Spare desk PC<br/>Sign-in"]
+  lock_bo_desk_03["Back office PC<br/>Sign-in"]
   signin_receptionist{"Ravina Patel sign-in<br/>(rpatel)"}
   front_office("Front office")
   signin_desk_admin{"Desk administrator sign-in<br/>(deskadmin)"}
+  signin_backoffice_admin{"Back office administrator sign-in<br/>(boadmin)"}
   device_kit_dropbox{"Network drop box<br/>(rogue device)"}
   jack_office_port["Office wall port<br/>Network jack"]
   net_office_lan("Office network<br/>Network<br/>(sweep to list)")
+  weak_bo_desk_03_this_machine_report_job["Back office PC<br/>this_machine<br/>misconfig / high"]
   weak_fd_desk_01_this_machine_conf_password["Front desk PC<br/>this_machine<br/>misconfig / high"]
   weak_fd_desk_01_this_machine_dbctl_rule["Front desk PC<br/>this_machine<br/>misconfig / high"]
   cred_desk_admin_password{"Desk administrator password<br/>(deskadmin)"}
   tech_local_misconfig{"Local misconfiguration"}
   cred_src_card_local_misconfig{"Field note: local setup mistakes"}
   admin_at_fd_desk_01{"Front desk PC<br/>Administrator session"}
+  admin_at_bo_desk_03{"Back office PC<br/>Administrator session"}
 
   front_office --> lock_fd_desk_01
   front_office --> lock_fd_desk_02
+  front_office --> lock_bo_desk_03
   front_office --> signin_receptionist
   signin_receptionist --> lock_fd_desk_01
   signin_receptionist --> lock_fd_desk_02
+  signin_receptionist --> lock_bo_desk_03
   front_office --> signin_desk_admin
   signin_desk_admin --> lock_fd_desk_01
+  front_office --> signin_backoffice_admin
+  signin_backoffice_admin --> lock_bo_desk_03
   front_office --> device_kit_dropbox
   front_office --> jack_office_port
   device_kit_dropbox --> jack_office_port
   jack_office_port --> net_office_lan
+  net_office_lan -->|exposes| lock_bo_desk_03
   net_office_lan -->|exposes| lock_fd_desk_01
   net_office_lan -->|exposes| lock_fd_desk_02
+  net_office_lan -->|this_machine| weak_bo_desk_03_this_machine_report_job
   net_office_lan -->|this_machine| weak_fd_desk_01_this_machine_conf_password
   net_office_lan -->|this_machine| weak_fd_desk_01_this_machine_dbctl_rule
   cred_desk_admin_password --> lock_fd_desk_01
   cred_src_card_local_misconfig --> tech_local_misconfig
+  tech_local_misconfig --> weak_bo_desk_03_this_machine_report_job
   tech_local_misconfig --> weak_fd_desk_01_this_machine_conf_password
   tech_local_misconfig --> weak_fd_desk_01_this_machine_dbctl_rule
+  weak_bo_desk_03_this_machine_report_job -->|grants session| lock_bo_desk_03
   weak_fd_desk_01_this_machine_conf_password --> cred_desk_admin_password
   weak_fd_desk_01_this_machine_dbctl_rule -->|grants session| lock_fd_desk_01
   signin_desk_admin -->|administrator| admin_at_fd_desk_01
   weak_fd_desk_01_this_machine_dbctl_rule -->|administrator| admin_at_fd_desk_01
+  signin_backoffice_admin -->|administrator| admin_at_bo_desk_03
+  weak_bo_desk_03_this_machine_report_job -->|administrator| admin_at_bo_desk_03
+  lock_bo_desk_03 --> weak_bo_desk_03_this_machine_report_job
   lock_fd_desk_01 --> weak_fd_desk_01_this_machine_dbctl_rule
 
-  class lock_fd_desk_01,lock_fd_desk_02,jack_office_port,weak_fd_desk_01_this_machine_conf_password,weak_fd_desk_01_this_machine_dbctl_rule lock
-  class signin_receptionist,signin_desk_admin,device_kit_dropbox,cred_desk_admin_password,tech_local_misconfig,admin_at_fd_desk_01 key
+  class lock_fd_desk_01,lock_fd_desk_02,lock_bo_desk_03,jack_office_port,weak_bo_desk_03_this_machine_report_job,weak_fd_desk_01_this_machine_conf_password,weak_fd_desk_01_this_machine_dbctl_rule lock
+  class signin_receptionist,signin_desk_admin,signin_backoffice_admin,device_kit_dropbox,cred_desk_admin_password,tech_local_misconfig,admin_at_fd_desk_01,admin_at_bo_desk_03 key
   class front_office,net_office_lan room
   class cred_src_card_local_misconfig item
   class node_start start`,
@@ -356,8 +386,10 @@ A test room for finding a way to administrator from inside a sign-in PC. Sign in
   rc_desk_sticky_note_4{"Sticky note"}
   rc_fd_desk_01_5{"Front desk PC"}
   rc_fd_desk_02_6{"Spare desk PC"}
-  rc_npc_ravina_patel_7("Ravina Patel")
-  rc_npc_desk_administrator_8("Desk administrator")
+  rc_bo_desk_03_7{"Back office PC"}
+  rc_npc_ravina_patel_8("Ravina Patel")
+  rc_npc_desk_administrator_9("Desk administrator")
+  rc_npc_back_office_administrator_10("Back office administrator")
 
   front_office --> rc_kit_dropbox_1
   front_office --> rc_office_port_2
@@ -365,12 +397,14 @@ A test room for finding a way to administrator from inside a sign-in PC. Sign in
   front_office --> rc_desk_sticky_note_4
   front_office --> rc_fd_desk_01_5
   front_office --> rc_fd_desk_02_6
-  front_office --> rc_npc_ravina_patel_7
-  front_office --> rc_npc_desk_administrator_8
+  front_office --> rc_bo_desk_03_7
+  front_office --> rc_npc_ravina_patel_8
+  front_office --> rc_npc_desk_administrator_9
+  front_office --> rc_npc_back_office_administrator_10
 
   class front_office room
-  class rc_kit_dropbox_1,rc_office_port_2,rc_card_local_misconfig_3,rc_desk_sticky_note_4,rc_fd_desk_01_5,rc_fd_desk_02_6 item
-  class rc_npc_ravina_patel_7,rc_npc_desk_administrator_8 npc
+  class rc_kit_dropbox_1,rc_office_port_2,rc_card_local_misconfig_3,rc_desk_sticky_note_4,rc_fd_desk_01_5,rc_fd_desk_02_6,rc_bo_desk_03_7 item
+  class rc_npc_ravina_patel_8,rc_npc_desk_administrator_9,rc_npc_back_office_administrator_10 npc
   class node_start start`
     };
     const rendered = {};

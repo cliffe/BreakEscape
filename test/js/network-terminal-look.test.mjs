@@ -43,13 +43,15 @@ const LOOKS = {
 };
 const WINDOWS_PERMS = { via: 'perms', shape: 'service_perms', service: 'BackupAgent', path: 'C:\\Program Files\\Backup\\agent.exe', acl: 'BUILTIN\\Users:(OI)(CI)(M)' };
 const finding = (pc, extra = {}) => ({ id: `${pc}.this_machine.rule`, alias: 'f9', hostId: pc, service: 'this_machine', local: true,
-    summary: 'Something here looks out of place. Confirm it to see what.', status: 'unconfirmed', kindHidden: true,
+    summary: 'Something here looks out of place. Test it to see what.', status: 'unconfirmed', kindHidden: true,
     needs: [{ kind: 'session', label: 'Linux PC', met: true }], ...extra });
 
 let n = 0;
 /** A Terminal in a shell on a PC. `mistake` is the look the machine has (or null), `found` what a look of `via` finds. */
-function setup({ mistake = null, localLook = true, fail = false, windows = false, records = null, lines = undefined } = {}) {
+function setup({ mistake = null, localLook = true, fail = false, windows = false, records = null, lines = undefined, session = {} } = {}) {
     LC.resetLocal();
+    // pc-sessions.js sets the global on import: each test starts without another's sessions
+    delete window.pcSessions;
     document.body.innerHTML = '';
     const root = document.createElement('div');
     document.body.appendChild(root);
@@ -62,7 +64,7 @@ function setup({ mistake = null, localLook = true, fail = false, windows = false
     const pc = view.hosts[0].id;
     t.pc = pc;
     Object.assign(view.hosts[0], { kind: 'pc', name: windows ? 'Windows PC' : 'Linux PC',
-        session: { username: 'sam', displayName: 'Sam', ...(mistake ? { look: [mistake] } : {}) } });
+        session: { username: 'sam', displayName: 'Sam', ...(mistake ? { look: [mistake] } : {}), ...session } });
     window.ApiClient = {
         networkLook: async (id, via) => {
             t.posts.push([id, [...via]]);
@@ -101,9 +103,10 @@ const noted = (s) => s.includes(LOOK_NOTE);
 
 const COMMANDS = {
     sudo: ['sudo -l'],
-    cron: ['crontab -l', 'ls /etc/cron.d', 'cat /etc/cron.d/rota'],
+    cron: ['crontab -l', 'ls /etc/cron.d', 'cat /etc/cron.d/rota', 'grep root /etc/cron.d/rota', 'grep -r root /etc/cron.d',
+        'grep -r root /etc'],
     perms: ['ls -l /opt/rota/sync.sh', 'ls -l /opt/rota', 'find /opt -writable', 'find /opt -perm -o+w'],
-    config: ['cat /etc/rota/db.conf', 'head /etc/rota/db.conf', 'tail /etc/rota/db.conf', 'grep a /etc/rota/db.conf', 'less /etc/rota/db.conf']
+    config: ['cat /etc/rota/db.conf', 'head /etc/rota/db.conf', 'tail /etc/rota/db.conf', 'grep a /etc/rota/db.conf', 'grep -r a /etc/rota', 'less /etc/rota/db.conf']
 };
 
 for (const [via, commands] of Object.entries(COMMANDS)) {
@@ -127,7 +130,7 @@ test('another mistake and a clean machine: the look is posted, no note', async (
     for (const mistake of [LOOKS.config, null]) {
         const t = setup({ mistake });
         await t.shell();
-        for (const command of ['sudo -l', 'crontab -l', 'find /tmp -writable']) assert.ok(!noted(await t.run(command)));
+        for (const command of ['sudo -l', 'crontab -l', 'find / -writable']) assert.ok(!noted(await t.run(command)));
         assert.deepEqual(t.posts.map(p => p[1]), [['sudo'], ['cron'], ['perms']]);
         assert.ok(!t.text().includes('dbctl'));
     }
@@ -163,11 +166,14 @@ test('without localLook nothing new is printed or sent', async () => {
     await plain.shell();
     const dressed = setup({ localLook: false, mistake: LOOKS.sudo, records: { rows: [] } });
     await dressed.shell();
-    const commands = ['sudo -l', 'crontab -l', 'ls -l /etc/cron.d', 'find /tmp -writable', 'records'];
+    // `records` is the desk's, not looking round's: it asks the desktop whatever the mission says
+    const commands = ['sudo -l', 'crontab -l', 'ls -l /etc/cron.d', 'find /tmp -writable'];
     for (const t of [plain, dressed]) { t.out = []; for (const c of commands) t.out.push(await t.run(c)); }
     assert.deepEqual(dressed.out, plain.out);
     assert.equal(dressed.posts.length, 0);
-    assert.equal(dressed.records.length, 0);
+    await dressed.run('records');
+    assert.equal(dressed.records.length, 1);
+    assert.equal(dressed.posts.length, 0);
 });
 
 test('records: the window when the PC has records, else an unknown command', async () => {
@@ -256,3 +262,131 @@ for (const [via, [command, printed]] of Object.entries(PRINTED)) {
         } finally { delete window.pcSessions; }
     });
 }
+
+test('records: the window is shut on leaving the shell, on sign-out and on unmount, and not opened too late', async () => {
+    const { default: Dispatcher } = await import(pathToFileURL(join(here, '../../public/break_escape/js/systems/npc-events.js')).href);
+    for (const end of [(t) => t.enter('exit'), () => window.eventDispatcher.emit('pc_signed_out', { pcId: 'x' }), null]) {
+        window.eventDispatcher = new Dispatcher();
+        const t = setup({ records: { title: 'Rota' } });
+        let closed = 0;
+        t.r.options.loadRecords = async () => ({ openRecordsWindow: (o) => { t.records.push(o); return { close: () => { closed++; } }; } });
+        await t.shell();
+        await t.run('records');
+        assert.equal(t.records.length, 1);
+        if (end === null) t.r.unmount();
+        else if (end.length) await end(t);
+        else window.eventDispatcher.emit('pc_signed_out', { pcId: t.pc });
+        assert.equal(closed, 1);
+    }
+    const t = setup({ records: { title: 'Rota' } });
+    let release;
+    t.r.options.loadRecords = () => new Promise(r => { release = () => r({ openRecordsWindow: (o) => t.records.push(o) }); });
+    await t.shell();
+    await t.run('records');
+    await t.run('exit');
+    release();
+    await settle();
+    assert.equal(t.records.length, 0);
+    delete window.eventDispatcher;
+});
+
+test('a 404 from a look: said once, the session marked gone, the map asked again', async () => {
+    const t = setup({ mistake: LOOKS.sudo });
+    const gone = [];
+    window.pcSessions = { markGone: (id) => gone.push(id), isGone: (id) => gone.includes(id), get: () => null };
+    window.ApiClient.networkLook = async () => { throw Object.assign(new Error('no'), { status: 404 }); };
+    let refetched = 0;
+    t.r.ctx.refetch = () => { refetched++; };
+    try {
+        await t.shell();
+        assert.match(await t.run('sudo -l'), /You are no longer signed in there\./);
+        assert.deepEqual(gone, [t.pc]);
+        assert.equal(refetched, 1);
+    } finally { delete window.pcSessions; }
+});
+
+test('records: help and Tab list it exactly when typing it would work', async () => {
+    const tab = async (t, text) => {
+        const input = t.root.querySelector('input');
+        input.value = text;
+        input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+        for (let i = 0; i < 6; i++) await settle();
+        return input.value.trim();
+    };
+    const LISTED = /open the staff records on this desk/;
+    for (const [access, records, want] of [['admin', { title: 'Rota' }, true], ['admin', null, false], ['user', null, false]]) {
+        const label = `${access} ${want}`;
+        const t = setup({ records, session: { access } });
+        await t.shell();
+        assert.equal(LISTED.test(await t.run('help')), want, `help before records was ever asked for: ${label}`);
+        const u = setup({ records, session: { access } });
+        await u.shell();
+        assert.equal(await tab(u, 'recor') === 'records', want, `Tab: ${label}`);
+        await u.run('records');
+        assert.equal(u.records.length, want ? 1 : 0, label);
+    }
+    // The desk stops offering them while the shell is open: help follows
+    const t = setup({ records: { title: 'Rota' }, session: { access: 'admin' } });
+    await t.shell();
+    assert.match(await t.run('help'), LISTED);
+    window.fetch = async () => ({ ok: true, status: 200, json: async () => ({ contents: [] }) });
+    assert.doesNotMatch(await t.run('help'), LISTED);
+});
+
+test('records: a slow or failed desktop never drops `help`, the lines typed after it, or Tab', async () => {
+    const pause = () => new Promise(r => setTimeout(r, 40));
+    for (const fetched of [() => new Promise(() => {}), async () => { throw new Error('offline'); }]) {
+        const t = setup({ session: { access: 'admin' } });
+        t.r.options.recordsCheckMs = 10;
+        await t.shell();
+        window.fetch = fetched;
+        const before = t.text().length;
+        await t.enter('help');
+        await t.enter('echo after-help');
+        await pause();
+        const out = t.text().slice(before);
+        assert.match(out, /print the lines that match/);
+        assert.match(out, /^after-help$/m);
+        assert.doesNotMatch(out, /staff records/);
+        const input = t.root.querySelector('input');
+        input.value = 'whoa';
+        input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
+        await pause();
+        assert.equal(input.value.trim(), 'whoami');
+    }
+});
+
+test('a failed config look fails the line alike on every PC, and the next one sends it again', async () => {
+    const { harmlessFor } = await load('cli-gen/local-look.js');
+    const { hostSeed } = await load('cli-gen/session-fs.js');
+    const out = [];
+    for (const mistake of [LOOKS.config, null]) {
+        const t = setup({ mistake, fail: true, lines: ['password=made-up-one'] });
+        const file = mistake ? mistake.file : harmlessFor('linux', hostSeed({ id: t.pc, kind: 'pc', name: 'Linux PC' })).settings.file;
+        await t.shell();
+        const line = `cat ${file}; echo ran`;
+        out.push((await t.run(line)).split(file).join('F'));
+        assert.doesNotMatch(out.at(-1), /^ran$/m);
+        assert.match(await t.run(line), /^ran$/m);
+        assert.equal(t.posts.length, 2);
+    }
+    assert.equal(out[0], out[1]);
+});
+
+test('a failed cron look fails the line, the job unprinted, and the next one sends it again', async () => {
+    const { harmlessFor } = await load('cli-gen/local-look.js');
+    const { hostSeed } = await load('cli-gen/session-fs.js');
+    for (const mistake of [LOOKS.cron, null]) {
+        for (const read of [(f) => `cat ${f}`, (f) => `grep root ${f}`, () => 'grep -r root /etc/cron.d']) {
+            const t = setup({ mistake, fail: true });
+            const file = mistake ? mistake.file : harmlessFor('linux', hostSeed({ id: t.pc, kind: 'pc', name: 'Linux PC' })).job.file;
+            await t.shell();
+            const line = `${read(file)}; echo ran`;
+            const first = (await t.run(line)).split('\n').slice(1).join('\n');
+            assert.match(first, /so that line did not run/, line);
+            assert.doesNotMatch(first, /\* \* \*|^ran$/m, line);
+            assert.match(await t.run(line), /^ran$/m);
+            assert.equal(t.posts.length, 2);
+        }
+    }
+});

@@ -595,7 +595,7 @@ export class PanelsRenderer {
      */
     localHtml(row) {
         const look = lookOf(this.view, row.id);
-        if (!look || hostAction(row) !== 'open' || downState(row).down) return '';
+        if (!look || downState(row).down) return '';
         const busy = look.busy === true;
         // A find is drawn as soon as it is held (the console can make one with a single look); the
         // four lines wait until every look is done

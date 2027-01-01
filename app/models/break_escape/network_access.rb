@@ -1151,6 +1151,8 @@ module BreakEscape
               'sprite' => pc['sprite'].presence || 'pc_desktop', 'headless' => NetworkModel.headless?(pc) }
       kind = NetworkModel.machine_kind(pc)
       row['machineKind'] = kind if kind
+      system = NetworkModel.system_of(pc)
+      row['system'] = system if system
       # Discovery's fields (address by the host's own network; scanned and services once scanned)
       ops_add_host_fields!(row, pc['id'], object_network(pc), NetworkModel.services_of(pc))
       # H7b L1: the player's findings on the PC's local service, only when any are held

@@ -1223,7 +1223,7 @@ function grep(c, args, input) {
     const files = [];
     const walk = (shown, path) => {
         const node = nodeAt(c.fs, path);
-        if (!node.dir) { files.push({ name: shown, node }); return; }
+        if (!node.dir) { files.push({ name: shown, node, path }); return; }
         if (!canRead(c, node) || !canEnter(c, node)) { say(`grep: ${clip(shown)}: Permission denied`); return; }
         for (const kid of sortNames(node.children)) {
             if (files.length > MAX_FLOW) return;
@@ -1246,7 +1246,7 @@ function grep(c, args, input) {
                 list.push(...files);
                 continue;
             }
-            list.push({ name, node: hit.node });
+            list.push({ name, node: hit.node, path: hit.path });
         }
     }
     const prefix = (list.length > 1 || recursive) && !f.h;
@@ -1260,7 +1260,7 @@ function grep(c, args, input) {
                 if (s.node.deny === 'shadow') { items.push(SHADOW); continue; }
                 lines = s.node.lines;
                 opened(c, s.node);
-                sawFile(c.fs, s.node);
+                sawFile(c.fs, s.node, s.path);
             }
             let count = 0;
             for (let k = 0; k < lines.length; k++) {
@@ -1317,7 +1317,7 @@ function find(c, args) {
             t = (x) => bits(x.node);
             i++;
         } else if (a === '-readable') t = (x) => canRead(c, x.node);
-        else if (a === '-empty') t = (x) => (x.node.dir ? !x.node.children.length : !x.node.lines.length);
+        else if (a === '-empty') t = (x) => (x.node.dir ? !x.node.children.length : !x.node.lines.length && !x.node.unread);
         else return R([e(fill(E.findPred, { x: clip(a) }))], 1);
         const neg = negate;
         tests.push((x) => t(x) !== neg);
@@ -1354,7 +1354,7 @@ function fileTool(c, args) {
         if (isOther(hit.node)) return o(`${clip(a)}: data`);
         if (hit.node.binary) return o(`${clip(a)}: ELF 64-bit LSB pie executable, x86-64, dynamically linked, stripped`);
         const lines = hit.node.lines;
-        if (!lines.length) return o(`${clip(a)}: ${bytesOf(hit.node) > 0 ? 'data' : 'empty'}`);
+        if (!lines.length) return o(`${clip(a)}: ${hit.node.unread ? 'ASCII text' : bytesOf(hit.node) > 0 ? 'data' : 'empty'}`);
         const ascii = lines.every(l => /^[\x20-\x7e\t]*$/.test(l));
         if (/^#!\s*\/(usr\/)?bin\/(env )?(ba)?sh/.test(lines[0])) return o(`${clip(a)}: ${lines[0].includes('bash') ? 'Bourne-Again shell script' : 'POSIX shell script'}, ASCII text executable`);
         return o(`${clip(a)}: ${ascii ? 'ASCII text' : 'Unicode text, UTF-8 text'}`);
@@ -1946,7 +1946,7 @@ function findstr(c, args, input) {
                     if (kid.dir) walk([...path, kid.name], name, pats);
                     else if (pats.some(f => globMatch(f, kid.name, true))) {
                         if (isOther(kid)) { if (kid.desk.words) others.push(name); }
-                        else { opened(c, kid); emit(name, kid.lines, kid); }
+                        else { opened(c, kid); sawFile(c.fs, kid); emit(name, kid.lines, kid); }
                     }
                     if (items.length > MAX_FLOW) return;
                 }

@@ -303,6 +303,8 @@ export class PcSessions {
         this.sessions = new Map();
         this.signedIn = new Set();
         this.desktops = new Map();
+        // PCs whose session is known to be over (ended here, or the server answered 404): see isGone()
+        this.gone = new Set();
         // UI slice 6: the server said locking a held session is supported (the scenario answer's
         // sessionLockingSupported). The start panel reads lockingSupported() to show the Lock button.
         this._lockingSupported = false;
@@ -397,6 +399,7 @@ export class PcSessions {
         for (const id of [...this._tokenTimers.keys()]) this._disarmToken(id);
         this.sessions.clear();
         this.signedIn.clear();
+        this.gone.clear();
         this._lockingSupported = lockingSupported === true;
         (Array.isArray(signedInPcs) ? signedInPcs : []).forEach(pcId => {
             if (typeof pcId === 'string' && pcId) this.signedIn.add(pcId);
@@ -405,6 +408,7 @@ export class PcSessions {
         for (const [pcId, s] of entries) {
             if (!s || typeof s !== 'object') continue;
             if (s.via === 'claim') {
+                this.gone.add(pcId);
                 this._endRestoredClaim(pcId, s);
                 continue;
             }
@@ -616,18 +620,27 @@ export class PcSessions {
     }
 
     /**
+     * True when the session at pcId is known to be over: locked, ended here, or answered 404. A PC this mirror
+     * never held is not gone. A sign-in or a server answer carrying a session clears it.
+     */
+    isGone(pcId) { return this.gone.has(pcId) || this.sessions.get(pcId)?.locked === true; }
+
+    /** The server answered that it holds no session at pcId. */
+    markGone(pcId) { this.gone.add(pcId); }
+
+    /**
      * The session's { look?, looked? } at pcId: {} when the PC has no local service, null with
-     * no session. Not part of get() or list().
+     * no session or a gone one. Not part of get() or list().
      */
     localOf(pcId) {
         const s = this.sessions.get(pcId);
-        return s ? localFields(s) : null;
+        return s && !this.isGone(pcId) ? localFields(s) : null;
     }
 
     /** The looks done at pcId, from a look answer. False with no session held there. */
     noteLooked(pcId, looked) {
         const s = this.sessions.get(pcId);
-        if (!s || !Array.isArray(looked)) return false;
+        if (!s || this.isGone(pcId) || !Array.isArray(looked)) return false;
         Object.assign(s, localFields({ looked }));
         return true;
     }
@@ -779,6 +792,7 @@ export class PcSessions {
     noteTechniqueSession(pcId, session, endedPcIds = null, tokenExpiredPcIds = null, already = false) {
         this.listen();
         if (!pcId || !session?.npcId) return null;
+        this.gone.delete(pcId);
         const held = {
             npcId: session.npcId, username: session.username ?? null, displayName: session.displayName ?? null,
             via: 'technique', ...pictureFields(session), ...accessFields(session), ...localFields(session), ...remoteFields(session)
@@ -970,6 +984,7 @@ export class PcSessions {
         const previous = this.sessions.get(pcId);
         if (!previous) return false;
         this.sessions.delete(pcId);
+        this.gone.add(pcId);
         this._disarmToken(pcId);
         const api = apiClient();
         if (api?.logout) {
@@ -994,6 +1009,7 @@ export class PcSessions {
         // A remote copy is not at this keyboard: nothing an NPC does there ends it (core plan 5.4)
         if (previous.remote === true) return false;
         this.sessions.delete(pcId);
+        this.gone.add(pcId);
         this._disarmToken(pcId);
         const message = displacedMessage(name);
         this._closeDesktop(pcId, message, 'displaced');
@@ -1028,8 +1044,10 @@ export class PcSessions {
         if (previous) {
             this.sessions.delete(pcId);
             this._disarmToken(pcId);
+            this.gone.delete(pcId);
             this._emit('pc_signed_out', { pcId, npcId: previous.npcId ?? null, reason: 'switch', ...this._remoteOf(previous) });
         }
+        this.gone.delete(pcId);
         this.sessions.set(pcId, { remote: false, footholdId: null, host: null, ...session, restored: false, firstAtPc });
         this._armToken(pcId);
         this._markOpened(pcId);
@@ -1048,6 +1066,7 @@ export class PcSessions {
         const previous = this.sessions.get(pcId);
         if (!previous) return false;
         this.sessions.delete(pcId);
+        this.gone.add(pcId);
         this._disarmToken(pcId);
         const api = apiClient();
         let ended = null;
@@ -1117,6 +1136,7 @@ export class PcSessions {
         const previous = this.sessions.get(pcId);
         if (!previous) return false;
         this.sessions.delete(pcId);
+        this.gone.add(pcId);
         this._disarmToken(pcId);
         this._emit('pc_signed_out', { pcId, npcId: previous.npcId ?? null, reason: 'no_session', ...this._remoteOf(previous) });
         if (message) this._closeDesktop(pcId, message, 'no_session');
@@ -1141,6 +1161,7 @@ export class PcSessions {
             const previous = this.sessions.get(pcId);
             if (!previous) continue;
             this.sessions.delete(pcId);
+            this.gone.add(pcId);
             this._disarmToken(pcId);
             dropped.push(pcId);
             // K5: an expired token session ends with its own line, whatever batch it came in
@@ -1185,6 +1206,7 @@ export class PcSessions {
             const previous = this.sessions.get(pcId);
             if (!previous) continue;
             this.sessions.delete(pcId);
+            this.gone.add(pcId);
             this._disarmToken(pcId);
             dropped.push(pcId);
             const message = relayEndedMessage(previous.displayName);
@@ -1209,6 +1231,7 @@ export class PcSessions {
      */
     settle(pcId, session) {
         const s = this.sessions.get(pcId);
+        if (session && typeof session === 'object') this.gone.delete(pcId);
         if (!s || !session || typeof session !== 'object') return false;
         // A relay session stays a relay: its desktop is only ever fetched with relay=1
         if (s.relay === true) return true;

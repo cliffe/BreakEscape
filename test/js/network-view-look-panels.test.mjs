@@ -40,7 +40,7 @@ const ENTRIES = [
 ];
 const finding = (over = {}) => ({
     id: `${ID}.this_machine.rule`, alias: 'f9', hostId: ID, service: 'this_machine', local: true,
-    summary: 'Something here looks out of place. Confirm it to see what.', status: 'unconfirmed', kindHidden: true, ...over
+    summary: 'Something here looks out of place. Test it to see what.', status: 'unconfirmed', kindHidden: true, ...over
 });
 const CARD = { local_misconfig: { id: 'local_misconfig', name: 'Local misconfiguration', itemId: 'card_local_misconfig',
     summary: 'Use a mistake on this machine', worksOn: { class: 'misconfig' } } };
@@ -87,8 +87,11 @@ test('after a look on a clean PC: none, none, none, nothing to note, and no othe
     assert.ok(!/nothing found/i.test(li().textContent));
 });
 
-test('no button on a row that is not open, whatever looks says', () => {
+// The scene puts a row in `looks` only when it may be looked round (a claimed row carries no session)
+test('the button follows `looks`: drawn for a claimed row, none without an entry', () => {
     draw(viewWith({ row: { session: null }, looks: done(ENTRIES) }));
+    assert.ok(li().querySelector('.network-local'));
+    draw(viewWith({ looks: null, view: { looks: {} } }));
     assert.equal(li().querySelector('.network-local'), null);
 });
 

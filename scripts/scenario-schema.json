@@ -9303,6 +9303,7 @@
           "$ref": "#/definitions/machineKind",
           "description": "On a sign-in PC (lockType login) only. What kind of machine a session on it finds (its files, processes and groups). Left out, the console guesses from the name and the scanned ports."
         },
+        "system": { "type": "string", "enum": ["linux", "windows"], "description": "On a sign-in PC (lockType login) only. The system a session on it finds in the console. Left out, a PC is Windows unless its name or a scan says Linux. A PC with a local weakness says it where the weakness needs one (a sudo rule: linux). Then set it on every sign-in PC in the mission, clean ones too, or the system gives the faulty one away." },
         "networkJack": { "type": "boolean", "description": "Networks 3.3: this room object is a jack; a rogue device planted in it gives a foothold on its network. Takes no triggerOnInteract, requiresItem, lock or lockType." },
         "jackConfirm": { "type": "string", "description": "Networks 3.3: the confirm text before a plant. Default: Plug <device name> into <jack name>?" },
         "plantedSprite": { "type": "string", "description": "Networks 3.3: the jack's texture while a device is in it." },

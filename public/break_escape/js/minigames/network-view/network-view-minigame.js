@@ -93,7 +93,7 @@ import {
 import {
     NO_FINDINGS_TEXT, CREDENTIAL_GRANT_TEXT, RECORD_GRANT_TEXT, RECORD_GAINED_TEXT, PRINT_CARDS_TEXT, printCardsText, sessionGrantText, SKIN_LABELS, REQUEST_FAILED_TEXT
 } from './view-texts.js';
-import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack, CONTROLS } from './view-controls.js';
+import { offers, hostAction, resourceAction, downState, shareLockable, LOCAL_ACTIONS, runAttack, CONTROLS, sessionLive } from './view-controls.js';
 import { MapRenderer } from './network-view-map.js';
 import { allHeldTried } from './hail-mary.js';
 import { NONE_FIT_TEXT } from './attack-words.js';
@@ -101,6 +101,7 @@ import { hailPress, stopHail, hailClear, runHail, takeCast, queueCast, assistant
 import { nameHosts } from './cli-gen/defaults.js';
 import { assistantSettings, roleTokens, worksOnMachines } from './mythos.js';
 import { TerminalRenderer } from './network-view-terminal.js';
+import { resetLocal, noteGone, NO_SESSION_TEXT } from './local-console.js';
 import { logFor, dropLog, recordSent, recordResult, recordEarlier, appendLine, rememberListed } from './terminal-format.js';
 import { commandFor } from './terminal-grammar.js';
 import { startDay } from './terminal-addresses.js';
@@ -108,14 +109,17 @@ import { SKINS, chooseSkin, readPick, readUrlValue, rememberPress, pressed } fro
 
 export { pendingKey };
 
-/** A look refused with 404: the server holds no session there. */
-export const NO_SESSION_TEXT = 'You are no longer signed in there.';
+export { NO_SESSION_TEXT };
 
 /** The four looks, in the server's order (POST /network/look `via`). */
 export const LOOKS = Object.freeze(['sudo', 'cron', 'perms', 'config']);
 
-/** A PC row the player can look round: a session held here that can be opened, on a machine that is up. */
-const canLookRound = (row) => row?.kind === 'pc' && hostAction(row) === 'open' && !downState(row).down;
+/**
+ * A PC row the player can look round: a session held here, opened or claimed (the server allows a claim, though
+ * its row carries no session), on a machine that is up.
+ */
+const canLookRound = (row) => row?.kind === 'pc' && !downState(row).down && sessionLive(row, window.pcSessions)
+    && (hostAction(row) === 'open' || window.pcSessions?.get?.(row.id)?.via === 'claim');
 
 /**
  * `view` with `fn` applied to every host row, in `hosts` and in each block that has a route.
@@ -357,6 +361,8 @@ export class NetworkViewMinigame extends MinigameScene {
                 return this.notice;
             },
             hintFits: (findingId) => this.hintFits(findingId),
+            // The console changed something on the server by its own requests
+            refetch: () => this.refetchAfterOps(),
             showKind: (findingId) => this.showKind(findingId),
             hailPress: (rowId) => this.hailPress(rowId),
             hailClear: () => this.hailClear(),
@@ -392,6 +398,8 @@ export class NetworkViewMinigame extends MinigameScene {
 
     init() {
         super.init();
+        // What the console learnt is the last view's: the server's answers say what stands now
+        resetLocal();
         if (this.container?.classList) this.container.classList.add('network-view-minigame');
         this.buildFrame();
         this.gameContainer.innerHTML = '<div class="network-view"><div class="network-view-loading">Connecting...</div></div>';
@@ -844,6 +852,10 @@ export class NetworkViewMinigame extends MinigameScene {
         const linkUp = !downState(view).down;
         const looks = {};
         const out = mapRows(view, row => {
+            // A PC whose session is over keeps no local finding in its list (`localFindings` stays on the row)
+            if (row?.kind === 'pc' && !sessionLive(row, window.pcSessions)) {
+                return row.findings?.some(f => f?.local) ? { ...row, findings: row.findings.filter(f => !f?.local) } : row;
+            }
             if (!linkUp || !canLookRound(row)) return row;
             looks[row.id] = this.lookState(row.id);
             if (!Array.isArray(row.localFindings)) return row;
@@ -928,6 +940,7 @@ export class NetworkViewMinigame extends MinigameScene {
                 try { Promise.resolve(window.keyring?.refresh?.()).catch(() => {}); } catch (e) { console.warn('[network-view] keyring refresh threw', e); }
             }
         }
+        if (status === 404) noteGone(pcId);
         if (this._reported || this._ending) return { sent: true, answer };
         this._safely('redraw', () => this.redraw());
         if (!ok) this.showNotice(status === 404 ? NO_SESSION_TEXT : REQUEST_FAILED_TEXT, pcId, key);
@@ -1183,6 +1196,14 @@ export class NetworkViewMinigame extends MinigameScene {
         }
         this._safely('redraw', () => this.redraw());
         this._safely('showResult', () => this.showResult(offer, answer));
+        if (answer?.gone) {
+            noteGone(answer.gone);
+            const log = this.opsLog(true);
+            if (log) appendLine(log, [{ text: NO_SESSION_TEXT, cls: 'note' }]);
+            this.showNotice(NO_SESSION_TEXT, offerHostId);
+            this._safely('redraw', () => this.redraw());
+            await this.refetchAfterOps();
+        }
         await this.afterAnswer(offer, answer, offerHostId);
         return { sent: true, answer };
     }
@@ -1257,7 +1278,13 @@ export class NetworkViewMinigame extends MinigameScene {
                 // Asked of the look route, repeating only looks already done so a hint never looks further
                 const done = LOOKS.filter(v => (window.pcSessions?.localOf?.(local.row.id)?.looked || []).includes(v)
                     || this.looked.get(local.row.id)?.includes(v));
-                const body = await this._api().networkLook(local.row.id, done.length ? done : [...LOOKS], { hint: findingId });
+                if (!done.length) return null;
+                let body;
+                try { body = await this._api().networkLook(local.row.id, done, { hint: findingId }); }
+                catch (e) {
+                    if (e?.status === 404) { noteGone(local.row.id); this.showNotice(NO_SESSION_TEXT, local.row.id); await this.refetchAfterOps(); }
+                    return null;
+                }
                 hinted = (body?.findings || []).find(f => f?.id === findingId);
             } else {
                 const body = await this._api().network(this.footholdId, { hint: findingId });
@@ -1276,6 +1303,7 @@ export class NetworkViewMinigame extends MinigameScene {
     /** The request, to the route the action already has. A refusal body comes back as the answer; any other failure throws. */
     async _request(action, target) {
         if (action === 'unplug') return this.links().unplugFromView(target);
+        let localPc = null;
         try {
             if (action === 'check') {
                 const t = parseCheckTarget(target);
@@ -1283,19 +1311,20 @@ export class NetworkViewMinigame extends MinigameScene {
             }
             // A finding on the machine signed in to is reached through that session: `pc`, and no foothold
             if (action === 'confirm') {
-                const pc = this.localHit(target)?.row.id;
+                const pc = localPc = this.localHit(target)?.row.id ?? null;
                 return await this._api().networkConfirm(pc ? null : this.footholdId, { findingId: target, ...(pc ? { pc } : {}) });
             }
             if (action === 'use') {
                 const t = parseUseTarget(target);
                 // Only a scenario with blank cards asks: read before the use, to compare with after it
                 if (window.gameScenario?.captureRecheck) (this._printBefore ??= new Map()).set(t.finding, await this.readCanPrint());
-                const pc = this.localHit(t.finding)?.row.id;
+                const pc = localPc = this.localHit(t.finding)?.row.id ?? null;
                 return await this._api().networkTechnique(pc ? null : this.footholdId, { findingId: t.finding, itemId: techniqueItemId(this.view, t.card), ...(pc ? { pc } : {}) });
             }
             return await this._api().networkScan(this.footholdId, { [action === 'sweep' ? 'networkId' : 'hostId']: target });
         } catch (err) {
             const body = err?.body;
+            if (localPc && err?.status === 404) return { success: false, reason: 'not_found', gone: localPc };
             if (body && typeof body === 'object' && typeof body.reason === 'string') return { ...body, success: false };
             throw err;
         }
