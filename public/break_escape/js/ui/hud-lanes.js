@@ -1271,6 +1271,36 @@ function clipSpot({ vw, vh, lane, z, heightAt, hard }) {
 
 const WAIT_PILL_ID = 'phone-ring-waiting-pill';
 
+/** A person chat open on a phone: its caption and X make room for whatever says a call is there. */
+function phoneTalkOpen(doc, win) {
+  if (!win || !isCompactViewport(win.innerWidth, win.innerHeight)) return null;
+  return [...doc.querySelectorAll('.minigame-container[data-minigame="person-chat"]')].find(el => shownRect(el)) || null;
+}
+
+const RING_CLEAR_CLASS = 'ring-over-chat';
+const RING_CLEAR_VAR = '--ring-clear';
+
+/**
+ * On a phone, push an open person chat and its X below the ring banner or "Call waiting" pill
+ * (css/phone-ring.css), so neither covers the speaker's name or the X. Removed when either goes.
+ */
+function makeRingRoom(doc, win) {
+  const body = doc.body;
+  if (!body) return;
+  let bottom = 0;
+  if (phoneTalkOpen(doc, win)) {
+    for (const el of doc.querySelectorAll(`#phone-ring-layer .incoming-call, #${WAIT_PILL_ID}`)) {
+      const r = shownRect(el);
+      // A pill at the foot of the screen covers nothing at the top
+      if (r && r.top < win.innerHeight / 2) bottom = Math.max(bottom, r.bottom);
+    }
+  }
+  const want = bottom ? `${Math.ceil(bottom) + 4}px` : '';
+  if (body.style.getPropertyValue(RING_CLEAR_VAR) === want) return;
+  if (want) body.style.setProperty(RING_CLEAR_VAR, want); else body.style.removeProperty(RING_CLEAR_VAR);
+  body.classList.toggle(RING_CLEAR_CLASS, !!want);
+}
+
 /**
  * A small steady "Call waiting" pill (display only: it takes no taps) over an open panel while the
  * ringing banner is hidden, so the player can see a call is waiting. 2px border, pixel font, no radius,
@@ -1307,6 +1337,8 @@ function placeWaitingPill(doc, pill) {
   const view = doc.defaultView;
   const vh = view?.innerHeight || 0;
   const vw = view?.innerWidth || 0;
+  // Phone conversation: the pill stays at the top and the chat is pushed down under it (makeRingRoom)
+  if (phoneTalkOpen(doc, view)) { if (pill.style.top !== '8px') pill.style.top = '8px'; return; }
   // The minigame container is a full-screen backdrop; the paper or window is a child inside it
   const covers = (r) => !!r && r.width >= vw * 0.9 && r.height >= vh * 0.9;
   let frame = null;
@@ -1359,6 +1391,8 @@ function placeRingLayer(doc, win, lanes, measure, timerBox = null, { panelOpen =
   setWaitingPill(doc, null);
   // Only a banner over a minigame needs placing; the tutorial step panel has its own spot (CSS)
   if (!shownRect(layer.querySelector('.incoming-call')) || layer.classList.contains('under-tutorial')) { clear(); return null; }
+  // A phone conversation makes room under the CSS spot (makeRingRoom), so the banner or pill stays there
+  if (phoneTalkOpen(doc, win)) { clear(); return { name: 'default', box: boxOf(layer.getBoundingClientRect()) }; }
   const mg = measure();
   clear();                                   // measure the banner where the CSS puts it
   const box = layer.getBoundingClientRect();
@@ -2672,6 +2706,7 @@ export function applyLanes(doc = document, win = window, opts = {}) {
     r = applyLanesPass(doc, win, { ...opts, shared });
     if (r.block.away !== mid) win.__hudLanesStarted?.relayout?.();
   }
+  makeRingRoom(doc, win);
   // A toast the pass moved may now be under the pointer, or no longer: notifications.js holds a
   // toast's countdown while the pointer is over it, and re-checks only on pointer and layout events
   if (was !== null && toastLook(doc) !== was) {
