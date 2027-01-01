@@ -520,6 +520,8 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
         // C3 (plan 4): each own post's thread under it, oldest first; a reply to a colleague is
         // listed on its replier's profile with a "Replied to" line and no thread
         for (const post of this._feedPosts(site.id, profile.person)) {
+            // A hidden post goes with its reactions and thread
+            if (!entryShown(post, this.globals)) continue;
             heard(post);
             if (typeof post.replyTo === 'string') {
                 body.appendChild(this._replyEntry({ person: profile.person, post }, true));
@@ -528,7 +530,7 @@ export class OsintBrowserMinigame extends SocialOverlayScene {
             this._addBlock(body, { kind: 'post', author: profile.person, ...post, fromFeed: true }, site);
             const row = this._reactionRow(post.id);
             if (row) body.appendChild(row);
-            const replies = this._feedReplies(post.id);
+            const replies = this._feedReplies(post.id).filter((r) => entryShown(r.post, this.globals));
             if (replies.length) {
                 const thread = h('div', { class: 'ob-thread', 'aria-label': 'Replies' });
                 for (const r of replies) { heard(r.post); thread.appendChild(this._replyEntry(r, false)); }

@@ -112,7 +112,7 @@ export const MAX_WAIT_S = 2147483;
 export class SocialFeed {
     /**
      * deps: { send(npcId, source) -> Promise<body>, hasFeed(npcId), mergeFact(id, entry), emit(name, data),
-     *         toast(message, title, ctx, siteLabel), profileShown(siteId, personId), toastsOn(), npcName(npcId) (null for an NPC
+     *         toast(message, title, ctx, siteLabel), profileShown(siteId, personId), postShown(post), toastsOn(), npcName(npcId) (null for an NPC
      *         with no record), siteName(siteId), profileName(siteId, personId),
      *         later(fn, ms) (optional; setTimeout) }
      */
@@ -296,7 +296,7 @@ export class SocialFeed {
             this.deps.emit?.(`npc_posted:${npcId}`, data);
             const shown = this.deps.profileShown;
             const needsNamed = isStr(post.replyTo) && (isStr(entry.namedPerson) || isStr(entry.namedNpc));
-            if (this.deps.toastsOn?.() !== false && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
+            if (this.deps.toastsOn?.() !== false && this.deps.postShown?.(post) !== false && shown?.(item.site, item.person) && (!needsNamed || shown(item.site, entry.namedPerson))) {
                 const site = this.deps.siteName?.(item.site) || item.site;
                 // Ids only (nothing from the post's text): what the toast's Open button needs
                 const ctx = { npcId, postId: post.id, site: item.site, person: item.person };
@@ -418,7 +418,13 @@ export function liveDeps(api, w) {
             const prof = (Array.isArray(site?.profiles) ? site.profiles : []).find((p) => p?.person === personId);
             if (!prof) return false;
             const on = (name) => !!w.gameState?.globalVariables?.[name];
-            return (!isStr(prof.showIf) || on(prof.showIf)) && !(isStr(prof.hideIf) && on(prof.hideIf));
+            const hide = [].concat(prof.hideIf ?? []);
+            return (!isStr(prof.showIf) || on(prof.showIf)) && !(hide.length && hide.every((n) => isStr(n) && on(n)));
+        },
+        // A post already hidden by its own hideIf gets no toast
+        postShown(post) {
+            const hide = [].concat(post?.hideIf ?? []);
+            return !(hide.length && hide.every((n) => isStr(n) && !!w.gameState?.globalVariables?.[n]));
         },
         toastsOn: () => osint().postToasts !== false,
         npcName(npcId) {

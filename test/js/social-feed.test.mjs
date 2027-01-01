@@ -486,3 +486,16 @@ test('liveDeps.profileShown: hideIf hides, and wins over showIf', () => {
     w.gameState.globalVariables.h = true;
     assert.equal(d.profileShown('ff', 'jake'), false);
 });
+
+test('liveDeps: a hideIf list holds only when all are true, for a profile and for a post', () => {
+    const sites = [{ id: 'ff', profiles: [{ person: 'jake', hideIf: ['a', 'b'] }] }];
+    const w = { gameScenario: { social: { osint: { sites } } }, gameState: { globalVariables: { a: true } } };
+    const d = liveDeps({}, w);
+    assert.equal(d.profileShown('ff', 'jake'), true);
+    assert.equal(d.postShown({ hideIf: ['a', 'b'] }), true);
+    assert.equal(d.postShown({ hideIf: [] }), true);
+    assert.equal(d.postShown({ hideIf: 'a' }), false);
+    w.gameState.globalVariables.b = true;
+    assert.equal(d.profileShown('ff', 'jake'), false);
+    assert.equal(d.postShown({ hideIf: ['a', 'b'] }), false);
+});

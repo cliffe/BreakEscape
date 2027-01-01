@@ -317,5 +317,13 @@ test('hideIf is checked as showIf is: one declared global name', { skip }, () =>
   const block = (v) => mutated((s) => { s.social.osint.sites[0].hideIf = v; });
   assert.deepEqual(lint(block('se_intel_pierce_role')), []);
   assert.equal(hits(lint(block('se_no_such_global')), /❌.*hideIf 'se_no_such_global' is not a global declared/).length, 1);
-  assert.equal(hits(lint(block(['a'])), /❌.*hideIf must be one global name/).length, 1);
+  assert.equal(hits(lint(block({ a: true })), /❌.*hideIf must be one global name or a list of names/).length, 1);
+});
+
+test('every name in a hideIf list is checked, on a block and on an NPC feed post', { skip }, () => {
+  const block = lint(mutated((s) => { s.social.osint.sites[0].hideIf = ['se_intel_pierce_role', 'se_nope', 5]; }));
+  assert.equal(hits(block, /hideIf 'se_nope' is not a global declared/).length, 1);
+  assert.equal(hits(block, /hideIf must be one global name or a list of names, not 5/).length, 1);
+  const feed = lint(mutated((s) => { s.rooms = { r: { npcs: [{ id: 'n', feed: { posts: [{ id: 'p', hideIf: ['se_nope'] }] } }] } }; }));
+  assert.equal(hits(feed, /feed\.posts\[p\]\.hideIf 'se_nope' is not a global declared/).length, 1);
 });

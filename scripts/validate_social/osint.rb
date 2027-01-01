@@ -265,25 +265,45 @@ module ValidateSocial
         issues << err("#{e[:where]}.fact '#{e[:fact]}' is not a social.intelFacts id") unless facts.key?(e[:fact])
       end
       walk(osint, 'social.osint') do |h, path|
-        { 'showIf' => 'the block would never show', 'hideIf' => 'the block would never hide' }.each do |key, dead|
-          next unless h.key?(key)
-
-          # one global name (02: "showIf names a global"); osint-model.js entryShown reads only
-          # a string and ignores anything else
-          g = h[key]
-          if !g.is_a?(String)
-            ignored = key == 'showIf' ? 'always shows' : 'never hides'
-            issues << err("#{path}.#{key} must be one global name (a string), not #{g.inspect}; the browser ignores anything else and #{ignored} the block")
-          elsif !ctx.all_globals.key?(g)
-            issues << err("#{path}.#{key} '#{g}' is not a global declared in globalVariables; #{dead}")
-          end
-        end
+        issues.concat(global_gates(ctx, h, path))
         if h.key?('card') && !cards.include?(h['card'])
           issues << err("#{path}.card '#{h['card']}' is not a social.conceptCards id")
         end
         issues.concat(unlocked_by(h['unlockedBy'], "#{path}.unlockedBy", facts, site_ids)) if h.key?('unlockedBy')
       end
+      feed_posts(ctx).each { |post, path| issues.concat(global_gates(ctx, post.slice('hideIf'), path)) }
       issues
+    end
+
+    # showIf is one global name (02: "showIf names a global"); hideIf is one or a list of them. The browser
+    # (osint-model.js entryShown) ignores anything else.
+    def self.global_gates(ctx, entry, path)
+      { 'showIf' => 'the block would never show', 'hideIf' => 'the block would never hide' }.flat_map do |key, dead|
+        next [] unless entry.key?(key)
+
+        value = entry[key]
+        names = key == 'hideIf' && value.is_a?(Array) ? value : [value]
+        names.filter_map do |g|
+          if !g.is_a?(String)
+            shape = key == 'hideIf' ? 'one global name or a list of names' : 'one global name (a string)'
+            ignored = key == 'showIf' ? 'always shows' : 'never hides'
+            err("#{path}.#{key} must be #{shape}, not #{g.inspect}; the browser ignores anything else and #{ignored} the block")
+          elsif !ctx.all_globals.key?(g)
+            err("#{path}.#{key} '#{g}' is not a global declared in globalVariables; #{dead}")
+          end
+        end
+      end
+    end
+
+    # [post, path] for every post on a room NPC's feed
+    def self.feed_posts(ctx)
+      rooms = ctx.json['rooms'].is_a?(Hash) ? ctx.json['rooms'] : {}
+      rooms.flat_map do |rid, room|
+        Mail.hash_list(room.is_a?(Hash) ? room['npcs'] : nil).flat_map do |npc|
+          posts = npc['feed'].is_a?(Hash) ? npc['feed']['posts'] : nil
+          Mail.hash_list(posts).map { |p| [p, "rooms.#{rid}.npcs[#{npc['id']}].feed.posts[#{p['id']}]"] }
+        end
+      end
     end
 
     def self.unlocked_by(cond, where, facts, site_ids)

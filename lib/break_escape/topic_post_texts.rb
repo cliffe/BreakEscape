@@ -77,12 +77,19 @@ module BreakEscape
 
         out[b['id']] << Spot.new(block: b, site_id: site[0], site_type: site[1],
                                  show_ifs: gate_globals(parents + [b], 'showIf'),
-                                 hide_ifs: gate_globals(parents + [b], 'hideIf'))
+                                 hide_ifs: hide_groups(parents + [b]))
       end
     end
 
     def gate_globals(entries, key)
       entries.map { |e| e[key] }.grep(String).reject(&:empty?)
+    end
+
+    # One list of names per hideIf on the way to the block: it hides when every name in a list is truthy. A list the
+    # browser would never hide on (empty, or holding a non-name) is left out.
+    def hide_groups(entries)
+      entries.map { |e| e['hideIf'].is_a?(Array) ? e['hideIf'] : [e['hideIf']] }
+             .select { |names| names.any? && names.all? { |n| n.is_a?(String) && !n.empty? } }
     end
 
     # Whether the browser lists a site of this type under the osint profile (osint-model.js siteAllowed): one of

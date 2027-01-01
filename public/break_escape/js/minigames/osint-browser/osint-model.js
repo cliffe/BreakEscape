@@ -36,9 +36,13 @@ export function showIfHolds(showIf, globals) {
     return !!(globals || {})[showIf];
 }
 
-/** A global-name `hideIf`, beside `showIf`: true (the entry is gone) when the global is truthy. */
+/**
+ * `hideIf`, beside `showIf`: a global's name or a list of names. True (the entry is gone) when that global,
+ * or every one in the list, is truthy. An empty list never hides.
+ */
 export function hideIfHolds(hideIf, globals) {
-    return isStr(hideIf) && !!(globals || {})[hideIf];
+    const names = Array.isArray(hideIf) ? hideIf : [hideIf];
+    return names.length > 0 && names.every((n) => isStr(n) && !!(globals || {})[n]);
 }
 
 /** Whether a block, page or profile is on show: its `showIf` holds and its `hideIf` does not (hideIf wins). */

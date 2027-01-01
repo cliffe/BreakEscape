@@ -240,7 +240,8 @@ function profileShown(w, siteId, personId) {
     const prof = (Array.isArray(site?.profiles) ? site.profiles : []).find((p) => p?.person === personId);
     if (!prof) return false;
     const on = (name) => !!w.gameState?.globalVariables?.[name];
-    return (!isStr(prof.showIf) || on(prof.showIf)) && !(isStr(prof.hideIf) && on(prof.hideIf));
+    const hide = [].concat(prof.hideIf ?? []);
+    return (!isStr(prof.showIf) || on(prof.showIf)) && !(hide.length && hide.every((n) => isStr(n) && on(n)));
 }
 
 /** The bark hold: a person-chat or a full-screen minigame is open (npc-barks.js _shouldDefer). */

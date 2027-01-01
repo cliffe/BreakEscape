@@ -1285,3 +1285,26 @@ test('hideIf: a noted post stays noted after it is hidden, and a hidden open pro
     assert.deepEqual(notes, noted, 'the Notebook entry is untouched');
     for (const key of held) assert.equal(window.gameState.globalVariables[key], true, key);
 });
+
+test('hideIf on one post: only it goes, authored or live, and the others stay in the feed', () => {
+    setGlobals();
+    const profile = social.osint.sites.find((x) => x.id === 'social').profiles.find((p) => p.person === 'pierce');
+    profile.posts.push({ id: 'post_extra', text: 'Still here.' }, { id: 'post_list', text: 'Soon private.', hideIf: ['noted', 'private'] });
+    const feed = {
+        postsFor: () => [{ id: 'live_kept', text: 'Live and kept.' }, { id: 'live_gone', text: 'Live and gone.', hideIf: 'private' }],
+        repliesFor: () => [], reactionsFor: () => []
+    };
+    const s = open({ feed });
+    click(siteButton(s, 'social'));
+    click(linkTo(s, 'Melanie Pierce'));
+    assert.match(text(s), /Soon private\./, 'none true');
+    assert.match(text(s), /Live and gone\./);
+    window.gameState.globalVariables.noted = true;
+    s._renderMain();
+    assert.match(text(s), /Soon private\./, 'some true');
+    window.gameState.globalVariables.private = true;
+    s._renderMain();
+    assert.doesNotMatch(text(s), /Soon private\.|Live and gone\./);
+    assert.match(text(s), /Still here\./);
+    assert.match(text(s), /Live and kept\./);
+});

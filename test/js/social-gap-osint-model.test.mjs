@@ -239,3 +239,14 @@ test('hideIf: gone once its global is truthy; hideIf wins over showIf; no hideIf
     assert.deepEqual(O.visiblePages(soc, { h: true }).map((p) => p.id), ['b']);
     assert.equal(O.locate([soc], 'soc.a', { h: true }), null);
 });
+
+test('hideIf list: hides only when every name is true; an empty list never hides', () => {
+    const e = { hideIf: ['a', 'b'] };
+    assert.equal(O.entryShown(e, {}), true, 'none true');
+    assert.equal(O.entryShown(e, { a: true }), true, 'some true');
+    assert.equal(O.entryShown(e, { a: true, b: true }), false, 'all true');
+    assert.equal(O.entryShown({ hideIf: 'a' }, { a: true }), false, 'single name');
+    assert.equal(O.entryShown({ hideIf: ['a'] }, { a: true }), false);
+    assert.equal(O.entryShown({ hideIf: [] }, { a: true }), true);
+    assert.equal(O.entryShown({ hideIf: ['a', 5] }, { a: true, 5: true }), true, 'a non-name never holds');
+});
