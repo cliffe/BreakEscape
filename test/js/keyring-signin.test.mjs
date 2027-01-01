@@ -77,6 +77,13 @@ const tagsOf = (el) => [...el.querySelectorAll('.signin-tag')].map(t => t.textCo
 const tileFor = (u) => q(`.signin-tile[data-username="${u}"]`);
 const settle = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(r => setTimeout(r, 0)); };
 const drain = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise(r => setImmediate(r)); };
+// Turns the loop until `ready()` holds: a slow machine needs more turns than a fixed count. Date and
+// setImmediate stay real under the mocked setTimeout, so the limit still works there.
+const waitFor = async (ready, what, ms = 20000) => {
+    for (const end = Date.now() + ms; !ready(); await new Promise(r => setImmediate(r))) {
+        if (Date.now() > end) assert.fail(`timed out waiting for ${what}`);
+    }
+};
 const refusal = (status, body) => Object.assign(new Error('refused'), { status, body });
 
 // ── Fixtures: keyring entries as GET /keyring serves them (plan 6.2) ─────────────────────────
@@ -208,6 +215,9 @@ test('8.1 an In file entry waits until its file is opened in this page; the page
 test('R1 m1: a failed prime leaves nothing earned before this page; a screen answer never fixes the reload set', async () => {
     setup();
     const kr = new Keyring();
+    // No retry of the failed prime: its real 5 s timer would outlive this test and, on a slow
+    // machine, ask a later test's /keyring stub, which then answers the wrong caller
+    kr.primeRetries = 0;
     window.ApiClient.keyring = async (pcId) => {
         if (pcId === null || pcId === undefined) throw refusal(500, {});
         return { entries: [RDP, JAKE_FOUND], rev: 'r1' };
@@ -763,6 +773,7 @@ test('8.1 loading: a slow /keyring holds "Checking..." to the cap, then the late
         let answer;
         window.ApiClient.keyring = () => new Promise((ok) => { answer = ok; });
         const opening = openRemoteSignIn(LENA_ROW, 'jack_comms_port');
+        await waitFor(() => answer, 'the /keyring ask');
         await drain();
         assert.deepEqual(scene.layouts, [], 'the other two answered; still waiting for the third');
         mock.timers.tick(REMOTE_CAPTURES_WAIT_MS);
@@ -819,9 +830,9 @@ test('8.1 loading: the keyboard screen fetches /keyring beside /login_accounts, 
         window.keyring = new Keyring();
         window.ApiClient.keyring = () => new Promise((ok) => { answer = ok; });
         const opening = openLoginSignIn(lockable);
-        await drain();
-        mock.timers.tick(REMOTE_CAPTURES_WAIT_MS);
-        await drain();
+        await waitFor(() => answer, 'the /keyring ask');
+        // The keyring's cap is set only once the captured list is in, so tick until the screen opens
+        await waitFor(() => { mock.timers.tick(REMOTE_CAPTURES_WAIT_MS); return slow.params; }, 'the screen to open at the cap');
         assert.equal('keyring' in slow.params.signIn, false, 'opened without the keyring at the cap');
         answer({ entries: [LENA_CAPTURED], rev: 'r1' });
         await opening;

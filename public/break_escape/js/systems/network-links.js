@@ -277,6 +277,9 @@ export class NetworkLinks {
     /** The last GET /network entry fetched for this foothold, or null. */
     lastView(footholdId) { return this.views.get(footholdId) ?? null; }
 
+    /** Send the latest globals first, waiting no longer than a view would. */
+    sync() { return syncBeforeFetch({ waitMs: this.viewSyncWaitMs ?? VIEW_SYNC_WAIT_MS }); }
+
     /**
      * GET /network for one foothold. Resolves
      *   { ok: true, view }                 the entry { id, via, name, network, hosts }
@@ -667,6 +670,17 @@ export class NetworkLinks {
         // A key minigame already open (e.g. a rapid second click) must not stack a second one
         const mg = win().MinigameFramework;
         if (mg?.currentMinigame && !mg.currentMinigame._ending) return { action: 'busy' };
+        // Already joined: no key to ask for. Open the network view, as the first join did;
+        // a venue's Wi-Fi has no view, so say where the player stands.
+        const held = this.heldAt(apId);
+        if (held) {
+            if (this._noLinkItem(held) || this._apObject(apId)?.wifiLinkItem === false) {
+                toast("You're already on this network.", 'info');
+            } else {
+                this.open(held.id);
+            }
+            return { action: 'already', footholdId: held.id };
+        }
         const probe = await this.join(apId, null);
         if (probe.action === 'wrong_key') return this._promptWifiKey(apId, data);
         return probe;
