@@ -12,6 +12,7 @@
  * tool's error lines and `{ k: 'n' }` this console's own notes, which read differently from any
  * tool's wording. All row text stays plain text.
  */
+import { deskDirName } from './session-desktop.js';
 import { resolvePath, nodeAt, displayPath, KERNEL } from './session-fs.js';
 import { ipv4 } from './host-address.js';
 import * as pivot from './pivot.js';
@@ -1827,7 +1828,7 @@ function dir(c, args) {
     const freeBytes = thousands(20000000000 + (c.fs.seed % 90000) * 1000000);
     items.push(o(`${String(fileList.length).padStart(16)} File(s) ${thousands(bytes).padStart(14)} bytes`));
     items.push(o(`${String(entries.length - fileList.length).padStart(16)} Dir(s) ${freeBytes.padStart(15)} bytes free`));
-    if (hit.node.dir && (isHome(c.fs, folder) || (isHome(c.fs, folder.slice(0, -1)) && /^desktop$/i.test(folder[folder.length - 1] || '')))) items.push({ k: 'desk' });
+    if (hit.node.dir && (isHome(c.fs, folder) || (isHome(c.fs, folder.slice(0, -1)) && (folder[folder.length - 1] || '').toLowerCase() === deskDirName(c.fs).toLowerCase()))) items.push({ k: 'desk' });
     return R(items);
 }
 
