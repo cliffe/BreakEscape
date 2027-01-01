@@ -24,6 +24,23 @@ import { normaliseRing, normaliseCall, pickButtonCall, pickPlacedCall } from './
 const POPUP_IDS = ['laptop-popup', 'lab-popup'];
 const SLOT_SYNC_DEBOUNCE_MS = 500;
 
+/**
+ * Why a call to someone in the building is refused at the press, before any dial or call row:
+ * 'fighting' (the player is in a fight), 'angry' (they are hostile but calm down on their own,
+ * behavior.hostile.calmAfterLeashMs with leash) or 'angryForGood'. Null: nothing of the kind.
+ * Anger comes before being seen: moving out of sight would not help.
+ * @param {{ personId?: string|null }|null} answer - suspectCalls.check's answer
+ */
+export function callRefusal(win, answer) {
+    const id = answer?.personId;
+    if (!id) return null;
+    if (win.playerInFight?.() === true) return 'fighting';
+    const hostiles = win.npcHostileSystem;
+    if (!hostiles?.isNPCHostile?.(id) || hostiles.isNPCKO?.(id)) return null;
+    const cfg = win.npcBehaviorManager?.getBehavior?.(id)?.config?.hostile || win.npcManager?.getNPC?.(id)?.behavior?.hostile;
+    return cfg?.leash && cfg.calmAfterLeashMs > 0 ? 'angry' : 'angryForGood';
+}
+
 export function installPhoneRinger(win = window) {
     // The slot last handed to savePendingCall per contact, and the pending debounced sync (m1)
     const slotSent = new Map();
@@ -1062,7 +1079,10 @@ export function installPhoneRinger(win = window) {
             const pick = knot ? pickPlacedCall(entries, holds, knot, callback) : pickButtonCall(entries, holds, callback);
             if (!pick) return false;
             // Someone in the building: no dial while they can see the player; a busy one is told to the dial
-            const suspect = win.suspectCalls?.check?.(npcId)?.result;
+            const answer = win.suspectCalls?.check?.(npcId);
+            const suspect = answer?.result;
+            const refusal = callRefusal(win, answer);
+            if (refusal) { open.showCallRefusal?.(npcId, refusal); return false; }
             if (suspect === 'seen') { open.showSeenNotice?.(npcId); return false; }
             const result = ringer.dial(npcId,
                 { knot: pick.entry.knot,

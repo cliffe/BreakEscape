@@ -28,7 +28,7 @@ import { deliveryFromTags } from '../../systems/tts-delivery.js';
 import { resolvePhoneApp, npcDmFields, profileLaunch } from './phone-app.js';
 import { placeCallFromTags } from './phone-ring-config.js';
 import { startRingback, DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } from './phone-dial.js';
-import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, isOnScreen } from './phone-ring-view.js';
+import { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, fightingText, angryText, angryForGoodText, isOnScreen } from './phone-ring-view.js';
 import { startSightFlash, FLASH_MS } from '../../systems/callee-sight-flash.js';
 
 // (kept in this file, not phone-ring-config: the phone tests rebuild this file with a fixed import list)
@@ -2760,6 +2760,12 @@ export class PhoneChatMinigame extends MinigameScene {
     showSeenNotice(npcId) {
         this._seenRefused = true;
         if (this._threadNotice(npcId, seenText)) this._flashSight(npcId);
+    }
+
+    /** The ringer refused the call (phone-ringer-dom.js callRefusal): say why, the same way. */
+    showCallRefusal(npcId, reason) {
+        this._seenRefused = true;
+        this._threadNotice(npcId, { fighting: fightingText, angry: angryText }[reason] || angryForGoodText);
     }
 
     /** One screen line under the thread, replacing any other. Returns true when it was drawn. */

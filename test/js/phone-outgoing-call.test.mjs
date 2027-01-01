@@ -39,7 +39,7 @@ const callHomeKnot = S.callHomeKnot;
 const { placeCallFromTags } = S.ringConfig;
 const { DIAL_MS, RING_OUT_MS, NO_ANSWER_BEAT_MS } = S.dialMod;
 const startRingback = (...a) => S.startRingback(...a);
-const { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, isOnScreen } = S.ringView;
+const { ANSWER_BEAT_MS, BUSY_RING_MS, SEEN_BEAT_MS, bannerEdge, screenFractionOf, openRingView, seenText, READ_VIEW_MS, messageSeenText, noAnswerText, fightingText, angryText, angryForGoodText, isOnScreen } = S.ringView;
 const FLASH_MS = 1800, startSightFlash = () => null;
 class MinigameScene { constructor(c, p) { this.container = c; this.params = p; } addEventListener() {} start() { if (S.baseStart) S.baseStart.call(this); } closeByPlayer() { this.closedByPlayer = true; this.complete(false); } }
 class PhoneChatUI {} class PhoneChatHistory { constructor() { Object.assign(this, S.history); } } class InkEngine {} class PhoneCallVoice {} class TTSManager {}
@@ -1042,5 +1042,24 @@ test('the seen notice replaces itself and is not saved to the history', () => {
         inst.showSeenNotice('desk');
         inst.showSeenNotice('desk');
         assert.equal(inst.ui.elements.messagesContainer.children.length, 1);
+    } finally { cleanSuspect(t); }
+});
+
+test('a refused call says why in one line, and "try again" only for someone who calms down', () => {
+    const t = timers();
+    try {
+        const { inst } = suspectMake();
+        inst.npcManager.addMessage = () => assert.fail('saved to history');
+        const said = (why) => {
+            inst._seenRefused = false;
+            inst.showCallRefusal('desk', why);
+            assert.equal(inst._seenRefused, true, 'no second "Can’t call right now"');
+            const lines = inst.ui.elements.messagesContainer.children;
+            assert.equal(lines.length, 1);
+            return lines[0].textContent;
+        };
+        assert.equal(said('fighting'), "You're in the middle of a fight. Call once it's over.");
+        assert.equal(said('angry'), "Nadia is angry with you and won't pick up. Try again once things have calmed down.");
+        assert.equal(said('angryForGood'), "Nadia is angry with you and won't pick up. Try somebody else.");
     } finally { cleanSuspect(t); }
 });
