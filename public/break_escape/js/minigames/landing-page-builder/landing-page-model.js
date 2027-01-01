@@ -63,6 +63,7 @@ export const DEFAULT_POINTS = Object.freeze({
 });
 
 const LOGO_PARTIAL = 4;   // blurry or stretched (section 4: fixed 4)
+const FIELD_LIST_MAX = 48; // characters of field names before the row says "and more"
 const FORM_MISSING = 4;   // a real field missing (section 4: fixed 4)
 
 // Fake-check mode (ENG-03b). A page on a genuine but compromised site has no look-alike
@@ -120,10 +121,12 @@ export const DEFAULT_STRINGS = Object.freeze({
   wordingPartial: '~ Wording: generic. It has no company voice.',
   wordingFail: 'x Wording: spelling and grammar slips.',
   formPass: '✓ Form: asks for the same details as the real sign-in.',
-  formMissing: '~ Form: the real sign-in also asks for something this one leaves out.',
-  formExtra: '~ Form: asks for a field the real sign-in does not use.',
+  formMissing: '~ Form: the real sign-in also asks for something this one leaves out: {fields}.',
+  formExtra: '~ Form: asks for a field the real sign-in does not use: {fields}.',
   formFail: 'x Form: asks for more than a sign-in ever should.',
   padlockPass: '✓ Padlock: shown. (It would be shown on any address with a certificate, real or not.)',
+  // A page that scores the padlock at 0: the row passes and the score stays put, so it says so.
+  padlockPassNoScore: 'Padlock: shown. It makes no difference here: fake pages can show one too.',
   padlockFail: 'x Padlock: missing. The browser says “Not secure”.',
 
   defBrand: 'The page names a service you do not use.',
@@ -242,7 +245,8 @@ function fill(s, ctx) {
     .replace(/\{firstName\}/g, ctx.firstName != null ? ctx.firstName : '{firstName}')
     .replace(/\{shown\}/g, ctx.shown != null ? ctx.shown : '{shown}')
     .replace(/\{real\}/g, ctx.real != null ? ctx.real : '{real}')
-    .replace(/\{linkText\}/g, ctx.linkText != null ? ctx.linkText : '{linkText}');
+    .replace(/\{linkText\}/g, ctx.linkText != null ? ctx.linkText : '{linkText}')
+    .replace(/\{fields\}/g, ctx.fields != null ? ctx.fields : '{fields}');
 }
 
 function points(pageDef) {
@@ -360,18 +364,31 @@ function scoreForm(pageDef, choices, p) {
   // 2. a real field missing -> 4
   let missing = false;
   real.forEach((f) => { if (!chosen.includes(f)) missing = true; });
-  if (missing) return { id: 'form', result: 'partial', variant: 'missing', points: FORM_MISSING };
+  if (missing) {
+    const named = Array.from(real).filter((f) => !chosen.includes(f));
+    return { id: 'form', result: 'partial', variant: 'missing', points: FORM_MISSING, named };
+  }
   // 3. an extra non-sensitive field -> half
-  if (chosen.some((f) => !real.has(f))) {
-    return { id: 'form', result: 'partial', variant: 'extra', points: half(p.form) };
+  const extra = chosen.filter((f) => !real.has(f));
+  if (extra.length) {
+    return { id: 'form', result: 'partial', variant: 'extra', points: half(p.form), named: extra };
   }
   // 4. exactly the real fields -> full
   return { id: 'form', result: 'pass', variant: 'pass', points: p.form };
 }
 
+/** The fields a partly right form row names: all of them when that fits the row, else the first "and more". */
+function fieldList(ids, pageDef) {
+  const names = ids.map((id) => fieldLabel(id, pageDef));
+  if (names.length < 2) return names.join('');
+  const all = names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
+  return all.length <= FIELD_LIST_MAX ? all : names[0] + ' and more';
+}
+
 function scorePadlock(choices, p) {
   const on = choices.padlock === true;
-  return { id: 'padlock', result: on ? 'pass' : 'fail', variant: on ? 'pass' : 'fail', points: on ? p.padlock : 0 };
+  const variant = !on ? 'fail' : (p.padlock === 0 ? 'passNoScore' : 'pass');
+  return { id: 'padlock', result: on ? 'pass' : 'fail', variant, points: on ? p.padlock : 0 };
 }
 
 // Builder line and defender line for a scored factor.
@@ -382,7 +399,7 @@ const BUILDER_KEY = {
   'logo.pass': 'logoPass', 'logo.blurry': 'logoBlurry', 'logo.stretched': 'logoStretched', 'logo.fail': 'logoFail',
   'wording.pass': 'wordingPass', 'wording.partial': 'wordingPartial', 'wording.fail': 'wordingFail',
   'form.pass': 'formPass', 'form.missing': 'formMissing', 'form.extra': 'formExtra', 'form.fail': 'formFail',
-  'padlock.pass': 'padlockPass', 'padlock.fail': 'padlockFail'
+  'padlock.pass': 'padlockPass', 'padlock.passNoScore': 'padlockPassNoScore', 'padlock.fail': 'padlockFail'
 };
 const DEFENDER_KEY = {
   'brand.fail': 'defBrand', 'brand.unset': 'defBrand',
@@ -545,11 +562,13 @@ export function scorePage(pageDef, choices, target) {
   const factors = FACTOR_ORDER.map((id) => {
     const f = scored[id];
     credibility += f.points;
-    const bKey = BUILDER_KEY[id + '.' + f.variant];
+    let bKey = BUILDER_KEY[id + '.' + f.variant];
+    // A page that words padlockPass itself keeps its own line when the padlock scores 0.
+    if (bKey === 'padlockPassNoScore' && !pageDef?.strings?.padlockPassNoScore && pageDef?.strings?.padlockPass) bKey = 'padlockPass';
     const dKey = DEFENDER_KEY[id + '.' + f.variant];
     return {
       id, result: f.result, points: f.points,
-      line: fill(str(pageDef, bKey), ctx),
+      line: fill(str(pageDef, bKey), f.named ? { ...ctx, fields: fieldList(f.named, pageDef) } : ctx),
       defenderLine: dKey ? fill(str(pageDef, dKey), ctx) : null
     };
   });

@@ -833,7 +833,8 @@ export function renderChecklist(result, target, { claimedFrom = null, account = 
         result.openLine || (result.open.opened ? 'They would open it' : 'They did not open it')));
 
     for (const f of arr(result.factors)) {
-        if (f.mode !== 'required') continue;
+        // `show`: an advisory row worth reading when it passes (what the hurry did to a rushed person).
+        if (f.mode !== 'required' && !(f.show && f.pass)) continue;
         list.appendChild(checkRow(f.pass, f.line || ''));
     }
     panel.appendChild(list);

@@ -898,10 +898,13 @@ export class LandingPageBuilderMinigame extends SocialOverlayScene {
         const brandFails = s.factors.some((f) => f.id === 'brand' && f.result !== 'pass');
         for (const f of s.factors) {
             if (f.id === 'logo' && this._logoUnavailable()) continue;
-            const neutral = brandFails && f.id === 'purpose' && f.result === 'pass';
+            const fits = brandFails && f.id === 'purpose' && f.result === 'pass';
+            // A padlock that scores nothing is information, not a pass: "Note" in the neutral colour.
+            const note = f.id === 'padlock' && f.result === 'pass' && f.points === 0;
+            const neutral = fits || note;
             list.appendChild(h('li', { class: `lpb-check-item is-${neutral ? 'neutral' : f.result}`, 'data-factor': f.id },
-                h('span', { class: 'lpb-check-word', text: neutral ? 'Fits' : (RESULT_WORD[f.result] || f.result) }),
-                h('span', { class: 'lpb-check-line lpb-readable', text: neutral ? String(f.line).replace(/^✓\s*/, '') : f.line })));
+                h('span', { class: 'lpb-check-word', text: fits ? 'Fits' : note ? 'Note' : (RESULT_WORD[f.result] || f.result) }),
+                h('span', { class: 'lpb-check-line lpb-readable', text: String(f.line).replace(/^(?:[✓~✗]\s*|x (?=[A-Z]))/, '') })));
         }
         // P5-14: the count also names where the form sends and where the link goes, which no
         // factor scores. Give each a neutral row, so every giveaway counted has a line.

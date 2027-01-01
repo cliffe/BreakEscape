@@ -4269,7 +4269,8 @@
           "properties": {
             "advisoryMax": {"type": "string", "enum": ["low", "medium", "high"]},
             "rushed": {"type": "boolean", "description": "SE-C: a busy person. High urgency stands in for ONE missing distinctive detail in pretextRelevant (never all of them, never the sender or the page). Needs pretextRelevant required and primedFor.minDistinct 2 or more. Not with gates or serverJudge. Checked by validate_social/mail.rb."},
-            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."}
+            "gates": {"type": "boolean", "description": "SE-C: a careful person. Urgency over advisoryMax (low or medium) fails the send under urgencyCalibrated, which becomes required, with the person's own factorStrings.urgencyCalibrated.fail line. Because urgencyCalibrated becomes required, boostIfGlobal or advisoryFactors naming it are ignored. Not with rushed or serverJudge. Checked by validate_social/mail.rb."},
+            "clue": {"type": "string", "description": "SE-C: a writer's note saying where the player can find out, before sending, that this person is rushed or careful. Never shown in the game and never read by the judge. Warned about when rushed or gates is true without one."}
           },
           "patternProperties": {"^_": {}},
           "additionalProperties": false
