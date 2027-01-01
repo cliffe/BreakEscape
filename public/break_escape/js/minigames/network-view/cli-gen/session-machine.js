@@ -718,7 +718,6 @@ function linuxMachine(ctx) {
     const b = treeBuilder('', ['root', 'root', 'drwxr-xr-x']);
     const account = f.account;
     const isRoot = f.user === 'root';
-    const uid = f.uid;
     const stampOf = (t) => (now === null ? '' : `${syslogStamp(t)} `);
     const isoOf = (t) => (now === null ? '' : `${isoStamp(t)} `);
     const ageOf = (t) => (now === null ? 0 : Math.max(0, now - t));
@@ -728,16 +727,24 @@ function linuxMachine(ctx) {
     const { boot, bootDay, upDays, uptimeSeconds, login, onDay, ago } = clock;
     // A kind with its own dressing (till, NAS, door controller): null for every other kind, which then reads as before
     const dress = KIND_DRESS[kind.id] ? KIND_DRESS[kind.id](ctx) : null;
+    // An account with the name of one of the kind's service users or groups is that user or group: its numbers and home
+    const asUser = dress?.users.find(u => u[0] === account);
+    const asGroup = dress?.groups.find(g => g[0] === account);
+    const uid = asUser ? asUser[1] : f.uid;
+    const gid = asUser ? asUser[2] : asGroup ? asGroup[1] : uid;
+    const home = asUser ? asUser[4] : `/home/${account}`;
+    const member = !dress ? [] : [...new Set([...dress.member, ...(asUser ? dress.groups.filter(g => g[2].includes(account)).map(g => g[0]) : [])])]
+        .filter(g => g !== account);
 
     // Users and groups
     const extraUsers = extraAccounts(programs, R);
     const kindUsers = (dress?.users || []).filter(u => u[0] !== account);
     const passwd = [...SYSTEM_USERS, ...kindUsers, ...extraUsers].map(u => fill(T.passwd, { name: u[0], uid: u[1], gid: u[2], gecos: u[3], home: u[4], shell: u[5] }));
     const kindGroups = (kind.groups || []).filter(g => SYSTEM_GROUPS.some(s => s[0] === g));
-    const groups = isRoot ? ['root'] : [account, ...kindGroups, ...(dress?.member || [])];
+    const groups = isRoot ? ['root'] : [account, ...kindGroups, ...member];
     if (!SYSTEM_USERS.some(u => u[0] === account)) {
         const gecos = plainText(f.displayName, 40).replace(/[:,\\]/g, ' ').trim();
-        passwd.push(fill(T.passwd, { name: account, uid, gid: uid, gecos: `${gecos},,,`, home: `/home/${account}`, shell: '/bin/bash' }));
+        passwd.push(fill(T.passwd, { name: account, uid, gid, gecos: `${gecos},,,`, home, shell: '/bin/bash' }));
     }
     const groupLines = [...SYSTEM_GROUPS, ...extraUsers.map(u => [u[0], u[2]])].map(([g, gid]) =>
         fill(T.group, { name: g, gid, members: !isRoot && kindGroups.includes(g) ? account : '' }));
@@ -745,14 +752,14 @@ function linuxMachine(ctx) {
         // The kind's own groups after the system ones; its service accounts and the session's account as members
         const kindGroupLines = [];
         for (const [g, gid, members] of dress.groups) {
-            const list = [...members.filter(m => m !== account), ...(!isRoot && dress.member.includes(g) ? [account] : [])];
+            const list = [...members.filter(m => m !== account), ...(!isRoot && member.includes(g) ? [account] : [])];
             const at = [...SYSTEM_GROUPS, ...extraUsers.map(u => [u[0], u[2]])].findIndex(x => x[0] === g);
             const line = fill(T.group, { name: g, gid, members: list.join(',') });
             if (at >= 0) groupLines[at] = line; else kindGroupLines.push(line);
         }
         groupLines.splice(SYSTEM_GROUPS.length, 0, ...kindGroupLines);
     }
-    if (!SYSTEM_GROUPS.some(g => g[0] === account)) groupLines.push(fill(T.group, { name: account, gid: uid, members: '' }));
+    if (!asGroup && !SYSTEM_GROUPS.some(g => g[0] === account)) groupLines.push(fill(T.group, { name: account, gid, members: '' }));
 
     // /etc
     const hosts = [`${pad('127.0.0.1', 16)}localhost`];
@@ -802,15 +809,16 @@ function linuxMachine(ctx) {
 
     // Home folders
     if (!SYSTEM_USERS.some(u => u[0] === account)) {
-        const home = ['home', account];
-        b.put(home, dirNode(account, account, account, 'drwxr-x---'));
-        dotfiles(b, home, account, R('home'), ageOf(boot - R('home:age').int(86400 * 20, 86400 * 300)));
+        const homePath = home.slice(1).split('/');
+        b.folder(['home']);
+        b.put(homePath, dirNode(homePath[homePath.length - 1], account, account, 'drwxr-x---'));
+        dotfiles(b, homePath, account, R('home'), ageOf(boot - R('home:age').int(86400 * 20, 86400 * 300)));
         const rh = R('home:dirs');
         const wanted = kind.home.filter(() => rh.chance(0.8));
-        for (const d of wanted) b.put([...home, d], dirNode(d, account, account));
+        for (const d of wanted) b.put([...homePath, d], dirNode(d, account, account));
         if (kind.id === 'office_pc') {
-            b.put([...home, '.config'], dirNode('.config', account, account, 'drwx------'));
-            b.put([...home, '.config', 'user-dirs.dirs'], fileNode('user-dirs.dirs', T.userDirs, account, account, '-rw-------'));
+            b.put([...homePath, '.config'], dirNode('.config', account, account, 'drwx------'));
+            b.put([...homePath, '.config', 'user-dirs.dirs'], fileNode('user-dirs.dirs', T.userDirs, account, account, '-rw-------'));
         }
     } else {
         b.folder(['home']);
@@ -1074,7 +1082,6 @@ function linuxMachine(ctx) {
         return installAge;
     });
 
-    const home = `/home/${account}`;
     const env = [['SHELL', '/bin/bash'], ['PWD', isRoot ? '/root' : home], ['LOGNAME', f.user], ['HOME', isRoot ? '/root' : home],
         ['LANG', 'en_GB.UTF-8'], ['TERM', 'xterm-256color'], ['USER', f.user], ['SHLVL', '1'],
         ['PATH', isRoot ? '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin' : '/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games'],
@@ -1099,7 +1106,8 @@ function linuxMachine(ctx) {
             ...(dress ? { groupIds: Object.freeze(Object.fromEntries(dress.groups.map(g => [g[0], g[1]]))) } : {}),
             groups, cron: isRoot ? [] : step.cron, sudo: isRoot ? ['(ALL : ALL) ALL'] : step.sudo, uptimeSeconds, memory, load: loadFact
         },
-        services: programs.map(p => ({ ports: p.ports.map(x => x.port), pid: p.pid, config: p.config, log: p.log }))
+        services: programs.map(p => ({ ports: p.ports.map(x => x.port), pid: p.pid, config: p.config, log: p.log })),
+        ...(asUser ? { account: { uid, home } } : {})
     };
 }
 
@@ -1369,5 +1377,6 @@ export function machineFor(row, f, opts = {}, names = {}) {
     const m = f.system === 'windows' ? windowsMachine(ctx) : linuxMachine(ctx);
     const facts = {};
     for (const [k, v] of Object.entries(m.facts)) facts[k] = Array.isArray(v) ? freezeList(v) : v;
-    return { kind: kind.id, root: m.root, facts: Object.freeze(facts), services: Object.freeze(m.services.map(s => Object.freeze(s))) };
+    // `account` only when the session's account is one of the kind's own users: its uid and home
+    return { ...(m.account ? { account: m.account } : {}), kind: kind.id, root: m.root, facts: Object.freeze(facts), services: Object.freeze(m.services.map(s => Object.freeze(s))) };
 }

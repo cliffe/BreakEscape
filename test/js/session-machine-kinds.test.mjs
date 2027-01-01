@@ -63,6 +63,7 @@ test('the eight older kinds are byte for byte as they were before the new kinds'
  */
 const KINDS = {
     till: {
+        accounts: ['pos', 'dialout'],
         names: ['Front till 2', 'EPOS lane 1', 'Checkout', 'Café till'], services: [{ name: 'ssh', port: 22 }],
         programs: [['/opt/harbourpos/bin/posd', 'etc/harbourpos/lane.conf', 'var/log/harbourpos/posd.log'],
             ['/opt/harbourpos/bin/periphd', 'etc/harbourpos/lane.conf', 'var/log/harbourpos/periphd.log']],
@@ -320,6 +321,33 @@ for (const kind of Object.keys(KINDS)) {
             for (const [, gid, g] of named) assert.equal(gid, number[g], `${row.id}: ${g}`);
             assert.deepEqual(sh(row, 'id -G').split(' '), sh(row, 'id -Gn').split(' ').map(g => number[g]), row.id);
             assert.equal(sh(row, 'id -g'), number[row.session.username], row.id);
+        }
+    });
+}
+
+for (const kind of Object.keys(KINDS)) {
+    test(`${kind}: an account named like the kind's own user or group takes its numbers, and no name is listed twice`, () => {
+        const usual = FS.fsFor(kindRow(kind, 0), null, NIGHT);
+        for (const name of KINDS[kind].accounts) for (const access of [undefined, 'admin']) {
+            const row = kindRow(kind, 0, { session: { username: name, displayName: 'Jo Vale', ...(access ? { access } : {}) } });
+            const fs = FS.fsFor(row, null, NIGHT);
+            const passwd = etc(fs, 'passwd');
+            const group = etc(fs, 'group');
+            for (const list of [passwd, group]) assert.equal(new Set(list.map(l => l[0])).size, list.length, `${name}: a name twice`);
+            const line = passwd.find(l => l[0] === name);
+            const service = etc(usual, 'passwd').find(l => l[0] === name);
+            const own = etc(usual, 'group').find(l => l[0] === name);
+            if (service) assert.deepEqual([line[2], line[3], line[5]], [service[2], service[3], service[5]], name);
+            if (own) assert.equal(line[3], own[2], name);
+            assert.ok(!group.find(l => l[0] === name)[3].split(',').includes(name), `${name}: a member of its own group`);
+            if (access) continue;
+            assert.match(sh(row, 'id'), new RegExp(`^uid=${line[2]}\\(${name}\\) gid=${line[3]}\\(${name}\\) groups=${line[3]}\\(${name}\\)`));
+            assert.equal(sh(row, 'echo $HOME'), line[5]);
+            assert.equal(sh(row, 'pwd'), line[5]);
+            assert.match(sh(row, 'ls -a'), /\.bashrc/);
+            // Still in the groups the service user was in
+            for (const g of group.filter(l => l[3].split(',').includes(name))) assert.ok(sh(row, 'id -Gn').split(' ').includes(g[0]), g[0]);
+            if (service) assert.ok(group.find(l => l[0] === 'dialout')[3].split(',').includes(name));
         }
     });
 }
