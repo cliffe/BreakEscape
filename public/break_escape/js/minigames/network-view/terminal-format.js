@@ -12,7 +12,7 @@
  * log holds the opening line); `dropLog(id)` ends it, and a call that still holds the dropped
  * log writes nothing and makes no new one.
  */
-import { markPaced, takeStopped } from './cli-gen/reveal.js';
+import { markPaced, takeStopped, answered } from './cli-gen/reveal.js';
 import {
     isHostRow, isOpsBlock, offersSweep, rowServices, rowFindings, findingClassWord, severityWord, statusWord,
     findingSummary, falseReason, findingNeeds, needLine, needMark, isFixed, FIXED_TEXT, sessionWho, isTechniqueSession,
@@ -416,6 +416,7 @@ export function recordResult(log, offer, answer, view, options = {}) {
     const last = log.lines[log.lines.length - 1];
     const inRange = isObj(log) && SENT.get(log)?.get(sentKey(offer))?.range === true;
     writeResult(log, offer, answer, view, options);
+    answered(log, offer);
     // One host of a range scan: its report without its own closing lines
     if (inRange) { const from = log.lines.indexOf(last) + 1; log.lines.splice(from, Infinity, ...log.lines.slice(from).filter(ownRangeLine)); }
     // Ctrl+C was pressed while this request was out: nothing of its answer is drawn

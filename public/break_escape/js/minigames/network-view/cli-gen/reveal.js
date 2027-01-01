@@ -19,6 +19,8 @@ const isScan = (offer) => Object.prototype.hasOwnProperty.call(SCAN_TYPES, offer
 
 // Per game, in memory (a reload starts again): the answers paced in full, and the targets scanned
 const GAMES = new Map();
+// Per log: the requests sent and not yet written into it
+const ASKED = new WeakMap();
 // Per log: the requests Ctrl+C stopped before their answer
 const STOPPED = new WeakMap();
 
@@ -36,6 +38,15 @@ export function _resetPace() { GAMES.clear(); }
 export function markPaced(log, lines, offer) {
     if (!lines.length || !isScan(offer)) return;
     PENDING.set(log, { lines, action: offer.action, key: keyOf(offer) });
+}
+
+/** The answer to `offer` is in `log` (terminal-format.js recordResult): it is no longer asked for. */
+export function answered(log, offer) {
+    for (const entry of ASKED.get(log) ?? []) {
+        if (keyOf(entry.offer) !== keyOf(offer)) continue;
+        entry.answered = true;
+        ASKED.get(log).delete(entry);
+    }
 }
 
 /** True, once, for an answer to a request Ctrl+C stopped: none of its lines is to be drawn. */
@@ -67,7 +78,7 @@ export class Reveal {
     get active() { return this.now !== null; }
 
     /** A paced scan is out and has printed no answer yet. */
-    get asked() { return this.out.size > 0; }
+    get asked() { return [...this.out].some(e => !e.answered); }
 
     /** `offer` is about to be sent; call what comes back when it is answered. */
     sending(log, offer) {
@@ -75,12 +86,15 @@ export class Reveal {
         STOPPED.get(log)?.delete(keyOf(offer));
         const entry = { log, offer };
         this.out.add(entry);
-        return () => this.out.delete(entry);
+        if (!ASKED.has(log)) ASKED.set(log, new Set());
+        ASKED.get(log).add(entry);
+        return () => { this.out.delete(entry); ASKED.get(log)?.delete(entry); };
     }
 
     /** Ctrl+C before the answer: its lines are never drawn (what the server found still counts). */
     stopAsked() {
-        for (const { log, offer } of this.out) {
+        for (const { log, offer, answered: done } of this.out) {
+            if (done) continue;
             if (!STOPPED.has(log)) STOPPED.set(log, new Set());
             STOPPED.get(log).add(keyOf(offer));
         }

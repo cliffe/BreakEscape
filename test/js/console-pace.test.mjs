@@ -340,3 +340,14 @@ test('an answer written while no Terminal is up is shown whole when it opens', a
     assert.ok(has(t.r.testState().log, /Nmap done/), t.r.testState().log.join('\n'));
     assert.equal(t.timers.size, 0, 'nothing is being typed out');
 });
+
+test('once the answer is in the log, Ctrl+C is the prompt\'s own and leaves no stop mark', async () => {
+    const t = await sweeping();
+    run(t); // drawn, and the request's promise not yet settled
+    t.key('c', { ctrlKey: true });
+    assert.notEqual(t.lines().at(-1), '^C', t.lines().join('\n'));
+    // The same scan made from Panels afterwards is written
+    const before = t.lines().length;
+    t.land();
+    assert.ok(t.lines().length > before);
+});
