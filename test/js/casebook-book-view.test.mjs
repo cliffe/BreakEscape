@@ -1103,3 +1103,123 @@ test('the clue card counts what the person\'s casebook page counts, something on
         rt.uninstall();
     }
 });
+
+// A clue Mythos gave: once the player's own find settles it, its casebook entry says how the check came out.
+const RIGHT = 'You checked this another way, and Mythos was right.';
+const ADVICE = 'Always check what an AI tells you.';
+const mythosBook = async (clue, held, source = 'mythos', topic = false) => {
+    const f = bookFx();
+    if (topic) f.deduction.topicClues = {};
+    f.intelFacts.mythos_a_okafor_want = { label: 'Wants', text: 'Okafor is after something.', hearsay: { suspect: `${A}okafor`, clue, slot: 'want', source } };
+    const { social, globals } = pub([...held, 'mythos_a_okafor_want'], null, f);
+    const { scene } = await open({ social, globals });
+    return { scene, page: scene.container.querySelector('.ded-book-person') };
+};
+const checkedOf = (page) => [...page.querySelectorAll('.ded-book-checked')].map((p) => p.textContent);
+
+test('Mythos clue backed by a find: the entry says so in one sentence, on the card and the ledger box', async () => {
+    const { scene, page } = await mythosBook('wants_codex', ['a_okafor_want']);
+    assert.deepEqual(checkedOf(page), []);
+    assert.equal(page.textContent.split('Mythos up.').length, 2);
+    assert.match(page.textContent, /Heard from Mythos/);
+    assert.doesNotMatch(page.textContent, /\bmythos\b/);
+    hover(wantBoxes(scene)[0]);
+    assert.equal(tipText(scene).split(RIGHT).length, 2);
+    assert.doesNotMatch(tipText(scene), /Mythos up\./);
+});
+
+test('Mythos clue contradicted by a find: the entry says Mythos was wrong once, then the advice', async () => {
+    const { page } = await mythosBook('wants_promotion', ['a_okafor_want']);
+    assert.deepEqual(checkedOf(page), [ADVICE]);
+    assert.match(page.textContent, /Heard from Mythos/);
+    assert.equal(page.textContent.split(/Mythos was wrong/).length, 2);
+});
+
+// The player asks a person, whose answer earns the very cell Mythos read: hearsay itself, and still a fair check.
+const toldBook = async (clue, source) => {
+    const f = bookFx();
+    f.intelFacts.a_okafor_want.origin = { how: 'talk', from: `${A}venn` };
+    f.intelFacts.mythos_a_okafor_want = { label: 'Wants', text: 'Okafor is after something.', hearsay: { suspect: `${A}okafor`, clue, slot: 'want', source } };
+    const { social, globals } = pub(['a_okafor_want', 'mythos_a_okafor_want'], null, f);
+    return (await open({ social, globals })).scene.container.querySelector('.ded-book-person');
+};
+
+test('asking a person settles a Mythos clue, right or wrong, and the entry says so once', async () => {
+    const right = await toldBook('wants_codex', 'mythos');
+    assert.deepEqual(checkedOf(right), []);
+    assert.match(right.textContent, /backs Mythos up\./);
+    const wrong = await toldBook('wants_promotion', 'mythos');
+    assert.deepEqual(checkedOf(wrong), [ADVICE]);
+    assert.equal(wrong.textContent.split(/Mythos was wrong/).length, 2);
+    assert.match(wrong.textContent, /Mythos was wrong: .+ told you otherwise\./);
+});
+
+test('one person\'s word still does not settle another person\'s', async () => {
+    for (const clue of ['wants_codex', 'wants_promotion']) {
+        const page = await toldBook(clue, `${A}hale`);
+        assert.doesNotMatch(page.textContent, /up\.|was wrong/);
+    }
+});
+
+test('Mythos clue not settled: its card stands in for the "not yet known" card of its topic; a person\'s hearsay leaves it', async () => {
+    const empties = (page) => [...page.querySelectorAll('.ded-book-clue.is-empty')].filter((li) => li.dataset.slot === 'want').length;
+    assert.equal(empties((await mythosBook('wants_codex', [])).page), 0);
+    assert.equal(empties((await mythosBook('wants_codex', [], `${A}hale`)).page), 1);
+});
+
+test('Mythos clue not settled: no extra line', async () => {
+    const { scene, page } = await mythosBook('wants_codex', ['a_okafor_pass']);
+    assert.match(page.textContent, /Heard from Mythos/);
+    assert.deepEqual(checkedOf(page), []);
+    hover(wantBoxes(scene)[0]);
+    assert.doesNotMatch(tipText(scene), /checked this/);
+});
+
+test('what a person told the player gets no check line, right or wrong', async () => {
+    for (const clue of ['wants_codex', 'wants_promotion']) {
+        const { scene, page } = await mythosBook(clue, ['a_okafor_want'], `${A}venn`);
+        assert.deepEqual(checkedOf(page), []);
+        hover(wantBoxes(scene)[0]);
+        assert.doesNotMatch(tipText(scene), /checked this|Mythos/);
+    }
+});
+
+test('a topic case folds the backed clue into the certain card: the line goes with it', async () => {
+    const { scene, page } = await mythosBook('wants_codex', ['a_okafor_want'], 'mythos', true);
+    assert.match(page.textContent, /Mythos told you the same\./);
+    assert.deepEqual(checkedOf(page), [RIGHT]);
+    hover(wantBoxes(scene)[0]);
+    assert.equal(tipText(scene).split(RIGHT).length, 2);
+});
+
+// Two of Okafor's carry cells share a clue (carry_2 and carry_3, both the notebook): Mythos reads the third one.
+const THIRD = 'mythos_a_okafor_carry_3';
+async function sharedBook(clue, held) {
+    const f = bookFx();
+    f.intelFacts[THIRD] = { label: 'Carries', text: 'Okafor carries something.', hearsay: { suspect: `${A}okafor`, clue, slot: 'carry', source: 'mythos' } };
+    const { social, globals } = pub([...held, THIRD], null, f);
+    const { scene } = await open({ social, globals });
+    const parts = () => [scene.container.querySelector('.ded-book-person'), ...boxes(scene, 'okafor')].filter(Boolean);
+    const text = () => parts().map((e) => e.textContent).join(' | ');
+    const classes = () => [...scene.container.querySelectorAll('*')].map((e) => e.getAttribute('class') || '').join(' ');
+    return { scene, text, classes };
+}
+const EARLY = ['a_okafor_carry_1', 'a_okafor_carry_2'];
+
+test('a Mythos note stays pencil until its own cell is held, even when another cell already has the clue', async () => {
+    const right = await sharedBook('notebook', EARLY);
+    const rightText = right.text();
+    assert.doesNotMatch(rightText, /checked this|Confirmed|Mythos was/);
+    assert.doesNotMatch(right.classes(), /\b(is-)?(inked|struck)\b/);
+    const wrong = await sharedBook('umbrella', EARLY);
+    assert.doesNotMatch(wrong.text(), /checked this|Confirmed|Mythos was/);
+    assert.doesNotMatch(wrong.classes(), /\b(is-)?(inked|struck)\b/);
+});
+
+test('earning the source cell settles a Mythos note, right or wrong', async () => {
+    const held = [...EARLY, 'a_okafor_carry_3'];
+    const right = await sharedBook('notebook', held);
+    assert.match(right.text(), /backs? Mythos up\./);
+    const wrong = await sharedBook('umbrella', held);
+    assert.ok(wrong.text().includes(ADVICE), wrong.text());
+});

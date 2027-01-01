@@ -21,7 +21,7 @@
 import { fillString } from '../../systems/deduction-strings.js';
 import { h, icon, popState, teardownPop, headshot, deducedStamp } from './deduction-view.js';
 import { pic, glyph, okIcon, keyLineEl, leaveKeyMark, markCell, questsSection, stripEl, sr, badgeImg, OUTCOME_KEY, GOOD, BASE, DIR, stopWatch } from './deduction-icon-view.js';
-import { bookRows, clueText, cluesText, joinNames, proofLine, boxesFilled, ledgerPlaces } from './casebook-entries.js';
+import { bookRows, checkedText, clueText, cluesText, joinNames, proofLine, boxesFilled, ledgerPlaces } from './casebook-entries.js';
 export { ledgerPlaces };
 
 const UI = '/break_escape/assets/ui/';
@@ -597,19 +597,23 @@ function personPage(book, ctx, msgs) {
     if (ib.earlyCaught.includes(s)) sec.appendChild(h('p', { class: 'ded-book-count ded-book-caught', text: S.stoppedOnProof }));
     const list = h('ul', { class: 'ded-book-clues' });
     // a topicClues case: a clue only heard takes the place of one "not yet known" card of its topic, as on the ledger row
-    const stoodIn = topicCase ? ledgerPlaces(br) : new Map();
+    // (in any other case only Mythos's own card does: "not yet known" above it would contradict it)
+    const stoodIn = new Map([...ledgerPlaces(br)].filter(([, k]) => topicCase || br.hearsay[k].source === 'mythos'));
     for (const tp of book.topics) {
         const items = [];
         br.tiles.forEach((t, i) => { if (t.slot === tp.id && !stoodIn.has(i)) items.push(['t', t, i]); });
         // a topicClues case: hearsay a find backs up is no second card; its teller goes on the certain card as one line (bookToldSame)
         const toldSame = {};
+        const checkedSame = {}; // Mythos's line on how the check came out goes with it
         const askedSame = {}; // a backed relic request keeps its own words: they asked for the thing, they told you nothing
         br.hearsay.forEach((x, k) => {
             if (x.slot !== tp.id) return;
             const backer = topicCase && x.state === 'inked' && x.sourceName && br.tiles.find((t) => t.slot === tp.id && t.entry && t.entry.certain && t.clue === x.clue);
             if (backer && x.asked) askedSame[x.clue] = x.heard;
-            else if (backer && S.bookToldSame) (toldSame[x.clue] = toldSame[x.clue] || []).includes(x.sourceName) || toldSame[x.clue].push(x.sourceName);
-            else {
+            else if (backer && S.bookToldSame) {
+                if (x.entry.checked) checkedSame[x.clue] = x.entry.checked;
+                (toldSame[x.clue] = toldSame[x.clue] || []).includes(x.sourceName) || toldSame[x.clue].push(x.sourceName);
+            } else {
                 // the same clue heard from someone else is one card: its teller is one more line on the first card
                 const same = x.state === 'pencil' && x.clue ? items.find(([kd, y]) => y.clue === x.clue && (kd === 'h' ? y.state === 'pencil' : !!(y.entry && y.entry.told))) : null;
                 if (same) (same[3] = same[3] || []).push(x);
@@ -642,6 +646,8 @@ function personPage(book, ctx, msgs) {
             const words = h('div', { class: 'ded-book-cluewords' }, toKey ? h('p', { class: 'ded-book-cluename' }, toKey) : h('p', { class: 'ded-book-cluename', text: name }), how, ...(more || []).map(heardLine));
             if (kind === 'h' && (x.state === 'inked' || x.state === 'struck') && x.by.length) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-proof', text: proofLine(x.state, x.sourceName, x.by, topicCase ? S : null) }));
             if (kind === 't' && x.entry.certain && toldSame[x.clue]) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-toldsame', text: fillString(S.bookToldSame, { source: joinNames(toldSame[x.clue]) }) }));
+            const checked = kind === 'h' ? checkedText(x, S) : x.entry.certain && checkedSame[x.clue];
+            if (checked) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-checked', text: checked }));
             if (kind === 't' && x.entry.certain && askedSame[x.clue] && !errand?.outcomeLine) words.appendChild(h('p', { class: 'ded-book-cluehow ded-book-asked', text: askedSame[x.clue] }));
             const row = h('div', { class: 'ded-book-cluebtn', 'data-suspect': s },
                 art, words,

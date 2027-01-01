@@ -29,7 +29,7 @@ for (const topUps of [true, false]) {
         await settle();
         const el = (s) => h.view().container.querySelector(`[data-panel-host="web"] ${s}`);
         assert.equal(el('.nv-hail-status').textContent.endsWith(MORE), topUps);
-        assert.equal(el('[data-assistant-about]').textContent, topUps ? `${MYTHOS_LINES.help} ${MORE}` : MYTHOS_LINES.help);
+        assert.equal(el('[data-assistant-about]').textContent, topUps ? `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpHints} ${MORE}` : `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpHints}`);
     });
 }
 
@@ -82,7 +82,7 @@ for (const people of [true, false]) {
         await settle();
         const about = h.view().container.querySelector('[data-panel-host="web"] [data-assistant-about]').textContent;
         const line = usesLine({ name: 'Mythos', start: 6400, uses: ['machines', 'people'] });
-        assert.equal(about, people ? `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpPeople} ${line}` : MYTHOS_LINES.help);
+        assert.equal(about, people ? `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpPeople} ${line} ${MYTHOS_LINES.helpHints}` : `${MYTHOS_LINES.help} ${MYTHOS_LINES.helpHints}`);
         delete window.gameScenario;
     });
 }
