@@ -1096,7 +1096,9 @@ function wc(c, args, input) {
             continue;
         }
         const body = s.lines.map(l => `${l}\n`).join('');
-        counts.push({ name: s.stdin ? '' : s.name, v: { l: s.lines.length, w: body.split(/\s+/).filter(Boolean).length, c: body.length, m: body.length } });
+        counts.push({ name: s.stdin ? '' : s.name, v: { l: s.lines.length, w: body.split(/\s+/).filter(Boolean).length,
+            // Bytes of a file (named, or redirected in): the size `ls -l` shows
+            c: s.node ? bytesOf(s.node) : s.lines.bytes ?? body.length, m: body.length } });
     }
     if (counts.length > 1) {
         const t = { l: 0, w: 0, c: 0, m: 0 };
@@ -1223,7 +1225,7 @@ function grep(c, args, input) {
     const files = [];
     const walk = (shown, path) => {
         const node = nodeAt(c.fs, path);
-        if (!node.dir) { files.push({ name: shown, node }); return; }
+        if (!node.dir) { files.push({ name: shown, node, path }); return; }
         if (!canRead(c, node) || !canEnter(c, node)) { say(`grep: ${clip(shown)}: Permission denied`); return; }
         for (const kid of sortNames(node.children)) {
             if (files.length > MAX_FLOW) return;
@@ -1246,7 +1248,7 @@ function grep(c, args, input) {
                 list.push(...files);
                 continue;
             }
-            list.push({ name, node: hit.node });
+            list.push({ name, node: hit.node, path: hit.path });
         }
     }
     const prefix = (list.length > 1 || recursive) && !f.h;
@@ -1260,7 +1262,7 @@ function grep(c, args, input) {
                 if (s.node.deny === 'shadow') { items.push(SHADOW); continue; }
                 lines = s.node.lines;
                 opened(c, s.node);
-                sawFile(c.fs, s.node);
+                sawFile(c.fs, s.node, s.path);
             }
             let count = 0;
             for (let k = 0; k < lines.length; k++) {

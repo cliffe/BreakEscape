@@ -31,7 +31,7 @@ const { offers: offersOf } = await load('view-controls.js');
 const { commandFor } = await load('terminal-grammar.js');
 const FMT = await load('terminal-format.js');
 const LC = await load('local-console.js');
-const { LOOK_NOTE } = await load('cli-gen/local-look.js');
+const { LOOK_NOTE, LOOK_FINE, fineLines } = await load('cli-gen/local-look.js');
 
 const clone = (v) => JSON.parse(JSON.stringify(v));
 const HOSTILE = '<img src=x onerror=alert(1)>\u202e\u001b[31m';
@@ -86,6 +86,7 @@ function setup({ mistake = null, localLook = true, fail = false, windows = false
     t.r = new TerminalRenderer({ loadRecords: async () => ({ openRecordsWindow: (o) => t.records.push(o) }) });
     t.r.mount(root, { perform: (o) => { t.calls.push(o); }, requestClose() {}, requestSkin: () => false });
     t.r.render(view, offers(), { footholdId });
+    Object.assign(t, { view, footholdId });
     const input = root.querySelector('input');
     t.enter = async (text) => {
         input.value = text;
@@ -103,9 +104,10 @@ const noted = (s) => s.includes(LOOK_NOTE);
 
 const COMMANDS = {
     sudo: ['sudo -l'],
-    cron: ['crontab -l', 'ls /etc/cron.d', 'cat /etc/cron.d/rota'],
+    cron: ['crontab -l', 'ls /etc/cron.d', 'cat /etc/cron.d/rota', 'grep root /etc/cron.d/rota', 'grep -r root /etc/cron.d',
+        'grep -r root /etc'],
     perms: ['ls -l /opt/rota/sync.sh', 'ls -l /opt/rota', 'find /opt -writable', 'find /opt -perm -o+w'],
-    config: ['cat /etc/rota/db.conf', 'head /etc/rota/db.conf', 'tail /etc/rota/db.conf', 'grep a /etc/rota/db.conf', 'less /etc/rota/db.conf']
+    config: ['cat /etc/rota/db.conf', 'head /etc/rota/db.conf', 'tail /etc/rota/db.conf', 'grep a /etc/rota/db.conf', 'grep -r a /etc/rota', 'less /etc/rota/db.conf']
 };
 
 for (const [via, commands] of Object.entries(COMMANDS)) {
@@ -370,4 +372,321 @@ test('a failed config look fails the line alike on every PC, and the next one se
         assert.equal(t.posts.length, 2);
     }
     assert.equal(out[0], out[1]);
+});
+
+test('a failed cron look fails the line, the job unprinted, and the next one sends it again', async () => {
+    const { harmlessFor } = await load('cli-gen/local-look.js');
+    const { hostSeed } = await load('cli-gen/session-fs.js');
+    for (const mistake of [LOOKS.cron, null]) {
+        for (const read of [(f) => `cat ${f}`, (f) => `grep root ${f}`, () => 'grep -r root /etc/cron.d']) {
+            const t = setup({ mistake, fail: true });
+            const file = mistake ? mistake.file : harmlessFor('linux', hostSeed({ id: t.pc, kind: 'pc', name: 'Linux PC' })).job.file;
+            await t.shell();
+            const line = `${read(file)}; echo ran`;
+            const first = (await t.run(line)).split('\n').slice(1).join('\n');
+            assert.match(first, /so that line did not run/, line);
+            assert.doesNotMatch(first, /\* \* \*|^ran$/m, line);
+            assert.match(await t.run(line), /^ran$/m);
+            assert.equal(t.posts.length, 2);
+        }
+    }
+});
+
+test('a Console look reaches pcSessions, which the map reads', async () => {
+    const t = setup({ mistake: LOOKS.sudo });
+    window.pcSessions = new PcSessions();
+    window.pcSessions.load({ [t.pc]: { npcId: 'receptionist', username: 'sam', via: 'password', look: [LOOKS.sudo] } }, [t.pc]);
+    try {
+        await t.shell();
+        assert.equal(window.pcSessions.localOf(t.pc).looked, undefined);
+        await t.run('sudo -l');
+        assert.deepEqual(window.pcSessions.localOf(t.pc).looked, ['sudo']);
+    } finally { delete window.pcSessions; }
+});
+
+/** Find the mistake, then come back to the framework prompt with the local module ready to use. */
+const moduleOnFind = async (t) => {
+    await t.shell();
+    await t.run('sudo -l');
+    await t.enter('exit');
+    await t.enter('use exploit/multi/local/setup_mistake_admin');
+    await t.enter('set SESSION 1');
+};
+
+test('the map is asked again after a Console find, confirm and use', async () => {
+    const t = setup({ mistake: LOOKS.sudo });
+    let refetched = 0;
+    t.r.ctx.refetch = () => { refetched++; };
+    await t.shell();
+    await t.run('crontab -l');
+    assert.equal(refetched, 0, 'a look that found nothing');
+    await t.run('sudo -l');
+    assert.equal(refetched, 1, 'find');
+    await t.enter('exit');
+    await t.enter('use exploit/multi/local/setup_mistake_admin');
+    await t.enter('set SESSION 1');
+    await t.enter('check');
+    assert.equal(refetched, 2, 'confirm');
+    await t.enter('run');
+    assert.equal(refetched, 3, 'use');
+});
+
+test('a 404 from confirm or use in the Console: said, the session marked gone, the map asked again', async () => {
+    for (const [at, command] of [['networkConfirm', 'check'], ['networkTechnique', 'run']]) {
+        const t = setup({ mistake: LOOKS.sudo });
+        const gone = [];
+        window.pcSessions = { markGone: (id) => gone.push(id), isGone: (id) => gone.includes(id), get: () => null };
+        window.ApiClient[at] = async () => { throw Object.assign(new Error('no'), { status: 404 }); };
+        try {
+            await moduleOnFind(t);
+            let refetched = 0;
+            t.r.ctx.refetch = () => { refetched++; };
+            if (command === 'run') await t.enter('check');
+            const before = refetched;
+            const out = await t.run(command);
+            assert.match(out, /You are no longer signed in there\./, at);
+            assert.deepEqual(gone, [t.pc], at);
+            assert.equal(refetched, before + 1, at);
+        } finally { delete window.pcSessions; }
+    }
+});
+
+test('the Console drops the local finds and offers of a locked or signed-out PC', async () => {
+    const LOCKED = { username: 'sam', locked: true };
+    for (const [session, mirror] of [[LOCKED, null], [{ username: 'sam' }, { isGone: () => true, get: () => null }]]) {
+        LC.resetLocal();
+        window.pcSessions = mirror ?? undefined;
+        try {
+            const row = { id: 'pc1', kind: 'pc', session, findings: [finding('pc1')] };
+            const view = { localLook: true, hosts: [row], networks: [] };
+            const live = { ...view, hosts: [{ ...row, session: { username: 'sam' } }] };
+            if (mirror === null) assert.equal(LC.addLocalOffers(LC.withLocal(live), []).length > 0, true);
+            LC.learn('pc1', { findings: [finding('pc1')] });
+            const out = LC.withLocal(view);
+            assert.deepEqual(out.hosts[0].findings, []);
+            assert.deepEqual(LC.addLocalOffers(out, []), []);
+            // Not kept from before either: a later live row starts with nothing learnt
+            delete window.pcSessions;
+            assert.deepEqual(LC.withLocal({ ...view, hosts: [{ ...live.hosts[0], findings: [] }] }).hosts[0].findings, []);
+        } finally { delete window.pcSessions; }
+    }
+});
+
+// ---- Two attack cards held, and a wrong attack on a local finding ----
+const { realismIds, realismFor } = await load('realism/index.js');
+const WRONG = realismIds().filter(id => id !== 'local_misconfig');
+const RIGHT = 'local_misconfig';
+const card = (id) => ({ name: `Card ${id}`, itemId: `card_${id}`, worksOn: { class: 'vulnerability' } });
+const modulePath = (id) => realismFor(id).module;
+
+/** Two cards held in `order`, and `found` local findings on one PC. The server takes only the local card. */
+async function twoCards(order, found = 1) {
+    const t = setup({ mistake: LOOKS.sudo });
+    const techniques = Object.fromEntries(order.map(id => [id, id === RIGHT
+        ? { name: 'Local misconfiguration', itemId: `card_${id}`, worksOn: { class: 'misconfig' } } : card(id)]));
+    t.view.techniques = techniques;
+    const mine = (id, extra) => ({ ...finding(t.pc, extra), id: `${t.pc}.this_machine.${id}`, alias: id === 'rule' ? 'f9' : 'f10' });
+    const ids = ['rule', 'settings'].slice(0, found);
+    window.ApiClient.networkLook = async (id, via) => ({ success: true, looked: via, findings: via.includes('sudo') ? ids.map(i => mine(i)) : [] });
+    const key = (body) => body.findingId.split('.').pop();
+    window.ApiClient.networkConfirm = async (f, body) => { t.sent.push(['confirm', body.findingId]); return { success: true, finding: mine(key(body), { status: 'confirmed', kindHidden: false, class: 'misconfig' }) }; };
+    window.ApiClient.networkTechnique = async (f, body) => {
+        t.sent.push(['technique', body.findingId, body.itemId]);
+        if (body.itemId !== `card_${RIGHT}`) return { success: false, reason: 'wrong_class', finding: mine(key(body), { status: 'confirmed', kindHidden: false, class: 'misconfig' }) };
+        return { success: true, grant: 'session', session: { npcId: 'desk_admin', username: 'root', displayName: 'Desk administrator', via: 'technique', access: 'admin' } };
+    };
+    t.r.render(t.view, offersOf(t.view, {}).map(o => ({ ...o, command: commandFor(o, t.view) })), { footholdId: t.footholdId });
+    await t.shell();
+    await t.run('sudo -l');
+    await t.enter('exit');
+    return t;
+}
+const LOCAL_MODULE = modulePath(RIGHT);
+const NO_SERVICE = /:0\b|unknown service|Signing in/i;
+
+for (const order of [[RIGHT, 'default_logins'], ['default_logins', RIGHT]]) {
+    test(`two cards (${order.join(', ')}): check then run with the right module sends its card and opens the admin session`, async () => {
+        const t = await twoCards(order);
+        const id = `${t.pc}.this_machine.rule`;
+        await t.enter(`use ${LOCAL_MODULE}`);
+        await t.enter('set SESSION 1');
+        await t.enter('check');
+        await t.enter('run');
+        assert.deepEqual(t.sent, [['confirm', id], ['technique', id, `card_${RIGHT}`]], t.text());
+        assert.ok(!t.text().includes('There is nothing more to find out here.'), t.text());
+        await t.enter('sessions -i 1');
+        assert.match(t.root.querySelector('.network-term-mark').textContent, /^root@.*#/);
+    });
+
+    test(`two cards (${order.join(', ')}): the wrong module is refused, then the right one works`, async () => {
+        const t = await twoCards(order);
+        const id = `${t.pc}.this_machine.rule`;
+        await t.enter('exit'); // to the shell: a service module does not load for a finding with no service
+        const said = await t.run('use default_logins f9');
+        assert.deepEqual(t.sent.at(-1), ['technique', id, 'card_default_logins'], t.text());
+        assert.match(said, /\[-\] This finding is real\./, said);
+        assert.ok(!NO_SERVICE.test(t.text()), t.text());
+        await t.enter('msfconsole');
+        await t.enter(`use ${LOCAL_MODULE}`);
+        await t.enter('set SESSION 1');
+        await t.enter('run');
+        assert.deepEqual(t.sent.at(-1), ['technique', id, `card_${RIGHT}`], t.text());
+        await t.enter('sessions -i 1');
+        assert.match(t.root.querySelector('.network-term-mark').textContent, /^root@.*#/);
+    });
+}
+
+test('two findings on one PC and two cards: every card on every finding is offered and sent', async () => {
+    const t = await twoCards([RIGHT, 'default_logins'], 2);
+    const [a, b] = ['rule', 'settings'].map(i => `${t.pc}.this_machine.${i}`);
+    await t.enter('exit');
+    for (const [line, sent] of [
+        ['use default_logins f9', [a, 'card_default_logins']], ['use default_logins f10', [b, 'card_default_logins']],
+        [`use ${RIGHT} f10`, [b, `card_${RIGHT}`]], [`use ${RIGHT} f9`, [a, `card_${RIGHT}`]]
+    ]) {
+        const alias = line.split(' ').pop();
+        const said = await t.run(line);
+        assert.deepEqual(t.sent.at(-1), ['technique', ...sent], `${line} (${alias}): ${said}`);
+    }
+});
+
+for (const attack of WRONG) {
+    test(`a wrong ${attack} on a local finding prints the typed line and the refusal, nothing of its own`, async () => {
+        const t = await twoCards([RIGHT, attack]);
+        await t.enter('exit');
+        const said = await t.run(`use ${attack} f9`);
+        assert.deepEqual(t.sent.at(-1), ['technique', `${t.pc}.this_machine.rule`, `card_${attack}`], said);
+        const lines = [...t.root.querySelectorAll('.network-term-line-out')].map(e => e.textContent);
+        const at = lines.findLastIndex(l => l.includes(`use ${attack} f9`));
+        const after = lines.slice(at + 1).filter(l => l.trim());
+        // The Run's own check (said of the finding, not of the attack), then the refusal
+        const refusal = after.findIndex(l => l.startsWith('[-]'));
+        assert.equal(refusal, after.length - 1, after.join('\n'));
+        assert.ok(after.slice(0, refusal).every(l => /Checking whether f9|f9 is real|check tests the finding itself|You have a session/.test(l)), after.join('\n'));
+        assert.match(after[refusal], /^\[-\] This finding is real\. .*(different kind|didn't fit)/, after[refusal]);
+        assert.ok(!NO_SERVICE.test(t.text()), t.text());
+        assert.ok(!/no session was created/i.test(said), said);
+    });
+}
+
+// ---- A look that finds nothing of its kind says why that thing is fine ----
+const KINDS = ['sudo', 'cron', 'perms', 'config'];
+/** The LOOK_FINE kinds in some output, in the order printed, one entry per printing. */
+const fineIn = (out) => out.split('\n').map(l => KINDS.find(k => l.includes(LOOK_FINE[k]))).filter(Boolean);
+
+test('fineLines: one line per new kind with no mistake of that kind, never the admin rules line on Windows', () => {
+    const say = (...kinds) => kinds.map(k => LOOK_FINE[k]);
+    assert.ok(Object.isFrozen(LOOK_FINE));
+    assert.deepEqual(fineLines('linux', KINDS, [], []), say(...KINDS));
+    assert.deepEqual(fineLines('linux', ['config', 'sudo'], [], []), say('sudo', 'config'));
+    assert.deepEqual(fineLines('linux', KINDS, ['sudo', 'config'], []), say('cron', 'perms'));
+    assert.deepEqual(fineLines('windows', KINDS, [], []), say('cron', 'perms', 'config'));
+    assert.deepEqual(fineLines('linux', KINDS, [], [LOOKS.cron]), say('sudo', 'config'));
+    assert.deepEqual(fineLines('linux', KINDS, [], [LOOKS.perms]), say('sudo', 'config'));
+    assert.deepEqual(fineLines('windows', KINDS, [], [WINDOWS_PERMS]), say('cron', 'config'));
+    assert.deepEqual(fineLines('linux', KINDS, [], [LOOKS.sudo, LOOKS.config]), say('cron', 'perms'));
+});
+
+test('a clean PC: each kind is said once, after the output, and not again after reopening the shell', async () => {
+    const t = setup({});
+    await t.shell();
+    for (const [command, kind] of [['sudo -l', 'sudo'], ['crontab -l', 'cron'], ['find /opt -writable', 'perms']]) {
+        const out = await t.run(command);
+        assert.deepEqual(fineIn(out), [kind], out);
+        assert.ok(out.trimEnd().endsWith(LOOK_FINE[kind]), out);
+        assert.deepEqual(fineIn(await t.run(command)), []);
+    }
+    const out = await t.run('grep -r settings /etc');
+    assert.deepEqual(fineIn(out), ['config'], out);
+    await t.run('exit');
+    await t.enter('sessions -i 1');
+    for (const c of ['sudo -l', 'crontab -l', 'find /opt -writable', 'grep -r settings /etc']) assert.deepEqual(fineIn(await t.run(c)), [], c);
+    for (const k of KINDS) assert.equal(t.text().split(LOOK_FINE[k]).length - 1, 1, k);
+});
+
+test('one command that makes two looks says both', async () => {
+    const t = setup({});
+    await t.shell();
+    const out = await t.run('grep -r a /etc');
+    assert.deepEqual(fineIn(out), ['cron', 'config'], out);
+    assert.ok(!noted(out));
+});
+
+test('find / -perm -002 on a clean PC says one line for each look it makes', async () => {
+    const t = setup({});
+    await t.shell();
+    const out = await t.run('find / -perm -002');
+    assert.deepEqual(fineIn(out), t.posts.flatMap(p => p[1]), out);
+    // It lists the job files too, as `ls` of their folder does
+    assert.deepEqual(fineIn(out), ['cron', 'perms']);
+});
+
+test('both notes from one command: the fine line first, then the find', async () => {
+    const t = setup({ mistake: LOOKS.config });
+    await t.shell();
+    const out = await t.run('grep -r a /etc');
+    assert.deepEqual(fineIn(out), ['cron'], out);
+    assert.ok(noted(out) && out.indexOf(LOOK_FINE.cron) < out.indexOf(LOOK_NOTE), out);
+});
+
+test('a job mistake gets neither the timed jobs line nor the programs line', async () => {
+    for (const mistake of [LOOKS.cron, LOOKS.perms]) {
+        const t = setup({ mistake });
+        await t.shell();
+        for (const c of ['crontab -l', 'ls -l /opt/rota', 'find / -perm -002']) assert.deepEqual(fineIn(await t.run(c)), [], c);
+    }
+});
+
+test('no line before the answer or on a failed one; the next good answer says it', async () => {
+    const t = setup({ fail: true });
+    await t.shell();
+    assert.deepEqual(fineIn(await t.run('sudo -l')), []);
+    const post = window.ApiClient.networkLook;
+    let release;
+    window.ApiClient.networkLook = (id, via) => new Promise(r => { release = () => r(post(id, via)); });
+    assert.deepEqual(fineIn(await t.run('sudo -l')), []);
+    const before = t.text().length;
+    release();
+    for (let i = 0; i < 6; i++) await settle();
+    assert.deepEqual(fineIn(t.text().slice(before)), ['sudo']);
+});
+
+test('a look made by the Look round button is not said by the Console, before or during its own', async () => {
+    let t = setup({ session: { looked: ['sudo'] } });
+    await t.shell();
+    assert.deepEqual(fineIn(await t.run('sudo -l')), []);
+    assert.equal(t.posts.length, 0);
+    t = setup({});
+    await t.shell();
+    const post = window.ApiClient.networkLook;
+    // The button's answer lands while the Console's look is still out
+    window.ApiClient.networkLook = async (id, via) => { LC.learn(id, { looked: via }); return post(id, via); };
+    assert.deepEqual(fineIn(await t.run('sudo -l')), []);
+});
+
+test('Windows: no admin rules line; the timed jobs line after schtasks', async () => {
+    const t = setup({ windows: true, session: { looked: [] } });
+    t.view.hosts[0].system = 'windows';
+    await t.shell();
+    assert.deepEqual(fineIn(await t.run('sudo -l')), []);
+    assert.deepEqual(fineIn(await t.run('schtasks')), ['cron']);
+    assert.ok(!t.text().includes(LOOK_FINE.sudo));
+});
+
+test('no module name printed for a PC with only a local finding has a brace', async () => {
+    const t = setup({ mistake: LOOKS.sudo });
+    t.view.techniques = Object.fromEntries(realismIds().map(id => [id, { ...card(id), worksOn: id === RIGHT ? { class: 'misconfig' } : {} }]));
+    t.r.render(t.view, offersOf(t.view, {}).map(o => ({ ...o, command: commandFor(o, t.view) })), { footholdId: t.footholdId });
+    await t.shell();
+    await t.run('sudo -l');
+    await t.enter('exit');
+    for (const o of offersOf(t.view, {})) assert.ok(!String(commandFor(o, t.view)).includes('{'), commandFor(o, t.view));
+    await t.enter('search');
+    const all = await t.run('search all');
+    const paths = [...all.matchAll(/^\s*\d+\s+((?:exploit|auxiliary|post)\/\S+)/gm)].map(m => m[1]);
+    assert.ok(paths.some(p => p.endsWith('service_login')), all);
+    for (const [n, path] of paths.entries()) {
+        for (const c of [`info ${n}`, `use ${n}`, 'show options', 'info', 'check', 'back', `use ${path}`, 'back']) await t.enter(c);
+    }
+    assert.ok(!/[{}]/.test(t.text()), t.text().split('\n').filter(l => /[{}]/.test(l)).join('\n'));
 });

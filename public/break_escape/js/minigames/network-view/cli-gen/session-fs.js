@@ -224,8 +224,10 @@ export function fsFor(live, view, opts = {}) {
         f.home = Object.freeze(user === 'root' ? ['root'] : machine.account ? machine.account.home.slice(1).split('/') : ['home', account]);
     }
     graftDesk(f, machine.root, opts?.desktop);
-    // Looking round (local-look.js): the session's `look` in the machine; nothing changes without `opts.looked`
-    const look = graftLook(system, machine.root, f.facts, admin, opts, f.seed);
+    // Looking round (local-look.js): the session's `look` in the machine, and copies at the mission's other planted
+    // paths (the row's `lookPaths`); nothing changes without `opts.looked`
+    const lookOpts = opts?.lookPaths || !isObj(row?.lookPaths) ? opts : { ...opts, lookPaths: row.lookPaths };
+    const look = graftLook(system, machine.root, f.facts, admin, lookOpts, f.seed);
     if (look) {
         f.facts = look.facts;
         Object.defineProperty(f, 'look', { value: look.tracker });

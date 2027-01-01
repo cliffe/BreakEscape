@@ -392,3 +392,77 @@ test('one local find: the Friendly view and the Console agree, before use, after
     assert.deepEqual(gui.used.who, ['root', 'admin']);
     assert.deepEqual(cli, gui);
 });
+
+test('a hint on a local finding sends nothing while no look has been done', async () => {
+    const body = serverBody({ hints: 'ask' });
+    body.footholds[0].hosts[0].localFindings = [FINDING];
+    const h = await open({ body, look: LOOK });
+    const look = fakeLook(h);
+    assert.equal(await h.scene.hintFits(FID), null);
+    assert.deepEqual(look.calls, []);
+});
+
+test('Look round is offered and works on a claimed session, whose row carries none', async () => {
+    const h = await open({ body: serverBody({ rows: [{ id: PC, kind: 'pc', host: 'FD-DESK-01' }] }) });
+    window.ApiClient.login = async () => ({ success: true, npcId: 'desk', username: 'desk', displayName: 'Front Desk' });
+    assert.equal((await h.sessions.claim(PC)).ok, true);
+    assert.equal(h.sessions.get(PC).via, 'claim');
+    h.scene.redraw();
+    assert.deepEqual(Object.keys(h.handed().view.looks), [PC]);
+    const look = fakeLook(h, { findings: [FINDING] });
+    await press(h);
+    assert.deepEqual(look.calls, [[PC, ALL]]);
+    assert.deepEqual(h.row().findings, [FINDING]);
+});
+
+// A PC with a find on it, as the open view holds it: on the list, with a Test and a Run
+const withFind = async () => {
+    const body = serverBody();
+    body.footholds[0].hosts[0].localFindings = [clone(FINDING)];
+    const h = await open({ body, look: LOOK, looked: ALL });
+    h.finds = () => (h.row().findings || []).filter(f => f.local).map(f => f.id);
+    h.findOffers = () => h.scene.currentOffers().filter(o => o.ids?.findingId === FID || o.target === FID).map(o => o.action);
+    assert.deepEqual(h.finds(), [FID]);
+    assert.ok(h.findOffers().includes('use'));
+    return h;
+};
+
+test('a locked or signed-out PC row loses its local finds and their offers', async () => {
+    for (const end of [(s) => { s.sessions.get(PC).locked = true; }, (s) => s.signOut(PC)]) {
+        const h = await withFind();
+        await end(h.sessions);
+        h.scene.redraw();
+        assert.deepEqual(h.finds(), []);
+        assert.deepEqual(h.findOffers(), []);
+        assert.equal('looks' in h.handed().view && PC in h.handed().view.looks, false);
+    }
+});
+
+test('a claim found on load is over: the PC is gone and its finds are not listed', async () => {
+    const h = await withFind();
+    h.sessions.load({ [PC]: { npcId: 'desk', username: 'desk', via: 'claim', look: LOOK, looked: ALL } }, []);
+    assert.equal(h.sessions.isGone(PC), true);
+    assert.equal(h.sessions.localOf(PC), null);
+    // The row may still carry a session from before the server heard of the sign-out
+    h.scene.redraw();
+    assert.deepEqual(h.finds(), []);
+    assert.deepEqual(h.findOffers(), []);
+});
+
+test('a 404 from confirm or use on a local finding: signed out there, said, and the map asked again', async () => {
+    const gone = () => { throw Object.assign(new Error('no'), { status: 404, body: { success: false, reason: 'not_found' } }); };
+    for (const at of ['networkConfirm', 'networkTechnique']) {
+        const h = await withFind();
+        window.ApiClient.networkConfirm = async () => ({ success: true, finding: { ...FINDING, status: 'confirmed' } });
+        window.ApiClient[at] = async () => gone();
+        let loads = 0;
+        const view = window.networkLinks.view;
+        window.networkLinks.view = (...a) => { loads++; return view(...a); };
+        await h.scene.dispatch(h.scene.currentOffers().find(o => o.action === 'use' && o.ids.findingId === FID));
+        await settle(12);
+        assert.equal(h.sessions.isGone(PC), true, at);
+        assert.equal(h.scene.sceneState().notice, 'You are no longer signed in there.', at);
+        assert.ok(loads > 0, at);
+        assert.deepEqual(h.finds(), [], at);
+    }
+});
